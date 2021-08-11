@@ -1,0 +1,10 @@
+﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
+GO
+CREATE FUNCTION [dbo].[fn_md5] (@data TEXT) 
+RETURNS CHAR(32) AS
+BEGIN
+  DECLARE @hash CHAR(32)
+  EXEC master.dbo.xp_md5 @data, -1, @hash OUTPUT
+  RETURN @hash
+END
+GO

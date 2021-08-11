@@ -1,0 +1,122 @@
+﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
+GO
+
+CREATE PROCEDURE [dbo].[SP_GET_DASHBOARD_MESSAGES](
+@StaffID int,
+@UserID int,
+@IsAdmin bit,
+@IsClient bit,
+@EnableClientBirthAnniversary bit,
+@FilterSalesConsultant bit
+)
+as 
+
+/***************************************************************************
+Created by        :     Bhavesh Dabhi
+Created date      :     2020/12/15
+Last modified by  :   Mubin Saiyed  
+Last modified     :    2021/06/24
+Comments		  :		Added Client Birthday and Anniversary
+***************************************************************************/
+
+Declare @NoticeTypeID int
+set @NoticeTypeID = (select TOP 1 LookupID from Lookup where Value = 'Message Board' and Class = 'MessageNoteType')
+
+
+select 
+n.Details,
+n.Summary,
+n.StartDate,
+ISNULL(n.HeaderTextColor,'#000000') as HeaderTextColor
+from NoticeBoard n
+join NoticeStaff ns on n.NoticeID = ns.NoticeID
+where CAST(n.StartDate as date) <= CAST(GETDATE() as date)
+AND CAST(n.ExpDate as date) >= CAST(GETDATE() as date)
+AND n.MessageType = 'Staff' 
+AND n.NoticeType = @NoticeTypeID
+AND ns.StaffID = @StaffID
+
+select * from ((select 
+DATENAME(month, GETDATE()) + ' Client Birthdays & Anniversaries' as Summary,
+'#000000' as HeaderTextColor,
+EC.Firstname + ' ' + EC.Surname as [StaffName],
+EC.ContactPicture StaffPicture,
+EC.BirthDate BirthDate,
+DATEDIFF(year,EC.BirthDate,GetDate()) as [AgeThisYear],
+DAY(EC.BirthDate) as [Day],
+DATENAME(month, GETDATE()) as [Month],
+DATENAME(year, GETDATE()) as [Year],
+'BirthDay' Type
+from EntityContact EC
+where @EnableClientBirthAnniversary=1 
+and (@FilterSalesConsultant=0 or(@FilterSalesConsultant=1 and EC.SalesConsID=@StaffID)) 
+and (EC.BirthDate IS NOT NULL
+AND MONTH(EC.BirthDate) = MONTH(GETDATE())))
+Union all
+(select 
+DATENAME(month, GETDATE()) + ' Client Anniversaries' as Summary,
+'#000000' as HeaderTextColor,
+EC.Firstname + ' ' + EC.Surname  as [StaffName],
+EC.ContactPicture StaffPicture,
+EC.BirthDate BirthDate,
+DATEDIFF(year,EC.BirthDate,GetDate()) as [AgeThisYear],
+DAY(EC.BirthDate) as [Day],
+DATENAME(month, GETDATE()) as [Month],
+DATENAME(year, GETDATE()) as [Year],
+'Anniversary' Type
+from EntityContact EC
+where @EnableClientBirthAnniversary=1 
+and (@FilterSalesConsultant=0 or(@FilterSalesConsultant=1 and EC.SalesConsID=@StaffID))
+and (EC.AnniversaryDate IS NOT NULL
+AND MONTH(EC.AnniversaryDate) = MONTH(GETDATE())))) as CBA
+order by DAY(CBA.BirthDate),MONTH(CBA.BirthDate)
+
+IF(@IsClient = 0)
+BEGIN
+Select
+DATENAME(month, GETDATE()) + ' Birthdays' as Summary,
+'#000000' as HeaderTextColor,
+S.Firstname + ' ' + S.Surname as [StaffName],
+S.StaffPicture,
+S.BirthDate,
+DATEDIFF(year,S.Birthdate,GetDate()) as [AgeThisYear],
+DAY(S.BirthDate) as [Day],
+DATENAME(month, GETDATE()) as [Month],
+DATENAME(year, GETDATE()) as [Year]
+From Staff S
+where ISNULL(S.isActive,0) = 1
+AND ((ISNULL(@IsAdmin, 0) = 1) OR (S.Departmentid IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserID)))
+AND S.BirthDate IS NOT NULL
+AND MONTH(S.BirthDate) = MONTH(GETDATE())
+order by DAY(S.BirthDate),MONTH(S.BirthDate)
+END
+
+
+IF(@IsClient = 0)
+BEGIN
+Declare @StartDate Datetime
+Declare @EndDate Datetime
+set @StartDate = DATEADD(yy, DATEDIFF(yy, 0, GETDATE()), 0)
+set @EndDate = DATEADD (dd, -1, DATEADD(yy, DATEDIFF(yy, 0, GETDATE()) +1, 0))
+
+select 
+'Public Holidays' as Summary,
+'#000000' as HeaderTextColor,
+p.PublicHolidayID,
+p.[Description],
+dateadd(year, (YEAR(GETDATE()) - year(p.[Date])), p.[Date]) as [Date],
+p.CompanyOpen,
+p.thisYear,
+p.CountryID,
+p.IsWorkDay,
+l.Value as CountryName
+from
+Staff s
+join LeaveProfileDetails lpd on s.LeaveProfileID = lpd.LeavedefaultID
+join Lookup l on lpd.CountryID = l.LookupID
+join PublicHoliday p on l.LookupID = p.CountryID
+where  S.StaffID = @StaffID AND
+((CAST(p.[Date] as date) >= CAST(@StartDate as date) AND CAST(p.[Date] as date) <= CAST(@EndDate as date))
+OR (MONTH(p.[Date]) >= MONTH(@StartDate) AND MONTH(p.[Date]) <= MONTH(@EndDate) AND ISNULL(p.thisYear,0) = 0))
+END
+GO

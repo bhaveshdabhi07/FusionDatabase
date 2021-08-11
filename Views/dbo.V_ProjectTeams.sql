@@ -1,0 +1,13 @@
+﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
+GO
+CREATE VIEW [dbo].[V_ProjectTeams]
+AS
+SELECT DISTINCT
+	PU.UserID AS [ProjectManagerID]
+	,PMU.UserID AS [ProjectTeamMemberID]
+FROM ProjectTeam PT
+LEFT JOIN ProjectTeamMembers PTM ON PTM.TeamID = PT.TeamID
+LEFT JOIN Users PU ON PU.StaffID = PT.ProjectManagerID
+LEFT JOIN Users PMU ON PMU.StaffID = PTM.StaffID
+WHERE ISNULL(PU.UserID, 0) <> 0 AND ISNULL(PMU.UserID, 0) <> 0
+GO

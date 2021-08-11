@@ -1,0 +1,31 @@
+﻿CREATE TABLE [dbo].[TimesheetAudit] (
+  [TimesheetAuditID] [int] IDENTITY NOT FOR REPLICATION,
+  [TimesheetID] [int] NULL,
+  [TimesheetDate] [datetime] NULL,
+  [DeveloperID] [int] NULL,
+  [ProjectID] [int] NULL,
+  [ModuleID] [int] NULL,
+  [ProjectStatus] [varchar](8000) NULL,
+  [HoursDone] [decimal](18, 2) NULL,
+  [ProjectTypeID] [int] NULL,
+  [EntityContactID] [int] NULL,
+  [EntityID] [int] NULL,
+  [DevApptID] [int] NULL,
+  [OutOfSpec] [tinyint] NULL,
+  [NeedInvoice] [int] NULL,
+  [InvoiceID] [int] NULL,
+  [JobTaskID] [char](10) NULL,
+  [JobTaskname] [varchar](50) NULL,
+  [Jobname] [varchar](50) NULL,
+  [DevCurrentRate] [float] NULL,
+  [Approved] [bit] NULL,
+  [Billed] [int] NULL,
+  [InvoiceNo] [varchar](20) NULL,
+  [CapturedDate] [datetime] NULL,
+  [Declined] [bit] NULL,
+  [AuditBy] [int] NULL,
+  [AuditDate] [datetime] NULL,
+  CONSTRAINT [PK_TimesheetAudit] PRIMARY KEY CLUSTERED ([TimesheetAuditID])
+)
+ON [PRIMARY]
+GO

@@ -1,0 +1,75 @@
+﻿CREATE TABLE [dbo].[LEDGER_ADJUST_DETAIL] (
+  [LineID] [int] IDENTITY,
+  [DocID] [bigint] NULL,
+  [DivisionID] [int] NULL,
+  [GLCodeID] [int] NULL,
+  [AdjustDate] [datetime] NULL,
+  [Debit] [money] NULL,
+  [Credit] [money] NULL,
+  [Notes] [varchar](255) NULL,
+  [EntityID] [int] NULL,
+  [IsFromAccount] [bit] NULL,
+  [ProjectID] [int] NULL,
+  [AssetID] [int] NULL,
+  [ReportCategoryID] [int] NULL,
+  [Currency] [varchar](50) NULL,
+  [ROE] [float] NULL,
+  [InvoiceDocID] [bigint] NULL,
+  [JobDepartmentID] [int] NULL,
+  [IsPrinted] [bit] NULL,
+  CONSTRAINT [PK_LEDGER_ADJUST_DETAIL] PRIMARY KEY CLUSTERED ([LineID])
+)
+ON [PRIMARY]
+GO
+
+CREATE INDEX [IX_LEDGER_ADJUST_DETAIL_AssetID]
+  ON [dbo].[LEDGER_ADJUST_DETAIL] ([AssetID])
+  ON [PRIMARY]
+GO
+
+CREATE INDEX [IX_LEDGER_ADJUST_DETAIL_DivisionID]
+  ON [dbo].[LEDGER_ADJUST_DETAIL] ([DivisionID])
+  ON [PRIMARY]
+GO
+
+CREATE INDEX [IX_LEDGER_ADJUST_DETAIL_DocID]
+  ON [dbo].[LEDGER_ADJUST_DETAIL] ([DocID])
+  ON [PRIMARY]
+GO
+
+CREATE INDEX [IX_LEDGER_ADJUST_DETAIL_EntityID]
+  ON [dbo].[LEDGER_ADJUST_DETAIL] ([EntityID])
+  ON [PRIMARY]
+GO
+
+CREATE INDEX [IX_LEDGER_ADJUST_DETAIL_GLCodeID]
+  ON [dbo].[LEDGER_ADJUST_DETAIL] ([GLCodeID])
+  ON [PRIMARY]
+GO
+
+CREATE INDEX [IX_LEDGER_ADJUST_DETAIL_JobDepartmentID]
+  ON [dbo].[LEDGER_ADJUST_DETAIL] ([JobDepartmentID])
+  ON [PRIMARY]
+GO
+
+CREATE INDEX [IX_LEDGER_ADJUST_DETAIL_ProjectID]
+  ON [dbo].[LEDGER_ADJUST_DETAIL] ([ProjectID])
+  ON [PRIMARY]
+GO
+
+CREATE INDEX [IX_LEDGER_ADJUST_DETAIL_ReportCategoryID]
+  ON [dbo].[LEDGER_ADJUST_DETAIL] ([ReportCategoryID])
+  ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[LEDGER_ADJUST_DETAIL]
+  ADD CONSTRAINT [FK_LEDGER_ADJUST_DETAIL_DivisionID] FOREIGN KEY ([DivisionID]) REFERENCES [dbo].[Lookup] ([LookupID])
+GO
+
+ALTER TABLE [dbo].[LEDGER_ADJUST_DETAIL]
+  ADD CONSTRAINT [FK_LEDGER_ADJUST_DETAIL_DocID] FOREIGN KEY ([DocID]) REFERENCES [dbo].[LEDGER_ADJUST_MASTER] ([DocID])
+GO
+
+ALTER TABLE [dbo].[LEDGER_ADJUST_DETAIL]
+  ADD CONSTRAINT [FK_LEDGER_ADJUST_DETAIL_ProjectID] FOREIGN KEY ([ProjectID]) REFERENCES [dbo].[Projects] ([ProjectID])
+GO

@@ -1,0 +1,15 @@
+﻿CREATE TABLE [dbo].[StaffBankDetails] (
+  [BankDetailID] [int] IDENTITY,
+  [StaffDetailID] [int] NOT NULL,
+  [BankID] [int] NULL,
+  [AccountHolderName] [nvarchar](max) NULL,
+  [AccountNumber] [nvarchar](100) NULL,
+  [AccountTypeID] [int] NULL,
+  [Branch] [nvarchar](max) NULL,
+  [BrandCode] [nvarchar](100) NULL,
+  [IsAgreement] [bit] NULL,
+  CONSTRAINT [PK_StaffBankDetails] PRIMARY KEY CLUSTERED ([BankDetailID])
+)
+ON [PRIMARY]
+TEXTIMAGE_ON [PRIMARY]
+GO

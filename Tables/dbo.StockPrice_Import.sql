@@ -1,0 +1,32 @@
+﻿CREATE TABLE [dbo].[StockPrice_Import] (
+  [Code] [varchar](50) NULL,
+  [Division] [varchar](100) NULL,
+  [PriceCategory] [varchar](100) NULL,
+  [PreferredSupplier] [varchar](500) NULL,
+  [SupplierProductCode] [varchar](1000) NULL,
+  [UseLandedCost] [bit] NULL,
+  [BulkCostPriceExVat] [varchar](50) NULL,
+  [CostPriceBuffer] [varchar](50) NULL,
+  [Markup] [varchar](50) NULL,
+  [Wastage] [varchar](50) NULL,
+  [IsMarginBased] [bit] NULL,
+  [UnitSellingPriceExVat] [varchar](50) NULL,
+  [MinUnitSellingPrice] [varchar](50) NULL,
+  [ValidFrom] [varchar](50) NULL,
+  [ValidTo] [varchar](50) NULL,
+  [CostDependsOnForex] [varchar](50) NULL,
+  [ForexCurrency] [varchar](50) NULL,
+  [ForexBaseprice] [varchar](50) NULL,
+  [ConvertBackUsing] [varchar](50) NULL,
+  [ForexDepTotal] [varchar](50) NULL,
+  [ForExMultiplier] [varchar](50) NULL,
+  [PriceFromDocTotals] [varchar](50) NULL,
+  [CalcPriceUsing] [varchar](50) NULL,
+  [CalcPriceUsingPerc] [varchar](50) NULL,
+  [LastUpdated] [datetime] NULL CONSTRAINT [DF_StockPrice_Import_LastUpdated] DEFAULT (getdate()),
+  [RentalPriceEx] [varchar](50) NULL,
+  [Margin] [varchar](50) NULL,
+  [isContract] [bit] NULL
+)
+ON [PRIMARY]
+GO

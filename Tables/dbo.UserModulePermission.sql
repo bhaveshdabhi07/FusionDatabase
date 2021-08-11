@@ -1,0 +1,17 @@
+﻿CREATE TABLE [dbo].[UserModulePermission] (
+  [UserModulePermissionId] [int] IDENTITY,
+  [UserModuleId] [int] NOT NULL,
+  [PermissionName] [nvarchar](100) NOT NULL,
+  [ModuleURL] [nvarchar](100) NULL,
+  [Position] [nvarchar](50) NULL,
+  [Description] [nvarchar](max) NULL,
+  [Label] [nvarchar](4000) NULL,
+  [QuickAddDisplay] [bit] NULL,
+  [UserSubModuleID] [int] NULL,
+  [IconPath] [varchar](max) NULL,
+  [DisplayLabel] [varchar](5000) NULL,
+  PRIMARY KEY CLUSTERED ([UserModulePermissionId])
+)
+ON [PRIMARY]
+TEXTIMAGE_ON [PRIMARY]
+GO

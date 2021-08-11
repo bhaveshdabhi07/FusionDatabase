@@ -1,0 +1,20 @@
+﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
+GO
+CREATE Function [dbo].[fn_NullDateTimeCheck](@Input VARCHAR(200))
+	RETURNS DATETIME
+BEGIN
+
+	DECLARE @Return DATETIME
+
+	IF @Input = ''
+	BEGIN
+		SET @Return = '1900-01-01'
+	END
+	ELSE
+	BEGIN
+		SET @Return = CONVERT(DATETIME, @Input)
+	END
+
+	RETURN @Return 
+END
+GO

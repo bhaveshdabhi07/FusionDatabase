@@ -1,0 +1,30 @@
+﻿CREATE TABLE [dbo].[Dynamics_ServiceOrders] (
+  [ID] [int] IDENTITY,
+  [SymptomCode] [nvarchar](500) NULL,
+  [Symptom] [nvarchar](500) NULL,
+  [DynCompany] [nvarchar](500) NULL,
+  [ResolutionCode] [nvarchar](500) NULL,
+  [Resolution] [nvarchar](500) NULL,
+  [InterCompanySplit] [nvarchar](500) NULL,
+  [SerialNo] [nvarchar](500) NULL,
+  [MachineDescription] [nvarchar](500) NULL,
+  [Company] [nvarchar](500) NULL,
+  [Type] [nvarchar](500) NULL,
+  [OrderDate] [nvarchar](500) NULL,
+  [RepairStatusCode] [nvarchar](500) NULL,
+  [ServiceOrderNo] [nvarchar](500) NULL,
+  [ProblemDescription] [nvarchar](500) NULL,
+  [ServiceOrderType] [nvarchar](500) NULL,
+  [CustomerNo] [nvarchar](500) NULL,
+  [ServiceItemNo] [nvarchar](500) NULL,
+  [PostingDate] [nvarchar](500) NULL,
+  [DefaultResponseTime] [nvarchar](500) NULL,
+  [TotalHours] [nvarchar](500) NULL,
+  [CallLoggedBy] [nvarchar](500) NULL,
+  [ResourceNo] [nvarchar](500) NULL,
+  [FaultAreaCode] [nvarchar](500) NULL,
+  [FaultArea] [nvarchar](500) NULL,
+  PRIMARY KEY CLUSTERED ([ID])
+)
+ON [PRIMARY]
+GO

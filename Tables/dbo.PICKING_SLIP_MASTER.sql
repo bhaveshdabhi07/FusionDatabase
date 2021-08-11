@@ -1,0 +1,19 @@
+﻿CREATE TABLE [dbo].[PICKING_SLIP_MASTER] (
+  [DocID] [bigint] IDENTITY,
+  [DocStatus] [varchar](20) NULL,
+  [DateCreated] [datetime] NULL,
+  [DateCompleted] [datetime] NULL,
+  [CreatedBy] [int] NULL,
+  CONSTRAINT [PK_PICKING_SLIP_MASTER] PRIMARY KEY CLUSTERED ([DocID])
+)
+ON [PRIMARY]
+GO
+
+CREATE INDEX [IX_PICKING_SLIP_MASTER_DocStatus]
+  ON [dbo].[PICKING_SLIP_MASTER] ([DocStatus])
+  ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[PICKING_SLIP_MASTER]
+  ADD CONSTRAINT [FK_PICKING_SLIP_MASTER_PICKING_SLIP_MASTER_CreatedBy] FOREIGN KEY ([CreatedBy]) REFERENCES [dbo].[Users] ([UserID])
+GO

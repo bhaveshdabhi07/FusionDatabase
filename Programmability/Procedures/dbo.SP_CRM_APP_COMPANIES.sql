@@ -1,0 +1,87 @@
+﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
+GO
+CREATE PROCEDURE [dbo].[SP_CRM_APP_COMPANIES] (@IsAdmin bit,@UserID int,@TextSearch varchar(500))
+AS
+
+---------------------------------------------------------------------
+--Created By	:	Freddy Schlecter
+--Created Date	:	2020/06/08
+--Modified By	:	Freddy Schlecter
+--Modified Date	:	2020/09/24
+
+--DECLARE @IsAdmin bit = 0
+--DECLARE @UserID int = 23
+--DECLARE @TextSearch varchar(500) = NULL
+
+IF (@TextSearch IS NULL)
+BEGIN
+Set @TextSearch = ''
+END
+
+IF(@IsAdmin = 1)
+BEGIN
+Select 
+	E.EntityID as [EntityID],
+	EC.EntitycontactID as [EntityContactID],
+	E.Company as [CompanyName],
+	LJ.Value as [JobTitle],
+	LJ.LookupID as [JobTitleID],
+	EC.FirstName as [FirstName],
+	EC.Surname as [Lastname],
+	EC.Email as [Email],
+	EC.Phone1 as [Phone],
+	EC.Cell as [Mobile],
+	EA.Address1 + ',' + EA.City + ',' + EA.Region + ',' + EA.Country as [Address],
+	EC.Notes as [Notes],
+	CL.[Last Contact] as [LastContact],
+E.DateAdded as [DateAdded]
+From Entity E
+Left Join EntityContact EC
+ON E.EntityID = EC.EntityId
+Left Join Staff S
+ON E.SalesConsID = S.StaffID
+Left Join Lookup LJ
+ON EC.JobTitle = LJ.LookupID
+Left Join (SElect MIN(EntityID) as [EntityID],MIN(AddressType) as [Address Type],MIN(Address1) as [Address1], MIN(Address2) as [Address2], MIN(City) as [City], MIN(Region) as [Region],MIN(Country) as [Country], MIN(Address4) as [Directions], MIN(Address5) as [GPS] From EntityAddress Where AddressType LIKE '%Physical%' Group By EntityID) EA
+ON E.EntityID = EA.EntityID
+Left Join (Select MAX(EntityContactID) as [EntityContactID], MAX(CallDate) as [Last Contact] From CallLog Group By EntityContactID) CL
+ON EC.EntityContactID = CL.EntityContactID
+Where E.Company LIKE '%' + @TextSearch + '%' OR EC.FirstName LIKE '%' + @TextSearch + '%' OR EC.Surname LIKE '%' + @TextSearch + '%'
+Order By E.Company
+END
+
+IF(@IsAdmin = 0)
+BEGIN
+Select 
+	E.EntityID as [EntityID],
+	EC.EntitycontactID as [EntityContactID],
+	E.Company as [CompanyName],
+	LJ.Value as [JobTitle],
+	EC.FirstName as [FirstName],
+	EC.Surname as [Lastname],
+	EC.Email as [Email],
+	EC.Phone1 as [Phone],
+	EC.Cell as [Mobile],
+	EA.Address1 + ',' + EA.City + ',' + EA.Region + ',' + EA.Country as [Address],
+	EC.Notes as [Notes],
+	CL.[Last Contact] as [LastContact],
+E.DateAdded as [DateAdded]
+From Entity E
+Left Join EntityContact EC
+ON E.EntityID = EC.EntityId
+Left Join Staff S
+ON E.SalesConsID = S.StaffID
+Left Join Lookup LJ
+ON EC.JobTitle = LJ.LookupID
+Left Join (SElect MIN(EntityID) as [EntityID],MIN(AddressType) as [Address Type],MIN(Address1) as [Address1], MIN(Address2) as [Address2], MIN(City) as [City], MIN(Region) as [Region],MIN(Country) as [Country], MIN(Address4) as [Directions], MIN(Address5) as [GPS] From EntityAddress Where AddressType LIKE '%Physical%' Group By EntityID) EA
+ON E.EntityID = EA.EntityID
+Left Join (Select MAX(EntityContactID) as [EntityContactID], MAX(CallDate) as [Last Contact] From CallLog Group By EntityContactID) CL
+ON EC.EntityContactID = CL.EntityContactID
+Left Join (SElect MIN(DivisionID) as DivisionID,UserID From UserDivisions Group By USerID) U
+ON U.USerId = @UserID
+Left Join EntityDivision ED
+ON U.DivisionID = ED.DivisionID AND ED.EntityID = E.EntityID
+Where (E.Company LIKE '%' + @TextSearch + '%' OR EC.FirstName LIKE '%' + @TextSearch + '%' OR EC.Surname LIKE '%' + @TextSearch + '%')
+AND U.DivisionID = ED.DivisionID AND ED.EntityID = E.EntityID
+END
+GO

@@ -1,0 +1,30 @@
+﻿CREATE TABLE [dbo].[COST_ESTIMATE_GUARDING] (
+  [GuardLineID] [bigint] IDENTITY,
+  [LineID] [int] NULL,
+  [DocID] [int] NULL,
+  [HrsMon] [int] NULL,
+  [HrsTue] [int] NULL,
+  [HrsWed] [int] NULL,
+  [HrsThur] [int] NULL,
+  [HrsFri] [int] NULL,
+  [HrsSat] [int] NULL,
+  [HrsSun] [int] NULL,
+  [TotalHrs] [int] NULL,
+  [TotalShifts] [int] NULL,
+  [DaysPerWeek] [int] NULL,
+  [AreaID] [int] NULL,
+  [GradeID] [int] NULL,
+  [Qty] [int] NULL,
+  [CostPriceEx] [money] NULL,
+  [AllowanceCostPriceEx] [money] NULL,
+  [PriceEx] [money] NULL,
+  [MarginPerc] [float] NULL,
+  [StockID] [int] NULL,
+  [ShiftTypeID] [int] NULL,
+  [Comments] [varchar](200) NULL,
+  [AllowanceIDArray] [varchar](100) NULL,
+  [PostTitle] [varchar](50) NULL,
+  CONSTRAINT [PK_COST_ESTIMATE_GUARDING] PRIMARY KEY CLUSTERED ([GuardLineID])
+)
+ON [PRIMARY]
+GO

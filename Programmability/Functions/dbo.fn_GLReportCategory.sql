@@ -1,0 +1,41 @@
+﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
+GO
+CREATE FUNCTION [dbo].[fn_GLReportCategory](@EntityID INT)
+	RETURNS VARCHAR(8000)
+AS 
+BEGIN 
+
+DECLARE @Value VARCHAR(255)
+DECLARE @Line Cursor
+DECLARE @Return VARCHAR(8000)
+
+
+SET @Line = CURSOR FAST_FORWARD FOR
+	SELECT Isnull(Value,'') from Lookup where class  like 'GLReportCategory' and LookupID in ( select isnull(ReportCategoryID,0) from DEBTOR_DETAIL where DocID= @EntityID )
+
+SET @Return = ''
+
+OPEN @Line
+FETCH NEXT FROM @Line INTO @Value
+
+WHILE @@FETCH_STATUS = 0
+BEGIN 
+	Set @Return = @Return + @Value + ', '
+	FETCH NEXT FROM @Line INTO @Value
+END
+CLOSE @Line
+DEALLOCATE @Line
+
+IF @Return <> ''
+BEGIN
+	SET @Return =  LEFT(@Return, Len(@Return) - 1)
+END
+ELSE
+BEGIN
+	SET @Return = ''
+END 
+
+RETURN @Return
+
+END
+GO

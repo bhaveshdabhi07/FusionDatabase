@@ -1,0 +1,76 @@
+﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
+GO
+  
+  
+CREATE PROCEDURE [dbo].[SP_GET_JOB_BY_ID]  
+@JobID as int  
+AS  
+select  
+p.ProjectID as ID,  
+p.SupplierID,  
+p.SupplierContactID,  
+p.ProjectNum as JobNo,  
+p.JobCode,  
+e.Company,  
+hc.Company as HoldingCompany,  
+e.Switchboard as CompanyMobileNo,  
+l.Value as EntityType,  
+ll.Value as EntitySubType,  
+ec.FirstName + ' ' + ec.Surname as Contact,  
+p.ProjectName as JobName,  
+p.ProjectNotes as JobDesc,  
+CASE WHEN CAST(ISNULL(p.IsComplete,0) as bit) = CAST(1 as bit) THEN 1 ELSE 0 END as isComplete,  
+p.ProjectTypeID as JobTypeID,  
+p.ProjectSubTypeID as JobSubTypeID,  
+CASE WHEN p.ProjectManagerID = 0 THEN NULL ELSE p.ProjectManagerID END as Manager,  
+p.CompletionNotes as CompletionDesc,  
+p.DeveloperID,  
+STUFF((SELECT Distinct ',' + CAST(jt.StaffID AS nvarchar(max)) [text()]  
+         FROM JobTechnician jt  
+         WHERE ProjectID = p.ProjectID  
+         FOR XML PATH(''), TYPE)  
+        .value('.','NVARCHAR(MAX)'),1,1,'') as technicianList, 
+		STUFF((SELECT Distinct ',' + CAST(jt.StaffID AS nvarchar(max)) [text()]  
+         FROM JobTechnician jt  
+         WHERE ProjectID = p.ProjectID  
+         FOR XML PATH(''), TYPE)  
+        .value('.','NVARCHAR(MAX)'),1,1,'') as AllTechnicians,
+STUFF((SELECT Distinct ',' + CAST(pc.EntityContactID AS nvarchar(max)) [text()]  
+         FROM ProjContacts pc  
+         WHERE ProjectID = p.ProjectID  
+         FOR XML PATH(''), TYPE)  
+        .value('.','NVARCHAR(MAX)'),1,1,'') as companycontactList,  
+p.EntityID,  
+p.ProjectStateID as StatusID,  
+p.ProjectStateID as DropdownStatusID,  
+s.Value as JobStatus,  
+p.DateStart,  
+p.DateEnd,  
+CAST(p.ManufacturingTime as varchar) as ManufacturingTime,  
+CONVERT(varchar,p.DateManufactured,105) as ManufacturingDate,  
+p.DateAdded,  
+p.MasterAssetID,  
+p.EngineerID,  
+p.ClientPO as PONumber,  
+p.Vehicle,  
+p.CustomerDueDate as CustomerDDate,  
+p.SignOffJobTitle,  
+p.SignOffContactNo,  
+p.SignOffComments,  
+p.SignOffDate,  
+p.InvoiceEntityID,  
+ie.Company as InvoiceEntity,  
+p.DivID,  
+p.CreatedFromProjectID,  
+p.ProjPriority as PriorityID,  
+(select TOP 1 ContainerID from ProjectContainers where ProjectID = p.ProjectID) as ProjectorContainerID  
+from Projects p   
+left join Entity e on p.EntityID = e.EntityID  
+left join Entity hc on e.AlternateCompanyID = hc.EntityID  
+left join Lookup l on e.EntityTypeID = l.LookupID  
+left join LinkLookup ll on e.entitysubtypeid = ll.LinkLookupID  
+left join EntityContact ec on p.EntityContactID = ec.EntityContactID  
+left join Lookup s on p.ProjectStateID = s.LookupID  
+left join Entity ie on p.InvoiceEntityID = ie.EntityID  
+where p.ProjectID = @JobID
+GO

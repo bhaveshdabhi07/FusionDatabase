@@ -1,0 +1,36 @@
+﻿CREATE TABLE [dbo].[DocumentTemplate] (
+  [ID] [int] IDENTITY,
+  [Name] [varchar](500) NULL,
+  [Description] [varchar](8000) NULL,
+  [Status] [bit] NULL,
+  [Subject] [nvarchar](100) NULL,
+  [Bcc] [nvarchar](500) NULL,
+  [Doc] [nvarchar](500) NULL,
+  [Data] [varchar](max) NULL,
+  [TemplateType] [int] NULL,
+  [IsDefault] [bit] NULL,
+  [ModuleID] [int] NULL,
+  [Module] [varchar](100) NULL,
+  [Footer] [nvarchar](max) NULL,
+  [TableFontSize] [float] NULL,
+  [IsSpecTempl] [bit] NULL,
+  [Header] [nvarchar](max) NULL,
+  [IsRawText] [bit] NULL,
+  [FontName] [varchar](1000) NULL,
+  [FontSize] [int] NULL,
+  [CharactersPerInch] [int] NULL,
+  [LinesPerInch] [int] NULL,
+  [PageWidthInches] [float] NULL,
+  [PageHeightInches] [float] NULL,
+  [OverrideRowPadding] [int] NULL,
+  [EmailBody] [nvarchar](max) NULL,
+  [NoPDF] [bit] NULL,
+  [FontColor] [varchar](100) NULL,
+  [TableHeaderColor] [varchar](100) NULL,
+  [TableBorderStyle] [int] NULL,
+  [TableBorderColor] [varchar](500) NULL,
+  CONSTRAINT [PK_DocumentTemplate] PRIMARY KEY CLUSTERED ([ID])
+)
+ON [PRIMARY]
+TEXTIMAGE_ON [PRIMARY]
+GO

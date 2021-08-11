@@ -1,0 +1,3 @@
+﻿CREATE USER [ssa]
+  WITHOUT LOGIN
+GO

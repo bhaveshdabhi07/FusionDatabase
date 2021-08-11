@@ -1,0 +1,30 @@
+﻿CREATE TABLE [dbo].[ImportSettingDetail] (
+  [Column] [varchar](500) NULL,
+  [Info] [varchar](500) NULL,
+  [Execution] [int] NULL,
+  [IsLookup] [bit] NULL,
+  [LookupClass] [varchar](500) NULL,
+  [ImportTitle] [varchar](500) NULL,
+  [HardCoded] [varchar](1) NULL,
+  [HardCodedValue] [varchar](8000) NULL,
+  [HardCodedSQL] [varchar](8000) NULL,
+  [ExcelColumnParameter] [varchar](500) NULL,
+  [FilterExecuteNumber] [int] NULL,
+  [DuplicateFlagInsert] [bit] NULL,
+  [FilterColumn] [varchar](500) NULL,
+  [FilterHardCodedValue] [varchar](500) NULL,
+  [FilterExcelColumnValue] [varchar](500) NULL,
+  [UpdateField] [varchar](1) NULL,
+  [UpdateFieldExcelColumn] [varchar](500) NULL,
+  [UpdateFilterInclude] [varchar](1) NULL,
+  [UpdateFilterExcelColumn] [varchar](500) NULL,
+  [LinkedTable] [varchar](500) NULL,
+  [GetLinkedField] [varchar](500) NULL,
+  [CompareLinkedTableField] [varchar](500) NULL,
+  [CompareExcelField] [varchar](500) NULL,
+  [Table] [varchar](500) NULL,
+  [Field] [varchar](500) NULL,
+  [Class] [varchar](500) NULL
+)
+ON [PRIMARY]
+GO

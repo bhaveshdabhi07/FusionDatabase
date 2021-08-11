@@ -1,0 +1,38 @@
+﻿CREATE TABLE [dbo].[Risk_Assessment] (
+  [AssessmentID] [int] IDENTITY,
+  [EntityID] [int] NULL,
+  [EntityContactID] [int] NULL,
+  [DateCreated] [datetime] NULL,
+  [HomeTel] [varchar](50) NULL,
+  [WorkTel] [varchar](50) NULL,
+  [CellTel] [varchar](50) NULL,
+  [Email] [varchar](50) NULL,
+  [EntityAddressID] [int] NULL,
+  [Notes] [text] NULL,
+  [DomValBrokerID] [int] NULL,
+  [DomValContactID] [int] NULL,
+  [DomValPolicyNumber] [varchar](100) NULL,
+  [DomValInsurerID] [int] NULL,
+  [DomValInContactID] [int] NULL,
+  [DomValAddressID] [int] NULL,
+  [DomValNotes] [text] NULL,
+  [VehBrokerID] [int] NULL,
+  [VehBContactID] [int] NULL,
+  [VehPolicyNumber] [varchar](100) NULL,
+  [VehInsurerID] [int] NULL,
+  [VehIContactID] [int] NULL,
+  [VehAddressID] [int] NULL,
+  [VehNotes] [varchar](100) NULL,
+  [CreatedBy] [int] NULL,
+  [CreatedDate] [datetime] NULL,
+  [DateModified] [datetime] NULL,
+  [orderid] [int] NULL,
+  [isComplete] [bit] NULL,
+  [StatusID] [int] NULL,
+  [Assesmentno] [varchar](50) NULL,
+  [NextNum] [int] NULL,
+  CONSTRAINT [PK_Risk_Assessment] PRIMARY KEY CLUSTERED ([AssessmentID])
+)
+ON [PRIMARY]
+TEXTIMAGE_ON [PRIMARY]
+GO

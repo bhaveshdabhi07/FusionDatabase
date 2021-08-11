@@ -1,0 +1,8 @@
+﻿CREATE TABLE [dbo].[AccMANUFACTURE_MACHSTOCKTYPE] (
+  [MachineAreaStockTypeID] [bigint] IDENTITY,
+  [MachineAreaID] [int] NULL,
+  [StockTypeID] [int] NULL,
+  CONSTRAINT [PK_AccMANUFACTURE_MACHSTOCKTYPE] PRIMARY KEY CLUSTERED ([MachineAreaStockTypeID])
+)
+ON [PRIMARY]
+GO

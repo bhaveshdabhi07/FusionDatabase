@@ -1,0 +1,33 @@
+﻿CREATE TABLE [dbo].[Actions] (
+  [Actionid] [int] IDENTITY,
+  [nextactiondate] [datetime] NULL,
+  [comments] [varchar](8000) NULL,
+  [priorityid] [int] NULL,
+  [result] [varchar](8000) NULL,
+  [taskreminderid] [int] NULL,
+  [bittypeID] [int] NULL,
+  [Snooze] [tinyint] NULL,
+  [SnoozeTime] [datetime] NULL,
+  [SetReminder] [tinyint] NULL,
+  [Dismiss] [tinyint] NULL,
+  [PercentageID] [int] NULL,
+  [userid] [int] NULL,
+  [AssignedTo] [int] NULL,
+  [Complete] [varchar](50) NULL,
+  [PFLearnProgramID] [int] NULL,
+  [CourseScheduleID] [int] NULL,
+  [description] [varchar](8000) NULL,
+  [ReminderDate] [datetime] NULL,
+  [RecurringActionID] [int] NULL,
+  [Number] [int] NULL,
+  [SubTaskGroup] [int] NULL,
+  [Template] [int] NULL,
+  [ActionTemplateID] [int] NULL,
+  [SubTaskName] [varchar](500) NULL,
+  [IsComplete] [bit] NULL,
+  [DateComplete] [datetime] NULL,
+  [LearnerID] [int] NULL,
+  CONSTRAINT [PK_Actions] PRIMARY KEY CLUSTERED ([Actionid])
+)
+ON [PRIMARY]
+GO

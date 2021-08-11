@@ -1,0 +1,73 @@
+﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
+GO
+
+
+
+CREATE PROCEDURE [dbo].[SP_GET_TICKET_BY_ID](@TicketID int)
+as 
+select 
+TicketID as ticketID,
+EntityID,
+Company as EntityName,
+EntityContactID,
+Contact as ContactName,
+ContactCell,
+TicketTypeID as TicketType,
+IsNull(tStatus,0) as CurrentStatus,
+IsNull(SeverityID,0) as Severity,
+Assignto,
+Subject as Reference,
+Description as tMessage,
+EntityTypeID as TypeID,
+EntitySubtypeID as SubTypeID,
+DivID,
+IsNull(MachineID,0) as ticketMachineID,
+IsNull(DateC,GETDATE()) as timeCaptured,
+IsNull(DateR,GETDATE()) as timeReminder,
+ProblemType,
+ProblemSubType,
+TicketSourceID,
+TicketSourceName,
+ticketIDLink as LinkedTicketId,
+UserID,
+(select top 1 [Path] from  EntityDocument where Name LIKE '%.eml%' and TicketID=@TicketID order by DateLinked) as EmailAttachmentPath,
+(select top 1 [Name] from  EntityDocument where Name LIKE '%.eml%' and TicketID=@TicketID order by DateLinked) as EmailAttachmentName,
+(CASE WHEN IsNull(isComplete,'False') = 'False' then 'False'
+ELSE 'True' END)  as isComplete,
+IsResolutionEnable,
+PriorityID,
+ProjectID
+from V_TICKET_LIST where TicketID=@TicketID
+
+DECLARE @History Table(
+DateCreated datetime,
+AddedBy varchar(500),
+Hours decimal(18,2),
+Comments varchar(max),
+Project varchar(500),
+WorkCode varchar(500),
+DBSign image)
+INSERT INTO @History
+SELECT 
+T.TimesheetDate,
+U.FirstName + ' ' + U.Surname,
+T.HoursDone,
+T.ProjectStatus,
+P.ProjectName,
+M.ModuleName,
+ts.Signature
+FROM Timesheet T
+LEFT JOIN DevAppointment DA
+ON T.DevApptID = DA.DevApptID
+LEFT JOIN TicketSignOff ts
+ON T.TimesheetID = ts.TimesheetID
+LEFT JOIN Users U
+ON T.DeveloperID = U.UserID
+LEFT JOIN Projects P
+ON T.ProjectID = P.ProjectID
+LEFT JOIN Modules M
+ON T.ModuleID = M.ModuleID
+WHERE DA.GeneralDescription = CONVERT(varchar(MAX), @TicketID)
+
+select * from @History as History
+GO

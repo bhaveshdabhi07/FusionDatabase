@@ -1,0 +1,30 @@
+﻿CREATE TABLE [dbo].[SalesPipeline] (
+  [PipelineID] [int] IDENTITY NOT FOR REPLICATION,
+  [EntityID] [int] NULL,
+  [EntityContactID] [int] NULL,
+  [UserID] [int] NULL,
+  [ProductIDs] [varchar](200) NULL,
+  [DateAdded] [datetime] NULL,
+  [Probability] [varchar](50) NULL,
+  [Status] [varchar](50) NULL,
+  [Outcome] [varchar](50) NULL,
+  [Accepted] [tinyint] NULL,
+  [NarrationID] [int] NULL,
+  [DateAccepted] [datetime] NULL,
+  [LastDate] [datetime] NULL,
+  [NextDate] [datetime] NULL,
+  [IsHotList] [bit] NULL,
+  [areaID] [int] NULL,
+  [LeadFromId] [int] NULL,
+  [QuoteDocID] [int] NULL,
+  [AgentID] [int] NULL,
+  [CEDocID] [int] NULL,
+  [CloseDate] [datetime] NULL,
+  [FromQuote] [bit] NULL,
+  [ReasonID] [int] NULL,
+  [SalesConsultant] [varchar](50) NULL,
+  [DivisionID] [int] NULL,
+  CONSTRAINT [PK_SalesPipeline] PRIMARY KEY CLUSTERED ([PipelineID])
+)
+ON [PRIMARY]
+GO

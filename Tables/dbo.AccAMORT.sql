@@ -1,0 +1,30 @@
+﻿CREATE TABLE [dbo].[AccAMORT] (
+  [AmortID] [bigint] IDENTITY,
+  [InterestGLCodeID] [int] NULL,
+  [AmortStartDate] [datetime] NULL,
+  [InitialValue] [money] NULL,
+  [InterestRate] [float] NULL,
+  [LifeSpan] [int] NULL,
+  [BalloonValue] [money] NULL,
+  [DepositValue] [money] NULL,
+  [CompoundInterval] [int] NULL,
+  [ContractNo] [varchar](255) NULL,
+  [Notes] [varchar](1000) NULL,
+  [OriginDocID] [bigint] NULL,
+  [OriginDocType] [varchar](50) NULL,
+  [DivisionID] [int] NULL,
+  [DateCreated] [datetime] NULL,
+  [CreatedBy] [int] NULL,
+  [RefNo] [varchar](500) NULL,
+  [StatusID] [int] NULL,
+  [IsCancelled] [bit] NULL,
+  [DateCancelled] [datetime] NULL,
+  [EntityID] [int] NULL,
+  [ReportCategoryID] [int] NULL,
+  [ProjectID] [int] NULL,
+  [ContractDate] [datetime] NULL,
+  [RepaymentValue] [money] NULL,
+  CONSTRAINT [PK_AccAMORT] PRIMARY KEY CLUSTERED ([AmortID])
+)
+ON [PRIMARY]
+GO

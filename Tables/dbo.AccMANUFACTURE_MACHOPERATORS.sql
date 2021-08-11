@@ -1,0 +1,8 @@
+﻿CREATE TABLE [dbo].[AccMANUFACTURE_MACHOPERATORS] (
+  [MachineAreaOperatorID] [int] IDENTITY,
+  [MachineAreaID] [int] NULL,
+  [StaffID] [int] NULL,
+  CONSTRAINT [PK_AccMANUFACTURE_MACHOPERATORS] PRIMARY KEY CLUSTERED ([MachineAreaOperatorID])
+)
+ON [PRIMARY]
+GO

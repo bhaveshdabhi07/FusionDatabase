@@ -1,0 +1,74 @@
+﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
+GO
+
+
+
+
+CREATE PROCEDURE [dbo].[GET_AUTOCOMPLETE_COMPANIES]
+@IsAdmin BIT,
+@DisplayInactive BIT,
+@NotDisplaySuppliers BIT,
+@IsSupplier BIT,
+@UserID INT,
+@SearchTerm VARCHAR(500),
+@DivisionIDs IntArray readonly
+AS
+
+/***************************************************************************
+Created by        :     
+Created date      :     
+Last modified by  :     Bhavesh Dabhi
+Last modified     :     2021/02/22
+Comments		  :     Added company account number filter
+***************************************************************************/
+
+Begin
+DECLARE @countdiv int = (select count(ID) from @DivisionIDs);
+
+IF(@IsAdmin = 1)
+BEGIN
+	SELECT TOP 100
+	e.EntityID as ID,
+	e.Company as [Name],
+	e.PriceListID,
+	e.accountnum
+	FROM Entity e
+	WHERE e.Company is not null
+	AND e.InActive = (CASE WHEN @DisplayInactive = 1 THEN e.InActive ELSE 0 END)
+	AND (@IsSupplier = 1 OR (ISNULL(e.IsSupplier,0) = (CASE WHEN @NotDisplaySuppliers = 1 THEN 0 ELSE ISNULL(e.IsSupplier,0) END)))
+	AND (ISNULL(@IsSupplier,0) = 0 OR (@IsSupplier = 1 AND ISNULL(e.IsSupplier,0) = 1))
+	AND ((e.Company LIKE '%'+@SearchTerm+'%' 
+	OR e.Email LIKE '%'+@SearchTerm+'%' 
+	OR e.Switchboard LIKE '%'+@SearchTerm+'%'
+	OR e.comptel LIKE '%'+@SearchTerm+'%'
+	OR e.accountnum LIKE '%'+@SearchTerm+'%')
+	OR @SearchTerm is null)
+	AND (@countdiv = 0 Or (e.EntityID IN (select EntityID from EntityDivision Where DivisionID in (select ID from @DivisionIDs))))
+	ORDER BY e.Company
+END
+ELSE
+BEGIN
+	SELECT distinct TOP 100
+	e.EntityID as ID,
+	e.Company as [Name],
+	e.PriceListID,
+	e.accountnum
+	FROM Entity e
+	JOIN EntityDivision ed on e.EntityID = ed.EntityID
+	JOIN UserDivisions ud on ed.DivisionID = ud.DivisionID
+	WHERE e.Company is not null
+	AND e.InActive = (CASE WHEN @DisplayInactive = 1 THEN e.InActive ELSE 0 END)
+	AND (@IsSupplier = 1 OR (ISNULL(e.IsSupplier,0) = (CASE WHEN @NotDisplaySuppliers = 1 THEN 0 ELSE ISNULL(e.IsSupplier,0) END)))
+	AND (ISNULL(@IsSupplier,0) = 0 OR (@IsSupplier = 1 AND ISNULL(e.IsSupplier,0) = 1))
+	AND ud.UserID = @UserID
+	AND ((e.Company LIKE '%'+@SearchTerm+'%' 
+	OR e.Email LIKE '%'+@SearchTerm+'%' 
+	OR e.Switchboard LIKE '%'+@SearchTerm+'%'
+	OR e.comptel LIKE '%'+@SearchTerm+'%'
+	OR e.accountnum LIKE '%'+@SearchTerm+'%')
+	OR @SearchTerm is null)
+	AND  (@countdiv = 0 Or (e.EntityID  IN (select EntityID from EntityDivision Where DivisionID = (select ID from @DivisionIDs))))
+	ORDER BY e.Company
+END
+END
+GO

@@ -1,0 +1,34 @@
+﻿CREATE TABLE [dbo].[AccMANUFACTURE_QC] (
+  [ManufQCID] [bigint] IDENTITY,
+  [DocID] [bigint] NULL,
+  [ComponentOfLineID] [bigint] NULL,
+  [TestName] [varchar](100) NULL,
+  [MinVal] [varchar](100) NULL,
+  [TypVal] [varchar](100) NULL,
+  [MaxVal] [varchar](100) NULL,
+  [UOM] [varchar](50) NULL,
+  [Results] [varchar](500) NULL,
+  [Comments] [varchar](1000) NULL,
+  [OutputID] [bigint] NULL,
+  CONSTRAINT [PK_AccMANUFACTURE_QC] PRIMARY KEY CLUSTERED ([ManufQCID])
+)
+ON [PRIMARY]
+GO
+
+CREATE INDEX [IX_AccMANUFACTURE_QC_ComponentOfLineID]
+  ON [dbo].[AccMANUFACTURE_QC] ([ComponentOfLineID] DESC)
+  ON [PRIMARY]
+GO
+
+CREATE INDEX [IX_AccMANUFACTURE_QC_DocID]
+  ON [dbo].[AccMANUFACTURE_QC] ([DocID] DESC)
+  ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[AccMANUFACTURE_QC]
+  ADD CONSTRAINT [FK_AccMANUFACTURE_QC_AccMANUFACTURE_QC_ComponentOfLineID] FOREIGN KEY ([ComponentOfLineID]) REFERENCES [dbo].[AccMANUFACTURE_MATERIALS] ([LineID])
+GO
+
+ALTER TABLE [dbo].[AccMANUFACTURE_QC]
+  ADD CONSTRAINT [FK_AccMANUFACTURE_QC_AccMANUFACTURE_QC_DocID] FOREIGN KEY ([DocID]) REFERENCES [dbo].[AccMANUFACTURE] ([DocID])
+GO

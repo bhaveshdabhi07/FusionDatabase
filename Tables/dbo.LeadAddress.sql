@@ -1,0 +1,17 @@
+﻿CREATE TABLE [dbo].[LeadAddress] (
+  [LeadAddrID] [int] IDENTITY NOT FOR REPLICATION,
+  [LeadID] [int] NULL,
+  [AddressType] [nvarchar](50) NULL,
+  [Address1] [nvarchar](255) NULL,
+  [Address2] [nvarchar](255) NULL,
+  [Address3] [nvarchar](255) NULL,
+  [City] [nvarchar](255) NULL,
+  [Region] [nvarchar](255) NULL,
+  [Code] [nvarchar](50) NULL,
+  [Country] [nvarchar](255) NULL,
+  [State] [nvarchar](50) NULL,
+  [TempID] [int] NULL,
+  [goldmine] [varchar](50) NULL
+)
+ON [PRIMARY]
+GO

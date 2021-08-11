@@ -1,0 +1,225 @@
+﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
+GO
+
+
+
+CREATE PROCEDURE [dbo].[SP_RPT_JobDepartment_Profit_Drill] (@StartDate DateTime, @EndDate DateTime, @EntityIDArray varchar(8000), @JobDepartmentID  varchar(8000), @ProjectIDArray  varchar(8000))
+
+as
+
+
+--Created by	:	Hal Fynn
+--Created date	:	2016/10/20 10:33
+--Last modified	:	2016/10/21 09:50
+
+/*
+DECLARE @StartDate as DateTime
+DECLARE @EndDate as DateTime
+DECLARE @EntityIDArray as varchar(8000)
+DECLARE @JobDepartmentID as varchar(8000)
+DECLARE @ProjectIDArray as varchar(8000)
+SET @StartDate = '2016/01/01'
+SET @EndDate = '2016/12/31'
+SET @EntityIDArray = 0 -- use '0' for all companies
+SET @JobDepartmentID = 0 -- use '0' for all job departments
+SET @ProjectIDArray = 0 --'0' -- use '0' for all projects
+*/
+
+
+
+
+SET NOCOUNT ON
+SET ANSI_WARNINGS OFF
+
+--Pre-populate the GL table
+EXEC [SP_Acc_GL_Population] @StartDate, @EndDate
+
+
+--Work out the time split between the different projects during the different months
+--(Exlude any Overhead projects since their time would be proportionally split with the other projects anyway)
+DECLARE @TSSplitData Table
+	(
+	[Year] int,
+	[Month] int,
+	[ProjectHrs] float,
+	[TotalHrs] float,
+	[SplitPerc] float,
+	[ProjectID] int,
+	[StaffID] int
+	)
+--Only want authorised timesheets.
+INSERT INTO @TSSplitData
+SELECT 
+Year(TB.TimesheetDate) as [Year],
+Month(TB.TimesheetDate) as [Month],
+Sum(isnull(TB.TotalHours,0)) as [ProjectHours],
+(isnull(TBTH.TotalHours,0)) as [TotalHours],
+Sum(isnull(TB.TotalHours,0)) / CASE WHEN (isnull(TBTH.TotalHours,0))  = 0 THEN  Sum(isnull(TB.TotalHours,0)) ELSE (isnull(TBTH.TotalHours,0))  END as [SplitPerc],
+TB.ProjectID,
+U.StaffID
+FROM TimesheetBilling TB
+LEFT JOIN (SELECT ProjectID, JobDepartmentID FROM Projects) P 
+	ON TB.ProjectID= P.ProjectID
+LEFT JOIN (SELECT UserID, StaffID FROM Users) U
+	ON TB.UserID = U.USerID
+LEFT JOIN (	SELECT Year(TBii.TimesheetDate) as [Year], Month(TBii.TimesheetDate) as [Month], Sum(isnull(TotalHours,0)) as [TotalHours], TBii.UserID 
+			FROM  TimesheetBilling TBii
+			LEFT JOIN (SELECT ProjectID, JobDepartmentID FROM Projects) Pii 
+			ON TBii.ProjectID= Pii.ProjectID
+			WHERE TBii.TimesheetDate BETWEEN @StartDate AND @EndDate
+			AND isnull(Pii.JobDepartmentID,0) NOT IN (SELECT isnull(JobDepartmentID,0) FROM OverheadJobDepartment)
+			GROUP BY Year(TBii.TimesheetDate), Month(TBii.TimesheetDate), TBii.UserID  
+		   ) TBTH
+	ON Year(TB.TimesheetDate) = TBTH.[Year] AND Month(TB.TimesheetDate) = TBTH.[Month] AND TB.UserID = TBTH.UserID
+WHERE TB.TimesheetDate BETWEEN @StartDate AND @EndDate
+AND isnull(P.JobDepartmentID,0) NOT IN (SELECT isnull(JobDepartmentID,0) FROM OverheadJobDepartment)
+GROUP BY Year(TB.TimesheetDate),Month(TB.TimesheetDate),TB.ProjectID,U.StaffID, TBTH.TotalHours
+
+
+DECLARE @Trans TABLE
+	(
+	[ID] int identity(1,1),
+	[Year] int,
+	[Month] int,
+	[RevenueAmt] float,
+	[RevenueForeignAmt] float,
+	[CostAmt] float,
+	[CostForeignAmt] float,
+	[Currency] varchar(20),
+	[ROE] Float,
+	[ProjectID] int,
+	[JobDepartmentID] int
+	)
+INSERT INTO @Trans([Year],[Month],[RevenueAmt],[RevenueForeignAmt],[CostAmt],[CostForeignAmt],[Currency],[ROE],[ProjectID],[JobDepartmentID] )
+SELECT A.* FROM (
+
+		--Project Revenue
+		SELECT 
+		Year(GL.DateCompleted) as [Year],
+		Month(GL.DateCompleted) as [Month],
+		isnull(Cr,0) - isnull(Dr,0) as [RevenueAmt],
+		isnull(ForeignCr,0) - isnull(ForeignDr,0) as [RevenueForeignAmt],
+		0 as [CostAmt],0 as [CostForeignAmt],
+		GL.Currency,
+		GL.ROE,
+		GL.ProjectID,
+		P.JobDepartmentID
+		FROM AccGL GL
+		LEFT JOIN (SELECT ProjectID, JobDepartmentID FROM Projects  ) P
+		ON GL.ProjectID = P.ProjectID
+		WHERE GL.[Type] in ('INCOME', 'OTHER INCOME')
+		AND GL.Doc Not IN ('Payroll')
+		AND GL.ProjectID is not null
+		AND GL.DateCompleted BETWEEN @StartDate AND @EndDate
+
+		/*UNION ALL
+
+		--Project Costs (Except Payroll Costs)
+		SELECT
+		Year(GL.DateCompleted) as [Year],
+		Month(GL.DateCompleted) as [Month],
+		0,0,
+		isnull(Dr,0) - isnull(Cr,0) as [CostAmt],
+		isnull(ForeignDr,0) - isnull(ForeignCr,0) as [CostForeignAmt],
+		GL.Currency,
+		GL.ROE,
+		GL.ProjectID,
+		P.JobDepartmentID
+		FROM AccGL GL
+		LEFT JOIN (SELECT ProjectID, JobDepartmentID FROM Projects  ) P
+		ON GL.ProjectID = P.ProjectID
+		WHERE GL.[Type] in ('EXPENSE', 'COST OF SALES')
+		AND GL.Doc Not IN ('Payroll')
+		AND GL.ProjectID is not null
+		AND GL.DateCompleted BETWEEN @StartDate AND @EndDate
+
+		UNION ALL
+		
+		--Non-project-specific payroll items
+		SELECT  
+		Year(P.DatePaid) as [Year],
+		Month(P.DatePaid) as [Month],
+		0,0,
+		PE.Amount * isnull(P.ROE,1) * isnull(SD.SplitPerc,1) as [CostAmt],
+		PE.Amount * isnull(SD.SplitPerc,1)   as [CostForeignAmt],
+		P.Currency,
+		P.ROE,
+		SD.ProjectID,
+		Proj.JobDepartmentID
+		FROM AccPayroll P
+		LEFT JOIN ( 
+					SELECT DocID, StockID, Amount FROM AccPayrollEarnings WHERE isnull(ProjectID,0) = 0
+					UNION ALL
+					SELECT DocID, StockID, Amount FROM AccPayrollDeductions WHERE isnull(ProjectID,0) = 0
+					) PE
+		ON P.DocID = PE.DocID
+		LEFT JOIN @TSSplitData SD
+		ON Year(P.DatePaid) = SD.[Year] AND Month(P.DatePaid) = SD.[Month] AND P.StaffID = SD.StaffID 
+		LEFT JOIN (SELECT ProjectID, JobDepartmentID From Projects) Proj
+		ON SD.ProjectID = Proj.ProjectID 
+		WHERE P.DocStatus = 'Completed'
+		AND P.DatePaid BETWEEN @StartDate AND @EndDate
+
+		UNION ALL
+
+
+		--Project-specific payroll items
+		SELECT  
+		Year(P.DatePaid) as [Year],
+		Month(P.DatePaid) as [Month],
+		0,0,
+		PE.Amount * isnull(P.ROE,1)  as [CostAmt],
+		PE.Amount  as [CostForeignAmt],
+		P.Currency,
+		P.ROE,
+		PE.ProjectID,
+		Proj.JobDepartmentID
+		FROM AccPayroll P
+		LEFT JOIN ( 
+					SELECT DocID, StockID, Amount, ProjectID FROM AccPayrollEarnings WHERE isnull(ProjectID,0) <> 0
+					UNION ALL
+					SELECT DocID, StockID, Amount, ProjectID FROM AccPayrollDeductions WHERE isnull(ProjectID,0) <> 0
+					) PE
+		ON P.DocID = PE.DocID
+		LEFT JOIN (SELECT ProjectID, JobDepartmentID From Projects) Proj
+		ON PE.ProjectID = Proj.ProjectID 
+		WHERE P.DocStatus = 'Completed'
+		AND PE.ProjectID is not null
+		AND P.DatePaid BETWEEN @StartDate AND @EndDate*/
+) A
+LEFT JOIN (SELECT ProjectID, EntityID FROM Projects) P
+ON isnull(A.ProjectID,0) = isnull(P.ProjectID ,0)
+WHERE 
+(@EntityIDArray = '0' OR  CharIndex( ',' + convert(varchar,P.EntityID) +',' ,  ',' + @EntityIDArray + ',') > 0)
+AND 
+(@JobDepartmentID = '0' OR  CharIndex( ',' + convert(varchar,A.JobDepartmentID) +',' ,  ',' + @JobDepartmentID + ',') > 0)
+AND 
+(@ProjectIDArray = '0' OR  CharIndex( ',' + convert(varchar,A.ProjectID) +',' ,  ',' + @ProjectIDArray + ',') > 0)
+
+
+
+--Run the reportm, but for months in THE CURRENT YEAR ONLY!
+SELECT T.ProjectID, isnull(P.ProjectNum,convert(varchar,T.ProjectID)) as [ProjectNum], isnull(P.ProjectName, '') as [ProjectName] ,
+Convert(varchar,CAST(Sum(CASE T.[Month] WHEN 1  THEN isnull(RevenueAmt,0) - isnull(CostAmt,0) ELSE 0 END) as Money),1) as [Jan],
+Convert(varchar,CAST(Sum(CASE T.[Month] WHEN 2  THEN isnull(RevenueAmt,0) - isnull(CostAmt,0) ELSE 0 END) as Money),1) as [Feb],
+Convert(varchar,CAST(Sum(CASE T.[Month] WHEN 3  THEN isnull(RevenueAmt,0) - isnull(CostAmt,0) ELSE 0 END) as Money),1) as [Mar],
+Convert(varchar,CAST(Sum(CASE T.[Month] WHEN 4  THEN isnull(RevenueAmt,0) - isnull(CostAmt,0) ELSE 0 END) as Money),1) as [Apr],
+Convert(varchar,CAST(Sum(CASE T.[Month] WHEN 5  THEN isnull(RevenueAmt,0) - isnull(CostAmt,0) ELSE 0 END) as Money),1) as [May],
+Convert(varchar,CAST(Sum(CASE T.[Month] WHEN 6  THEN isnull(RevenueAmt,0) - isnull(CostAmt,0) ELSE 0 END) as Money),1) as [Jun],
+Convert(varchar,CAST(Sum(CASE T.[Month] WHEN 7  THEN isnull(RevenueAmt,0) - isnull(CostAmt,0) ELSE 0 END) as Money),1) as [Jul],
+Convert(varchar,CAST(Sum(CASE T.[Month] WHEN 8  THEN isnull(RevenueAmt,0) - isnull(CostAmt,0) ELSE 0 END) as Money),1) as [Aug],
+Convert(varchar,CAST(Sum(CASE T.[Month] WHEN 9  THEN isnull(RevenueAmt,0) - isnull(CostAmt,0) ELSE 0 END) as Money),1) as [Sep],
+Convert(varchar,CAST(Sum(CASE T.[Month] WHEN 10 THEN isnull(RevenueAmt,0) - isnull(CostAmt,0) ELSE 0 END) as Money),1) as [Oct],
+Convert(varchar,CAST(Sum(CASE T.[Month] WHEN 11 THEN isnull(RevenueAmt,0) - isnull(CostAmt,0) ELSE 0 END) as Money),1) as [Nov],
+Convert(varchar,CAST(Sum(CASE T.[Month] WHEN 12 THEN isnull(RevenueAmt,0) - isnull(CostAmt,0) ELSE 0 END) as Money),1) as [Dec]
+FROM @Trans T
+LEFT JOIN (SELECT ProjectID, ProjectName, ProjectNum from Projects) P
+ON T.ProjectID = P.ProjectID
+WHERE T.[Year] = Year(@StartDate)
+GROUP BY  T.ProjectID, isnull(P.ProjectNum,convert(varchar,T.ProjectID)), isnull(P.ProjectName, '')
+ORDER BY  isnull(P.ProjectNum,convert(varchar,T.ProjectID)), isnull(P.ProjectName, '')
+
+
+SET NOCOUNT OFF
+SET ANSI_WARNINGS ON
+GO

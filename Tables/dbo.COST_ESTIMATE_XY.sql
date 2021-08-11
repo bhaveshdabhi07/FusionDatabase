@@ -1,0 +1,9 @@
+﻿CREATE TABLE [dbo].[COST_ESTIMATE_XY] (
+  [ID] [bigint] IDENTITY,
+  [COST_ESTIMATE_DETAILID] [bigint] NULL,
+  [X] [decimal] NULL,
+  [Y] [decimal] NULL,
+  PRIMARY KEY CLUSTERED ([ID])
+)
+ON [PRIMARY]
+GO

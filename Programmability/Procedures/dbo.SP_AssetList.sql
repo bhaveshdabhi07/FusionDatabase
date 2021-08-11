@@ -1,0 +1,130 @@
+﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
+GO
+CREATE PROCEDURE [dbo].[SP_AssetList]
+(
+@Start AS INT,
+@Length AS INT,
+@AssetCodeArray AS VARCHAR(MAX),
+@SerialNo AS VARCHAR(MAX),
+@CompanyIDArray AS VARCHAR(MAX),
+@ProjectIDArray AS VARCHAR(MAX),
+@AssetIDArray AS VARCHAR(MAX),
+@CustomerClientID AS INT,
+@StatusID AS INT,
+@UserID AS INT,
+@RoleID AS INT,
+@SortBy as int ,
+@SortOrder as Nvarchar(max)
+)
+AS
+BEGIN
+SELECT * FROM (SELECT ROW_NUMBER() OVER (order by AA.AssetID) AS 'RowNumber',COUNT(*) OVER () AS 'RowCount', AA.AssetID, E.Company, (ISNULL(EC.FirstName, '') + ' ' + ISNULL(EC.Surname, '')) Contact,
+P.ProjectName [Project], ACS.StockCode [AssetCode], AA.SerialNo, SL.Value [Status],SL.LookupID [StatusID], ATL.Value [AssetType], DL.Value [Divison],AA.Cost , AA.GPSLocation
+
+FROM AccASSET AA
+LEFT JOIN AccStock ACS ON AA.StockID = ACS.StockID
+LEFT JOIN [Lookup] SL ON AA.StatusID = SL.LookupID
+LEFT JOIN [Lookup] ATL ON AA.AssetTypeID = ATL.LookupID
+LEFT JOIN [Lookup] DL ON AA.DivisionID = DL.LookupID
+OUTER APPLY (Select TOP 1 EntityID, EntityContactID, ProjectID FROM ProjectAsset  WHERE AssetID = AA.AssetID) PA
+LEFT JOIN Entity E ON PA.EntityID = E.EntityID
+LEFT JOIN EntityContact EC ON PA.EntityContactID = EC.EntityContactID
+LEFT JOIN Projects P ON PA.ProjectID = P.ProjectID
+WHERE (@SerialNo IS NULL OR AA.SerialNo LIKE '%'+ @SerialNo +'%') AND
+(@AssetCodeArray = '0' OR  CharIndex( ',' + convert(varchar,AA.StockID) +',' ,  ',' + @AssetCodeArray + ',') > 0) AND
+(@ProjectIDArray = '0' OR  CharIndex( ',' + convert(varchar,PA.ProjectID) +',' ,  ',' + @ProjectIDArray + ',') > 0) AND
+(@CompanyIDArray = '0' OR  CharIndex( ',' + convert(varchar,PA.EntityID) +',' ,  ',' + @CompanyIDArray + ',') > 0)AND
+(@AssetIDArray = '0' OR  CharIndex(',' + convert(varchar,AA.AssetID) +',' ,  ',' + @AssetIDArray + ',') > 0)
+AND (@CustomerClientID = 0 OR  E.EntityID = @CustomerClientID) AND (@StatusID = 0 OR  AA.StatusID = @StatusID)) A
+WHERE RowNumber > @Start AND (RowNumber <= (@length + @Start) OR @Length = -1)
+order by
+CASE WHEN @SortBy = 1 AND @SortOrder = 'ASC'
+            THEN Company END ASC,
+      CASE WHEN @SortBy = 1 AND @SortOrder = 'DESC'
+            THEN Company END DESC,
+CASE WHEN @SortBy = 2 AND @SortOrder = 'ASC'
+            THEN Contact END ASC,
+      CASE WHEN @SortBy = 2 AND @SortOrder = 'DESC'
+            THEN Contact END DESC,
+CASE WHEN @SortBy = 3 AND @SortOrder = 'ASC'
+            THEN Project END ASC,
+      CASE WHEN @SortBy = 3 AND @SortOrder = 'DESC'
+            THEN Project END DESC,
+CASE WHEN @SortBy = 4 AND @SortOrder = 'ASC'
+            THEN AssetCode END ASC,
+      CASE WHEN @SortBy = 4 AND @SortOrder = 'DESC'
+            THEN AssetCode END DESC,
+CASE WHEN @SortBy = 5 AND @SortOrder = 'ASC'
+            THEN SerialNo END ASC,
+      CASE WHEN @SortBy = 5 AND @SortOrder = 'DESC'
+            THEN SerialNo END DESC,
+CASE WHEN @SortBy = 6 AND @SortOrder = 'ASC'
+            THEN Status END ASC,
+      CASE WHEN @SortBy = 6 AND @SortOrder = 'DESC'
+            THEN Status END DESC,
+CASE WHEN @SortBy = 7 AND @SortOrder = 'ASC'
+            THEN AssetType END ASC,
+      CASE WHEN @SortBy = 7 AND @SortOrder = 'DESC'
+            THEN AssetType END DESC,
+CASE WHEN @SortBy = 8 AND @SortOrder = 'ASC'
+            THEN Divison END ASC,
+      CASE WHEN @SortBy = 8 AND @SortOrder = 'DESC'
+            THEN Divison END DESC,
+CASE WHEN @SortBy = 9 AND @SortOrder = 'ASC'
+            THEN GPSLocation END ASC,
+      CASE WHEN @SortBy = 9 AND @SortOrder = 'DESC'
+            THEN GPSLocation END DESC,
+CASE WHEN @SortBy = 10 AND @SortOrder = 'ASC'
+            THEN Cost END ASC,
+      CASE WHEN @SortBy = 10 AND @SortOrder = 'DESC'
+            THEN Cost END DESC,
+CASE WHEN @SortBy = 0  
+            THEN AssetID END DESC
+
+
+Declare @StatusViewColumn Table
+(
+StatusID int,
+Color nvarchar(max),
+Position int
+)
+
+insert into @StatusViewColumn
+select StatusID,StatusColor,Position from StatusViewColumn
+where UserID=@UserID and ClassType='assetstatus' and isListStatus=1
+
+Declare @UserCount int=0
+set @UserCount=(SELECT COUNT(*) FROM @StatusViewColumn)
+if @UserCount = 0
+BEGIN
+insert into @StatusViewColumn
+select StatusID,StatusColor,Position from StatusViewColumn
+where RoleID=@RoleID and ClassType='assetstatus' and isListStatus=1
+END
+
+select SL.LookupID as StatusID,SL.Value as Status,ISNULL(SLCOUNT.StatusCount, 0) as Count,REPLACE(ISNULL(SVC.Color,''),'','#333') AS Color,ISNULL(SVC.Position, 0) as Position from Lookup SL
+LEFT JOIN @StatusViewColumn SVC
+ON SL.LookupID = SVC.StatusID
+lEFT JOIN (SELECT SL.LookupID,SL.Value,Count(SL.LookupID) as StatusCount
+FROM AccASSET AA
+LEFT JOIN AccStock ACS ON AA.StockID = ACS.StockID
+LEFT JOIN [Lookup] SL ON AA.StatusID = SL.LookupID
+LEFT JOIN [Lookup] ATL ON AA.AssetTypeID = ATL.LookupID
+LEFT JOIN [Lookup] DL ON AA.DivisionID = DL.LookupID
+OUTER APPLY (Select TOP 1 EntityID, EntityContactID, ProjectID FROM ProjectAsset  WHERE AssetID = AA.AssetID) PA
+LEFT JOIN Entity E ON PA.EntityID = E.EntityID
+LEFT JOIN EntityContact EC ON PA.EntityContactID = EC.EntityContactID
+LEFT JOIN Projects P ON PA.ProjectID = P.ProjectID
+WHERE (@SerialNo IS NULL OR AA.SerialNo LIKE '%'+ @SerialNo +'%') AND
+(@AssetCodeArray = '0' OR  CharIndex( ',' + convert(varchar,AA.StockID) +',' ,  ',' + @AssetCodeArray + ',') > 0) AND
+(@ProjectIDArray = '0' OR  CharIndex( ',' + convert(varchar,PA.ProjectID) +',' ,  ',' + @ProjectIDArray + ',') > 0) AND
+(@CompanyIDArray = '0' OR  CharIndex( ',' + convert(varchar,PA.EntityID) +',' ,  ',' + @CompanyIDArray + ',') > 0)AND
+(@AssetIDArray = '0' OR  CharIndex(',' + convert(varchar,AA.AssetID) +',' ,  ',' + @AssetIDArray + ',') > 0)
+AND (@CustomerClientID = 0 OR  E.EntityID = @CustomerClientID) AND (@StatusID = 0 OR  AA.StatusID = @StatusID)
+Group by SL.LookupID,SL.Value) SLCOUNT
+ON SL.LookupID=SLCOUNT.LookupID
+where SL.Class='assetstatus'
+ORDER BY Position
+
+END
+GO

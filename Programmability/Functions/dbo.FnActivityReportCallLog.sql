@@ -1,0 +1,161 @@
+﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
+GO
+
+
+
+
+CREATE FUNCTION [dbo].[FnActivityReportCallLog]
+(
+	@UserID nvarchar(max), 
+	@IsAdmin INT, 
+	@DivID nvarchar(max), 
+	@AddedByID nvarchar(max), 
+	@AssignedToID nvarchar(max),
+	@Description VARCHAR(100), 
+	@DateFrom DATETIME, 
+	@DateTo DATETIME, 
+	@DateType VARCHAR(100), 
+	@LeadDealName VARCHAR(100) , 
+	@JobDepartmentID nvarchar(max),
+	@StartDate datetime,
+	@EndDate datetime,
+	@KeyList nvarchar(max)
+)
+RETURNS @ReturnTable TABLE (
+	[key] varchar(max),
+	[DivID] int null,
+	[DateCreated] DateTime null,
+	[Type] varchar(max) null,
+	[SubType] varchar(max) null,
+	[Description] varchar(max) null,
+	[Subject] varchar(max) null,
+	[Assignee] varchar(max) null,
+	[Next Date] varchar(max) null,
+	[Status] varchar(max) null,
+	[StatusColor] varchar(max) null,
+	[Created By] varchar(max) null,
+	[EntityID] int null,
+	[EntityContactID] int null,
+	[EntityContactIDStr] varchar(max) null,
+	[Perc] int null,
+	[ID] int null,
+	[StartDate] DateTime null,
+	[EndDate] DateTime null,
+	[AssignedTo] int null,
+	[LeadName] varchar(max) null,
+	[DealName] varchar(max) null,
+	[CreatedBy] int null,
+	[JobDepartment] int null,
+	[IsCompleted] bit null,
+	[Location] nvarchar(max),
+	[EntityContactIDs] varchar(max) null,
+	[SubTypeID] int null
+)
+AS
+---------------------------------------------------------------------
+--Modified By	:	Bhavesh Dabhi
+--Modified Date	:	2020/10/29
+-- resolved report category filter issue for the normal user.
+BEGIN
+
+Declare @ReportCategories Table
+(
+  ReportCategory int
+)
+
+if(@UserID is not null and @IsAdmin != 1)
+Begin
+		Insert into @ReportCategories
+		SELECT ReportCategoryID FROM UserReportCategories WHERE CharIndex(',' + convert(varchar,UserID) +',' ,  ',' + @UserID + ',') > 0
+End
+	insert into @ReturnTable (
+		[key], 
+		[CreatedBy], 
+		[EntityID], 
+		[EntityContactID], 
+		[EntityContactIDStr], 
+		[Type], 
+		[SubType], 
+		[AssignedTo], 
+		[Description], 
+		[Subject], 
+		[DateCreated],
+		[Next Date],
+		[Status], 
+		[StatusColor], 
+		[DivID], 
+		[Created By],
+		[Assignee],
+		[Perc],
+		[ID],
+		[StartDate],
+		[EndDate],
+		[LeadName],
+		[DealName],
+		[IsCompleted],
+		[Location],
+		[EntityContactIDs],
+		[SubTypeID]
+	)
+	 SELECT
+            CONVERT(varchar, CL.CallLogID) + '##' + CASE isnull(AdvCall, 0) WHEN 0 THEN 'Call' ELSE 'AdvancedCall' END, 
+            CL.CallCreatorID, 
+            EC.EntityID, 
+            CL.EntityContactID, 
+            ec.ContactName AS EntityContactIDStr, 
+            CASE isnull(AdvCall, 0) WHEN 0 THEN 'Call' ELSE 'Advanced Call' END, 
+            L.Value, 
+            CL.UserID, 
+            CL.CallDescription, 
+            CL.CallSubject, 
+            CL.CallDate, 
+            CL.ReminderDate,
+            (CASE WHEN CL.isComplete = 1 THEN 'COMPLETED' ELSE 'OPEN' END), 
+			(CASE WHEN CL.isComplete = 1 THEN '#00FF00' ELSE '#FFA500' END),
+            CL.DivID,
+            U.FirstName + ' ' + U.Surname, 
+            CL.AssessmentID, 
+            (CASE WHEN CL.isComplete = 1 THEN '100' ELSE '0' END), 
+            CL.CallLogID, 
+            CL.Date, 
+            CL.Enddate,
+            ISNULL(lead.LeadName,''),
+            ISNULL(deal.LeadName,''),
+			ISNULL(CL.isComplete,0) as IsCompleted,
+			'' as Location,
+			CAST(CL.EntityContactID as varchar),
+			CL.CallTypeID
+      FROM CallLog AS CL
+      LEFT JOIN (SELECT EntityContactID, EntityID,FirstName +' '+Surname as ContactName FROM EntityContact) AS EC 
+            ON CL.EntityContactID = EC.EntityContactID
+	  LEFT JOIN Entity e
+            ON e.EntityID = EC.EntityID
+      LEFT JOIN Lookup AS L 
+            ON CL.CallTypeID = L.LookupID
+      LEFT JOIN Lookup AS LO 
+            ON CL.BusResID = LO.LookupID
+      LEFT JOIN (SELECT UserID, FirstName, Surname,  StaffID FROM Users) AS U 
+            ON U.UserID = CL.CallCreatorID
+      LEFT JOIN Staff S
+            ON S.StaffID = U.StaffID
+      LEFt JOIn LeadDetails AS lead 
+            on CL.LeadId = lead.LeadID AND ISNULL(lead.isDeal,0) = 0
+      LEFt JOIn LeadDetails AS deal 
+            on CL.DealID = deal.LeadID OR (CL.LeadID = deal.LeadID AND deal.isDeal = 1)
+            
+      WHERE (@IsAdmin = 1 OR (CL.DivID IN (SELECT DivisionID FROM UserDivisions WHERE CharIndex(',' + convert(varchar,UserID) +',' ,  ',' + @UserID + ',') > 0)
+	  AND ((select COUNT(*) from @ReportCategories) = 0 OR e.ReportCategoryID IN (select ReportCategory from @ReportCategories)))) AND
+				 (@DivID Is NULL OR CHARINDEX(','+CONVERT(varchar,CL.DivID)+',',','+@DivID+',')>0) AND
+				  (@AddedByID Is NULL OR CHARINDEX(','+CONVERT(varchar,CL.CallCreatorID)+',',','+@AddedByID+',')>0) AND
+				   (@AssignedToID Is NULL OR CHARINDEX(','+CONVERT(varchar,CL.UserID)+',',','+@AssignedToID+',')>0) AND
+
+                  (CL.CallDescription LIKE '%' + @Description + '%' OR ISNULL(@Description,'') = '') AND
+                  ((Lead.LeadName LIKE '%' + @LeadDealName + '%' OR Deal.leadname LIKE '%' + @LeadDealName + '%') OR ISNULL(@LeadDealName,'') = '')AND
+				   (@JobDepartmentID Is NULL OR CHARINDEX(','+CONVERT(varchar,S.JobDepartment)+',',','+@JobDepartmentID+',')>0) AND
+                   ((@DateFrom IS NULL AND @DateTo IS NULL) OR (CAST(CL.CallDate as DATE) >= CAST(@DateFrom as DATE) AND CAST(CL.CallDate as DATE) <= CAST(@DateTo as DATE))) AND
+                   ((@StartDate IS NULL AND @EndDate IS NULL) OR (CAST(CL.Date as DATE) >= CAST(@StartDate as DATE) AND CAST(CL.Enddate as DATE) <= CAST(@EndDate as DATE)))
+				   AND (@KeyList IS NULL OR CharIndex(',' + convert(varchar,CONVERT(varchar, CL.CallLogID) + '##' + CASE isnull(AdvCall, 0) WHEN 0 THEN 'Call' ELSE 'AdvancedCall' END) +',' ,  ',' + @KeyList + ',') > 0)
+	
+	RETURN
+END;
+GO

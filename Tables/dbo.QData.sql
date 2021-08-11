@@ -1,0 +1,8 @@
+﻿CREATE TABLE [dbo].[QData] (
+  [QDataID] [int] IDENTITY NOT FOR REPLICATION,
+  [CampaignID] [int] NULL,
+  [Question] [varchar](255) NULL,
+  CONSTRAINT [QdID] PRIMARY KEY NONCLUSTERED ([QDataID])
+)
+ON [PRIMARY]
+GO

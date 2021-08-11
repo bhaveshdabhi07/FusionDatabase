@@ -1,0 +1,32 @@
+﻿CREATE TABLE [dbo].[SHIPPING_MASTER] (
+  [ShippingDocID] [int] IDENTITY NOT FOR REPLICATION,
+  [ShippingTypeID] [int] NULL,
+  [TransporterID] [int] NULL,
+  [TransporterRefNo] [varchar](50) NULL,
+  [DocID] [bigint] NULL,
+  [StockID] [bigint] NULL,
+  [StockQty] [float] NULL,
+  [BasePriceEx] [money] NULL,
+  [DocDate] [datetime] NULL,
+  [Origin] [varchar](255) NULL,
+  [Destination] [varchar](255) NULL,
+  [DateToShip] [datetime] NULL,
+  [DateArriving] [datetime] NULL,
+  [DeliveryTerms] [varchar](50) NULL,
+  [NoOfPackages] [int] NULL,
+  [PackageTypeID] [int] NULL,
+  [Length] [float] NULL,
+  [Width] [float] NULL,
+  [Height] [float] NULL,
+  [Weight] [float] NULL,
+  [PackageWeight] [float] NULL,
+  [IsTemplate] [bit] NULL,
+  [CalcTotalEx] [money] NULL,
+  [CalcTotalVat] [money] NULL,
+  [LineID] [bigint] NULL,
+  [BaseCostPriceEx] [money] NULL,
+  [BasePriceIncl] [money] NULL,
+  [UsePercWeight] [bit] NULL
+)
+ON [PRIMARY]
+GO

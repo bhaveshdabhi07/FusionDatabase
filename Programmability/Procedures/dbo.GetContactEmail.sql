@@ -1,0 +1,10 @@
+﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
+GO
+
+CREATE PROCEDURE [dbo].[GetContactEmail] 
+(@ContactID INT)
+AS
+SELECT ContactEmail
+FROM Contact
+WHERE ContactID = @ContactID
+GO

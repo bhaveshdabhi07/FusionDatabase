@@ -1,0 +1,33 @@
+﻿CREATE TABLE [dbo].[Directory] (
+  [DirectoryID] [int] IDENTITY,
+  [EntityID] [int] NULL,
+  [HoldingCompanyID] [int] NULL,
+  [Publicationyear] [int] NULL,
+  [CompanyDesc] [varchar](8000) NULL,
+  [Datecreated] [datetime] NULL,
+  [CreadtedBy] [int] NULL,
+  [ModifiedBy] [int] NULL,
+  [Datemodified] [datetime] NULL,
+  [Switchboard] [varchar](20) NULL,
+  [Fax] [varchar](20) NULL,
+  [HolSwitchboard] [varchar](20) NULL,
+  [HoFax] [varchar](20) NULL,
+  [Email] [nvarchar](50) NULL,
+  [HoEmail] [nvarchar](50) NULL,
+  [Website] [nvarchar](50) NULL,
+  [HoWebsite] [nvarchar](50) NULL,
+  [UseCompAddr] [bit] NULL,
+  [EntityContact1] [int] NULL,
+  [EntityContact2] [int] NULL,
+  [Title1] [varchar](10) NULL,
+  [Title2] [varchar](10) NULL,
+  [Mobile1] [varchar](20) NULL,
+  [Mobile2] [varchar](20) NULL,
+  [Email1] [nvarchar](50) NULL,
+  [Email2] [nvarchar](50) NULL,
+  [Poastaladdress] [varchar](300) NULL,
+  [PhysicalAdress] [varchar](300) NULL,
+  CONSTRAINT [PK_Directory] PRIMARY KEY CLUSTERED ([DirectoryID])
+)
+ON [PRIMARY]
+GO

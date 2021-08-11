@@ -1,0 +1,164 @@
+﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
+GO
+
+
+
+
+CREATE View [dbo].[V_TICKET_LIST]
+as
+select 
+a.ticketID as TicketID ,
+a.EntityID as EntityID,
+a.userID as [AssigneeID],
+a.EntityTypeID,
+a.IsMiTask,
+a.EntitySubtypeID,
+tc.EntityContactID as EntityContactID,
+stf.StaffID as UserID,
+a.LogByID as LogByID,
+a.ResolutionType,
+a.DivID as DivID,
+div.Value as Division,
+a.tStatus as tStatus,
+a.tSubj as Subject,
+a.Reference as Reference,
+a.tResults as tResults,
+a.BillingStatus,
+a.isComplete,
+a.TicketSourceID,
+ticksour.Value TicketSourceName,
+a.LastModifiedBy as ModifiedBy,
+U.FirstName + ' ' + U.Surname AS [ModifiedUser],
+mb.StaffPicture as ModifiedByPicture,
+(CASE WHEN
+ISNULL(a.isComplete,0) = 1 
+THEN 
+DATEDIFF(d,a.DateCaptured,a.DateCompleted)
+ELSE
+DATEDIFF(d,a.DateCaptured,GETDATE())
+END) as TicketDuration,
+CASE WHEN a.BillingStatus = 0
+THEN 'Billable'
+WHEN a.BillingStatus = 1
+THEN 'Non-Billable'
+ELSE
+billstat.Value
+end as BillingStatusName,
+(select ISNULL(Sum(t.HoursDone),0) from DevAppointment da left join Timesheet t on da.DevApptID = t.DevApptID where da.GeneralDescription = a.Reference) as TotalHours,
+a.LastModifiedDate as LastModifiedDate,
+  a.DateCaptured as DateC,
+(usr.FirstName + ' ' + usr.Surname) as LoggedBy,
+ls.StaffPicture as LoggedByPicture,
+STUFF((SELECT ',' + cast(t1.AssigneeID as varchar(200))
+FROM TicketReportAssignee t1
+join Staff t2
+on t1.AssigneeID =t2.StaffID
+where t1.TicketID = a.ticketID
+order by t2.Firstname,t2.Surname
+FOR XML PATH ('')), 1, 1, '') as Assignto,
+STUFF((SELECT ',' + (t2.Firstname+' '+t2.Surname)
+FROM TicketReportAssignee t1
+join Staff t2
+on t1.AssigneeID =t2.StaffID
+where t1.TicketID = a.ticketID
+order by t2.Firstname,t2.Surname
+FOR XML PATH ('')), 1, 1, '') as AssigntoNames,
+STUFF((SELECT ',' + (t2.Firstname+' '+t2.Surname + '~'+t2.StaffPicture)
+FROM TicketReportAssignee t1
+join Staff t2
+on t1.AssigneeID =t2.StaffID
+where t1.TicketID = a.ticketID
+order by t2.Firstname,t2.Surname
+FOR XML PATH ('')), 1, 1, '') as AssigntoNamesWithImage,
+  ent.Company as Company,
+  (ec.FirstName + ' ' + ec.Surname) as Contact,
+  ent.accountnum as CompanyAccountNo,
+  ec.Email as ContactEmail,
+  ec.Phone1 as ContactTel,
+  ec.Cell as ContactCell,
+  ec.Additional2 as EmployeeNumber,
+  tt.Value as TicketType,
+  ISNULL(tt.Colour,'#000000') as TicketTypeColor,
+  tt.LookupID as TicketTypeID,
+  ts.Value as CurrentStatus,
+  a.ProbType as ProblemType,
+  a.ProbSubType as ProblemSubType,
+  link.Value as ProblemSubTypeName,
+  ISNULL(pt.Value,a.ProbType) as ProblemTypeName,
+  t.Value  as Client,
+  st.Value as SubClient,
+  a.ReminderDateTime as DateR,
+  (ISNULL(md.MachineNumber,'') + ISNULL((' - ' + md.MachineDescription),'')) as Machine,
+  md.MachineConfigID as MachineID,
+  md.MachineDescription as MachineDescription,
+  md.MachineNumber as MachineNumber,
+  md.Serialno as Serialno,
+  sd.StockDescription as StockDescription,
+(Select sum(HoursDone) from Timesheet ta join DevAppointment da on ta.DevApptID = da.DevApptID 
+where da.GeneralDescription = CONVERT(varchar(MAX), a.ticketID)) as Hours,
+a.tMessage as Description,
+sev.Value as Severity,
+ ISNULL(sev.Colour,'#000000') as SeverityColor,
+a.percentageComplete,
+a.SeverityID,
+(select top 1 ISNULL(Address1,'') + ISNULL(Address2,'') + ISNULL(Address3,'') from EntityAddress where EntityID = a.EntityID) as AccountAddress,
+a.ticketIDLink,
+stf.FirstName + ' ' + stf.Surname as assignUser,
+stf.StaffPicture as assignUserImage,
+(select TOP 1 uu.FirstName +' '+uu.Surname + (CASE WHEN ss.StaffPicture IS NOT NULL THEN '~' + ss.StaffPicture ELSE '' END) 
+from ticketStatus_log tsl join Users uu on tsl.userID = uu.UserID left join Staff ss on uu.StaffID = ss.StaffID where tsl.TicketID=a.ticketID order by tsl.Date) as CreatedBy,
+a.DateCompleted,
+(CASE WHEN a.ResolutionType IS NOT NULL THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsResolutionEnable,
+a.PriorityID,
+pr.Value as [Priority],
+ISNULL(pr.Colour,'#000000') as PriorityColor,
+a.projectID as ProjectID
+from Tickets a
+left join TicketMachine tm
+   on a.ticketID = tm.TicketID
+left join MachineDetails md
+on tm.MachineID = md.MachineConfigID
+left join AccStock sd
+on md.StockID = sd.StockID
+left join Users usr
+on a.LogByID = usr.UserID
+left join Staff ls
+on usr.StaffID = ls.StaffID
+left join Users assn
+on a.userID = assn.UserID
+left join Staff stf
+on assn.StaffID = stf.StaffID
+left join Entity ent
+on a.EntityID = ent.EntityID
+left join TicketContacts tc
+on a.ticketID = tc.TicketID
+left join EntityContact ec
+on tc.EntityContactID = ec.EntityContactID
+left join  Lookup tt
+on a.TicketType = tt.LookupID
+left join Lookup ts
+on a.tStatus = ts.LookupID
+left join  Lookup t
+on a.EntityTypeID = t.LookupID
+left join LinkLookup st
+on a.EntitySubtypeID = st.LinkLookupID
+left join Lookup sev
+on a.SeverityID = sev.LookupID
+left join Lookup pt
+on (CASE ISNUMERIC(a.ProbType) WHEN 1 THEN Convert(int,a.ProbType) ELSE 0 END) = pt.LookupID
+left join Lookup div
+on a.DivID = div.LookupID
+left join LinkLookup link
+on a.ProbSubType = link.LinkLookupID
+left join Lookup billstat
+on a.BillingStatus = billstat.LookupID
+Left Join USers U
+ON A.LastModifiedBy = U.UserID
+left join Staff mb
+on U.StaffID = mb.StaffID
+left join Lookup ticksour
+on a.TicketSourceID = ticksour.LookupID
+left join Lookup pr
+on a.PriorityID = pr.LookupID
+
+GO

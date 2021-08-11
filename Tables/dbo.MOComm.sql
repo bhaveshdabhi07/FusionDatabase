@@ -1,0 +1,8 @@
+﻿CREATE TABLE [dbo].[MOComm] (
+  [MOCommID] [int] IDENTITY NOT FOR REPLICATION,
+  [MOComm] [nvarchar](100) NULL,
+  [Colour] [varchar](50) NULL,
+  CONSTRAINT [PK_MOComm] PRIMARY KEY CLUSTERED ([MOCommID])
+)
+ON [PRIMARY]
+GO

@@ -1,0 +1,16 @@
+﻿CREATE TABLE [dbo].[OnboardStatus_Log] (
+  [ID] [int] IDENTITY,
+  [StatusID] [int] NULL,
+  [StaffDetailID] [int] NULL,
+  [StatusType] [varchar](50) NULL,
+  [sStatus] [varchar](50) NULL,
+  [Date] [datetime] NULL,
+  [UserID] [int] NULL,
+  [CurrentStatus] [varchar](50) NULL,
+  [DaysInStatus] [int] NULL,
+  [InterviewBoardFrom] [varchar](5000) NULL,
+  [InterviewBoardTo] [varchar](5000) NULL,
+  CONSTRAINT [PK_OnboardStatus] PRIMARY KEY CLUSTERED ([ID])
+)
+ON [PRIMARY]
+GO

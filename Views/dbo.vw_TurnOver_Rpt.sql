@@ -1,0 +1,9 @@
+﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
+GO
+
+CREATE VIEW [dbo].[vw_TurnOver_Rpt]
+AS
+SELECT     TOP 100 PERCENT *
+FROM         dbo.GetTurnOverRpt('2011/12/20') GetTurnOverRpt_2
+
+GO

@@ -1,0 +1,29 @@
+﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
+GO
+
+
+
+CREATE PROCEDURE [dbo].[SP_GET_DEFAULT_SEARCH]
+@UserLevelID int,
+@Module varchar(500),
+@Page varchar(500),
+@SearchPage varchar(500),
+@Controls nvarchar(max)
+AS
+select 
+ols.LabelID,
+dps.DefaultSearchID,
+ISNULL(dps.IsDefault,0) as isDefault,
+dps.Position,
+ols.Description as LabelName,
+ISNULL(dps.NewLabelName,ols.LabelName) as NewLabelName,
+ISNULL(dps.IsHidden,0) as IsHidden
+from OnlineLabelSetup ols
+left join (select * from DefaultPageSearch 
+where UserLevelID = @UserLevelID AND PageName = @SearchPage)
+dps on ols.LabelID = dps.LabelID
+
+where ols.Module = @Module AND ols.Page = @Page
+AND (@Controls IS NULL OR CharIndex(',' + RTRIM(LTRIM(ols.Description)) + ',' ,  ',' + @Controls + ',') > 0)
+order by dps.Position,ISNULL(dps.NewLabelName,ols.LabelName)
+GO

@@ -1,0 +1,39 @@
+﻿CREATE TABLE [dbo].[AccMANUFACTURE_RESULTS] (
+  [ManufQCID] [bigint] NULL,
+  [StockControlID] [bigint] NULL,
+  [QCPass] [bit] NULL,
+  [QCFail] [bit] NULL,
+  [CreatedByUserID] [int] NULL,
+  [CreatedDate] [datetime] NULL,
+  [CapturedResult] [varchar](500) NULL,
+  [StockChecklistID] [bigint] NOT NULL,
+  [CheckSkipped] [bit] NULL,
+  [IsCritical] [bit] NULL,
+  [StockQCID] [bigint] NULL,
+  CONSTRAINT [PK_AccMANUFACTURE_RESULTS_1] PRIMARY KEY CLUSTERED ([StockChecklistID])
+)
+ON [PRIMARY]
+GO
+
+CREATE INDEX [IX_AccMANUFACTURE_RESULTS]
+  ON [dbo].[AccMANUFACTURE_RESULTS] ([StockChecklistID])
+  ON [PRIMARY]
+GO
+
+CREATE INDEX [IX_AccMANUFACTURE_RESULTS_ManufQCID]
+  ON [dbo].[AccMANUFACTURE_RESULTS] ([ManufQCID])
+  ON [PRIMARY]
+GO
+
+CREATE INDEX [IX_AccMANUFACTURE_RESULTS_StockControlID]
+  ON [dbo].[AccMANUFACTURE_RESULTS] ([StockControlID])
+  ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[AccMANUFACTURE_RESULTS]
+  ADD CONSTRAINT [FK_AccMANUFACTURE_RESULTS_AccMANUFACTURE_QC] FOREIGN KEY ([ManufQCID]) REFERENCES [dbo].[AccMANUFACTURE_QC] ([ManufQCID])
+GO
+
+ALTER TABLE [dbo].[AccMANUFACTURE_RESULTS]
+  ADD CONSTRAINT [FK_AccMANUFACTURE_RESULTS_AccStockControl] FOREIGN KEY ([StockControlID]) REFERENCES [dbo].[AccStockControl] ([StockControlID])
+GO

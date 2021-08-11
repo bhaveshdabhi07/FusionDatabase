@@ -1,0 +1,18 @@
+﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
+GO
+
+
+
+CREATE VIEW [dbo].[V_BarGraphTotals]
+AS
+SELECT
+	DM.DocType
+	,CONVERT(VARCHAR,CASE DocType WHEN 'Credit Note' THEN -1 ELSE 1 END * SUM([Total Ex. VAT])) AS [TotalExVat]
+	,DM.DateCompleted
+FROM DEBTOR_MASTER DM
+LEFT JOIN (SELECT DocID, CONVERT(MONEY,SUM(ROUND(PriceEx * Qty * ((100 - ISNULL(Discperc,0) )/100),2))) AS [Total Ex. VAT] FROM DEBTOR_DETAIL Group by DocID) DD
+ON DM.DocID = DD.DocID
+GROUP BY DocType, DateCompleted
+
+
+GO

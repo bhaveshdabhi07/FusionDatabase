@@ -1,0 +1,36 @@
+﻿CREATE TABLE [dbo].[CustomFields] (
+  [CustomFieldID] [int] IDENTITY,
+  [FormName] [int] NULL,
+  [GroupID] [int] NULL,
+  [SubGroupID] [int] NULL,
+  [Fieldname] [varchar](200) NULL,
+  [FieldType] [varchar](50) NULL,
+  [ControlType] [varchar](50) NULL,
+  [ListItems] [varchar](8000) NULL,
+  [DefaultVal] [varchar](50) NULL,
+  [qfSQL] [varchar](500) NULL,
+  [qfType] [varchar](50) NULL,
+  [FieldDescription] [varchar](255) NULL,
+  [isRequired] [int] NULL,
+  [LineColour] [varchar](50) NULL,
+  [DisableOnApp] [bit] NULL,
+  [DisableOnOnline] [bit] NULL,
+  [DoNotPrint] [bit] NULL,
+  CONSTRAINT [PK_CustomFields] PRIMARY KEY CLUSTERED ([CustomFieldID])
+)
+ON [PRIMARY]
+GO
+
+CREATE INDEX [IX_CustomFields_GroupID]
+  ON [dbo].[CustomFields] ([GroupID])
+  ON [PRIMARY]
+GO
+
+CREATE INDEX [IX_CustomFields_SubGroupID]
+  ON [dbo].[CustomFields] ([SubGroupID])
+  ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[CustomFields]
+  ADD CONSTRAINT [FK_CustomFields_FormID] FOREIGN KEY ([FormName]) REFERENCES [dbo].[CustomFieldForms] ([formID])
+GO

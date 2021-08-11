@@ -1,0 +1,31 @@
+﻿CREATE TABLE [dbo].[DynamicImport] (
+  [PONumber] [int] NULL,
+  [TransactionDate] [varchar](500) NULL,
+  [DeliveryDate] [varchar](500) NULL,
+  [OrderType] [varchar](500) NULL,
+  [Buyer] [varchar](500) NULL,
+  [BatchNumber] [int] NULL,
+  [ConfirmedDeliveryDate] [varchar](500) NULL,
+  [Comments 1] [varchar](500) NULL,
+  [StoreNumber] [int] NULL,
+  [StoreDescription] [varchar](500) NULL,
+  [SupplierName] [varchar](500) NULL,
+  [POItemID] [int] NULL,
+  [MDDProductNumber] [int] NULL,
+  [Description] [varchar](500) NULL,
+  [PackCode] [varchar](500) NULL,
+  [Barcode] [float] NULL,
+  [Packsize] [int] NULL,
+  [QuantityOrdered] [int] NULL,
+  [QuantityConfirmed] [int] NULL,
+  [QuantityDelivered] [varchar](500) NULL,
+  [UnitPrice] [float] NULL,
+  [PromotionalItem] [int] NULL,
+  [SupplierProductCode] [varchar](500) NULL,
+  [Comments] [varchar](500) NULL,
+  [Order Status] [varchar](500) NULL,
+  [GLN] [int] NULL,
+  [TIN] [float] NULL
+)
+ON [PRIMARY]
+GO

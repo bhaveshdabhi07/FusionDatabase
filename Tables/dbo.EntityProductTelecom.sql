@@ -1,0 +1,31 @@
+﻿CREATE TABLE [dbo].[EntityProductTelecom] (
+  [EntityProductID] [int] IDENTITY NOT FOR REPLICATION,
+  [MakeModel] [varchar](50) NULL,
+  [SerialNo] [varchar](50) NULL,
+  [ContractTypeID] [int] NULL,
+  [PhoneManagementSystem] [varchar](50) NULL,
+  [PurchaseDate] [datetime] NULL,
+  [ExpiryDate] [datetime] NULL,
+  [FinanceCompany] [varchar](50) NULL,
+  [EntityID] [int] NULL,
+  [Premicells] [varchar](50) NULL,
+  [Capacity] [varchar](50) NULL,
+  [TypeID] [int] NULL,
+  [LeadID] [int] NULL,
+  [CostPerCopy] [money] NULL,
+  [ContractStatusID] [int] NULL,
+  [Amount] [money] NULL,
+  [RentalAmount] [money] NULL,
+  [Escalation] [varchar](50) NULL,
+  [ServiceProvider] [varchar](50) NULL,
+  [Remind] [bit] NULL,
+  [Notes] [varchar](8000) NULL,
+  [reminderdate] [datetime] NULL,
+  [CreatedbyID] [int] NULL,
+  [CreatedDate] [datetime] NULL,
+  [ModifiedbyID] [int] NULL,
+  [ModifiedDate] [datetime] NULL,
+  [NoofExtensions] [varchar](50) NULL
+)
+ON [PRIMARY]
+GO

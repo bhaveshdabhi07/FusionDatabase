@@ -1,0 +1,116 @@
+﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
+GO
+
+
+
+
+CREATE VIEW [dbo].[V_TIMESHEET_LIST] AS
+
+Select 
+tm.EntityID,
+tm.DevApptID,
+dev.ForUserId,
+dev.CreateUserId,
+tm.OutOfSpec,
+tm.NeedInvoice,
+billstat.LookupID as BillingStatusID,
+billstat.Value as BillingStatusName,
+tm.TimesheetDate
+,tm.DeveloperID,
+tm.ProjectID,
+tm.ModuleID,
+tm.ProjectStatus,
+tm.HoursDone,
+prj.ProjectTypeID as ProjectTypeID,
+prj.ControllerID as ControllerID,
+contr.FirstName+' '+contr.Surname as Controller,
+lkptype.Value as ProjectType,
+ProjmanStaff.FirstName + ' ' + ProjmanStaff.Surname + ' and ' + CONVERT(VARCHAR(10),Projmans.Others) + ' others' as ProjectManagers,
+NULL AS ProjectManagerIDs,
+tm.EntityContactID,
+tm.InvoiceID,
+tm.JobTaskID,
+tm.JobTaskname,
+tm.Jobname,
+tm.DevCurrentRate,
+tm.Approved,
+tm.Billed,
+tm.InvoiceNo,
+tm.CapturedDate,
+tm.Declined,
+tm.UniqueGroupID,
+tm.TimesheetID,
+isnull(prj.ProjectName,'') as ProjectName
+,mod.ModuleName,
+sf.Firstname,
+sf.Surname,
+sf.StaffID,
+sf.StaffNum,
+sf.StaffPicture,
+ent.Company,
+clactlistitem.ClientActivityListID,
+clactlistitem.ClientActivityListItemID,
+clactlist.GeneralDescription as ClientActivityName,
+clactlistitem.Description as ClientActivityItemName,
+dev.Notes as Description,
+dev.GeneralDescription as ReferenceNo,
+lkp.Value as Status,
+dev.DevApptStatus,
+isnull(prj.ProjectNum,'') as ProjectNum, 
+lkpstf.Value as StaffPosition,
+lkpstf.LookupID as PositionID,
+acstc.StockCode as BillingCode,
+rptcat.Value as TimesheetReportCategory,
+tm.Location,
+ISNULL((select ISNULL(RateAmount,0) from RateCardAmount rc where ISNULL(rc.IsFixedMonthlyRate,0) = 0 AND ISNULL(rc.IsCostToCompany,0) = 0 AND 
+ISNULL(rc.IsFixedClientRate,0) = 0 AND ISNULL(rc.IsCostPlusMarkup,0) = 0 AND ISNULL(rc.IsCostPlusValue,0) = 0
+AND tm.ProjectID = rc.ProjectID AND tm.ModuleID = rc.ModuleID AND sf.StaffID = rc.ConsultantID
+AND (CAST(rc.ValidFrom as date) <= CAST(tm.TimesheetDate as date) AND CAST(rc.ValidTo as date) >= CAST(tm.TimesheetDate as date))),0) as RateAmount
+from Timesheet tm
+join DevAppointment dev
+on tm.DevApptID = dev.DevApptID
+join Users usr
+on dev.ForUserId = usr.UserID
+join Staff sf
+on usr.StaffID = sf.StaffID
+join Projects prj
+on tm.ProjectID = prj.ProjectID
+join Entity ent
+on prj.EntityID = ent.EntityID
+join Modules mod
+on tm.ModuleID = mod.ModuleID
+left join AccStock acstc
+on mod.StockID = acstc.StockID
+join Lookup lkp
+on dev.DevApptStatus = lkp.LookupID
+left join Lookup lkpstf
+on sf.position = lkpstf.LookupID
+left join Lookup lkptype
+on prj.ProjectTypeID = lkptype.LookupID
+left join Lookup rptcat
+on mod.TimesheetReportCatID = rptcat.LookupID
+left join ClientActivityListItem clactlistitem
+on dev.ClientActivityListItemID = clactlistitem.ClientActivityListItemID
+left join ClientActivityList clactlist
+on clactlistitem.ClientActivityListID = clactlist.ClientActivityListID
+--left join Lookup billstat
+--on tm.NeedInvoice = billstat.LookupID
+LEFT JOIN (SELECT LookupID, Value FROM Lookup WHERE Class LIKE 'Billing Status' 
+UNION ALL SELECT 0, 'Billable' 
+UNION ALL SELECT 1, 'Non-Billable'
+UNION ALL SELECT 2, 'In Progress'
+UNION ALL SELECT 3, 'Overtime'  
+UNION ALL SELECT 4, 'Non-Billable, No Cost') billstat
+ON tm.NeedInvoice = billstat.LookupID
+left join Staff contr
+on prj.ControllerID = contr.StaffID
+
+LEFT JOIN (SELECT MAX(StaffID) AS StaffID, projectID FROM ProjectManagers GROUP BY ProjectID) projman
+	ON projman.ProjectID= tm.ProjectID
+LEFT JOIN (SELECT COUNT(StaffID)  - 1 AS Others , projectID FROM ProjectManagers GROUP BY ProjectID ) Projmans
+	On projmans.ProjectID = TM.ProjectID
+LEFT JOIN Staff ProjManStaff
+	On ProjManStaff.StaffID = projman.StaffID
+where lkp.Class='devapptstatus' and sf.isActive='true' and tm.HoursDone is not null
+
+GO

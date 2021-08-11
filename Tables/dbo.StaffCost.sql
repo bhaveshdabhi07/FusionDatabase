@@ -1,0 +1,37 @@
+﻿CREATE TABLE [dbo].[StaffCost] (
+  [StaffCostID] [bigint] IDENTITY,
+  [StaffID] [int] NULL,
+  [ValidFrom] [datetime] NULL,
+  [ValidTo] [datetime] NULL,
+  [IsHourlyContractor] [bit] NULL,
+  [HoursPerDay] [float] NULL,
+  [AnnualWorkDays] [float] NULL,
+  [AnnualLeaveDays] [float] NULL,
+  [ClientPaidAnnualLeaveDays] [float] NULL,
+  [AnnualSickLeaveDays] [float] NULL,
+  [IdleDays] [float] NULL,
+  [EstAnnualWorkDays] [float] NULL,
+  [EstWorkHours] [float] NULL,
+  [ExchangeRateID] [int] NULL,
+  [AnnualPayrollCosts] [float] NULL,
+  [AnnualExpenseClaims] [float] NULL,
+  [AnnualOverheadCosts] [float] NULL,
+  [AnnualBonusProvisions] [float] NULL,
+  [AdditionalCostPerBillingHour] [float] NULL,
+  [EstAnnualCost] [float] NULL,
+  [EstMonthlyCost] [float] NULL,
+  [EstHourlyCost] [float] NULL,
+  [OverrideEstHourlyCost] [bit] NULL,
+  CONSTRAINT [PK_StaffCost] PRIMARY KEY CLUSTERED ([StaffCostID])
+)
+ON [PRIMARY]
+GO
+
+CREATE INDEX [IX_StaffCost_StaffID]
+  ON [dbo].[StaffCost] ([StaffID] DESC)
+  ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[StaffCost]
+  ADD CONSTRAINT [FK_StaffCost_StaffCost_StaffID] FOREIGN KEY ([StaffID]) REFERENCES [dbo].[Staff] ([StaffID])
+GO

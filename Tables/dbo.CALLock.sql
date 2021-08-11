@@ -1,0 +1,6 @@
+﻿CREATE TABLE [dbo].[CALLock] (
+  [LockID] [int] IDENTITY NOT FOR REPLICATION,
+  [CALID] [int] NULL
+)
+ON [PRIMARY]
+GO

@@ -1,0 +1,8 @@
+﻿CREATE TABLE [dbo].[AData] (
+  [ADataID] [int] IDENTITY NOT FOR REPLICATION,
+  [QDataID] [int] NULL,
+  [Answer] [varchar](255) NULL,
+  CONSTRAINT [IX_] PRIMARY KEY NONCLUSTERED ([ADataID])
+)
+ON [PRIMARY]
+GO

@@ -1,0 +1,337 @@
+﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
+GO
+
+
+
+CREATE PROCEDURE [dbo].[SP_STAFF_ONBOARD_LIST](
+@Start AS INT,
+@Length AS INT,
+@SortBy as int ,
+@SortOrder as Nvarchar(max),
+@RoleID AS INT,
+@UserID AS INT,
+@CitizenshipList as Nvarchar(max),
+@Name as Nvarchar(max),
+@EmailAddress as Nvarchar(max),
+@PassportNo as Nvarchar(max),
+@RaceList as Nvarchar(max),
+@OnboardStatusList as Nvarchar(max),
+@DepartmentList as Nvarchar(max),
+@RefNo as Nvarchar(max),
+@IsRecommandedSearch as bit,
+@RecommendStaffDetailID as Nvarchar(max),
+@StaffDetailIDList as Nvarchar(max),
+@Type as Nvarchar(max)
+)
+as
+BEGIN
+/***************************************************************************
+Created by        :  Mubin Saiyed   
+Created date      :    
+Last modified by  :  Mubin Saiyed
+Last modified     :  2021/07/01
+Comments          :  Added Customer,Project,workcode and Site Manager
+
+***************************************************************************/
+Declare @OnboardPositionList Table
+(
+	StaffDetailID int,
+	OnboardPositionID int
+)
+
+Insert into @OnboardPositionList
+select StaffID,Max(OnboardPositionID) OnboardPositionID from PreAssessmentStatus 
+WHERE OnboardPositionID is not null
+Group by StaffID
+
+
+Declare @Count int=0
+select @Count=COUNT(s.StaffDetailsID)
+	from StaffDetails s 
+	left join Onboarding ob
+	on s.StaffDetailsID=ob.StaffDetailID 
+	where (s.InActive is null or s.InActive != 1)  
+	and (@CitizenshipList is null or @CitizenshipList = '' OR CharIndex(',' + convert(varchar,s.CitizenshipID ) +',' ,  ',' + @CitizenshipList + ',') > 0) 
+		and (@EmailAddress IS NULL OR s.EmailAddress like '%'+ @EmailAddress + '%')
+		and (@Name IS NULL OR (ISNULL(s.Firstname+' ','')+ISNULL(s.Surname,'')) like '%'+ @Name + '%')
+		and (@RefNo IS NULL OR Cast(s.StaffDetailsID as nvarchar(max)) like '%'+ @RefNo + '%')
+		and (@PassportNo IS NULL OR s.PassportNo like '%'+ @PassportNo + '%')
+		and (@RaceList is null or @RaceList = '' OR CharIndex(',' + convert(varchar,s.RaceID ) +',' ,  ',' + @RaceList + ',') > 0)
+		and (@OnboardStatusList is null or @OnboardStatusList = '' OR CharIndex(',' + convert(varchar,s.OnboardStaffStatusID ) +',' ,  ',' + @OnboardStatusList + ',') > 0)
+		and (@DepartmentList is null or @DepartmentList = '' OR CharIndex(',' + convert(varchar,ob.DepartmentID ) +',' ,  ',' + @DepartmentList + ',') > 0)
+		and (@StaffDetailIDList is null or @StaffDetailIDList = '' OR CharIndex(',' + convert(varchar, s.StaffDetailsID) +',' ,  ',' + @StaffDetailIDList + ',') > 0)
+		and (@IsRecommandedSearch = 0 OR CharIndex(',' + convert(varchar, s.StaffDetailsID) +',' ,  ',' + @RecommendStaffDetailID + ',') > 0)
+
+select @Count AS 'RowCount',s.StaffDetailsID,s.Firstname FirstName,s.Surname,s.Intials,s.TitleID,ttl.Value Title,s.GenderID,gn.Value Gender,s.RaceID,rc.Value Race,s.IDNumber,s.PassportNo,s.WorkPermitNo,
+	s.IssuedCountryID,cn.Value IssuedCountry,s.ExpiryDate,s.CitizenshipID,ctz.Value Citizenship,s.TelNumber1,s.TelNumber2,s.TelNumber3,s.EmailAddress,
+	s.Disability,ds.Value DisablityName,s.NatureOfDisablility,s.CriminalRecord,cm.Value CriminalRecordName,s.CriminalCheck,ck.Value CriminalCheckName,
+	s.CurrentEmployee,ce.Value CurrentEmployeeName,s.NoticePeriod,np.Value NoticePeriodName,s.PeriodOfNotice,pn.Value PeriodOfNoticeName,st.Value Status,ob.StatusID,s.OnboardStaffStatusID,os.Value OnboardStaffStatus,
+	s.StaffPicture as StaffPic,od.DepartmentName Department,ob.InterviewLocationID,il.Value InterviewLocation,iv.FirstName+' '+iv.Surname Interviewer,ob.OnboardNextDate InterviewDate,stf.StaffPicture InterviewerPic,
+	en.Company CustomerName,pr.ProjectName,md.ModuleName WorkcodeName,sm.Firstname+ ' '+sm.Surname SiteManagerName,
+	ib.Value as InterviewBoard,
+	ISNULL((select TOP 1 StatusColor from StatusViewColumn where ISNULL(isListStatus,0) = 1 AND UserID = @UserID AND ClassType = 'OnboardStaffStatus' AND StatusID = s.OnboardStaffStatusID),
+	ISNULL((select TOP 1 StatusColor from StatusViewColumn where ISNULL(isListStatus,0) = 1 AND RoleID = @RoleID AND ClassType = 'OnboardStaffStatus' AND StatusID = s.OnboardStaffStatusID),'#000000')) as OnboardStaffStatusColor,
+	ISNULL((select TOP 1 StatusColor from StatusViewColumn where ISNULL(isListStatus,0) = 0 AND UserID = @UserID AND ClassType = 'OnboardStatus' AND StatusID = ob.StatusID AND LinkTo = ob.InterviewBoardID),
+	ISNULL((select TOP 1 StatusColor from StatusViewColumn where ISNULL(isListStatus,0) = 0 AND RoleID = @RoleID AND ClassType = 'OnboardStatus' AND StatusID = ob.StatusID AND LinkTo = ob.InterviewBoardID),'#000000')) as StatusColor
+	from StaffDetails s 
+	left join (select LookupID,Value from Lookup where Class='title') ttl
+	on s.TitleID=ttl.LookupID
+	left join (select LookupID,Value from Lookup where Class='gender') gn
+	on s.GenderID=gn.LookupID
+	left join (select LookupID,Value from Lookup where Class='race') rc
+	on s.RaceID=rc.LookupID
+	left join (select LookupID,Value from Lookup where Class='country') cn
+	on s.IssuedCountryID=cn.LookupID
+	left join (select LookupID,Value from Lookup where Class='citizenship') ctz
+	on s.CitizenshipID=ctz.LookupID
+	left join (select LookupID,Value from Lookup where Class='disability') ds
+	on s.Disability=ds.LookupID
+	left join (select LookupID,Value from Lookup where Class='disability') cm
+	on s.CriminalRecord=cm.LookupID
+	left join (select LookupID,Value from Lookup where Class='disability') ck
+	on s.CriminalCheck=ck.LookupID
+	left join (select LookupID,Value from Lookup where Class='disability') ce
+	on s.CurrentEmployee=ce.LookupID
+	left join (select LookupID,Value from Lookup where Class='disability') np
+	on s.NoticePeriod=np.LookupID
+	left join (select LookupID,Value from Lookup where Class='NoticePeriod') pn
+	on s.PeriodOfNotice=pn.LookupID 
+	left join Onboarding ob
+	on s.StaffDetailsID=ob.StaffDetailID 
+	left join (select LookupID,Value from Lookup where Class='OnboardStatus') st
+	on ob.StatusID=st.LookupID 
+	left join (select LookupID,Value from Lookup where Class='OnboardStaffStatus') os
+	on s.OnboardStaffStatusID=os.LookupID
+	left join (select LookupID,Value from Lookup where Class='InterviewLocation') il
+	on ob.InterviewLocationID=il.LookupID
+	left join (select LookupID,Value from Lookup where Class='InterviewBoard') ib
+	on ob.InterviewBoardID=ib.LookupID
+	left join OnboardJobDeparment od
+	on ob.DepartmentID=od.OnboardJobDepID
+	left join Users iv
+	on ob.InterviewerID=iv.UserID
+	left join Staff stf
+	on iv.StaffID=stf.StaffID
+	left join @OnboardPositionList op
+	on s.StaffDetailsID=op.StaffDetailID
+	left join StaffOnboardPositions sop
+	on op.OnboardPositionID=sop.OnboardPositionID
+	left join OnboardJobDeparment ojd
+	on sop.DepartmentID=ojd.OnboardJobDepID
+	left join Entity en
+	on ojd.EntityID=en.EntityID
+	left join Projects pr
+	on ojd.ProjectID=pr.ProjectID
+	left join Modules md
+	on ojd.ModuleID=md.ModuleID
+	left join Staff sm
+	on ojd.SiteManagerID=sm.StaffID
+	where (s.InActive is null or s.InActive != 1)   
+	and (@CitizenshipList is null or @CitizenshipList = '' OR CharIndex(',' + convert(varchar,s.CitizenshipID ) +',' ,  ',' + @CitizenshipList + ',') > 0) 
+		and (@EmailAddress IS NULL OR s.EmailAddress like '%'+ @EmailAddress + '%')
+		and (@Name IS NULL OR (ISNULL(s.Firstname+' ','')+ISNULL(s.Surname,'')) like '%'+ @Name + '%')
+		and (@RefNo IS NULL OR Cast(s.StaffDetailsID as nvarchar(max)) like '%'+ @RefNo + '%')
+		and (@PassportNo IS NULL OR s.PassportNo like '%'+ @PassportNo + '%')
+		and (@RaceList is null or @RaceList = '' OR CharIndex(',' + convert(varchar,s.RaceID ) +',' ,  ',' + @RaceList + ',') > 0) 
+		and (@OnboardStatusList is null or @OnboardStatusList = '' OR CharIndex(',' + convert(varchar,s.OnboardStaffStatusID ) +',' ,  ',' + @OnboardStatusList + ',') > 0)
+		and (@DepartmentList is null or @DepartmentList = '' OR CharIndex(',' + convert(varchar,ob.DepartmentID ) +',' ,  ',' + @DepartmentList + ',') > 0)
+		and (@StaffDetailIDList is null or @StaffDetailIDList = '' OR CharIndex(',' + convert(varchar, s.StaffDetailsID) +',' ,  ',' + @StaffDetailIDList + ',') > 0)
+		and (@IsRecommandedSearch = 0 OR CharIndex(',' + convert(varchar, s.StaffDetailsID) +',' ,  ',' + @RecommendStaffDetailID + ',') > 0)
+    order by
+CASE WHEN @SortBy = 1 AND @SortOrder = 'ASC'
+            THEN s.Firstname END ASC,
+      CASE WHEN @SortBy = 1 AND @SortOrder = 'DESC'
+            THEN s.Firstname END DESC,
+CASE WHEN @SortBy = 2 AND @SortOrder = 'ASC'
+            THEN s.Surname END ASC,
+      CASE WHEN @SortBy = 2 AND @SortOrder = 'DESC'
+            THEN s.Surname END DESC,
+CASE WHEN @SortBy = 3 AND @SortOrder = 'ASC'
+            THEN s.Intials END ASC,
+      CASE WHEN @SortBy = 3 AND @SortOrder = 'DESC'
+            THEN s.Intials END DESC,
+			CASE WHEN @SortBy = 4 AND @SortOrder = 'ASC'
+            THEN ttl.Value END ASC,
+      CASE WHEN @SortBy = 4 AND @SortOrder = 'DESC'
+            THEN ttl.Value END DESC,
+CASE WHEN @SortBy = 5 AND @SortOrder = 'ASC'
+            THEN gn.Value END ASC,
+      CASE WHEN @SortBy = 5 AND @SortOrder = 'DESC'
+            THEN gn.Value END DESC,
+CASE WHEN @SortBy = 6 AND @SortOrder = 'ASC'
+            THEN rc.Value END ASC,
+      CASE WHEN @SortBy = 6 AND @SortOrder = 'DESC'
+            THEN rc.Value END DESC,
+CASE WHEN @SortBy = 7 AND @SortOrder = 'ASC'
+            THEN s.IDNumber END ASC,
+      CASE WHEN @SortBy = 7 AND @SortOrder = 'DESC'
+            THEN s.IDNumber END DESC,
+CASE WHEN @SortBy = 8 AND @SortOrder = 'ASC'
+            THEN s.PassportNo END ASC,
+      CASE WHEN @SortBy = 8 AND @SortOrder = 'DESC'
+            THEN s.PassportNo END DESC,
+CASE WHEN @SortBy = 9 AND @SortOrder = 'ASC'
+            THEN s.WorkPermitNo END ASC,
+      CASE WHEN @SortBy = 9 AND @SortOrder = 'DESC'
+            THEN s.WorkPermitNo END DESC,
+CASE WHEN @SortBy = 10 AND @SortOrder = 'ASC'
+            THEN cn.Value END ASC,
+      CASE WHEN @SortBy = 10 AND @SortOrder = 'DESC'
+            THEN cn.Value END DESC,
+CASE WHEN @SortBy = 11 AND @SortOrder = 'ASC'
+            THEN s.ExpiryDate END ASC,
+      CASE WHEN @SortBy = 11 AND @SortOrder = 'DESC'
+            THEN s.ExpiryDate END DESC,
+CASE WHEN @SortBy = 12 AND @SortOrder = 'ASC'
+            THEN ctz.Value END ASC,
+      CASE WHEN @SortBy = 12 AND @SortOrder = 'DESC'
+            THEN ctz.Value END DESC,
+CASE WHEN @SortBy = 13 AND @SortOrder = 'ASC'
+            THEN s.TelNumber1 END ASC,
+      CASE WHEN @SortBy = 13 AND @SortOrder = 'DESC'
+            THEN s.TelNumber1 END DESC,
+CASE WHEN @SortBy = 14 AND @SortOrder = 'ASC'
+            THEN s.TelNumber2 END ASC,
+      CASE WHEN @SortBy = 14 AND @SortOrder = 'DESC'
+            THEN s.TelNumber2 END DESC,
+CASE WHEN @SortBy = 15 AND @SortOrder = 'ASC'
+            THEN s.TelNumber3 END ASC,
+      CASE WHEN @SortBy = 15 AND @SortOrder = 'DESC'
+            THEN s.TelNumber3 END DESC,
+CASE WHEN @SortBy = 16 AND @SortOrder = 'ASC'
+            THEN s.EmailAddress END ASC,
+			CASE WHEN @SortBy = 16 AND @SortOrder = 'DESC'
+            THEN s.EmailAddress END DESC,
+CASE WHEN @SortBy = 17 AND @SortOrder = 'ASC'
+            THEN ds.Value END ASC,
+			CASE WHEN @SortBy = 17 AND @SortOrder = 'DESC'
+            THEN ds.Value END DESC,
+CASE WHEN @SortBy = 18 AND @SortOrder = 'ASC'
+            THEN s.NatureOfDisablility END ASC,
+			CASE WHEN @SortBy = 18 AND @SortOrder = 'DESC'
+            THEN s.NatureOfDisablility END DESC,
+CASE WHEN @SortBy = 19 AND @SortOrder = 'ASC'
+            THEN cm.Value END ASC,
+			CASE WHEN @SortBy = 19 AND @SortOrder = 'DESC'
+            THEN cm.Value END DESC,
+CASE WHEN @SortBy = 20 AND @SortOrder = 'ASC'
+            THEN ck.Value END ASC,
+			CASE WHEN @SortBy = 20 AND @SortOrder = 'DESC'
+            THEN ck.Value END DESC,
+CASE WHEN @SortBy = 21 AND @SortOrder = 'ASC'
+            THEN ce.Value END ASC,
+      CASE WHEN @SortBy = 21 AND @SortOrder = 'DESC'
+            THEN ce.Value END DESC,
+CASE WHEN @SortBy = 22 AND @SortOrder = 'ASC'
+            THEN np.Value END ASC,
+      CASE WHEN @SortBy = 22 AND @SortOrder = 'DESC'
+            THEN np.Value END DESC,
+CASE WHEN @SortBy = 23 AND @SortOrder = 'ASC'
+            THEN pn.Value END ASC,
+      CASE WHEN @SortBy = 23 AND @SortOrder = 'DESC'
+		THEN pn.Value END DESC,
+		CASE WHEN @SortBy = 24 AND @SortOrder = 'ASC'
+            THEN os.Value END ASC,
+      CASE WHEN @SortBy = 24 AND @SortOrder = 'DESC'
+		THEN os.Value END DESC,
+		CASE WHEN @SortBy = 26 AND @SortOrder = 'ASC'
+            THEN st.Value END ASC,
+      CASE WHEN @SortBy = 26 AND @SortOrder = 'DESC'
+		THEN st.Value END DESC,
+		CASE WHEN @SortBy = 28 AND @SortOrder = 'ASC'
+            THEN os.Value END ASC,
+      CASE WHEN @SortBy = 28 AND @SortOrder = 'DESC'
+		THEN os.Value END DESC,
+		CASE WHEN @SortBy = 31 AND @SortOrder = 'ASC'
+            THEN od.DepartmentName END ASC,
+      CASE WHEN @SortBy = 31 AND @SortOrder = 'DESC'
+		THEN od.DepartmentName END DESC,
+	  CASE WHEN @SortBy = 32 AND @SortOrder = 'ASC'
+            THEN s.StaffDetailsID END ASC,
+      CASE WHEN @SortBy = 32 AND @SortOrder = 'DESC'
+		THEN s.StaffDetailsID END DESC,
+	  CASE WHEN @SortBy = 33 AND @SortOrder = 'ASC'
+            THEN il.Value END ASC,
+      CASE WHEN @SortBy = 33 AND @SortOrder = 'DESC'
+		THEN il.Value END DESC,
+		CASE WHEN @SortBy = 34 AND @SortOrder = 'ASC'
+            THEN iv.FirstName+' '+iv.Surname END ASC,
+      CASE WHEN @SortBy = 34 AND @SortOrder = 'DESC'
+		THEN iv.FirstName+' '+iv.Surname END DESC,
+		CASE WHEN @SortBy = 35 AND @SortOrder = 'ASC'
+            THEN ob.OnboardNextDate END ASC,
+      CASE WHEN @SortBy = 35 AND @SortOrder = 'DESC'
+		THEN ob.OnboardNextDate END DESC,
+	CASE WHEN @SortBy = 37 AND @SortOrder = 'ASC'
+            THEN en.Company END ASC,
+      CASE WHEN @SortBy = 37 AND @SortOrder = 'DESC'
+		THEN en.Company END DESC,
+	CASE WHEN @SortBy = 38 AND @SortOrder = 'ASC'
+            THEN pr.ProjectName END ASC,
+      CASE WHEN @SortBy = 38 AND @SortOrder = 'DESC'
+		THEN pr.ProjectName END DESC,
+		CASE WHEN @SortBy = 39 AND @SortOrder = 'ASC'
+            THEN md.ModuleName END ASC,
+      CASE WHEN @SortBy = 39 AND @SortOrder = 'DESC'
+		THEN md.ModuleName END DESC,
+		CASE WHEN @SortBy = 40 AND @SortOrder = 'ASC'
+            THEN sm.Firstname+' '+sm.Surname END ASC,
+      CASE WHEN @SortBy = 40 AND @SortOrder = 'DESC'
+		THEN sm.Firstname+' '+sm.Surname END DESC,
+	  CASE WHEN @SortBy = 0  
+            THEN s.Firstname+' '+s.Surname  END 
+	OFFSET     @Start ROWS       -- skip 10 rows
+FETCH NEXT @Length ROWS ONLY
+
+Declare @StatusViewColumn Table
+(
+StatusID int,
+Color nvarchar(max),
+Position int
+)
+
+insert into @StatusViewColumn
+select StatusID,StatusColor,Position from StatusViewColumn
+where UserID=@UserID and ClassType=@Type and isListStatus=1 AND ISNULL(isHidden,0) = 0
+
+Declare @UserCount int=0
+set @UserCount=(SELECT COUNT(*) FROM @StatusViewColumn)
+if @UserCount = 0
+BEGIN
+insert into @StatusViewColumn
+select StatusID,StatusColor,Position from StatusViewColumn
+where RoleID=@RoleID and ClassType=@Type and isListStatus=1 AND ISNULL(isHidden,0) = 0
+END
+
+select SL.StatusID,
+(Case WHEN SL.StatusID=0 THEN CONVERT(decimal(18,2),SL.Value) ELSE CONVERT(decimal(18,2),ISNULL(SLCOUNT.Value,0)) END) as Value,
+SL.Status as Status,ISNULL(SLCOUNT.Count, 0) as Count,
+REPLACE(ISNULL(SVC.Color,''),'','#333') AS Color,ISNULL(SVC.Position, 0) as Position from
+(select LookupID as  StatusID,0 as Count, Value as Status,0 as Value from lookup where Class='OnboardStaffStatus'
+union select 0 as StatusID,0 as Count, 'Total Onboard' as Status,@Count as Value) SL
+JOIN @StatusViewColumn SVC
+ON SL.StatusID = SVC.StatusID
+lEFT JOIN (
+Select Count(S.StaffDetailsID) as Count,
+null as Value
+,os.Value as Status 
+from StaffDetails s 
+	left join (select LookupID,Value from Lookup where Class='OnboardStaffStatus') os
+	on s.OnboardStaffStatusID=os.LookupID
+	where (s.InActive is null or s.InActive != 1)  
+	and (@CitizenshipList is null or @CitizenshipList = '' OR CharIndex(',' + convert(varchar,s.CitizenshipID ) +',' ,  ',' + @CitizenshipList + ',') > 0) 
+		and (@EmailAddress IS NULL OR s.EmailAddress like '%'+ @EmailAddress + '%')
+		and (@Name IS NULL OR (ISNULL(s.Firstname+' ','')+ISNULL(s.Surname,'')) like '%'+ @Name + '%')
+		and (@RefNo IS NULL OR Cast(s.StaffDetailsID as nvarchar(max)) like '%'+ @RefNo + '%')
+		and (@PassportNo IS NULL OR s.PassportNo like '%'+ @PassportNo + '%')
+		and (@RaceList is null or @RaceList = '' OR CharIndex(',' + convert(varchar,s.RaceID ) +',' ,  ',' + @RaceList + ',') > 0) 
+		and (@OnboardStatusList is null or @OnboardStatusList = '' OR CharIndex(',' + convert(varchar,s.OnboardStaffStatusID ) +',' ,  ',' + @OnboardStatusList + ',') > 0)
+		and (@StaffDetailIDList is null or @StaffDetailIDList = '' OR CharIndex(',' + convert(varchar, s.StaffDetailsID) +',' ,  ',' + @StaffDetailIDList + ',') > 0)
+		and (@IsRecommandedSearch = 0 OR CharIndex(',' + convert(varchar, s.StaffDetailsID) +',' ,  ',' + @RecommendStaffDetailID + ',') > 0)
+Group by s.OnboardStaffStatusID,os.Value
+) SLCOUNT
+ON SL.Status=SLCOUNT.Status
+order by SVC.Position
+
+END
+GO

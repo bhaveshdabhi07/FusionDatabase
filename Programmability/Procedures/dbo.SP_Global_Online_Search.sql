@@ -1,0 +1,454 @@
+﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
+GO
+
+CREATE PROCEDURE [dbo].[SP_Global_Online_Search]
+(@SearchString varchar(5000),
+@UserID int,
+@IsAdmin bit,
+@Modules nvarchar(max),
+@DivisionID int)
+AS 
+
+-----------------------------------------------
+--Created By	:	Freddy Schlechter
+--Created Date	:	21/12/2020
+--Modified By	:	Freddy Schlechter
+--Modified Date	:	04/05/2021
+--Comments		:	Added Address Search into all sections of SP
+-----------------------------------------------
+
+--DECLARE @SearchString varchar(5000) = 'Will'
+--DECLARE @UserID int = 1
+--DECLARE @IsAdmin bit = 0
+
+
+DECLARE @IsCompanySR bit = 0
+DECLARE @IsCompanyDiv bit = 0
+DECLARE @IsContactSR bit = 0
+DECLARE @IsContactDiv bit = 0
+DECLARE @IsQuoteSR bit = 0
+DECLARE @IsQuoteDiv bit = 0
+DECLARE @IsLeadSR bit = 0
+DECLARE @IsLeadDiv bit = 0
+DECLARE @IsDealSR bit = 0
+DECLARE @IsDealDiv bit = 0
+DECLARE @IsJobSR bit = 0
+DECLARE @IsJobDiv bit = 0
+DECLARE @IsActionSR bit = 0
+DECLARE @IsActionDiv bit = 0
+
+DECLARE @Settings nvarchar(max) = (STUFF((SELECT Distinct ',' + SettingName [text()]
+         FROM SystemSetting Where SettingValue = 'TRUE' AND
+		 SettingName IN ('CRM_COMPANY_DEFAULT_TO_LOGGED_IN','CRM_COMPANY_DISABLE_REP_DDL','CRM_COMPANY_DEFAULT_TO_LOGGED_IN_DIVISION','CRM_COMPANY_DISBALE_DIVISION_DDL',
+		 'CRM_CONTACT_DEFAULT_TO_LOGGED_IN','CRM_CONTACT_DISABLE_REP_DDL','CRM_CONTACT_DEFAULT_TO_LOGGED_IN_DIVISION','CRM_CONTACT_DISBALE_DIVISION_DDL',
+		 'QUOTE_DEFAULT_TO_LOGGED_IN','QUOTE_DISABLE_REP_DDL','QUOTE_DEFAULT_TO_LOGGED_IN_DIVISION','QUOTE_DISBALE_DIVISION_DDL',
+		 'LEADS_DEFAULT_TO_LOGGED_IN','LEADS_DISABLE_REP_DDL','LEADS_DEFAULT_TO_LOGGED_IN_DIVISION','LEADS_DISBALE_DIVISION_DDL',
+		 'DEALS_DEFAULT_TO_LOGGED_IN','DEALS_DISABLE_REP_DDL','DEALS_DEFAULT_TO_LOGGED_IN_DIVISION','DEALS_DISBALE_DIVISION_DDL',
+		 'JOBS_DEFAULT_TO_LOGGED_IN_TECHNICIAN','JOBS_DISABLE_TECHNICIAN','JOBS_DEFAULT_TO_LOGGED_IN_DIVISION','JOBS_DISABLE_DIVISION',
+		 'DEFAULT_ACTIVITIY_TO_SALESREP','DISABLE_ACTIVITIY_REP_DDL','DEFAULT_ACTIVITIY_TO_LOGGED_IN_DIVISION','DISBALE_ACTIVITIY_DIVISION_DDL')
+         FOR XML PATH(''), TYPE)
+        .value('.','NVARCHAR(MAX)'),1,1,''))
+
+IF (ISNULL(@IsAdmin,0) = 0)
+BEGIN
+set @IsCompanySR = (CASE WHEN CharIndex(',CRM_COMPANY_DEFAULT_TO_LOGGED_IN,' ,  ',' + @Settings + ',') > 0 AND CharIndex(',CRM_COMPANY_DISABLE_REP_DDL,' ,  ',' + @Settings + ',') > 0 THEN 1 ELSE 0 END) 
+set @IsCompanyDiv = (CASE WHEN CharIndex(',CRM_COMPANY_DEFAULT_TO_LOGGED_IN_DIVISION,' ,  ',' + @Settings + ',') > 0 AND CharIndex(',CRM_COMPANY_DISBALE_DIVISION_DDL,' ,  ',' + @Settings + ',') > 0 THEN 1 ELSE 0 END) 
+set @IsContactSR = (CASE WHEN CharIndex(',CRM_CONTACT_DEFAULT_TO_LOGGED_IN,' ,  ',' + @Settings + ',') > 0 AND CharIndex(',CRM_CONTACT_DISABLE_REP_DDL,' ,  ',' + @Settings + ',') > 0 THEN 1 ELSE 0 END) 
+set @IsContactDiv = (CASE WHEN CharIndex(',CRM_CONTACT_DEFAULT_TO_LOGGED_IN_DIVISION,' ,  ',' + @Settings + ',') > 0 AND CharIndex(',CRM_CONTACT_DISBALE_DIVISION_DDL,' ,  ',' + @Settings + ',') > 0 THEN 1 ELSE 0 END) 
+set @IsQuoteSR = (CASE WHEN CharIndex(',QUOTE_DEFAULT_TO_LOGGED_IN,' ,  ',' + @Settings + ',') > 0 AND CharIndex(',QUOTE_DISABLE_REP_DDL,' ,  ',' + @Settings + ',') > 0 THEN 1 ELSE 0 END) 
+set @IsQuoteDiv = (CASE WHEN CharIndex(',QUOTE_DEFAULT_TO_LOGGED_IN_DIVISION,' ,  ',' + @Settings + ',') > 0 AND CharIndex(',QUOTE_DISBALE_DIVISION_DDL,' ,  ',' + @Settings + ',') > 0 THEN 1 ELSE 0 END) 
+set @IsLeadSR = (CASE WHEN CharIndex(',LEADS_DEFAULT_TO_LOGGED_IN,' ,  ',' + @Settings + ',') > 0 AND CharIndex(',LEADS_DISABLE_REP_DDL,' ,  ',' + @Settings + ',') > 0 THEN 1 ELSE 0 END) 
+set @IsLeadDiv = (CASE WHEN CharIndex(',LEADS_DEFAULT_TO_LOGGED_IN_DIVISION,' ,  ',' + @Settings + ',') > 0 AND CharIndex(',LEADS_DISBALE_DIVISION_DDL,' ,  ',' + @Settings + ',') > 0 THEN 1 ELSE 0 END) 
+set @IsDealSR = (CASE WHEN CharIndex(',DEALS_DEFAULT_TO_LOGGED_IN,' ,  ',' + @Settings + ',') > 0 AND CharIndex(',DEALS_DISABLE_REP_DDL,' ,  ',' + @Settings + ',') > 0 THEN 1 ELSE 0 END) 
+set @IsDealDiv = (CASE WHEN CharIndex(',DEALS_DEFAULT_TO_LOGGED_IN_DIVISION,' ,  ',' + @Settings + ',') > 0 AND CharIndex(',DEALS_DISBALE_DIVISION_DDL,' ,  ',' + @Settings + ',') > 0 THEN 1 ELSE 0 END) 
+set @IsJobSR = (CASE WHEN CharIndex(',JOBS_DEFAULT_TO_LOGGED_IN_TECHNICIAN,' ,  ',' + @Settings + ',') > 0 AND CharIndex(',JOBS_DISABLE_TECHNICIAN,' ,  ',' + @Settings + ',') > 0 THEN 1 ELSE 0 END) 
+set @IsJobDiv = (CASE WHEN CharIndex(',JOBS_DEFAULT_TO_LOGGED_IN_DIVISION,' ,  ',' + @Settings + ',') > 0 AND CharIndex(',JOBS_DISABLE_DIVISION,' ,  ',' + @Settings + ',') > 0 THEN 1 ELSE 0 END) 
+set @IsActionSR = (CASE WHEN CharIndex(',DEFAULT_ACTIVITIY_TO_SALESREP,' ,  ',' + @Settings + ',') > 0 AND CharIndex(',DISABLE_ACTIVITIY_REP_DDL,' ,  ',' + @Settings + ',') > 0 THEN 1 ELSE 0 END) 
+set @IsActionDiv = (CASE WHEN CharIndex(',DEFAULT_ACTIVITIY_TO_LOGGED_IN_DIVISION,' ,  ',' + @Settings + ',') > 0 AND CharIndex(',DISBALE_ACTIVITIY_DIVISION_DDL,' ,  ',' + @Settings + ',') > 0 THEN 1 ELSE 0 END) 
+END
+
+DECLARE @DivTable as TABLE
+(DivisionID int)
+
+IF (@IsAdmin = 1)
+BEGIN
+Insert Into @DivTable (DivisionID)
+(Select LookupID From Lookup where Class = 'Divisions')
+END
+
+IF (ISNULL(@IsAdmin,0) = 0)
+BEGIN
+Insert Into @DivTable (DivisionID)
+(Select Distinct DivisionID From UserDivisions Where UserID = @UserID)
+END
+
+Select Distinct
+	'Entity' as [Section],
+	ISNULL(E.EntityID,0) as [RecordID],
+	E.accountnum as [AccountNum],
+	E.Company as [EntityName],
+	E.LegalName as [PersonName],
+	NULL as [RecordName],
+	LT.Value AS [Type],
+	STUFF((SELECT Distinct ',' + L.Value [text()]
+          from EntityDivision ED
+		  Join Lookup L
+		  ON ED.DivisionID = L.LookupID
+		  Where ED.EntityID = E.EntityID AND DivisionID IN 
+		  (select DivisionID from @DivTable where DivisionID = (CASE WHEN @IsCompanyDiv = 1 THEN @DivisionID ELSE DivisionID END))
+         FOR XML PATH(''), TYPE)
+        .value('.','NVARCHAR(MAX)'),1,1,'') as [Division],
+	LSTAT.Value as [Status],
+	U.FirstName + ' ' + U.Surname as [SalesConsultant],
+	NULL as [SalesBoard],
+	NULL as ParentID
+From Entity E
+Left Join (Select EntityId, MAX(Address1) as Address1, MAX(Address2) as Address2 From EntityAddress Where AddressType LIKE '%Physical%' AND (ISNULL(Address1,'') <> '' OR ISNULL(Address2,'') <> '') Group By EntityID) EA
+ON E.EntityID = EA.EntityID
+Left Join Users U
+ON E.SalesConsID = U.StaffID
+Left Join Lookup LT
+ON E.EntityTypeID = LT.LookupID
+Left Join Lookup LSTAT
+ON E.AccStatID = LSTAT.LookupID
+Where (E.Company LIKE '%' + @SearchString + '%' OR E.Switchboard LIKE '%' + @SearchString + '%' OR E.Email LIKE '%' + @SearchString + '%' OR U.FirstName LIKE '%' + @SearchString + '%'
+		OR U.Surname LIKE '%' + @SearchString + '%' OR U.FirstName + ' ' + U.Surname LIKE '%' + @SearchString + '%' OR EA.Address1 LIKE + '%' + @SearchString + '%' OR EA.Address2 LIKE + '%' + @SearchString + '%')
+AND CharIndex(',CRM,' ,  ',' + @Modules + ',') > 0
+AND (@IsAdmin = 1 OR (@IsCompanySR = 1 AND U.UserID = @UserID))
+AND (@IsAdmin = 1 OR (E.EntityID IN (select EntityID from EntityDivision Where DivisionID IN (select DivisionID from @DivTable where DivisionID = (CASE WHEN @IsCompanyDiv = 1 THEN @DivisionID ELSE DivisionID END)))))
+
+
+UNION ALL
+
+Select Distinct
+	'Entity Contact' as [Section],
+	ISNULL(EC.EntityContactID,0) as [RecordID],
+	E.accountnum as [AccountNum],
+	E.Company as [EntityName],
+	ISNULL(EC.FirstName,'') + ' ' + ISNULL(EC.Surname,'') as [PersonName],
+	NULL as [RecordName],
+	LT.Value AS [Type],
+	STUFF((SELECT Distinct ',' + L.Value [text()]
+          from EntityContactDivision ED
+		  Join Lookup L
+		  ON ED.DivisionID = L.LookupID
+		  Where ED.EntityContactID = EC.EntityContactID AND DivisionID IN 
+		  (select DivisionID from @DivTable where DivisionID = (CASE WHEN @IsContactDiv = 1 THEN @DivisionID ELSE DivisionID END))
+         FOR XML PATH(''), TYPE)
+        .value('.','NVARCHAR(MAX)'),1,1,'') as [Division],
+	LSTAT.Value as [Status],
+	U.FirstName + ' ' + U.Surname as [SalesConsultant],
+	NULL as [SalesBoard],
+	EC.EntityID as ParentID
+From EntityContact EC
+LEft Join Entity E
+ON EC.EntityID = E.EntityID
+Left Join (Select EntityId, MAX(Address1) as Address1, MAX(Address2) as Address2 From EntityAddress Where AddressType LIKE '%Physical%' AND (ISNULL(Address1,'') <> '' OR ISNULL(Address2,'') <> '') Group By EntityID) EA
+ON E.EntityID = EA.EntityID
+Left Join Users U
+ON EC.SalesConsID = U.StaffID
+Left Join Lookup LT
+ON EC.EntityTypeID = LT.LookupID
+Left Join Lookup LSTAT
+ON E.AccStatID = LSTAT.LookupID
+Where (E.Company LIKE '%' + @SearchString + '%' OR EC.FirstName LIKE '%' + @SearchString + '%' OR EC.Surname LIKE '%' + @SearchString + '%' OR ISNULL(EC.FirstName,'') + ' ' + ISNULL(EC.Surname,'') LIKE '%' + @SearchString + '%'
+		OR EC.Phone1 LIKE '%' + @SearchString + '%' OR EC.Cell LIKE '%' + @SearchString + '%' OR EC.Email LIKE '%' + @SearchString + '%' OR U.FirstName LIKE '%' + @SearchString + '%' OR U.Surname LIKE '%' + @SearchString + '%' 
+		OR U.FirstName + ' ' + U.Surname LIKE '%' + @SearchString + '%' OR E.Switchboard LIKE '%' + @SearchString + '%' OR E.Email LIKE '%' + @SearchString + '%' OR U.FirstName + ' ' + U.Surname LIKE '%' + @SearchString + '%' OR EA.Address1 LIKE + '%' + @SearchString + '%' OR EA.Address2 LIKE + '%' + @SearchString + '%')
+AND CharIndex(',CRM,' ,  ',' + @Modules + ',') > 0
+AND (@IsAdmin = 1 OR (@IsContactSR = 1 AND U.UserID = @UserID))
+AND (@IsAdmin = 1 OR (EC.EntityContactID IN (select EntityContactID from EntityContactDivision Where DivisionID IN (select DivisionID from @DivTable where DivisionID = (CASE WHEN @IsContactDiv = 1 THEN @DivisionID ELSE DivisionID END)))))
+
+UNION ALL
+
+Select 
+	'Lead' as [Section],
+	ISNULL(LD.LeadID,0) as [RecordID],
+	E.accountnum as [AccountNum],
+	E.Company as [EntityName],
+	EC.FirstName + ' ' + EC.Surname as [PersonName],
+	LD.LeadName as [RecordName],
+	LT.Value AS [Type],
+	LDiv.Value as [Division],
+	L.Value as [Status],
+	U.FirstName + ' ' + U.Surname as [SalesConsultant],
+	NULL as [SalesBoard],
+	NULL as ParentID
+From LeadDetails LD
+Left Join Entity E
+ON LD.EntityID = E.EntityID
+Left Join (Select EntityId, MAX(Address1) as Address1, MAX(Address2) as Address2 From EntityAddress Where AddressType LIKE '%Physical%' AND (ISNULL(Address1,'') <> '' OR ISNULL(Address2,'') <> '') Group By EntityID) EA
+ON E.EntityID = EA.EntityID
+Left Join EntityContact EC
+ON LD.EntityContactID = EC.EntityContactID
+Left Join Lookup L
+ON LD.StatusID = L.LookupID
+Left Join Users U
+ON LD.SalesConsID = U.StaffID
+Left Join @DivTable D
+ON LD.DivisionID = D.DivisionID
+Left Join Lookup LDiv
+ON LD.DivisionID = LDiv.LookupID
+Left Join Lookup LT
+ON LD.EntityTypeID = LT.LookupID
+Where ISNULL(isDeal,0) = 0
+AND (E.Company LIKE '%' + @SearchString + '%' OR EC.FirstName LIKE '%' + @SearchString + '%' OR EC.Surname LIKE '%' + @SearchString + '%' OR LD.LeadName LIKE '%' + @SearchString + '%' OR ISNULL(EC.FirstName,'') + ' ' + ISNULL(EC.Surname,'') LIKE '%' + @SearchString + '%'
+	OR L.Value LIKE '%' + @SearchString + '%' OR U.Firstname LIKE '%' + @SearchString + '%' OR U.Surname LIKE '%' + @SearchString + '%' OR U.FirstName + ' ' + U.Surname LIKE '%' + @SearchString + '%'
+	OR E.Switchboard LIKE '%' + @SearchString + '%' OR E.Email LIKE '%' + @SearchString + '%' OR EC.Phone1 LIKE '%' + @SearchString + '%' OR EC.Cell LIKE '%' + @SearchString + '%' OR EC.Email LIKE '%' + @SearchString + '%'
+	OR U.FirstName + ' ' + U.Surname LIKE '%' + @SearchString + '%' OR EA.Address1 LIKE + '%' + @SearchString + '%' OR EA.Address2 LIKE + '%' + @SearchString + '%')
+AND D.DivisionID IS NOT NULL
+AND (@IsAdmin = 1 OR (@IsLeadSR = 1 AND U.UserID = @UserID) OR @IsLeadSR = 0)
+AND (@IsAdmin = 1 OR (@IsLeadDiv = 1 AND D.DivisionID = @DivisionID) OR @IsLeadDiv = 0)
+AND CharIndex(',MiLeads,' ,  ',' + @Modules + ',') > 0
+
+UNION ALL 
+
+Select 
+	'Deal' as [Section],
+	ISNULL(LD.LeadID,0) as [RecordID],
+	E.accountnum as [AccountNum],
+	E.Company as [EntityName],
+	EC.FirstName + ' ' + EC.Surname as [PersonName],
+	LD.LeadName as [RecordName],
+	LT.Value AS [Type],
+	LDiv.Value as [Division],
+	L.Value as [Status],
+	U.FirstName + ' ' + U.Surname as [SalesConsultant],
+	LSB.Value as [SalesBoard],
+	NULL as ParentID
+From LeadDetails LD
+Left Join Entity E
+ON LD.EntityID = E.EntityID
+Left Join (Select EntityId, MAX(Address1) as Address1, MAX(Address2) as Address2 From EntityAddress Where AddressType LIKE '%Physical%' AND (ISNULL(Address1,'') <> '' OR ISNULL(Address2,'') <> '') Group By EntityID) EA
+ON E.EntityID = EA.EntityID
+Left Join EntityContact EC
+ON LD.EntityContactID = EC.EntityContactID
+Left Join Lookup L
+ON LD.StatusID = L.LookupID
+Left Join Users U
+ON LD.SalesConsID = U.StaffID
+Left Join @DivTable D
+ON LD.DivisionID = D.DivisionID
+Left Join Lookup LDiv
+ON LD.DivisionID = LDiv.LookupID
+Left Join Lookup LT
+ON LD.EntityTypeID = LT.LookupID
+Left Join Lookup LSB
+ON LD.SalesboardID = LSB.LookupID
+Where ISNULL(isDeal,0) = 1
+AND (E.Company LIKE '%' + @SearchString + '%' OR EC.FirstName LIKE '%' + @SearchString + '%' OR EC.Surname LIKE '%' + @SearchString + '%' OR LD.LeadName LIKE '%' + @SearchString + '%'
+	OR L.Value LIKE '%' + @SearchString + '%' OR U.Firstname LIKE '%' + @SearchString + '%' OR U.Surname LIKE '%' + @SearchString + '%' OR ISNULL(EC.FirstName,'') + ' ' + ISNULL(EC.Surname,'') LIKE '%' + @SearchString + '%'
+	OR E.Switchboard LIKE '%' + @SearchString + '%' OR E.Email LIKE '%' + @SearchString + '%' OR EC.Phone1 LIKE '%' + @SearchString + '%' OR EC.Cell LIKE '%' + @SearchString + '%' OR EC.Email LIKE '%' + @SearchString + '%'
+	OR U.FirstName + ' ' + U.Surname LIKE '%' + @SearchString + '%' OR EA.Address1 LIKE + '%' + @SearchString + '%' OR EA.Address2 LIKE + '%' + @SearchString + '%')
+AND D.DivisionID IS NOT NULL
+AND (@IsAdmin = 1 OR (@IsDealSR = 1 AND U.UserID = @UserID) OR @IsDealSR = 0)
+AND (@IsAdmin = 1 OR (@IsDealDiv = 1 AND D.DivisionID = @DivisionID) OR @IsDealDiv = 0)
+AND CharIndex(',MiDeals,' ,  ',' + @Modules + ',') > 0
+
+UNION ALL
+
+Select 
+	'Action' as [Section],
+	ISNULL(A.ActivityID,0) as [RecordID],
+	E.accountnum as [AccountNum],
+	E.Company as [EntityName],
+	EC.FirstName + ' ' + EC.Surname as [PersonName],
+	NULL as [RecordName],
+	LAT.Value AS [Type],
+	LDiv.Value as [Division],
+	LAS.Value as [Status],
+	U.FirstName + ' ' + U.Surname as [SalesConsultant],
+	LAB.Value as [SalesBoard],
+	NULL as ParentID
+From Activity A
+Left Join Entity E
+ON A.EntityID = E.EntityID
+Left Join (Select EntityId, MAX(Address1) as Address1, MAX(Address2) as Address2 From EntityAddress Where AddressType LIKE '%Physical%' AND (ISNULL(Address1,'') <> '' OR ISNULL(Address2,'') <> '') Group By EntityID) EA
+ON E.EntityID = EA.EntityID
+Left Join EntityContact EC
+ON A.EntityContactID = EC.EntityContactID
+Left Join Lookup LAB
+ON A.ActionSectionID = LAB.LookupID
+Left Join Lookup LAT
+ON A.ActivityTypeID = LAT.LookupID
+Left Join Lookup LAS
+ON A.ActivityOutcomeID = LAS.LookupID
+Left Join Users U
+ON A.UserID = U.UserID
+Left Join @DivTable D
+ON A.DivID = D.DivisionID
+Left Join Lookup LDiv
+ON A.DivID = LDiv.LookupID
+Where (E.Company LIKE '%' + @SearchString + '%' OR EC.FirstName LIKE '%' + @SearchString + '%' OR EC.Surname LIKE '%' + @SearchString + '%' OR A.Comments LIKE '%' + @SearchString + '%'
+	OR LAB.Value LIKE '%' + @SearchString + '%' OR LAT.Value LIKE '%' + @SearchString + '%' OR LAS.Value LIKE '%' + @SearchString + '%' OR U.Firstname LIKE '%' + @SearchString + '%' OR U.Surname LIKE '%' + @SearchString + '%'
+	OR ISNULL(EC.FirstName,'') + ' ' + ISNULL(EC.Surname,'') LIKE '%' + @SearchString + '%' OR E.Switchboard LIKE '%' + @SearchString + '%' OR E.Email LIKE '%' + @SearchString + '%'
+	OR EC.Phone1 LIKE '%' + @SearchString + '%' OR EC.Cell LIKE '%' + @SearchString + '%' OR EC.Email LIKE '%' + @SearchString + '%' OR U.FirstName + ' ' + U.Surname LIKE '%' + @SearchString + '%' OR EA.Address1 LIKE + '%' + @SearchString + '%' OR EA.Address2 LIKE + '%' + @SearchString + '%')
+AND D.DivisionID IS NOT NULL
+AND (@IsAdmin = 1 OR (@IsActionSR = 1 AND U.UserID = @UserID) OR @IsActionSR = 0)
+AND (@IsAdmin = 1 OR (@IsActionDiv = 1 AND D.DivisionID = @DivisionID) OR @IsActionSR = 0) 
+AND CharIndex(',MiActivities,' ,  ',' + @Modules + ',') > 0
+
+UNION ALL
+
+Select
+	'Quote' as [Section],
+	ISNULL(CM.DocID,0) as [RecordID],
+	E.accountnum as [AccountNum],
+	E.Company as [EntityName],
+	EC.FirstName + ' ' + EC.Surname as [PersonName],
+	CM.Descr as [RecordName],
+	CASE WHEN ISNULL(CM.QuoteType,0) = 0 THEN 'Quote'
+		WHEN CM.QuoteType = 1 THEN 'B2B'
+		WHEN CM.QuoteType = 2 THEN 'B2C'
+		WHEN CM.QuoteType = 3 THEN 'Roller Blinds' END AS [Type],
+	LDiv.Value as [Division],
+	CM.DocStatus as [Status],
+	U.FirstName + ' ' + U.Surname as [SalesConsultant],
+	NULL as [SalesBoard],
+	NULL as ParentID
+From COST_ESTIMATE_MASTER CM
+Left Join Entity E
+ON CM.EntityID = E.EntityID
+Left Join (Select EntityId, MAX(Address1) as Address1, MAX(Address2) as Address2 From EntityAddress Where AddressType LIKE '%Physical%' AND (ISNULL(Address1,'') <> '' OR ISNULL(Address2,'') <> '') Group By EntityID) EA
+ON E.EntityID = EA.EntityID
+Left Join EntityContact EC
+ON CM.AttentionOf = EC.EntityContactID
+Left Join Users U
+ON CM.SalesRepID = U.UserID
+Left Join Projects P
+ON CM.ProjectID = P.ProjectID
+Left Join @DivTable D
+ON CM.DivisionID = D.DivisionID
+Left Join Lookup LDiv
+ON CM.DivisionID = LDiv.LookupID
+Where (E.Company LIKE '%' + @SearchString + '%' OR EC.FirstName LIKE '%' + @SearchString + '%' OR EC.Surname LIKE '%' + @SearchString + '%' OR CM.Descr LIKE '%' + @SearchString + '%'
+	 OR U.Firstname LIKE '%' + @SearchString + '%' OR U.Surname LIKE '%' + @SearchString + '%' OR CM.DocStatus LIKE '%' + @SearchString + '%' OR P.ProjectID LIKE '%' + @SearchString + '%'
+	 OR P.ProjectName LIKE '%' + @SearchString + '%' OR CM.ClientPO LIKE '%' + @SearchString + '%'
+	 OR ISNULL(EC.FirstName,'') + ' ' + ISNULL(EC.Surname,'') LIKE '%' + @SearchString + '%' OR E.Switchboard LIKE '%' + @SearchString + '%' OR E.Email LIKE '%' + @SearchString + '%'
+	 OR EC.Phone1 LIKE '%' + @SearchString + '%' OR EC.Cell LIKE '%' + @SearchString + '%' OR EC.Email LIKE '%' + @SearchString + '%' OR U.FirstName + ' ' + U.Surname LIKE '%' + @SearchString + '%' OR EA.Address1 LIKE + '%' + @SearchString + '%' OR EA.Address2 LIKE + '%' + @SearchString + '%')
+AND D.DivisionID IS NOT NULL
+AND (@IsAdmin = 1 OR (@IsQuoteSR = 1 AND U.UserID = @UserID) OR @IsQuoteSR = 0)
+AND (@IsAdmin = 1 OR (@IsQuoteDiv = 1 AND D.DivisionID = @DivisionID) OR @IsQuoteDiv = 0)
+AND CharIndex(',QUOTE,' ,  ',' + @Modules + ',') > 0
+
+UNION ALL
+
+Select
+	'Job' as [Section],
+	ISNULL(P.ProjectID,0) AS [RecordID],
+	E.accountnum as [AccountNum],
+	E.Company as [EntityName],
+	EC.FirstName + ' ' + EC.Surname as [PersonName],
+	P.ProjectName as [RecordName],
+	LJ.Value AS [Type],
+	LDiv.Value as [Division],
+	LS.Value as [Status],
+	U.FirstName + ' ' + U.Surname as [SalesConsultant],
+	NULL as [SalesBoard],
+	NULL as ParentID
+From Projects P
+Left Join Entity E
+ON P.EntityID = E.EntityID
+Left Join (Select EntityId, MAX(Address1) as Address1, MAX(Address2) as Address2 From EntityAddress Where AddressType LIKE '%Physical%' AND (ISNULL(Address1,'') <> '' OR ISNULL(Address2,'') <> '') Group By EntityID) EA
+ON E.EntityID = EA.EntityID
+Left Join (Select ProjectID, MAX(Address1) as Address1, MAX(Address2) as Address2 From JobAddress Where ISNULL(isJobtLocation,0) = 1 AND (ISNULL(Address1,'') <> '' OR ISNULL(Address2,'') <> '') Group By ProjectID) PADD
+ON P.ProjectID = PADD.ProjectID
+Left Join EntityContact EC
+ON P.EntityContactID = EC.EntityContactID
+Left Join Lookup LJ
+ON P.ProjectTypeID = LJ.LookupID
+Left Join JobTechnician JT
+ON P.ProjectID = JT.ProjectID
+Left Join Users U
+ON JT.StaffID = U.StaffID
+Left Join Lookup LS
+ON P.ProjectStateID = LS.LookupID
+Left Join @DivTable D
+ON P.DivID = D.DivisionID
+Left Join Lookup LDiv
+ON P.DivID = LDiv.LookupID
+Where ISNULL(P.IsJob,0) = 1
+AND (E.Company LIKE '%' + @SearchString + '%' OR EC.FirstName LIKE '%' + @SearchString + '%' OR EC.Surname LIKE '%' + @SearchString + '%' OR U.Firstname LIKE '%' + @SearchString + '%' 
+	OR U.Surname LIKE '%' + @SearchString + '%' OR LS.Value LIKE '%' + @SearchString + '%' OR LJ.Value LIKE '%' + @SearchString + '%' OR P.ProjectID LIKE '%' + @SearchString + '%'
+	 OR P.ProjectName LIKE '%' + @SearchString + '%'
+	 OR ISNULL(EC.FirstName,'') + ' ' + ISNULL(EC.Surname,'') LIKE '%' + @SearchString + '%' OR E.Switchboard LIKE '%' + @SearchString + '%' OR E.Email LIKE '%' + @SearchString + '%'
+	 OR EC.Phone1 LIKE '%' + @SearchString + '%' OR EC.Cell LIKE '%' + @SearchString + '%' OR EC.Email LIKE '%' + @SearchString + '%' OR U.FirstName + ' ' + U.Surname LIKE '%' + @SearchString + '%' OR EA.Address1 LIKE + '%' + @SearchString + '%' OR EA.Address2 LIKE + '%' + @SearchString + '%' OR PADD.Address1 LIKE + '%' + @SearchString + '%' OR PADD.Address2 LIKE + '%' + @SearchString + '%')
+AND D.DivisionID IS NOT NULL
+AND (@IsAdmin = 1 OR (@IsJobSR = 1 AND U.UserID = @UserID) OR @IsJobSR = 0)
+AND (@IsAdmin = 1 OR (@IsJobDiv = 1 AND D.DivisionID = @DivisionID) OR @IsJobDiv = 0)
+AND CharIndex(',JOBS,' ,  ',' + @Modules + ',') > 0
+
+UNION ALL
+
+Select
+	'Ticket' as [Section],
+	ISNULL(T.TicketID,0) as [RecordID],
+	E.accountnum as [AccountNum],
+	E.Company as [EntityName],
+	EC.FirstName + ' ' + EC.Surname as [PersonName],
+	T.tSubj as [RecordName],
+	TT.Value AS [Type],
+	LDiv.Value as [Division],
+	TS.Value as [Status],
+	U.FirstName + ' ' + U.Surname as [SalesConsultant],
+	NULL as [SalesBoard],
+	NULL as ParentID
+From Tickets T
+Left Join TicketContacts TC
+ON T.TicketID = TC.TicketID
+Left Join Entity E
+ON T.EntityID = E.EntityID
+Left Join (Select EntityId, MAX(Address1) as Address1, MAX(Address2) as Address2 From EntityAddress Where AddressType LIKE '%Physical%' AND (ISNULL(Address1,'') <> '' OR ISNULL(Address2,'') <> '') Group By EntityID) EA
+ON E.EntityID = EA.EntityID
+Left Join EntityContact EC
+ON TC.EntityContactID = EC.EntityContactID
+Left Join Users U
+ON T.UserID = U.UserID
+Left Join Lookup LP
+ON T.PriorityID = LP.LookupID
+Left Join Lookup TT
+ON T.TicketType = TT.LookupID
+Left Join Lookup TS
+ON T.tStatus = TS.LookupID
+Left Join @DivTable D
+ON T.DivID = D.DivisionID
+Left Join Lookup LDiv
+ON T.DivID = LDiv.LookupID
+Where (E.Company LIKE '%' + @SearchString + '%' OR EC.FirstName LIKE '%' + @SearchString + '%' OR EC.Surname LIKE '%' + @SearchString + '%' OR U.Firstname LIKE '%' + @SearchString + '%' 
+	OR U.Surname LIKE '%' + @SearchString + '%' OR LP.Value LIKE '%' + @SearchString + '%' OR TT.Value LIKE '%' + @SearchString + '%' OR TS.Value LIKE '%' + @SearchString + '%' 
+	OR T.ticketID LIKE '%' + @SearchString + '%'
+	OR ISNULL(EC.FirstName,'') + ' ' + ISNULL(EC.Surname,'') LIKE '%' + @SearchString + '%' OR E.Switchboard LIKE '%' + @SearchString + '%' OR E.Email LIKE '%' + @SearchString + '%'
+	OR EC.Phone1 LIKE '%' + @SearchString + '%' OR EC.Cell LIKE '%' + @SearchString + '%' OR EC.Email LIKE '%' + @SearchString + '%' OR U.FirstName + ' ' + U.Surname LIKE '%' + @SearchString + '%' OR EA.Address1 LIKE + '%' + @SearchString + '%' OR EA.Address2 LIKE + '%' + @SearchString + '%')
+AND D.DivisionID IS NOT NULL
+AND CharIndex(',TICKETREPORT,' ,  ',' + @Modules + ',') > 0
+
+UNION ALL
+
+Select
+	'Staff' as [Section],
+	S.STaffID as [RecordID],
+	S.StaffNum as [AccountNum],
+	S.Firstname as [EntityName],
+	S.Surname as [PersonName],
+	NULL AS [RecordName],
+	LBus.Value AS [Type],
+	LDiv.Value as [Division],
+	NULL as [Status],
+	NULL as [SalesConsultant],
+	NULL as [SalesBoard],
+	NULL as ParentID
+From Staff S
+Left Join Lookup LD
+ON S.Departmentid = LD.LookupID
+Left Join Lookup BU
+ON S.JobDepartment = BU.LookupID
+Left Join @DivTable D
+ON S.Departmentid = D.DivisionID
+Left Join Lookup LDiv
+ON S.DepartmentID = LDiv.LookupID
+Left Join Lookup LBus
+ON S.JobDepartment = LBus.LookupID
+Where (S.Firstname LIKE '%' + @SearchString + '%' OR S.Surname LIKE '%' + @SearchString + '%' OR S.StaffNum LIKE + '%' + @SearchString + '%' OR S.IDNum LIKE '%' + @SearchString + '%'
+		OR S.Email LIKE '%' + @SearchString + '%' OR S.Tel LIKE '%' + @SearchString + '%')
+AND D.DivisionID IS NOT NULL
+AND CharIndex(',STAFF,' ,  ',' + @Modules + ',') > 0
+GO

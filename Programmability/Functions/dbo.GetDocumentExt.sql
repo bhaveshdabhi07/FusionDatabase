@@ -1,0 +1,16 @@
+﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
+GO
+CREATE FUNCTION [dbo].[GetDocumentExt](@DocumentName VARCHAR(255))
+RETURNS VARCHAR(10)
+AS
+BEGIN
+DECLARE @Index INT
+DECLARE @Ext VARCHAR(10)
+SET @DocumentName = REVERSE(@DocumentName)
+SET @Index = CASE WHEN @DocumentName LIKE '%.%' THEN CHARINDEX('.', @DocumentName) ELSE 1 END
+SET @Ext = SUBSTRING(@DocumentName, 1, @Index - 1)
+SET @Ext = REVERSE(@Ext)
+
+RETURN @Ext
+END
+GO

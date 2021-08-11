@@ -1,0 +1,159 @@
+﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
+GO
+
+
+
+
+/* ------------------ Note ---------------------- */ 
+
+CREATE FUNCTION [dbo].[FnActivityReportNote](
+@UserID nvarchar(max), @IsAdmin INT,
+ @DivID nvarchar(max),
+ @AddedByID nvarchar(max),
+ @AssignedToID nvarchar(max), @Description VARCHAR(100), @DateFrom DATETIME, @DateTo DATETIME, @DateType VARCHAR(100), @LeadDealName VARCHAR(100) ,
+ @JobDepartmentID nvarchar(max),
+ @StartDate datetime,
+ @EndDate datetime,
+ @KeyList nvarchar(max)
+ )
+RETURNS @ReturnTable TABLE (
+	[key] varchar(max),
+	[DivID] int null,
+	[DateCreated] DateTime null,
+	[Type] varchar(max) null,
+	[SubType] varchar(max) null,
+	[Description] nvarchar(max) null,
+	[Subject] varchar(max) null,
+	[Assignee] varchar(max) null,
+	[Next Date] varchar(max) null,
+	[Status] varchar(max) null,
+	[StatusColor] varchar(max) null,
+	[Created By] varchar(max) null,
+	[EntityID] int null,
+	[EntityContactID] int null,
+	[EntityContactIDStr] varchar(max) null,
+	[Perc] int null,
+	[ID] int null,
+	[StartDate] DateTime null,
+	[EndDate] DateTime null,
+	[AssignedTo] int null,
+	[LeadName] varchar(max) null,
+	[DealName] varchar(max) null,
+	[CreatedBy] int null,
+	[JobDepartment] int null,
+	[IsCompleted] bit null,
+	[Location] nvarchar(max),
+	[EntityContactIDs] varchar(max) null,
+	[SubTypeID] int null
+)
+AS
+---------------------------------------------------------------------
+--Modified By	:	Bhavesh Dabhi
+--Modified Date	:	2020/10/29
+-- resolved report category filter issue for the normal user.
+BEGIN
+
+Declare @ReportCategories Table
+(
+  ReportCategory int
+)
+
+if(@UserID is not null and @IsAdmin != 1)
+Begin
+		Insert into @ReportCategories
+		SELECT ReportCategoryID FROM UserReportCategories WHERE CharIndex(',' + convert(varchar,UserID) +',' ,  ',' + @UserID + ',') > 0
+End
+
+	insert into @ReturnTable (
+		[key], 
+		[CreatedBy], 
+		[EntityID], 
+		[EntityContactID], 
+		[EntityContactIDStr], 
+		[Type], 
+		[SubType], 
+		[AssignedTo], 
+		[Description], 
+		[Subject], 
+		[DateCreated],
+		[Next Date],
+		[Status], 
+		[StatusColor], 
+		[DivID], 
+		[Created By],
+		[Assignee],
+		[Perc],
+		[ID],
+		[StartDate],
+		[EndDate],
+		[LeadName],
+		[DealName],
+		[IsCompleted],
+		[Location],
+		[EntityContactIDs],
+		[SubTypeID]
+	)
+	 SELECT
+            CONVERT(varchar, N.NoteID) + '##Note', 
+            N.createbyid, 
+            N.EntityID, 
+            ISNULL(N.EntityContactID, 0), 
+            ec.FirstName +' '+ec.Surname, 
+            'Note', 
+            L.Lookup, 
+            U.UserID, 
+            N.Description,
+            N.Subject,
+            N.Date , 
+            N.Date,
+            (CASE WHEN N.isComplete = 1 THEN 'COMPLETED' ELSE 'OPEN' END), 
+			(CASE WHEN N.isComplete = 1 THEN '#00FF00' ELSE '#FFA500' END),
+            N.DivID, 
+            U.FirstName + ' ' + U.Surname , 
+            ISNULL(N.AssessmentID, 0) AS 'AssessmentID', 
+            (CASE WHEN N.isComplete = 1 THEN '100' ELSE '0' END), 
+            N.NoteID , 
+            N.Date , 
+            N.Date ,
+            ISNULL(lead.LeadName,'') ,
+            ISNULL(deal.LeadName,''),
+			ISNULL(N.isComplete,0) as IsCompleted,
+			'' as Location,
+			CAST(ISNULL(N.EntityContactID, 0) as varchar),
+			N.NoteTypeID
+      FROM Notes AS N
+      LEFT JOIN (SELECT UserID, FirstName, Surname, StaffID FROM Users) AS U
+            ON U.UserID = N.createbyid
+      LEFT JOIN Staff S 
+            ON S.StaffID = U.StaffID
+      LEFT JOIN (SELECT LookupID, Value AS Lookup FROM Lookup) AS L 
+            ON L.LookupID = N.NoteTypeID
+	  LEFT JOIN EntityContact ec ON N.EntityContactID = ec.EntityContactID
+	  LEFT JOIN Entity e ON e.EntityID = N.EntityID
+      LEFt JOIn LeadDetails AS lead 
+            on N.LeadId = lead.LeadID AND ISNULL(lead.isDeal,0) = 0
+      LEFt JOIn LeadDetails AS deal 
+            on N.DealID = deal.LeadID OR (N.LeadID = deal.LeadID AND deal.isDeal = 1)
+            
+      WHERE (@IsAdmin = 1 OR (N.DivID IN (SELECT DivisionID FROM UserDivisions WHERE CharIndex(',' + convert(varchar,UserID) +',' ,  ',' + @UserID + ',') > 0)
+	 AND ((select COUNT(*) from @ReportCategories) = 0 OR e.ReportCategoryID IN (select ReportCategory from @ReportCategories)))) AND
+
+                  --(N.DivID = ISNULL(@DivID,0) OR ISNULL(@DivID,0) = 0) AND
+				    (@DivID Is NULL OR CHARINDEX(','+CONVERT(varchar,N.DivID)+',',','+@DivID+',')>0) AND
+
+                  --(N.CreatebyID = ISNULL(@AddedByID,0) OR ISNULL(@AddedByID,0) = 0) AND
+				   (@AddedByID Is NULL OR CHARINDEX(','+CONVERT(varchar,N.CreatebyID)+',',','+@AddedByID+',')>0) AND
+
+                 -- (U.USerID = ISNULL(@AssignedToID,0) OR ISNULL(@AssignedToID,0) = 0) AND
+				  (@AssignedToID Is NULL OR CHARINDEX(','+CONVERT(varchar,U.USerID)+',',','+@AssignedToID+',')>0) AND
+
+                  (N.Description LIKE '%' + @Description + '%' OR ISNULL(@Description,'') = '') AND
+                  ((lead.LeadName LIKE '%' + @LeadDealName + '%' OR deal.leadName LIKE '%' + @LeadDealName + '%') OR ISNULL(@LeadDealName,'') = '')AND
+                  --(S.JobDepartment = @JobDepartmentID OR ISNULL(@JobDepartmentID,0) = 0) AND
+				   (@JobDepartmentID Is NULL OR CHARINDEX(','+CONVERT(varchar,S.JobDepartment)+',',','+@JobDepartmentID+',')>0) AND
+                   ((@DateFrom IS NULL AND @DateTo IS NULL) OR (CAST(N.Date as DATE) >= CAST(@DateFrom as DATE) AND CAST(N.Date as DATE) <= CAST(@DateTo as DATE))) AND
+                   ((@StartDate IS NULL AND @EndDate IS NULL) OR (CAST(N.Date as DATE) >= CAST(@StartDate as DATE) AND CAST(N.Date as DATE) <= CAST(@EndDate as DATE)))
+				   AND (@KeyList IS NULL OR CharIndex(',' + convert(varchar,CONVERT(varchar, N.NoteID) + '##Note') +',' ,  ',' + @KeyList + ',') > 0)
+	RETURN
+END;
+GO
