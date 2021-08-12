@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE View [dbo].[V_LEAVE_LIST]
 as
 select 
@@ -37,6 +36,7 @@ sf.Firstname,
 sf.Surname,
 (sf.Firstname +' ' + sf.Surname) as UserName,
 lvt.LeaveType as LeaveTypeName,
+isnull(lvt.Color,'#000000') as LeaveTypeColor,
 lvper.LeavePeriod as PeriodTypeName,
 lpd.LeaveName as LeaveProfileName,
 sf.StaffNum as EmpNo,

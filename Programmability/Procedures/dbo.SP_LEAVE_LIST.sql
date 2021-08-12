@@ -1,7 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
 CREATE PROCEDURE [dbo].[SP_LEAVE_LIST](
 @Start AS INT,
 @Length AS INT,
@@ -65,7 +63,7 @@ select @Count AS 'RowCount',l.LeaveID,l.UserID,l.LeaveTypeID,l.PeriodTypeID,l.Di
 l.NoDaysTaken,l.LeaveCycle,l.Comments,l.isGranted,l.JobPositionID,l.TimeSheet,l.LeaveProfileID,
 l.Appr1,l.isAppr1,l.Appr2,l.isAppr2,l.Appr3,isAppr3,SickNoteFileName,isRejected,DateApproved,
 l.ApproveComments,l.ActualLeaveDays,(ISNULL(l.Firstname+' ','')+ISNULL(l.Surname,'')) as UserName,
-l.LeaveTypeName,l.PeriodTypeName,LeaveProfileName,l.EmpNo,l.DivisionName,l.BusinessUnitName,l.CountryName,
+l.LeaveTypeName,l.LeaveTypeColor,l.PeriodTypeName,LeaveProfileName,l.EmpNo,l.DivisionName,l.BusinessUnitName,l.CountryName,
 l.LeaveStatus,l.PositionName,l.StaffImage,
 Isnull(STUFF((case when (l.isAppr1 = 1 or l.Appr1 is null) then '' else ','+Isnull(Ap1.Firstname+' ','')+Isnull(Ap1.Surname,'') end )+
 (case when (l.isAppr2 = 1 or l.Appr2 is null) then '' else ','+Isnull(Ap2.Firstname+' ','')+Isnull(Ap2.Surname,'') end)+
@@ -108,13 +106,13 @@ CASE WHEN @SortBy = 2 AND @SortOrder = 'ASC'
       CASE WHEN @SortBy = 2 AND @SortOrder = 'DESC'
             THEN DivisionName END DESC,
 CASE WHEN @SortBy = 3 AND @SortOrder = 'ASC'
-            THEN DivisionName END ASC,
-      CASE WHEN @SortBy = 3 AND @SortOrder = 'DESC'
-            THEN DivisionName END DESC,
-CASE WHEN @SortBy = 4 AND @SortOrder = 'ASC'
             THEN EmpNo END ASC,
-      CASE WHEN @SortBy = 4 AND @SortOrder = 'DESC'
+      CASE WHEN @SortBy = 3 AND @SortOrder = 'DESC'
             THEN EmpNo END DESC,
+CASE WHEN @SortBy = 4 AND @SortOrder = 'ASC'
+            THEN ISNULL(l.Firstname+' ','')+ISNULL(l.Surname,'') END ASC,
+      CASE WHEN @SortBy = 4 AND @SortOrder = 'DESC'
+            THEN ISNULL(l.Firstname+' ','')+ISNULL(l.Surname,'') END DESC,
 CASE WHEN @SortBy = 5 AND @SortOrder = 'ASC'
             THEN BusinessUnitName END ASC,
       CASE WHEN @SortBy = 5 AND @SortOrder = 'DESC'
@@ -159,10 +157,14 @@ CASE WHEN @SortBy = 15 AND @SortOrder = 'ASC'
             THEN LeaveStatus END ASC,
       CASE WHEN @SortBy = 15 AND @SortOrder = 'DESC'
             THEN LeaveStatus END DESC,
-CASE WHEN @SortBy = 18 AND @SortOrder = 'ASC'
+ CASE WHEN @SortBy = 17 AND @SortOrder = 'ASC'
             THEN PositionName END ASC,
-			CASE WHEN @SortBy = 18 AND @SortOrder = 'DESC'
+      CASE WHEN @SortBy = 17 AND @SortOrder = 'DESC'
             THEN PositionName END DESC,
+CASE WHEN @SortBy = 19 AND @SortOrder = 'ASC'
+            THEN LeaveHours END ASC,
+			CASE WHEN @SortBy = 19 AND @SortOrder = 'DESC'
+            THEN LeaveHours END DESC,
 CASE WHEN @SortBy = 0  
             THEN StartDate END DESC
 OFFSET     @Start ROWS       -- skip 10 rows
