@@ -13,7 +13,9 @@
   [EmailClient] [bit] NULL,
   [EmailSalesRep] [bit] NULL,
   [EmailAssignee] [bit] NULL,
+  [Type] [nvarchar](max) NULL,
   CONSTRAINT [PK_ticketStatus_log] PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
+TEXTIMAGE_ON [PRIMARY]
 GO

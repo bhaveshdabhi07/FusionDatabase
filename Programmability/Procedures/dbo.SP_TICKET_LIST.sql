@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE PROCEDURE [dbo].[SP_TICKET_LIST](
 @Start AS INT,  
 @Length AS INT,  
@@ -42,7 +39,8 @@ CREATE PROCEDURE [dbo].[SP_TICKET_LIST](
 @search VARCHAR(1000),  
 @PriorityList nvarchar(max) = '',
 @EntityID int=null,
-@PageType nvarchar(max) = null
+@PageType nvarchar(max) = null,
+@ResolutionTypeList nvarchar(max)
 )  
   
 AS  
@@ -483,6 +481,8 @@ and (@CompanyName is Null OR @CompanyName = '' OR ent.Company LIKE '%'+@CompanyN
   
 and (@MachineID is Null OR @MachineID = '' OR md.MachineConfigID = @MachineID)  
 and (@EntityID is Null OR ent.EntityID = @EntityID)   
+
+and (@ResolutionTypeList is null or @ResolutionTypeList = '' OR CharIndex(',' + convert(varchar,a.ResolutionType) +',' ,  ',' + @ResolutionTypeList + ',') > 0) 
   
 
 SET @RowCount = (SELECT count(*) FROM #TicketList)  

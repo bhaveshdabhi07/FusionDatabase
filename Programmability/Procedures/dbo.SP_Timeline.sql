@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE PROCEDURE [dbo].[SP_Timeline]
 (
 @LeadId int,
@@ -83,7 +80,6 @@ U_1.StaffPicture as StaffImage,
 U_1.Firstname,
 U_1.Surname,
 '' as ContIDStr
-
 FROM            
 (
 SELECT        
@@ -341,7 +337,21 @@ null as Looup, u.UserID as CreatedBy, isnull(l.tStatus,'-') + ' => ' + l.Current
 from ticketStatus_log l
 Left Join Users u on l.UserID = u.UserID
 left join Staff s on u.StaffID = s.StaffID
-WHERE (l.TicketID = @TicketID OR ISNULL(l.TicketID,1) = ISNULL(@LinkedTicketID,0)) and l.TicketID is not null
+WHERE (l.TicketID = @TicketID OR ISNULL(l.TicketID,1) = ISNULL(@LinkedTicketID,0)) and l.TicketID is not null and isnull(l.Type,'')=''
+UNION ALL --Due Dat STATUS LOG-- (2)
+
+select CONVERT(varchar, l.ID) + '##DueDateLog' AS [key], l.UserID, l.EntityID, null as EntityContactID, '' AS EntityContactIDStr, 'DueDateLog' AS Expr1,
+null as Looup, u.UserID as CreatedBy, isnull(l.tStatus,'-') + ' => ' + l.CurrentStatus AS Description, '' AS Subject, l.Date as DateCreated, l.Date as Expr4
+,  isnull(l.tStatus,'-') + ' => ' + l.CurrentStatus AS Expr6, null as DivID, U.FirstName + ' ' + U.Surname AS  Created_By, l.UserID as AssignedTo, 0 AS Perc
+, CONVERT(int, l.ID) AS ID
+, l.Date AS StartDate
+, l.Date AS EndDate
+,'' as LeadName
+, '' as DealName
+from ticketStatus_log l
+Left Join Users u on l.UserID = u.UserID
+left join Staff s on u.StaffID = s.StaffID
+WHERE (l.TicketID = @TicketID OR ISNULL(l.TicketID,1) = ISNULL(@LinkedTicketID,0)) and l.TicketID is not null and l.Type='Due Date'
 
 UNION ALL --TICKET ASSIGNEE LOG-- (2)
 
