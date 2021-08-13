@@ -16,7 +16,7 @@
   [IsMarginBased] [bit] NULL,
   [MarkupPerc] [float] NULL,
   [WastePerc] [float] NULL,
-  [Comments] [varchar](2000) NULL,
+  [Comments] [nvarchar](max) NULL,
   [ContainerID] [int] NULL,
   [GroupName] [varchar](500) NULL,
   [ComponentOfLineID] [bigint] NULL,
