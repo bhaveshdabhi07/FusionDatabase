@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-  
 CREATE PROCEDURE [dbo].[SP_API_RPT_TimesheetBilling]
 (
 @UserID bigint,
@@ -19,8 +18,8 @@ AS
 
 --Created by : Hal Fynn
 --Created date : 2019/09/20 11:51
---Last modified by : Hal Fynn
---Last modified : 2019/12/19 10:50
+--Last modified by : Dylan Auton
+--Last modified : 2021/08/17 13:50
 
 
 SET ANSI_WARNINGS OFF
@@ -70,42 +69,44 @@ CREATE TABLE #TempData
 --Populate Temp Table
 INSERT INTO #TempData
 SELECT
-DA.TimesheetID,
-count(DA.Timesheetid),
-DA.Date,
-isnull(E.AccountNum, E.EntityID),
-isnull(E.Company,''),
-isnull(P.ProjectNum,convert(varchar,P.ProjectID)),
-isnull(P.ProjectName,''),
-isnull(M.ModuleName,''),
-isnull(S.StaffNum,S.StaffID),
-S.Staff,
-sum(DateDiff(n, DA.[Date], DA.EndDate) /60.00) as [Hours],
-sum(CASE WHEN  (RCA.ConsultantID) is not null THEN (RCA.[RateAmount])
-ELSE CASE WHEN PBT.[BillingTypeID]= 2 THEN [FixedProjectRate]
-ELSE CASE WHEN isnull(RCR.IsFixedMonthlyRate,0) =1 THEN RCR.[RateAmount]
-ELSE CASE WHEN isnull(RCR.IsFixedMonthlyRate,0) =0 THEN RCR.[RateAmount]
-END END END END )  as [BillingRate],
-isnull(RCR.ValidFrom, isnull(PFB.DateFrom, RCA.ValidFrom)) as [RateStartDate],
-isnull(RCR.ValidTo, isnull(PFB.DateTo, RCA.ValidTo)) as [RateEndDate],
-null as [CalculatedRatePerHour],
-ISNULL(RCC.[RateAmount],isnull(CTC.EstHourlyCost * isnull(CTCER.Rate,1),S.CostToCompany)) as [CostPerHour],
-null as [CalculatedCostPerHour],
-null as [CalculatedCostPerHourPayroll],
-CASE WHEN isnull(IsHourlyContractor,0) = 0 THEN CTC.EstMonthlyCost ELSE null  END as [CostPerMonth],
-CASE WHEN @UsePayrollCost = 1 THEN isnull(APE.[PurePayroll],0) ELSE 0 END as [CostPerMonthPayroll],
-ISNULL(LBusUnit.Value, '') AS [BusinessUnit],
-CASE WHEN BillingStatusID = 0  AND isnull(WT.Value,'') not like '%No Cost%' AND isnull(WT.Value,'') not like '%Leave%' AND isnull(WT.Value,'') NOT like '%Holiday%' THEN sum(DateDiff(n, DA.[Date], DA.EndDate) /60.00) ELSE 0 END as [BillableHours],
-CASE WHEN BillingStatusID <> 0  AND isnull(WT.Value,'') not like '%Leave%' AND isnull(WT.Value,'') NOT like '%Holiday%' THEN sum(DateDiff(n, DA.[Date], DA.EndDate) /60.00) ELSE 0 END as [NonBillableHours],
-CASE WHEN isnull(WT.Value,'') like '%Leave%' OR isnull(WT.Value,'') like '%Holiday%'  THEN sum(DateDiff(n, DA.[Date], DA.EndDate) /60.00) ELSE 0 END as [TimeOffHours],
-CASE WHEN BillingStatusID = 4 THEN sum(DateDiff(n, DA.[Date], DA.EndDate) /60.00) ELSE 0.0 END as [NoCostHours],
-max(CASE WHEN isnull(RCR.IsCostPlusValue,0) =1 THEN 9 ELSE CASE WHEN isnull(RCR.IsCostPlusMarkup,0) = 1 THEN 8 ELSE CASE WHEN [BillingTypeID] = 7 THEN 7 ELSE CASE WHEN  (RCA.ConsultantID) is not null THEN 6 ELSE CASE WHEN [BillingTypeID]= 2 THEN 2 ELSE CASE WHEN isnull(RCR.IsFixedMonthlyRate,0) =1 THEN 1 ELSE CASE WHEN isnull(RCR.IsFixedMonthlyRate,0) =0 THEN  0 END END END END END END END) as [BillingTypeID],
--- 0=hourly rate per user, 1=fixed rate per user (regardless of hours), 2=fixed rate per project, 3=Milestone based, 4=Adhoc, 5=SLA, 6=Fixed Client Rate, 7=Internal, 8=CTC + Markup%, 9=CTC + Value
-LSBusUnit.Value as [StaffBusinessUnit],
-P.EntityID,
-P.[ProjectID],
-DA.[ForUserID],
-S.isPermanent
+	DA.TimesheetID,
+	count(DA.Timesheetid),
+	DA.Date,
+	isnull(E.AccountNum, E.EntityID),
+	isnull(E.Company,''),
+	isnull(P.ProjectNum,convert(varchar,P.ProjectID)),
+	isnull(P.ProjectName,''),
+	isnull(M.ModuleName,''),
+	isnull(S.StaffNum,S.StaffID),
+	S.Staff,
+	sum(DateDiff(n, DA.[Date], DA.EndDate) /60.00) as [Hours],
+	sum(CASE WHEN  (RCA.ConsultantID) is not null THEN (RCA.[RateAmount])
+	ELSE CASE WHEN PBT.[BillingTypeID]= 2 THEN [FixedProjectRate]
+	ELSE CASE WHEN isnull(RCR.IsFixedMonthlyRate,0) =1 THEN RCR.[RateAmount]
+	ELSE CASE WHEN isnull(RCR.IsFixedMonthlyRate,0) =0 THEN RCR.[RateAmount]
+	END END END END )  as [BillingRate],
+	isnull(RCR.ValidFrom, isnull(PFB.DateFrom, RCA.ValidFrom)) as [RateStartDate],
+	isnull(RCR.ValidTo, isnull(PFB.DateTo, RCA.ValidTo)) as [RateEndDate],
+	null as [CalculatedRatePerHour],
+	ISNULL(RCC.[RateAmount],isnull(CTC.EstHourlyCost * isnull(CTCER.Rate,1),S.CostToCompany)) as [CostPerHour],
+	null as [CalculatedCostPerHour],
+	null as [CalculatedCostPerHourPayroll],
+	CASE WHEN isnull(IsHourlyContractor,0) = 0 THEN CTC.EstMonthlyCost ELSE null  END as [CostPerMonth],
+	CASE WHEN @UsePayrollCost = 1 THEN isnull(APE.[PurePayroll],0) ELSE 0 END as [CostPerMonthPayroll],
+	ISNULL(LBusUnit.Value, '') AS [BusinessUnit],
+	CASE WHEN BillingStatusID = 0  AND isnull(WT.Value,'') not like '%No Cost%' AND isnull(WT.Value,'') not like '%Leave%' AND isnull(WT.Value,'') NOT like '%Holiday%' THEN sum(DateDiff(n, DA.[Date], DA.EndDate) /60.00) ELSE 0 END as [BillableHours],
+	CASE WHEN BillingStatusID <> 0  AND isnull(WT.Value,'') not like '%Leave%' AND isnull(WT.Value,'') NOT like '%Holiday%' THEN sum(DateDiff(n, DA.[Date], DA.EndDate) /60.00) ELSE 0 END as [NonBillableHours],
+	CASE WHEN isnull(WT.Value,'') like '%Leave%' OR isnull(WT.Value,'') like '%Holiday%'  THEN sum(DateDiff(n, DA.[Date], DA.EndDate) /60.00) ELSE 0 END as [TimeOffHours],
+	CASE WHEN BillingStatusID = 4 THEN sum(DateDiff(n, DA.[Date], DA.EndDate) /60.00) ELSE 0.0 END as [NoCostHours],
+	
+	max(CASE WHEN isnull(RCR.IsFixedWeeklyRate,0) =1 THEN 11 ELSE CASE WHEN isnull(RCR.IsFixedDailyRate,0) =1 THEN 10 ELSE CASE WHEN isnull(RCR.IsCostPlusValue,0) =1 THEN 9 ELSE CASE WHEN isnull(RCR.IsCostPlusMarkup,0) = 1 THEN 8 ELSE CASE WHEN [BillingTypeID] = 7 THEN 7 ELSE CASE WHEN  (RCA.ConsultantID) is not null THEN 6 ELSE CASE WHEN [BillingTypeID]= 2 THEN 2 ELSE CASE WHEN isnull(RCR.IsFixedMonthlyRate,0) =1 THEN 1 ELSE CASE WHEN isnull(RCR.IsFixedMonthlyRate,0) =0 THEN  0 END END END END END END END END END) as [BillingTypeID],  
+	-- 0=hourly rate per user, 1=fixed rate per user (regardless of hours), 2=fixed rate per project, 3=Milestone based, 4=Adhoc, 5=SLA, 6=Fixed Client Rate, 7=Internal, 8=CTC + Markup%, 9=CTC + Value ,10 daily rate, 11 weeky rate
+	
+	LSBusUnit.Value as [StaffBusinessUnit],
+	P.EntityID,
+	P.[ProjectID],
+	DA.[ForUserID],
+	S.isPermanent
 FROM
 (
 --Timesheets not yet authorised
@@ -154,7 +155,7 @@ LEFT JOIN (SELECT EntityID, Company, AccountNum FROM Entity) E
 ON DA.EntityID = E.EntityID
 LEFT JOIN (SELECT LookupID, Value FROM Lookup) LS
 ON DA.DevApptStatus = LS.LookupID
-LEFT JOIN (SELECT ProjectID, ModuleID, ConsultantID, RateAmount as [RateAmount], IsFixedMonthlyRate, IsCostPlusMarkup, IsCostPlusValue, ValidFrom, ValidTo FROM RateCardAmount WHERE isnull(IsCostToCompany,0) = 0 AND isnull(RateAmount,0) > 0 ) RCR
+LEFT JOIN (SELECT ProjectID, ModuleID, ConsultantID, RateAmount as [RateAmount], IsFixedMonthlyRate, IsCostPlusMarkup, IsCostPlusValue,IsFixedWeeklyRate,IsFixedDailyRate, ValidFrom, ValidTo FROM RateCardAmount WHERE isnull(IsCostToCompany,0) = 0 AND isnull(RateAmount,0) > 0 ) RCR
 ON (DA.ProjectID = RCR.ProjectID ) AND DA.ModuleID = RCR.ModuleID AND S.StaffID = RCR.ConsultantID AND DA.[Date] BETWEEN  RCR.ValidFrom AND RCR.ValidTo
 LEFT JOIN (SELECT ProjectID, ModuleID, ConsultantID, RateAmount as [RateAmount], ValidFrom, ValidTo FROM RateCardAmount WHERE isnull(IsCostToCompany,0) = 1 ) RCC
 ON (DA.ProjectID = RCC.ProjectID OR RCC.ProjectID = 0 ) AND (DA.ModuleID = RCC.ModuleID  OR RCC.ModuleID =0) AND S.StaffID = RCC.ConsultantID AND DA.[Date] BETWEEN  RCC.ValidFrom AND RCC.ValidTo
@@ -253,6 +254,49 @@ ON T.UserID = TST.UserID AND Year(T.[TSDate])  = TST.TSYear  AND Month(T.[TSDate
 /***********************************************************************************************************
 Calculate the hourly billing rate for timesheet data based on billing type
 ***********************************************************************************************************/
+
+--11: Billing based on user weekly rate
+UPDATE #TempData SET 
+[CalculatedRatePerHour] = 
+CASE WHEN isnull(TTB.[TotalBillableHours],0) = 0 
+	THEN
+		0
+	ELSE
+		T.[Rate] / TTB.[TotalBillableHours]
+	END
+FROM #TempData T
+LEFT JOIN (   SELECT UserID, ProjectID, Rate, sum( BillableHours) as [TotalBillableHours], year(TsDate) as [TSYear], DATEPART(ww,TSDate) as [TSWeek] , RateStartDate,RateEndDate 
+                      FROM #TempData  WHERE BillingTypeID = 1
+                      GROUP BY UserID, ProjectID, Rate, year(TsDate), DATEPART(ww,TSDate), RateStartDate, RateEndDate) TTB
+       ON T.USerID = TTB.UserID AND T.ProjectID = TTB.ProjectID AND T.Rate = TTB.Rate 
+              AND Year(T.TSDate) = TTB.TSYear  
+			  AND DATEPART(ww,T.TSDate) = TTB.TSWeek
+              AND T.RateStartDate = TTB.RateStartDate 
+			  AND T.RateEndDate = TTB.RateEndDate 
+WHERE BillingTypeID = 11
+
+--10: Billing based on user daily rate
+UPDATE #TempData SET 
+[CalculatedRatePerHour] = 
+CASE WHEN isnull(TTB.[TotalBillableHours],0) = 0 
+	THEN
+		0
+	ELSE
+		T.[Rate] / TTB.[TotalBillableHours]
+	END
+FROM #TempData T
+LEFT JOIN (   SELECT UserID, ProjectID, Rate, sum( BillableHours) as [TotalBillableHours], year(TsDate) as [TSYear], DATEPART(ww,TSDate) as [TSWeek] , DAY(TSDate) as [TSDay] , RateStartDate,RateEndDate 
+                      FROM #TempData  WHERE BillingTypeID = 1
+                      GROUP BY UserID, ProjectID, Rate, year(TsDate), DATEPART(ww,TSDate), DAY(TSDate), RateStartDate, RateEndDate) TTB
+       ON T.USerID = TTB.UserID AND T.ProjectID = TTB.ProjectID AND T.Rate = TTB.Rate 
+              AND Year(T.TSDate) = TTB.TSYear  
+			  AND DATEPART(ww,T.TSDate) = TTB.TSWeek 
+			  AND DAY(T.TSDate) = TTB.TSDay
+              AND T.RateStartDate = TTB.RateStartDate 
+			  AND T.RateEndDate = TTB.RateEndDate 
+WHERE BillingTypeID = 10
+
+
 --9: Billing based on cost to company + value
 UPDATE #TempData SET
 [CalculatedRatePerHour] =  ( isnull(T.[Rate],0) + isnull(T.CostPerHour,0)),
@@ -422,6 +466,8 @@ CASE BillingTypeID
                   WHEN 7 THEN 'Internal'
                   WHEN 8 THEN 'Cost Plus MU%'
                   WHEN 9 THEN 'Cost Plus Value'
+				  WHEN 10 THEN 'Fixed Daily Rate'
+				  WHEN 11 then 'Fixed Weekly Rate'
 END as [Billing Type],
 isnull(T.[CostPerHour],0)  as [CostPerHour] ,
 isnull(T.CalculatedCostPerHour,0) as [CalcCostPerHour],
