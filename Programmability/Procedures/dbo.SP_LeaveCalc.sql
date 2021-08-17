@@ -7,7 +7,7 @@ AS
 Created by		:	Hal Fynn
 Created date	:	2015/01/01 00:00
 Last modified by:	Dylan Auton
-Last modified	:	2021/08/02 16:00
+Last modified	:	2021/08/017 10:00
 
 DO NOT MAKE A SINGLE CHANGE TO THIS VIEW!!! EVER!!!!
 ***************************************************************************/
@@ -16,8 +16,9 @@ DO NOT MAKE A SINGLE CHANGE TO THIS VIEW!!! EVER!!!!
 Declare @Date Datetime = '2021-08-03 00:00:00.000'
 Declare @StaffID varchar(8000) = '1'
 Declare @BusinessUnitID varchar(8000) = '0'
-Declare @DivisionID as integer = 0
+Declare @DivisionID as integer = 
 */
+
 
 SET ANSI_WARNINGS OFF
 SET NOCOUNT ON
@@ -511,8 +512,8 @@ LEFT JOIN (	SELECT
 				[AdoptionLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like '%adoption%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
 				[CommissioningLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like '%commissioning%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
 				[BonusLeaveDayTaken] = sum(CASE WHEN isnull(LT.isStd,0) = 0  THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-				StatLeaveDayTaken = sum(CASE WHEN LT.LeaveType like 'statutory%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-				NonStatLeaveDayTaken = sum(CASE WHEN LT.LeaveType like '%non statutory%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
+				StatLeaveDayTaken = sum(CASE WHEN LT.LeaveType like 'statutory' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
+				NonStatLeaveDayTaken = sum(CASE WHEN LT.LeaveType like 'non-statutory' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
 				max(L.Appr1) as [LeaveApprover1],
 				max(L.Appr2) as [LeaveApprover2],
 				max(L.Appr3)  as [LeaveApprover3]
@@ -568,8 +569,8 @@ LEFT JOIN(	SELECT
 				[AdoptionLeaveDayPending] = sum(CASE WHEN LT.LeaveType  like '%adoption%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
 				[CommissioningLeaveDayPending] = sum(CASE WHEN LT.LeaveType  like '%commissioning%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
 				[BonusLeaveDayPending] = sum( CASE WHEN  isnull(LT.isStd,0) = 0  THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-				StatLeaveDayPending = sum(CASE WHEN LT.LeaveType  like 'statutory%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-				nonStatLeaveDayPending = sum(CASE WHEN LT.LeaveType  like '%non statutory%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END)
+				StatLeaveDayPending = sum(CASE WHEN LT.LeaveType  like 'statutory' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
+				nonStatLeaveDayPending = sum(CASE WHEN LT.LeaveType  like 'non-statutory' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END)
 			FROM #Staff S
 			LEFT JOIN (SELECT * FROM Leave WHERE isnull(IsGranted,0) = 0 AND isnull(isRejected,0)=0 ) L
 				ON S.StaffID = L.UserID AND S.CalDay BETWEEN convert(varchar,L.StartDate,111) AND convert(varchar,L.EndDate,111) AND S.IsWorkday = 1
@@ -865,9 +866,6 @@ FROM #Staff S
 WHERE AnnualCycleStart = Calday --not sure about this bit
 	and Calday <> DateEmployed
 
-
-
-
 -- STEP 6.1 : Subtract any leave pay-outs/pay-ins made
 UPDATE #Staff
 SET 
@@ -885,14 +883,15 @@ SET
 	[OvertimeLeaveAccrued] = isnull([OvertimeLeaveAccrued],0) - CASE WHEN LT.LeaveType Like '%overtime%' OR LT.LeaveType like '%in lieu of%' THEN LP.NoOfDaysPaidOut ELSE 0 END,
 	[UnpaidLeaveAccrued] = isnull([UnPaidLeaveAccrued],0) - CASE WHEN LT.LeaveType Like '%unpaid%' THEN LP.NoOfDaysPaidOut ELSE 0 END,
 	[BonusLeaveAccrued] = isnull([BonusLeaveAccrued],0) - CASE WHEN  isnull(LT.isStd,0) = 0  THEN LP.NoOfDaysPaidOut ELSE 0 END,
-	[StatLeaveAccrued] = isnull([StatLeaveAccrued],0) - CASE WHEN LT.LeaveType Like 'statutory%' THEN LP.NoOfDaysPaidOut ELSE 0 END, 
-	[NonStatLeaveAccrued] = isnull([NonStatLeaveAccrued],0) - CASE WHEN LT.LeaveType Like '%non statutory%' THEN LP.NoOfDaysPaidOut ELSE 0 END
+	[StatLeaveAccrued] = isnull([StatLeaveAccrued],0) - CASE WHEN LT.LeaveType Like 'statutory' THEN LP.NoOfDaysPaidOut ELSE 0 END, 
+	[NonStatLeaveAccrued] = isnull([NonStatLeaveAccrued],0) - CASE WHEN LT.LeaveType Like 'non-statutory' THEN LP.NoOfDaysPaidOut ELSE 0 END
 FROM #Staff S
 LEFT JOIN (SELECT * FROM LeavePayout) LP
 	ON S.StaffID = LP.StaffID AND convert(varchar,S.CalDay,111) = convert(varchar,LP.PayoutDate,111)
 LEFT JOIN LEaveType LT
 	ON LP.LeaveTypeID = LT.LeaveTypeID 
 WHERE LP.LeavePayoutID is not null
+
 
 -- STEP 7 : Use Opening balances and cancel out all prior accruals.
 UPDATE #Staff
@@ -942,8 +941,8 @@ LEFT JOIN ( SELECT StaffID,
 			SUM(CASE WHEN LeaveType like '%Overtime%' OR LeaveType like '%in lieu of%' THEN OpeningBalance ELSE 0 END ) as [OvertimeOB],
 			SUM(CASE WHEN LeaveType like '%Unpaid%' THEN OpeningBalance ELSE 0 END ) as [UnpaidOB],
 			SUM(CASE WHEN isnull(LT.IsStd,0) = 0  THEN OpeningBalance ELSE 0 END ) as [BonusOB],
-			SUM(CASE WHEN LeaveType like 'statutory%' THEN OpeningBalance ELSE 0 END ) as [statOB],
-			SUM(CASE WHEN LeaveType like '%non statutory%' THEN OpeningBalance ELSE 0 END ) as [nonstatOB]
+			SUM(CASE WHEN LeaveType like 'statutory' THEN OpeningBalance ELSE 0 END ) as [statOB],
+			SUM(CASE WHEN LeaveType like 'non-statutory' THEN OpeningBalance ELSE 0 END ) as [nonstatOB]
 			FROM LeaveOpeningBalance LOB 
 			LEFT JOIN LeaveType LT 
 				ON LOB.LeaveTypeID = LT.LeaveTypeID 
@@ -952,7 +951,6 @@ LEFT JOIN ( SELECT StaffID,
 			) OB
 	ON SS.StaffID = OB.StaffID
 WHERE SS.LeaveOBDate = S.CalDay
-
 
 -- STEP 8 : Adjust and reset accruals based on leave taken for the cycle, as well as expiry date
 
@@ -1078,7 +1076,7 @@ WHERE SS.StaffID is not null
 
 --stat Leave accrual reset
 UPDATE  #Staff 
-SET  StatLeaveAccrued = [PreviousStatLeavePerCycle]- [PreviousAccrued]
+SET  StatLeaveAccrued = [PreviousStatLeavePerCycle]- [PreviousAccrued] --fuckin cursed as shit
 FROM #Staff S
 LEFT JOIN (SELECT StaffID, AnnualCycleNo, sum(isnull(StatLeaveAccrued,0))  as [PreviousAccrued], (StatLeavePerYear * (isnull(StatLeaveCycleMonths,0) /12)) as [PreviousStatLeavePerCycle]  FROM #Staff GROUP BY  AnnualCycleNo, StaffID,(StatLeavePerYear * (isnull(StatLeaveCycleMonths,0) /12)) ) SR
 	ON S.StaffID = SR.StaffID  AND S.AnnualCycleNo -1 = SR.AnnualCycleNo 
@@ -1344,7 +1342,7 @@ SELECT
 	Sum(isnull(SickLeaveAccrued,0)) as [SickLeaveAccrued],
 	Sum(isnull(StudyLeaveAccrued,0)) as [StudyLeaveAccrued],
 	Sum(isnull(OvertimeLeaveAccrued,0)) as [OvertimeLeaveAccrued],
-	Sum(isnull(UnpaidLeaveAccrued,0)) as UnpaidLeaveAccrued,
+	Sum(isnull(UnpaidLeaveAccrued,0)) as [UnpaidLeaveAccrued],
 	Sum(isnull(BonusLeaveAccrued,0)) as [BonusLeaveAccrued],
 	Sum(isnull(StatLeaveAccrued,0)) as [StatLeaveAccrued],
 	Sum(isnull(NonStatLeaveAccrued,0)) as [NonStatLeaveAccrued],
@@ -1430,7 +1428,6 @@ GROUP BY S.StaffID,
 		LP.NonStatLeave,
 		LP.StatLeaveCycleMonths,
 		LP.NonStatLeaveCycleMonths
-
 
 SET ANSI_WARNINGS ON
 SET NOCOUNT OFF
