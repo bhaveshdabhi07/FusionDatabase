@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE VIEW [dbo].[V_OnlineProjects]
 AS
 SELECT ROW_NUMBER() OVER (ORDER BY P.ProjectID) AS [Key], 
@@ -30,7 +29,7 @@ SELECT ROW_NUMBER() OVER (ORDER BY P.ProjectID) AS [Key],
 	(SELECT SUM(ISNULL(HoursDone, 0)) FROM Timesheet tm inner join DevAppointment da on tm.DevApptID = da.DevApptID
 	inner join Lookup lp on da.DevApptStatus = lp.LookupID where lp.Class='DevApptStatus' and lp.Value!='Authorised'
 	and tm.ProjectID = P.ProjectID) as ExceptAuthCaptured,
-	STUFF((SELECT Distinct ', ' + CAST(s.Firstname +' '+ s.Surname +'~'+s.StaffPicture AS VARCHAR(max)) [text()]
+	STUFF((SELECT Distinct ', ' + CAST(s.Firstname +' '+ s.Surname +'~'+ ISNULL(s.StaffPicture,'') AS VARCHAR(max)) [text()]
          FROM ProjectManagers jt
 		join Staff s
 		ON jt.StaffID = s.StaffID

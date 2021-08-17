@@ -1,7 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
 CREATE PROCEDURE [dbo].[SP_Get_Timesheets_By_Week] 
 (@PeriodStart DateTime, 
 @PeriodEnd DateTime, 
@@ -67,7 +65,7 @@ DECLARE @TimesheetStatus  TABLE
 )
 
 insert into @TimesheetStatus
-select LookupID from ClientUserConfig where Type = 'TimesheetStatus' AND UserID = @UserID
+select LookupID from ClientUserConfig where Type = 'TimesheetStatusFilter' AND UserID = @UserID
 
 
 --Actual results 

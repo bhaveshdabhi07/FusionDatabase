@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_TIMESHEET_LIST]
 (@Start AS INT,
 @Length AS INT,        
@@ -71,7 +70,7 @@ DECLARE @TimesheetStatus  TABLE
 )
 
 insert into @TimesheetStatus
-select LookupID from ClientUserConfig where Type = 'TimesheetStatus' AND UserID = @UserID 
+select LookupID from ClientUserConfig where Type = 'TimesheetStatusFilter' AND UserID = @UserID 
       
         
 /******************************************************************************************        
@@ -377,5 +376,5 @@ GROUP BY [StaffMember]
 /******************************************************************************************        
 Clean up:        
 ******************************************************************************************/        
-DROP TABLE #TSDetails
+DROP TABLE #TSDetails 
 GO

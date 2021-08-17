@@ -9,6 +9,7 @@
   [Status] [varchar](100) NULL,
   [OTP] [varchar](10) NULL,
   [OTPMessage] [nvarchar](max) NULL,
+  [IsTemplate] [bit] NULL,
   CONSTRAINT [PK_OTP_Messages] PRIMARY KEY CLUSTERED ([OTPID])
 )
 ON [PRIMARY]
