@@ -40384,7 +40384,8 @@ C.Company
 FROM Canvas c
 WHERE (LTRIM(ISNULL(c.Contact,'''')) LIKE ''%<%replace%>%'') OR (ISNULL(C.Company,'''') LIKE ''%<%replace%>%'')
 ORDER BY LTRIM(ISNULL(c.Contact,'''')), C.company', 0, NULL, NULL, NULL, 1, 'DYLAN-LAPTOP', 'dylana')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436088, N' cv_SetTimesheetInvoiceno', N'', N'Update t
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436088, N' cv_SetTimesheetInvoiceno', N'', N'--Update timesheets
+Update t
 Set t.InvoiceNo={wheres}
 FROM Timesheet T
 
@@ -40404,7 +40405,7 @@ LEFT JOIN
 SELECT UserID, ISNULL(Firstname,'''') + '' '' + ISNULL(Surname,'''') as [Consultant],StaffID FROM Users) U 
 ON U.StaffID = MR.ConsultantID
  {where} 
-', 0, '2020-08-25 14:12:35.000', NULL, 0, 1, 'JOHAN-LAPTOP', 'JohanB')
+', 0, '2021-08-18 10:48:11.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436089, N'cv_SetTimesheetInvoiceno', N'', N'Update t
 Set t.Invoiceno={wheres}
 FROM Timesheet T
