@@ -296,7 +296,7 @@ STK.StockID IN (select DISTINCT StockID from #tblStockIDs) OR
  OR RTRIM(LTRIM(REPLACE(LOWER(STK.Extraspecifications),' ',''))) LIKE '%,' + RTRIM(LTRIM(REPLACE(LOWER(@StockCode),' ',''))) + ',%'  
  OR RTRIM(LTRIM(REPLACE(LOWER(STK.Extraspecifications),' ',''))) LIKE '%,' + RTRIM(LTRIM(REPLACE(LOWER(@StockCode),' ',''))))
  ) OR
- (@IsEnterSearch = 1 AND STK.StockCode = @StockCode))   
+ (@IsEnterSearch = 1 AND (STK.StockCode LIKE '%' + @StockCode + '%' OR STK.StockDescription LIKE '%' + @StockCode + '%')))   
  ) B  
  ) C  
  WHERE   
