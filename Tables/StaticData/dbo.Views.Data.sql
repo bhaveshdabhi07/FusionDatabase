@@ -4612,7 +4612,7 @@ ON DP.InvoiceDocID = DPR.InvoiceDocID AND DP.EntityID = DPR.Entityid
 WHERE DP.PaymentDocID = @PayDocID
 ORDER BY DP.DEBTOR_PaymentID', 0, NULL, NULL, NULL, 1, 'DYLAN-LAPTOP', 'dylana')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (435532, N'CV_Acc_OpeningBalancesMan', N'', N'
-SELECT Distinct ''EN'' + convert(varchar,e.EntityID) + ''D'' + convert(varchar,ISNULL(ED.DivisionID,0)) as [ID],e.EntityID as [EntityID],Case when isnull(isSupplier,0) = 1 then ''Supplier'' ELSE ''Client'' END as [Type], E.Accountnum as [Acc. No.], Company as [Entity], D.Value as [Division], [Current], [30 Days], [60 Days], [90 Days], [120 Days] 
+SELECT Distinct ''EN'' + convert(varchar,e.EntityID) + ''D'' + convert(varchar,ISNULL(ED.DivisionID,0)) as [ID],e.EntityID as [EntityID],Case when isnull(isSupplier,0) = 1 then ''Supplier'' ELSE ''Client'' END as [Type], E.Accountnum as [Acc. No.], Company as [Entity], D.Value as [Division], [Current], [30 Days], [60 Days], [90 Days], [120 Days] ,ISNULL(ED.DivisionID,0) As [DivisionID]
 from Entity E
 LEFT JOIN EntityDivision ED
 ON ED.EntityID = E.Entityid
@@ -4621,7 +4621,7 @@ ON E.entityid = ob.entityid AND OB.DivisionID = ED.DivisionID
 LEFT JOIN Lookup D
 ON D.LookupID = ED.DivisionID
 where Company like ''%<%replace%>%'' AND ED.EntityDivisionID IS NOT NULL
-Order by Entity', 0, '2021-08-18 10:31:08.000', 0, 0, 1, 'FUSIONDEV', 'JohanB')
+Order by Entity', 0, '2021-08-18 11:46:01.000', 0, 0, 1, 'FUSIONDEV', 'Arvindt')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (435533, N'cv_Acc_Projects', N'', N'DECLARE @IgnoreClient as bit
 SET @IgnoreClient  = (SELECT Top 1 selected  FROM CRMSetup WHERE Variable = ''IgnoreClientSelectProject'')
 
@@ -7128,11 +7128,13 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 	studyleave as [Study Leave], 
 	familyleave as [Family Leave], 
 	sickleave as [Sick Leave] ,
-	OvertimeLeave as [Overtime Leave]
+	OvertimeLeave as [Overtime Leave],
+        IsNull(StatLeaveCycleMonths,0) as [Statutory leave], 
+        IsNull(NonStatLeaveCycleMonths,0) as [Non Statutory leave]
 from LeaveProfileDetails LP
 LEFT JOIN Lookup LC 
 ON LP.CountryID = LC.LookupID
-{where}', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
+{where}', 0, '2021-08-18 13:36:26.000', 0, 0, 1, 'FUSIONDEV', 'Abhishekr')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (435562, N'cv_Acc_CheckScanned', N'', N'select Sum(DD.QTY) as [Invoiced], isnull(Scanned,0) as [Scanned],DD.StockID, DD.StockCode 
 from DEBTOR_DETAIL DD
 Left join (SELECT StockId, RequiresScanning FROM AccStock) STK
@@ -83220,7 +83222,7 @@ dbo.fnFormatNumber(CASE WHEN ISNULL(MaternityLeaveHours,0) = 0 THEN null ELSE Ma
 dbo.fnFormatNumber(CASE WHEN ISNULL(T.CasualLeaveHours,0) = 0 THEN null ELSE CasualLeaveHours END) as [Casual],
 dbo.fnFormatNumber(CASE WHEN ISNULL(T.BonusLeaveHours,0) = 0 THEN null ELSE BonusLeaveHours END) as [Bonus],
 --dbo.fnFormatNumber(CASE WHEN ISNULL(T.TotalHours,0) > MinHours THEN ISNULL(T.TotalHours,0) - MinHours ELSE Null END) as [Overtime Hours],
-dbo.fnFormatNumber(ISNULL(T.TotalHours,0) - MinHours) as [Overtime Hours],
+dbo.fnFormatNumber(ISNULL(T.TotalHours,0) - ISNULL(MinHours,0)) as [Overtime Hours],
 dbo.fnFormatNumber(CASE WHEN ISNULL(T.TotalHours,0) = 0 THEN null ELSE T.TotalHours END) AS [Total Time],
 --dbo.fnFormatNumber(CASE WHEN ISNULL(T.TotalHours,0) > isnull(MinHours,0) AND isnull(MinHours,0) <> 0 THEN (ISNULL(T.TotalHours,0) - MinHours) / (T.MinHours / isnull(HoursPerDay,8))  ELSE null END) as [Avg. Daily Overtime Hours]
 dbo.fnFormatNumber(CASE WHEN isnull(MinHours,0) <> 0 THEN (ISNULL(T.TotalHours,0) - MinHours) / (T.MinHours / isnull(HoursPerDay,8))  ELSE null END) as [Avg. Daily Overtime Hours]
@@ -83261,7 +83263,7 @@ SET NOCOUNT OFF
 
 
 
-', 0, '2021-02-02 15:03:41.000', NULL, 0, 1, 'FUSIONDEV', 'Abhishekr')
+', 0, '2021-08-18 12:25:20.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436709, N'qf_companies_division', N'', N'--qf_companies_division
 DECLARE @AddressSearch AS INTEGER
 SET @AddressSearch = (SELECT IsNull(selected,0) AS selected from CRMSetup WHERE Description=''acc'' and variable=''AllowAddressForCompanySearchOnJobs'')

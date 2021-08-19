@@ -38,6 +38,7 @@
   [NonStatLeaveAccrueTerm] [int] NULL,
   [StatLeaveCycleMonths] [int] NULL,
   [NonStatLeaveCycleMonths] [int] NULL,
+  [DoNotAccureSickLeave] [bit] NULL,
   CONSTRAINT [PK_LeaveDefault] PRIMARY KEY CLUSTERED ([LeavedefaultID])
 )
 ON [PRIMARY]

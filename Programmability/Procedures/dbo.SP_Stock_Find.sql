@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE PROCEDURE [dbo].[SP_Stock_Find]  
 (  
 @EntityID as int,  
@@ -38,9 +35,9 @@ AS
   
 --Created by  : Hal Fynn  
 --Created date  : 2017/12/04 16:45  
---Last modified by : Bhavesh Dabhi
---Last modified date: 2021/06/10
---Comments   : Added new filter for filtering tangible stocks
+--Last modified by : Dylan auton
+--Last modified date: 2021/08/19
+--Comments   : added filtering for container restrictions
   
 SET NOCOUNT ON  
 SET ANSI_WARNINGS OFF  
@@ -265,8 +262,12 @@ LEFT JOIN EntityStockRecommended ESR
  ON STK.StockID = ESR.StockID AND ESR.EntityID = @EntityID AND ESR.ContainerID = UC.ContainerID  
  LEFT JOIN UserStockFavourite usf  
  ON STK.StockID = usf.StockID AND usf.UserID = @UserID
+LEFT JOIN AccStockContainer SCO
+	ON SCO.StockID = STK.StockID
+	AND SCO.ContainerID = LLC.LinkLookupID 
 WHERE   
 (Isnull(@Page,'') = 'B2B' OR isnull(STK.IsHidden,0) = 0)   
+AND ((ISNULL(STK.LimitToContainers,0) = 1 AND SCO.StockContainerID IS NOT NULL) OR ISNULL(STK.LimitToContainers,0) = 0)
 AND (@StockIDs is null OR CharIndex(',' + convert(varchar, STK.StockID) +',' ,  ',' + @StockIDs + ',') > 0)   
 AND (@StockTypeID is null OR CharIndex(',' + convert(varchar, STK.B2BTypeID) +',' ,  ',' + @StockTypeID + ',') > 0 OR CharIndex(',' + convert(varchar, STK.StockType) +',' ,  ',' + @StockTypeID + ',') > 0)  
 AND (@RecommendedTypeID is null OR ESR.TypeID  = @RecommendedTypeID)  
@@ -488,8 +489,12 @@ LEFT JOIN EntityStockRecommended ESR
  ON STK.StockID = ESR.StockID AND ESR.EntityID = @EntityID AND ESR.ContainerID = UC.ContainerID  
  LEFT JOIN UserStockFavourite usf  
  ON STK.StockID = usf.StockID AND usf.UserID = @UserID
+LEFT JOIN AccStockContainer SCO
+	ON SCO.StockID = STK.StockID
+	AND SCO.ContainerID = LLC.LinkLookupID 
 WHERE   
 (Isnull(@Page,'') = 'B2B' OR isnull(STK.IsHidden,0) = 0)   
+AND ((ISNULL(STK.LimitToContainers,0) = 1 AND SCO.StockContainerID IS NOT NULL) OR ISNULL(STK.LimitToContainers,0) = 0)
 AND (@StockIDs is null OR CharIndex(',' + convert(varchar, STK.StockID) +',' ,  ',' + @StockIDs + ',') > 0)   
 AND (@StockTypeID is null OR CharIndex(',' + convert(varchar, STK.B2BTypeID) +',' ,  ',' + @StockTypeID + ',') > 0 OR CharIndex(',' + convert(varchar, STK.StockType) +',' ,  ',' + @StockTypeID + ',') > 0)  
 AND (@RecommendedTypeID is null OR ESR.TypeID  = @RecommendedTypeID)  
