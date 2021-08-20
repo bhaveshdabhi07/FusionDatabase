@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE PROCEDURE  [dbo].[SP_Unreceived_Stock]
 (
 @Start AS INT,
@@ -73,7 +70,10 @@ DeliveryDate datetime,
 Unit  varchar(5000),
 QtyOnPO  varchar(5000),
 QtyReceived  varchar(5000),
-Variance  varchar(5000)
+Variance  varchar(5000),
+SupplierName  varchar(5000),
+QuoteCompany  varchar(5000),
+QuoteNo  bigint
 )
 
 INSERT INTO @StockList
@@ -99,7 +99,10 @@ SELECT
 	[A].[Unit],
 	convert(varchar,Cast(SUM([A].[Qty Expected]) as money),1) + ' ' + A.[Unit]  AS [QtyOnPO],
 	convert(varchar,Cast(SUM([A].[Received]) as money),1) + ' ' + A.[Unit] AS [QtyReceived],
-	convert(varchar,Cast(SUM([A].[Qty Expected]) - SUM([A].[Received]) as money),1) + ' ' + A.[Unit] AS [Variance]
+	convert(varchar,Cast(SUM([A].[Qty Expected]) - SUM([A].[Received]) as money),1) + ' ' + A.[Unit] AS [Variance],
+	A.Company as SupplierName,
+	A.QuoteCompany,
+	A.QuoteNo
 	FROM 
 		(
 		SELECT 
@@ -127,9 +130,11 @@ SELECT
 			DM.ClientPO  AS [Ref], 
 			DM.DocType,
 			DM.PreviousDocID,
-			STK.Barcode
+			STK.Barcode,
+			CE.Company as QuoteCompany,
+			CEM.DocID as QuoteNo
 		FROM CREDITOR_DETAIL DD
-		LEFT JOIN (SELECT DocID, DocType, DocNo, EntityID, DateCompleted, DeliveryDate, DivisionID, PreviousDocID, ClientPO FROM CREDITOR_MASTER )DM
+		LEFT JOIN (SELECT DocID, DocType, DocNo, EntityID, DateCompleted, DeliveryDate, DivisionID, PreviousDocID, ClientPO,CEDocID FROM CREDITOR_MASTER )DM
 			ON DD.DocID = DM.DocID
 		LEFT JOIN (SELECT DocID, DocNo, DocType, ClientPO, PreviousDocID FROM CREDITOR_MASTER WHERE DocType = ('Goods Received Note')) CM 
 			ON DM.PreviousDocID = CM.DocID OR CM.PreviousDocID = DM.DocID OR CM.DocID IN (SELECT PreviousDocID FROM CREDITOR_MASTER WHERE DocID = DM.PreviousDocID) OR CM.DocID IN (SELECT PreviousDocID FROM CREDITOR_MASTER WHERE DocID IN (SELECT PreviousDocID FROM CREDITOR_MASTER WHERE DocID = DM.PreviousDocID))
@@ -137,6 +142,10 @@ SELECT
 			ON CM.DocID = CD.DocID AND  DD.StockID = CD.StockID
 		LEFT JOIN (SELECT StockID, IsTangible, PurchasedBy, Barcode,StockType FROM AccStock) STK
 			ON DD.StockID = STK.StockID 
+		LEFT JOIN (SELECT DocID, EntityID FROM COST_ESTIMATE_MASTER) CEM
+			ON DM.CEDocID = CEM.DocID 
+		LEFT JOIN (SELECT EntityID, Company FROM Entity) CE
+			ON CEM.EntityID = CE.EntityID
 		LEFT JOIN Lookup LP
 			ON STK.PurchasedBy = LP.LookupID 
 		LEFT JOIN (SELECT EntityID, Company FROM Entity) E
@@ -164,7 +173,7 @@ AND
 (@Containers IS NULL OR CharIndex(',' + convert(varchar,A.ContainerID) +',' ,  ',' + @Containers + ',') > 0)
 AND
 (@StockTypeID IS NULL OR A.StockType = @StockTypeID)
-GROUP BY A.StockId, A.StockCode, A.StockDescription, A.Company, A.Unit, A.[IntoContainer],A.StockType, A.[Barcode],	[ShipContainer],[ShipIndentNo],	[SealNo]
+GROUP BY A.StockId, A.StockCode, A.StockDescription, A.Company, A.Unit, A.[IntoContainer],A.StockType, A.[Barcode],	[ShipContainer],[ShipIndentNo],	[SealNo],A.QuoteCompany,A.QuoteNo
 HAVING ROUND(SUM([A].[Qty Expected]), 2) - ROUND(SUM([A].[Received]), 2) > 0
 
 set @Count = (select COUNT(LineID) from @StockList)
@@ -175,32 +184,40 @@ set [RowCount] = @Count
 
 select * from @StockList B
 ORDER BY
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 0 THEN B.PODocNo END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 0 THEN B.PODocNo END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 1 THEN B.Barcode END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 1 THEN B.Barcode END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 2 THEN B.StockCode END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 2 THEN B.StockCode END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 3 THEN B.StockDescription END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 3 THEN B.StockDescription END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 4 THEN B.IntoContainer END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 4 THEN B.IntoContainer END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 5 THEN B.LineID END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 5 THEN B.LineID END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 6 THEN B.QtyOnPO END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 6 THEN B.QtyOnPO END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 7 THEN B.QtyReceived END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 7 THEN B.QtyReceived END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 8 THEN B.Variance END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 8 THEN B.Variance END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 1 THEN B.PODocNo END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 1 THEN B.PODocNo END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 2 THEN B.Barcode END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 2 THEN B.Barcode END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 3 THEN B.StockCode END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 3 THEN B.StockCode END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 4 THEN B.StockDescription END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 4 THEN B.StockDescription END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 5 THEN B.IntoContainer END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 5 THEN B.IntoContainer END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 6 THEN B.LineID END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 6 THEN B.LineID END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 7 THEN B.QtyOnPO END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 7 THEN B.QtyOnPO END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 8 THEN B.QtyReceived END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 8 THEN B.QtyReceived END desc,
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 9 THEN B.LineID END,
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 9 THEN B.LineID END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 10 THEN B.ShipContainer END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 10 THEN B.ShipContainer END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 11 THEN B.ShipIndentNo END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 11 THEN B.ShipIndentNo END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 12 THEN B.SealNo END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 12 THEN B.SealNo END desc
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 10 THEN B.Variance END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 10 THEN B.Variance END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 11 THEN B.LineID END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 11 THEN B.LineID END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 12 THEN B.ShipContainer END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 12 THEN B.ShipContainer END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 13 THEN B.ShipIndentNo END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 13 THEN B.ShipIndentNo END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 14 THEN B.SealNo END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 14 THEN B.SealNo END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 15 THEN B.SupplierName END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 15 THEN B.SupplierName END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 16 THEN B.QuoteCompany END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 16 THEN B.QuoteCompany END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 17 THEN B.QuoteNo END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 17 THEN B.QuoteNo END desc
 OFFSET     @Start ROWS       -- skip 10 rows
 FETCH NEXT @Length ROWS ONLY
 
