@@ -87956,6 +87956,7 @@ SET @Date = ''{date}''
 
 SELECT 
 A.StaffID,
+A.StaffPicture as [Staff Picture],
 A.Department,
 A.[Resource Type] As [Staff Type],
 CASE
@@ -87977,10 +87978,13 @@ A.[2nd Leave Approver],
 A.[3rd Leave Approver],
 A.[1st Claim Approver],
 A.[2nd Claim Approver],
-A.[3rd Claim Approver]
+A.[3rd Claim Approver],
+A.StaffPicture,
+A.Division
 FROM (
 		SELECT  
 		SS.StaffID,
+		SS.StaffPicture,
 		LDept.Value AS [Department],
 		CASE
 			WHEN ISNULL(SS.ispermanent, 0) = 1 THEN ''Full Time''
@@ -88004,7 +88008,8 @@ FROM (
 		ISNULL(CApr2.Firstname, '''') + '' '' + ISNULL(CApr2.Surname, '''') AS [2nd Claim Approver],
 		ISNULL(CApr3.Firstname, '''') + '' '' + ISNULL(CApr3.Surname, '''') AS [3rd Claim Approver],
 		ISNULL(TL.Firstname, '''') + '' '' + ISNULL(TL.Surname, '''') AS [Team Lead],
-		ISNULL(SR.Firstname, '''') + '' '' + ISNULL(SR.Surname, '''') AS [Senior Reviewer]
+		ISNULL(SR.Firstname, '''') + '' '' + ISNULL(SR.Surname, '''') AS [Senior Reviewer],
+		LS.Value as Division
 		FROM Staff SS 
 		LEFT JOIN Users U
 		  ON SS.StaffID = U.StaffID
@@ -88065,6 +88070,7 @@ WHERE (ISNULL(A.doNotShowOnLastPostedTimesheetReport,0) <> 1)
 	AND A.UserID is not null
 GROUP BY
 A.StaffID, 
+A.StaffPicture,
 A.Department, 
 A.[Resource Type], 
 A.[Staff Number], 
@@ -88080,7 +88086,9 @@ A.[2nd Leave Approver],
 A.[3rd Leave Approver],
 A.[1st Claim Approver],
 A.[2nd Claim Approver],
-A.[3rd Claim Approver]
+A.[3rd Claim Approver],
+A.StaffPicture,
+A.Division
 HAVING (
 		CASE WHEN DATENAME(dw, @Date) = ''Sunday'' THEN MAX(A.[TimesheetDate]) END < DATEADD(dd, -2, @Date)
 			OR 
@@ -88090,7 +88098,7 @@ HAVING (
 		
 		)
 ORDER BY A.Department, A.[Resource Name]
-', 0, '2021-02-10 13:28:35.000', NULL, 0, 1, 'JOHAN-LAPTOP', 'JohanB')
+', 0, '2021-02-10 13:28:35.000', NULL, 0, 1, 'JOHAN-LAPTOP', 'JohanB');
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436751, N'CV_Creditors_Man_With_Totals', N'', N'
 SELECT DISTINCT DocID, [Doc. Type], [Doc. No.], LD.Value as [Division], 
 CASE WHEN isnull(A.UseEC,0) = 1 then EC.AccountNum ELSE E.AccountNum END as [Account],

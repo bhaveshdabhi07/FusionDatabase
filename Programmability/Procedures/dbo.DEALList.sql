@@ -1,7 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
 CREATE PROCEDURE [dbo].[DEALList]
 (
 @Start BIGINT = null,
@@ -43,7 +41,8 @@ CREATE PROCEDURE [dbo].[DEALList]
 @TimelineStatus nvarchar(max) = '0',
 @TimelineDateFrom datetime = null,
 @TimelineDateTo datetime = null,
-@RejectReasonIDs nvarchar(max)=null
+@RejectReasonIDs nvarchar(max)=null,
+@DealIDs nvarchar(max)=null
 )
 AS
 /***************************************************************************
@@ -307,7 +306,7 @@ AND (@SubTypeID='0' OR charIndex(','+convert(varchar,EC.EntitySubTypeID)+',',','
 AND (@ABCID ='0' OR CharIndex(','+ convert(varchar,LD.ABCcatid)+',',','+@ABCID+',')>0)
 AND (@ProductTypeIntID ='0' OR CharIndex(','+convert(varchar,LD.ProductTypes)+',',','+@ProductTypeIntID+',')>0)
 AND (@ProductIntID ='0' OR CharIndex(','+ convert(varchar,LD.Products) + ',',','+@ProductIntID+',')>0)
-
+AND (@DealIDs IS NULL OR CharIndex(',' + convert(varchar,LD.LeadID ) +',' ,  ',' + @DealIDs + ',') > 0)
 AND (@PreSalesRepId = '0' OR CharIndex(',' + convert(varchar,LD.SalesPresalesID ) +',' ,  ',' + @PreSalesRepId + ',') > 0)
 AND (@TeleSalesRep = '0' OR CharIndex(',' + convert(varchar,LD.SalesTeleID ) +',' ,  ',' + @TeleSalesRep + ',') > 0)
 AND (@RejectReasonIDs = '0' OR CharIndex(',' + convert(varchar,LD.RejectReasonID ) +',' ,  ',' + @RejectReasonIDs + ',') > 0)
@@ -560,7 +559,7 @@ AND (@SubTypeID='0' OR charIndex(','+convert(varchar,EC.EntitySubTypeID)+',',','
 AND (@ABCID ='0' OR CharIndex(','+ convert(varchar,LD.ABCcatid)+',',','+@ABCID+',')>0)
 AND (@ProductTypeIntID ='0' OR CharIndex(','+convert(varchar,LD.ProductTypes)+',',','+@ProductTypeIntID+',')>0)
 AND (@ProductIntID ='0' OR CharIndex(','+ convert(varchar,LD.Products) + ',',','+@ProductIntID+',')>0)
-
+AND (@DealIDs IS NULL OR CharIndex(',' + convert(varchar,LD.LeadID ) +',' ,  ',' + @DealIDs + ',') > 0)
 AND (@PreSalesRepId = '0' OR CharIndex(',' + convert(varchar,LD.SalesPresalesID ) +',' ,  ',' + @PreSalesRepId + ',') > 0)
 AND (@TeleSalesRep = '0' OR CharIndex(',' + convert(varchar,LD.SalesTeleID ) +',' ,  ',' + @TeleSalesRep + ',') > 0)
 AND (@RejectReasonIDs = '0' OR CharIndex(',' + convert(varchar,LD.RejectReasonID ) +',' ,  ',' + @RejectReasonIDs + ',') > 0)
