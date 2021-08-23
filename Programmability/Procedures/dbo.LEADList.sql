@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[LEADList]
 (
 @Start BIGINT = null,
@@ -314,9 +313,10 @@ AND ((@TimelineStatus ='0' AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS 
 (@TimelineStatus ='0' AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CAST(lst.Date as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateTo as DATE))) OR
 (@TimelineStatus !='0' AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where  CAST(lst.Date as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateTo as DATE) AND  CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatus+',')>0))
 )
+
 ) B
 ) outtbl
-
+Order By outtbl.LeadID DESC
 
 SELECT C.*, dbo.LeadHasActivity(c.LeadID, 0,@UserId,@IsAdmin) as LeadHasActivity
 FROM #tmptbl C
