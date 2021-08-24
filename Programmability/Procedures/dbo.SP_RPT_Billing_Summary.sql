@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE PROCEDURE [dbo].[SP_RPT_Billing_Summary] (@StartDate DateTime, @EndDate DateTime, @EntityIDArray varchar(8000), @ProjectIDArray varchar(8000))
+CREATE PROCEDURE [dbo].[SP_RPT_Billing_Summary] (@StartDate DateTime, @EndDate DateTime, @EntityIDArray varchar(8000), @ProjectIDArray varchar(8000), @ProjectStartDate datetime = NULL, @ProjectEndDate datetime = NULL)
 AS
 
 
@@ -120,7 +120,7 @@ SELECT StaffID, ChangedFromDeptID , '1900/01/01' , EffectiveDate  FROM Staff_Log
 WHERE ID in (SELECT Min(ID) FROM Staff_Log GROUP BY StaffID )
 ) SL
 ON S.StaffID= SL.StaffID AND DA.[Date] BETWEEN SL.FromDate AND SL.ToDate
-LEFT JOIN (SELECT ProjectID,  ProjectNum, ProjectName, EntityID,DivID, projectTypeID, JobDepartmentID, isnull(FixedClientRate,0) as[FixedClientRate] FROM Projects) P
+LEFT JOIN (SELECT ProjectID,  ProjectNum, ProjectName, EntityID,DivID, projectTypeID, JobDepartmentID, isnull(FixedClientRate,0) as[FixedClientRate], DateStart, DateEnd FROM Projects) P
 ON DA.ProjectID = P.ProjectID
 LEFT JOIN (SELECT  ProjectId,  isnull(Amount,0) as [FixedProjectRate], DateFrom, DateTo FROM ProjectFixedBilling) PFB
 ON DA.ProjectID = PFB.ProjectID AND DA.[Date] Between  convert(varchar,PFB.DateFrom,111) + ' 00:00:00' AND  convert(varchar,PFB.DateTo,111) + ' 23:59:59'
@@ -148,11 +148,13 @@ LEFT JOIN (SELECT distinct ConsultantID, ProjectID, ValidFrom, ValidTo,RateAmoun
 ON S.StaffID = RCA.ConsultantID AND P.ProjectID = RCA.ProjectID AND DA.Date Between RCA.ValidFrom AND RCA.ValidTo
 --{where}
 WHERE
-(DA.[Date] BETWEEN @StartDate AND dateadd(day,1,@EndDate))
+((@StartDate IS NULL AND @EndDate IS NULL) OR (DA.[Date] BETWEEN @StartDate AND dateadd(day,1,@EndDate)))
 AND
 (@EntityIDArray = '0' OR  CharIndex( ',' + convert(varchar,DA.EntityID) +',' ,  ',' + @EntityIDArray + ',') > 0)
-AND
+AND 
 (@ProjectIDArray = '0' OR  CharIndex( ',' + convert(varchar,DA.ProjectID) +',' ,  ',' + @EntityIDArray + ',') > 0)
+AND 
+(@ProjectStartDate IS NULL OR @ProjectEndDate IS NULL OR (P.DateStart BETWEEN @ProjectStartDate AND DateAdd(day,1,@ProjectEndDate)))
 
 GROUP BY Da.TimesheetID, isnull(E.AccountNum, E.EntityID), isnull(E.Company,''),isnull(P.ProjectNum,convert(varchar,P.ProjectID)),isnull(P.ProjectName,''),
 isnull(S.StaffNum,S.StaffID),S.Staff,DA.OverrideRate,  M.ModuleName, LBusUnit.Value,LineStatusID,RCC.[RateAmount],CTCER.Rate,CTC.EstHourlyCost,
