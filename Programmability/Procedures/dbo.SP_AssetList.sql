@@ -14,7 +14,8 @@ CREATE PROCEDURE [dbo].[SP_AssetList]
 @UserID AS INT,
 @RoleID AS INT,
 @SortBy as int ,
-@SortOrder as Nvarchar(max)
+@SortOrder as Nvarchar(max),
+@PageType as Nvarchar(max)
 )
 AS
 BEGIN
@@ -91,7 +92,7 @@ Position int
 
 insert into @StatusViewColumn
 select StatusID,StatusColor,Position from StatusViewColumn
-where UserID=@UserID and ClassType='assetstatus' and isListStatus=1
+where UserID=@UserID and ClassType=@PageType and isListStatus=1
 
 Declare @UserCount int=0
 set @UserCount=(SELECT COUNT(*) FROM @StatusViewColumn)
@@ -99,7 +100,7 @@ if @UserCount = 0
 BEGIN
 insert into @StatusViewColumn
 select StatusID,StatusColor,Position from StatusViewColumn
-where RoleID=@RoleID and ClassType='assetstatus' and isListStatus=1
+where RoleID=@RoleID and ClassType=@PageType and isListStatus=1
 END
 
 select SL.LookupID as StatusID,SL.Value as Status,ISNULL(SLCOUNT.StatusCount, 0) as Count,REPLACE(ISNULL(SVC.Color,''),'','#333') AS Color,ISNULL(SVC.Position, 0) as Position from Lookup SL
