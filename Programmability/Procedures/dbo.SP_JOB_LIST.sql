@@ -1,7 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
 CREATE PROCEDURE [dbo].[SP_JOB_LIST](
 @Start AS INT,
 @Length AS INT,
@@ -590,7 +588,7 @@ SELECT
 from #JobsView V
 left join Entity e on V.EntityID = e.EntityID
 left join Lookup l on V.DivID = l.LookupID
-left join COST_ESTIMATE_MASTER cem on V.JobID = cem.ProjectID
+left join COST_ESTIMATE_MASTER cem on V.CEDocID = cem.DocID
 left join Projects p on V.CreatedFromProjectID = p.ProjectID
 where
 (@QuoteDescription IS NULL OR Convert(varchar(50), cem.DocID) LIKE '%'+@QuoteDescription+'%' OR Convert(varchar(50), cem.Descr) LIKE '%'+@QuoteDescription+'%')
