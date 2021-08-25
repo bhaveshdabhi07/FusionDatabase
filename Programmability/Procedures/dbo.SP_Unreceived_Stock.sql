@@ -73,7 +73,14 @@ QtyReceived  varchar(5000),
 Variance  varchar(5000),
 SupplierName  varchar(5000),
 QuoteCompany  varchar(5000),
-QuoteNo  bigint
+QuoteNo  bigint,
+JobNo varchar(5000),
+JobStatus varchar(5000),
+JobStatusColor varchar(5000),
+IsMachine bit,
+EntityID int,
+EntityContactID int,
+ContactName varchar(5000)
 )
 
 INSERT INTO @StockList
@@ -102,7 +109,14 @@ SELECT
 	convert(varchar,Cast(SUM([A].[Qty Expected]) - SUM([A].[Received]) as money),1) + ' ' + A.[Unit] AS [Variance],
 	A.Company as SupplierName,
 	A.QuoteCompany,
-	A.QuoteNo
+	A.QuoteNo,
+	A.JobNo,
+	A.JobStatus,
+	A.JobStatusColor,
+	A.IsMachine,
+	A.EntityID,
+	A.EntityContactID,
+	A.ContactName
 	FROM 
 		(
 		SELECT 
@@ -111,6 +125,7 @@ SELECT
 			DD.Stockid,
 			DD.StockCode,
 			STK.StockType,
+			STK.IsMachine,
 			SHPC.ContainerNo as [ShipContainer],
 			SHPC.IndentNumber as [ShipIndentNo],
 			SHPC.SealNumber as [SealNo],
@@ -132,20 +147,33 @@ SELECT
 			DM.PreviousDocID,
 			STK.Barcode,
 			CE.Company as QuoteCompany,
-			CEM.DocID as QuoteNo
+			CE.EntityID,
+			CEM.DocID as QuoteNo,
+			CAST(p.ProjectID as varchar(50)) as JobNo,
+			PS.Value as JobStatus,
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = P.ProjectStateID),
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleID AND StatusID = P.ProjectStateID),'#000000')) as JobStatusColor,
+			CEC.EntityContactID,
+			CEC.ContactName
 		FROM CREDITOR_DETAIL DD
-		LEFT JOIN (SELECT DocID, DocType, DocNo, EntityID, DateCompleted, DeliveryDate, DivisionID, PreviousDocID, ClientPO,CEDocID FROM CREDITOR_MASTER )DM
+		LEFT JOIN (SELECT DocID, DocType, DocNo, EntityID, DateCompleted, DeliveryDate, DivisionID, PreviousDocID, ClientPO,CEDocID FROM CREDITOR_MASTER)DM
 			ON DD.DocID = DM.DocID
 		LEFT JOIN (SELECT DocID, DocNo, DocType, ClientPO, PreviousDocID FROM CREDITOR_MASTER WHERE DocType = ('Goods Received Note')) CM 
 			ON DM.PreviousDocID = CM.DocID OR CM.PreviousDocID = DM.DocID OR CM.DocID IN (SELECT PreviousDocID FROM CREDITOR_MASTER WHERE DocID = DM.PreviousDocID) OR CM.DocID IN (SELECT PreviousDocID FROM CREDITOR_MASTER WHERE DocID IN (SELECT PreviousDocID FROM CREDITOR_MASTER WHERE DocID = DM.PreviousDocID))
 		LEFT JOIN (SELECT  DocID, StockID, sum(Qty) as [Qty] FROM CREDITOR_DETAIL GROUP BY DocID, StockID) CD
 			ON CM.DocID = CD.DocID AND  DD.StockID = CD.StockID
-		LEFT JOIN (SELECT StockID, IsTangible, PurchasedBy, Barcode,StockType FROM AccStock) STK
+		LEFT JOIN (SELECT StockID, IsTangible,IsMachine, PurchasedBy, Barcode,StockType FROM AccStock) STK
 			ON DD.StockID = STK.StockID 
-		LEFT JOIN (SELECT DocID, EntityID FROM COST_ESTIMATE_MASTER) CEM
+		LEFT JOIN (SELECT DocID, EntityID,AttentionOf FROM COST_ESTIMATE_MASTER) CEM
 			ON DM.CEDocID = CEM.DocID 
+		LEFT JOIN (SELECT ProjectID, ProjectStateID,CEDocID FROM Projects) p
+			ON CEM.DocID = p.CEDocID 
+		LEFT JOIN Lookup PS
+			ON p.ProjectStateID = PS.LookupID 
 		LEFT JOIN (SELECT EntityID, Company FROM Entity) CE
 			ON CEM.EntityID = CE.EntityID
+		LEFT JOIN (SELECT EntityContactID,FirstName + ' ' + Surname as ContactName FROM EntityContact) CEC
+			ON CEM.AttentionOf = CEC.EntityContactID
 		LEFT JOIN Lookup LP
 			ON STK.PurchasedBy = LP.LookupID 
 		LEFT JOIN (SELECT EntityID, Company FROM Entity) E
@@ -173,7 +201,7 @@ AND
 (@Containers IS NULL OR CharIndex(',' + convert(varchar,A.ContainerID) +',' ,  ',' + @Containers + ',') > 0)
 AND
 (@StockTypeID IS NULL OR A.StockType = @StockTypeID)
-GROUP BY A.StockId, A.StockCode, A.StockDescription, A.Company, A.Unit, A.[IntoContainer],A.StockType, A.[Barcode],	[ShipContainer],[ShipIndentNo],	[SealNo],A.QuoteCompany,A.QuoteNo
+GROUP BY A.StockId, A.StockCode, A.StockDescription,A.IsMachine, A.Company, A.Unit, A.[IntoContainer],A.StockType, A.[Barcode],	[ShipContainer],[ShipIndentNo],	[SealNo],A.QuoteCompany,A.QuoteNo,A.JobNo,A.JobStatus,A.JobStatusColor,A.EntityID,A.EntityContactID, A.ContactName
 HAVING ROUND(SUM([A].[Qty Expected]), 2) - ROUND(SUM([A].[Received]), 2) > 0
 
 set @Count = (select COUNT(LineID) from @StockList)
@@ -217,7 +245,11 @@ CASE WHEN @SortDir = 'desc' AND @SortColumn = 15 THEN B.SupplierName END desc,
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 16 THEN B.QuoteCompany END,
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 16 THEN B.QuoteCompany END desc,
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 17 THEN B.QuoteNo END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 17 THEN B.QuoteNo END desc
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 17 THEN B.QuoteNo END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 18 THEN B.JobNo END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 18 THEN B.JobNo END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 19 THEN B.JobStatus END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 19 THEN B.JobStatus END desc
 OFFSET     @Start ROWS       -- skip 10 rows
 FETCH NEXT @Length ROWS ONLY
 
