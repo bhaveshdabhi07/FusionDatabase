@@ -1675,9 +1675,12 @@ LEFT JOIN Lookup LD on P.DivID = LD.LookupID
 LEFT JOIN EntityContact EC ON EC.EntityContactID = P.EntityContactID
 LEFT JOIN (SELECT EntityID, isnull(Accountnum + '' - '' ,'''') + Company as [Client] FROM Entity) E ON P.EntityID = E.EntityID
 LEFT JOIN ProjectState Stat ON Stat.ProjectStateID = P.ProjectStateID
-WHERE (isnull(P.isComplete,0) = 0 ) AND (P.ProjectNum LIKE ''%<%replace%>%'' OR P.ProjectName LIKE ''%<%replace%>%'' OR E.Client LIKE ''%<%replace%>%'')
+WHERE (isnull(P.isComplete,0) = 0) AND (P.ProjectNum LIKE ''%<%replace%>%'' OR P.ProjectName LIKE ''%<%replace%>%'' OR E.Client LIKE ''%<%replace%>%'')
 {where}
-ORDER BY P.ProjectNum, P.ProjectName', 0, '2019-07-17 12:41:05.000', NULL, 0, 1, 'HAL_LAPTOP', 'HalF')
+ORDER BY P.ProjectNum, P.ProjectName
+
+
+', 0, '2021-08-25 12:09:08.000', 0, 0, 1, 'FUSIONDEV', 'Arvindt')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (435418, N'cv_project', N'', N'--cv_project
 SELECT DISTINCT {top}
 	P.ProjectID
@@ -4288,6 +4291,7 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 		Case when isnull(M.UseEc,0) = 0 then Company ELSE Contact End
 	End as [Manufactured For], 
 	isnull(P.ProjectName,'''') as [Project],
+	CAST( t2.CompletedProcess AS VARCHAR) + ''/'' + CAST( t1.TotalProcess AS VARCHAR) [Steps Completed],
 	case when isnull(Demanufactured,0) =1 then ''De-Manufactured'' else case  isnull(Completed,0) When 1 then ''Completed'' else ''Open'' end End as [Status],
 	CONVERT(varchar,DateCreated,111) + '' '' + CONVERT(varchar,DateCreated,108) as [Date Created],
 	CONVERT(varchar,ReleaseDate,111) + '' '' + CONVERT(varchar,ReleaseDate,108)  as [Date Released],
@@ -4318,9 +4322,12 @@ LEFT JOIN LinkLookup LL
 --Added for in-depth querying
 LEFT JOIN AccManufacture_Process MP 
 	On M.docID = MP.DocID
+LEFT JOIN (SELECT docid, count(isComplete) TotalProcess FROM AccManufacture_Process GROUP BY DocID) AS t1 ON m.DocId = t1.DocID
+LEFT JOIN (SELECT docid, count(isComplete) CompletedProcess FROM AccManufacture_Process WHERE isComplete = 1 GROUP BY DocID) AS t2 ON t1.DocId = t2.DocId
+
 {where}
 ORDER BY M.DocID Desc
-', 0, '2021-06-29 12:18:28.000', NULL, 0, 1, 'FUSIONDEV', 'Administrator')
+', 0, '2021-08-24 09:55:27.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (435524, N'cv_Acc_ManufRequest', N'', N'SELECT Distinct Convert(varchar,LineID) + ''#'' + DD.DocType as [LineID] , DD.StockCode as [Code], dd.stockdescription as [Description],QTY, [Job No.] as [Last Job No.] 
 
 FROM (
@@ -147704,6 +147711,26 @@ SELECT Isnull(Max(TaxTypeID),0)+1 AS ID FROM
  SELECT TaxTypeID    FROM   TASK_BILLING_MASTER          UNION ALL 
  SELECT TaxTypeID    FROM   TicketStock                           ) A
  ', 0, '2021-08-12 10:09:31.000', NULL, 0, 1, 'FUSIONDEV', 'VishalS')
+GO
+SET IDENTITY_INSERT dbo.Views OFF
+GO
+SET IDENTITY_INSERT dbo.Views ON
+GO
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2, N'qf_Project_Debtor', N'', N'SELECT 
+  P.ProjectID, 
+  P.ProjectNum AS [Project Number],
+  P.ProjectName AS [Project Name],
+  Stat.ProjectState AS [Project Status],
+  LD.Value as [Division],
+  E.Client
+FROM Projects P
+LEFT JOIN Lookup LD on P.DivID = LD.LookupID
+LEFT JOIN EntityContact EC ON EC.EntityContactID = P.EntityContactID
+LEFT JOIN (SELECT EntityID, isnull(Accountnum + '' - '' ,'''') + Company as [Client] FROM Entity) E ON P.EntityID = E.EntityID
+LEFT JOIN ProjectState Stat ON Stat.ProjectStateID = P.ProjectStateID
+WHERE (isnull(P.isComplete,0) = 0 OR (isnull(P.isComplete,0) = (SELECT ISNULL(Selected,0) FROM CRMSetup WHERE [Description] LIKE ''Acc'' AND Variable LIKE ''ShowCompletedJobsOnAccounting''))) AND (P.ProjectNum LIKE ''%<%replace%>%'' OR P.ProjectName LIKE ''%<%replace%>%'' OR E.Client LIKE ''%<%replace%>%'')
+{where}
+ORDER BY P.ProjectNum, P.ProjectName', 0, '2021-08-24 13:55:19.000', 0, 0, 1, 'FUSIONDEV', 'Arvindt')
 GO
 SET IDENTITY_INSERT dbo.Views OFF
 GO
