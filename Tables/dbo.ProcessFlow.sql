@@ -35,6 +35,9 @@
   [AllwaysEmail] [varchar](1000) NULL,
   [DueDateMissed] [bit] NULL,
   [SMSTemplateID] [int] NULL,
+  [InActive] [bit] NULL,
+  [Iswhatsapp] [bit] NULL,
+  [WhatsAppTemplateID] [int] NULL,
   CONSTRAINT [PK_ProcessFlow] PRIMARY KEY CLUSTERED ([ProcessFlowID])
 )
 ON [PRIMARY]

@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE Procedure [dbo].[SP_TIME_NOT_CAPTURED] (@StartDate datetime,@EndDate datetime)
 AS
 --time not captured report
@@ -40,6 +39,7 @@ DECLARE @Result Table
 
 SELECT DISTINCT
 	ISNULL(U.FirstName,'') + ' ' + ISNULL(U.Surname,'') AS StaffName,
+	S.StaffNum,
 	CONVERT(Varchar,R.Date,111) AS DateNotCaptured
 FROm Staff S
 CROSS JOIN @Result R
@@ -53,7 +53,7 @@ WHERE	T.TimesheetID IS NULL AND
 		S.isActive = 1 AND
 		((DATEPART(dw, R.Date) + @@DATEFIRST) % 7) NOT IN (0, 1)
 		--{Where}
-ORDER BY ISNULL(U.FirstName,'') + ' ' + ISNULL(U.Surname,''), CONVERT(Varchar,R.Date,111)
+ORDER BY ISNULL(U.FirstName,'') + ' ' + ISNULL(U.Surname,''),S.StaffNum, CONVERT(Varchar,R.Date,111)
 
 SET ANSI_WARNINGS ON
 SET NOCOUNT OFF
