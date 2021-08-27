@@ -12,3 +12,13 @@
 )
 ON [PRIMARY]
 GO
+
+CREATE INDEX [FK_JobStatus_Log_JobID]
+  ON [dbo].[JobStatus_Log] ([JobID])
+  ON [PRIMARY]
+GO
+
+CREATE INDEX [FK_JobStatus_Log_StatusID]
+  ON [dbo].[JobStatus_Log] ([StatusID])
+  ON [PRIMARY]
+GO

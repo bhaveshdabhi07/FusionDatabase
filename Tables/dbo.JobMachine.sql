@@ -9,3 +9,13 @@
 )
 ON [PRIMARY]
 GO
+
+CREATE INDEX [FK_JobMachine_JobID]
+  ON [dbo].[JobMachine] ([JOBID])
+  ON [PRIMARY]
+GO
+
+CREATE INDEX [FK_JobMachine_MachineID]
+  ON [dbo].[JobMachine] ([MachineID])
+  ON [PRIMARY]
+GO

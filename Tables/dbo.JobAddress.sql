@@ -19,3 +19,8 @@
 )
 ON [PRIMARY]
 GO
+
+CREATE INDEX [FK_JobAddress_ProjectID]
+  ON [dbo].[JobAddress] ([ProjectID])
+  ON [PRIMARY]
+GO

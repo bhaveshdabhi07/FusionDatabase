@@ -38,6 +38,21 @@
 ON [PRIMARY]
 GO
 
+CREATE INDEX [FK_AccAsset_AssetID]
+  ON [dbo].[AccASSET] ([AssetID])
+  ON [PRIMARY]
+GO
+
+CREATE INDEX [FK_AccAsset_SerialNumber]
+  ON [dbo].[AccASSET] ([SerialNo])
+  ON [PRIMARY]
+GO
+
+CREATE INDEX [FK_AccAsset_StockID]
+  ON [dbo].[AccASSET] ([StockID])
+  ON [PRIMARY]
+GO
+
 CREATE INDEX [IX_AccASSET_JobDepartmentID]
   ON [dbo].[AccASSET] ([JobDepartmentID])
   ON [PRIMARY]

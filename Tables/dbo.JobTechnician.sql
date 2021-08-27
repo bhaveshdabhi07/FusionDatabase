@@ -6,3 +6,13 @@
 )
 ON [PRIMARY]
 GO
+
+CREATE INDEX [PK_ProjectID_JobTech]
+  ON [dbo].[JobTechnician] ([ProjectID])
+  ON [PRIMARY]
+GO
+
+CREATE INDEX [PK_StaffID_JobTech]
+  ON [dbo].[JobTechnician] ([StaffID])
+  ON [PRIMARY]
+GO

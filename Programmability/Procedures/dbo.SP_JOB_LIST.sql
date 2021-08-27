@@ -45,18 +45,69 @@ CREATE PROCEDURE [dbo].[SP_JOB_LIST](
 AS
 
 /***************************************************************************
-Created by        :     Bhavesh Dabhi
-Created date      :     2019/06/17
-Last modified by  :     Bhavesh Dabhi
-Last modified     :     2021/05/22
-Comments		  :		added filter for Show Canceled
+Initially Created by        :     Bhavesh Dabhi
+Initially Created date      :     2019/06/17
+
+Recreated By				:	Freddy 
+Recreated Date				:	27/08/2021
+
+Last modified by			:     Freddy 
+Last modified				:     27/08/2021
+Comments					:	Made Quicker
 ***************************************************************************/
 
-if @Length = -1 Set @Length = 2147483647 
+--DECLARE @Start INT = 0
+--DECLARE @Length INT = 10
+--DECLARE @SortColumn int = NULL
+--DECLARE @SortDir Nvarchar(max) = NULL
+--DECLARE @RoleID INT = 1
+--DECLARE @UserID INT = 1
+--DECLARE @IsAdmin bit = 1
+--DECLARE @JobNo Nvarchar(max) = NULL
+--DECLARE @AllEntityID nvarchar(max) = NULL
+--DECLARE @EntityID Int = NULL
+--DECLARE @JobManagerID nvarchar(max) = NULL
+--DECLARE @JobTypeID nvarchar(max) = NULL
+--DECLARE @JobSubTypeID nvarchar(max) = NULL
+--DECLARE @ClientTypeID nvarchar(max) = NULL
+--DECLARE @ClientSubTypeID nvarchar(max) = NULL
+--DECLARE @JobStatusID nvarchar(max) = NULL
+--DECLARE @Description nvarchar(max) = NULL
+--DECLARE @FilterStatus nvarchar(max) = NULL
+--DECLARE @JobTechnicians nvarchar(max) = NULL
+--DECLARE @Divisions nvarchar(max) = NULL
+--DECLARE @AssetID nvarchar(max) = NULL
+--DECLARE @StartDate DateTime = NULL
+--DECLARE @EndDate DateTime = NULL
+--DECLARE @DueStartDate DateTime = NULL
+--DECLARE @DueEndDate DateTime = NULL
+--DECLARE @Zones nvarchar(max) = NULL
+--DECLARE @EntityName nvarchar(max) = NULL
+--DECLARE @MachineDetails nvarchar(max) = NULL
+--DECLARE @RNS nvarchar(max) = NULL
+--DECLARE @Vehicle nvarchar(max) = NULL
+--DECLARE @QuoteDescription nvarchar(max) = NULL
+--DECLARE @ProjectName nvarchar(max) = NULL
+--DECLARE @SelectedIDs nvarchar(max) = null
+--DECLARE @ShowCompleted BIT = 0
+--DECLARE @PriorityID nvarchar(max) = null
+--DECLARE @Search nvarchar(max) = null
+--DECLARE @CreatedStartDate DateTime = NULL
+--DECLARE @CreatedEndDate DateTime = NULL
+--DECLARE @ShowCanceled BIT = 0
 
+
+DECLARE @SupplierAssignedStatusID int
+DECLARE @SupplierAcknowledgeStatusID int
+DECLARE @TechAssignedStatusID int
+DECLARE @SignedOffStatusID int
 DECLARE @PROJECT_DISPLAY varchar(500)
-set @PROJECT_DISPLAY = (select SettingValue from SystemSetting where SettingName = 'PROJECT_DISPLAY')
 
+set @PROJECT_DISPLAY = (select SettingValue from SystemSetting where SettingName = 'PROJECT_DISPLAY')
+set @SupplierAssignedStatusID = (select TOP 1 LinkID from ViewColumn where ListType = 'Job' AND ColumnName = 'SupplierAssigned')
+set @SupplierAcknowledgeStatusID = (select TOP 1 LinkID from ViewColumn where ListType = 'Job' AND ColumnName = 'SupplierAcknowledge')
+set @TechAssignedStatusID = (select TOP 1 LinkID from ViewColumn where ListType = 'Job' AND ColumnName = 'TechAssigned')
+set @SignedOffStatusID = (select TOP 1 LinkID from ViewColumn where ListType = 'Job' AND ColumnName = 'SignedOff')
 
 Declare @RowCount int
 Declare @JobIDs Table
@@ -129,313 +180,13 @@ Begin
        select LookupID from ClientUserConfig where UserID = @UserID AND Type = 'ProjectState'
 End
 
-
-DECLARE @SupplierAssignedStatusID int
-DECLARE @SupplierAcknowledgeStatusID int
-DECLARE @TechAssignedStatusID int
-DECLARE @SignedOffStatusID int
-
-set @SupplierAssignedStatusID = (select TOP 1 LinkID from ViewColumn where ListType = 'Job' AND ColumnName = 'SupplierAssigned')
-set @SupplierAcknowledgeStatusID = (select TOP 1 LinkID from ViewColumn where ListType = 'Job' AND ColumnName = 'SupplierAcknowledge')
-set @TechAssignedStatusID = (select TOP 1 LinkID from ViewColumn where ListType = 'Job' AND ColumnName = 'TechAssigned')
-set @SignedOffStatusID = (select TOP 1 LinkID from ViewColumn where ListType = 'Job' AND ColumnName = 'SignedOff')
-
-
-
-
-IF OBJECT_ID('tempdb.dbo.#TEMP', 'U') IS NOT NULL
-  DROP TABLE #JobsView;
-
-CREATE TABLE #JobsView
-(JobID int,
-JobCode varchar(100),
-ProjectName varchar(5000),
-JobNo varchar(100),
-JobStatusID int,
-JobStatus varchar(500),
-JobTechnicians varchar(5000),
-TechnicianIDS nvarchar(max),
-EntityID int,
-Company varchar(5000),
-Email varchar(5000),
-MobileNo varchar(5000),
-JobManagerID int,
-JobManager varchar(5000),
-JobManagerPicture varchar(5000),
-JobTypeID int,
-JobType varchar(5000),
-JobTypeColor varchar(5000),
-JobSubTypeID int,
-JobSubType varchar(5000),
-JobSubTypeColor varchar(5000),
-[Description] varchar(5000),
-DueDate DateTime,
-EntityContacts varchar(5000),
-EntityContactIDs nvarchar(MAX),
-DateCreated DateTime,
-CompletionNotes varchar(5000),
-DateStart DateTime,
-DateEnd DateTime,
-MasterAssetID int,
-AssetName varchar(5000),
-[Address] varchar(5000),
-JobAddress varchar(5000),
-[Zone] varchar(5000),
-SupplierID int,
-Supplier varchar(5000),
-MachineSerialNumbers varchar(5000),
-MachineMakeAndModel varchar(5000),
-MachineNumberAndDescription varchar(5000),
-ClientPO varchar(5000),
-DivID int,
-ClientAvailableDays nvarchar(MAX),
-VehicleName varchar(5000),
-Vehicle int,
-InvoiceEntityID int,
-InvoiceEntity varchar(5000),
-CreatedBy varchar(5000),
-CreatedByPicture varchar(5000),
-JobEngineerID int,
-JobEngineer varchar(5000),
-JobEngineerPicture varchar(5000),
-CreatedFromProjectID int,
-HoldingCompany varchar(5000),
-ProjPriority int,
-PriorityName varchar(5000),
-PriorityColor varchar(5000),
-JobHasActivity varchar(5000)
-)
-
-Insert Into #JobsView
-select
-ISNULL(convert(int, proj.ProjectID),-999) as JobID,
-proj.JobCode,
-proj.ProjectName,
-proj.ProjectNum as JobNo,
-proj.ProjectStateID as JobStatusID,
-st.Value as JobStatus,
-STUFF((SELECT Distinct ', ' + CAST(s.Firstname+' '+s.Surname AS VARCHAR(max)) [text()]
-         FROM JobTechnician jt
-join Staff s
-ON jt.StaffID = s.StaffID
-         WHERE ProjectID = proj.ProjectID
-         FOR XML PATH(''), TYPE)
-        .value('.','NVARCHAR(MAX)'),1,2,' ') as JobTechnicians,
-STUFF((SELECT Distinct ',' + CAST(jt.StaffID AS nvarchar(max)) [text()]
-         FROM JobTechnician jt
-         WHERE ProjectID = proj.ProjectID
-         FOR XML PATH(''), TYPE)
-        .value('.','NVARCHAR(MAX)'),1,1,'') as TechnicianIDS,
-proj.EntityID,
-comp.Company,
-comp.Email,
-comp.Switchboard as MobileNo,
-proj.ProjectManagerID as JobManagerID,
-stf.Firstname+' '+stf.Surname as JobManager,
-stf.StaffPicture as JobManagerPicture,
-proj.ProjectTypeID as JobTypeID,
-jt.Value as JobType,
-ISNULL(jt.Colour,'#000000') as JobTypeColor,
-proj.ProjectSubTypeID as JobSubTypeID,
-ll.Value as JobSubType,
-'#000000' as JobSubTypeColor,
-proj.ProjectNotes as Description,
-proj.CustomerDueDate as DueDate,
-STUFF((SELECT ', ' + CAST(ISNULL(ec.Firstname,'')+' '+ISNULL(ec.Surname,'') AS VARCHAR(max)) [text()]
-         FROM ProjContacts pc
-join EntityContact ec
-ON pc.EntityContactID = ec.EntityContactID
-         WHERE ProjectID = proj.ProjectID
-         FOR XML PATH(''), TYPE) 
-        .value('.','NVARCHAR(MAX)'),1,2,' ') as EntityContacts,
-STUFF((SELECT ', ' + CAST(pc.EntityContactID AS VARCHAR(max)) [text()]
-         FROM ProjContacts pc
-         WHERE ProjectID = proj.ProjectID
-         FOR XML PATH(''), TYPE) 
-        .value('.','NVARCHAR(MAX)'),1,2,' ') as EntityContactIDs,
-proj.DateAdded as DateCreated,
-proj.CompletionNotes,
-proj.DateStart,
-proj.DateEnd,
-proj.MasterAssetID,
-ISNULL((select (CASE WHEN a.SerialNo is null THEN '' ELSE (a.SerialNo + ' - ') END) + aas.StockDescription from AccASSET a join AccStock aas on a.StockID = aas.StockID where a.AssetID = proj.MasterAssetID),'') as AssetName,
-(select top 1 ISNULL(Address1,'')+' '+ISNULL(Address2,'')+' '+ISNULL(Address3,'')+' '+ISNULL(City,'')
-+' '+ISNULL(Region,'')+' ' +ISNULL(Code,'')+' '+ISNULL(Country,'')+' '+ISNULL(Address4,'')
-from EntityAddress 
-where EntityID=proj.EntityID
-order by Case when IsDefault=1 then 1   
-when AddressType='Physical' then 2 
-else 3 end) as Address,
-(select top 1 ISNULL(Address1,'')+' '+ISNULL(Address2,'')+' '+ISNULL(Address3,'')+' '+ISNULL(City,'')
-+' '+ISNULL(Region,'')+' ' +ISNULL(Code,'')+' '+ISNULL(Country,'')+' '+ISNULL(Address4,'')
-from JobAddress 
-where ProjectID = proj.ProjectID) as JobAddress,
-(select top 1 eaz.ZoneName
-from EntityAddress ea
-left join EntityAddressZone eaz
-on ea.ZoneID = eaz.EntityAddressZoneID 
-where ea.EntityID=proj.EntityID
-order by Case when IsDefault=1 then 1   
-when AddressType='Physical' then 2 
-else 3 end) as Zone,
-CONVERT(int,proj.SupplierID) as SupplierID,
-supplier.Company as Supplier,
-STUFF((SELECT ', ' + CAST(ISNULL(md.Serialno,'') AS VARCHAR(max)) [text()]
-         FROM JobMachine jm
-join MachineDetails md
-ON jm.MachineID = md.MachineConfigID
-         WHERE jm.JOBID = proj.ProjectID AND jm.EntityID = proj.EntityID
-         FOR XML PATH(''), TYPE) 
-        .value('.','NVARCHAR(MAX)'),1,2,' ') as MachineSerialNumbers,
-	   STUFF((SELECT ', ' + CAST(ISNULL(l.Value,'') AS VARCHAR(max)) [text()]
-         FROM JobMachine jm
-join MachineDetails md
-ON jm.MachineID = md.MachineConfigID
-Left Join Lookup l on md.MachineMakeID = l.LookupID
-         WHERE jm.JOBID = proj.ProjectID AND jm.EntityID = proj.EntityID
-         FOR XML PATH(''), TYPE) 
-        .value('.','NVARCHAR(MAX)'),1,2,' ') as MachineMakeAndModel,
-		STUFF((SELECT ', ' + CAST(ISNULL(md.MachineNumber +' - ' + md.MachineDescription,'') AS VARCHAR(max)) [text()]
-         FROM JobMachine jm
-join MachineDetails md
-ON jm.MachineID = md.MachineConfigID
-         WHERE jm.JOBID = proj.ProjectID AND jm.EntityID = proj.EntityID
-         FOR XML PATH(''), TYPE) 
-        .value('.','NVARCHAR(MAX)'),1,2,' ') as MachineNumberAndDescription,
-proj.ClientPO,
-proj.DivID,
-
-STUFF((SELECT '~ ' + 
-STUFF(
-ISNULL(',' + (case when Monday=1 then 'Mon' else null end), '') + 
-  ISNULL(',' + (case when Tuesday=1 then 'Tue' else null end), '') + 
-  ISNULL(',' + (case when Wednesday=1 then 'Wed' else null end), '') + 
-ISNULL(',' + (case when Thursday=1 then'Thu' else null end ), '') +
-ISNULL(',' + (case when Friday=1 then'Fri'else null end), '') +
-ISNULL(',' + (case when Saturday=1 then 'Sat' else null end), '') +
-ISNULL(',' + (case when Sunday=1 then'Sun' else null end ), ''),1,1,'')
-+ (case when (ec.AvailableTimeFrom is not null or ec.AvailableTimeTo is not null) 
-then ' ('+CONVERT(varchar(15),ec.AvailableTimeFrom,100)+'-'+CONVERT(varchar(15),ec.AvailableTimeTo,100)+')' else '' end) 
-from ProjContacts pc
-join EntityContact ec on pc.EntityContactID = ec.EntityContactID
-left join EntityContactDays erd on pc.EntityContactID = erd.EntityContactID
-where pc.ProjectID = proj.ProjectID
-FOR XML PATH(''), TYPE) 
-        .value('.','NVARCHAR(MAX)'),1,2,' ') as ClientAvailableDays,
-v.VehicleRegNo + ISNULL(' - ' + v.VehicleMake,'') + ISNULL(' - ' + v.VehicleModel,'') as VehicleName,
-proj.Vehicle,
-proj.InvoiceEntityID,
-IE.Company as InvoiceEntity,
-cb.FirstName +' '+cb.Surname as CreatedBy,
-cbs.StaffPicture as CreatedByPicture,
-proj.EngineerID as JobEngineerID,
-je.FirstName +' '+je.Surname as JobEngineer,
-jes.StaffPicture as JobEngineerPicture,
-proj.CreatedFromProjectID,
-hc.Company as HoldingCompany,
-proj.ProjPriority,
-pp.Value as PriorityName,
-ISNULL(pp.Colour,'#000000') as PriorityColor,
-dbo.JobHasActivity(proj.ProjectID,@UserId,@IsAdmin) as JobHasActivity
-from Projects proj
-left join Staff stf on proj.ProjectManagerID = stf.StaffID
-left join Users cb on proj.CreatedBy = cb.UserID
-left join Staff cbs on cb.StaffID = cbs.StaffID
-left join Users je on proj.EngineerID = je.UserID
-left join Staff jes on je.StaffID = jes.StaffID
-left join lookup st on proj.ProjectStateID = st.LookupID
-left join Entity comp on proj.EntityID = comp.EntityID
-left join Entity IE on proj.InvoiceEntityID = IE.EntityID
-left join Entity hc on comp.AlternateCompanyID = hc.EntityID
-left join lookup jt on proj.ProjectTypeID = jt.LookupID
-left join LinkLookup ll on proj.ProjectSubTypeID = ll.LinkLookupID
-left join (select * from Entity sup where IsSupplier=1) supplier on proj.SupplierID = supplier.EntityID
-left join V_VEHICLE_LIST v on proj.Vehicle = v.ID
-left join lookup pp on proj.ProjPriority = pp.LookupID
-where proj.isJob = 1 
-AND (@IsAdmin = 1 OR comp.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))
-
-AND ((@ShowCompleted = 1 AND @ShowCanceled = 1 AND (ISNULL(st.Value,'') LIKE '%complete%' OR ISNULL(st.Value,'') LIKE '%cancel%'))
-
-OR ((@ShowCompleted = 1 AND @ShowCanceled = 0 AND ISNULL(st.Value,'') LIKE '%complete%'))
-
-OR ((@ShowCompleted = 0 AND @ShowCanceled = 1 AND ISNULL(st.Value,'') LIKE '%cancel%'))
-
-OR (@ShowCompleted = 0 AND @ShowCanceled = 0 AND (@JobStatusID IS NULL OR @JobStatusID = '') AND ISNULL(st.Value,'') NOT LIKE '%complete%' AND ISNULL(st.Value,'') NOT LIKE '%cancel%')
-
-OR (@JobStatusID is not null AND @JobStatusID != '' AND CharIndex(',' + convert(varchar,proj.ProjectStateID) +',' ,  ',' + @JobStatusID + ',') > 0))
-
-
-AND (@IsAdmin = 1 OR (select COUNT(*) from @tblJobTypes) = 0 OR proj.ProjectTypeID IN (select JobTypeID from @tblJobTypes))
-
-AND (@IsAdmin = 1 OR (select COUNT(*) from @tblJobStatus) = 0 OR proj.ProjectStateID IN (select JobStatusID from @tblJobStatus))
-
-and (@JobNo IS NULL OR Convert(varchar(50), proj.ProjectID) LIKE '%'+@JobNo+'%' OR Convert(varchar(50), proj.ProjectNum) LIKE '%'+@JobNo+'%')
-
---and (@QuoteDescription IS NULL OR Convert(varchar(50), cem.DocID) LIKE '%'+@QuoteDescription+'%' OR Convert(varchar(50), cem.Descr) LIKE '%'+@QuoteDescription+'%')
-
---and (@ProjectName IS NULL OR Convert(varchar(50), p.ProjectID) LIKE '%'+@ProjectName+'%' OR p.ProjectNum LIKE '%'+@ProjectName+'%')
-
-and (@AllEntityID is null or @AllEntityID = '' OR CharIndex(',' + convert(varchar,proj.EntityID ) +',' ,  ',' + @AllEntityID + ',') > 0)
-
-and (@EntityID IS NULL OR proj.EntityID = @EntityID)
-
-and (@JobManagerID is null or @JobManagerID = '' OR CharIndex(',' + convert(varchar,proj.ProjectManagerID) +',' ,  ',' + @JobManagerID + ',') > 0)
-
-and (@JobTypeID is null or @JobTypeID = '' OR CharIndex(',' + convert(varchar,proj.ProjectTypeID ) +',' ,  ',' + @JobTypeID + ',') > 0)
-
-and (@PriorityID is null or @PriorityID = '' OR CharIndex(',' + convert(varchar,proj.ProjPriority ) +',' ,  ',' + @PriorityID + ',') > 0)
-
-and (@JobSubTypeID is null or @JobSubTypeID = '' OR CharIndex(',' + convert(varchar,proj.ProjectSubTypeID ) +',' ,  ',' + @JobSubTypeID + ',') > 0)
-
-and (@ClientTypeID is null or @ClientTypeID = '' OR CharIndex(',' + convert(varchar,comp.EntityTypeID ) +',' ,  ',' + @ClientTypeID + ',') > 0)
-
-and (@ClientSubTypeID is null or @ClientSubTypeID = '' OR CharIndex(',' + convert(varchar,comp.entitysubtypeid ) +',' ,  ',' + @ClientSubTypeID + ',') > 0)
-
-and (@Divisions is null or @Divisions = '' OR CharIndex(',' + convert(varchar,proj.DivID ) +',' ,  ',' + @Divisions + ',') > 0)
-
-and (@Description is null or @Description = '' OR proj.ProjectNotes LIKE '%'+@Description+'%' OR proj.ClientPO LIKE '%'+@Description+'%' OR proj.ProjectName LIKE '%'+@Description+'%')
-
-and (@FilterStatus is null or @FilterStatus = '' OR LOWER(st.Value) = LOWER(@FilterStatus))
-
-and (@JobTechnicians is null or @JobTechnicians = '' OR proj.ProjectID IN (select DISTINCT JobID from @JobIDs))
-
-and (@AssetID is null or @AssetID = '' OR CharIndex(',' + convert(varchar,proj.MasterAssetID ) +',' ,  ',' + @AssetID + ',') > 0)
-
-and (@Vehicle is null or @Vehicle = '' OR CharIndex(',' + convert(varchar,proj.Vehicle ) +',' ,  ',' + @Vehicle + ',') > 0)
-
-and (@SelectedIDs is null or @SelectedIDs = '' OR CharIndex(',' + convert(varchar,proj.ProjectID ) +',' ,  ',' + @SelectedIDs + ',') > 0)
-
-and (@StartDate is null or @StartDate = '' OR CAST(proj.DateStart as Date) >= CAST(@StartDate as Date))
-
-and (@EndDate is null or @EndDate = '' OR CAST(proj.DateEnd as Date) <= CAST(@EndDate as Date))
-
-and (@DueStartDate is null or @DueStartDate = '' OR CAST(proj.CustomerDueDate as Date) >= CAST(@DueStartDate as Date))
-
-and (@DueEndDate is null or @DueEndDate = '' OR CAST(proj.CustomerDueDate as Date) <= CAST(@DueEndDate as Date))
-
-and (@CreatedStartDate is null or @CreatedStartDate = '' OR CAST(proj.DateAdded as Date) >= CAST(@CreatedStartDate as Date))
-
-and (@CreatedEndDate is null or @CreatedEndDate = '' OR CAST(proj.DateAdded as Date) <= CAST(@CreatedEndDate as Date))
-
-and (@Zones is null or @Zones = '' OR proj.EntityID IN (select DISTINCT EntityID from @EntityIDs))
-
-and (@EntityName is Null OR @EntityName = '' OR comp.Company LIKE '%'+@EntityName+'%' OR proj.InvoiceEntityID LIKE '%'+@EntityName+'%')
-
-and (@MachineDetails is null or @MachineDetails = '' OR proj.ProjectID IN (select DISTINCT JobID from @JobIDs))
-
-and (@RNS is null or @RNS = '' OR proj.ProjectID IN (select DISTINCT JobID from @JobIDs))
-
-AND(ISNULL(@search,'') = '' OR (CHARINDEX(@Search,comp.Company + ' ' + CAST(proj.ProjectID AS VARCHAR) + /*' ' + V.JobTechnicians +*/ ' ' + proj.ProjectNotes) > 0) )
-
-
 IF OBJECT_ID('tempdb.dbo.#TEMP', 'U') IS NOT NULL
   DROP TABLE #TEMP;
 
 --temp table to store pre filtered data
 CREATE TABLE #TEMP 
-(     
-       [RowNumber] INT,
+(
+	[RowNumber] INT,
        [RowCount] INT,
        JobID INT,
        JobName VARCHAR(4000),
@@ -499,109 +250,268 @@ CREATE TABLE #TEMP
 	   PriorityColor NVARCHAR(MAX),
 	   JobHasActivity NVARCHAR(MAX),
 	   ClientAvailableDays NVARCHAR(MAX)
+
 )
 
-INSERT INTO #TEMP
-SELECT
-       NULL,
-       NULL,
-       JobID,
-       ISNULL(V.ProjectName,'') as JobName,
-       V.JobCode,
-       V.JobStatusID,
-       V.JobStatus,
-       V.Description as JobDescription,
-       V.DueDate,
-	   V.JobManagerID,
-       V.JobManager,
-	   V.JobManagerPicture,
-       V.TechnicianIDS as TechIDS,
-       V.JobTechnicians as Technicians,
-	   STUFF((SELECT Distinct ', ' + CAST(s.Firstname +' '+ s.Surname +'~'+s.StaffPicture AS VARCHAR(max)) [text()]
-         FROM JobTechnician jt
-		join Staff s
-		ON jt.StaffID = s.StaffID
-         WHERE ProjectID = V.JobID
-         FOR XML PATH(''), TYPE)
-        .value('.','NVARCHAR(MAX)'),1,2,' ') as TechnicianWithImages,
-       V.Company,
-       V.Email,
-	   V.MobileNo,
-       V.JobType,
-       V.JobSubType,
-       V.EntityContacts,
-	   V.EntityContactIDs,
-       V.DateCreated,
-       V.CompletionNotes,
-       V.DateStart,
-       V.DateEnd,
-       (select Top 1 Date from JobStatus_Log where JobID = V.JobID order by Date desc) as DateChange,
-       (CASE WHEN (select COUNT(*) from Notes where ProjectID = V.JobID) > 0 THEN 1 ELSE 0 END) as isNoteCaptured,
-       (CASE WHEN (select COUNT(*) from Job_Stock where DocID = V.JobID) > 0 THEN 1 ELSE 0 END) as isStockCaptured,
-	   V.SupplierID,
-	   V.Supplier,
-	   V.AssetName,
-	   V.MachineSerialNumbers,
-	   V.VehicleName,
-	   V.InvoiceEntity,
-	   V.ClientPO,
-	   (CASE WHEN (select COUNT(*) from MachineDetails md join JobMachine jm on md.MachineConfigID = jm.MachineID where JOBID = V.JobID) > 0 THEN 1 ELSE 0 END) as isMachineDetails,
-	   V.EntityID,
-	   V.MachineMakeAndModel,
-	   V.MachineNumberAndDescription,
-		l.Value as Division,
-		cem.DocID as QuoteNo,
-		ISNULL(cem.Descr,'') as QuoteDescription,
-		V.CreatedBy,
-		V.JobEngineerID,
-		V.JobEngineer,
-		V.JobEngineerPicture,
-		V.JobAddress as Address,
-		(CASE WHEN LOWER(@PROJECT_DISPLAY) = 'project_name' THEN ISNULL(p.ProjectName,'')
+Insert Into #TEMP
+Select 
+	NULL as RowNumber,
+	NULL AS [RowCount],
+	P.ProjectID as [JobID],
+	P.ProjectName AS [JobName],
+	P.ProjectNum as [JobCode],
+	LSTAT.LookupID AS [JobStatusID],
+	LSTAT.Value as [JobStatus],
+	P.ProjectNotes as [JobDescription],
+	P.CustomerDueDate as [DueDate],
+	JMAN.StaffID as [JobManagerID],
+	JMAN.Firstname + ' ' + JMAN.Surname as [JobManager],
+	JMAN.StaffPicture as [JobManagerPicture],
+	[JobTechnicians] = JSON_VALUE(
+							REPLACE(
+								(Select _ = CONVERT(varchar,JT.StaffID) From JobTechnician JT Where JT.ProjectID = P.ProjectID FOR JSON PATH)
+								,'"},{"_":"',', '),'$[0]._'),
+	[Technicians] = JSON_VALUE(
+						REPLACE(
+							(Select _ = ISNULL(S.FirstName,'') + ISNULL(' ' + S.Surname,'') From JobTechnician JT Left Join Staff S ON JT.StaffID = S.StaffID Where JT.ProjectID = P.ProjectID FOR JSON PATH)
+							,'"},{"_":"',', '),'$[0]._'),
+	[TechnicianWithImages1] = JSON_VALUE(
+								REPLACE(
+									(Select _ = CAST(s.Firstname +' '+ s.Surname +'~'+s.StaffPicture AS VARCHAR(max)) From JobTechnician JT Left Join Staff S ON JT.StaffID = S.StaffID Where JT.ProjectID = P.ProjectID FOR JSON PATH)
+									,'"},{"_":"',', '),'$[0]._'),
+	E.Company as [Company],
+	E.Email as [Email],
+	E.Switchboard as [MobileNo],
+	JTYPE.Value as [JobType],
+	JSTYPE.Value as [JobSubType],
+	[EntityContacts] = JSON_VALUE(
+							REPLACE(
+								(Select _ = ISNULL(EC.FirstName,'') + ISNULL(' ' + EC.Surname,'') From ProjContacts PC Left Join EntityContact EC ON PC.EntityContactID = EC.EntityContactID Where PC.ProjectID = P.ProjectID FOR JSON PATH)
+								,'"},{"_":"',', '),'$[0]._'),
+	[EntityContactIDs] = JSON_VALUE(
+							REPLACE(
+								(Select _ = EC.EntityContactID From ProjContacts PC Left Join EntityContact EC ON PC.EntityContactID = EC.EntityContactID Where PC.ProjectID = P.ProjectID FOR JSON PATH)
+								,'"},{"_":"',', '),'$[0]._'),
+	P.DateAdded as [DateCreated],
+	P.CompletionNotes as [CompletionNotes],
+	P.DateStart as [DateStart],
+	P.DateEnd as [DateEnd],
+	JSL.[Date] as [DateChange],
+	CASE WHEN N.Note > 0 THEN 1 ELSE 0 END as [IsNoteCaptured],
+	CASE WHEN JS.Stock > 0 THEN 1 ELSE 0 END as [IsStockCaptured],
+	SUPPL.EntityID as [SupplierID],
+	SUPPL.Company as [Supplier],
+	ISNULL(ISNULL(ASS.SerialNo,'') + ' - ' + ISNULL(AST.StockDescription,''),'') as [AssetName],
+	[MachineSerialNumbers] = JSON_VALUE(
+								REPLACE(
+									(Select _ = MD.Serialnumbers From JobMachine JM Left Join MachineDetails MD ON JM.MachineID = MD.MachineConfigID Where JM.JOBID = P.ProjectID FOR JSON PATH)
+									,'"},{"_":"',', '),'$[0]._'),
+	A.SerialNo + ISNULL(' - ' + LM.Value,'') + ISNULL(' - ' + FD.VehicleModel,'') as [VehicleName],
+	INVENT.Company as [InvoiceEntity],
+	P.ClientPO as [ClientPO],
+	CASE WHEN MACCNT.[Machine] > 0 THEN 1 ELSE 0 END [IsMachineDetails],
+	E.EntityID as [EntityID],
+	MachineMakeAndModel = JSON_VALUE(
+								REPLACE(
+									(Select _ = ISNULL(L.Value,'') + ISNULL(' - ' + MM.Value,'') From JobMachine JM Left Join MachineDetails MD ON JM.MachineID = MD.MachineConfigID Left Join Lookup L ON MD.MachineMakeID = L.LookupID Left Join Lookup MM ON MD.ModelTypeID = MM.LookupID Where JM.JOBID = P.ProjectID FOR JSON PATH)
+									,'"},{"_":"',', '),'$[0]._'),
+	MachineNumberAndDescription = JSON_VALUE(
+									REPLACE(
+										(Select _ = ISNULL(MD.MachineNumber,'') + ISNULL(' - ' + MD.MachineDescription,'') From JobMachine JM Left Join MachineDetails MD ON JM.MachineID = MD.MachineConfigID Where JM.JOBID = P.ProjectID FOR JSON PATH)
+										,'"},{"_":"',', '),'$[0]._'),
+	DIV.Value as [Division],
+	CEM.DocID as [QuoteNo],
+	CEM.Descr as [QuoteDescription],
+	ISNULL(CRB.FirstName,'') + ISNULL(' ' + CRB.Surname,'') as [CreatedBy],
+	JENG.UserID as [JobEngineerID],
+	ISNULL(JENGS.FirstName,'') + ISNULL(' - ' + JENGS.Surname,'') as [JobEngineer],
+	JENGS.StaffPicture as [JobEngineerPicture],
+	(select top 1 ISNULL(Address1,'')+' '+ISNULL(Address2,'')+' '+ISNULL(Address3,'')+' '+ISNULL(City,'')
+		+' '+ISNULL(Region,'')+' ' +ISNULL(Code,'')+' '+ISNULL(Country,'')+' '+ISNULL(Address4,'')
+		from EntityAddress 
+		where EntityID=P.EntityID
+		order by Case when IsDefault=1 then 1   
+		when AddressType='Physical' then 2 
+		else 3 end) as [Address],
+	(CASE WHEN LOWER(@PROJECT_DISPLAY) = 'project_name' THEN ISNULL(p.ProjectName,'')
 		WHEN LOWER(@PROJECT_DISPLAY) = 'project_code' THEN ISNULL(p.ProjectNum,'')
 		WHEN LOWER(@PROJECT_DISPLAY) = 'project_code_project_name' THEN ISNULL(p.ProjectNum,'') + ' - ' + (CASE WHEN p.ProjectName IS NULL THEN '' ELSE p.ProjectName END)
 		WHEN LOWER(@PROJECT_DISPLAY) = 'project_id_project_name' THEN CONVERT(varchar(50),p.ProjectID) + ' - ' + (CASE WHEN p.ProjectName IS NULL THEN '' ELSE p.ProjectName END)
-		ELSE '' END) as ProjectName,
-		V.HoldingCompany,
-		(CASE WHEN @SupplierAssignedStatusID IS NOT NULL 
-		THEN (select TOP 1 Date from JobStatus_Log where StatusID = @SupplierAssignedStatusID AND JobID = V.JobID order by Date desc)
+		ELSE '' END) as [ProjectName],
+	HOLENT.Company as [HoldingCompany],
+	(CASE WHEN @SupplierAssignedStatusID IS NOT NULL 
+		THEN (select TOP 1 Date from JobStatus_Log where StatusID = @SupplierAssignedStatusID AND JobID = P.ProjectID order by Date desc)
 		ELSE null END) as SupplierAssigned,
 		(CASE WHEN @SupplierAcknowledgeStatusID IS NOT NULL 
-		THEN (select TOP 1 Date from JobStatus_Log where StatusID = @SupplierAcknowledgeStatusID AND JobID = V.JobID order by Date desc)
+		THEN (select TOP 1 Date from JobStatus_Log where StatusID = @SupplierAcknowledgeStatusID AND JobID = P.ProjectID order by Date desc)
 		ELSE null END) as SupplierAcknowledge,
 		(CASE WHEN @TechAssignedStatusID IS NOT NULL 
-		THEN (select TOP 1 Date from JobStatus_Log where StatusID = @TechAssignedStatusID AND JobID = V.JobID order by Date desc)
+		THEN (select TOP 1 Date from JobStatus_Log where StatusID = @TechAssignedStatusID AND JobID = P.ProjectID order by Date desc)
 		ELSE null END) as TechAssigned,
 		(CASE WHEN @SignedOffStatusID IS NOT NULL 
-		THEN (select TOP 1 Date from JobStatus_Log where StatusID = @SignedOffStatusID AND JobID = V.JobID order by Date desc)
+		THEN (select TOP 1 Date from JobStatus_Log where StatusID = @SignedOffStatusID AND JobID = P.ProjectID order by Date desc)
 		ELSE null END) as SignedOff,
-		V.PriorityName,
-		V.JobTypeID,
-		V.JobSubTypeID,
-		V.ProjPriority,
-		V.JobTypeColor,
-		V.JobSubTypeColor,
-		V.CreatedByPicture,
-		V.PriorityColor,
-		V.JobHasActivity,
-		V.ClientAvailableDays
-from #JobsView V
-left join Entity e on V.EntityID = e.EntityID
-left join Lookup l on V.DivID = l.LookupID
-left join COST_ESTIMATE_MASTER cem on V.CEDocID = cem.DocID
-left join Projects p on V.CreatedFromProjectID = p.ProjectID
-where
-(@QuoteDescription IS NULL OR Convert(varchar(50), cem.DocID) LIKE '%'+@QuoteDescription+'%' OR Convert(varchar(50), cem.Descr) LIKE '%'+@QuoteDescription+'%')
+	PRIO.Value as [PriorityName],
+	JTYPE.LookupID as [JobTypeID],
+	JSTYPE.LinkLookupID as [JobSubTypeID],
+	PRIO.LookupID as [PriorityID],
+	JTYPE.Colour as [JobTypeColor],
+	'#000000' as [JobSubTypeColor],
+	CRBS.StaffPicture as [CreatedByPicture],
+	PRIO.Colour as [PriorityColor],
+	dbo.JobHasActivity(P.ProjectID,@UserId,@IsAdmin) as [JobHasActivity],
+	STUFF((SELECT '~ ' + 
+		STUFF(
+			ISNULL(',' + (case when Monday=1 then 'Mon' else null end), '') + 
+			ISNULL(',' + (case when Tuesday=1 then 'Tue' else null end), '') + 
+			ISNULL(',' + (case when Wednesday=1 then 'Wed' else null end), '') + 
+			ISNULL(',' + (case when Thursday=1 then'Thu' else null end ), '') +
+			ISNULL(',' + (case when Friday=1 then'Fri'else null end), '') +
+			ISNULL(',' + (case when Saturday=1 then 'Sat' else null end), '') +
+			ISNULL(',' + (case when Sunday=1 then'Sun' else null end ), ''),1,1,'')
+			+ (case when (ec.AvailableTimeFrom is not null or ec.AvailableTimeTo is not null) 
+				then ' ('+CONVERT(varchar(15),ec.AvailableTimeFrom,100)+'-'+CONVERT(varchar(15),ec.AvailableTimeTo,100)+')' else '' end) 
+		from ProjContacts pc
+		join EntityContact ec on pc.EntityContactID = ec.EntityContactID
+		left join EntityContactDays erd on pc.EntityContactID = erd.EntityContactID
+		where pc.ProjectID = P.ProjectID
+	FOR XML PATH(''), TYPE) 
+      .value('.','NVARCHAR(MAX)'),1,2,' ') as ClientAvailableDays
+From Projects P
+Left Join Lookup LSTAT
+	ON P.ProjectStateID = LSTAT.LookupID
+Left Join Staff JMAN
+	ON P.ProjectManagerID = JMAN.StaffID
+Left Join Entity E
+	ON P.EntityID = E.EntityID
+Left Join Lookup JTYPE
+	ON P.ProjectTypeID = JTYPE.LookupID
+Left Join LinkLookup JSTYPE
+	ON P.ProjectSubTypeID = JSTYPE.LinkLookupID
+Left Join (Select COUNT(NoteID) as Note, ProjectID From Notes Group By ProjectID) N
+	ON P.ProjectID = N.ProjectID
+Left Join (Select COUNT(LineID) as [Stock], DocID From Job_Stock Group By DocID) JS
+	ON P.ProjectID = JS.DocID
+Left Join (Select COUNT(JobMachineID) as [Machine], JOBID From JobMachine Group By JOBID) MACCNT
+	ON P.ProjectID = MACCNT.JOBID
+Left Join FleetDetails FD
+	ON P.Vehicle = FD.fleetID
+Left Join AccASSET A
+	ON FD.AssetID = A.AssetID
+Left Join Lookup LM
+	ON FD.VehicleMakeID = LM.LookupID
+Left Join Lookup DIV
+	ON P.DivID = DIV.LookupID
+Left Join COST_ESTIMATE_MASTER CEM
+	ON P.CEDocID = CEM.DocID
+Left Join Users CRB
+	ON P.CreatedBy = CRB.UserID
+Left Join Staff CRBS
+	ON CRB.StaffID = CRBS.StaffID
+Left Join Users JENG
+	ON P.EngineerID = JENG.UserID
+Left Join Staff JENGS
+	ON JENG.StaffID = JENGS.StaffID
+Left Join Entity HOLENT
+	ON E.AlternateCompanyID = HOLENT.EntityID
+Left Join Lookup PRIO
+	ON P.ProjPriority = PRIO.LookupID
+Left Join (Select MAX(DATE) as [Date], JobID From JobStatus_Log Group By JobID) JSL
+	ON P.ProjectID = JSL.JobID
+Left Join Entity SUPPL
+	ON P.SupplierID = SUPPL.EntityID
+Left Join AccAsset ASS
+	ON P.MasterAssetID = ASS.AssetID
+Left Join AccStock AST
+	ON ASS.StockID = AST.StockID
+Left Join Entity INVENT
+	ON P.InvoiceEntityID = INVENT.EntityID
+where P.isJob = 1 
+AND (@IsAdmin = 1 OR E.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))
+
+AND ((@ShowCompleted = 1 AND @ShowCanceled = 1 AND (ISNULL(LSTAT.Value,'') LIKE '%complete%' OR ISNULL(LSTAT.Value,'') LIKE '%cancel%'))
+
+OR ((@ShowCompleted = 1 AND @ShowCanceled = 0 AND ISNULL(LSTAT.Value,'') LIKE '%complete%'))
+
+OR ((@ShowCompleted = 0 AND @ShowCanceled = 1 AND ISNULL(LSTAT.Value,'') LIKE '%cancel%'))
+
+OR (@ShowCompleted = 0 AND @ShowCanceled = 0 AND (@JobStatusID IS NULL OR @JobStatusID = '') AND ISNULL(LSTAT.Value,'') NOT LIKE '%complete%' AND ISNULL(LSTAT.Value,'') NOT LIKE '%cancel%')
+
+OR (@JobStatusID is not null AND @JobStatusID != '' AND CharIndex(',' + convert(varchar,P.ProjectStateID) +',' ,  ',' + @JobStatusID + ',') > 0))
+
+
+AND (@IsAdmin = 1 OR (select COUNT(*) from @tblJobTypes) = 0 OR P.ProjectTypeID IN (select JobTypeID from @tblJobTypes))
+
+AND (@IsAdmin = 1 OR (select COUNT(*) from @tblJobStatus) = 0 OR P.ProjectStateID IN (select JobStatusID from @tblJobStatus))
+
+and (@JobNo IS NULL OR Convert(varchar(50), P.ProjectID) LIKE '%'+@JobNo+'%' OR Convert(varchar(50), P.ProjectNum) LIKE '%'+@JobNo+'%')
+
+--and (@QuoteDescription IS NULL OR Convert(varchar(50), cem.DocID) LIKE '%'+@QuoteDescription+'%' OR Convert(varchar(50), cem.Descr) LIKE '%'+@QuoteDescription+'%')
+
+--and (@ProjectName IS NULL OR Convert(varchar(50), p.ProjectID) LIKE '%'+@ProjectName+'%' OR p.ProjectNum LIKE '%'+@ProjectName+'%')
+
+and (@AllEntityID is null or @AllEntityID = '' OR CharIndex(',' + convert(varchar,P.EntityID ) +',' ,  ',' + @AllEntityID + ',') > 0)
+
+and (@EntityID IS NULL OR P.EntityID = @EntityID)
+
+and (@JobManagerID is null or @JobManagerID = '' OR CharIndex(',' + convert(varchar,P.ProjectManagerID) +',' ,  ',' + @JobManagerID + ',') > 0)
+
+and (@JobTypeID is null or @JobTypeID = '' OR CharIndex(',' + convert(varchar,P.ProjectTypeID ) +',' ,  ',' + @JobTypeID + ',') > 0)
+
+and (@PriorityID is null or @PriorityID = '' OR CharIndex(',' + convert(varchar,P.ProjPriority ) +',' ,  ',' + @PriorityID + ',') > 0)
+
+and (@JobSubTypeID is null or @JobSubTypeID = '' OR CharIndex(',' + convert(varchar,P.ProjectSubTypeID ) +',' ,  ',' + @JobSubTypeID + ',') > 0)
+
+and (@ClientTypeID is null or @ClientTypeID = '' OR CharIndex(',' + convert(varchar,E.EntityTypeID ) +',' ,  ',' + @ClientTypeID + ',') > 0)
+
+and (@ClientSubTypeID is null or @ClientSubTypeID = '' OR CharIndex(',' + convert(varchar,E.entitysubtypeid ) +',' ,  ',' + @ClientSubTypeID + ',') > 0)
+
+and (@Divisions is null or @Divisions = '' OR CharIndex(',' + convert(varchar,P.DivID ) +',' ,  ',' + @Divisions + ',') > 0)
+
+and (@Description is null or @Description = '' OR P.ProjectNotes LIKE '%'+@Description+'%' OR P.ClientPO LIKE '%'+@Description+'%' OR P.ProjectName LIKE '%'+@Description+'%')
+
+and (@FilterStatus is null or @FilterStatus = '' OR LOWER(LSTAT.Value) = LOWER(@FilterStatus))
+
+and (@JobTechnicians is null or @JobTechnicians = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))
+
+and (@AssetID is null or @AssetID = '' OR CharIndex(',' + convert(varchar,P.MasterAssetID ) +',' ,  ',' + @AssetID + ',') > 0)
+
+and (@Vehicle is null or @Vehicle = '' OR CharIndex(',' + convert(varchar,P.Vehicle ) +',' ,  ',' + @Vehicle + ',') > 0)
+
+and (@SelectedIDs is null or @SelectedIDs = '' OR CharIndex(',' + convert(varchar,P.ProjectID ) +',' ,  ',' + @SelectedIDs + ',') > 0)
+
+and (@StartDate is null or @StartDate = '' OR CAST(P.DateStart as Date) >= CAST(@StartDate as Date))
+
+and (@EndDate is null or @EndDate = '' OR CAST(P.DateEnd as Date) <= CAST(@EndDate as Date))
+
+and (@DueStartDate is null or @DueStartDate = '' OR CAST(P.CustomerDueDate as Date) >= CAST(@DueStartDate as Date))
+
+and (@DueEndDate is null or @DueEndDate = '' OR CAST(P.CustomerDueDate as Date) <= CAST(@DueEndDate as Date))
+
+and (@CreatedStartDate is null or @CreatedStartDate = '' OR CAST(P.DateAdded as Date) >= CAST(@CreatedStartDate as Date))
+
+and (@CreatedEndDate is null or @CreatedEndDate = '' OR CAST(P.DateAdded as Date) <= CAST(@CreatedEndDate as Date))
+
+and (@Zones is null or @Zones = '' OR P.EntityID IN (select DISTINCT EntityID from @EntityIDs))
+
+and (@EntityName is Null OR @EntityName = '' OR E.Company LIKE '%'+@EntityName+'%' OR P.InvoiceEntityID LIKE '%'+@EntityName+'%')
+
+and (@MachineDetails is null or @MachineDetails = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))
+
+and (@RNS is null or @RNS = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))
+
+AND(ISNULL(@search,'') = '' OR (CHARINDEX(@Search,E.Company + ' ' + CAST(P.ProjectID AS VARCHAR) + /*' ' + V.JobTechnicians +*/ ' ' + P.ProjectNotes) > 0) )
+
+AND (@QuoteDescription IS NULL OR Convert(varchar(50), cem.DocID) LIKE '%'+@QuoteDescription+'%' OR Convert(varchar(50), cem.Descr) LIKE '%'+@QuoteDescription+'%')
 
 and (@ProjectName IS NULL OR Convert(varchar(50), p.ProjectID) LIKE '%'+@ProjectName+'%' OR p.ProjectNum LIKE '%'+@ProjectName+'%')
-
-
-
+ORDER BY P.ProjectID DESC
+--OFFSET @Start ROWS FETCH NEXT @Length ROWS ONLY
 
 SET @RowCount = (SELECT count(*) FROM #TEMP)
 
 UPDATE #Temp Set [Rowcount] = @RowCount
-
+	
 DECLARE @DynamicSQL AS NVARCHAR (1000)
 DECLARE @Colname AS VARCHAR(100)
 
@@ -655,7 +565,7 @@ CASE ISNULL(@SortColumn,0)
 					 WHEN 45 THEN 'ClientAvailableDays'
                      WHEN 0 THEN 'JobID' END
 
-SET @DynamicSQL = 'UPDATE #TEMP SET [RowNumber] = R FROM(SELECT JOBID, ROW_NUMBER() OVER (ORDER BY ' + @Colname + ' ' + ISNULL(@SortDir,'desc') + ') AS R FROM #TEMP) AS A WHERE A.JobID = #TEMP.JobID'
+SET @DynamicSQL = 'UPDATE #Temp SET [RowNumber] = R FROM(SELECT JOBID, ROW_NUMBER() OVER (ORDER BY ' + @Colname + ' ' + ISNULL(@SortDir,'desc') + ') AS R FROM #TEMP) AS A WHERE A.JobID = #TEMP.JobID'
 
 EXEC sp_executesql @DynamicSQL
 

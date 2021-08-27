@@ -110,6 +110,11 @@ ON [PRIMARY]
 TEXTIMAGE_ON [PRIMARY]
 GO
 
+CREATE INDEX [FK_Entity_Company]
+  ON [dbo].[Entity] ([Company])
+  ON [PRIMARY]
+GO
+
 CREATE INDEX [IX_Entity_ABCCatID]
   ON [dbo].[Entity] ([ABCCatID])
   ON [PRIMARY]
