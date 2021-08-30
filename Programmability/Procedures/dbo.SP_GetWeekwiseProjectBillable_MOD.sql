@@ -1,10 +1,18 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
-
-CREATE PROCEDURE [dbo].[SP_GetWeekwiseProjectBillable_MOD] (@StaffID INT = null,@FirstDate DateTime,@LastDate DateTime,@IsCheckModAssDate bit,@IsCheckModDate bit,@IsAdmin bit,@IsActiveCheck bit,@Type int,@Search varchar(100),@IsAll bit,@EntityID INT = null) AS
+CREATE PROCEDURE [dbo].[SP_GetWeekwiseProjectBillable_MOD] (
+@StaffID INT = null,
+@FirstDate DateTime,
+@LastDate DateTime,
+@IsCheckModAssDate bit,
+@IsCheckModDate bit,
+@IsAdmin bit,
+@IsActiveCheck bit,
+@Type int,
+@Search varchar(100),
+@IsAll bit,
+@EntityID INT = null,
+@IsRequiredBillable bit) AS
 
 --Created by : Mubin Said
 --Created date : 2018/03/15 14:38
@@ -38,7 +46,7 @@ declare @TotalCount bigint =  case when @IsAll=0 then 100 else  (select count(Pr
 
 SELECT DISTINCT  Top(@TotalCount)
 P.ProjectID as [ID],
-ISNULL(P.isBillable,0) as [isBillable],
+Cast(IIF(@IsRequiredBillable = 1,1,ISNULL(P.isBillable,0)) as bit) as [isBillable],
 P.BillingStatusID as [BillingStatusID],
 CASE @Type WHEN 1 THEN P.ProjectName WHEN 2 THEN P.ProjectNum WHEN 3 THEN isnull(P.ProjectNum+ '-','')+ isnull(P.ProjectName,'') WHEN 4 THEN CONVERT(varchar, P.ProjectID)+ '-'+ isnull(P.ProjectName,'') END as [Name]
 FROM Projects P

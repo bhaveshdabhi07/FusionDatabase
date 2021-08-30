@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[GETWEEKTIMESHEET](
 @UserID int,
 @StaffID int,
@@ -12,7 +11,8 @@ CREATE PROCEDURE [dbo].[GETWEEKTIMESHEET](
 @isCheckDate bit,
 @isCheckModDate bit,
 @IsAdmin bit,
-@IsActiveCheck bit
+@IsActiveCheck bit,
+@IsRequiredBillable bit
 ) AS
 
 --Created by : Mubin Saiyed
@@ -39,7 +39,8 @@ DECLARE @DocumentFile nvarchar(max)
 
 /* Getting Timesheet weekly*/
 SELECT T.TimesheetID,T.EntityID,T.DevApptID,T.NeedInvoice,T.TimesheetDate,T.DeveloperID,T.ProjectID,T.ModuleID,T.ProjectStatus,T.HoursDone,T.CapturedDate,T.UniqueGroupID,
-P.ProjectName,M.ModuleName,P.ProjectNum,P.isBillable,P.BillingStatusID,LDS.[Status],M.TMcomRequired,M.TMrefRequired,
+P.ProjectName,M.ModuleName,P.ProjectNum,
+Cast(IIF(@IsRequiredBillable = 1,1,ISNULL(P.isBillable,0)) as bit) isBillable,P.BillingStatusID,LDS.[Status],M.TMcomRequired,M.TMrefRequired,
 (Case
 when  IsNull(M.UseDates,0) = 1
 then M.StartDate
@@ -128,7 +129,8 @@ when  TT.ModEndDate < TT.ModAssEndDate then TT.ModEndDate Else TT.ModAssEndDate 
 end)
 Else NULL end) as ModEndDate,
 TT.TMcomRequired as TMcomRequired,
-TT.TMrefRequired as TMrefRequired
+TT.TMrefRequired as TMrefRequired,
+Cast(IIF(@IsRequiredBillable = 1,1,ISNULL(TT.isBillable,0)) as bit) isBillable
 FROM V_TIMESHEET_TEMPLATE_LIST TT
 WHERE TT.UserID = @UserID
 AND
