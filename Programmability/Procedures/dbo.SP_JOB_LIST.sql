@@ -506,7 +506,7 @@ AND (@QuoteDescription IS NULL OR Convert(varchar(50), cem.DocID) LIKE '%'+@Quot
 
 and (@ProjectName IS NULL OR Convert(varchar(50), p.ProjectID) LIKE '%'+@ProjectName+'%' OR p.ProjectNum LIKE '%'+@ProjectName+'%')
 ORDER BY P.ProjectID DESC
---OFFSET @Start ROWS FETCH NEXT @Length ROWS ONLY
+OFFSET @Start ROWS FETCH NEXT @Length ROWS ONLY
 
 SET @RowCount = (SELECT count(*) FROM #TEMP)
 
@@ -570,7 +570,7 @@ SET @DynamicSQL = 'UPDATE #Temp SET [RowNumber] = R FROM(SELECT JOBID, ROW_NUMBE
 EXEC sp_executesql @DynamicSQL
 
 SELECT * FROM #Temp
-WHERE RowNumber > @Start AND (RowNumber <= (@length + @Start))
+--WHERE RowNumber > @Start AND (RowNumber <= (@length + @Start))
 ORDER BY [RowNumber]
 
 DROP TABLE #TEMP

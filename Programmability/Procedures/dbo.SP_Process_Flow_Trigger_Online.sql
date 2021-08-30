@@ -5,9 +5,9 @@ AS
 
 --Created by		:      Bhavesh Dabhi
 --Created date      :      2021/06/24 13:10
---Modified by		:      
---Last modified     :      
---Comment			:	   
+--Modified by		:      Bhavesh Dabhi
+--Last modified     :      2021/08/27
+--Comment			:	   Modified the SP for Whatsapp template
 
 /*
 --SP Test Params
