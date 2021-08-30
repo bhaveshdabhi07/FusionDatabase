@@ -1,9 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
-
 CREATE View [dbo].[V_ACTION_LIST]
 as
 select
@@ -19,7 +15,7 @@ a.DateAdded,
 a.DateNextAction,
 a.UserID,
 AssignedTo = STUFF((
-    SELECT ', ' + usr.FirstName +' '+ usr.Surname FROM ActivityAssignee act join Users usr on act.AssigneeID = usr.UserID
+    SELECT ', ' + ISNULL(usr.FirstName,'') +' '+ ISNULL(usr.Surname,'') FROM ActivityAssignee act join Users usr on act.AssigneeID = usr.UserID
     WHERE act.ActivityID = a.ActivityID
     FOR XML PATH(''), TYPE).value('.[1]', 'nvarchar(max)'), 1, 2, ''),
 AssignedToImages = STUFF((

@@ -5,9 +5,9 @@ AS
 
 --Created by		:      Bhavesh Dabhi
 --Created date      :      2021/06/24 13:10
---Modified by		:      Bhavesh Dabhi
---Last modified     :      2021/08/27
---Comment			:	   Modified the SP for Whatsapp template
+--Modified by		:      
+--Last modified     :      
+--Comment			:	   
 
 /*
 --SP Test Params
@@ -1203,11 +1203,11 @@ set @CUrrentDate = GETDATE()
 /*************************************************************************************************************************************************************************
 --Create Actions:
 *************************************************************************************************************************************************************************/
-INSERT INTO Activity( AddedByID, DivID, DateAdded,EntityId,  EntityContactID, Comments,CommentsNextAction, DateAction, DateNextAction, ActivityTypeID, UserID )
+INSERT INTO Activity( AddedByID, DivID, DateAdded,EntityId,  EntityContactID, Comments,CommentsNextAction, DateAction, DateNextAction,ActionSectionID,ActivityOutcomeID, ActivityTypeID, UserID)
 SELECT Distinct  @TriggerUserID, T.DivisionID, @CUrrentDate, T.ClientID, T.ClientEntityContactID, P.ActionComments, '' , 
 DateAdd(Hour, isnull(PF.ActionDelayHours,0),@CUrrentDate),
 DateAdd(Hour, isnull(PF.ActionDelayHours,0),@CUrrentDate), 
-PF.ActionTypeID,  
+PF.ActionGroupID,PF.ActionStatusID,PF.ActionTypeID,  
 CASE PF.ActionAssignee
 	WHEN -1 THEN @TriggerUserID 
 	WHEN -2 THEN T.AssigneeUserID

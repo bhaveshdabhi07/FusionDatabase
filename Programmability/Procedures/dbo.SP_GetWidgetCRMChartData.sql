@@ -1,9 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
-
 CREATE procedure [dbo].[SP_GetWidgetCRMChartData] (
 @UserID NVARCHAR(MAX),
 @WidgetName varchar(5000),
@@ -641,6 +637,40 @@ BEGIN
 select L.Value as [name], CONVERT(decimal(18,2),COUNT(*)) as [y] from LeadDetails ld
 JOIN (SElect * From Lookup where Class = 'pipelineprobability') L
 ON LD.ProbabilityID = L.LookupID
+JOIN Users u on ld.SalesConsID = u.StaffID
+join Staff s on u.StaffID = s.StaffID
+Left Join UserReportCategories UR on U.UserID = UR.UserID
+where ld.isDeal = 1
+AND CAST(ld.DateCreated AS DATE) between CAST(@StartDate AS DATE) AND CAST(@EndDate AS DATE)
+AND CharIndex(',' + convert(varchar,U.userID) +',' ,  ',' + @UserID + ',') > 0
+AND (@DivisionID IS NULL OR CharIndex(',' + convert(varchar,ld.DivisionID) +',' ,  ',' + @DivisionID + ',') > 0)
+AND (@BusinessUnit IS NULL OR CharIndex(',' + convert(varchar,S.JobDepartment) +',' ,  ',' + @BusinessUnit + ',') > 0)
+AND (@ReportCategoryID IS NULL OR CharIndex(',' + convert(varchar,UR.ReportCategoryID) +',' ,  ',' + @ReportCategoryID + ',') > 0)
+group by L.Value
+END
+
+ELSE IF (@WidgetName = 'LeadReasonForLoss')
+BEGIN
+select L.Value as [name], CONVERT(decimal(18,2),COUNT(*)) as [y] from LeadDetails ld
+JOIN (SElect * From Lookup where Class = 'LeadDisqualifiedReason') L
+ON LD.RejectReasonID = L.LookupID
+JOIN Users u on ld.SalesConsID = u.StaffID
+join Staff s on u.StaffID = s.StaffID
+Left Join UserReportCategories UR on U.UserID = UR.UserID
+where ISNULL(ld.isDeal,0) = 0
+AND CAST(ld.DateCreated AS DATE) between CAST(@StartDate AS DATE) AND CAST(@EndDate AS DATE)
+AND CharIndex(',' + convert(varchar,U.userID) +',' ,  ',' + @UserID + ',') > 0
+AND (@DivisionID IS NULL OR CharIndex(',' + convert(varchar,ld.DivisionID) +',' ,  ',' + @DivisionID + ',') > 0)
+AND (@BusinessUnit IS NULL OR CharIndex(',' + convert(varchar,S.JobDepartment) +',' ,  ',' + @BusinessUnit + ',') > 0)
+AND (@ReportCategoryID IS NULL OR CharIndex(',' + convert(varchar,UR.ReportCategoryID) +',' ,  ',' + @ReportCategoryID + ',') > 0)
+group by L.Value
+END
+
+ELSE IF (@WidgetName = 'DealReasonForLoss')
+BEGIN
+select L.Value as [name], CONVERT(decimal(18,2),COUNT(*)) as [y] from LeadDetails ld
+JOIN (SElect * From Lookup where Class = 'DealLostReason') L
+ON LD.RejectReasonID = L.LookupID
 JOIN Users u on ld.SalesConsID = u.StaffID
 join Staff s on u.StaffID = s.StaffID
 Left Join UserReportCategories UR on U.UserID = UR.UserID

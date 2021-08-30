@@ -38,6 +38,8 @@
   [InActive] [bit] NULL,
   [Iswhatsapp] [bit] NULL,
   [WhatsAppTemplateID] [int] NULL,
+  [ActionGroupID] [int] NULL,
+  [ActionStatusID] [int] NULL,
   CONSTRAINT [PK_ProcessFlow] PRIMARY KEY CLUSTERED ([ProcessFlowID])
 )
 ON [PRIMARY]
