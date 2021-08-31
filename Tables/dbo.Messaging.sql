@@ -19,6 +19,7 @@
   [FromDocType] [varchar](500) NULL,
   [CCTo] [varchar](4000) NULL,
   [BCCTo] [varchar](500) NULL,
+  [SendWhatsApp] [bit] NULL,
   PRIMARY KEY CLUSTERED ([MessagingID])
 )
 ON [PRIMARY]
