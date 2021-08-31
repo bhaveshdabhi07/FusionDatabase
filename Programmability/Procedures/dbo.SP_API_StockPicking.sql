@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_API_StockPicking]
 (
 @UserID int,
@@ -25,8 +24,8 @@ AS
 --Last modified : 2020/06/18 11:35
 /*
 DECLARE @UserID int = 1
-DECLARE @DisplaySummary bit = 0
-DECLARE @FilterDocID bigint = 41746
+DECLARE @DisplaySummary bit = 1
+DECLARE @FilterDocID bigint = 0
 DECLARE @FilterClientID int =0  
 DECLARE @FilterClientAccountNumber varchar(4000) =''
 DECLARE @FilterClientName varchar (4000) =''
@@ -169,7 +168,7 @@ SELECT
 CONVERT(BIGINT,DD.[SalesOrderDocID]) AS [DocID],
 CONVERT(VARCHAR,DD.DocType) as [DocType],
 CONVERT(INT,DD.DocNo) AS [DocNo],
-CONVERT(VARCHAR,ISNULL(PSM.DocStatus, 'New')) AS [Status],
+MAX(CONVERT(VARCHAR,ISNULL(PSM.DocStatus, 'New'))) AS [Status],
 CONVERT(VARCHAR,DD.[ClientOrder]) AS [ClientOrder],
 CONVERT(VARCHAR,DD.[OrderDescription]) AS [OrderDescription],
 CONVERT(VARCHAR,DD.[Notes]) AS [Notes],
@@ -234,7 +233,7 @@ GROUP BY
 DD.SalesOrderDocID ,
 DD.DocType,
 DD.DocNo,
-PSM.DocStatus,
+--PSM.DocStatus,
 DD.ClientOrder,
 DD.OrderDescription,
 DD.Notes ,
