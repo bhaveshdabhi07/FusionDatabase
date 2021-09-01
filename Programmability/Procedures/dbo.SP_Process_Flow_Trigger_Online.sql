@@ -1003,6 +1003,8 @@ ID bigint,
 [MessageSubject] varchar(max),
 [MessageContent] varchar(max),
 [MessageBody] nvarchar(max),
+[SMSBody] nvarchar(max),
+[WhatsAppBody] nvarchar(max),
 [ActionComments] varchar(max),
 [CreatorEmail] varchar(500),
 [CreatorCell] varchar(200),
@@ -1020,11 +1022,13 @@ ID bigint,
 [BCCTo] VARCHAR(max),
 ModuleID int
 )
-INSERT INTO @ProcessFlow (ProcessFlowID, ID, [MessageSubject],[MessageContent], MessageBody, ActionComments, AttachDocument ,BCCTo,ModuleID)
+INSERT INTO @ProcessFlow (ProcessFlowID, ID, [MessageSubject],[MessageContent], MessageBody,SMSBody,WhatsAppBody, ActionComments, AttachDocument ,BCCTo,ModuleID)
 SELECT PF.ProcessFlowID, T.ID, 
-CASE WHEN PF.SendSMS = 1 THEN  ST.Subject WHEN PF.Iswhatsapp = 1 THEN WT.Subject ELSE DT.Subject END, 
+DT.Subject, 
 '',
-CASE WHEN PF.SendSMS = 1 THEN  ST.Data WHEN PF.Iswhatsapp = 1 THEN WT.Data ELSE DT.Data END, 
+DT.Data, 
+CASE WHEN PF.SendSMS = 1 THEN  ST.Data ELSE NULL END, 
+CASE WHEN PF.Iswhatsapp = 1 THEN WT.Data ELSE NULL END, 
 CASE WHEN PF.SendAction = 1 THEN  PF.ActionComments  ELSE null END, 
 isnull(PF.AttachDocument ,0),
 DT.Bcc,ISNULL(DT.ModuleID,ST.ModuleID) as ModuleID
@@ -1038,7 +1042,6 @@ LEFT JOIN (SELECT * FROM DocumentTemplate where TemplateType = 5) ST
 LEFT JOIN (SELECT * FROM DocumentTemplate where TemplateType = 7) WT
 	ON PF.WhatsAppTemplateID = WT.ID AND isnull(PF.Iswhatsapp,0) = 1
 WHERE PF.ProcessFlowID is not null AND ISNULL(PF.InActive,1) = 0
-
 
 DELETE FROM @Trigger WHERE ID not in (SELECT ID FROM @ProcessFlow )
 
@@ -1059,7 +1062,6 @@ WHERE T.ManagerUserID is null
 --Content tag
 --UPDATE @ProcessFlow
 --SET [EmailMessageBody]= replace( [EmailMessageBody],'<%content%>', replace(isnull(EmailMessageContent,''), char(13), '<BR>'))
-
 
 --Client tags
 UPDATE @ProcessFlow
@@ -1200,6 +1202,7 @@ LEFT JOIN Lookup LNT
 DECLARE @CUrrentDate as datetime
 set @CUrrentDate = GETDATE()
 
+
 /*************************************************************************************************************************************************************************
 --Create Actions:
 *************************************************************************************************************************************************************************/
@@ -1338,10 +1341,12 @@ LEFT JOIN (
 WHERE PF.SendEmail = 1
 AND isnull(ST.Email,'') like '%@%.%'
 
+
+
 --SMS 
 INSERT INTO @MessageList (SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService ,CreatedByUserID,ModuleID,TemplateName,TemplateID,DocID,DocType)
 SELECT distinct 0 as [SendEmail],  1 as [SendSMS],  0 as [SendWhatsApp], ST.Cell  as [SendTo], null as [SentFrom],
-P.MessageSubject, P.MessageBody , @CUrrentDate, PF.SendViaService, @TriggerUserID ,
+P.MessageSubject, P.SMSBody , @CUrrentDate, PF.SendViaService, @TriggerUserID ,
 P.ModuleID, SST.Name as TemplateName,SST.ID,T.TriggerID,T.TriggerArea
 FROM @Trigger T
 JOIN (SELECT * FROM @ProcessFlow) P
@@ -1385,7 +1390,7 @@ AND  len(isnull(ST.Cell,'')) > 9
 --Whatsapp 
 INSERT INTO @MessageList (SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService ,CreatedByUserID,ModuleID,TemplateName,TemplateID,DocID,DocType)
 SELECT distinct 0 as [SendEmail],  0 as [SendSMS],  1 as [SendWhatsApp], ST.Cell  as [SendTo], null as [SentFrom],
-P.MessageSubject, P.MessageBody , @CUrrentDate, PF.SendViaService, @TriggerUserID ,
+P.MessageSubject, P.WhatsAppBody , @CUrrentDate, PF.SendViaService, @TriggerUserID ,
 P.ModuleID, WT.Name as TemplateName,WT.ID,T.TriggerID,T.TriggerArea
 FROM @Trigger T
 JOIN (SELECT * FROM @ProcessFlow) P
