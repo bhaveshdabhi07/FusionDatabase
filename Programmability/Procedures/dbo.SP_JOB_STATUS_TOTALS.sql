@@ -41,10 +41,47 @@ AS
 /***************************************************************************
 Created by        :     Bhavesh Dabhi
 Created date      :     2019/06/17
-Last modified by  :     Mubin Saiyed
-Last modified     :     2021/05/22
-Comments          :     Added show canceled filter
+Last modified by  :		Freddy Schlechter
+Last modified     :		2021/09/02
+Comments          :    
 ***************************************************************************/
+--DECLARE @RoleID INT = 1
+--DECLARE @UserID INT = 1
+--DECLARE @IsAdmin bit = 1
+--DECLARE @JobNo Nvarchar(max) = NULL
+--DECLARE @AllEntityID nvarchar(max) = NULL
+--DECLARE @EntityID Int = NULL
+--DECLARE @JobManagerID nvarchar(max) = NULL
+--DECLARE @JobTypeID nvarchar(max) = NULL
+--DECLARE @JobSubTypeID nvarchar(max) = NULL
+--DECLARE @JobStatusID nvarchar(max) = NULL
+--DECLARE @Description nvarchar(max) = NULL
+--DECLARE @FilterStatus nvarchar(max) = NULL
+--DECLARE @JobTechnicians nvarchar(max) = NULL
+--DECLARE @Divisions nvarchar(max) = NULL
+--DECLARE @AssetID nvarchar(max) = NULL
+--DECLARE @StartDate DateTime = NULL
+--DECLARE @EndDate DateTime = NULL
+--DECLARE @Zones nvarchar(max) = NULL
+--DECLARE @EntityName nvarchar(max) = NULL
+--DECLARE @MachineDetails nvarchar(max) = NULL
+--DECLARE @RNS nvarchar(max) = NULL
+--DECLARE @Vehicle nvarchar(max) = NULL
+--DECLARE @QuoteDescription nvarchar(max) = NULL
+--DECLARE @PageType nvarchar(max) = 'ProjectState'
+--DECLARE @ProjectName nvarchar(max) = NULL
+--DECLARE @SelectedIDs nvarchar(max) = null
+--DECLARE @ShowCompleted BIT = 0
+--DECLARE @PriorityID nvarchar(max) = null
+--DECLARE @Search nvarchar(max) = null
+--DECLARE @CreatedStartDate DateTime = '2021-06-04 00:00:00'
+--DECLARE @CreatedEndDate DateTime = '2021-09-02 00:00:00'
+--DECLARE @ShowCanceled BIT = 0
+--DECLARE @IncludeCompleteCancelled BIT = 0
+
+
+
+
 
 Declare @JobIDs Table
 (
@@ -157,48 +194,57 @@ CREATE TABLE #TEMP
        JobStatus VARCHAR(4000)
 )
 
-INSERT INTO #TEMP
-SELECT null, V.JobID,V.JobStatusID,V.JobStatus 
-from V_JOB_LIST V
-left join COST_ESTIMATE_MASTER cem on V.JobID = cem.ProjectID
-left join Projects p on V.CreatedFromProjectID = p.ProjectID
-where
-(@IsAdmin = 1 OR V.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))
-and (@JobNo IS NULL OR Convert(varchar(50), V.JobID) LIKE '%'+@JobNo+'%' OR Convert(varchar(50), V.JobCode) LIKE '%'+@JobNo+'%')
+Insert Into #TEMP
+Select
+	null, 
+	P.ProjectID,
+	P.ProjectStateID,
+	LS.Value
+From Projects P
+Left Join COST_ESTIMATE_MASTER CEM
+ON P.CEDocID = CEM.DocID
+Left Join Lookup LS
+ON P.ProjectStateID = LS.LookupID
+Left Join Entity E
+ON P.EntityID = E.EntityID
+Left Join Entity INVE
+ON P.InvoiceEntityID = INVE.EntityID
+where P.IsJob = 1 AND
+(@IsAdmin = 1 OR P.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))
+and (@JobNo IS NULL OR Convert(varchar(50), P.ProjectID) LIKE '%'+@JobNo+'%' OR Convert(varchar(50), P.JobCode) LIKE '%'+@JobNo+'%')
 and (@QuoteDescription IS NULL OR Convert(varchar(50), ISNULL(cem.DocID,'')) LIKE '%'+@QuoteDescription+'%' OR Convert(varchar(50), cem.Descr) LIKE '%'+@QuoteDescription+'%')
 and (@ProjectName IS NULL OR Convert(varchar(50), p.ProjectID) LIKE '%'+@ProjectName+'%' OR p.ProjectNum LIKE '%'+@ProjectName+'%')
-and (@AllEntityID is null or @AllEntityID = '' OR CharIndex(',' + convert(varchar,V.EntityID ) +',' ,  ',' + @AllEntityID + ',') > 0)
-and (@EntityID IS NULL OR V.EntityID = @EntityID)
-and (@JobManagerID is null or @JobManagerID = '' OR CharIndex(',' + convert(varchar,V.JobManagerID) +',' ,  ',' + @JobManagerID + ',') > 0)
-and (@JobTypeID is null or @JobTypeID = '' OR CharIndex(',' + convert(varchar,V.JobTypeID ) +',' ,  ',' + @JobTypeID + ',') > 0)
-and (@JobSubTypeID is null or @JobSubTypeID = '' OR CharIndex(',' + convert(varchar,V.JobSubTypeID ) +',' ,  ',' + @JobSubTypeID + ',') > 0)
-AND ((@ShowCompleted = 1 AND @ShowCanceled = 1 AND (ISNULL(V.JobStatus,'') LIKE '%complete%' OR ISNULL(V.JobStatus,'') LIKE '%cancel%'))
-OR ((@ShowCompleted = 1 AND @ShowCanceled = 0 AND ISNULL(V.JobStatus,'') LIKE '%complete%'))
-OR ((@ShowCompleted = 0 AND @ShowCanceled = 1 AND ISNULL(V.JobStatus,'') LIKE '%cancel%'))
+and (@AllEntityID is null or @AllEntityID = '' OR CharIndex(',' + convert(varchar,P.EntityID ) +',' ,  ',' + @AllEntityID + ',') > 0)
+and (@EntityID IS NULL OR P.EntityID = @EntityID)
+and (@JobManagerID is null or @JobManagerID = '' OR CharIndex(',' + convert(varchar,P.ProjectManagerID) +',' ,  ',' + @JobManagerID + ',') > 0)
+and (@JobTypeID is null or @JobTypeID = '' OR CharIndex(',' + convert(varchar,P.ProjectTypeID ) +',' ,  ',' + @JobTypeID + ',') > 0)
+and (@JobSubTypeID is null or @JobSubTypeID = '' OR CharIndex(',' + convert(varchar,P.ProjectSubTypeID ) +',' ,  ',' + @JobSubTypeID + ',') > 0)
+AND ((@ShowCompleted = 1 AND @ShowCanceled = 1 AND (ISNULL(LS.Value,'') LIKE '%complete%' OR ISNULL(LS.Value,'') LIKE '%cancel%'))
+OR ((@ShowCompleted = 1 AND @ShowCanceled = 0 AND ISNULL(LS.Value,'') LIKE '%complete%'))
+OR ((@ShowCompleted = 0 AND @ShowCanceled = 1 AND ISNULL(LS.Value,'') LIKE '%cancel%'))
 OR (@ShowCompleted = 0 AND @ShowCanceled = 0 AND (@JobStatusID IS NULL OR @JobStatusID = '') AND 
-((@IncludeCompleteCancelled = 0 AND ISNULL(V.JobStatus,'') NOT LIKE '%complete%' AND ISNULL(V.JobStatus,'') NOT LIKE '%cancel%')
+((@IncludeCompleteCancelled = 0 AND ISNULL(LS.Value,'') NOT LIKE '%complete%' AND ISNULL(LS.Value,'') NOT LIKE '%cancel%')
 OR @IncludeCompleteCancelled = 1))
-OR (@JobStatusID is not null AND @JobStatusID != '' AND CharIndex(',' + convert(varchar,V.JobStatusID) +',' ,  ',' + @JobStatusID + ',') > 0))
-AND (@IsAdmin = 1 OR (select COUNT(*) from @tblJobTypes) = 0 OR V.JobTypeID IN (select JobTypeID from @tblJobTypes))
-AND (@IsAdmin = 1 OR (select COUNT(*) from @tblJobStatus) = 0 OR V.JobStatusID IN (select JobStatusID from @tblJobStatus))
-and (@Description is null or @Description = '' OR V.Description LIKE '%'+@Description+'%' OR V.ClientPO LIKE '%'+@Description+'%' OR V.ProjectName LIKE '%'+@Description+'%')
-and (@FilterStatus is null or @FilterStatus = '' OR LOWER(V.JobStatus) = LOWER(@FilterStatus))
-and (@JobTechnicians is null or @JobTechnicians = '' OR V.JobID IN (select DISTINCT JobID from @JobIDs))
-and (@Divisions is null or @Divisions = '' OR CharIndex(',' + convert(varchar,V.DivID ) +',' ,  ',' + @Divisions + ',') > 0)
-and (@AssetID is null or @AssetID = '' OR CharIndex(',' + convert(varchar,V.MasterAssetID ) +',' ,  ',' + @AssetID + ',') > 0)
-and (@StartDate is null or @StartDate = '' OR CAST(V.DueDate as Date) >= CAST(@StartDate as Date))
-and (@EndDate is null or @EndDate = '' OR CAST(V.DueDate as Date) <= CAST(@EndDate as Date))
-and (@Zones is null or @Zones = '' OR V.EntityID IN (select DISTINCT EntityID from @EntityIDs))
-and (@EntityName is Null OR @EntityName = '' OR V.Company LIKE '%'+@EntityName+'%' OR V.InvoiceEntity LIKE '%'+@EntityName+'%')
-and (@MachineDetails is null or @MachineDetails = '' OR V.JobID IN (select DISTINCT JobID from @JobIDs))
-and (@RNS is null or @RNS = '' OR V.JobID IN (select DISTINCT JobID from @JobIDs))
-and (@Vehicle is null or @Vehicle = '' OR CharIndex(',' + convert(varchar,V.Vehicle ) +',' ,  ',' + @Vehicle + ',') > 0)
-and (@SelectedIDs is null or @SelectedIDs = '' OR CharIndex(',' + convert(varchar,V.JobID ) +',' ,  ',' + @SelectedIDs + ',') > 0)
-and (@PriorityID is null or @PriorityID = '' OR CharIndex(',' + convert(varchar,V.ProjPriority ) +',' ,  ',' + @PriorityID + ',') > 0)
-AND(ISNULL(@search,'') = '' OR (CHARINDEX(@Search,V.Company + ' ' + CAST(V.JobID AS VARCHAR) + /*' ' + V.JobTechnicians +*/ ' ' + V.Description) > 0) )
-and (@CreatedStartDate is null or @CreatedStartDate = '' OR CAST(V.DateCreated as Date) >= CAST(@CreatedStartDate as Date))
-and (@CreatedEndDate is null or @CreatedEndDate = '' OR CAST(V.DateCreated as Date) <= CAST(@CreatedEndDate as Date))
-
+OR (@JobStatusID is not null AND @JobStatusID != '' AND CharIndex(',' + convert(varchar,P.ProjectStateID) +',' ,  ',' + @JobStatusID + ',') > 0))
+AND (@IsAdmin = 1 OR (select COUNT(*) from @tblJobTypes) = 0 OR P.ProjectTypeID IN (select JobTypeID from @tblJobTypes))
+AND (@IsAdmin = 1 OR (select COUNT(*) from @tblJobStatus) = 0 OR P.ProjectStateID IN (select JobStatusID from @tblJobStatus))
+and (@Description is null or @Description = '' OR P.ProjectNotes LIKE '%'+@Description+'%' OR P.ClientPO LIKE '%'+@Description+'%' OR P.ProjectName LIKE '%'+@Description+'%')
+and (@FilterStatus is null or @FilterStatus = '' OR LOWER(LS.Value) = LOWER(@FilterStatus))
+and (@JobTechnicians is null or @JobTechnicians = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))
+and (@Divisions is null or @Divisions = '' OR CharIndex(',' + convert(varchar,P.ProjectID ) +',' ,  ',' + @Divisions + ',') > 0)
+and (@AssetID is null or @AssetID = '' OR CharIndex(',' + convert(varchar,P.MasterAssetID ) +',' ,  ',' + @AssetID + ',') > 0)
+and (@StartDate is null or @StartDate = '' OR CAST(P.CustomerDueDate as Date) >= CAST(@StartDate as Date))
+and (@EndDate is null or @EndDate = '' OR CAST(P.CustomerDueDate as Date) <= CAST(@EndDate as Date))
+and (@Zones is null or @Zones = '' OR P.EntityID IN (select DISTINCT EntityID from @EntityIDs))
+and (@EntityName is Null OR @EntityName = '' OR E.Company LIKE '%'+@EntityName+'%' OR INVE.Company LIKE '%'+@EntityName+'%')
+and (@MachineDetails is null or @MachineDetails = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))
+and (@RNS is null or @RNS = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))
+and (@Vehicle is null or @Vehicle = '' OR CharIndex(',' + convert(varchar,P.Vehicle ) +',' ,  ',' + @Vehicle + ',') > 0)
+and (@SelectedIDs is null or @SelectedIDs = '' OR CharIndex(',' + convert(varchar,P.ProjectID ) +',' ,  ',' + @SelectedIDs + ',') > 0)
+and (@PriorityID is null or @PriorityID = '' OR CharIndex(',' + convert(varchar,P.ProjPriority ) +',' ,  ',' + @PriorityID + ',') > 0)
+AND(ISNULL(@search,'') = '' OR (CHARINDEX(@Search,E.Company + ' ' + CAST(P.ProjectID AS VARCHAR) + /*' ' + V.JobTechnicians +*/ ' ' + P.ProjectNotes) > 0) )
+and (@CreatedStartDate is null or @CreatedStartDate = '' OR CAST(P.DateAdded as Date) >= CAST(@CreatedStartDate as Date))
+and (@CreatedEndDate is null or @CreatedEndDate = '' OR CAST(P.DateAdded as Date) <= CAST(@CreatedEndDate as Date))
 
 SET @RowCount = (SELECT count(*) FROM #TEMP)
 UPDATE #Temp Set [Rowcount] = @RowCount

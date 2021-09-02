@@ -228,6 +228,7 @@ CREATE TABLE #TEMP
 	   MachineMakeAndModel NVARCHAR(MAX),
 	   MachineNumberAndDescription NVARCHAR(MAX),
 	   Division VARCHAR(4000),
+	   DivisionID int,
 	   QuoteNo bigint,
 	   QuoteDescription NVARCHAR(MAX),
 	   CreatedBy VARCHAR(4000),
@@ -321,6 +322,7 @@ Select
 										(Select _ = ISNULL(MD.MachineNumber,'') + ISNULL(' - ' + MD.MachineDescription,'') From JobMachine JM Left Join MachineDetails MD ON JM.MachineID = MD.MachineConfigID Where JM.JOBID = P.ProjectID FOR JSON PATH)
 										,'"},{"_":"',', '),'$[0]._'),
 	DIV.Value as [Division],
+	P.DivID,
 	CEM.DocID as [QuoteNo],
 	CEM.Descr as [QuoteDescription],
 	ISNULL(CRB.FirstName,'') + ISNULL(' ' + CRB.Surname,'') as [CreatedBy],
