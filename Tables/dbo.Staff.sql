@@ -240,6 +240,8 @@
   [IsConverted] [bit] NULL,
   [CriminalRecord] [int] NULL,
   [StaffDetailID] [int] NULL,
+  [LeaveStartDate] [datetime] NULL,
+  [UseLeaveStartDate] [bit] NULL,
   CONSTRAINT [PK_Staff] PRIMARY KEY CLUSTERED ([StaffID])
 )
 ON [PRIMARY]

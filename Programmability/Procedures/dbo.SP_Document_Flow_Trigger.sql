@@ -6,8 +6,8 @@ AS
 
 --Created by		:      Hal Fynn
 --Created date      :      2016/09/20 14:58 
---Modified by		:      Freddy Schlechter
---Last modified     :      2021/06/11 14:17
+--Modified by		:      Dylan Auton
+--Last modified     :      2021/08/31 14:17
 
 
 /*
@@ -832,7 +832,7 @@ BEGIN
 					INSERT INTO Job_Stock (DocID, StockID, StockCode, StockDescription, Qty, PriceCategoryID, CostPriceEx, PriceEx, DiscPerc, TaxTypeID, Tax, IsMArginBased, MarkupPerc,
 					WastePerc, Comments, ContainerID, GroupName, ComponentOfLineID, Rank, SupplierID, ClientID, ProjectID, DivisionID, ReportCategoryID, AssetID, StockBatchID )     
 					SELECT N.IDNew  as [NewID], DD.StockID, DD.StockCode, DD.StockDescription, DD.Qty, DD.PriceCategoryID, DD.CostPriceEx, DD.PriceEx, DD.DiscPerc, DD.TaxTypeID, DD.Tax, DD.IsMArginBased, DD.MarkupPerc,
-					DD.WastePerc, DD.Comments, DD.ContainerID, DD.GroupName, null as [ComponentOfLineID], DD.Rank, DD.SupplierID, DD.EntityID, @NewPKID, DD.DivisionID, DD.ReportCategoryID, DD.AssetID, DD.StockBatchID
+					DD.WastePerc, DD.Comments, DD.ContainerID, DD.GroupName, null as [ComponentOfLineID], DD.Rank, DD.SupplierID, DD.EntityID, N.IDNew, DD.DivisionID, DD.ReportCategoryID, DD.AssetID, DD.StockBatchID
 					FROM #DetailTable DD 
 					LEFT JOIN #MasterTable MT
 					ON DD.DocID = MT.DocID  AND (DD.LineID = MT.LineID OR isnull(MT.LineID,0) = 0 )
