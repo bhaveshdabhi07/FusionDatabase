@@ -37,6 +37,7 @@
   [DateModified] [datetime] NULL,
   [Status] [varchar](200) NULL,
   [BankID] [int] NULL,
+  [IsNetworkProvider] [bit] NULL,
   CONSTRAINT [PK_Practitioner] PRIMARY KEY CLUSTERED ([PractitionerID])
 )
 ON [PRIMARY]

@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE PROCEDURE [dbo].[SP_GetPractitionersDetails]
 (
 @Start AS BIGINT,
@@ -14,6 +11,7 @@ CREATE PROCEDURE [dbo].[SP_GetPractitionersDetails]
 @BasicData NVARCHAR(MAX),
 @PractitionerIDs NVARCHAR(MAX),
 @Type NVARCHAR(MAX),
+@Region NVARCHAR(MAX),
 @SpecialityCode NVARCHAR(MAX),
 @Status NVARCHAR(MAX)
 )
@@ -49,7 +47,8 @@ PracticeName varchar(5000),
 DoctorsName varchar(5000),
 Status varchar(5000),
 TypeColor varchar(5000),
-SpecialityCodeColor varchar(5000)
+SpecialityCodeColor varchar(5000),
+IsNetworkProvider bit
 )
 
 
@@ -65,13 +64,15 @@ p.DoctorsName,
 p.Status,
 ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = p.MedicalTypeID AND isListStatus=1),
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleID AND StatusID = p.MedicalTypeID AND isListStatus=1),'#000000')) as TypeColor,
-'#000000' as SpecialityCodeColor
+'#000000' as SpecialityCodeColor,
+p.IsNetworkProvider
 From Practitioner p
 left join Lookup mt on p.MedicalTypeID = mt.LookupID
 left join LinkLookup ms on p.MedicalSpecialityID = ms.LinkLookupID
 Where (@BasicData IS NULL OR p.PractitionerCode LIKE '%'+@BasicData+'%' OR p.PracticeName LIKE '%'+@BasicData+'%' OR p.DoctorsName LIKE '%'+@BasicData+'%')
 AND (@PractitionerIDs is null OR CharIndex(',' + convert(varchar,p.PractitionerID) +',' ,  ',' + @PractitionerIDs + ',') > 0)
 AND (@Type is null OR CharIndex(',' + convert(varchar,p.MedicalTypeID) +',' ,  ',' + @Type + ',') > 0)
+AND (@Region is null OR CharIndex(',' + convert(varchar,ISNULL(p.Region,p.PORegion)) +',' ,  ',' + @Region + ',') > 0)
 AND (@SpecialityCode is null OR CharIndex(',' + convert(varchar,p.MedicalSpecialityID) +',' ,  ',' + @SpecialityCode + ',') > 0)
 AND (@Status is null OR p.Status = @Status)
 
@@ -95,7 +96,9 @@ CASE WHEN @SortOrder = 'desc' AND @SortBy = 4 THEN B.PracticeName END desc,
 CASE WHEN @SortOrder = 'asc' AND @SortBy = 5 THEN B.DoctorsName END,
 CASE WHEN @SortOrder = 'desc' AND @SortBy = 5 THEN B.DoctorsName END desc,
 CASE WHEN @SortOrder = 'asc' AND @SortBy = 6 THEN B.Status END,
-CASE WHEN @SortOrder = 'desc' AND @SortBy = 6 THEN B.Status END desc
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 6 THEN B.Status END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 7 THEN B.IsNetworkProvider END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 7 THEN B.IsNetworkProvider END desc
 OFFSET     @Start ROWS       -- skip 10 rows
 FETCH NEXT @Length ROWS ONLY
 

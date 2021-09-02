@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_GetSBFClaimDetails]
 (
 @Start AS INT,
@@ -15,6 +14,8 @@ CREATE PROCEDURE [dbo].[SP_GetSBFClaimDetails]
 @EmployerCode NVARCHAR(MAX),
 @StartDate datetime,
 @EndDate datetime,
+@PaymentStartDate datetime,
+@PaymentEndDate datetime,
 @ShowPaid bit,
 @ShowApproved bit,
 @ClaimIDs NVARCHAR(MAX),
@@ -84,6 +85,8 @@ AND (@PractitionerCode IS NULL OR p.PractitionerCode LIKE '%'+@PractitionerCode+
 AND (@EmployerCode IS NULL OR e.Company LIKE '%'+@EmployerCode+'%')
 AND (@StartDate IS NULL OR CAST(cm.ClaimDate as date) >= CAST(@StartDate as date))
 AND (@EndDate IS NULL OR CAST(cm.ClaimDate as date) <= CAST(@EndDate as date))
+AND (@PaymentStartDate IS NULL OR CAST(cp.PaymentDate as date) >= CAST(@PaymentStartDate as date))
+AND (@PaymentEndDate IS NULL OR CAST(cp.PaymentDate as date) <= CAST(@PaymentEndDate as date))
 AND (@ShowPaid = 0 OR (@ShowPaid = 1 AND cm.Status = 'Paid'))
 AND (@ShowApproved = 0 OR (@ShowApproved = 1 AND cm.Status = 'Approved'))
 AND (@ClaimIDs is null OR CharIndex(',' + convert(varchar,cm.ClaimID) +',' ,  ',' + @ClaimIDs + ',') > 0)
