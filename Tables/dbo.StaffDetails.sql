@@ -37,6 +37,7 @@
   [StatusID] [int] NULL,
   [Maidenname] [nvarchar](max) NULL,
   [InActive] [bit] NULL,
+  [CovidVaccinated] [int] NULL,
   CONSTRAINT [PK_StaffDetails] PRIMARY KEY CLUSTERED ([StaffDetailsID])
 )
 ON [PRIMARY]

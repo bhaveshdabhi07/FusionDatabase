@@ -1,9 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
-
 CREATE PROCEDURE [dbo].[SP_Planned_Overdue_Activites_For_Company] 
 (@EntityID int = null,
 @EntityContactID int = null,
@@ -36,7 +32,7 @@ FROM
 (
 --Actions
 SELECT 
-	convert(varchar, ActivityID) + '##Action' as [key] , 
+	convert(varchar, A.ActivityID) + '##Action' as [key] , 
 	AddedByID as [CreatedBy], 
 	A.LeadID, 
 	A.EntityID,
@@ -60,7 +56,7 @@ UNION ALL
 
 --Calls
 SELECT 
-	convert(varchar, CallLogID) + '##CallLog' as [key],
+	convert(varchar, CL.CallLogID) + '##CallLog' as [key],
 	CallCreatorID, 
 	CL.LeadID, 
 	(select EntityID from EntityContact where EntityContactID = CL.EntityContactID) as EntityID,
@@ -83,7 +79,7 @@ UNION ALL
 
 --Appointments
 SELECT 
-    convert(varchar, AppointmentID) + '##Appointment' as [key], 
+    convert(varchar, A.AppointmentID) + '##Appointment' as [key], 
     CreateUserID, 
     A.LeadID, 
 	A.EntityID,
@@ -106,7 +102,7 @@ UNION ALL
 
 --Notes
 SELECT 
-    convert(varchar, AppointmentID) + '##Note' as [key], 
+    convert(varchar, N.NoteID) + '##Note' as [key], 
     N.createbyid, 
     N.NoteID, 
 	N.EntityID,
