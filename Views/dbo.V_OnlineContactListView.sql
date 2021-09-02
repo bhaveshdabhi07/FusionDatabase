@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE VIEW [dbo].[V_OnlineContactListView]
 AS
 SELECT
@@ -20,7 +17,7 @@ ISNULL(ea1.Address3,'') as  PostalAddress3,
 ISNULL(ea1.City,'') as PostalCity,
 ISNULL(ea1.Region,'') as PostalRegion,
 ISNULL(ea1.Country,'') as PostalCountry,
-ISNULL(ea2.Address4,'') as GPSDirection
+ISNULL(ea2.Address5,'') as GPSDirection
 from (
 SELECT        
 EC.EntityContactID, EC.IsSupplier, ET.Value AS Type, E.EntityTypeID, Buscat.Value AS Buscat, EC.buscatid, jobtit.Value AS JobTitle,EC.JobTitle AS JobTitleID, 

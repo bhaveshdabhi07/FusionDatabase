@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE VIEW [dbo].[V_OnlineCompaniesListView]
 AS
 
@@ -75,7 +72,8 @@ SELECT
 	E.SalesRegionID,
 	E.ReportCategoryID,
 	RC.Value as ReportCategory,
-	E.LastContactedDate
+	E.LastContactedDate,
+	EAD.GPSDirection
 FROM Entity AS E 
 LEFT JOIN Lookup AS ET 
 	ON E.EntityTypeID = ET.LookupID 
@@ -123,6 +121,10 @@ LEFT JOIN Lookup RC
 	ON RC.LookupID = E.ReportCategoryID
 LEFT JOIN EntityContact ECT
 	ON ECT.isDefaultContact = 1 AND ECT.EntityID = E.EntityID
+LEFT JOIN (SELECT        
+E.EntityID
+,(select top 1 Address5 from EntityAddress a where (a.AddressType = 'GPS') and E.EntityID = a.EntityID) AS GPSDirection
+FROM dbo.Entity AS E) EAD on E.EntityID = EAD.EntityID
 WHERE (E.Company IS NOT NULL) AND (E.Company <> '')
 
 GO
