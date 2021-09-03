@@ -9,7 +9,8 @@ CREATE PROCEDURE [dbo].[SP_Get_Timesheets_By_Week]
 @JobDepartmentIDArray varchar(8000), 
 @ApproverID int,
 @Statuses AS Nvarchar(max),
-@UserID int
+@UserID int,
+@Keys AS Nvarchar(max) = '0'
 )
 AS
 
@@ -71,6 +72,7 @@ select LookupID from ClientUserConfig where Type = 'TimesheetStatusFilter' AND U
 --Actual results 
 SELECT * FROM 
 (SELECT 
+ROW_NUMBER() OVER(order by [User Name]) as [Key],
 CASE WHEN sum([AuthorisedStatusCount]) > 0 AND sum([OpenStatusCount]) =0 AND sum([PostedStatusCount]) = 0 AND sum([DeclinedStatusCount]) = 0 
 THEN 'Authorised'
 ELSE CASE WHEN sum([AuthorisedStatusCount]) = 0 AND sum([OpenStatusCount]) > 0 AND sum([PostedStatusCount]) = 0 AND sum([DeclinedStatusCount]) = 0 
@@ -208,5 +210,6 @@ LEFT JOIN (SELECT * FROM TimesheetDocument ) TSD
 	ON AA.UserID = TSD.UserID AND cast(TSD.StartDate as datetime) BETWEEN Cast(AA.[Period Start] as Datetime) AND cast(AA.[Period End] as datetime) 
 GROUP BY [User Name],AA.[UserID],[Employee Type], [Period Start], [Period End], [StaffPicture],[StaffNum]) TMLST
 Where (@Statuses = '0' or @Statuses = '' OR CharIndex(',' + convert(varchar,ProjectStatus ) +',' ,  ',' + @Statuses + ',') > 0) 
+AND (@Keys = '0' or @Keys = '' OR CharIndex(',' + convert(varchar,[Key] ) +',' ,  ',' + @Keys + ',') > 0) 
 ORDER BY UserName,StartDate
 GO
