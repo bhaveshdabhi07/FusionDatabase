@@ -1327,8 +1327,8 @@ SELECT
 	LP.FamilyLeave as [FamilyLeavePerYear],
 	LP.StudyLeave as [StudyLeavePerYear], 
 	LP.OverTimeLeave as [OvertimeLeavePerYear], 
-	LP.StatLeave / (LP.StatLeaveCycleMonths  / 12.00)  as [StatLeavePerYear],
-	LP.NonStatLeave / (LP.NonStatLeaveCycleMonths  / 12.00)  as [NonStatLeavePerYear],
+	LP.StatLeave / (LP.StatLeaveCycleMonths  / CAST(12 AS float))  as [StatLeavePerYear],
+	LP.NonStatLeave / (LP.NonStatLeaveCycleMonths  / CAST(12 AS float))  as [NonStatLeavePerYear],
 	--Accrued
 	Sum(isnull(CommissioningLeaveAccrued,0)) as [CommissioningLeaveAccrued],
 	Sum(isnull(AdoptionLeaveAccrued,0)) as [AdoptionLeaveAccrued],
