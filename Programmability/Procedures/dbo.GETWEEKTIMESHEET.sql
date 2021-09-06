@@ -35,7 +35,6 @@ DECLARE @skipcount1 int
 DECLARE @skipcount2 int
 DECLARE @isskipweek bit
 DECLARE @PreviousCount int
-DECLARE @DocumentFile nvarchar(max)
 
 /* Getting Timesheet weekly*/
 SELECT T.TimesheetID,T.EntityID,T.DevApptID,T.NeedInvoice,T.TimesheetDate,T.DeveloperID,T.ProjectID,T.ModuleID,T.ProjectStatus,T.HoursDone,T.CapturedDate,T.UniqueGroupID,
@@ -294,9 +293,7 @@ set @isskipweek = 1
     select @isskipweek as IsSkipweek
 
 /* Get Timesheet week document File */
-set @DocumentFile = (select Top 1 DocumentFile from TimesheetDocument where StartDate = @StartDate and UserID = @UserID)
-
-select isnull(@DocumentFile,'') as TimesheetDocument
+select EntityDocumentID,Name DocumentFile from EntityDocument where IsTimesheet=1 and StartDate = @StartDate and staffid = @StaffID
 
 /* checking skipped week */
 SET @PreviousCount=0

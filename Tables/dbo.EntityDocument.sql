@@ -68,6 +68,9 @@
   [StaffDisciplinaryID] [int] NULL,
   [LineID] [bigint] NULL,
   [TimesheetID] [int] NULL,
+  [IsTimesheet] [bit] NULL,
+  [StartDate] [datetime] NULL,
+  [EndDate] [datetime] NULL,
   CONSTRAINT [PK_EntityDocuments] PRIMARY KEY CLUSTERED ([EntityDocumentID])
 )
 ON [PRIMARY]

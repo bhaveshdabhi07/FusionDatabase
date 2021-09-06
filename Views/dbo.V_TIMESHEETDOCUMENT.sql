@@ -1,16 +1,18 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-Create VIEW [dbo].[V_TIMESHEETDOCUMENT]
+CREATE VIEW [dbo].[V_TIMESHEETDOCUMENT]
 AS
-select dt.TimesheetDocumentID,dt.StartDate,dt.EndDate,dt.CreatedDate,dt.DocumentFile,dt.UserID,usr.FirstName,usr.Surname,usr.DefaultdivisionID,lkdiv.Value as Division,stf.JobDepartment as BusinessUnitID,lkbu.Value as BusinessUnit from  TimesheetDocument dt
-join Users usr
-on dt.UserID = usr.UserID
+select dt.EntityDocumentID,dt.StartDate,dt.EndDate,dt.DateLinked CreatedDate,dt.Name DocumentFile,
+usr.UserID,usr.FirstName,usr.Surname,usr.DefaultdivisionID,lkdiv.Value as Division,
+stf.JobDepartment as BusinessUnitID,lkbu.Value as BusinessUnit 
+from  EntityDocument dt
 join Staff stf
-on usr.StaffID = stf.StaffID
+on dt.staffid = stf.StaffID
+join Users usr
+on stf.StaffID = usr.StaffID
 left join Lookup lkdiv
 on usr.DefaultdivisionID = lkdiv.LookupID
 left join Lookup lkbu
 on stf.JobDepartment = lkbu.LookupID
-
+where IsTimesheet=1
 GO
