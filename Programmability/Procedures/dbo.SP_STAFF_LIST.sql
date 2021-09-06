@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_STAFF_LIST](
 @Start AS INT,
 @Length AS INT,
@@ -565,4 +564,5 @@ Group by isnull(Active,0)
 ON SL.Status=SLCOUNT.Status
 
 END
+
 GO
