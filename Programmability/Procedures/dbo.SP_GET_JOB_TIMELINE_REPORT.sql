@@ -1,15 +1,12 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
-
 CREATE PROCEDURE [dbo].[SP_GET_JOB_TIMELINE_REPORT]
 @Divisions nvarchar(max),
 @BusinessUnit nvarchar(max),
 @AssignedTo nvarchar(max),
 @EntityID int,
-@JobNo varchar(max)
+@JobNo varchar(max),
+@ShowCompleted bit
 AS
 /************************************************************************************
 Created By		:	Mubin Saiyed
@@ -25,12 +22,15 @@ WITH CTE AS(
 	join Projects j on jsl.JobID =j.ProjectID
 	left join Users u on j.CreatedBy = u.UserID
 	left join Staff s on u.StaffID = s.StaffID
+	Left Join Lookup LSTAT
+	ON j.ProjectStateID = LSTAT.LookupID
 	where 
 	(@Divisions IS NULL OR (CharIndex(',' + convert(varchar, j.DivID) +',' ,  ',' + @Divisions + ',') > 0)) AND
 	(@BusinessUnit IS NULL OR (CharIndex(',' + convert(varchar, s.JobDepartment) +',' ,  ',' + @BusinessUnit + ',') > 0)) AND
 	(@AssignedTo IS NULL OR (CharIndex(',' + convert(varchar, s.StaffID) +',' ,  ',' + @AssignedTo + ',') > 0)) AND
 	(@EntityID IS NULL OR j.EntityID = @EntityID) AND
-	(@JobNo IS NULL OR j.ProjectID LIKE '%' + @JobNo + '%')
+	(@JobNo IS NULL OR j.ProjectID LIKE '%' + @JobNo + '%') AND
+	(@ShowCompleted = 0 OR (@ShowCompleted = 1 AND ISNULL(LSTAT.Value,'') LIKE '%complete%'))
 )
 SELECT
 CTE.JobID,

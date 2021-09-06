@@ -19177,6 +19177,7 @@ SET @ProjectID = {projectid}
 		Js.StockDescription as [Description],
 		ISNULL(A.SerialNo + '' - '','''') + isnull(STKA.StockDescription,'''')  AS [Asset],
 		ISNULL(Qty,0) As [QTY],
+		ISNULL(ActQty,0) As [QTY Used],
 		dbo.fnFormatNumber(JS.PriceEx * Qty) as [Price],
 		dbo.fnFormatNumber(JS.PriceEx ) as [Unit Price],
 		dbo.fnFormatNumber((JS.Qty * JS.PriceEx)  * ((100- isnull(JS.DiscPerc,0)) /100)  * (1 + JS.Tax/100) ) as [Total Incl.],
@@ -19226,6 +19227,7 @@ SET @ProjectID = {projectid}
 		''-    '' + Js.StockDescription as [Description],
 		'''' AS [Asset],
 		ISNULL(Qty,0) As [QTY],
+		ISNULL(ActQty,0) As [QTY Used],
 		'''' as [Price],
 		'''' as [Unit Price],
 		'''' as [Total Incl],
@@ -19279,6 +19281,7 @@ SET @ProjectID = {projectid}
 		CFV.Value as [Description],
 		''''  AS [Asset],
 		null As [QTY],
+		null As [QTY Used],
 		null as [Price],
 		null as [Unit Price],
 		null as [Total Incl.],
@@ -19312,9 +19315,7 @@ SET @ProjectID = {projectid}
 		AND isnull(CFV.Value ,'''') <>''''
 		AND @ShowComponents = 1
 ) A
-Order by Rank,Rank2,Code
-
- ', 0, '2020-04-16 16:53:09.000', NULL, 0, 1, 'HAL-LAPTOP', 'half')
+Order by Rank,Rank2,Code', 0, '2020-04-16 16:53:09.000', NULL, 0, 1, 'HAL-LAPTOP', 'half');
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (435753, N'cv_Print_JobCard_Header', N'', N'DECLARE @ProjectID as integer
 SET @ProjectID = {projectid}
 
