@@ -110,6 +110,12 @@ set @SupplierAcknowledgeStatusID = (select TOP 1 LinkID from ViewColumn where Li
 set @TechAssignedStatusID = (select TOP 1 LinkID from ViewColumn where ListType = 'Job' AND ColumnName = 'TechAssigned')
 set @SignedOffStatusID = (select TOP 1 LinkID from ViewColumn where ListType = 'Job' AND ColumnName = 'SignedOff')
 
+IF (@Length = -1)
+BEGIN
+	SET @Length = 99999999
+END
+
+
 Declare @RowCount int
 Declare @JobIDs Table
 (
