@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_RECOMMENDED_STOCKS]
 @Start AS BIGINT,
 @Length AS BIGINT,
@@ -32,10 +31,12 @@ StockCode varchar(5000),
 StockDescription varchar(5000),
 TypeName varchar(5000),
 SubTypeName varchar(5000),
+Qty float,
 SellingPriceEx float,
 SellingPriceInclVat float,
 StockImage varchar(5000),
-ContainerID int
+ContainerID bigint,
+Tax decimal(18,2)
 )
 
 INSERT INTO @StockList
@@ -47,10 +48,12 @@ ESR.EntityStockRecommendID,
 	STK.StockDescription, 
 	t.Value as TypeName,
 	st.Value as SubTypeName,
+	ISNULL(ESR.Qty,0) as Qty,
 	ISNULL(SP.SellingPriceEx,0) as SellingPriceEx,
 	((ISNULL(SP.SellingPriceEx,0)) * (isnull(TT.TaxPercentage ,TTT.TaxPercentage) / 100 + 1)) as [SellingPriceInclVat],  
 	STK.StockImage,
-	LLC.LinkLookupID as [ContainerID]
+	CAST(LLC.LinkLookupID as bigint) as [ContainerID],
+	ISNULL(TT.TaxPercentage,TTT.TaxPercentage) as Tax
 FROM EntityStockRecommended ESR
 JOIN AccStock STK on ESR.StockID = STK.StockID
 --Get all containers that this user is allowed to see (based on division):
@@ -102,13 +105,24 @@ THEN SubTypeName END ASC,
   CASE WHEN @SortBy = 4 AND @SortOrder = 'desc'
 THEN SubTypeName END DESC,
 CASE WHEN @SortBy = 5 AND @SortOrder = 'asc'
-THEN SellingPriceEx END ASC,
+THEN Qty END ASC,
   CASE WHEN @SortBy = 5 AND @SortOrder = 'desc'
-THEN SellingPriceEx END DESC,
+THEN Qty END DESC,
 CASE WHEN @SortBy = 6 AND @SortOrder = 'asc'
-THEN SellingPriceInclVat END ASC,
+THEN SellingPriceEx END ASC,
   CASE WHEN @SortBy = 6 AND @SortOrder = 'desc'
+THEN SellingPriceEx END DESC,
+CASE WHEN @SortBy = 7 AND @SortOrder = 'asc'
+THEN SellingPriceInclVat END ASC,
+  CASE WHEN @SortBy = 7 AND @SortOrder = 'desc'
 THEN SellingPriceInclVat END DESC
 OFFSET     @Start ROWS       -- skip 10 rows
 FETCH NEXT @Length ROWS ONLY
+
+
+select
+SUM(stk.SellingPriceEx * ISNULL(stk.Qty,0)) as TotalExcl,    
+SUM(stk.SellingPriceInclVat * ISNULL(stk.Qty,0)) as TotalIncl,    
+SUM(stk.Qty) as TotalQty
+from @StockList stk
 GO

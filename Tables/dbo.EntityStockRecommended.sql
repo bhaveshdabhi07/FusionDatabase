@@ -5,6 +5,7 @@
   [ContainerID] [bigint] NULL,
   [TypeID] [int] NULL,
   [SubTypeID] [int] NULL,
+  [Qty] [float] NULL,
   CONSTRAINT [PK_EntityStockRecommended] PRIMARY KEY CLUSTERED ([EntityStockRecommendID])
 )
 ON [PRIMARY]

@@ -149,7 +149,7 @@ FROM
  ) DA    
 LEFT JOIN (SELECT UserID, StaffID FROM Users) U    
  ON DA.ForUserID = U.UserID    
-LEFT JOIN (SELECT StaffID, isnull(Firstname,'') + ' ' + isnull(surname,'') + (CASE WHEN StaffPicture IS NOT NULL THEN '~' + StaffPicture ELSE '' END) as [Staff], StaffNum, JobDepartment, CASE WHEN isContractor = 1 OR isOther = 1 THEN 0 ELSE 1 END as [IsPermanent], DoNotShowOnBillingReport, CostToCompany  FROM Staff) S    
+LEFT JOIN (SELECT StaffID, isnull(Firstname,'') + ' ' + isnull(surname,'') + (CASE WHEN StaffPicture IS NOT NULL THEN '~' + StaffPicture ELSE '' END) as [Staff], StaffNum, JobDepartment, CASE WHEN isContractor = 1 OR isOther = 1 THEN CAST(0 as bit) ELSE CAST(1 as bit) END as [IsPermanent], DoNotShowOnBillingReport, CostToCompany  FROM Staff) S    
  ON U.StaffID = S.StaffID     
 LEFT JOIN (SELECT * FROM StaffCost) CTC    
  ON S.StaffID = CTC.StaffID AND DA.[Date] between CTC.ValidFrom AND CTC.ValidTo    
@@ -202,7 +202,7 @@ AND (@BusinessUnitID = '0' OR  CharIndex( ',' + convert(varchar,S.JobDepartment)
 AND (DA.ProjectID = @ProjectID OR 0= @ProjectID)    
 AND (DA.ModuleID = @ModuleID OR 0= @ModuleID)    
 AND ((@StartDate IS NULL AND @EndDate IS NULL) OR (DA.Date between @StartDate and dateadd(day,1,@EndDate)))    
-AND ((@ProjectStartDate IS NULL OR @ProjectEndDate IS NULL) OR P.DateStart BETWEEN @ProjectStartDate AND DateAdd(day,1,@ProjectEndDate))    
+AND ((@ProjectStartDate IS NULL AND @ProjectEndDate IS NULL) OR P.DateStart BETWEEN @ProjectStartDate AND DateAdd(day,1,@ProjectEndDate))    
     
     
 GROUP BY Da.TimesheetID, isnull(E.AccountNum, E.EntityID), isnull(E.Company,''),isnull(P.ProjectNum,convert(varchar,P.ProjectID)),isnull(P.ProjectName,''),    
