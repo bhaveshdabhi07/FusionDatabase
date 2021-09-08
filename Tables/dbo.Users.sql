@@ -127,6 +127,7 @@
   [LimitWidgetUser] [bit] NULL,
   [IsPendingQuoteAuthorizer] [bit] NULL,
   [DefaultInterviewBoardID] [int] NULL,
+  [OverrideRecommendedSetting] [bit] NULL,
   CONSTRAINT [PK_Users] PRIMARY KEY CLUSTERED ([UserID])
 )
 ON [PRIMARY]
