@@ -3843,6 +3843,8 @@ Convert(varchar,isnull(S.StockID,0)) + ''#'' +  isnull(convert(varchar,CASE WHEN
 CASE WHEN @HidContainers =1  THEN ''All'' ELSE S.Container END as [Container],
 S.[Type],
 S.SubType as [Sub Type],
+S.StockID,
+ISNULL(S.ContainerID,0) as ContainerID,
 S.[Code], 
 S.[Description],
 E.Company as [Preferred Supplier],
@@ -3873,7 +3875,7 @@ LEFT JOIN (SELECT StockId, DivisionID, MAX(SupplierID) as [SupplierID] FROM AccS
 LEFT JOIN (SELECT EntityID,Company FROM Entity ) E
 	ON E.EntityID = SP.SupplierID
 {where}
-GROUP BY S.StockID,S.StockBatchID,S.Type,S.SubType ,S.Code,S.Description ,E.Company,STK.LeadTime, STK.Fulfillment, STK.ExpiryNoOfDays, SB.ExpiryDate , SB.DateCreated ,
+GROUP BY S.StockID,S.ContainerID,S.StockBatchID,S.Type,S.SubType ,S.Code,S.Description ,E.Company,STK.LeadTime, STK.Fulfillment, STK.ExpiryNoOfDays, SB.ExpiryDate , SB.DateCreated ,
 S.Barcode ,S.BatchNumber , S.SerialNumber ,S.Dimensions ,S.Unit,STK.ReOrderLevel, CASE WHEN @HidContainers =1  THEN ''All'' ELSE S.Container END,
 CASE WHEN @HidContainers = 1 THEN 0 ELSE S.ContainerID END
 {having}
@@ -3881,9 +3883,7 @@ CASE WHEN @HidContainers = 1 THEN 0 ELSE S.ContainerID END
 ORDER BY  S.Code
 
 SET ANSI_WARNINGS ON
-SET NOCOUNT OFF
-
-', 0, '2019-06-24 15:38:21.000', NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
+SET NOCOUNT OFF', 0, '2019-06-24 15:38:21.000', NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana');
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (435521, N'cv_Acc_Creditors_Man', N'', N'--cv_Acc_Creditors_Man
 
 SET NOCOUNT ON
