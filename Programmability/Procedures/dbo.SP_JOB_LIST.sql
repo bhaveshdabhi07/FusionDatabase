@@ -75,7 +75,7 @@ Comments					:	Made Quicker
 --DECLARE @JobStatusID nvarchar(max) = NULL
 --DECLARE @Description nvarchar(max) = NULL
 --DECLARE @FilterStatus nvarchar(max) = NULL
---DECLARE @JobTechnicians nvarchar(max) = NULL
+--DECLARE @JobTechnicians nvarchar(max) = '1'
 --DECLARE @Divisions nvarchar(max) = NULL
 --DECLARE @AssetID nvarchar(max) = NULL
 --DECLARE @StartDate DateTime = NULL
@@ -96,6 +96,7 @@ Comments					:	Made Quicker
 --DECLARE @CreatedStartDate DateTime = NULL
 --DECLARE @CreatedEndDate DateTime = NULL
 --DECLARE @ShowCanceled BIT = 0
+--DECLARE @IncludeCompleteCancelled bit = 0
 
 
 DECLARE @SupplierAssignedStatusID int
@@ -109,12 +110,6 @@ set @SupplierAssignedStatusID = (select TOP 1 LinkID from ViewColumn where ListT
 set @SupplierAcknowledgeStatusID = (select TOP 1 LinkID from ViewColumn where ListType = 'Job' AND ColumnName = 'SupplierAcknowledge')
 set @TechAssignedStatusID = (select TOP 1 LinkID from ViewColumn where ListType = 'Job' AND ColumnName = 'TechAssigned')
 set @SignedOffStatusID = (select TOP 1 LinkID from ViewColumn where ListType = 'Job' AND ColumnName = 'SignedOff')
-
-IF (@Length = -1)
-BEGIN
-	SET @Length = 99999999
-END
-
 
 Declare @RowCount int
 Declare @JobIDs Table
@@ -184,7 +179,7 @@ Begin
        select LookupID from ClientUserConfig where UserID = @UserID AND Type = 'JobType'
 
 	   Insert into @tblJobStatus
-       select LookupID from ClientUserConfig where UserID = @UserID AND Type = 'ProjectState'
+       select LookupID from ClientUserConfig where UserID = @UserID AND Type = 'JobStatus'
 End
 
 IF OBJECT_ID('tempdb.dbo.#TEMP', 'U') IS NOT NULL
@@ -483,7 +478,7 @@ and (@Description is null or @Description = '' OR P.ProjectNotes LIKE '%'+@Descr
 
 and (@FilterStatus is null or @FilterStatus = '' OR LOWER(LSTAT.Value) = LOWER(@FilterStatus))
 
-and (@JobTechnicians is null or @JobTechnicians = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))
+and (@JobTechnicians is null or @JobTechnicians = '' OR @IsAdmin = 1 OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))
 
 and (@AssetID is null or @AssetID = '' OR CharIndex(',' + convert(varchar,P.MasterAssetID ) +',' ,  ',' + @AssetID + ',') > 0)
 
@@ -635,7 +630,7 @@ and (@Description is null or @Description = '' OR P.ProjectNotes LIKE '%'+@Descr
 
 and (@FilterStatus is null or @FilterStatus = '' OR LOWER(LSTAT.Value) = LOWER(@FilterStatus))
 
-and (@JobTechnicians is null or @JobTechnicians = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))
+and (@JobTechnicians is null OR @IsAdmin = 1 or @JobTechnicians = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))
 
 and (@AssetID is null or @AssetID = '' OR CharIndex(',' + convert(varchar,P.MasterAssetID ) +',' ,  ',' + @AssetID + ',') > 0)
 
