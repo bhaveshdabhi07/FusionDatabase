@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE PROCEDURE [dbo].[SP_GlobalHRReports]
 (@StartDate datetime,
 @EndDate datetime,
@@ -466,7 +463,8 @@ Left Join UserReportCategories UR
 ON U.UserID = UR.UserID
 Left Join Staff REP
 ON S.Appr1 = REP.StaffID
-Where (@StaffID IS NULL OR CharIndex(',' + convert(varchar,S.StaffID) +',' ,  ',' + @StaffID + ',') > 0)
+Where ISNULL(S.isActive,0) = 1
+AND (@StaffID IS NULL OR CharIndex(',' + convert(varchar,S.StaffID) +',' ,  ',' + @StaffID + ',') > 0)
 AND (@BusinessUnitID is null OR CharIndex(',' + convert(varchar,S.JobDepartment) +',' ,  ',' + @BusinessUnitID + ',') > 0)
 AND (@DivisionID is null OR CharIndex(',' + convert(varchar,S.DepartmentID) +',' ,  ',' + @DivisionID + ',') > 0)
 AND (@ReportCategoryID is null OR CharIndex(',' + convert(varchar,UR.ReportCategoryID) +',' ,  ',' + @ReportCategoryID + ',') > 0)
@@ -525,7 +523,8 @@ Left Join UserReportCategories UR
 ON U.UserID = UR.UserID
 Left Join Staff REP
 ON S.Appr1 = REP.StaffID
-Where (@StaffID IS NULL OR CharIndex(',' + convert(varchar,S.StaffID) +',' ,  ',' + @StaffID + ',') > 0)
+Where ISNULL(S.isActive,0) = 1
+AND (@StaffID IS NULL OR CharIndex(',' + convert(varchar,S.StaffID) +',' ,  ',' + @StaffID + ',') > 0)
 AND (@BusinessUnitID is null OR CharIndex(',' + convert(varchar,S.JobDepartment) +',' ,  ',' + @BusinessUnitID + ',') > 0)
 AND (@DivisionID is null OR CharIndex(',' + convert(varchar,S.DepartmentID) +',' ,  ',' + @DivisionID + ',') > 0)
 AND (@ReportCategoryID is null OR CharIndex(',' + convert(varchar,UR.ReportCategoryID) +',' ,  ',' + @ReportCategoryID + ',') > 0)
