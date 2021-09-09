@@ -500,7 +500,7 @@ BEGIN
 	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes],[Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode])
 	SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
 	S.Departmentid, null as [ClientID], null as [ContactID],null as [SupplierID], null as [SupplierContactID],
-	U.UserID as [AssigneeID],S.CreatedBy,  null   as [ManagerUserID], null  as [ClientManagerUserID],
+	U.UserID as [AssigneeID],CB.UserID,  null   as [ManagerUserID], null  as [ClientManagerUserID],
 	'frmStaffDetails', S.StaffID, CASE WHEN Isnull(S.isActive,0) = 1 THEN 'Active' ELSE 'Terminated' END as [Status], CASE WHEN isnull(isContract,0) = 1 Then 'Contractor' ELSE 'Permanent' END as [Type], S.FullName  as [Notes], 
 	(isnull(Address1,'') + isnull(' ' + Address2,'') + isnull(' ' + Address3,'') + isnull(', ' + CityID,'') + isnull(', ' + StateID,'')) as [Address],
 	0 as [RequiresDelivery], A.DeliveryAddress , isnull(  A.City,''), isnull(A.Region,''), A.Country  , A.Code 
@@ -509,6 +509,8 @@ BEGIN
 		ON S.StaffID = U.StaffID 
 	LEFT JOIN (SELECT StaffID, UserID FROM USers) UM
 		ON S.Appr1 = UM.StaffID OR S.Appr2 = UM.StaffID OR S.Appr3 = UM.StaffID 
+	LEFT JOIN (SELECT FirstName + ' ' + Surname as [name], UserID FROM USers) CB
+		ON S.CreatedBy = CB.name
 	LEFT JOIN (SELECT StaffID, MAx(StaffAddressID) as [StaffAddressID] FROM StaffAddress where AddressType like '%Phys%' or AddressType like '%deliver%' OR AddressType like '%street%' Group By StaffID ) EA
 		ON S.StaffID = EA.StaffID  
 	LEFT JOIN (SELECT StaffAddressID,[StaffID], (isnull(Address1,'') + isnull(' ' + Address2,'') + isnull(' ' + Address3,'') + isnull(', ' + City,'') + isnull(', ' + Region,'')) as [Address] ,
