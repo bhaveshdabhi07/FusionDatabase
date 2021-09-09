@@ -80,7 +80,9 @@ JobStatusColor varchar(5000),
 IsMachine bit,
 EntityID int,
 EntityContactID int,
-ContactName varchar(5000)
+ContactName varchar(5000),
+POQty float,
+MachineCount int
 )
 
 INSERT INTO @StockList
@@ -116,7 +118,9 @@ SELECT
 	A.IsMachine,
 	A.EntityID,
 	A.EntityContactID,
-	A.ContactName
+	A.ContactName,
+	Cast(SUM([A].[Qty Expected]) as float) as POQty,
+	(select COUNT(*) from MachineDetails where POLineID = MAX(A.LineID)) as MachineCount
 	FROM 
 		(
 		SELECT 

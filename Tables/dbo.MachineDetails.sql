@@ -100,6 +100,7 @@
   [URL] [nvarchar](max) NULL,
   [StaffMemberID] [int] NULL,
   [ProjectID] [int] NULL,
+  [POLineID] [bigint] NULL,
   CONSTRAINT [PK_MachineDetails] PRIMARY KEY CLUSTERED ([MachineConfigID])
 )
 ON [PRIMARY]
