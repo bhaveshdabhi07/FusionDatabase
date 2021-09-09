@@ -2,25 +2,25 @@
 GO
 CREATE PROCEDURE [dbo].[SP_Timesheet_Status]
 (
-	@Start AS INT,
-	@Length AS INT,
-	@SortColumn as int ,
-	@SortDir as Nvarchar(max),
-	@RoleID AS INT,
-	@UserID AS INT,
-	@AtDate datetime,
-	@JobDepartmentIDs nvarchar(max),
-	@StaffName varchar(max),
-	@StaffIDs nvarchar(max)
+@Start AS INT,
+@Length AS INT,
+@SortColumn as int ,
+@SortDir as Nvarchar(max),
+@RoleID AS INT,
+@UserID AS INT,
+@AtDate datetime,
+@JobDepartmentIDs nvarchar(max),
+@StaffName varchar(max),
+@StaffIDs nvarchar(max)
 )
 AS
 
 ---------------------------------------------
---Created By	:	Freddy Schlechter
---Created Date	:	2021-06-30
---Modified By	:	
---Modified Date	:	
---Comments		:	
+--Created By : Freddy Schlechter
+--Created Date : 2021-06-30
+--Modified By :
+--Modified Date :
+--Comments :
 ---------------------------------------------
 
 ----Test Params
@@ -60,27 +60,27 @@ CommentLogic nvarchar(max)
 )
 
 insert into @StReportList
-Select 
-	S.StaffID,
-	0,
-	S.StaffNum as StaffNum,
-	ISNULL(S.FirstName,'') + ' ' + ISNULL(S.Surname,'') as ResourceName,
-	S.Cell,
-	S.Tel,
-	S.Email,
-	S.StaffPicture as ResourcePicture,
-		CASE WHEN S.ispermanent = 1 THEN 'Full Time' 
-		WHEN S.IsContractor = 1 THEN 'Contract'
-		ELSE 'Other' END as [Resource],
-	ISNULL(D.Value,'') as [Division],
-	ISNULL(B.Value,'') as Department,
-	OPN.TimesheetDate as LastCaptured,
-	REJ.TimesheetDate as LastRejected,
-	PST.TimesheetDate as AtDate,
-	AUTH.TimesheetDate as LastAuthorised,
-	CASE WHEN LEA.LeaveID IS NOT NULL THEN 'YES' ELSE 'NO' END as LeaveApprovalReq,
-	CASE WHEN LEA.LeaveID IS NOT NULL THEN 'Leave Approval Pending' 
-		WHEN REJ.ForUserId IS NOT NULL THEN 'There is rejected time for this user' END as CommentLogic
+Select
+S.StaffID,
+0,
+S.StaffNum as StaffNum,
+ISNULL(S.FirstName,'') + ' ' + ISNULL(S.Surname,'') as ResourceName,
+S.Cell,
+S.Tel,
+S.Email,
+S.StaffPicture as ResourcePicture,
+CASE WHEN S.ispermanent = 1 THEN 'Full Time'
+WHEN S.IsContractor = 1 THEN 'Contract'
+ELSE 'Other' END as [Resource],
+ISNULL(D.Value,'') as [Division],
+ISNULL(B.Value,'') as Department,
+OPN.TimesheetDate as LastCaptured,
+REJ.TimesheetDate as LastRejected,
+PST.TimesheetDate as AtDate,
+AUTH.TimesheetDate as LastAuthorised,
+CASE WHEN LEA.LeaveID IS NOT NULL THEN 'YES' ELSE 'NO' END as LeaveApprovalReq,
+CASE WHEN LEA.LeaveID IS NOT NULL THEN 'Leave Approval Pending'
+WHEN REJ.ForUserId IS NOT NULL THEN 'There is rejected time for this user' END as CommentLogic
 From Staff S
 Left Join Users U
 ON S.StaffID = U.StaffID
@@ -96,7 +96,7 @@ Left Join (Select MAX(DA.[Date]) as [TimesheetDate],DA.ForUserId From DevAppoint
 ON U.UserID = AUTH.ForUserId
 Left Join (Select MAX(DA.[Date]) as [TimesheetDate],DA.ForUserId From DevAppointment DA Left Join Lookup L ON DA.DevApptStatus = L.LookupID Where L.Value = 'Declined' AND DA.[Date] < @AtDate Group By DA.ForUserId) REJ
 ON U.UserID = REJ.ForUserId
-Left Join (Select * From Leave Where ISNULL(IsGranted,0) = 0 AND ISNULL(IsRejected,0) = 0 AND StartDate < @AtDate) LEA
+Left Join (Select MAX(LeaveID) as LeaveID,UserID From Leave Where ISNULL(IsGranted,0) = 0 AND ISNULL(IsRejected,0) = 0 AND StartDate < @AtDate Group By UserID) LEA
 ON S.StaffID = LEA.UserID
 Where ISNULL(S.IsActive,0) = 1
 AND (@StaffName IS NULL OR S.Firstname LIKE '%'+@StaffName+'%' OR S.Surname LIKE '%'+@StaffName+'%' OR S.Cell LIKE '%'+@StaffName+'%' OR S.Tel LIKE '%'+@StaffName+'%' OR S.Email LIKE '%'+@StaffName+'%')
@@ -184,7 +184,7 @@ END
 
 select SL.StatusID,
 UPPER(SL.Status) as Status,ISNULL(SL.Count, 0) as Count,Convert(decimal(18,2),0) as Value,
-REPLACE(ISNULL(SVC.Color,''),'','#333') AS Color,ISNULL(SVC.Position, 0) as Position from 
+REPLACE(ISNULL(SVC.Color,''),'','#333') AS Color,ISNULL(SVC.Position, 0) as Position from
 (select StatusID,Count, Name as Status from @StatusDetails) SL
 JOIN @StatusViewColumn SVC
 ON SL.StatusID = SVC.StatusID
