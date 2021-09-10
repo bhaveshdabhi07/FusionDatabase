@@ -198,27 +198,38 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 FROM taskreminder 
 LEFT JOIN entitycontact ON entitycontact.entitycontactid = taskreminder.entitycontactid
 INNER JOIN users on taskreminder.foruserid = users.userid', 0, NULL, NULL, NULL, 1, 'DYLAN-LAPTOP', 'dylana')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (435336, N'cv_TasksManSearch', N'', N'SELECT distinct  
- taskreminder. taskreminderid,users.username as [User],/*div.value as Division, */ entity.Company,
- case when isnull(dbo.EntityContactName(entitycontact.Title,entitycontact.Initials, entitycontact.FirstName, entitycontact.Surname), '''') = '''' then ''No Contact Selected'' else
- dbo.EntityContactName(entitycontact.Title,entitycontact.Initials, entitycontact.FirstName, entitycontact.Surname) end as [Assigned contact],
- org.username as [Task Organiser],own.username as [Task Owner],
- taskname as [Task Name],taskdate as [Task Date\Time], 
- typ.Value AS [Task Type], sub.Value as [Task Sub Type],
-    case (select count(*) from actions a where a.taskreminderid = taskreminder.taskreminderid) 
-    when 0 then convert(varchar, percentageid) + '' %'' 
-    else convert(varchar, (Select AVG(PercentageID) from actions a where a.taskreminderid = taskreminder.taskreminderid)) + '' %'' end as [Percentage Complete],
-    AdditionalInfo as [Additional Info]
-FROM taskreminder
-LEFT join users on users.userid = taskreminder.foruserid
-LEFT JOIN entitycontact ON taskreminder.entitycontactid = entitycontact.entitycontactid
-LEFT JOIN lookup div on div.lookupid = taskreminder.divid
-LEFT JOIN Lookup typ ON typ.LookupID = taskreminder.TaskTypeID
-LEFT JOIN LinkLookup sub ON sub.LinkLookupID = taskreminder.TaskSubTypeID
-LEFT JOIN users ORG ON org.userid = taskreminder.organizerid
-LEFT JOIN users OWN ON own.userid = taskreminder.ownerid
-LEFT join developertasks dt on dt.taskreminderid = taskreminder.taskreminderid 
-Left JOIN entity On entity.EntityID = entitycontact.entityid', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (435336, N'cv_TasksManSearch', N'', N'SELECT DISTINCT
+	T.taskreminderid,
+	U.username as [User],
+	E.Company,
+	EC.FirstName + '' '' + EC.Surname as [Assigned contact],
+	org.username as [Task Organiser],
+	own.username as [Task Owner],
+	taskname as [Task Name],
+	taskdate as [Task Date\Time], 
+	typ.Value AS [Task Type], 
+	sub.Value as [Task Sub Type],
+    case (select count(*) from actions a where a.taskreminderid = T.taskreminderid) when 0 then 
+		convert(varchar, percentageid) + '' %'' else 
+		convert(varchar, (Select AVG(PercentageID) from actions a where a.taskreminderid = T.taskreminderid)) + '' %'' end as [Percentage Complete],
+	AdditionalInfo as [Additional Info]
+FROM taskreminder T
+LEFT join users U
+	on U.userid = T.foruserid
+LEFT JOIN entitycontact EC
+	ON T.entitycontactid = EC.entitycontactid
+Left JOIN entity E
+	On E.EntityID = EC.entityid 
+LEFT JOIN Lookup typ 
+	ON typ.LookupID = T.TaskTypeID
+LEFT JOIN LinkLookup sub 
+	ON sub.LinkLookupID = T.TaskSubTypeID
+LEFT JOIN users ORG 
+	ON org.userid = T.organizerid
+LEFT JOIN users OWN 
+	ON own.userid = T.ownerid
+LEFT join developertasks dt 
+	on dt.taskreminderid = T.taskreminderid ', 0, '2021-09-03 14:24:29.000', 0, 0, 1, 'FUSIONDEV', 'JohanB')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (435337, N'cv_calllog', N'', N'select calllogid, 
 left(datename(dw,calldate),3)+'', ''+datename(dd,calldate)+'' ''+left(datename(mm,calldate),3)+'' ''+datename(yyyy,calldate) as [Call Date],
 right(''0''+datename(hh,calldate),2)+''h''+right(''0''+datename(n,calldate),2) as [Call Time],
@@ -3704,8 +3715,9 @@ SELECT
 	CostPriceExBuffer AS [Cost Price Buffer],
 	ER.Currency AS [Purchasing Currency],
 	ForexBasePrice AS [ForEx Base Price],
-	ER.Rate AS [Current R.O.E.]
-	
+	ER.Rate AS [Current R.O.E.],
+	Case When IsNull(RequiresScanning,0)<> 0 Then ''Yes'' Else ''No'' End As [Requires Scanning],
+	Case When IsNull(RequiresBatchNo,0)<> 0 Then ''Yes'' Else ''No'' End As [Requires BatchNo]
 FROM AccStock Stk
 Left Join (SELECT LookupID, Value From Lookup) LT
 	ON stk.StockType = LT.lookupid
@@ -3777,7 +3789,7 @@ LEFT JOIN Lookup L9
 LEFT JOIN Lookup L10 
 	ON L10.lookupID = STK.Additional10
 {where}
-ORDER BY Stk.StockDescription', 0, '2020-11-12 13:43:41.000', NULL, 0, 1, 'JOHAN-LAPTOP', 'JohanB')
+ORDER BY Stk.StockDescription', 0, '2021-09-08 11:54:49.000', 0, 0, 1, 'FUSIONDEV', 'Arvindt')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (435519, N'CV_AccSTOCK_Components', N'', N'SELECT 
 	AccStock_DepID, 
 	STK.StockCode as [Stock Code], 
@@ -3843,8 +3855,6 @@ Convert(varchar,isnull(S.StockID,0)) + ''#'' +  isnull(convert(varchar,CASE WHEN
 CASE WHEN @HidContainers =1  THEN ''All'' ELSE S.Container END as [Container],
 S.[Type],
 S.SubType as [Sub Type],
-S.StockID,
-ISNULL(S.ContainerID,0) as ContainerID,
 S.[Code], 
 S.[Description],
 E.Company as [Preferred Supplier],
@@ -3875,7 +3885,7 @@ LEFT JOIN (SELECT StockId, DivisionID, MAX(SupplierID) as [SupplierID] FROM AccS
 LEFT JOIN (SELECT EntityID,Company FROM Entity ) E
 	ON E.EntityID = SP.SupplierID
 {where}
-GROUP BY S.StockID,S.ContainerID,S.StockBatchID,S.Type,S.SubType ,S.Code,S.Description ,E.Company,STK.LeadTime, STK.Fulfillment, STK.ExpiryNoOfDays, SB.ExpiryDate , SB.DateCreated ,
+GROUP BY S.StockID,S.StockBatchID,S.Type,S.SubType ,S.Code,S.Description ,E.Company,STK.LeadTime, STK.Fulfillment, STK.ExpiryNoOfDays, SB.ExpiryDate , SB.DateCreated ,
 S.Barcode ,S.BatchNumber , S.SerialNumber ,S.Dimensions ,S.Unit,STK.ReOrderLevel, CASE WHEN @HidContainers =1  THEN ''All'' ELSE S.Container END,
 CASE WHEN @HidContainers = 1 THEN 0 ELSE S.ContainerID END
 {having}
@@ -3883,7 +3893,9 @@ CASE WHEN @HidContainers = 1 THEN 0 ELSE S.ContainerID END
 ORDER BY  S.Code
 
 SET ANSI_WARNINGS ON
-SET NOCOUNT OFF', 0, '2019-06-24 15:38:21.000', NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana');
+SET NOCOUNT OFF
+
+', 0, '2019-06-24 15:38:21.000', NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (435521, N'cv_Acc_Creditors_Man', N'', N'--cv_Acc_Creditors_Man
 
 SET NOCOUNT ON
@@ -3906,6 +3918,7 @@ DECLARE @TempTable Table
  [Holding Company] varchar(100),
  [Supplier Type] varchar(50),
  [Supplier Sub Type] varchar(50),
+ [Payment Term] varchar(50),
  [Ref. No.] varchar (100),
  [Notes] varchar(8000),
  [Date Created] datetime,
@@ -3941,6 +3954,7 @@ INSERT INTO @TempTable
 		ISNULL(EH.Company, '''') AS [Holding Company],
 		ISNULL(L.[Value],'''') AS [Supplier Type],
 		ISNULL(LL.[Value],'''') AS [Supplier Sub Type],
+		ISNULL(LPT.[Value],'''') AS [Payment Term],
 		ISNULL(A.ClientPO,'''') AS [Ref. No.],
 		ISNULL(A.Notes,'''') AS [Notes],
 		CONVERT(VARCHAR, A.Created, 111) AS [Date Created],
@@ -4061,7 +4075,7 @@ INSERT INTO @TempTable
 		ON A.DivisionID = LD.LookupID
 	LEFT JOIN (SELECT LookupID ,Value FROM Lookup WHERE class = ''PaymentType'') LP
 		ON A.PaymentTypeID = LP.LookupID
-	LEFT JOIN (SELECT EntityID ,CASE WHEN ISNULL(Accountnum, '''') = '''' THEN CONVERT(VARCHAR, EntityID) ELSE Accountnum END AS [AccountNum] ,Company ,SalesConsID ,AlternateCompanyID ,EntityTypeID ,entitysubtypeid FROM Entity) E
+	LEFT JOIN (SELECT EntityID ,CASE WHEN ISNULL(Accountnum, '''') = '''' THEN CONVERT(VARCHAR, EntityID) ELSE Accountnum END AS [AccountNum] ,Company ,SalesConsID ,AlternateCompanyID ,EntityTypeID ,entitysubtypeid, PaymentTerms FROM Entity) E
 		ON A.EntityID = E.EntityID
 		AND ISNULL(A.useEC, 0) = 0
 	LEFT JOIN (SELECT EntityID ,CASE WHEN ISNULL(Accountnum, '''') = '''' THEN CONVERT(VARCHAR, EntityID) ELSE Accountnum END AS [AccountNum] ,Company ,SalesConsID FROM Entity) EH
@@ -4080,7 +4094,8 @@ INSERT INTO @TempTable
 		ON l.LookupID = E.EntityTypeID
 	LEFT JOIN LinkLookup LL
 		ON LL.LinkLookupID = E.entitysubtypeid
-
+	LEFT JOIN Lookup LPT
+		ON LPT.LookupID = E.PaymentTerms
 	{where}	
 	) A
 	
@@ -4101,6 +4116,7 @@ INSERT INTO @TempTable
 	   ,ISNULL([EH].Company, '''') AS [Holding Company]
 	   ,ISNULL(L.Value,'''') AS [Supplier Type]
 	   ,ISNULL(LL.Value,'''') AS [Supplier Sub Type]
+	   ,ISNULL(LPT.Value,'''') AS [Payment Term]
 	   ,ISNULL([ClientPO],'''') AS [Ref. No.]
 	   ,ISNULL(DM.Memo, '''') AS Notes
 	   ,CONVERT(VARCHAR, DM.DateCreated, 111) AS [Date Created]
@@ -4147,12 +4163,15 @@ INSERT INTO @TempTable
 		   ,EntityCategoryID
 		   ,EntityTypeID
 		   ,entitysubtypeid
+                   ,PaymentTerms
 		FROM Entity) E
 		ON DM.EntityID = E.EntityID
 	LEFT JOIN Lookup L
 		ON l.LookupID = E.EntityTypeID
 	LEFT JOIN LinkLookup LL
 		ON LL.LinkLookupID = E.entitysubtypeid
+	LEFT JOIN Lookup LPT
+		ON LPT.LookupID = E.PaymentTerms
 	LEFT JOIN (SELECT
 			EntityID
 		   ,CASE
@@ -4220,6 +4239,7 @@ SELECT DISTINCT
    ,TT.[Holding Company]
    ,TT.[Supplier Type]
    ,TT.[Supplier Sub Type]
+   ,TT.[Payment Term]
    ,TT.[Ref. No.]
    ,TT.Notes
    ,TT.[Date Created]
@@ -4241,7 +4261,7 @@ FROM @TempTable TT
 ORDER BY TT.[Document No.] DESC
 
 SET NOCOUNT OFF
-SET ANSI_WARNINGS ON', 0, '2020-12-11 09:14:10.000', NULL, 0, 1, 'FUSIONDEV', 'FreddyS')
+SET ANSI_WARNINGS ON', 0, '2021-09-08 06:32:29.000', 0, 0, 1, 'FUSIONDEV', 'Arvindt')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (435522, N'cv_Acc_PurchaseOrder', N'', N'{select} 
 (
 	SELECT CD.GroupName as [Group], StockCode as [Code], SP.SupplierStockCode as [Supplier''s Code], StockDescription as [Description] ,Comments,
@@ -17969,10 +17989,7 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
   CONVERT(VARCHAR, TR.TaskReminderID) AS [Task ID],
   ISNULL(U1.FirstName, '''') + '' '' + ISNULL(U1.Surname, '''') AS [Created By],/*div.value as Division, */
   E.Company,
-  CASE
-    WHEN ISNULL(dbo.EntityContactName(EC.Title, EC.Initials, EC.FirstName, EC.Surname), '''') = '''' THEN ''No Contact Selected''
-    ELSE dbo.EntityContactName(EC.Title, EC.Initials, EC.FirstName, EC.Surname)
-  END AS [Assigned contact],
+  EC.FirstName + '' '' + EC.Surname as [Assigned contact],
   ISNULL(U2.FirstName, '''') + '' '' + ISNULL(U2.Surname, '''') AS [Task Organiser],
   ISNULL(U3.FirstName, '''') + '' '' + ISNULL(U3.Surname, '''') AS [Task Owner],
   typ.Value as [Task Type],
@@ -18046,10 +18063,7 @@ UNION ALL SELECT DISTINCT
   ''  '' AS [  ],
   ISNULL(U1.FirstName, '''') + '' '' + ISNULL(U1.Surname, '''') AS [Created By],
   E.Company AS [Company],
-  CASE
-    WHEN ISNULL(dbo.EntityContactName(EC.Title, EC.Initials, EC.FirstName, EC.Surname), '''') = '''' THEN ''No Contact Selected''
-    ELSE dbo.EntityContactName(EC.Title, EC.Initials, EC.FirstName, EC.Surname)
-  END AS [Assigned contact],
+  EC.FirstName + '' '' + EC.Surname as [Assigned contact],
   ISNULL(U2.FirstName, '''') + '' '' + ISNULL(U2.Surname, '''') AS [Task Organiser],
   ISNULL(U3.FirstName, '''') + '' '' + ISNULL(U3.Surname, '''') AS [Task Owner],
   '''' as [Task Type],
@@ -18100,7 +18114,12 @@ LEFT JOIN Lookup LType
   ON LType.LookupID = A.bittypeID
 {where2}
 
-ORDER BY TaskReminderID, [Task Date]', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
+ORDER BY TaskReminderID, [Task Date]
+
+
+
+
+	', 0, '2021-09-03 14:29:03.000', 0, 0, 1, 'FUSIONDEV', 'JohanB')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (435728, N'cv_Tasks_Set_ListView_2', N'', N'SELECT top 0 convert(varchar,taskreminder.taskreminderid) as [TaskReminderID],
  convert(varchar,taskreminder.taskreminderid) as [TaskReminderID],users.username as [Created By],/*div.value as Division, */ entity.Company,
  case when isnull(dbo.EntityContactName(entitycontact.Title,entitycontact.Initials, entitycontact.FirstName, entitycontact.Surname), '''') = '''' then ''No Contact Selected'' else
@@ -19315,7 +19334,7 @@ SET @ProjectID = {projectid}
 		AND isnull(CFV.Value ,'''') <>''''
 		AND @ShowComponents = 1
 ) A
-Order by Rank,Rank2,Code', 0, '2020-04-16 16:53:09.000', NULL, 0, 1, 'HAL-LAPTOP', 'half');
+Order by Rank,Rank2,Code', 0, '2021-09-10 11:10:57.000', 0, 0, 1, 'FUSIONDEV', 'JohanB')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (435753, N'cv_Print_JobCard_Header', N'', N'DECLARE @ProjectID as integer
 SET @ProjectID = {projectid}
 
@@ -25830,7 +25849,7 @@ SELECT Distinct
 	,isnull(Att.[Tel],E.Switchboard) as [Tel],
 	LLF.Value as [Lead From],
 	SR.[Sales Consultant],
-	ls2.value as [Ext. Sales Consultant],
+	ls2.FirstName + '' '' + ls2.Surname as [Ext. Sales Consultant],
 	Convert(Varchar, CEM.DateCreated,111) as [Created],
 	Convert(Varchar, CEM.PipelineLastDate,111) as [Last Contacted],
 	Convert(Varchar, CEM.PipelineNextDate,111) as [Next Contact],
@@ -25892,8 +25911,8 @@ LEFT JOIN (SELECT isnull(firstname,'''') + '' '' + isnull(surname,'''') as [Sale
 	ON CEM.SalesRepID = SR.UserID
 LEFT JOIN (SELECT Entitycontactid, isnull(firstname,'''') + '' '' + isnull(Surname,'''') as [Attn.], Email,Cell as [Cell],Phone1 as [Tel] FROM  EntityContact WITH(NOLOCK)) Att
 	on Att.EntityContactid = CEM.AttentionOf
-LEFT JOIN Lookup ls2 WITH(NOLOCK) 
-	on ls2.lookupid = E.salesconsid
+LEFT JOIN Staff ls2 WITH(NOLOCK) 
+	on ls2.StaffID = E.salesconsid
 LEFT JOIN EntityGroup g WITH(NOLOCK) 
 	on g.EntityID = E.EntityID
 LEFT JOIN Lookup LPS WITH(NOLOCK) 
@@ -25942,7 +25961,7 @@ LEFT JOIN (SELECT StockID, StockType FROM AccStock WITH(NOLOCK)) DSTK
 {where}
 
 --{order}
-', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
+', 0, '2021-09-02 11:00:55.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (435846, N'cv_Entity_Divisions', N'', N'SELECT Distinct LD.LookupID, LD.Value, Case WHEN isnull(E.EntityID,0)> 0 THEN 1 ELSE 0 END as [Ticked]
 FROM UserDivisions UD
 LEFT JOIN (SELECT * FROM Lookup Where Class like ''Divisions'') LD ON UD.DivisionID = LD.LookupID
@@ -81925,7 +81944,7 @@ LEFT JOIN Lookup L
 	ON L.LookupID = US.SkilltypeID
 --LEFT JOIN Lookup L1
 --	ON L1.LookupID = L.tempID
-WHERE ISNULL(US.QualFileName,'''') <> '''' AND US.UserID = {UserID} ', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
+WHERE ISNULL(US.QualFileName,'''') <> '''' AND US.StaffID = {UserID} ', 0, '2021-09-02 14:47:32.000', 0, 0, 1, 'FUSIONDEV', 'JohanB')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436697, N'CV_ModuleAssignees', N'CV_ModuleAssignees', N'SELECT 
 	ModAssID, 
 	isnull(firstname, '''') + '' '' + isnull(surname,'''') as [Assignees], 
@@ -82863,6 +82882,7 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 DECLARE @CalDay as DateTime
 DECLARE @CycStart as DateTime
 DECLARE @CycEnd as DateTime
+
 SET @CycStart =   ''{dateFrom}''
 SET @CycEnd =  ''{dateTo}''
 
@@ -83047,7 +83067,8 @@ FROM (
 	AND  (A.JobDepartment in ( {JobDepartmentIDs} ) OR ''0'' = convert(varchar,''{JobDepartmentIDs}''))
 	
 	GROUP BY convert(varchar,A.CalDay,111), A.StaffID, A.IsContractor , A.CountryID,A.DepartmentID, A.[JobDepartment],[HoursPerDay], A.Firstname,A.Surname, A.JobDepartment, A.StaffNum, A.IsWorkDay
-) B
+) B 
+{Where} 
 GROUP BY B.StaffID,B.IsContractor ,B.Firstname, B.SurName, B.StaffNum, B.CountryID, B.DepartmentID, B.JobDepartment ,[HoursPerDay]
 ORDER BY B.Firstname 
 
@@ -83273,7 +83294,7 @@ SET NOCOUNT OFF
 
 
 
-', 0, '2021-08-18 12:25:20.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+', 0, '2021-09-03 09:45:52.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436709, N'qf_companies_division', N'', N'--qf_companies_division
 DECLARE @AddressSearch AS INTEGER
 SET @AddressSearch = (SELECT IsNull(selected,0) AS selected from CRMSetup WHERE Description=''acc'' and variable=''AllowAddressForCompanySearchOnJobs'')
@@ -128959,7 +128980,7 @@ FROM
 			''N'' as [Deleted],
 			'' '' as [Print Status],
 			LEFT(isnull(E.AccountNum,''''),6) as [Customer Code],
-			Convert(varchar,CASE WHEN Month(DM.DateCompleted ) - @PeriodModifier < 1 THEN 13 -  Month(DM.DateCompleted ) ELSE Month(DM.DateCompleted ) - @PeriodModifier END) AS  [Period Number],
+			Isnull(Convert(varchar,CASE WHEN Month(DM.DateCompleted ) - @PeriodModifier < 1 THEN 13 -  Month(DM.DateCompleted ) ELSE Month(DM.DateCompleted ) - @PeriodModifier END), '''') AS  [Period Number],
 			Convert(varchar,DM.DateCreated, 103) as [Date],
 			LEFT(isnull(DM.ClientPO,''''),25) as [Order Number],
 			''Y'' as [Inc or Exc],
@@ -129015,15 +129036,15 @@ FROM
 			''Detail'' as [Header],
 			''0'' as [Cost Price],
 			convert(varchar,DD.Qty) as [Quantity],
-			convert(varchar,DD.PriceEx) as [Unit Selling Price Ex],
-			convert(varchar,(PriceEx /** ((100 - isnull(Discperc,0)) /100 )  * (1 + isnull(HandlingFeePerc,0)/100)*/  * (TAX /100 + 1))) as [Unit Inclusive Price],
+			IsNull(convert(varchar,DD.PriceEx), '''') as [Unit Selling Price Ex],
+			IsNull(convert(varchar,(PriceEx /** ((100 - isnull(Discperc,0)) /100 )  * (1 + isnull(HandlingFeePerc,0)/100)*/  * (TAX /100 + 1))), '''') as [Unit Inclusive Price],
 			LEFT(isnull(LSB.Value,''EACH''),4) as [Unit],
 			LEFT(isnull(TT.TaxTypeName,''''),2) as [Tax Type],
 			convert(varchar,CASE WHEN Isnull(dd.DiscPerc,0) =0 THEN 0 ELSE 2 END) as [Discount Type],
 			convert(varchar,round(Isnull(dd.DiscPerc,0) * 100,0)) as [Discount Percentage],
 			LEFT(DD.StockCode,15) as [Code],
 			LEFT(isnull(DD.StockDescription, DD.Comments),40) as [Description],
-			CASE WHEN isnull(DD.StockID,0) < 0 THEN 6 ELSE CASE WHEN isnull(DD.StockID,0) > 0 THEN 4 ELSE 7 END ENd  as [Line Type],
+			CONVERT(varchar,CASE WHEN isnull(DD.StockID,0) < 0 THEN 6 ELSE CASE WHEN isnull(DD.StockID,0) > 0 THEN 4 ELSE 7 END END)  as [Line Type],
 			LEFT(Isnull(P.ProjectNum,''''),5) as [Projects Code],
 			LEFT(Isnull(LLC.Comments,LLC.Value), 3) as [Store],
 			'''',
@@ -129059,7 +129080,7 @@ FROM
 			AND isnull(DD.ComponentOfLineID,0) = 0
 			AND DM.DocID in ({docids})
 ) A
-ORDER BY A.DocID, A.Header Desc, A.[Rank]', 0, '2018-09-11 12:51:18.000', NULL, 0, 1, 'HAL-LAPTOP', 'half')
+ORDER BY A.DocID, A.Header Desc, A.[Rank]', 0, '2021-09-06 17:47:29.000', 0, 0, 1, 'FUSIONDEV', 'Abhishekr')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437085, N'cv_restricted_lookups', N'', N'SELECT 
 	LookupID,
 	Value
@@ -147741,11 +147762,10 @@ ORDER BY P.ProjectNum, P.ProjectName', 0, '2021-08-24 13:55:19.000', 0, 0, 1, 'F
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (3, N'cv_TimeSummaryReport_GroupedBU', N'', N'
 DECLARE @CalDay as DateTime
 DECLARE @CycStart as DateTime
-DECLARE @CycEnd as DateTime
+DECLARE @CycEnd as DATETIME
+
 SET @CycStart =   ''{dateFrom}''
 SET @CycEnd =  ''{dateTo}''
-
-
 
 SET ANSI_WARNINGS OFF
 SET NOCOUNT ON
@@ -147929,6 +147949,9 @@ FROM (
 	
 	GROUP BY convert(varchar,A.CalDay,111), A.StaffID, A.IsContractor , A.CountryID,A.DepartmentID, A.[JobDepartment],[HoursPerDay], A.Firstname,A.Surname, A.JobDepartment, A.StaffNum, A.IsWorkDay
 ) B
+
+{Where}
+
 GROUP BY B.StaffID,B.IsContractor ,B.Firstname, B.SurName, B.StaffNum, B.CountryID, B.DepartmentID, B.JobDepartment ,[HoursPerDay]
 ORDER BY B.Firstname 
 
@@ -147992,7 +148015,7 @@ LEFT JOIN (SELECT PublicHolidayID, [Date],L.Value as [Country], ThisYear  FROM P
 		(Day(T.TimesheetDate) =  Day(PH.[Date]) AND Month(T.TimesheetDate) =  Month(PH.[Date])  AND PH.thisYear =0 ))
 WHERE T.TimesheetID NOT IN (SELECT TimesheetID FROM TimesheetBilling)
 		AND T.TimesheetDate BETWEEN @CycStart AND @CycEnd
-		AND ISNULL(LTRC.Value,'''') NOT like ''%Leave%''
+		AND ISNULL(LTRC.Value,'''') NOT like ''%Leave%''		
 GROUP BY T.DeveloperID,CASE WHEN datepart(dw, T.TimesheetDate) in (1,7) THEN 1 ELSE 0 END, P.JobDepartmentID,S.StaffID, T.TimesheetDate,
 PH.PublicHolidayID
 
@@ -148157,7 +148180,8 @@ FROM @Temp T
 
 
 SET ANSI_WARNINGS ON
-SET NOCOUNT OFF', 0, '2021-09-01 08:12:22.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
+SET NOCOUNT OFF', 0, '2021-09-03 08:50:46.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+
 GO
 SET IDENTITY_INSERT dbo.Views OFF
 GO

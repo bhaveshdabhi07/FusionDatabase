@@ -3,7 +3,7 @@ GO
 CREATE PROCEDURE [dbo].[SP_Time_Summary_By_Grouped_BU]
 (
 	@CycStart datetime,
-	@CycEnd datetime
+	@CycEnd DATETIME
 )
 
 AS
@@ -370,7 +370,7 @@ SET TotalHours = (ISNULL(HoursCaptured,0) ) + ISNULL(PollinationHours,0) + ISNUL
 
 -- STEP 9 : Final Report
 SELECT 
-LGBU.Department as [Department],
+LGBU.Value as [Department],
 Firstname + ' ' + LastName as [Staff Name], 
 T.StaffNum AS [Staff No.],
 dbo.fnFormatNumber(CASE WHEN T.MinHours = 0 THEN null ELSE T.MinHours END) as [Min Total Hours],
@@ -394,13 +394,10 @@ dbo.fnFormatNumber(CASE WHEN ISNULL(T.TotalHours,0) = 0 THEN null ELSE T.TotalHo
 --dbo.fnFormatNumber(CASE WHEN ISNULL(T.TotalHours,0) > isnull(MinHours,0) AND isnull(MinHours,0) <> 0 THEN (ISNULL(T.TotalHours,0) - MinHours) / (T.MinHours / isnull(HoursPerDay,8))  ELSE null END) as [Avg. Daily Overtime Hours]
 dbo.fnFormatNumber(CASE WHEN isnull(MinHours,0) <> 0 THEN (ISNULL(T.TotalHours,0) - MinHours) / (T.MinHours / isnull(HoursPerDay,8))  ELSE null END) as [Avg. Daily Overtime Hours]
 FROM @Temp T
-Left Join (Select Distinct LDEP.LookupID,LGBU.Value as [Department] From Lookup LDEP Left Join Lookup LGBU on LDEP.Hierarchy = LGBU.LookupID Where LDEP.Class = 'jobdepartment') LGBU
-ON T.DepartmentID = LGBU.LookupID
-
---LEFT JOIN Lookup LDep
---	ON T.DepartmentID = LDep.LookupID
---LEFT JOIN Lookup LGBU
---	ON LDEP.LookupID = LGBU.Hierarchy
+LEFT JOIN Lookup LDep
+	ON T.DepartmentID = LDep.LookupID
+LEFT JOIN Lookup LGBU
+	ON LDEP.LookupID = LGBU.Hierarchy
 
 
 
