@@ -16,6 +16,8 @@
   [DisableOnApp] [bit] NULL,
   [DisableOnOnline] [bit] NULL,
   [DoNotPrint] [bit] NULL,
+  [SignatureRequired] [bit] NULL,
+  [ImageRequired] [bit] NULL,
   CONSTRAINT [PK_CustomFields] PRIMARY KEY CLUSTERED ([CustomFieldID])
 )
 ON [PRIMARY]

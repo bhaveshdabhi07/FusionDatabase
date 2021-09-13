@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE Procedure [dbo].[SP_USER_DEFINED_FIELDS]
 @EntityID nvarchar(max),
 @FormName VARCHAR(500),
@@ -17,22 +14,25 @@ as
 
 Declare @CustomFieldTable Table  
 (  
+  CustomFieldValueID int,
   EntityID int,
   Value nvarchar(max),
-  CustomFieldID int
+  CustomFieldID int,
+  ImagePath nvarchar(max)
 ) 
 
 IF(@EntityID IS NOT NULL)
 BEGIN
-insert into @CustomFieldTable(EntityID,Value,CustomFieldID)
-select cffv.EntityID,cffv.Value,cffv.CustomFieldID
+insert into @CustomFieldTable(CustomFieldValueID,EntityID,Value,CustomFieldID,ImagePath)
+select CustomFieldValueID,cffv.EntityID,cffv.Value,cffv.CustomFieldID,cffv.ImagePath
 from CustomFieldValues cffv
 where (CharIndex(',' + convert(varchar, EntityID) + ',' ,  ',' + @EntityID + ',') > 0)
 AND (CapturedType = @FormID or @FormID is null)
 END
 
 
-select ss.*,cfv.EntityID,ISNULL(cfv.Value,'') as FieldValue
+select ss.*,cfv.EntityID,ISNULL(cfv.Value,'') as FieldValue,
+ISNULL(cfv.ImagePath,'') as ImagePath,cfv.CustomFieldValueID
  from 
 (select 
 l.LookupID as GroupID,
@@ -47,7 +47,9 @@ cf.FieldDescription,
 cf.ListItems,
 cf.qfType,
 ff.formID,
-cf.DoNotPrint
+cf.DoNotPrint,
+cf.SignatureRequired,
+cf.ImageRequired
 from Lookup l 
 join LinkLookup ll on l.LookupID = ll.LinkedTo
 join CustomFields cf on cf.GroupID = l.LookupID and cf.SubGroupID = ll.LinkLookupID

@@ -23,9 +23,12 @@
   [RateHoursAfter] [float] NULL,
   [ContractedHours] [float] NULL,
   [CapturedType] [int] NULL,
+  [Signature] [image] NULL,
+  [ImagePath] [varchar](max) NULL,
   CONSTRAINT [PK_CustomFieldValues] PRIMARY KEY CLUSTERED ([CustomFieldValueID])
 )
 ON [PRIMARY]
+TEXTIMAGE_ON [PRIMARY]
 GO
 
 CREATE INDEX [IX_CustomFieldValues_CustomFieldID]

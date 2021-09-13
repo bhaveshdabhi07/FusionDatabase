@@ -507,7 +507,7 @@ GPPercent = CASE WHEN isnull([Total Rate],0) > 0 AND   isnull(CostToCompanyTotal
 
 --Final Report
 
-SELECT E.Company as [ClientName], P.ProjectName as [ProjectName], Currency,
+SELECT E.Company as [ClientName], P.ProjectName as [ProjectName], CONVERT(varchar,P.DateStart,111) + ' - ' + CONVERT(varchar,P.DateEnd,111) as [ProjectDates], Currency,
 convert(money,sum(isnull([CostToCompanyTotal],0)),1) as [TotalCost],
 convert(money,sum(isnull([Total Rate],0)),1) as [TotalBilling],
 convert(money,sum(isnull([GP],0)),1) as [GP],
@@ -516,7 +516,7 @@ convert(money,sum(CASE WHEN isnull([Total Rate],0) <> 0 THEN GP / [Total Rate] E
 FROM @TSReport TS
 LEFT JOIN (SELECT EntityID, Company, AccountNum FROM Entity) E
 ON TS.EntityID = E.EntityID
-LEFT JOIN (SELECT ProjectID, ProjectNum, ProjectName, DivID FROM Projects) P
+LEFT JOIN (SELECT ProjectID, ProjectNum, ProjectName, DivID,DateStart,DateEnd FROM Projects) P
 ON TS.ProjectID = P.ProjectID
 LEFT JOIN Lookup LD
 ON P.DivId = LD.Lookupid
@@ -525,7 +525,7 @@ ON TS.EntityID = NM.EntityID AND TS.ProjectID = NM.ProjectID
 LEFT JOIN (SELECT NoteID, isnull([Description], [Subject]) as [Note] FROM Notes) N
 ON NM.NoteID = N.NoteID
 WHERE isnull(TS.[Hours],0) <> 0
-GROUP BY E.Company, P.ProjectName,TS.Currency
+GROUP BY E.Company, P.ProjectName,TS.Currency, P.DateStart, P.DateEnd
 ORDER BY Company, P.ProjectName
 
 

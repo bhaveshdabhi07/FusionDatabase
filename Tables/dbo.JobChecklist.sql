@@ -30,6 +30,7 @@
   [StaffDisciplinaryID] [int] NULL,
   [Position] [int] NULL,
   [MachineID] [int] NULL,
+  [ModuleTypeID] [int] NULL,
   CONSTRAINT [PK_JobChecklist] PRIMARY KEY CLUSTERED ([JobChecklistID])
 )
 ON [PRIMARY]

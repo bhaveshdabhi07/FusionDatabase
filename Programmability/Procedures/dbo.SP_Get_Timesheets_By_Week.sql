@@ -3,8 +3,10 @@ GO
 CREATE PROCEDURE [dbo].[SP_Get_Timesheets_By_Week] 
 (@PeriodStart DateTime, 
 @PeriodEnd DateTime, 
-@EntityList varchar(8000),
-@ProjectList varchar(8000), 
+@EntityName varchar(8000),
+@ProjectName varchar(8000),
+@WorkcodeName varchar(8000),
+@PositionList varchar(8000), 
 @UserIDArray varchar(8000),
 @JobDepartmentIDArray varchar(8000), 
 @ApproverID int,
@@ -91,6 +93,7 @@ ELSE 'Incomplete' END END END END END END END as ProjectStatus,
 [User Name] as UserName,
 AA.StaffPicture,
 AA.StaffNum as EmployeeNo,
+AA.Position,
 AA.[UserID],
 [Employee Type] as EmployeesStatus,
 [Period Start] as StartDate,
@@ -137,7 +140,8 @@ FROM (
                                 0 as [NotCapturedStatusCount],
                                 0 as [NonWorkingDay],
 								S.StaffPicture,
-								S.StaffNum
+								S.StaffNum,
+								po.Value as Position
                                 FROM Timesheet T
                                 LEFT JOIN (SELECT ProjectID, BillingStatusID, ProjectNum,ProjectName FROM Projects) P
                                                 ON T.ProjectID = P.ProjectID
@@ -145,7 +149,7 @@ FROM (
                                                 ON T.EntityID = E.EntityID
                                 LEFT JOIN (SELECT UserID, FirstName, Surname,StaffID From Users) U
                                                 ON T.DeveloperID = U.UserID
-                                LEFT JOIN (SELECT StaffID, IsActive, IsContractor, JobDepartment,StaffPicture,StaffNum FROM Staff) S
+                                LEFT JOIN (SELECT StaffID, IsActive, IsContractor, JobDepartment,StaffPicture,StaffNum,position FROM Staff) S
                                                 ON U.StaffID = S.StaffID
                                 LEFT JOIN (SELECT ModuleID, ModuleName,TimesheetReportCatID FROM Modules) M
                                                 ON T.ModuleID = M.ModuleID
@@ -157,12 +161,18 @@ FROM (
                                                 ON DA.DevApptStatus = DAS.LookupID
                                 LEFT JOIN (SELECT distinct UserID , ForUserID as [ApproverID]   FROM OnlineTimesheetApproval) OTA
                                              ON T.DeveloperID = OTA.UserID
+								LEFT JOIN Lookup po
+                                                ON S.position = po.LookupID
                                 WHERE 
 								(T.TimesheetDate between convert(varchar,@PeriodStart,111) + ' 00:00:00' and convert(varchar,@PeriodEnd ,111) + ' 23:59:59')
                                 AND
-                                (@ProjectList = '0' OR  charindex( ',' + (convert(varchar, T.ProjectID) + ','), ',' + @ProjectList + ',',0) > 0)
+                                (@PositionList = '0' OR  charindex( ',' + (convert(varchar, S.position) + ','), ',' + @PositionList + ',',0) > 0)
                                 AND
-                                (@EntityList = '0' OR  charindex( ',' + (convert(varchar, T.EntityID) + ','), ',' + @EntityList + ',',0) > 0)
+                                (@EntityName = '' OR E.Company LIKE '%'+@EntityName+'%')
+								 AND
+                                (@ProjectName = '' OR P.ProjectNum LIKE '%'+@ProjectName+'%' OR P.ProjectName LIKE '%'+@ProjectName+'%')
+								 AND
+                                (@WorkcodeName = '' OR M.ModuleName LIKE '%'+@WorkcodeName+'%')
                                 AND
                                 (OTA.ApproverID = @ApproverID OR @ApproverID = 0)
                                 AND
@@ -194,21 +204,27 @@ FROM (
                                 CASE WHEN datepart(dw,CalDay) NOT IN (1,7) THEN 1 ELSE 0 END as [NotCapturedStatusCount],
                                 CASE WHEN datepart(dw,CalDay) IN (1,7) THEN 1 ELSE 0 END as [NonWorkingDay],
 								S.StaffPicture,
-								S.StaffNum
+								S.StaffNum,
+								po.Value as Position
                                 FROM @CalDay CD
                                 LEFT JOIN (SELECT UserID, FirstName, Surname,StaffID From Users) U
                                                 ON CD.UserID = U.UserID
-                                LEFT JOIN (SELECT StaffID, IsActive, IsContractor, JobDepartment,StaffPicture,StaffNum FROM Staff) S
+                                LEFT JOIN (SELECT StaffID, IsActive, IsContractor, JobDepartment,StaffPicture,StaffNum,position FROM Staff) S
                                                 ON U.StaffID = S.StaffID
+								LEFT JOIN Lookup po
+                                                ON S.position = po.LookupID
                                 WHERE                                                                                                                 
                                 (@JobDepartmentIDArray = '0' OR  charindex( ',' + (convert(varchar, S.JobDepartment) + ','), ',' + @JobDepartmentIDArray + ',',0) > 0)
                                 AND
                                 (@UserIDArray = '0' OR charindex( ',' + (convert(varchar,CD.UserID) + ','), ',' + @UserIDArray + ',',0) > 0)
+								AND
+                                (@PositionList = '0' OR  charindex( ',' + (convert(varchar, S.position) + ','), ',' + @PositionList + ',',0) > 0)
+                              
                            
 ) AA
 LEFT JOIN (SELECT * FROM TimesheetDocument ) TSD
 	ON AA.UserID = TSD.UserID AND cast(TSD.StartDate as datetime) BETWEEN Cast(AA.[Period Start] as Datetime) AND cast(AA.[Period End] as datetime) 
-GROUP BY [User Name],AA.[UserID],[Employee Type], [Period Start], [Period End], [StaffPicture],[StaffNum]) TMLST
+GROUP BY [User Name],AA.[UserID],[Employee Type], [Period Start], [Period End], [StaffPicture],[StaffNum],[Position]) TMLST
 Where (@Statuses = '0' or @Statuses = '' OR CharIndex(',' + convert(varchar,ProjectStatus ) +',' ,  ',' + @Statuses + ',') > 0) 
 AND (@Keys = '0' or @Keys = '' OR CharIndex(',' + convert(varchar,[Key] ) +',' ,  ',' + @Keys + ',') > 0) 
 ORDER BY UserName,StartDate
