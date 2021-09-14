@@ -60,7 +60,7 @@ Comments					:	Made Quicker
 --DECLARE @Start INT = 0
 --DECLARE @Length INT = 10
 --DECLARE @SortColumn int = NULL
---DECLARE @SortDir Nvarchar(max) = NULL
+--DECLARE @SortDir Nvarchar(max) = N'DESC'
 --DECLARE @RoleID INT = 1
 --DECLARE @UserID INT = 1
 --DECLARE @IsAdmin bit = 1
@@ -252,12 +252,13 @@ CREATE TABLE #TEMP
 	   CreatedByPicture NVARCHAR(MAX),
 	   PriorityColor NVARCHAR(MAX),
 	   JobHasActivity NVARCHAR(MAX),
-	   ClientAvailableDays NVARCHAR(MAX)
+	   ClientAvailableDays NVARCHAR(MAX),
+	   StatusColour nvarchar(Max)
 
 )
 
 Insert Into #TEMP
-Select 
+Select
 	NULL as RowNumber,
 	NULL AS [RowCount],
 	P.ProjectID as [JobID],
@@ -380,10 +381,13 @@ Select
 		left join EntityContactDays erd on pc.EntityContactID = erd.EntityContactID
 		where pc.ProjectID = P.ProjectID
 	FOR XML PATH(''), TYPE) 
-      .value('.','NVARCHAR(MAX)'),1,2,' ') as ClientAvailableDays
+      .value('.','NVARCHAR(MAX)'),1,2,' ') as ClientAvailableDays,
+	SVC.StatusColor
 From Projects P
 Left Join Lookup LSTAT
 	ON P.ProjectStateID = LSTAT.LookupID
+Left Join (Select Distinct StatusID, RoleID, ClassType, StatusColor From StatusViewColumn) SVC
+	ON LSTAT.Class = SVC.ClassType AND LSTAT.LookupID = SVC.StatusID AND SVC.RoleID = @RoleID
 Left Join Staff JMAN
 	ON P.ProjectManagerID = JMAN.StaffID
 Left Join Entity E
