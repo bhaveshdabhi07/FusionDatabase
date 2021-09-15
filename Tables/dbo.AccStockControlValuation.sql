@@ -15,6 +15,8 @@
   [QtyRemaining] [float] NULL,
   [CalculatedUnitCost] [float] NULL,
   [CalculatedCost] [float] NULL,
+  [PreviousCOSIDs] [varchar](5000) NULL,
+  [RollingBalance] [float] NULL,
   CONSTRAINT [PK_AccStockControlValuation] PRIMARY KEY CLUSTERED ([COSID])
 )
 ON [PRIMARY]
