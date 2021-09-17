@@ -7,7 +7,7 @@ AS
 Created by		:	Hal Fynn
 Created date	:	2015/01/01 00:00
 Last modified by:	Dylan Auton
-Last modified	:	2021/09/02 10:00
+Last modified	:	2021/09/14 10:00
 
 DO NOT MAKE A SINGLE CHANGE TO THIS VIEW!!! EVER!!!!
 ***************************************************************************/
@@ -364,7 +364,10 @@ INSERT INTO #Staff (StaffID,
 SELECT 
 	S.StaffID, 
 	S.LeaveProfileID,
-	isnull(S.DateEmployed,getdate()), 
+	CASE ISNULL(UseLeaveStartDate,0) 
+		WHEN 0 THEN isnull(S.DateEmployed,getdate())
+		WHEN 1 THEN LeaveStartDate
+	END, 
 	C.CalDay,
 	CASE WHEN (charindex(convert(varchar,datepart(dw,C.CalDay)), LP.WorkDays) > 0)  THEN 1 ELSE 0 END as [IsWorkDay],
 	CASE WHEN isnull(PH.IsOptional,0) = 0 AND PH.[Date] is not null THEN 1 ELSE 0 END as [IsMandatoryHoliday],
@@ -405,9 +408,11 @@ FROM Staff S
 LEFT JOIN @LeaveProfile LP
 	ON S.LeaveProfileID = LP.LeaveProfileID
 LEFT JOIN #Calendar C
-	ON C.CalDay  >= isnull(S.DateEmployed, GETDATE()) AND C.CalDay >= isnull(S.LeaveOBDate, '2000/01/01' )
+	ON C.CalDay >= CASE ISNULL(UseLeaveStartDate,0) WHEN 0 THEN isnull(S.DateEmployed, GETDATE()) WHEN 1 THEN LeaveStartDate END
+	AND C.CalDay >= isnull(S.LeaveOBDate, '2000/01/01')
 LEFT JOIN (SELECT distinct [Date], ThisYear,CountryID, isOptional FROM PublicHoliday) PH
-	ON PH.CountryID = LP.CountryID  AND ((C.CalDay = PH.[Date] AND isnull(ThisYear,0) = 1) OR (month(C.Calday) = month(PH.[Date]) AND day(C.Calday) = day(PH.[Date]) AND isnull(ThisYear,0) = 0))
+	ON PH.CountryID = LP.CountryID  
+	AND ((C.CalDay = PH.[Date] AND isnull(ThisYear,0) = 1) OR (month(C.Calday) = month(PH.[Date]) AND day(C.Calday) = day(PH.[Date]) AND isnull(ThisYear,0) = 0))
 WHERE LP.LeaveProfileID is not null
 --{where}
 	AND  (@StaffID = '0' OR CHARINDEX(','+ convert(varchar,S.StaffID) +',',  ','+ @StaffID +',')>0)
