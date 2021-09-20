@@ -1,7 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
 CREATE View [dbo].[V_QUOTE_LIST]
 AS
 select 
@@ -78,7 +76,11 @@ tss.StaffPicture as TeleSalesRepPic,
 srs.StaffPicture as SolutionRepPic,
 qtmaster.ValueAddRepID,
 qtmaster.TeleSalesRepID,
-qtmaster.SolutionRepID
+qtmaster.SolutionRepID,
+qtmaster.OrderTypeID,
+qtmaster.OrderTypeID2,
+OT.Value as OrderType,
+OTT.Value as OrderType2
 from COST_ESTIMATE_MASTER qtmaster
 join  Entity ent
 on qtmaster.EntityID = ent.EntityID
@@ -112,6 +114,10 @@ left join (select * from Lookup where Class = 'QuoteStatus') QStatus
 on  qtmaster.DocStatus = QStatus.Value
 left join Lookup QF
 on  qtmaster.QuoteForID = QF.LookupID
+left join Lookup OT
+on  qtmaster.OrderTypeID = OT.LookupID
+left join Lookup OTT
+on  qtmaster.OrderTypeID2 = OTT.LookupID
 left join Lookup QS
 on  qtmaster.QuoteSourceID = QS.LookupID
 left join Users usr
@@ -161,5 +167,9 @@ tss.StaffPicture,
 srs.StaffPicture,
 qtmaster.ValueAddRepID,
 qtmaster.TeleSalesRepID,
-qtmaster.SolutionRepID
+qtmaster.SolutionRepID,
+qtmaster.OrderTypeID,
+qtmaster.OrderTypeID2,
+OT.Value,
+OTT.Value
 GO

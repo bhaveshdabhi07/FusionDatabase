@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE PROCEDURE [dbo].[SP_GetPerformanceTeam]
 (
 	@Start AS INT,
@@ -80,7 +77,9 @@ BEGIN
 										CASE WHEN @SortDir = 'asc' AND @SortColumn = 25 THEN B.Surname END,
 										CASE WHEN @SortDir = 'desc' AND @SortColumn = 25 THEN B.Surname END desc,
 										CASE WHEN @SortDir = 'asc' AND @SortColumn = 26 THEN B.StaffStatus END,
-										CASE WHEN @SortDir = 'desc' AND @SortColumn = 26 THEN B.StaffStatus END desc
+										CASE WHEN @SortDir = 'desc' AND @SortColumn = 26 THEN B.StaffStatus END desc,
+										CASE WHEN @SortDir = 'asc' AND @SortColumn = 27 THEN B.Location END,
+										CASE WHEN @SortDir = 'desc' AND @SortColumn = 27 THEN B.Location END desc
 									  ) AS 'RowNumber',  * 
 		FROM (
 			select *,
@@ -99,7 +98,8 @@ BEGIN
 				where ptu.UserID = u.UserID AND ptu.ModuleType = (CASE WHEN ptu.ModuleType is null AND @ModuleType = 1 THEN ptu.ModuleType ELSE @ModuleType END)
 				order by ISNULL(ptu.Position,2147483647)
 				FOR XML PATH ('')), 1, 1, '') as Manager,
-				(select top 1 Year from PerformanceMgmtComplete where UserId = u.UserID AND Year = (CASE WHEN @Cycle IS NOT NULL AND ISNUMERIC(@Cycle) = 1 THEN (CAST(@Cycle as INT) - 1) ELSE Year END) order by CreateDate desc) as ContractYear
+				(select top 1 Year from PerformanceMgmtComplete where UserId = u.UserID AND Year = (CASE WHEN @Cycle IS NOT NULL AND ISNUMERIC(@Cycle) = 1 THEN (CAST(@Cycle as INT) - 1) ELSE Year END) order by CreateDate desc) as ContractYear,
+				L.Value as [Location]
 				from Users u
 				JOIN Staff s on u.StaffID = s.StaffID
 				LEFT JOIN Lookup OL on s.OccLevel = OL.LookupID
@@ -108,6 +108,7 @@ BEGIN
 				LEFT JOIN Lookup P on s.position = P.LookupID
 				LEFT JOIN Lookup RC on s.ProjectReportCategoryID = RC.LookupID
 				LEFT JOIN Lookup CT on s.ContractType = CT.LookupID
+				LEFT JOIN Lookup L on s.[location] = L.LookupID
 				LEFT JOIN (select * from PerformanceMgmtTeam pt where pt.ProviderUserID = @UserID AND pt.ModuleType = (CASE WHEN pt.ModuleType is null AND @ModuleType = 1 THEN pt.ModuleType ELSE @ModuleType END)) ptm ON u.UserID = ptm.UserID
 				where s.isActive = (CASE WHEN @StaffStatus IS NULL THEN 1 ELSE @StaffStatus END) AND (CASE WHEN @IsSelected = 1 THEN ptm.Id else 1 END) is not null
 				AND (@ModuleType = 2 OR (@ModuleType != 2 AND s.ContractType is not null))
@@ -170,7 +171,9 @@ BEGIN
 										CASE WHEN @SortDir = 'asc' AND @SortColumn = 25 THEN B.Surname END,
 										CASE WHEN @SortDir = 'desc' AND @SortColumn = 25 THEN B.Surname END desc,
 										CASE WHEN @SortDir = 'asc' AND @SortColumn = 26 THEN B.StaffStatus END,
-										CASE WHEN @SortDir = 'desc' AND @SortColumn = 26 THEN B.StaffStatus END desc
+										CASE WHEN @SortDir = 'desc' AND @SortColumn = 26 THEN B.StaffStatus END desc,
+										CASE WHEN @SortDir = 'asc' AND @SortColumn = 27 THEN B.Location END,
+										CASE WHEN @SortDir = 'desc' AND @SortColumn = 27 THEN B.Location END desc
 										  ) AS 'RowNumber',  * 
 			FROM (
 			select *,
@@ -189,7 +192,8 @@ BEGIN
 				where ptu.UserID = u.UserID AND ptu.ModuleType = (CASE WHEN ptu.ModuleType is null AND @ModuleType = 1 THEN ptu.ModuleType ELSE @ModuleType END)
 				order by ISNULL(ptu.Position,2147483647)
 				FOR XML PATH ('')), 1, 1, '') as Manager,
-				(select top 1 Year from PerformanceMgmtComplete where UserId = u.UserID AND Year = (CASE WHEN @Cycle IS NOT NULL AND ISNUMERIC(@Cycle) = 1 THEN (CAST(@Cycle as INT) - 1) ELSE Year END) order by CreateDate desc) as ContractYear
+				(select top 1 Year from PerformanceMgmtComplete where UserId = u.UserID AND Year = (CASE WHEN @Cycle IS NOT NULL AND ISNUMERIC(@Cycle) = 1 THEN (CAST(@Cycle as INT) - 1) ELSE Year END) order by CreateDate desc) as ContractYear,
+				L.Value as [Location]
 				from UserDivisions ud
 				JOIN UserDivisions udd on ud.DivisionID = udd.DivisionID
 				JOIN Users u ON udd.UserID = u.UserID
@@ -200,6 +204,7 @@ BEGIN
 				LEFT JOIN Lookup P on s.position = P.LookupID
 				LEFT JOIN Lookup RC on s.ProjectReportCategoryID = RC.LookupID
 				LEFT JOIN Lookup CT on s.ContractType = CT.LookupID
+				LEFT JOIN Lookup L on s.[location] = L.LookupID
 				LEFT JOIN (select * from PerformanceMgmtTeam pt where pt.ProviderUserID = @UserID AND pt.ModuleType = (CASE WHEN pt.ModuleType is null AND @ModuleType = 1 THEN pt.ModuleType ELSE @ModuleType END)) ptm 
 				ON u.UserID = ptm.UserID
 				LEFT JOIN (select top 1 * from PerformanceMgmtComplete order by CreateDate desc) pm on u.UserID = pm.UserId
@@ -262,7 +267,9 @@ BEGIN
 										CASE WHEN @SortDir = 'asc' AND @SortColumn = 25 THEN B.Surname END,
 										CASE WHEN @SortDir = 'desc' AND @SortColumn = 25 THEN B.Surname END desc,
 										CASE WHEN @SortDir = 'asc' AND @SortColumn = 26 THEN B.StaffStatus END,
-										CASE WHEN @SortDir = 'desc' AND @SortColumn = 26 THEN B.StaffStatus END desc
+										CASE WHEN @SortDir = 'desc' AND @SortColumn = 26 THEN B.StaffStatus END desc,
+										CASE WHEN @SortDir = 'asc' AND @SortColumn = 27 THEN B.Location END,
+										CASE WHEN @SortDir = 'desc' AND @SortColumn = 27 THEN B.Location END desc
 										  ) AS 'RowNumber',  * 
 			FROM (
 			select *,
@@ -281,7 +288,8 @@ BEGIN
 				where ptu.UserID = u.UserID AND ptu.ModuleType = (CASE WHEN ptu.ModuleType is null AND @ModuleType = 1 THEN ptu.ModuleType ELSE @ModuleType END)
 				order by ISNULL(ptu.Position,2147483647)
 				FOR XML PATH ('')), 1, 1, '') as Manager,
-				(select top 1 Year from PerformanceMgmtComplete where UserId = u.UserID AND Year = (CASE WHEN @Cycle IS NOT NULL AND ISNUMERIC(@Cycle) = 1 THEN (CAST(@Cycle as INT) - 1) ELSE Year END) order by CreateDate desc) as ContractYear
+				(select top 1 Year from PerformanceMgmtComplete where UserId = u.UserID AND Year = (CASE WHEN @Cycle IS NOT NULL AND ISNUMERIC(@Cycle) = 1 THEN (CAST(@Cycle as INT) - 1) ELSE Year END) order by CreateDate desc) as ContractYear,
+				L.Value as [Location]
 				from Users u
 				JOIN Staff s on u.StaffID = s.StaffID
 				LEFT JOIN Lookup OL on s.OccLevel = OL.LookupID
@@ -290,6 +298,7 @@ BEGIN
 				LEFT JOIN Lookup P on s.position = P.LookupID
 				LEFT JOIN Lookup RC on s.ProjectReportCategoryID = RC.LookupID
 				LEFT JOIN Lookup CT on s.ContractType = CT.LookupID
+				LEFT JOIN Lookup L on s.[location] = L.LookupID
 				LEFT JOIN (select * from PerformanceMgmtTeam pt where pt.ProviderUserID = @UserID AND pt.ModuleType = (CASE WHEN pt.ModuleType is null AND @ModuleType = 1 THEN pt.ModuleType ELSE @ModuleType END)) ptm 
 				ON u.UserID = ptm.UserID
 				LEFT JOIN (select top 1 * from PerformanceMgmtComplete order by CreateDate desc) pm on u.UserID = pm.UserId

@@ -17,7 +17,8 @@ Comments		:	Resolved the issue of Company filter
 ************************************************************************************/
 WITH CTE AS(
     SELECT rownum = ROW_NUMBER() OVER(ORDER BY jsl.Date),
-    jsl.jStatus, jsl.CurrentStatus,jsl.Date,jsl.JobID 
+    jsl.jStatus, jsl.CurrentStatus,jsl.Date,jsl.JobID,
+	jsl.Comments,jsl.GeoLocation as Location
 	FROM JobStatus_Log jsl
 	join Projects j on jsl.JobID =j.ProjectID
 	left join Users u on j.CreatedBy = u.UserID
@@ -40,7 +41,9 @@ nex.CurrentStatus as NextStatus,
      (CASE WHEN CTE.jStatus = '-' AND nex.Date IS NULL THEN GETDATE() ELSE nex.Date END) NextDate,
 	convert(varchar(5),CEILING(DateDiff(s, CTE.Date,  (CASE WHEN CTE.jStatus = '-' AND nex.Date IS NULL THEN GETDATE() ELSE nex.Date END))/3600))+ ':'
 	+ convert(varchar(5),CEILING(DateDiff(s, CTE.Date,  (CASE WHEN CTE.jStatus = '-' AND nex.Date IS NULL THEN GETDATE() ELSE nex.Date END))%3600/60)) +':' 
-	+ convert(varchar(5),CEILING(DateDiff(s, CTE.Date,  (CASE WHEN CTE.jStatus = '-' AND nex.Date IS NULL THEN GETDATE() ELSE nex.Date END))%60)) as TimeDiff
+	+ convert(varchar(5),CEILING(DateDiff(s, CTE.Date,  (CASE WHEN CTE.jStatus = '-' AND nex.Date IS NULL THEN GETDATE() ELSE nex.Date END))%60)) as TimeDiff,
+CTE.Location,
+CTE.Comments
 FROM CTE
 LEFT JOIN CTE nex ON nex.rownum = CTE.rownum + 1 AND nex.JobID = CTE.JobID
 where 

@@ -79,14 +79,17 @@ SELECT DISTINCT
 U_1.StaffPicture as StaffImage,
 U_1.Firstname,
 U_1.Surname,
-'' as ContIDStr
+'' as ContIDStr,
+A_1.Location,
+A_1.Comments
 FROM            
 (
 SELECT        
 CONVERT(varchar, A.ActivityID) + '##Action' AS [key], A.AddedByID AS CreatedBy, A.EntityID, A.EntityContactID, '' AS EntityContactIDStr, 'Action' AS Type, L.Value AS SubType, A.UserID AS AssignedTo,
                                                     A.Comments AS Description, '' AS Subject, A.DateAdded AS DateCreated, A.DateAction AS Date, LO.Value AS Status, A.DivID, U.FirstName + ' ' + U.Surname AS [Created By], A.AssessmentID,
                                                     (CASE WHEN (select [Value] from Lookup where Class = 'ActOutcome' and LookupID = A.ActivityOutcomeID) like '%complete%' THEN '100' ELSE '0' END) AS Perc, A.ActivityID AS ID, A.DateAction AS StartDate, A.DateNextAction AS EndDate
-,'' as LeadName,'' as DealName
+,'' as LeadName,'' as DealName,
+'' as Location,'' as Comments
                           FROM            dbo.Activity AS A LEFT OUTER JOIN
                                                     dbo.Lookup AS L ON A.ActivityTypeID = L.LookupID LEFT OUTER JOIN
                                                     dbo.Lookup AS LO ON A.ActivityOutcomeID = LO.LookupID LEFT OUTER JOIN
@@ -130,7 +133,8 @@ AND(@MachineID Is NUll OR @MachineID=-1)
   CL.ReminderDate AS StartDate,
   CL.ReminderDate AS EndDate,
   '' as LeadName,
-  '' as DealName
+  '' as DealName,
+  '' as Location,'' as Comments
   FROM (Select * From CallLog Where CallLogEntityID = @EntityID) AS CL
   LEFT OUTER JOIN (SELECT        EntityContactID, EntityID
                                                          FROM            dbo.EntityContact) AS EC ON CL.EntityContactID = EC.EntityContactID
@@ -171,7 +175,8 @@ WHEN A.NotHeld = 1 THEN 'NOTHELD'
 WHEN [EndDate] < getdate() THEN 'COMPLETED'
 ELSE 'OPEN' END) AS Expr3, CONVERT(nvarchar, U_5.DefaultdivisionID) AS Expr6,
                                                   UN.FirstName + ' ' + UN.Surname AS [Created By], (CASE WHEN (A.NotHeld is null OR A.NotHeld = 0) AND ([EndDate] < getdate() OR A.Cancelled = 1) THEN '100' ELSE '0' END)  AS Expr7, (CASE WHEN (A.NotHeld is null OR A.NotHeld = 0) AND ([EndDate] < getdate() OR A.Cancelled = 1) THEN '100' ELSE '0' END) AS Perc, A.AppointmentID AS ID, A.Date AS StartDate, A.EndDate
-  ,'' as LeadName,'' as DealName
+  ,'' as LeadName,'' as DealName,
+  '' as Location,'' as Comments
                           FROM           (Select * From Appointment Where EntityID = @EntityID) AS A
   LEFT OUTER JOIN dbo.Lookup AS L ON A.ClientRelID = L.LookupID
   LEFT OUTER JOIN (SELECT        UserID, DefaultdivisionID
@@ -202,7 +207,8 @@ AND(@MachineID Is NUll OR @MachineID=-1)
                                                    AS 'AssessmentID', (CASE WHEN N.isComplete = 1 THEN '100' ELSE '0' END) AS Perc,
   
     N.NoteID AS ID, N.Date AS StartDate, N.Date AS EndDate
-   ,'' as LeadName,'' as DealName
+   ,'' as LeadName,'' as DealName,
+   '' as Location,'' as Comments
                           FROM            dbo.Notes AS N
   LEFT OUTER JOIN (SELECT        UserID, FirstName, Surname
                                                          FROM            dbo.Users AS Users_4) AS U_3_1 ON U_3_1.UserID = N.createbyid
@@ -249,7 +255,8 @@ null as Looup, u.UserID as CreatedBy, isnull(l.StatusDescription,'-') + (CASE WH
 , l.Date AS StartDate
 , l.Date AS EndDate
 , '' as LeadName
-, '' as DealName
+, '' as DealName,
+'' as Location,'' as Comments
 from LeadStatusLog l
 Left Join Users u on l.UserID = u.UserID
 left join Staff s on u.StaffID = s.StaffID
@@ -266,7 +273,8 @@ null as Looup, u.UserID as CreatedBy, isnull(l.jStatus,'-') + ' => ' + l.Current
 , l.Date AS StartDate
 , l.Date AS EndDate
 ,'' as LeadName
-, '' as DealName
+, '' as DealName,
+l.GeoLocation as Location,l.Comments as Comments
 from JobStatus_Log l
 Left Join Users u on l.UserID = u.UserID
 left join Staff s on u.StaffID = s.StaffID
@@ -318,7 +326,8 @@ AS Description,
 , l.Date AS StartDate
 , l.Date AS EndDate
 ,'' as LeadName
-, '' as DealName
+, '' as DealName,
+'' as Location,'' as Comments
 from JobDetailLog l
 Left Join Users u on l.UserID = u.UserID
 left join Staff s on u.StaffID = s.StaffID
@@ -333,7 +342,8 @@ null as Looup, u.UserID as CreatedBy, isnull(l.tStatus,'-') + ' => ' + l.Current
 , l.Date AS StartDate
 , l.Date AS EndDate
 ,'' as LeadName
-, '' as DealName
+, '' as DealName,
+'' as Location,'' as Comments
 from ticketStatus_log l
 Left Join Users u on l.UserID = u.UserID
 left join Staff s on u.StaffID = s.StaffID
@@ -347,7 +357,8 @@ null as Looup, u.UserID as CreatedBy, isnull(l.tStatus,'-') + ' => ' + l.Current
 , l.Date AS StartDate
 , l.Date AS EndDate
 ,'' as LeadName
-, '' as DealName
+, '' as DealName,
+'' as Location,'' as Comments
 from ticketStatus_log l
 Left Join Users u on l.UserID = u.UserID
 left join Staff s on u.StaffID = s.StaffID
@@ -364,7 +375,8 @@ null as DivID, U.FirstName + ' ' + U.Surname AS  Created_By, l.ChangedBy as Assi
 , l.DateChanged AS StartDate
 , l.DateChanged AS EndDate
 ,'' as LeadName
-, '' as DealName
+, '' as DealName,
+'' as Location,'' as Comments
 from assignto_logs l
 Left Join Users u on l.ChangedBy = u.UserID
 left join Users oa on l.OldAssignToID = oa.UserID
@@ -382,7 +394,8 @@ null as Looup, u.UserID as CreatedBy, isnull(l.tResults,'') AS Description, ISNU
 , l.LastModifiedDate AS StartDate
 , l.LastModifiedDate AS EndDate
 ,'' as LeadName
-, '' as DealName
+, '' as DealName,
+'' as Location,'' as Comments
 from Tickets l
 Left Join Users u on l.LastModifiedBy = u.UserID
 left join Lookup ll on l.ResolutionType = ll.LookupID
@@ -397,7 +410,8 @@ null as Looup, u.UserID as CreatedBy, isnull(ol.Value,'-') + (CASE WHEN fas.Valu
 , al.DateChanged AS StartDate
 , al.DateChanged AS EndDate
 ,'' as LeadName
-, '' as DealName
+, '' as DealName,
+'' as Location,'' as Comments
 from ActivityOutcomeLog al
 left join lookup nw on al.NewOutcomeID = nw.LookupID
 left join Lookup ol on al.OldOutcomeID = ol.LookupID
@@ -411,7 +425,8 @@ Union All
 select CONVERT(varchar,ed.EntityDocumentID) + '##DocumentLog' AS [key], usr.UserID,ed.EntityID,ed.EntityContactID,'' as EntityContactIDStr,'DocumentLog' as Type,'' asSubType , Null AS AssignedTo,'Document Added ('+Name+')' as Description,'' as Subject,ed.DateLinked as DateCreated,ed.DateLinked AS Date,
 '' as Status,null as DivID, usr.FirstName + ' ' + usr.Surname AS [Created By], null as AssessmentID,
                          0 AS Perc, ed.EntityDocumentID AS ID,ed.DateLinked AS StartDate, ed.DateLinked AS EndDate
-,null as LeadName,null as DealName
+,null as LeadName,null as DealName,
+'' as Location,'' as Comments
 from EntityDocument ed
 left join Staff stf on stf.StaffID= ed.staffid
 join Users usr on usr.StaffID= stf.StaffID
@@ -428,7 +443,8 @@ null as Looup, d.ForUserId as CreatedBy, isnull(l.Value,'-') + ' => ' +convert(v
 , d.Date AS StartDate
 , d.Date AS EndDate
 ,'' as LeadName
-, '' as DealName
+, '' as DealName,
+'' as Location,'' as Comments
 from DevAppointment d
 Left Join Users u on u.UserID = d.ForUserId
 left join Lookup l on l.LookupID = d.DevApptStatus
@@ -439,7 +455,8 @@ UNION ALL
 select CONVERT(varchar,e.EmailSentLogID) + '##EmailLog' AS [key], usr.UserID,e.EntityID,null,'' as EntityContactIDStr,'EmailLog' as Type,'' as SubType , e.SentByUserID AS AssignedTo,e.EmailTo as Description,e.EmailSubject as Subject,e.DateSent as DateCreated,e.DateSent AS Date,
 e.EmailFrom as Status,null as DivID, usr.FirstName + ' ' + usr.Surname AS [Created By], null as AssessmentID,
                          0 AS Perc, e.EmailSentLogID AS ID,e.DateSent AS StartDate, e.DateSent AS EndDate
-,null as LeadName,null as DealName
+,null as LeadName,null as DealName,
+'' as Location,'' as Comments
 from EmailSentLog e
 join Users usr on usr.UserID= e.SentByUserID
 WHERE
@@ -457,7 +474,8 @@ UNION ALL
 select CONVERT(varchar,s.SMSLogID) + '##SMSLog' AS [key], usr.UserID,null,null,'' as EntityContactIDStr,'SMSLog' as Type,'' as SubType , s.SMSUserID AS AssignedTo,S.SMSNumber as Description,s.SMSMsg as Subject,s.SMSTime as DateCreated,s.SMSTime AS Date,
 '' as Status,null as DivID, usr.FirstName + ' ' + usr.Surname AS [Created By], null as AssessmentID,
                          0 AS Perc, s.SMSLogID AS ID,s.SMSTime AS StartDate, s.SMSTime AS EndDate
-,null as LeadName,null as DealName
+,null as LeadName,null as DealName,
+'' as Location,'' as Comments
 from SMSLog s
 join Users usr on usr.UserID= s.SMSUserID
 WHERE
@@ -489,7 +507,8 @@ null as Looup, u.UserID as CreatedBy, isnull(l.sStatus,'-') + (CASE WHEN l.Inter
 , l.Date AS StartDate
 , l.Date AS EndDate
 ,'' as LeadName
-, '' as DealName
+, '' as DealName,
+'' as Location,'' as Comments
 from OnboardStatus_Log l
 LEFt JOIn StaffDetails AS sd on (l.StaffDetailID = sd.StaffDetailsID)
 Left Join Users u on l.UserID = u.UserID
@@ -505,7 +524,8 @@ null as Looup, s.StaffID as CreatedBy, isnull(lkp2.Value,'-') + ' => ' + lkp1.Va
 , l.[Date] AS StartDate
 , l.[Date] AS EndDate
 , '' as LeadName
-, '' as DealName
+, '' as DealName,
+'' as Location,'' as Comments
 from StaffDisciplinaryStatus_Log l
 left join Staff s on l.UserID = s.StaffID
 left join lookup lkp1 on l.StatusID=lkp1.LookupID
@@ -521,7 +541,8 @@ null as Looup, u.UserID as CreatedBy, isnull(lkp2.Value,'-') + ' => ' + lkp1.Val
 , l.DateChanged AS StartDate
 , l.DateChanged AS EndDate
 , '' as LeadName
-, '' as DealName
+, '' as DealName,
+'' as Location,'' as Comments
 from OppertunityStatusLog l
 LEFT JOIN dbo.Opportunities AS opp on l.oppertunityID = opp.OpportunityID 
 Left Join Users u on l.UserID = u.UserID
@@ -539,7 +560,8 @@ null as Looup, s.StaffID as CreatedBy, isnull(lkp2.Value,'-') + ' => ' + lkp1.Va
 , l.[Date] AS StartDate
 , l.[Date] AS EndDate
 , '' as LeadName
-, '' as DealName
+, '' as DealName,
+'' as Location,'' as Comments
 from MachineStatus_Log l
 left join Staff s on l.UserID = s.StaffID
 left join lookup lkp1 on l.StatusID=lkp1.LookupID
@@ -558,7 +580,8 @@ null as Looup, u.UserID as CreatedBy, '' AS Description, '' AS Subject, r.Create
 , r.CreatedDate AS StartDate
 , r.CreatedDate AS EndDate
 ,'' as LeadName
-, '' as DealName
+, '' as DealName,
+'' as Location,'' as Comments
 from Register r
 LEFt JOIn StaffDetails AS sd on (r.ID = sd.CreatedBy)
 Left Join Users u on sd.CreatedBy = u.UserID
@@ -577,7 +600,8 @@ sd.CreatedBy, null as EntityID, null as EntityContactID, '' AS EntityContactIDSt
 , sd.CreatedDate AS StartDate
 , sd.CreatedDate AS EndDate
 ,'' as LeadName
-, '' as DealName
+, '' as DealName,
+'' as Location,'' as Comments
 from StaffDisciplinary sd
 LEFt JOIn Users AS ur on (ur.StaffID= sd.StaffID)
 left join Lookup as ds on (sd.DisciplinaryStatusID=ds.LookupID)
@@ -595,7 +619,8 @@ scp.AddedBy as CreatedBy, null as EntityID, null as EntityContactID, '' AS Entit
 , scp.DateAdded AS StartDate
 , scp.DateAdded AS EndDate
 ,'' as LeadName
-, '' as DealName
+, '' as DealName,
+'' as Location,'' as Comments
 from StaffContinualPerformance scp
 LEFt JOIn Staff AS s on (s.StaffID= scp.AddedBy)
 LEFt JOIn Users AS u on (s.StaffID= u.StaffID)
@@ -615,7 +640,8 @@ sd.UserID, null as EntityID, null as EntityContactID, '' AS EntityContactIDStr,
 , sd.DateValidated AS StartDate
 , sd.DateValidated AS EndDate
 ,'' as LeadName
-, '' as DealName
+, '' as DealName,
+'' as Location,'' as Comments
 from OTP_Messages sd
 JOIN Documents d on sd.TempID = d.DocumentID
 LEFt JOIn Users AS ur on (ur.StaffID= sd.DocID)
@@ -634,7 +660,8 @@ null as Looup, u.UserID as CreatedBy, '' AS Description, '' AS Subject,ov.Valida
 , ov.ValidationDatetime AS StartDate
 , ov.ValidationDatetime AS EndDate
 ,'' as LeadName
-, '' as DealName
+, '' as DealName,
+'' as Location,'' as Comments
 from OnboardValidation ov
 LEFt JOIn StaffDetails AS sd on (ov.StaffDetailID = sd.CreatedBy)
 Left Join Users u on sd.CreatedBy = u.UserID
