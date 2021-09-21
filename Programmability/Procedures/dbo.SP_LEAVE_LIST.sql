@@ -134,36 +134,32 @@ CASE WHEN @SortBy = 9 AND @SortOrder = 'ASC'
       CASE WHEN @SortBy = 9 AND @SortOrder = 'DESC'
             THEN StartDate END DESC,
 CASE WHEN @SortBy = 10 AND @SortOrder = 'ASC'
-            THEN EndDate END ASC,
-      CASE WHEN @SortBy = 10 AND @SortOrder = 'DESC'
-            THEN EndDate END DESC,
-CASE WHEN @SortBy = 11 AND @SortOrder = 'ASC'
             THEN ActualLeaveDays END ASC,
-      CASE WHEN @SortBy = 11 AND @SortOrder = 'DESC'
+      CASE WHEN @SortBy = 10 AND @SortOrder = 'DESC'
             THEN ActualLeaveDays END DESC,
-CASE WHEN @SortBy = 12 AND @SortOrder = 'ASC'
+CASE WHEN @SortBy = 11 AND @SortOrder = 'ASC'
             THEN Comments END ASC,
-      CASE WHEN @SortBy = 12 AND @SortOrder = 'DESC'
+      CASE WHEN @SortBy = 11 AND @SortOrder = 'DESC'
             THEN Comments END DESC,
-CASE WHEN @SortBy = 13 AND @SortOrder = 'ASC'
+CASE WHEN @SortBy = 12 AND @SortOrder = 'ASC'
             THEN ApproveComments END ASC,
-      CASE WHEN @SortBy = 13 AND @SortOrder = 'DESC'
+      CASE WHEN @SortBy = 12 AND @SortOrder = 'DESC'
             THEN ApproveComments END DESC,
-CASE WHEN @SortBy = 14 AND @SortOrder = 'ASC'
+CASE WHEN @SortBy = 13 AND @SortOrder = 'ASC'
             THEN DateApproved END ASC,
-      CASE WHEN @SortBy = 14 AND @SortOrder = 'DESC'
+      CASE WHEN @SortBy = 13 AND @SortOrder = 'DESC'
             THEN DateApproved END DESC,
-CASE WHEN @SortBy = 15 AND @SortOrder = 'ASC'
+CASE WHEN @SortBy = 14 AND @SortOrder = 'ASC'
             THEN LeaveStatus END ASC,
-      CASE WHEN @SortBy = 15 AND @SortOrder = 'DESC'
+      CASE WHEN @SortBy = 14 AND @SortOrder = 'DESC'
             THEN LeaveStatus END DESC,
- CASE WHEN @SortBy = 17 AND @SortOrder = 'ASC'
+ CASE WHEN @SortBy = 16 AND @SortOrder = 'ASC'
             THEN PositionName END ASC,
-      CASE WHEN @SortBy = 17 AND @SortOrder = 'DESC'
+      CASE WHEN @SortBy = 16 AND @SortOrder = 'DESC'
             THEN PositionName END DESC,
-CASE WHEN @SortBy = 19 AND @SortOrder = 'ASC'
+CASE WHEN @SortBy = 18 AND @SortOrder = 'ASC'
             THEN LeaveHours END ASC,
-			CASE WHEN @SortBy = 19 AND @SortOrder = 'DESC'
+			CASE WHEN @SortBy = 18 AND @SortOrder = 'DESC'
             THEN LeaveHours END DESC,
 CASE WHEN @SortBy = 0  
             THEN StartDate END DESC
