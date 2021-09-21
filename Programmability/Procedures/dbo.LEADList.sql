@@ -223,11 +223,9 @@ LD.ABCCatID,
 CEM.DocID,
 CEM.QuoteType,
 LD.LeadName,
-DATEDIFF(day, ISNULL((select top 1 [Date] from LeadStatusLog ls
--- DealStatus_Log ls
--- where ls.DealID = LD.LeadID
+(select top 1 [Date] from LeadStatusLog ls
 where ls.LeadID = LD.LeadID
-order by [Date] desc), GetDate()), GetDate()) as DaysInStatus,
+order by [Date] desc) as StatusDate,
 (SELECT STUFF
 ((SELECT DISTINCT ', ' + StockDescription
 FROM AccStock
@@ -424,11 +422,9 @@ LD.ABCCatID,
 CEM.DocID,
 CEM.QuoteType,
 LD.LeadName,
-DATEDIFF(day, ISNULL((select top 1 [Date] from LeadStatusLog ls
--- DealStatus_Log ls
--- where ls.DealID = LD.LeadID
+(select top 1 [Date] from LeadStatusLog ls
 where ls.LeadID = LD.LeadID
-order by [Date] desc), GetDate()), GetDate()) as DaysInStatus,
+order by [Date] desc) as StatusDate,
 (SELECT STUFF
 ((SELECT DISTINCT ', ' + StockDescription
 FROM AccStock

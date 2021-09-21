@@ -232,6 +232,7 @@ CREATE TABLE #TEMP
 	   DivisionID int,
 	   QuoteNo bigint,
 	   QuoteDescription NVARCHAR(MAX),
+	   QuoteStatus NVARCHAR(MAX),
 	   CreatedBy VARCHAR(4000),
 	   JobEngineerID int,
 	   JobEngineer VARCHAR(4000),
@@ -254,7 +255,6 @@ CREATE TABLE #TEMP
 	   JobHasActivity NVARCHAR(MAX),
 	   ClientAvailableDays NVARCHAR(MAX),
 	   StatusColour nvarchar(Max)
-
 )
 
 Insert Into #TEMP
@@ -327,6 +327,7 @@ Select
 	P.DivID,
 	CEM.DocID as [QuoteNo],
 	CEM.Descr as [QuoteDescription],
+	CEM.DocStatus as QuoteStatus,
 	ISNULL(CRB.FirstName,'') + ISNULL(' ' + CRB.Surname,'') as [CreatedBy],
 	JENG.UserID as [JobEngineerID],
 	ISNULL(JENGS.FirstName,'') + ISNULL(' - ' + JENGS.Surname,'') as [JobEngineer],
