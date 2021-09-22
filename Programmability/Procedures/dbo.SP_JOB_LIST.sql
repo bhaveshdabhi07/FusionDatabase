@@ -672,7 +672,11 @@ and (@ProjectNameParam IS NULL OR Convert(varchar(50), p.ProjectID) LIKE '%'+@Pr
 Update #TEMP
 Set [RowCount] = @RowCount
 
-SELECT * FROM #Temp
+SELECT t.*,
+(select top 1 [Date] from JobStatus_Log js
+where js.JobID = t.JobID
+order by [Date] desc) as StatusDate
+FROM #Temp t
 --WHERE RowNumber > @Start AND (RowNumber <= (@length + @Start))
 ORDER BY [RowNumber]
 

@@ -1,9 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
-
 CREATE PROCEDURE [dbo].[SP_SCHEDULE_JOB_LIST](
 @RoleID AS INT,
 @UserID AS INT,
@@ -163,6 +159,7 @@ SELECT
        V.JobStatus,
 	   V.EntityID,
 	   jt.JobTechnicianID as JobTechID,
+	   V.JobEngineer,
 	   ISNULL(svc.Color,'#ccc') as StatusColor,
 	   V.ClientPO,
 	   (CASE WHEN V.JobAddress is not null AND RTRIM(LTRIM(V.JobAddress)) != '' THEN V.JobAddress ELSE V.Address END) as Address,
@@ -225,4 +222,5 @@ and (@EntityName is Null OR @EntityName = '' OR V.Company LIKE '%'+@EntityName+'
 and (@MachineDetails is null or @MachineDetails = '' OR V.JobID IN (select DISTINCT JobID from @JobIDs))
 
 and (@RNS is null or @RNS = '' OR V.JobID IN (select DISTINCT JobID from @JobIDs))
+
 GO

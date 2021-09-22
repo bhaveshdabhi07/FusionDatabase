@@ -536,7 +536,11 @@ SET @DynamicSQL = 'UPDATE #TicketList SET [RowNumber] = R FROM(SELECT TICKETID, 
   
 EXEC sp_executesql @DynamicSQL  
   
-SELECT * FROM #TicketList a 
+SELECT a.*,
+(select top 1 [Date] from ticketStatus_log ts
+where ts.TicketID = a.TicketID
+order by [Date] desc) as StatusDate
+FROM #TicketList a 
 WHERE RowNumber > @Start AND (RowNumber <= (@length + @Start))  
 ORDER BY [RowNumber]  
   
