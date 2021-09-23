@@ -33,6 +33,7 @@ CREATE PROCEDURE [dbo].[DEALList]
 @ProductIntID varchar(max) = null,
 @IsAdmin bit = null,
 @UserId int = null,
+@RoleId int = null,
 @PreSalesRepId nvarchar(max)=null,
 @LeadGenerator nvarchar(max)=null,
 @TeleSalesRep nvarchar(max)=null,
@@ -249,7 +250,9 @@ WHERE LookupID IN (SELECT Split.a.value('.', 'VARCHAR(100)') AS CVS
 FROM (SELECT CAST('<M>' + REPLACE(LD.ProductTypes, ',', '</M><M>') + '</M>' AS XML) AS CVS) AS A CROSS APPLY CVS.nodes('/M') AS Split(a)) FOR XML PATH(''), TYPE ).value('.',
 'NVARCHAR(MAX)'), 1, 2, '')) ProductTypeList,
 ISNULL(sb.Value,'') as Salesboard,
-ISNULL(sb.Colour,'#373b3c') as SalesboardColor
+ISNULL(sb.Colour,'#373b3c') as SalesboardColor,
+ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserId AND StatusID = LD.StatusID AND isListStatus = 1),
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleId AND StatusID = LD.StatusID AND isListStatus = 1),'#000000')) as StatusColor
 FROM dbo.LeadDetails AS LD
 LEFT OUTER JOIN dbo.Entity AS EN ON LD.EntityID = EN.EntityID
 
@@ -498,7 +501,9 @@ WHERE LookupID IN (SELECT Split.a.value('.', 'VARCHAR(100)') AS CVS
 FROM (SELECT CAST('<M>' + REPLACE(LD.ProductTypes, ',', '</M><M>') + '</M>' AS XML) AS CVS) AS A CROSS APPLY CVS.nodes('/M') AS Split(a)) FOR XML PATH(''), TYPE ).value('.',
 'NVARCHAR(MAX)'), 1, 2, '')) ProductTypeList,
 ISNULL(sb.Value,'') as Salesboard,
-ISNULL(sb.Colour,'#373b3c') as SalesboardColor
+ISNULL(sb.Colour,'#373b3c') as SalesboardColor,
+ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserId AND StatusID = LD.StatusID AND isListStatus = 1),
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleId AND StatusID = LD.StatusID AND isListStatus = 1),'#000000')) as StatusColor
 FROM dbo.LeadDetails AS LD
 LEFT OUTER JOIN dbo.Entity AS EN ON LD.EntityID = EN.EntityID
 

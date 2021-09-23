@@ -483,7 +483,7 @@ and (@DescriptionParam is null or @DescriptionParam = '' OR P.ProjectNotes LIKE 
 
 and (@FilterStatusParam is null or @FilterStatusParam = '' OR LOWER(LSTAT.Value) = LOWER(@FilterStatusParam))
 
-and (@JobTechniciansParam is null or @JobTechniciansParam = '' OR @IsAdminParam = 1 OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))
+and (@JobTechniciansParam is null or @JobTechniciansParam = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))
 
 and (@AssetIDParam is null or @AssetIDParam = '' OR CharIndex(',' + convert(varchar,P.MasterAssetID ) +',' ,  ',' + @AssetIDParam + ',') > 0)
 
