@@ -10,6 +10,7 @@
   [FromDate] [datetime] NULL,
   [ToDate] [datetime] NULL,
   [DateModified] [datetime] NULL,
+  [TotalDays] [int] NULL,
   CONSTRAINT [PK_UserSkill] PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]

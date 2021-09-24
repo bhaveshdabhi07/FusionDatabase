@@ -33,7 +33,7 @@ BEGIN
 --DECLARE @ProvinceName as Nvarchar(max) = ''
 --DECLARE @IsDetail as bit = 0
 --DECLARE @FilterStaffIDs as Nvarchar(max) = ''
---DECLARE @DynamicWhere VARCHAR(8000) = 'AND (KSTL2.Class = ''KeySkillType'' AND KSTL1.TempID = 23024 AND KSTL1.LookupID = 22606 AND (CAST(RL.Value AS int) > 1 AND CAST(RL.Value AS int) < 20))'
+--DECLARE @DynamicWhere VARCHAR(8000) = 'AND (KSTL2.Class = ''KeySkillType'' AND KSTL1.TempID = 23024 AND KSTL1.LookupID = 22606 AND USK.TotalDays < 365))'
 ---------------------------------------------------
 
 IF OBJECT_ID(N'tempdb..#temp') IS NOT NULL
@@ -42,15 +42,14 @@ DROP TABLE #temp
 END
 
 
-
-
 CREATE TABLE #temp
 (
 	StaffID bigint,
 	Class VARCHAR(500),
 	Value VARCHAR(500),
+	LookupID INT,
 	TempID INT,
-	Rating VARCHAR(500)
+	Experience BIGINT
 )
 
 
@@ -61,8 +60,9 @@ SELECT
 	S.StaffID,
 	KSTL2.Class As Class,
 	KSTL1.Value  AS Value,
+	KSTL1.LookupID LookupID,
 	KSTL1.TempID AS TempID,
-	RL.Value AS Rating
+	USK.TotalDays AS TotalDays
 FROM STAFF S
 LEFT JOIN UserSkill USK
 	ON USK.StaffID = S.StaffID 
@@ -70,9 +70,7 @@ LEFT JOIN Lookup KSTL1
 	ON USK.SkillTypeID = KSTL1.LookupID
 LEFT JOIN Lookup KSTL2
 	ON KSTL1.TempID = KSTL2.LookupID 
-LEFT JOIN lookup RL
-	On RL.LookupID = USK.RatingID
-WHERE KSTL1.Value IS NOT NULL 
+WHERE KSTL1.Value IS NOT NULL
 ' +ISNULL(@DynamicWhere,'')
 
 EXEC(@DynamicSQL)
@@ -82,8 +80,6 @@ Declare @Count int=0
 SELECT @Count= COUNT(S.StaffID)
 FROM (
 	select 
-		--@Count=
-		--COUNT(stf.StaffID) 
 		stf.StaffID,
 		 stf.JobDepartment,
 		 stf.Departmentid,
