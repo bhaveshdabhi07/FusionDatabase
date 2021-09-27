@@ -161,7 +161,7 @@ BEGIN
 
 INSERT INTO @Notifications  ([MessageType],[Message],[URL],[ListCount],[IsOverdue],[TempID])
 select 'DETAILS','You have ' + convert(varchar,count(spa.StaffID)) +  ' Staff Detail update(s) to approve',
-'/MiDetail/UpdateLog',SUM(SPA.StaffID),0,1
+'/MiDetail/UpdateLog',COUNT(SPA.StaffID),0,1
 from   
 (
 select spa.StaffID,sas.Value
@@ -244,7 +244,7 @@ and s.StaffID=@StaffID
 UNION ALL
 
 select 'DETAILS','You have ' + convert(varchar,count(spa.StaffID)) +  ' rejected Staff Detail update(s)',
-'/MiDetail/UpdateLog',SUM(SPA.StaffID),0,1
+'/MiDetail/UpdateLog',COUNT(SPA.StaffID),0,1
 from   
 (
 select spa.StaffID,sas.Value
