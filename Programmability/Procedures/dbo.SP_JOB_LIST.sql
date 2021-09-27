@@ -12,6 +12,7 @@ CREATE PROCEDURE [dbo].[SP_JOB_LIST](
 @AllEntityID as nvarchar(max),
 @EntityID as Int,
 @JobManagerID nvarchar(max),
+@JobEngineerID nvarchar(max) = null,
 @JobTypeID nvarchar(max),
 @JobSubTypeID nvarchar(max),
 @ClientTypeID nvarchar(max),
@@ -68,6 +69,7 @@ DECLARE @JobNoParam Nvarchar(max) = @JobNo
 DECLARE @AllEntityIDParam nvarchar(max) = @AllEntityID
 DECLARE @EntityIDParam Int = @EntityID
 DECLARE @JobManagerIDParam nvarchar(max) = @JobManagerID
+DECLARE @JobEngineerIDParam nvarchar(max) = @JobEngineerID
 DECLARE @JobTypeIDParam nvarchar(max) = @JobTypeID
 DECLARE @JobSubTypeIDParam nvarchar(max) = @JobSubTypeID
 DECLARE @ClientTypeIDParam nvarchar(max) = @ClientTypeID
@@ -330,7 +332,7 @@ Select
 	CEM.DocStatus as QuoteStatus,
 	ISNULL(CRB.FirstName,'') + ISNULL(' ' + CRB.Surname,'') as [CreatedBy],
 	JENG.UserID as [JobEngineerID],
-	ISNULL(JENGS.FirstName,'') + ISNULL(' - ' + JENGS.Surname,'') as [JobEngineer],
+	ISNULL(JENG.FirstName,'') + ISNULL(' ' + JENG.Surname,'') as [JobEngineer],
 	JENGS.StaffPicture as [JobEngineerPicture],
 	(select top 1 ISNULL(Address1,'')+' '+ISNULL(Address2,'')+' '+ISNULL(Address3,'')+' '+ISNULL(City,'')
 		+' '+ISNULL(Region,'')+' ' +ISNULL(Code,'')+' '+ISNULL(Country,'')+' '+ISNULL(Address4,'')
@@ -466,6 +468,8 @@ and (@AllEntityIDParam is null or @AllEntityIDParam = '' OR CharIndex(',' + conv
 and (@EntityIDParam IS NULL OR P.EntityID = @EntityIDParam)
 
 and (@JobManagerIDParam is null or @JobManagerIDParam = '' OR CharIndex(',' + convert(varchar,P.ProjectManagerID) +',' ,  ',' + @JobManagerIDParam + ',') > 0)
+
+and (@JobEngineerIDParam is null or @JobEngineerIDParam = '' OR CharIndex(',' + convert(varchar,P.EngineerID) +',' ,  ',' + @JobEngineerIDParam + ',') > 0)
 
 and (@JobTypeIDParam is null or @JobTypeIDParam = '' OR CharIndex(',' + convert(varchar,P.ProjectTypeID ) +',' ,  ',' + @JobTypeIDParam + ',') > 0)
 
@@ -618,6 +622,8 @@ and (@AllEntityIDParam is null or @AllEntityID = '' OR CharIndex(',' + convert(v
 and (@EntityIDParam IS NULL OR P.EntityID = @EntityIDParam)
 
 and (@JobManagerIDParam is null or @JobManagerIDParam = '' OR CharIndex(',' + convert(varchar,P.ProjectManagerID) +',' ,  ',' + @JobManagerIDParam + ',') > 0)
+
+and (@JobEngineerIDParam is null or @JobEngineerIDParam = '' OR CharIndex(',' + convert(varchar,P.EngineerID) +',' ,  ',' + @JobEngineerIDParam + ',') > 0)
 
 and (@JobTypeIDParam is null or @JobTypeIDParam = '' OR CharIndex(',' + convert(varchar,P.ProjectTypeID ) +',' ,  ',' + @JobTypeIDParam + ',') > 0)
 

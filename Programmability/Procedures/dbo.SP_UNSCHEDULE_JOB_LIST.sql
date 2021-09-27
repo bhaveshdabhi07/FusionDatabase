@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE PROCEDURE [dbo].[SP_UNSCHEDULE_JOB_LIST](
 @Start AS INT,
 @Length AS INT,
@@ -13,6 +10,7 @@ CREATE PROCEDURE [dbo].[SP_UNSCHEDULE_JOB_LIST](
 @Vehicle nvarchar(max),
 @JobTypeID nvarchar(max),
 @JobManagerID nvarchar(max),
+@JobEngineerID nvarchar(max),
 @JobSubTypeID nvarchar(max),
 @Divisions nvarchar(max),
 @JobStatusID nvarchar(max),
@@ -269,6 +267,8 @@ and (@CalendarToDate is null or @CalendarToDate = '' OR (V.DateStart is not null
 and (@Zones is null or @Zones = '' OR V.EntityID IN (select DISTINCT EntityID from @EntityIDs))
 
 and (@JobManagerID is null or @JobManagerID = '' OR CharIndex(',' + convert(varchar,V.JobManagerID) +',' ,  ',' + @JobManagerID + ',') > 0)
+
+and (@JobEngineerID is null or @JobEngineerID = '' OR CharIndex(',' + convert(varchar,V.EngineerID) +',' ,  ',' + @JobEngineerID + ',') > 0)
 
 and (@JobSubTypeID is null or @JobSubTypeID = '' OR CharIndex(',' + convert(varchar,V.JobSubTypeID ) +',' ,  ',' + @JobSubTypeID + ',') > 0)
 

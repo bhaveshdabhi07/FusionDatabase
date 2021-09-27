@@ -9,6 +9,7 @@ CREATE PROCEDURE [dbo].[SP_SCHEDULE_JOB_LIST](
 @Vehicle nvarchar(max),
 @JobTypeID nvarchar(max),
 @JobManagerID nvarchar(max),
+@JobEngineerID nvarchar(max),
 @JobSubTypeID nvarchar(max),
 @Divisions nvarchar(max),
 @JobStatusID nvarchar(max),
@@ -213,6 +214,8 @@ and (@Zones is null or @Zones = '' OR V.EntityID IN (select DISTINCT EntityID fr
 
 and (@JobManagerID is null or @JobManagerID = '' OR CharIndex(',' + convert(varchar,V.JobManagerID) +',' ,  ',' + @JobManagerID + ',') > 0)
 
+and (@JobEngineerID is null or @JobEngineerID = '' OR CharIndex(',' + convert(varchar,V.EngineerID) +',' ,  ',' + @JobEngineerID + ',') > 0)
+
 and (@JobSubTypeID is null or @JobSubTypeID = '' OR CharIndex(',' + convert(varchar,V.JobSubTypeID ) +',' ,  ',' + @JobSubTypeID + ',') > 0)
 
 and (@Description is null or @Description = '' OR V.Description LIKE '%'+@Description+'%' OR V.ClientPO LIKE '%'+@Description+'%')
@@ -222,5 +225,4 @@ and (@EntityName is Null OR @EntityName = '' OR V.Company LIKE '%'+@EntityName+'
 and (@MachineDetails is null or @MachineDetails = '' OR V.JobID IN (select DISTINCT JobID from @JobIDs))
 
 and (@RNS is null or @RNS = '' OR V.JobID IN (select DISTINCT JobID from @JobIDs))
-
 GO

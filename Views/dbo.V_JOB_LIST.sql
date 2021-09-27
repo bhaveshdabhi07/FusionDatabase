@@ -1,9 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
-
 CREATE VIEW [dbo].[V_JOB_LIST]
 AS
 
@@ -114,6 +110,7 @@ proj.Vehicle,
 proj.InvoiceEntityID,
 IE.Company as InvoiceEntity,
 cb.FirstName +' '+cb.Surname as CreatedBy,
+proj.EngineerID,
 je.FirstName +' '+je.Surname as JobEngineer,
 proj.CreatedFromProjectID,
 hc.Company as HoldingCompany,

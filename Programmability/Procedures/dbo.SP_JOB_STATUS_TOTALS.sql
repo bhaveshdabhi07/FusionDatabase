@@ -8,6 +8,7 @@ CREATE PROCEDURE [dbo].[SP_JOB_STATUS_TOTALS](
 @AllEntityID as nvarchar(max),
 @EntityID as Int,
 @JobManagerID nvarchar(max),
+@JobEngineerID nvarchar(max),
 @JobTypeID nvarchar(max),
 @JobSubTypeID nvarchar(max),
 @JobStatusID nvarchar(max),
@@ -217,6 +218,7 @@ and (@ProjectName IS NULL OR Convert(varchar(50), p.ProjectID) LIKE '%'+@Project
 and (@AllEntityID is null or @AllEntityID = '' OR CharIndex(',' + convert(varchar,P.EntityID ) +',' ,  ',' + @AllEntityID + ',') > 0)
 and (@EntityID IS NULL OR P.EntityID = @EntityID)
 and (@JobManagerID is null or @JobManagerID = '' OR CharIndex(',' + convert(varchar,P.ProjectManagerID) +',' ,  ',' + @JobManagerID + ',') > 0)
+and (@JobEngineerID is null or @JobEngineerID = '' OR CharIndex(',' + convert(varchar,P.EngineerID) +',' ,  ',' + @JobEngineerID + ',') > 0)
 and (@JobTypeID is null or @JobTypeID = '' OR CharIndex(',' + convert(varchar,P.ProjectTypeID ) +',' ,  ',' + @JobTypeID + ',') > 0)
 and (@JobSubTypeID is null or @JobSubTypeID = '' OR CharIndex(',' + convert(varchar,P.ProjectSubTypeID ) +',' ,  ',' + @JobSubTypeID + ',') > 0)
 AND ((@ShowCompleted = 1 AND @ShowCanceled = 1 AND (ISNULL(LS.Value,'') LIKE '%complete%' OR ISNULL(LS.Value,'') LIKE '%cancel%'))

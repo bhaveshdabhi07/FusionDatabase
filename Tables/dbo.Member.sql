@@ -24,6 +24,10 @@
   [EmployerNumber] [varchar](5000) NULL,
   [EmployerName] [varchar](5000) NULL,
   [BankID] [int] NULL,
+  [MCardFirstTimeIssued] [bit] NULL,
+  [MCardReIssued] [bit] NULL,
+  [DateOfMCardFirstTimeIssued] [datetime] NULL,
+  [DateOfMCardReIssued] [datetime] NULL,
   CONSTRAINT [PK_Member] PRIMARY KEY CLUSTERED ([MemberID])
 )
 ON [PRIMARY]

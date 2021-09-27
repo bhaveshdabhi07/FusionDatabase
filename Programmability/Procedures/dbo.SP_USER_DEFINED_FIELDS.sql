@@ -6,7 +6,8 @@ CREATE Procedure [dbo].[SP_USER_DEFINED_FIELDS]
 @FormID INT,
 @IsCustomize bit = 0,
 @GroupID INT = null,
-@SubGroupID INT = null
+@SubGroupID INT = null,
+@EnableWebForms bit = 0
 as
 
 --Created by : 
@@ -14,9 +15,6 @@ as
 --Modified by : BHAVESH DABHI
 --Last modified : 2019/11/14	
 --Comments    : Optimized the sp
-
-DECLARE @EnableWebForms as varchar(50)
-set @EnableWebForms = (select top 1 SettingValue from SystemSetting where SettingName = 'ENABLE_WEB_FORMS')
 
 Declare @CustomFieldTable Table  
 (  
@@ -66,15 +64,15 @@ join CustomFieldForms ff on ff.formID = cf.FormName
  l.Class = 'udgroups' 
  and ll.Class = 'udfsubgroup' 
  and ff.formName = @FormName
- AND ((@EnableWebForms = 'TRUE' AND ISNULL(l.OrAlternative,0) = 1)
- OR (@EnableWebForms = 'FALSE' AND ISNULL(l.OrAlternative,0) = 0))
+ AND ((@EnableWebForms = 1 AND ISNULL(l.OrAlternative,0) = 1)
+ OR (@EnableWebForms = 0 AND ISNULL(l.OrAlternative,0) = 0))
  )ss 
  Left join @CustomFieldTable cfv on ss.CustomFieldID = cfv.CustomFieldID
  where 
- ((@EnableWebForms = 'TRUE' AND @IsCustomize = 0 AND cfv.CustomFieldValueID IS NOT NULL)
- OR (@EnableWebForms = 'TRUE' AND @IsCustomize = 1)
- OR (@EnableWebForms = 'FALSE' AND @IsCustomize = 1)
- OR (@EnableWebForms = 'FALSE' AND @IsCustomize = 0))
+ ((@EnableWebForms = 1 AND @IsCustomize = 0 AND cfv.CustomFieldValueID IS NOT NULL)
+ OR (@EnableWebForms = 1 AND @IsCustomize = 1)
+ OR (@EnableWebForms = 0 AND @IsCustomize = 1)
+ OR (@EnableWebForms = 0 AND @IsCustomize = 0))
  AND (@GroupID IS NULL OR ss.GroupID = @GroupID)
  AND (@SubGroupID IS NULL OR ss.SubGroupID = @SubGroupID)
 GO

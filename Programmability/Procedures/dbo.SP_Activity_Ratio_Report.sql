@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE PROCEDURE [dbo].[SP_Activity_Ratio_Report] (@StartDate datetime,@ToDate datetime,@ReportType as varchar(500),@LocationID nvarchar(max))
 as
 ------------------------------------------------------------------
@@ -22,6 +19,8 @@ IF(@ReportType = 'ActivityDailyRatio')
 BEGIN
 Select 
 MM.Additional3 as [SourceType],
+MM.Additional4 as [Source],
+MM.Additional2 as [Pigtail],
 LL.Value as [ContainerDescription],
 LL.Comments as [SerialNumber],
 S.Value as [Location],
@@ -44,7 +43,7 @@ Where
 (@StartDate IS NULL OR CAST(MM.Additional12 as date) >= CAST(@StartDate as date))
 AND (@ToDate IS NULL OR CAST(MM.Additional12 as date) <= CAST(@ToDate as date))
 AND (CharIndex(',' + convert(varchar,LL.LinkedTo5) +',' ,  ',' + @LocationID + ',') > 0)
-Group By MM.Additional3,LL.Value,LL.Comments,S.Value
+Group By MM.Additional3,MM.Additional4,MM.Additional2,LL.Value,LL.Comments,S.Value
 END
 
 
