@@ -67504,7 +67504,7 @@ FROM
       L.Class
     FROM Lookup L
   ) A
-WHERE A.Value = Staff.Title AND A.Class LIKE ''Title''', 0, '2021-05-13 09:29:24.000', NULL, 1, 1, 'FUSIONDEV', 'Arvindt')
+WHERE A.Value = Staff.Title AND A.Class LIKE ''Title''', 0, '2021-05-13 09:29:24.000', 1, 1, 1, 'FUSIONDEV', 'Arvindt');
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436519, N'cv_Acc_Projects_ByUser', N'', N'SELECT ProjectID, isnull(Projectnum,convert(varchar,ProjectID)) + '' - '' + ISNULL(ProjectName,'''') FROM Projects
 WHERE ProjectID in 
 (SELECT ProjectID FROM Modules where ModuleID IN (SELECT ModuleID FROM ModuleAssignees WHERE StaffID = (SELECT Top 1 StaffID FROM Users where userid = {userid})))
@@ -128578,7 +128578,7 @@ WHERE LO.LookupID is not null AND isnull(LO.LookupID,0) <> isnull(LN.LookupID,0)
 DELETE FROM Lookup where (class like ''accCostOther%'' or class like ''accSalesOrderOther%'' or class like ''accInvoiceOther%'' or class like ''accDispatchOther%'')
 
 
-/***************************************************************************************************************************************************/', 0, '2018-08-23 11:06:52.000', NULL, 1, 1, 'HAL-LAPTOP', 'half')
+/***************************************************************************************************************************************************/', 0, '2018-08-23 11:06:52.000', 1, 1, 1, 'HAL-LAPTOP', 'half');
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437081, N'cv_Acc_Print_Manufacture_Process', N'', N'DECLARE @DocID as bigint
 DECLARE @i as integer
 DECLARE @CurrentLineID As Bigint
