@@ -3,7 +3,9 @@
   [CreatedBy] [int] NULL,
   [DateCreated] [datetime] NULL,
   [DateAccepted] [datetime] NULL,
+  [DocumentPath] [varchar](max) NULL,
   CONSTRAINT [PK_StaffAOD] PRIMARY KEY CLUSTERED ([AODID])
 )
 ON [PRIMARY]
+TEXTIMAGE_ON [PRIMARY]
 GO
