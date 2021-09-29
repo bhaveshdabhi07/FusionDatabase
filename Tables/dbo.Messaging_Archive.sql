@@ -18,7 +18,8 @@
   [AttachmentFiles] [varchar](max) NULL,
   [FromDocID] [bigint] NULL,
   [FromDocType] [varchar](500) NULL,
-  [BCCTo] [varchar](500) NULL
+  [BCCTo] [varchar](500) NULL,
+  [SendWhatsApp] [bit] NULL
 )
 ON [PRIMARY]
 TEXTIMAGE_ON [PRIMARY]

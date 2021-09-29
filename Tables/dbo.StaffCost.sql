@@ -22,6 +22,12 @@
   [EstMonthlyCost] [float] NULL,
   [EstHourlyCost] [float] NULL,
   [OverrideEstHourlyCost] [bit] NULL,
+  [Additional1] [float] NULL,
+  [Additional2] [float] NULL,
+  [Additional3] [float] NULL,
+  [Additional4] [float] NULL,
+  [Additional5] [float] NULL,
+  [Additional6] [float] NULL,
   CONSTRAINT [PK_StaffCost] PRIMARY KEY CLUSTERED ([StaffCostID])
 )
 ON [PRIMARY]

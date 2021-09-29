@@ -34,6 +34,7 @@ DECLARE @FinYearStartDate as DateTime
 SET @FinYearStartDate = (SELECT top 1 isnull(custValue,'2000/03/01') FROM CRMSetup WHERE [Description]= 'GenAccSettings' AND [Variable] = 'FinStartDate' )
 SET @FinYearStartDate = (SELECT DateAdd(year,   DateDiff(month,@FinYearStartDate, @DateTo ) /12.00  , @FinYearStartDate) )
 --SET @DateFrom = convert(varchar,year(@DateTo)) + '/' + convert(varchar,Month(@DateTo)) + '/01 00:00:00'
+SET @DateTo = DATEADD(day,1,@DateTo)
 
 SELECT 
 [ID],
