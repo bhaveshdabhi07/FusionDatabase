@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE procedure [dbo].[SP_GetWidgetCountBlock] (
 @UserID nvarchar(max),
 @WidgetName varchar(5000),
@@ -23,6 +20,10 @@ AS
 
 
 BEGIN
+
+DECLARE @WonStatus int = (Select Convert(int,SettingValue) From SystemSetting Where SettingName = 'DEAL_WON_STATUS')
+
+DECLARE @LostStatus int = (Select Convert(int,SettingValue) From SystemSetting Where SettingName = 'DEAL_LOST_STATUS')
 
 declare @widget varchar(5000)
 set @widget = (select WidgetName from SystemWidget where Label = @WidgetName)
@@ -347,6 +348,154 @@ AND (@ReportCategoryID IS NULL OR CharIndex(',' + convert(varchar,UR.ReportCateg
 AND (CharIndex(',' + convert(varchar, T.userID) +',' ,  ',' + @UserID + ',') > 0)
 select @widget as Name, Convert(decimal(18,2),ISNULL(@AVGApptTime,0)) AS [Value],null as [UserName],null as [Total]
 END
+ELSE IF (@WidgetName = 'ProspectWinPercent')
+BEGIN
+Select 
+	@widget as Name,
+	CONVERT(decimal(18,2),ROUND(((CONVERT(decimal(18,2),A.[Count]) / CONVERT(decimal(18,2),A.Total)) * 100),2)) as [Value],
+	null as [UserName],null as [Total]
+From (
+	Select 
+		Count(*) as [Count],
+		TOT.Total as Total
+	From LeadDetails LD
+	Left Join (Select MAX(StatusID) as StatusID, MAX([Date]) as [Date], LeadID From LeadStatusLog Where StatusID = @WonStatus Group By LeadID) LSL
+	ON LD.LeadID = LSL.LeadID
+	Left Join Staff S
+	ON LD.SalesConsID = S.StafFID
+	Left Join Users U
+	ON S.StaffID = U.StaffID
+	Cross Join (Select COUNT(LeadID) as [Total] From LeadDetails LD Where LD.StatusID <> @WonStatus OR LD.StatusID <> @LostStatus) TOT
+	Where LSL.LeadID IS NOT NULL
+	AND CharIndex(',' + convert(varchar,u.UserID) +',' ,  ',' + @UserID + ',') > 0
+	AND CAST(LSL.[Date] AS DATE) between CAST(@StartDate AS DATE) AND CAST(@EndDate AS DATE)
+	AND (@DivisionID is null OR CharIndex(',' + convert(varchar,LD.DivisionID) +',' ,  ',' + @DivisionID + ',') > 0)
+	AND (@BusinessUnit is null OR CharIndex(',' + convert(varchar,S.JobDepartment) +',' ,  ',' + @BusinessUnit + ',') > 0)
+	AND (@ReportCategoryID is null OR CharIndex(',' + convert(varchar,U.ReportCategoryID) +',' ,  ',' + @ReportCategoryID + ',') > 0)
+	Group By TOT.Total
+) A
+END
+ELSE IF (@WidgetName = 'AvgProspectDuration')
+BEGIN
 
+Select 
+	@widget as Name,
+	Convert(decimal(18,2),ISNULL(B.[TotalDiff] / [TotRecords],0)) AS [Value],null as [UserName],null as [Total]
+From (
+	Select 
+		COUNT(A.LeadID) as [TotRecords],
+		SUM([DateDiff]) as [TotalDiff]
+	From (
+			Select 
+				LD.LeadID,
+				DATEDIFF(day,WONL.Date,LD.DateCreated) as [DateDiff]
+			From LeadDetails LD	
+			Left Join (Select * From LeadStatusLog Where StatusID = @WonStatus) WONL
+				ON LD.LeadID = WONL.LeadID
+			Left Join Staff S
+			ON LD.SalesConsID = S.StaffID
+			Left Join Users U
+			ON S.StaffID = U.StaffID
+			Where WONL.LeadID IS NOT NULL
+			AND CharIndex(',' + convert(varchar,u.UserID) +',' ,  ',' + @UserID + ',') > 0
+			AND CAST(WONL.[Date] AS DATE) between CAST(@StartDate AS DATE) AND CAST(@EndDate AS DATE)
+			AND (@DivisionID is null OR CharIndex(',' + convert(varchar,LD.DivisionID) +',' ,  ',' + @DivisionID + ',') > 0)
+			AND (@BusinessUnit is null OR CharIndex(',' + convert(varchar,S.JobDepartment) +',' ,  ',' + @BusinessUnit + ',') > 0)
+			AND (@ReportCategoryID is null OR CharIndex(',' + convert(varchar,U.ReportCategoryID) +',' ,  ',' + @ReportCategoryID + ',') > 0)
+			) A
+	)B
+END
+ELSE IF (@WidgetName = 'NewProspectRate')
+BEGIN
+
+Select
+	 @widget as Name, Convert(decimal(18,2),B.NewProspects) AS [Value],null as [UserName],null as [Total]
+From (
+	Select
+		COUNT(LD.LeadID) as [NewProspects]
+	From LeadDetails LD
+	Left Join (
+			Select MAX(StatusID) as StatusID, MAX(Date) as [Date], LeadID From LeadStatusLog LSL
+			Left Join Lookup L
+			ON LSL.StatusID = L.LookupID
+			Where L.Class = 'LeadStatus'
+			Group By LeadID) A
+	ON LD.LeadID = A.LeadID
+	Left Join Staff S
+	ON LD.SalesConsID = S.StaffID
+	Left Join Users U
+	ON S.StaffID = U.StaffID
+	Where A.LeadID IS NULL
+	AND CharIndex(',' + convert(varchar,u.UserID) +',' ,  ',' + @UserID + ',') > 0
+	AND CAST(LD.[DateCreated] AS DATE) between CAST(@StartDate AS DATE) AND CAST(@EndDate AS DATE)
+	AND (@DivisionID is null OR CharIndex(',' + convert(varchar,LD.DivisionID) +',' ,  ',' + @DivisionID + ',') > 0)
+	AND (@BusinessUnit is null OR CharIndex(',' + convert(varchar,S.JobDepartment) +',' ,  ',' + @BusinessUnit + ',') > 0)
+	AND (@ReportCategoryID is null OR CharIndex(',' + convert(varchar,U.ReportCategoryID) +',' ,  ',' + @ReportCategoryID + ',') > 0)) B
+CROSS JOIN (Select Count(LeadID) as [Total] From LeadDetails LD Left Join Staff S ON LD.SalesConsID = S.StaffID Left Join Users U ON S.StaffID = U.StaffID Where isDeal = 1
+			AND CharIndex(',' + convert(varchar,u.UserID) +',' ,  ',' + @UserID + ',') > 0
+			AND CAST(LD.DateCreated AS DATE) between CAST(@StartDate AS DATE) AND CAST(@EndDate AS DATE)
+			AND (@DivisionID is null OR CharIndex(',' + convert(varchar,LD.DivisionID) +',' ,  ',' + @DivisionID + ',') > 0)
+			AND (@BusinessUnit is null OR CharIndex(',' + convert(varchar,S.JobDepartment) +',' ,  ',' + @BusinessUnit + ',') > 0)
+			AND (@ReportCategoryID is null OR CharIndex(',' + convert(varchar,U.ReportCategoryID) +',' ,  ',' + @ReportCategoryID + ',') > 0)) T
+END
+ELSE IF (@WidgetName = 'LeadsToProspectRatio')
+BEGIN
+Select 
+	@widget as Name, 
+	Convert(decimal(18,2),SUM(D.Total)) AS [Value],
+	null as [UserName],
+	Convert(float,SUM(D.Leads)) as [Total]
+From (
+		Select
+			B.LEadID,
+			B.Leads,
+			C.DealID,
+			ISNULL(C.Total,0) as [Total]
+		From (
+			Select
+				LD.LeadID,
+				COUNT(LD.LeadID) as [Leads]
+			From LeadDetails LD
+			Left Join (
+					Select MAX(StatusID) as StatusID, MAX(Date) as [Date], LeadID From LeadStatusLog LSL
+					Left Join Lookup L
+					ON LSL.StatusID = L.LookupID
+					Where L.Class = 'LeadStatus'
+					Group By LeadID) A
+			ON LD.LeadID = A.LeadID
+			Left Join Staff S
+			ON LD.SalesConsID = S.StaffID
+			Left Join Users U
+			ON S.StaffID = U.StaffID
+			Where A.LeadID IS NOT NULL
+			AND CharIndex(',' + convert(varchar,u.UserID) +',' ,  ',' + @UserID + ',') > 0
+			AND CAST(LD.[DateCreated] AS DATE) between CAST(@StartDate AS DATE) AND CAST(@EndDate AS DATE)
+			AND (@DivisionID is null OR CharIndex(',' + convert(varchar,LD.DivisionID) +',' ,  ',' + @DivisionID + ',') > 0)
+			AND (@BusinessUnit is null OR CharIndex(',' + convert(varchar,S.JobDepartment) +',' ,  ',' + @BusinessUnit + ',') > 0)
+			AND (@ReportCategoryID is null OR CharIndex(',' + convert(varchar,U.ReportCategoryID) +',' ,  ',' + @ReportCategoryID + ',') > 0)
+			Group By LD.LeadID) B
+		Left JOIN (Select 
+						LD.LeadID as [DealID],
+						Count(A.LeadID) as [Total] 
+					From LeadDetails LD 
+					Left Join Staff S 
+					ON LD.SalesConsID = S.StaffID 
+					Left Join Users U 
+					ON S.StaffID = U.StaffID 
+					Left Join (Select MAX(StatusID) as StatusID, MAX(Date) as [Date], LeadID From LeadStatusLog LSL
+								Left Join Lookup L
+								ON LSL.StatusID = L.LookupID
+								Where L.Class = 'DealStatus'
+								Group By LeadID) A
+					ON LD.LeadID = A.LeadID
+					Where A.LeadID IS NOT NULL
+					AND CharIndex(',' + convert(varchar,u.UserID) +',' ,  ',' + @UserID + ',') > 0
+					AND CAST(LD.DateCreated AS DATE) between CAST(@StartDate AS DATE) AND CAST(@EndDate AS DATE)
+					AND (@DivisionID is null OR CharIndex(',' + convert(varchar,LD.DivisionID) +',' ,  ',' + @DivisionID + ',') > 0)
+					AND (@BusinessUnit is null OR CharIndex(',' + convert(varchar,S.JobDepartment) +',' ,  ',' + @BusinessUnit + ',') > 0)
+					AND (@ReportCategoryID is null OR CharIndex(',' + convert(varchar,U.ReportCategoryID) +',' ,  ',' + @ReportCategoryID + ',') > 0)
+					Group By LD.LeadID) C
+		ON B.LeadID = C.[DealID]) D
+END
 END
 GO
