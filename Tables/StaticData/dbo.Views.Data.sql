@@ -4342,12 +4342,12 @@ LEFT JOIN LinkLookup LL
 --Added for in-depth querying
 LEFT JOIN AccManufacture_Process MP 
 	On M.docID = MP.DocID
-LEFT JOIN (SELECT docid, count(isComplete) TotalProcess FROM AccManufacture_Process GROUP BY DocID) AS t1 ON m.DocId = t1.DocID
+LEFT JOIN (SELECT docid, count(IsNull(isComplete, 0)) TotalProcess FROM AccManufacture_Process GROUP BY DocID) AS t1 ON m.DocId = t1.DocID
 LEFT JOIN (SELECT docid, count(isComplete) CompletedProcess FROM AccManufacture_Process WHERE isComplete = 1 GROUP BY DocID) AS t2 ON t1.DocId = t2.DocId
 
 {where}
 ORDER BY M.DocID Desc
-', 0, '2021-08-24 09:55:27.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+', 0, '2021-09-22 07:38:03.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (435524, N'cv_Acc_ManufRequest', N'', N'SELECT Distinct Convert(varchar,LineID) + ''#'' + DD.DocType as [LineID] , DD.StockCode as [Code], dd.stockdescription as [Description],QTY, [Job No.] as [Last Job No.] 
 
 FROM (
@@ -140090,9 +140090,9 @@ SELECT A.*,0 FROM (
 	UNION ALL
 	SELECT AssetDetailID, ''Asset Depreciation'', SchedDate, 0  FROM AccASSETDETAIL 
 	UNION ALL
-	SELECT ProjectID, ''Job'', DateCompleted,DivID  FROM Projects WHERE IsJob = 1 AND isComplete = 1 
+	SELECT DocID, ''Job'', AdjustDate,DivisionID  FROM AccStockControl WHERE DocType = ''Job'' 
 	UNION ALL
-	SELECT DocID, ''Manufacturing'', DateCompleted,DivisionID  FROM AccMANUFACTURE WHERE Completed = 1
+	SELECT M.DocID, ''Manufacturing'', M.DateCompleted,M.DivisionID  FROM AccMANUFACTURE M Left Join (Select Distinct DocID, DocType From AccStockControl) AC ON M.DocID = AC.DocID AND AC.DocType = ''Manufacturing'' WHERE M.Completed = 1 AND AC.DocID IS NOT NULL
 	UNION ALL
 	SELECT DocID, ''Stock Take'', DateCompleted, DivisionID FROM AccStockTakeMaster WHERE DocStatus =''Completed''
 
@@ -140145,8 +140145,11 @@ Where GC.DocID IS NULL AND G.DateCompleted BETWEEN isnull(OP.FromDate,''1900/01/
 DELETE FROM #GLCheck WHERE Missing = 0
 ALTER TABLE #GLCheck ADD ID BigInt identity(1,1)
 
+DECLARE @CurrentDate datetime = GetDate()
+
 SET @LastID = (SELECT isnull(Max(ID),0) FROM #GLCheck )
 SET @CurrentID = 1
+
 
 
 DELETE FROM [Log] WHERE Exception = ''GL Population''
@@ -140173,7 +140176,7 @@ ELSE
     END
     
 DROP TABLE #GLCheck
-SET NOCOUNT  OFF', 0, '2021-03-02 18:44:38.000', NULL, 0, 1, 'FUSIONDEV', 'FreddyS')
+SET NOCOUNT  OFF', 0, '2021-09-27 17:16:10.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437164, N'cv_Project_Rate_Assign', N'', N' 
 SET NOCOUNT ON
 
@@ -148057,7 +148060,7 @@ LEFT JOIN ProjectState Stat ON Stat.ProjectStateID = P.ProjectStateID
 WHERE (isnull(P.isComplete,0) = 0 OR (isnull(P.isComplete,0) = (SELECT ISNULL(Selected,0) FROM CRMSetup WHERE [Description] LIKE ''Acc'' AND Variable LIKE ''ShowCompletedJobsOnAccounting''))) AND (P.ProjectNum LIKE ''%<%replace%>%'' OR P.ProjectName LIKE ''%<%replace%>%'' OR E.Client LIKE ''%<%replace%>%'')
 {where}
 ORDER BY P.ProjectNum, P.ProjectName', 0, '2021-08-24 13:55:19.000', 0, 0, 1, 'FUSIONDEV', 'Arvindt')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (3, N'cv_TimeSummaryReport_GroupedBU', N'', N'
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (3, N'cv_TimeSummaryReport_GroupedBU', N'', N'--cv_TimeSummaryReport_GroupedBU
 DECLARE @CalDay as DateTime
 DECLARE @CycStart as DateTime
 DECLARE @CycEnd as DATETIME
@@ -148379,12 +148382,6 @@ LEFT JOIN (	--Have to sum this here in case there was more than one additional b
 		) B
 ON T.StaffID = B.StaffID AND T.DepartmentID = B.DepartmentID
 
-
-UPDATE  @Temp
-SET MinHours = HoursCaptured 
-where IsContractor = 1
-
-
 -- STEP 5 : Get the total Weekend hours captured in timesheets for the period
 UPDATE @Temp
 SET WeekendHours = ISNULL(TS.[TotalHrs],0),
@@ -148418,6 +148415,10 @@ ON A.StaffID = TS.StaffID --AND A.DepartmentID = TS.TSJobDepartmentID     --beca
 UPDATE @Temp
 SET TotalHours = (ISNULL(HoursCaptured,0) ) + ISNULL(PollinationHours,0) + ISNULL(WeekendHours,0) + ISNULL(PublicHolidayHours,0) + ISNULL(LeavePublicHolidayHours,0) + ISNULL(AnnualLeaveHours,0) + ISNULL(DiscretionaryLeaveHours,0) + ISNULL(FamilyLeaveHours,0) + ISNULL(StudyLeaveHours,0) + ISNULL(MaternityLeaveHours,0) + ISNULL(UnpaidLeaveHours,0) + ISNULL(SickLeaveHours,0) + ISNULL(CasualLeaveHours,0) /*+ ISNULL(OvertimeLeaveHours,0) seems this should not be included as its not in the final report (i imagine its name offends one of the 3 letter acronym companies...)*/ + ISNULL(BonusLeaveHours,0)
 
+UPDATE  @Temp
+--SET MinHours = HoursCaptured  ''new logic per genine
+SET MinHours = TotalHours
+where IsContractor = 1
 
 
 -- STEP 9 : Final Report
@@ -148477,7 +148478,7 @@ FROM @Temp T
 
 
 SET ANSI_WARNINGS ON
-SET NOCOUNT OFF', 0, '2021-09-15 16:46:03.000', 0, 0, 1, 'FUSIONDEV', 'JohanB')
+SET NOCOUNT OFF', 0, '2021-09-17 17:05:29.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
 
 GO
 SET IDENTITY_INSERT dbo.Views OFF
