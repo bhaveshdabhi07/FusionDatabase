@@ -160,6 +160,35 @@ BEGIN
 	WHERE cl.CallLogID  = @TriggerID 
 END
 
+--Timesheet
+IF lower(@TriggerArea) = 'timesheet' 
+BEGIN
+	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes], [Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode])
+	SELECT DISTINCT  @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
+	UA.DefaultdivisionID ,dev.EntityID, null, null as [SupplierID], null as [SupplierContactID],
+	dev.ForUserID,dev.CreateUserID, null  as [ManagerUserID], U.UserID as [ClientManagerUserID], 
+	'frmtimesheetdetails' as [FormName], dev.DevApptID as [DocNo], 
+	ATT.Value as [Status],
+	null as [Type], dev.[Notes] , A.[Address] as [Address],
+	0 as [RequiresDelivery], A.[DeliveryAddress], A.City, A.Region, A.Country, A.Code 
+	FROM DevAppointment dev
+	LEFT JOIN (SELECT EntityID, SalesConsID FROM Entity) E
+		ON dev.EntityID = E.EntityID 
+		LEFT JOIN (SELECT UserID, StaffID FROM Users) U
+		ON E.SalesConsID = U.StaffID 
+	LEFT JOIN (SELECT UserID, StaffID, DefaultdivisionID  FROM Users) UA
+		ON dev.ForUserID = UA.UserID
+	LEFT JOIN Lookup ATT 
+		ON dev.DevApptStatus = ATT.LookupID 
+	LEFT JOIN (SELECT EntityID, MAx(EntityAddressID) as [EntityAddressID] FROM EntityAddress where AddressType like '%Phys%' or AddressType like '%deliver%' OR AddressType like '%street%' Group By EntityID ) EA
+		ON E.EntityID = EA.EntityID 
+	LEFT JOIN (SELECT EntityAddressID,[EntityID], (isnull(Address1,'') + isnull(' ' + Address2,'') + isnull(' ' + Address3,'') + isnull(', ' + City,'') + isnull(', ' + Region,'')) as [Address] ,
+				isnull(Address1,'') + isnull(' ' + Address2,'') + isnull(' ' + Address3,'') as [DeliveryAddress], City, Region, Country, Code 
+				FROM EntityAddress ) A
+		ON  EA.EntityAddressID = A.EntityAddressID 
+	WHERE dev.DevApptID  = @TriggerID 
+END
+
 --TASK
 IF lower(@TriggerArea) = 'task'  
 BEGIN
@@ -993,7 +1022,6 @@ BEGIN
 		ON LT.LookupID = O.InterviewTypeID 
 	WHERE O.OnboardingID = @TriggerID 
 END
-
 
 /*************************************************************************************************************************************************************************
 --Filter based on whether or not there is a matching Process Flow rule for the passed record (also get message templates at the same time:
