@@ -29,8 +29,6 @@ Declare @CustomFieldTable Table
 
 IF(@EntityID IS NOT NULL)
 BEGIN
-insert into @CustomFieldTable(CustomFieldValueID,EntityID,Value,CustomFieldID,ImagePath,tempID)
-select CustomFieldValueID,cffv.EntityID,cffv.Value,cffv.CustomFieldID,cffv.ImagePath,cffv.tempID
 from CustomFieldValues cffv
 where (CharIndex(',' + convert(varchar, EntityID) + ',' ,  ',' + @EntityID + ',') > 0)
 AND (CapturedType = @FormID or @FormID is null)
@@ -38,7 +36,6 @@ END
 
 
 select ss.*,cfv.EntityID,ISNULL(cfv.Value,'') as FieldValue,
-ISNULL(cfv.ImagePath,'') as ImagePath, cfv.CustomFieldValueID,
 cfv.tempID
  from 
 (select 
