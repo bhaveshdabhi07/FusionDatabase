@@ -39,32 +39,15 @@ BEGIN
 
 CREATE TABLE Cal
 (
-CalDay datetime
-)
-
-WHILE CAST(@date as date) <= CAST(@ToDate as date)
-BEGIN
-Insert Into Cal
-Select @date 
-if @date is null
-	set @date = DATEADD(DAY, 1, @StartDate)
-else
-	set @date = DATEADD(DAY,1,@date)
-END
-
 Select 
 	SUM(CAST(ISNULL(LL.LinkedTo4,0) as float)) as [y],
-	Convert(varchar,CAST(C.CalDay as date),103) as [name],
+	Convert(varchar,LL.Value) as [name],
 	L.Value as [Location]
-From Cal C
-Left Join AccMANUFACTURE_MATERIALS MM
-ON C.CalDay = CAST(MM.Additional12 as date)
-Left Join LinkLookup LL
-ON MM.ToContainerID = LL.LinkLookupID
+From LinkLookup LL
 Left Join Lookup L
 ON LL.LinkedTo5 = L.LookupID
 WHERE (CharIndex(',' + convert(varchar,LL.LinkedTo5) +',' ,  ',' + @LocationID + ',') > 0)
-Group By CAST(C.CalDay as date),L.Value
+Group By LL.Value,L.Value
 Drop Table Cal
 END
 GO
