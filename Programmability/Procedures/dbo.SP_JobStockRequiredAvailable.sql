@@ -41,5 +41,6 @@ ON JS.StockID = UQA.StockID AND UQA.ContainerID = @UserContainerID
 --ON UQA.StockID = QA.StockID
 Left Join LinkLookup LL
 ON LL.LinkLookupID = @UserContainerID
+Where CAST(P.DateStart as date) >= @StartDate AND CAST(P.DateEnd as date) <= @EndDate 
 AND JT.StaffID = @StaffID
 GO
