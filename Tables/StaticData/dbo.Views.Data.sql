@@ -148483,3 +148483,457 @@ SET NOCOUNT OFF', 0, '2021-09-17 17:05:29.000', 0, 0, 1, 'FUSIONDEV', 'Administr
 GO
 SET IDENTITY_INSERT dbo.Views OFF
 GO
+SET IDENTITY_INSERT dbo.Views ON
+GO
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (4, N'cv_Acc_Print_Cost_Estimate_Consolidated_With_Comment', N'', N'--cv_Acc_Print_Cost_Estimate_Consolidated_With_Comment
+/* DO NOT EDIT THIS VIEW !!! */
+
+Declare @DocID as int
+Declare @CommentsBelow as bit
+Declare @HideZeros as bit
+Declare @HideGTotal as bit
+Declare @HideSTotal as bit
+Declare @PrintComponentsDQP as Bit
+Declare @PrintComponentsDQ as Bit
+Declare @PrintComponentsD as Bit
+Declare @DishonestDiscount as bit 
+Declare @ShowCosolidated as bit
+ 
+Set @DocID =  {docid}
+Set @CommentsBelow  =  (SELECT Top 1 isnull(Selected,0) from crmSetup where variable = ''CommentsBelow'')
+Set @HideZeros = (SELECT Top 1 isnull(Selected,0) FROM CRMSetup where [Description] =  ''AccPrint'' AND Variable = ''HideZeroValues'')
+set @HideGTotal= (SELECT Top 1 isnull(Selected,0) FROM CRMSetup where [Description] =  ''COS'' AND Variable = ''HideGroupTotal'')
+set @HideSTotal= (SELECT Top 1 isnull(Selected,0) FROM CRMSetup where [Description] =  ''COS'' AND Variable = ''HideSummaryTotal'')
+Set @PrintComponentsDQP = (SELECT Top 1 isnull(Selected,0) FROM CRMSetup where [Description] =  ''AccPrint'' AND Variable = ''PrintComponentsDQP''  and custValue =''Quote'')
+Set @PrintComponentsDQ = (SELECT Top 1 isnull(Selected,0) FROM CRMSetup where [Description] =  ''AccPrint'' AND Variable = ''PrintComponentsDQ''  and custValue =''Quote'')
+Set @PrintComponentsD = (SELECT Top 1 isnull(Selected,0) FROM CRMSetup where [Description] =  ''AccPrint'' AND Variable = ''PrintComponentsD''  and custValue =''Quote'')
+SET @DishonestDiscount = (SELECT Top 1 isnull(Selected,0) FROM CRMSetup where [Description] =  ''AccPrint'' AND Variable = ''DishonestDiscount'')
+SET @ShowCosolidated = 1
+
+SET NoCount ON
+SET ANSI_WARNINGS OFF
+--Put results into a tempory table so Line Numbers can be added
+SELECT IDENTITY(int, 1,1) AS [Line], *
+INTO #Temp
+FROM
+(
+    --Select Main items
+    SELECT 
+	CED.LineID as [LineID],
+	CASE WHEN ISNULL(CED.StockID,0) > 0 THEN
+			CASE 
+				CAST((SELECT COUNT(*) FROM Cost_Estimate_Detail WHERE DocID = @DocID AND isnull(ComponentOfLineID,0)  = 0 AND ISNULL(APG.PrintoutGroupID,0) = 0 AND ISNULL(StockID,0) <> 0 AND LineID <= CED.LineID) AS VARCHAR) 
+			WHEN ''0'' THEN 
+				'''' 
+			ELSE 
+				CAST((SELECT COUNT(*) FROM Cost_Estimate_Detail WHERE DocID = @DocID AND isnull(ComponentOfLineID,0)  = 0 AND ISNULL(APG.PrintoutGroupID,0) = 0 AND ISNULL(StockID,0) <> 0 AND LineID <= CED.LineID) AS VARCHAR) 
+			END 
+		ELSE
+			''''
+	END AS [Line Item],
+	CED.GroupName as [Group],
+	ProjectName as [Project],
+	isnull(ESC.EntityStockCode,CED.StockCode) as [Stock Code],
+	LC.Value as [Container],
+	CASE WHEN isnull(CED.Comments,'''') <> '''' AND  @CommentsBelow = 1 THEN isnull(ESC.EntityStockDescription,CED.StockDescription) + '':'' + char(13) + CED.Comments ELSE isnull(ESC.EntityStockDescription,CED.StockDescription) END as [Description],
+	isnull(ESC.EntityStockDescription,CED.StockDescription) + isnull(char(10) + STK.Specifications,'''') as [Description+Spec],
+	Comments,
+	Company as [Supplier],
+	CONVERT(VARCHAR, R.StartDate, 111) AS [Rental Start Date],
+	CONVERT(VARCHAR, R.EndDate, 111) AS [Rental End Date],
+	convert(varchar,R.Duration) as [Rental Duration],
+	convert(varchar,cast((isnull(STK.Weight,0) /1000.00)   as money),1)  + '' Kg'' as [Unit Weight],
+	convert(varchar,cast((isnull(STK.Weight,0) /1000.00) * CED.Qty  as money),1)  + '' Kg'' as [Total Weight],
+	dbo.fnFormatNumber(CED.Qty)  as [Qty],
+	dbo.fnFormatNumber(CED.Qty) + '' '' + ISNULL(SPI.[Sold In],'''') as [Qty&UOM],
+	dbo.fnFormatNumber(round((isnull(CED.SplitQty, CED.Qty)),4))  as [SplitQty], 
+	convert(varchar,round((CED.SplitLength),4)) + '' m'' as [SplitLength], 
+	convert(varchar,round((CED.SplitWidth),4)) + '' m'' as [SplitWidth], 
+	convert(varchar,round((CED.SplitHeight),4)) + '' m''  as [SplitHeight], 
+	convert(varchar,Cast(isnull(DiscPerc,0) as money),1) + ''%'' as [Discount],
+	convert(varchar,Cast(isnull(HandlingFeePerc,0) as money),1) + ''%'' as [Handling],
+	dbo.fnFormatNumber(CED.CostPriceEx )  as [Cost Ex.],
+    dbo.fnFormatNumber(CED.CostPriceEx-(CED.CostPriceEx *isnull(DiscPerc,0)/100) )  as [Disc Ex.],
+	dbo.fnFormatNumber(PriceEx / isnull(ROE,1) )  as [Price Ex.],
+	dbo.fnFormatNumber(PriceEx / isnull(ROE,1) * (CED.TAX /100) )  as [VAT],
+	dbo.fnFormatNumber(PriceEx * CED.Qty / isnull(ROE,1) )  as [Total Ex.],
+	dbo.fnFormatNumber(PriceEx * CED.Qty  * ((isnull(discperc,0)) /100) / isnull(ROE,1))  as [Total Disc],
+	dbo.fnFormatNumber(PriceEx * CED.Qty  * ((100 - isnull(discperc,0)) /100) / isnull(ROE,1)) as [Total Ex. Disc],
+	dbo.fnFormatNumber(PriceEx * ((100 - isnull(discperc,0)) /100) / isnull(ROE,1)  * (1 + isnull(HandlingFeePerc,0) /100) )   as [Nett],
+	dbo.fnFormatNumber(PriceEx * CED.Qty * ((100 - isnull(discperc,0)) /100) / isnull(ROE,1)  * (isnull(HandlingFeePerc,0) /100) )   as [Total Handling],
+	dbo.fnFormatNumber((PriceEx * CED.Qty  * ((100 - isnull(discperc,0)) /100) / isnull(ROE,1)) * (1 + isnull(HandlingFeePerc,0) /100)  * (1 + CED.TAX /100))  as [Total Incl],
+	SM.DeliveryTerms,
+	Rank,
+	-3000 as [Rank2],
+	CASE WHEN isnull(CED.Comments,'''') = '''' THEN isnull(ESC.EntityStockDescription,CED.StockDescription) ELSE CED.Comments END  as [Comments Instead Of Description],
+	rCED.[GroupRank],
+	null as [customer item number],
+	CASE when STK.ProductImage is null then null else ''<'' + CONVERT(VARCHAR,CED.LineID) + ''>'' END as [Image],
+	SM.[Packing],
+	LSP.Value AS [Packaging],
+	dbo.fnFormatNumber(STK.[Length] * STK.[Width] * STK.[Height]) as [Size],
+	STKT.[Stock Type],
+	dbo.fnFormatNumber(STK.[Weight] / 1000)  as [KG/UNIT/CARTON],
+	dbo.fnFormatNumber((STK.[Weight] * CED.QTY) / 1000) as [KG TOTAL],
+	STKST.[Stock Sub Type],
+	CEM.accCostOther4 as [Other4],
+	SPI.[Sold In],
+	convert(varchar,CED.WastePerc) + ''%'' as [Wastage],
+	convert(varchar,CED.MarkupPerc) + ''%'' as MarkupPerc,
+	BarCode as [Barcode],
+	DefaultBinName as [Default Bin Name],
+	A.SerialNo AS [Asset],
+	convert(varchar,Cast(isnull(CED.Tax,0) as money),1) + ''%''  as [VAT%]
+    FROM Cost_Estimate_Detail  CED
+    LEFT JOIN (SELECT Entityid, Company FROM Entity) E 
+		ON CED.SupplierID = E.Entityid
+    LEFT JOIN (SELECT ProjectID, ProjectName FROM Projects) P
+		ON CED.ProjectID = P.projectID
+    LEFT JOIN AccStock STK 
+		ON CED.StockID = STK.StockID
+	LEFT JOIN (SELECT LookupID, Class, Value FROM Lookup WHERE Class LIKE ''PackagingType'') LSP ON LSP.LookupID = STK.PackagingID
+    LEFT JOIN (SELECT LookupID, Value as [Stock Type] FROM lookup WHERE Class LIKE ''StockType'') STKT 
+		ON STKT.LookupID = STK.StockType
+    LEFT JOIN (SELECT LinkLookupID, Value as [Stock Sub Type], Class FROM Linklookup WHERE Class LIKE ''StockSubType'' ) STKST 
+		ON STKST.LinkLookupID = STK.SubTypeID
+    LEFT JOIN (SELECT Lookupid, Value as [Sold In] From Lookup where class like ''BuySellUnits'') SPI 
+		ON SPI.lookupID = STK.SoldBy
+    LEFT JOIN Cost_Estimate_Master CEM 
+		ON CEM.DocID = CED.DocID
+    LEFT JOIN (	SELECT ShippingDocID, DeliveryTerms, [Packing] 
+				FROM Shipping_Master  SM
+				LEFT JOIN (	SELECT LookupID, Value as [Packing] from Lookup where class like ''Packagingtype'') LP 
+					ON LP.LookupID = SM.PackageTypeID) SM 
+		ON CED.ShippingDocID = SM.Shippingdocid
+    LEFT JOIN (SELECT Min(Rank) as [GroupRank], GroupName,DocID FROM COST_ESTIMATE_DETAIL Group By GroupName, DocID) rCED
+		ON CED.GroupName = rCED.GroupName AND CED.DocID = rCED.DocID
+    LEFT JOIN (SELECT * from AccPrintoutGroup) APG
+		ON APG.Doctype = ''Quote''  AND rtrim(lower(isnull(APG.GroupName,''''))) = rtrim(lower(isnull(CED.GroupName,'''')))
+    LEFT JOIN (SELECT LinkLookupID, Value FROM LinkLookup) LC
+		ON CED.ContainerID = LC.LinkLookupID
+    LEFT JOIN (SELECT * FROM EntityStockCode) ESC
+		ON CED.StockID = ESC.StockID AND CEM.EntityID = ESC.EntityID
+	LEFT JOIN AccASSET A
+		ON A.AssetID = CED.AssetID
+	LEFT JOIN Rental R
+		ON R.DocID = CED.DocID
+		AND R.LineID = CED.LineID
+    where isnull(ComponentOfLineID,0)  = 0
+    AND ISNULL(APG.PrintoutGroupID,0) = 0
+    AND CED.DocID = @DocID
+ 
+    UNION ALL
+
+    --Select component items
+    SELECT CED.lineid, '''',
+    (SELECT Top 1 GroupName From Cost_Estimate_Detail Where LineID = CED.ComponentOfLineID) as [Group],
+    null as [Project], 
+    ''-    '' + isnull(ESC.EntityStockCode,CED.StockCode) as [Stock Code], 
+    null as [Container],
+    CASE WHEN @PrintComponentsDQ = 1 OR @PrintComponentsD = 1  OR @PrintComponentsDQP = 1 THEN 
+		''-    '' + isnull(ESC.EntityStockDescription,CED.StockDescription)
+    ELSE
+		''''
+    END as [Description],
+    CASE WHEN @PrintComponentsDQ = 1 OR @PrintComponentsD = 1  OR @PrintComponentsDQP = 1 THEN 
+		''-    '' + isnull(ESC.EntityStockDescription,CED.StockDescription) 
+	ELSE
+		''''
+	END	as [Description+Spec], 
+    Comments,Company as [Supplier],
+	NULL AS [Rental Start Date],
+	NULL AS [Rental End Date],
+	NULL AS [Rental Duration],
+	convert(varchar,cast((isnull(STK.Weight,0) /1000.00)   as money),1) + '' Kg'' as [Unit Weight],
+    convert(varchar,cast((isnull(STK.Weight,0) /1000.00) * CED.Qty as money),1) + '' Kg'' as [Total Weight],
+    CASE WHEN @PrintComponentsDQ = 1  OR @PrintComponentsDQP = 1 THEN 
+		dbo.fnFormatNumber(Qty)
+	ELSE
+		''''
+	END as [Qty],
+    CASE WHEN @PrintComponentsDQ = 1  OR @PrintComponentsDQP = 1 THEN 
+		dbo.fnFormatNumber(Qty)
+	ELSE
+		''''
+	END as [Qty&UOM],
+	    CASE WHEN @PrintComponentsDQ = 1  OR @PrintComponentsDQP = 1 THEN 
+		dbo.fnFormatNumber(SplitQty)
+	ELSE
+		''''
+	END as [SplitQty],
+	    CASE WHEN @PrintComponentsDQ = 1  OR @PrintComponentsDQP = 1 THEN 
+		dbo.fnFormatNumber(SplitLength)
+	ELSE
+		''''
+	END as [SplitLength],
+	CASE WHEN @PrintComponentsDQ = 1  OR @PrintComponentsDQP = 1 THEN 
+		dbo.fnFormatNumber(SplitWidth)
+	ELSE
+		''''
+	END as [SplitWidth],
+	CASE WHEN @PrintComponentsDQ = 1  OR @PrintComponentsDQP = 1 THEN 
+		dbo.fnFormatNumber(SplitHeight)
+	ELSE
+		''''
+	END as [SplitHeight],
+    convert(varchar,Cast(isnull(DiscPerc,0) as money),1) + ''%'' as [Discount],
+    convert(varchar,Cast(isnull(HandlingFeePerc,0) as money),1) + ''%'' as [Handling],
+	CASE WHEN @PrintComponentsDQP = 1 THEN 
+		 dbo.fnFormatNumber(CED.CostPriceEx )  
+	Else
+		''''
+	END	
+	as [Cost Ex.],
+		dbo.fnFormatNumber(CED.CostPriceEx-(CED.CostPriceEx *isnull(DiscPerc,0)/100) )  as [Disc Ex.],
+	CASE WHEN @PrintComponentsDQP = 1 THEN 
+		dbo.fnFormatNumber(PriceEx / isnull(ROE,1) )  
+	Else
+		''''
+	END as [Price Ex.],
+	CASE WHEN @PrintComponentsDQP = 1 THEN 
+		dbo.fnFormatNumber(PriceEx / isnull(ROE,1) * (CED.TAX /100) )  
+	ELSE
+		''''
+	END as [VAT],
+	CASE WHEN @PrintComponentsDQP = 1 THEN 
+		dbo.fnFormatNumber(PriceEx * qty / isnull(ROE,1) )  
+	ELSE
+		''''
+	END as [Total Ex.],
+	CASE WHEN @PrintComponentsDQP = 1 THEN 
+		dbo.fnFormatNumber(PriceEx * qty  * ((isnull(discperc,0)) /100) / isnull(ROE,1))  
+	ELSE
+		''''
+	END as [Total Disc],
+	CASE WHEN @PrintComponentsDQP = 1 THEN 
+		dbo.fnFormatNumber(PriceEx * qty  * ((100 - isnull(discperc,0)) /100) / isnull(ROE,1))  
+	ELSE
+		''''
+	END as [Total Ex. Disc],
+	CASE WHEN @PrintComponentsDQP = 1 THEN 
+		dbo.fnFormatNumber(PriceEx * ((100 - isnull(discperc,0)) /100) / isnull(ROE,1)  * (1 + isnull(HandlingFeePerc,0) /100)  )  
+	ELSE
+		''''
+	END as [Nett],
+	CASE WHEN @PrintComponentsDQP = 1 THEN 
+		dbo.fnFormatNumber(PriceEx * qty * ((100 - isnull(discperc,0)) /100) / isnull(ROE,1)  * ( isnull(HandlingFeePerc,0) /100)  )  
+	ELSE
+		''''
+	END as [Total Handling],
+	CASE WHEN @PrintComponentsDQP = 1 THEN 
+		dbo.fnFormatNumber((PriceEx * qty  * ((100 - isnull(discperc,0)) /100) / isnull(ROE,1))  * (1 + isnull(HandlingFeePerc,0) /100)  * (1 + CED.TAX /100) )  
+	ELSE
+		''''
+	END as [Total Incl],
+    null as [DeliveryTerms],	
+	(SELECT Top 1 Rank From Cost_Estimate_Detail Where LineID = CED.ComponentOfLineID),
+	-2000 as [Rank2],
+	CASE WHEN isnull(CED.Comments,'''') = '''' THEN isnull(ESC.EntityStockDescription,CED.StockDescription) ELSE CED.Comments END  as [Comments Instead Of Description],
+	rCED.[GroupRank],
+	null as [customer item number],
+    NULL,
+    NULL AS [Packing],
+    NULL AS [Packaging],
+	NULL AS [Size],
+	NULL AS [Class],
+	NULL AS [KG/UNIT/CARTON],
+	NULL AS [KG TOTAL],
+	NULL,
+	NULL,
+	null,
+	null,
+	convert(Varchar,CED.MarkupPerc) + ''%'' as MarkupPerc,
+	isnull(BarCode,'''') as [Barcode],
+	isnull(DefaultBinName,'''') as [Default Bin Name],
+	ISNULL(A.SerialNo, '''') AS [Asset],
+	'''' as [VAT%]
+    FROM Cost_Estimate_Detail CED
+    LEFT JOIN (SELECT LineID, Rank,GroupName FROM COST_ESTIMATE_DETAIL WHERE DocID = @DocID) CEDM
+		ON isnull(CED.ComponentOfLineID,0) = CEDM.LineID
+    LEFT JOIN (SELECT Entityid, Company FROM Entity) E 
+		ON CED.SupplierID = E.Entityid
+    LEFT JOIN AccStock STK 
+		ON CED.StockID = STK.StockID
+    LEFT JOIN Cost_Estimate_Master CEM 
+		on CEM.DocID = CED.DocID
+    LEFT JOIN (SELECT Min(Rank) as [GroupRank], GroupName,DocID FROM COST_ESTIMATE_DETAIL Group By GroupName, DocID) rCED
+		ON CEDM.GroupName = rCED.GroupName AND CED.DocID = rCED.DocID
+    LEFT JOIN (SELECT * from AccPrintoutGroup) APG
+		ON APG.Doctype = ''Quote''  AND rtrim(lower(isnull(APG.GroupName,''''))) = rtrim(lower(isnull(CED.GroupName,'''')))
+    LEFT JOIN (SELECT * FROM EntityStockCode) ESC
+		ON CED.StockID = ESC.StockID AND CEM.EntityID = ESC.EntityID
+	LEFT JOIN AccASSET A
+		ON A.AssetID = CED.AssetID
+    WHERE isnull(ComponentOfLineID,0)  > 0
+    AND ISNULL(APG.PrintoutGroupID,0) = 0
+    AND CED.DocID = @DocID
+    AND isnull((select selected from crmSetup where Variable like ''PrintComponents'' and custValue =''Quote'' ),0) = 1
+
+    UNION ALL
+
+	--Comments
+    SELECT distinct DD.LineID, '''',
+    DD.GroupName, '''' as [Project],'''' as [Stock Code],'''' as [Container], '''' as [Code],''-      '' + Comments as [Description],
+    NULL,NULL,NULL, NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,null,NULL,NULL,NULL,NULL,NULL,NULL,null,
+	DD.Rank,
+	-1000 as [Rank2],
+	CASE WHEN isnull(DD.Comments,'''') = '''' THEN isnull(DD.StockDescription,'''') ELSE DD.Comments END  as [Comments Instead Of Description],
+	rCED.[GroupRank],
+	null as [customer item number],
+	'''' as [image],
+    NULL AS [Packing],
+    NULL AS [Packaging],
+	NULL AS [Size],
+	NULL AS [Class],
+	NULL AS [KG/UNIT/CARTON],
+	NULL AS [KG TOTAL],
+	NULL,
+	NULL,
+	null,
+	null,
+	convert(Varchar,DD.MarkupPerc) + ''%'' as MarkupPerc,
+	'''' as [Barcode],
+	'''' as [Default Bin Name],
+	'''' AS [Asset],
+	'''' as [VAT%]
+    FROM Cost_Estimate_Detail DD
+    LEFT JOIN (SELECT DocID , ROE FROM Cost_Estimate_Master ) DM
+		ON DD.DocID = DM.DocID 
+    LEFT JOIN (SELECT Min(Rank) as [GroupRank], GroupName,DocID FROM COST_ESTIMATE_DETAIL Group By GroupName, DocID) rCED
+		ON DD.GroupName = rCED.GroupName AND DD.DocID = rCED.DocID
+    LEFT JOIN (SELECT * from AccPrintoutGroup) APG
+		ON APG.Doctype = ''Quote''  AND rtrim(lower(isnull(APG.GroupName,''''))) = rtrim(lower(isnull(DD.GroupName,'''')))
+    WHERE DD.DocID = @docid
+    AND ISNULL(APG.PrintoutGroupID,0) = 0
+    AND @CommentsBelow = 1
+    AND ltrim(rtrim(isnull(DD.Comments,''''))) <> ''''
+    and  isnull(ComponentOfLineID,0)  > 0
+
+
+ 
+    
+    ) A 
+ORDER BY grouprank,Rank,Rank2,[LineID]
+
+/************************************************************************************************************/
+
+IF @DishonestDiscount = 1
+BEGIN
+	--Used to map "Fixed Price Discounts" back to saved line items. If setting is on, then hides the discount and treats the fixed discount price as the base price:
+	UPDATE #Temp SET
+	[Price Ex.] = dbo.fnFormatNumber(( CED.PriceEx) / isnull(CEM.ROE,1) * ((100- isnull(CED.DiscPerc,0)) /100)),
+	[Total Ex.] = dbo.fnFormatNumber(( CED.PriceEx * CED.Qty) / isnull(CEM.ROE,1) * ((100- isnull(CED.DiscPerc,0)) /100)),
+	[Discount] = ''0.00%'',
+	[Total Disc] = ''0.00''
+	FROM #Temp  T
+	LEFT JOIN (SELECT LineID, DocID, StockID, PriceCategoryID, Qty, PriceEx, DiscPerc FROM COST_ESTIMATE_DETAIL WHERE StockID > 0) CED
+		ON T.LineID = CED.LineID
+	LEFT JOIN (SELECT docID, DateCompleted,DateCreated, EntityID, ROE FROM COST_ESTIMATE_MASTER) CEM
+		ON CED.DocID = CEM.DocID 
+	LEFT JOIN (SELECT StockID, StockType, SubTypeID  FROM AccStock) STK 
+		ON CED.StockID = STK.StockID 
+	LEFT JOIN (
+				SELECT ED.EntityDiscountID, ED.EntityID, ED.DiscountFixed, ED.BreakPointType, ED.MinQty, ED.MinAmt, ED.ValidFrom, ED.ValidTo,
+				EDPC.PriceCategoryID, EDST.StockTypeID, EDSST.StockSubTypeID, EDS.StockID 
+				FROM AccEntityDiscount ED
+				LEFT JOIN (SELECT * FROM AccEntityDiscountPriceCategory ) EDPC
+					ON ED.EntityDiscountID = EDPC.EntityDiscountID 
+				LEFT JOIN (SELECT * FROM AccEntityDiscountStockType ) EDST
+					ON ED.EntityDiscountID = EDST.EntityDiscountID 
+				LEFT JOIN (SELECT * FROM AccEntityDiscountStockSubType) EDSST
+					ON ED.EntityDiscountID = EDSST.EntityDiscountID 
+				LEFT JOIN (SELECT * FROM AccEntityDiscountStock ) EDS
+					ON ED.EntityDiscountID = EDS.EntityDiscountID 
+				WHERE ED.DiscountType = 2 				
+				) ED
+		ON CEM.EntityID = ED.EntityID 
+		    AND CEM.DateCreated BETWEEN ED.ValidFrom AND ED.ValidTo 
+			AND (CED.PriceCategoryID = ED.PriceCategoryID OR ED.PriceCategoryID = 0 )
+			AND (STK.StockType = ED.StockTypeID OR ED.StockTypeID = 0 )
+			AND (STK.SubTypeID = ED.StockSubTypeID OR ED.StockSubTypeID = 0 )
+			AND (CED.StockID = ED.StockID OR ED.StockID = 0)
+			AND (ED.DiscountFixed = cast(CED.PriceEx * ((100- isnull(CED.DiscPerc,0)) /100) as money))
+			AND ((ED.BreakPointType = 1 AND CED.Qty >=  ED.MinQty ) OR (ED.BreakPointType= 2 AND CED.Qty * CED.PriceEx >= ED.MinAmt ))
+		WHERE ED.EntityDiscountID is not null
+		AND CED.LineID is not null
+ 
+	
+END
+
+/************************************************************************************************************/
+IF @HideZeros = 1
+BEGIN 
+	--Hide any numerics where the value is zero:
+	UPDATE #Temp SET [Cost Ex.] = '''' WHERE [Cost Ex.] like ''0.00%''
+	UPDATE #Temp SET [Disc Ex.] = '''' WHERE [Disc Ex.] like ''0.00%''
+	UPDATE #Temp SET [Price Ex.] = '''' WHERE [Price Ex.] like ''0.00%''
+	UPDATE #Temp SET [VAT] = '''' WHERE [VAT] like ''0.00%''
+	UPDATE #Temp SET [VAT%] = '''' WHERE [VAT%] like ''0.00%''
+	UPDATE #Temp SET [Total Ex.] = '''' WHERE [Total Ex.] like ''0.00%''
+	UPDATE #Temp SET [Total Disc] = '''' WHERE [Total Disc] like ''0.00%''
+	UPDATE #Temp SET [Total Ex. Disc] = '''' WHERE [Total Ex. Disc] like ''0.00%''
+	UPDATE #Temp SET [Nett] = '''' WHERE [Nett] like ''0.00%''
+	UPDATE #Temp SET [Total Handling] = '''' WHERE [Total Handling] like ''0.00%''
+	UPDATE #Temp SET [Total Incl] = '''' WHERE [Total Incl] like ''0.00%''		
+	UPDATE #Temp SET [Qty] = '''' WHERE [Qty] like ''0.00%''
+	UPDATE #Temp SET [Qty&UOM] = '''' WHERE [Qty&UOM] like ''0.00%''
+	UPDATE #Temp SET [SplitQty] = '''' WHERE [SplitQty] like ''0.00%''	 
+	UPDATE #Temp SET [Discount] = '''' WHERE [Discount] like ''0.00%''	
+	UPDATE #Temp SET [Handling] = '''' WHERE [Handling] like ''0.00%''	
+
+END
+SET IDENTITY_INSERT #Temp ON
+/************************************************************************************************************/
+--Add group headers:
+INSERT INTO #Temp ([Line], LineId, [Line Item],[Group],[Stock Code], [Qty], [SplitQty], [Total Ex.], [Total Disc], [Total Ex. Disc], [Total Handling], [Total Incl], [Rank], [Rank2], [GroupRank])
+SELECT  0, 0, '''', [Group], UPPER([Group]), Sum(Cast(Qty as Money)), Sum(Cast(SplitQty as Money)), Sum(Cast([Total Ex.] as Money)),Sum(Cast([Total Disc] as Money)), Sum(Cast([Total Ex. Disc] as Money)),
+Sum(Cast([Total Handling] as Money)),Sum(Cast([Total Incl] as Money)), min([Rank]) as [Rank], -4000 as [Rank2], min(GroupRank)
+FROM #Temp
+WHERE LineID is not null
+AND @HideGTotal = 0
+Group by [Group]
+
+
+/************************************************************************************************************/
+--Add summary footer:
+/*INSERT INTO #Temp ([Line], LineId, [Line Item],[Stock Code], [Rank], [Rank2], [GroupRank])
+SELECT  0, 0, '''', ''SUMMARY:'',0 as [Rank], -2000 as [Rank2], 999999998 
+WHERE @HideSTotal = 0
+AND @ShowCosolidated = 0
+
+
+INSERT INTO #Temp ([Line], LineId, [Line Item],[Group],[Stock Code], [Qty], [SplitQty], [Total Ex.], [Total Disc], [Total Ex. Disc], [Total Handling], [Total Incl], [Rank], [Rank2], [GroupRank])
+SELECT  0, 0, '''', [Group], UPPER([Group]), Sum(Cast(Qty as Money)), Sum(Cast(SplitQty as Money)), Sum(Cast([Total Ex.] as Money)),Sum(Cast([Total Disc] as Money)), Sum(Cast([Total Ex. Disc] as Money)),
+Sum(Cast([Total Handling] as Money)),Sum(Cast([Total Incl] as Money)), min([Rank]) as [Rank], -1000 as [Rank2], 999999999
+FROM #Temp
+WHERE LineID <>0
+AND isnull([Group],'''') <> ''''
+AND (@HideSTotal = 0 OR @ShowCosolidated = 1)
+Group by [Group]*/
+
+/************************************************************************************************************/
+--Set the colouring and bold font for summary and group lines:
+UPDATE #Temp SET 
+[Line Item] =  ''<col-grey><B>'' + isnull([Line Item],''''),
+[Stock Code] =  ''<col-grey><B>'' + isnull([Stock Code],''''),
+[Description] =  ''<col-grey><B>'' + isnull([Description],'''')
+WHERE LineID =0 AND @ShowCosolidated = 0
+
+
+/************************************************************************************************************/
+IF @ShowCosolidated = 1 
+BEGIN
+	DELETE FROM #Temp WHERE LineID <>0 AND [Line Item] <> ''''
+END
+
+SET IDENTITY_INSERT #Temp OFF
+
+ SELECT [Group] as [Group],[Description] as [Description],[Qty] as [Qty],[Price Ex.] as [Unit Price],[VAT] as [Tax],[Total Ex.] as [Nett Price] FROM  #Temp ORDER BY [GroupRank],[Rank]
+
+
+DROP TABLE #Temp
+
+SET NoCount OFF', 0, '2021-10-01 08:29:43.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+GO
+SET IDENTITY_INSERT dbo.Views OFF
+GO
