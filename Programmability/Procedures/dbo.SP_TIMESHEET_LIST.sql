@@ -77,7 +77,7 @@ select LookupID from ClientUserConfig where Type = 'TimesheetStatusFilter' AND U
 Get the timesheet details:        
 ******************************************************************************************/        
 SET @FromDate = convert(varchar,@FromDate ,111) + ' 00:00:00'        
-SET @ToDate = convert(varchar,@ToDate,111) + ' 23:59:59'        
+SET @ToDate = DATEADD(day,1,@ToDate)       
         
 SELECT * INTO #TSDetails        
 FROM        
@@ -376,5 +376,5 @@ GROUP BY [StaffMember]
 /******************************************************************************************        
 Clean up:        
 ******************************************************************************************/        
-DROP TABLE #TSDetails 
+DROP TABLE #TSDetails
 GO
