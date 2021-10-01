@@ -1,9 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
-
 CREATE procedure [dbo].[SP_Activity_Report]
 @UserID nvarchar(max) = null, 
 @IsAdmin INT,
@@ -174,7 +170,8 @@ e.Company,
 A.IsCompleted,
 RC.Value as ReportCategory,
 A.Location,
-A.EntityContactIDs
+A.EntityContactIDs,
+e.accountnum AccountNumber
 FROM  @UDTAble AS A
 LEFT JOIN Lookup AS LD 
       ON A.DivID = LD.LookupID
@@ -233,7 +230,8 @@ e.Company,
 A.IsCompleted,
 RC.Value as ReportCategory,
 A.Location,
-A.EntityContactIDs
+A.EntityContactIDs,
+e.accountnum AccountNumber
 FROM  @UDTAble AS A
 LEFT JOIN Lookup AS LD 
       ON A.DivID = LD.LookupID
