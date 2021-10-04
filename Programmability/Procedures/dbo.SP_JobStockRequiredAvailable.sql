@@ -4,7 +4,8 @@ CREATE PROCEDURE [dbo].[SP_JobStockRequiredAvailable]
 (
 	@UserID int,
 	@StartDate date,
-	@EndDate date
+	@EndDate date,
+	@Search varchar(max) = NULL
 )
 AS
 
@@ -13,15 +14,28 @@ AS
 --Created Date	:	2021-09-22
 
 ***********************************/
-/*Test Params
+--Test Params
+/*
 DECLARE @UserID int = 1
 DECLARE @StartDate date = '2021-09-22'
 DECLARE @EndDate date = '2021-09-22'
+DECLARE @Search varchar(max) = '7500'
 */
 
 DECLARE @StaffID int = (Select StaffID From Users where UserID = @UserID)
 DECLARE @UserContainerID int = (Select DefaultContainerID From Users Where UserID = @UserID)
 
+Select 
+	A.JobID,
+	A.StockID,
+	A.StockCode,
+	A.StockDescription,
+	A.Container,
+	A.QTYRequired,
+	A.QTYInContainer,
+	CASE WHEN A.QTYInContainer > A.QTYRequired THEN 0 WHEN A.QTYInContainer > 0 AND A.QTYInContainer > A.QTYRequired THEN QTYInContainer - QTYRequired  ELSE (-1) * QTYInContainer + QTYRequired END as [Shortfall]
+
+From (
 Select
 	JS.ProjectID as [JobID],
 	JS.StockID,
@@ -43,4 +57,6 @@ Left Join LinkLookup LL
 ON LL.LinkLookupID = @UserContainerID
 Where CAST(P.DateStart as date) >= @StartDate AND CAST(P.DateEnd as date) <= @EndDate 
 AND JT.StaffID = @StaffID
+AND P.ProjectID LIKE '%' + @Search + '%'
+) A
 GO
