@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE PROCEDURE [dbo].[SP_GetMessages_Details_Jobs]
 (@StaffID int)
 as
@@ -31,7 +28,10 @@ ON P.ProjectStateID = L.LookupID
 Left Join Users u
 ON PM.StaffID = u.StaffID 
 WHERE PM.StaffID is not null
-AND isnull(P.IsComplete,0) = 0
+AND isnull(P.IsComplete,0) = 0 AND isnull(P.IsCanceled,0) = 0
 AND P.isJob = 1
+AND L.Value NOT LIKE '%Complete%'
+AND L.Value NOT LIKE '%Cancel%'
 END
+
 GO

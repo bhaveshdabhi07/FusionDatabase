@@ -688,13 +688,17 @@ count(P.ProjectID)  as [ActiveProjects],0,1
 FROM Projects P 
 LEFT JOIN (SELECT * FROM JobTechnician WHERE StaffID = @StaffID) PM 
 ON P.ProjectID = PM.ProjectID 
-Left Join (SElect * From Lookup where Class = 'ProjectState') L
-ON P.ProjectStateID = L.LookupID
+Left Join Entity E
+ON P.EntityID = E.EntityID
+Left Join Lookup L
+ON P.ProjectStateID = L.LookupID 
+Left Join Users u
+ON PM.StaffID = u.StaffID 
 WHERE PM.StaffID is not null
-AND isnull(P.IsComplete,0) = 0
+AND isnull(P.IsComplete,0) = 0 AND isnull(P.IsCanceled,0) = 0
+AND P.isJob = 1
 AND L.Value NOT LIKE '%Complete%'
 AND L.Value NOT LIKE '%Cancel%'
-AND P.isJob = 1
 END
 
 --Jobs Count By Manager
@@ -704,10 +708,14 @@ INSERT INTO @Notifications  ([MessageType],[Message],[URL],[ListCount],[IsOverdu
 SELECT 'Jobs','You have ' + convert(varchar,count(P.ProjectID)) +  ' assigned Job(s)','/JobReport/Report',
 count(P.ProjectID)  as [JobsAssigned],0,2
 FROM Projects P 
+Left Join Entity E
+ON P.EntityID = E.EntityID
 Left Join (SElect * From Lookup where Class = 'ProjectState') L
 ON P.ProjectStateID = L.LookupID
+Left Join Users u
+ON P.ProjectManagerID = u.StaffID 
 WHERE P.ProjectManagerID is not null
-AND P.ProjectManagerID = @StaffID
+AND P.ProjectManagerID = @StaffID AND isnull(P.IsCanceled,0) = 0
 AND isnull(P.IsComplete,0) = 0
 AND L.Value NOT LIKE '%Complete%'
 AND L.Value NOT LIKE '%Cancel%'
@@ -720,11 +728,15 @@ INSERT INTO @Notifications  ([MessageType],[Message],[URL],[ListCount],[IsOverdu
 SELECT 'Jobs','You have ' + convert(varchar,count(P.ProjectID)) +  ' Overdue Job(s)','/JobReport/Report',
 count(P.ProjectID)  as [JobsAssigned],1
 FROM Projects P 
+Left Join Entity E
+ON P.EntityID = E.EntityID
 Left Join (SElect * From Lookup where Class = 'ProjectState') L
 ON P.ProjectStateID = L.LookupID
+Left Join Users u
+ON P.ProjectManagerID = u.StaffID 
 WHERE P.CustomerDueDate < GetDate()
 AND P.ProjectManagerID = @StaffID
-AND isnull(P.IsComplete,0) = 0
+AND isnull(P.IsComplete,0) = 0 AND isnull(P.IsCanceled,0) = 0
 AND L.Value NOT LIKE '%Complete%'
 AND L.Value NOT LIKE '%Cancel%'
 END

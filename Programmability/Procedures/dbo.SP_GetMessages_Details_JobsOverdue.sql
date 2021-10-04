@@ -27,8 +27,10 @@ Left Join Users u
 ON P.ProjectManagerID = u.StaffID 
 WHERE P.CustomerDueDate < GetDate()
 AND P.ProjectManagerID = @StaffID
-AND isnull(P.IsComplete,0) = 0
+AND isnull(P.IsComplete,0) = 0 AND isnull(P.IsCanceled,0) = 0
 AND L.Value NOT LIKE '%Complete%'
 AND L.Value NOT LIKE '%Cancel%'
 END
+
+
 GO
