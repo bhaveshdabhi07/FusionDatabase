@@ -16,6 +16,7 @@ CREATE PROCEDURE [dbo].[DEALList]
 @SalesRep nvarchar(max)=null,
 @LeadForm nvarchar(max) = null,
 @Probability nvarchar(max) = null,
+@CostProbability nvarchar(max) = null,
 @Status nvarchar(max),
 @FilterStatus varchar(max) = null,
 @EntityContactID int = null,
@@ -291,6 +292,7 @@ AND (@AreaCountry IS NULL OR EN.EntityID IN (select EntityID from EntityAddress 
 AND (@SalesRep = '0' OR CharIndex(',' + convert(varchar,LD.SalesConsID ) +',' ,  ',' + @SalesRep + ',') > 0)
 AND (@LeadForm ='0' OR CHARINDEX(','+convert(varchar,LD.LeadFromID)+',' , ',' +@LeadForm + ',')>0)
 AND (@Probability = '0' OR CHARINDEX(','+convert(varchar,LD.ProbabilityID)+',',','+@Probability+',')>0)
+AND (@CostProbability = '0' OR LD.LeadID IN (select DealID from Deal_CostDetails where CHARINDEX(','+convert(varchar,CostProbabilityID)+',',','+@CostProbability+',')>0))
 AND (@Status ='0' or CHARINDEX(','+ convert(varchar,LD.StatusID)+',',','+@Status+',')>0)
 AND (@FilterStatus IS NULL OR L.Value = @FilterStatus)
 AND (@SalesboardID IS NULL OR LD.SalesboardID = @SalesboardID)
@@ -544,6 +546,7 @@ AND (@AreaCountry IS NULL OR EN.EntityID IN (select EntityID from EntityAddress 
 AND (@SalesRep = '0' OR CharIndex(',' + convert(varchar,LD.SalesConsID ) +',' ,  ',' + @SalesRep + ',') > 0)
 AND (@LeadForm ='0' OR CHARINDEX(','+convert(varchar,LD.LeadFromID)+',' , ',' +@LeadForm + ',')>0)
 AND (@Probability = '0' OR CHARINDEX(','+convert(varchar,LD.ProbabilityID)+',',','+@Probability+',')>0)
+AND (@CostProbability = '0' OR LD.LeadID IN (select DealID from Deal_CostDetails where CHARINDEX(','+convert(varchar,CostProbabilityID)+',',','+@CostProbability+',')>0))
 AND (@Status ='0' or CHARINDEX(','+ convert(varchar,LD.StatusID)+',',','+@Status+',')>0)
 AND (@FilterStatus IS NULL OR L.Value = @FilterStatus)
 AND (@SalesboardID IS NULL OR LD.SalesboardID = @SalesboardID)

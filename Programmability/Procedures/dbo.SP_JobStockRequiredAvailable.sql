@@ -19,7 +19,7 @@ AS
 DECLARE @UserID int = 1
 DECLARE @StartDate date = '2021-09-22'
 DECLARE @EndDate date = '2021-09-22'
-DECLARE @Search varchar(max) = '7500'
+DECLARE @Search varchar(max) = null
 */
 
 DECLARE @StaffID int = (Select StaffID From Users where UserID = @UserID)
@@ -31,10 +31,10 @@ Select
 	A.StockCode,
 	A.StockDescription,
 	A.Container,
+	A.Name,
 	A.QTYRequired,
 	A.QTYInContainer,
 	CASE WHEN A.QTYInContainer > A.QTYRequired THEN 0 WHEN A.QTYInContainer > 0 AND A.QTYInContainer > A.QTYRequired THEN QTYInContainer - QTYRequired  ELSE (-1) * QTYInContainer + QTYRequired END as [Shortfall]
-
 From (
 Select
 	JS.ProjectID as [JobID],
@@ -42,6 +42,7 @@ Select
 	JS.StockCode,
 	JS.StockDescription,
 	LL.Value as [Container],
+	ISNULL(S.FirstName,'') + ISNULL(' ' + S.Surname,'') as [Name],
 	JS.Qty as [QTYRequired],
 	ISNULL(UQA.QTY,0) as [QTYInContainer]
 From Job_Stock JS
@@ -55,8 +56,10 @@ ON JS.StockID = UQA.StockID AND UQA.ContainerID = @UserContainerID
 --ON UQA.StockID = QA.StockID
 Left Join LinkLookup LL
 ON LL.LinkLookupID = @UserContainerID
+Left Join Staff S
+ON JT.StaffID = S.StaffID
 Where CAST(P.DateStart as date) >= @StartDate AND CAST(P.DateEnd as date) <= @EndDate 
 AND JT.StaffID = @StaffID
-AND P.ProjectID LIKE '%' + @Search + '%'
+AND (@Search IS NULL OR P.ProjectID LIKE '%' + @Search + '%')
 ) A
 GO

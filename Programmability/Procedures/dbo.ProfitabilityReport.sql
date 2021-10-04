@@ -67,6 +67,7 @@ CREATE TABLE #TempData
 [Module] varchar(500),    
 [Staff No] varchar(50),    
 [Staff] varchar(1000),    
+[StaffName] varchar(1000),    
 [Hours] decimal(18,2),    
 [Rate] decimal(18,2),    
 [RateStartDate] date,    
@@ -101,7 +102,8 @@ SELECT
  isnull(P.ProjectName,''),    
  isnull(M.ModuleName,''),    
  isnull(S.StaffNum,S.StaffID),    
- S.Staff,    
+ S.Staff, 
+  S.StaffName,    
  sum(DateDiff(n, DA.[Date], DA.EndDate) /60.00) as [Hours],    
  sum(CASE WHEN  (RCA.ConsultantID) is not null THEN (RCA.[RateAmount])     
    ELSE CASE WHEN PBT.[BillingTypeID]= 2 THEN [FixedProjectRate]     
@@ -149,7 +151,7 @@ FROM
  ) DA    
 LEFT JOIN (SELECT UserID, StaffID FROM Users) U    
  ON DA.ForUserID = U.UserID    
-LEFT JOIN (SELECT StaffID, isnull(Firstname,'') + ' ' + isnull(surname,'') + (CASE WHEN StaffPicture IS NOT NULL THEN '~' + StaffPicture ELSE '' END) as [Staff], StaffNum, JobDepartment, CASE WHEN isContractor = 1 OR isOther = 1 THEN CAST(0 as bit) ELSE CAST(1 as bit) END as [IsPermanent], DoNotShowOnBillingReport, CostToCompany  FROM Staff) S    
+LEFT JOIN (SELECT StaffID, isnull(Firstname,'') + ' ' + isnull(surname,'') + (CASE WHEN StaffPicture IS NOT NULL THEN '~' + StaffPicture ELSE '' END) as [Staff],isnull(Firstname,'') + ' ' + isnull(surname,'') as StaffName, StaffNum, JobDepartment, CASE WHEN isContractor = 1 OR isOther = 1 THEN CAST(0 as bit) ELSE CAST(1 as bit) END as [IsPermanent], DoNotShowOnBillingReport, CostToCompany  FROM Staff) S    
  ON U.StaffID = S.StaffID     
 LEFT JOIN (SELECT * FROM StaffCost) CTC    
  ON S.StaffID = CTC.StaffID AND DA.[Date] between CTC.ValidFrom AND CTC.ValidTo    
@@ -206,7 +208,7 @@ AND ((@ProjectStartDate IS NULL AND @ProjectEndDate IS NULL) OR P.DateStart BETW
     
     
 GROUP BY Da.TimesheetID, isnull(E.AccountNum, E.EntityID), isnull(E.Company,''),isnull(P.ProjectNum,convert(varchar,P.ProjectID)),isnull(P.ProjectName,''),    
-isnull(S.StaffNum,S.StaffID),S.Staff,DA.OverrideRate,  M.ModuleName, LBusUnit.Value,LineStatusID,RCC.[RateAmount],CTCER.Rate,CTC.EstHourlyCost,     
+isnull(S.StaffNum,S.StaffID),S.Staff,S.StaffName,DA.OverrideRate,  M.ModuleName, LBusUnit.Value,LineStatusID,RCC.[RateAmount],CTCER.Rate,CTC.EstHourlyCost,     
 S.CostToCompany,DA.BillingStatusID, WT.Value, LSBusUnit.Value,P.EntityID,P.ProjectID,DA.ForUserID,CTC.IsHourlyContractor,CTC.EstMonthlyCost,DA.Date, S.IsPermanent,    
 CASE WHEN @UsePayrollCost = 1 THEN isnull(APE.[PurePayroll],0) ELSE 0 END,    
 isnull(RCR.ValidFrom, isnull(PFB.DateFrom, RCA.ValidFrom)),    
@@ -496,14 +498,14 @@ CASE
       WHEN @GroupBy = 'Business Unit and Client' THEN  isnull(StaffBusinessUnit,'Unknown') + '#' +  Company + '#' + Project    
       WHEN @GroupBy = 'Client' THEN Company     
       WHEN @GroupBy = 'Project' THEN Company    
-      WHEN @GroupBy = 'User Name' THEN Staff    
+      WHEN @GroupBy = 'User Name' THEN StaffName    
 END as [Rank3],    
 CASE     
       WHEN @GroupBy = 'Business Unit' THEN StaffBusinessUnit     
       WHEN @GroupBy = 'Business Unit and Client' THEN StaffBusinessUnit     
       WHEN @GroupBy = 'Client' THEN Company     
       WHEN @GroupBy = 'Project' THEN Project    
-      WHEN @GroupBy = 'User Name' THEN Staff    
+      WHEN @GroupBy = 'User Name' THEN StaffName    
 END as [Rank2],    
 3 as [Rank1],    
 sum([BillableHours]) as [BillableHours],    
@@ -520,7 +522,7 @@ LEFT JOIN (SELECT EntityID, Currency FROM Entity) E
       ON T.EntityID = E.EntityID    
 LEFT JOIN (SELECT ExchangeRateID, Currency, Rate As [ROE], IsDefault FROM ExchangeRates) ER    
       ON (E.Currency = ER.ExchangeRateID) OR (isnull(E.Currency,0) = 0 AND ER.IsDefault =1)    
-Group By  [CostPerHour],T.CostPerMonth ,T.CostPerMonthPayroll ,T.[Rate],Staff, [Staff No], /*Module,*/ Company,[Project No],Project, BusinessUnit,BillingTypeID,[StaffBusinessUnit], T.[EntityID], BillingTypeID,T.[ProjectID], T.UserID, ER.Currency, ER.ROE ,
+Group By  [CostPerHour],T.CostPerMonth ,T.CostPerMonthPayroll ,T.[Rate],Staff,StaffName, [Staff No], /*Module,*/ Company,[Project No],Project, BusinessUnit,BillingTypeID,[StaffBusinessUnit], T.[EntityID], BillingTypeID,T.[ProjectID], T.UserID, ER.Currency, ER.ROE ,
   
  T.IsPermanent, T.CalculatedCostPerHour, T.[CalculatedCostPerHourPayroll], T.CalculatedRatePerHour, T.RateStartDate, T.RateEndDate     
     

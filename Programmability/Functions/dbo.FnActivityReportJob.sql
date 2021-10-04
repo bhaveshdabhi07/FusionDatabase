@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 /* ------------------ Job ---------------------- */ 
 CREATE FUNCTION [dbo].[FnActivityReportJob]
 (@UserID nvarchar(max), 
@@ -64,6 +61,18 @@ Declare @ReportCategories Table
   ReportCategory int
 )
 
+Declare @JobIDs Table
+(
+  JobID int
+)
+
+if(@AssignedToID is not null)
+Begin
+		Insert into @JobIDs
+		SELECT jt.ProjectID FROM JobTechnician jt join Users u on jt.StaffID = u.StaffID
+		WHERE CharIndex(',' + convert(varchar,u.UserID) +',' ,  ',' + @AssignedToID + ',') > 0
+End
+
 if(@UserID is not null and @IsAdmin != 1)
 Begin
 		Insert into @ReportCategories
@@ -111,7 +120,7 @@ End
                         FOR XML PATH(''), TYPE).value('.', 'NVARCHAR(MAX)'), 1, 1, ''),
             'Job', 
             ISNULL(L.Value, ''), 
-            U.UserID, 
+            (select TOP 1 u.UserID from JobTechnician jt join Users u on jt.StaffID = u.StaffID where jt.ProjectID = P.ProjectID), 
             P.ProjectName, 
             P.ProjectNotes,
             P.DateAdded , 
@@ -138,8 +147,6 @@ End
       FROM Projects AS P
       LEFT JOIN Lookup AS L 
             ON P.ProjectTypeID = L.LookupID
-      LEFT JOIN (SELECT UserID, StaffID FROM Users) AS U
-            ON P.technicianID = U.StaffID
 	  LEFT JOIN (SELECT FirstName, Surname,UserID FROM Users) AS CU
             ON P.CreatedBy = CU.UserID
       LEFT JOIN Lookup AS LS 
@@ -153,8 +160,8 @@ End
 	  AND ((select COUNT(*) from @ReportCategories) = 0 OR e.ReportCategoryID IN (select ReportCategory from @ReportCategories)))) AND
 	  (@DivID Is NULL OR CHARINDEX(','+CONVERT(varchar,P.DivID)+',',','+@DivID+',')>0) AND
       (@AddedByID Is NULL OR CHARINDEX(','+CONVERT(varchar,P.CreatedBy)+',',','+@AddedByID+',')>0) AND
-      (@AssignedToID Is NULL OR CHARINDEX(','+CONVERT(varchar,U.UserID )+',',','+@AssignedToID+',')>0) AND
-      (P.ProjectName LIKE '%' + @Description + '%' OR ISNULL(@Description,'') = '')AND
+      (@AssignedToID Is NULL OR P.ProjectID IN (select JobID from @JobIDs)) AND
+      (ISNULL(@Description,'') = '' OR P.ProjectName LIKE '%' + @Description + '%')AND
       (ISNULL(@LeadDealName,'') = '') AND
        (@JobDepartmentID Is NULL OR CHARINDEX(','+CONVERT(varchar,P.JobDepartmentID)+',',','+@JobDepartmentID+',')>0) AND
       ((@DateFrom IS NULL AND @DateTo IS NULL) OR (CAST(P.DateAdded as DATE) >= CAST(@DateFrom as DATE) AND CAST(P.DateAdded as DATE) <= CAST(@DateTo as DATE))) AND

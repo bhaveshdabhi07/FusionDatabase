@@ -350,30 +350,53 @@ select @widget as Name, Convert(decimal(18,2),ISNULL(@AVGApptTime,0)) AS [Value]
 END
 ELSE IF (@WidgetName = 'ProspectWinPercent')
 BEGIN
-Select 
-	@widget as Name,
-	CONVERT(decimal(18,2),ROUND(((CONVERT(decimal(18,2),A.[Count]) / CONVERT(decimal(18,2),A.Total)) * 100),2)) as [Value],
-	null as [UserName],null as [Total]
+
+DECLARE @Result as TABLE
+(
+    [Name] varchar(100),
+    [Value] decimal(18,2),
+    UserName varchar(max),
+    [Total] float
+)
+
+Insert Into @Result ([Name], Value, UserName, Total)
+Select @widget, 0, NULL, NULL
+
+Update @Result
+Set [Value] = ISNULL(B.[Value],0),
+UserName = B.[UserName]
 From (
-	Select 
-		Count(*) as [Count],
-		TOT.Total as Total
-	From LeadDetails LD
-	Left Join (Select MAX(StatusID) as StatusID, MAX([Date]) as [Date], LeadID From LeadStatusLog Where StatusID = @WonStatus Group By LeadID) LSL
-	ON LD.LeadID = LSL.LeadID
-	Left Join Staff S
-	ON LD.SalesConsID = S.StafFID
-	Left Join Users U
-	ON S.StaffID = U.StaffID
-	Cross Join (Select COUNT(LeadID) as [Total] From LeadDetails LD Where LD.StatusID <> @WonStatus OR LD.StatusID <> @LostStatus) TOT
-	Where LSL.LeadID IS NOT NULL
+
+Select 
+    @widget as Name,
+    ISNULL(CONVERT(decimal(18,2),ROUND(((CONVERT(decimal(18,2),A.[Count]) / CONVERT(decimal(18,2),A.Total)) * 100),2)),0) as [Value],
+    null as [UserName],null as [Total]
+From @Result R
+Cross Join (
+    Select 
+        ISNULL(Count(*),0) as [Count],
+        ISNULL(TOT.Total,0) as Total
+        
+    From LeadDetails LD
+    --Left Join (Select MAX(StatusID) as StatusID, MAX([Date]) as [Date], ISNULL(LeadID,0) as LeadID From LeadStatusLog Where StatusID = @WonStatus Group By LeadID) LSL
+    --ON LD.LeadID = LSL.LeadID
+    Left Join Staff S
+    ON LD.SalesConsID = S.StafFID
+    Left Join Users U
+    ON S.StaffID = U.StaffID
+    Cross Join (Select ISNULL(COUNT(LeadID),0) as [Total] From LeadDetails LD Where LD.StatusID <> @WonStatus OR LD.StatusID <> @LostStatus AND LD.isDeal = 1) TOT
+    Where LD.StatusID = @WonStatus AND LD.isDeal = 1
 	AND CharIndex(',' + convert(varchar,u.UserID) +',' ,  ',' + @UserID + ',') > 0
-	AND CAST(LSL.[Date] AS DATE) between CAST(@StartDate AS DATE) AND CAST(@EndDate AS DATE)
-	AND (@DivisionID is null OR CharIndex(',' + convert(varchar,LD.DivisionID) +',' ,  ',' + @DivisionID + ',') > 0)
-	AND (@BusinessUnit is null OR CharIndex(',' + convert(varchar,S.JobDepartment) +',' ,  ',' + @BusinessUnit + ',') > 0)
-	AND (@ReportCategoryID is null OR CharIndex(',' + convert(varchar,U.ReportCategoryID) +',' ,  ',' + @ReportCategoryID + ',') > 0)
-	Group By TOT.Total
-) A
+	AND CAST(LD.DateCreated AS DATE) between CAST(@StartDate AS DATE) AND CAST(@EndDate AS DATE)
+    AND (@DivisionID is null OR CharIndex(',' + convert(varchar,LD.DivisionID) +',' ,  ',' + @DivisionID + ',') > 0)
+    AND (@BusinessUnit is null OR CharIndex(',' + convert(varchar,S.JobDepartment) +',' ,  ',' + @BusinessUnit + ',') > 0)
+    AND (@ReportCategoryID is null OR CharIndex(',' + convert(varchar,U.ReportCategoryID) +',' ,  ',' + @ReportCategoryID + ',') > 0)
+    Group By TOT.Total
+    ) A
+    ) B
+
+Select * From @Result
+
 END
 ELSE IF (@WidgetName = 'AvgProspectDuration')
 BEGIN

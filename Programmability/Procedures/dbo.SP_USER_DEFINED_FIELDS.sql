@@ -7,7 +7,8 @@ CREATE Procedure [dbo].[SP_USER_DEFINED_FIELDS]
 @IsCustomize bit = 0,
 @GroupID INT = null,
 @SubGroupID INT = null,
-@EnableWebForms bit = 0
+@EnableWebForms bit = 0,
+@UserID INT = null
 as
 
 --Created by : 
@@ -16,6 +17,14 @@ as
 --Last modified : 2019/11/14	
 --Comments    : Optimized the sp
 
+Declare @GroupIDs Table
+(
+  GroupID int
+)
+
+Insert into @GroupIDs
+select ud.GroupID from UDFUserGroupMapping ud
+where ud.UserID = @UserID
 
 Declare @CustomFieldTable Table  
 (  
@@ -77,4 +86,5 @@ join CustomFieldForms ff on ff.formID = cf.FormName
  OR (@EnableWebForms = 0 AND @IsCustomize = 0))
  AND (@GroupID IS NULL OR ss.GroupID = @GroupID)
  AND (@SubGroupID IS NULL OR ss.SubGroupID = @SubGroupID)
+ AND ((select COUNT(*) from @GroupIDs) = 0 OR ss.GroupID IN (select GroupID from @GroupIDs))
 GO
