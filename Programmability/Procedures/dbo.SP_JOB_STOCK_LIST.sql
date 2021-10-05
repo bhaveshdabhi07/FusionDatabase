@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_JOB_STOCK_LIST](
 @RoleID AS INT,
 @UserID AS INT,
@@ -9,6 +8,7 @@ CREATE PROCEDURE [dbo].[SP_JOB_STOCK_LIST](
 @AllEntityID as nvarchar(max),
 @EntityID as Int,
 @JobManagerID nvarchar(max),
+@JobEngineerID nvarchar(max),
 @JobTypeID nvarchar(max),
 @JobSubTypeID nvarchar(max),
 @ClientTypeID nvarchar(max),
@@ -195,6 +195,8 @@ and (@AllEntityID is null or @AllEntityID = '' OR CharIndex(',' + convert(varcha
 and (@EntityID IS NULL OR proj.EntityID = @EntityID)
 
 and (@JobManagerID is null or @JobManagerID = '' OR CharIndex(',' + convert(varchar,proj.ProjectManagerID) +',' ,  ',' + @JobManagerID + ',') > 0)
+
+and (@JobEngineerID is null or @JobEngineerID = '' OR CharIndex(',' + convert(varchar,proj.EngineerID) +',' ,  ',' + @JobEngineerID + ',') > 0)
 
 and (@JobTypeID is null or @JobTypeID = '' OR CharIndex(',' + convert(varchar,proj.ProjectTypeID ) +',' ,  ',' + @JobTypeID + ',') > 0)
 

@@ -58,6 +58,8 @@ Last modified				:     27/08/2021
 Comments					:	Made Quicker
 ***************************************************************************/
 
+if @Length = -1 Set @Length = 2147483647
+
 DECLARE @StartParam INT = @Start
 DECLARE @LengthParam INT = @Length
 DECLARE @SortColumnParam int = @SortColumn
