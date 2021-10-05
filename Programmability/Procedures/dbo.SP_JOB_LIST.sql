@@ -58,7 +58,51 @@ Last modified				:     27/08/2021
 Comments					:	Made Quicker
 ***************************************************************************/
 
+
+--DECLARE @Start INT = 0
+--DECLARE @Length INT = 8
+--DECLARE @SortColumn int = 0
+--DECLARE @SortDir Nvarchar(max)=N'desc'
+--DECLARE @RoleID INT = 1
+--DECLARE @UserID INT = 1
+--DECLARE @IsAdmin bit = 1
+--DECLARE @JobNo Nvarchar(max) = NULL
+--DECLARE @AllEntityID nvarchar(max) = NULL
+--DECLARE @EntityID Int = NULL
+--DECLARE @JobManagerID nvarchar(max) = NULL
+--DECLARE @JobEngineerID nvarchar(max) = null
+--DECLARE @JobTypeID nvarchar(max) = NULL
+--DECLARE @JobSubTypeID nvarchar(max) = NULL
+--DECLARE @ClientTypeID nvarchar(max) = NULL
+--DECLARE @ClientSubTypeID nvarchar(max) = NULL
+--DECLARE @JobStatusID nvarchar(max) = NULL
+--DECLARE @Description nvarchar(max) = NULL
+--DECLARE @FilterStatus nvarchar(max) = NULL
+--DECLARE @JobTechnicians nvarchar(max) = NULL
+--DECLARE @Divisions nvarchar(max) = NULL
+--DECLARE @AssetID nvarchar(max) = NULL
+--DECLARE @StartDate DateTime = NULL
+--DECLARE @EndDate DateTime = NULL
+--DECLARE @DueStartDate DateTime = NULL
+--DECLARE @DueEndDate DateTime = NULL
+--DECLARE @Zones nvarchar(max) = NULL
+--DECLARE @EntityName nvarchar(max) = NULL
+--DECLARE @MachineDetails nvarchar(max) = NULL
+--DECLARE @RNS nvarchar(max) = NULL
+--DECLARE @Vehicle nvarchar(max) = NULL
+--DECLARE @QuoteDescription nvarchar(max) = NULL
+--DECLARE @ProjectName nvarchar(max) = NULL
+--DECLARE @SelectedIDs nvarchar(max) = null
+--DECLARE @ShowCompleted BIT = 0
+--DECLARE @PriorityID nvarchar(max) = null
+--DECLARE @Search nvarchar(max) = null
+--DECLARE @CreatedStartDate DateTime = NULL
+--DECLARE @CreatedEndDate DateTime = NULL
+--DECLARE @ShowCanceled BIT = 0
+--DECLARE @IncludeCompleteCancelled BIT = 0
+
 if @Length = -1 Set @Length = 2147483647
+
 
 DECLARE @StartParam INT = @Start
 DECLARE @LengthParam INT = @Length
@@ -101,6 +145,9 @@ DECLARE @CreatedStartDateParam DateTime = @CreatedStartDate
 DECLARE @CreatedEndDateParam DateTime = @CreatedEndDate
 DECLARE @ShowCanceledParam BIT = @ShowCanceled
 DECLARE @IncludeCompleteCancelledParam bit = @IncludeCompleteCancelled
+
+
+
 
 
 DECLARE @SupplierAssignedStatusID int
@@ -267,7 +314,7 @@ Select
 	NULL AS [RowCount],
 	P.ProjectID as [JobID],
 	P.ProjectName AS [JobName],
-	P.ProjectNum as [JobCode],
+	P.JobCode as [JobCode],
 	LSTAT.LookupID AS [JobStatusID],
 	LSTAT.Value as [JobStatus],
 	P.ProjectNotes as [JobDescription],
