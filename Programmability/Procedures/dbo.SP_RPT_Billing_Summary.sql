@@ -153,8 +153,8 @@ AND
 (@EntityIDArray = '0' OR  CharIndex( ',' + convert(varchar,DA.EntityID) +',' ,  ',' + @EntityIDArray + ',') > 0)
 AND 
 (@ProjectIDArray = '0' OR  CharIndex( ',' + convert(varchar,DA.ProjectID) +',' ,  ',' + @EntityIDArray + ',') > 0)
-AND 
-(@ProjectStartDate IS NULL OR @ProjectEndDate IS NULL OR (P.DateStart BETWEEN @ProjectStartDate AND DateAdd(day,1,@ProjectEndDate)))
+AND ((@ProjectStartDate IS NULL AND @ProjectEndDate IS NULL) OR (CAST(P.DateStart as date) >= CAST(@ProjectStartDate as date) AND CAST(P.DateStart as date) <= CAST(@ProjectEndDate as date))
+ OR (CAST(P.DateEnd as date) >= CAST(@ProjectStartDate as date) AND CAST(P.DateEnd as date) <= CAST(@ProjectEndDate as date))) 
 
 GROUP BY Da.TimesheetID, isnull(E.AccountNum, E.EntityID), isnull(E.Company,''),isnull(P.ProjectNum,convert(varchar,P.ProjectID)),isnull(P.ProjectName,''),
 isnull(S.StaffNum,S.StaffID),S.Staff,DA.OverrideRate,  M.ModuleName, LBusUnit.Value,LineStatusID,RCC.[RateAmount],CTCER.Rate,CTC.EstHourlyCost,
