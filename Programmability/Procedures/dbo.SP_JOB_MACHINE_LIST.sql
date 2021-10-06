@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE PROCEDURE [dbo].[SP_JOB_MACHINE_LIST]
 (@Start AS BIGINT,
 @Length AS BIGINT,
@@ -27,6 +24,7 @@ Declare @Count int=0
 
 Declare @MachineList Table
 (
+JobMachineID int,
 ConfigID int,
 [RowCount] int,
 ComputerName varchar(5000),
@@ -62,6 +60,7 @@ Additional7 nvarchar(max)
 
 INSERT INTO @MachineList
 SElect DISTINCT
+jm.JobMachineID,
 MD.MachineConfigID,
 0,
 MD.Framalink,
