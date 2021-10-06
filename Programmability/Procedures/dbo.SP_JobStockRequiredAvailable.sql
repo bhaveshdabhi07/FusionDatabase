@@ -30,6 +30,7 @@ Select
 	A.StockID,
 	A.StockCode,
 	A.StockDescription,
+	A.ContainerID,
 	A.Container,
 	A.Name,
 	A.QTYRequired,
@@ -41,6 +42,7 @@ Select
 	JS.StockID,
 	JS.StockCode,
 	JS.StockDescription,
+	ISNULL(u.DefaultContainerID,@UserContainerID) as ContainerID,
 	LL.Value as [Container],
 	ISNULL(S.FirstName,'') + ISNULL(' ' + S.Surname,'') as [Name],
 	JS.Qty as [QTYRequired],
@@ -50,6 +52,8 @@ Left Join Projects P
 ON JS.ProjectID = P.ProjectID
 Left Join JobTechnician JT
 ON P.ProjectID = JT.ProjectID
+Left Join Users u
+ON JT.StaffID = u.StaffID
 Left Join (Select SUM(QTY * ISNULL(Ratio,1)) as QTY, StockID, ContainerID From AccStockControl where ContainerID = @UserContainerID AND AdjustDate <= @EndDate Group By StockID,ContainerID) UQA
 ON JS.StockID = UQA.StockID AND UQA.ContainerID = @UserContainerID
 --Left Join (Select SUM(QTY * Ratio) as QTY, StockID, ContainerID From AccStockControl where AdjustDate < @EndDate Group By StockID,ContainerID) QA
@@ -58,7 +62,7 @@ Left Join LinkLookup LL
 ON LL.LinkLookupID = @UserContainerID
 Left Join Staff S
 ON JT.StaffID = S.StaffID
-Where CAST(P.DateStart as date) >= @StartDate AND CAST(P.DateEnd as date) <= @EndDate 
+Where ISNULL(P.isJob,0) = 1 AND CAST(P.DateStart as date) >= @StartDate AND CAST(P.DateEnd as date) <= @EndDate 
 AND JT.StaffID = @StaffID
 AND (@Search IS NULL OR P.ProjectID LIKE '%' + @Search + '%')
 ) A
