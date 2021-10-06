@@ -10,6 +10,7 @@
   [UserSubModuleID] [int] NULL,
   [IconPath] [varchar](max) NULL,
   [DisplayLabel] [varchar](5000) NULL,
+  [IsCRMApp] [bit] NULL,
   PRIMARY KEY CLUSTERED ([UserModulePermissionId])
 )
 ON [PRIMARY]
