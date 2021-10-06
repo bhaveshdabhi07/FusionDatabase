@@ -28,6 +28,12 @@
   [Additional4] [float] NULL,
   [Additional5] [float] NULL,
   [Additional6] [float] NULL,
+  [Additional7] [float] NULL,
+  [Additional8] [float] NULL,
+  [Additional9] [float] NULL,
+  [Additional10] [float] NULL,
+  [Additional11] [float] NULL,
+  [Additional12] [float] NULL,
   CONSTRAINT [PK_StaffCost] PRIMARY KEY CLUSTERED ([StaffCostID])
 )
 ON [PRIMARY]

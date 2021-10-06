@@ -148937,3 +148937,63 @@ SET NoCount OFF', 0, '2021-10-01 08:29:43.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 GO
 SET IDENTITY_INSERT dbo.Views OFF
 GO
+SET IDENTITY_INSERT dbo.Views ON
+GO
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (5, N'cv_Acc_Print_Consolidated_Grouped_With_Comment_Invoice', N'', N'--cv_Acc_Print_Consolidated_Grouped_With_Comment_Invoice
+DECLARE @DocID AS INT
+Declare @CommentsBelow AS BIT
+
+SET @DocID = {docid}
+SET @CommentsBelow = (SELECT TOP 1  ISNULL(Selected, 0) FROM CRMSetup  WHERE Variable = ''CommentsBelow'')
+SELECT * FROM 
+(
+SELECT * FROM 
+(
+SELECT 
+GroupName as [Group],
+'''' as StockDescription,
+dbo.fnFormatNumber(Sum([Qty])) as [Qty],
+ISNULL([Currency], '''') + '' '' + dbo.fnFormatNumber(Sum([Total Ex.])) as [Total Ex.],
+ISNULL([Currency], '''') + '' '' + dbo.fnFormatNumber(sum([Total Disc])) as [Total Disc],
+ISNULL([Currency], '''') + '' '' + dbo.fnFormatNumber(Sum([Total Handling])) as [Total Handling],
+ISNULL([Currency], '''') + '' '' + dbo.fnFormatNumber(Sum([VAT])) as [VAT],
+ISNULL([Currency], '''') + '' '' + dbo.fnFormatNumber(sum([Total Incl])) as [Total Incl]
+From
+(
+
+	SELECT
+	CED.GroupName,  
+       '''' as [StockDescription],
+	CEM.Currency,
+	SUM(ISNULL(CED.Qty,0))  As [QTY],         
+	SUM(ISNULL(CED.PriceEx, 0) * ISNULL(CED.Qty, 0) * ((100 - ISNULL(CED.DiscPerc, 0)) / 100) * (1 + ISNULL(CED.HandlingFeePerc, 0) / 100) * (ISNULL(CED.Tax, 0) / 100)) / ISNULL(CEM.ROE, 1) AS [VAT],
+	SUM(ISNULL(CED.PriceEx, 0) * ISNULL(CED.Qty, 0)) / ISNULL(CEM.ROE, 1) AS [Total Ex.],
+	SUM(ISNULL(CED.PriceEx, 0) * ISNULL(CED.Qty, 0) * ((ISNULL(CED.DiscPerc, 0)) / 100)) / ISNULL(CEM.ROE, 1) AS [Total Disc],
+	SUM(ISNULL(CED.PriceEx, 0) * ISNULL(CED.Qty, 0) * ((100 - ISNULL(CED.DiscPerc, 0)) / 100)) / ISNULL(CEM.ROE, 1) AS [Total Ex. Disc],
+	SUM(ISNULL(CED.PriceEx, 0) * ((100 - ISNULL(CED.DiscPerc, 0)) / 100)) / ISNULL(CEM.ROE, 1) AS [Nett],
+	SUM(ISNULL(CED.PriceEx, 0) * ISNULL(CED.Qty, 0) * ((100 - ISNULL(CED.DiscPerc, 0)) / 100) * (ISNULL(CED.HandlingFeePerc, 0) / 100)) / ISNULL(CEM.ROE, 1) AS [Total Handling],
+	SUM(ISNULL(CED.PriceEx, 0) * ISNULL(CED.Qty, 0) * ((100 - ISNULL(CED.DiscPerc, 0)) / 100) * (1 + ISNULL(CED.HandlingFeePerc, 0) / 100) * (1 + ISNULL(CED.Tax, 0) / 100)) / ISNULL(CEM.ROE, 1) AS [Total Incl]
+	FROM DEBTOR_DETAIL CED
+    LEFT JOIN DEBTOR_MASTER CEM
+        ON CEM.DocID = CED.DocID
+    WHERE CED.DocID = @DocID
+    AND ISNULL(CED.ComponentOfLineID, 0) = 0
+     
+    GROUP BY CED.GroupName, CEM.Currency, CEM.ROE
+	)P
+Group by GroupName,[Currency]
+)TT
+
+
+
+UNION ALL 
+SELECT GroupName, StockDescription, '''', '''', '''', '''', '''', '''' FROM DEBTOR_DETAIL WHERE DocID = 42147 AND StockCode IS NULL
+
+
+) tas
+ORDER BY [Group], StockDescription
+
+', 0, '2021-10-04 12:03:10.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+GO
+SET IDENTITY_INSERT dbo.Views OFF
+GO
