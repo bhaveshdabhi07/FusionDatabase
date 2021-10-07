@@ -7,6 +7,7 @@
   [IsActive] [bit] NULL,
   [DepartmentID] [int] NULL,
   [InterviewTemplateID] [int] NULL,
+  [JobCode] [varchar](5000) NULL,
   CONSTRAINT [PK_StaffOnboardPositions] PRIMARY KEY CLUSTERED ([OnboardPositionID])
 )
 ON [PRIMARY]

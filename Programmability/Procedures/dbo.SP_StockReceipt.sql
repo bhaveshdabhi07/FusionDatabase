@@ -1,7 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
 CREATE PROCEDURE [dbo].[SP_StockReceipt]
 (
 @LineID bigint,
@@ -64,11 +62,11 @@ BEGIN
 		--Create new GRN if existing one not found
 		INSERT INTO CREDITOR_MASTER (CreatedBy, DateCreated, DateCompleted, EntityID, DocType, DocStatus, Memo, PreviousDocID,
 		SalesRepID,ClientPO, LastUpdated, ProjectID, DivisionID, Currency,ROE, TaxTypeID,Tax,
-		DocNo, DeliveryDate,LastModifiedby)
+		DocNo, DeliveryDate,LastModifiedby,CEDocID)
 		SELECT
 		CreatedBy, GETDATE(), convert(varchar,GETDATE(),111), EntityID, 'Goods Received Note', 'Completed' as [DocStatus], Memo, (SELECT Top 1 DocID from CREDITOR_DETAIL where LineID = @LineID ),
 		SalesRepID,@RefNo, Getdate(), ProjectID, DivisionID, Currency,ROE, TaxTypeID,Tax,
-		null as [DocNo], DeliveryDate,LastModifiedby
+		null as [DocNo], DeliveryDate,LastModifiedby,CEDocID
 		FROM CREDITOR_MASTER WHERE DocID = (SELECT Top 1 DocID FROM CREDITOR_DETAIL where LineID = @LineID)
 
 		SET @GRNDocID = (SELECT Top 1 DocID FROM CREDITOR_MASTER where DocType = 'Goods Received Note' AND convert(varchar,DateCompleted,111)  = CONVERT(Varchar,getdate(),111) AND ISNULL(PreviousDocID,0) = (SELECT Top 1 DocID from CREDITOR_DETAIL where LineID = @LineID ))
@@ -143,4 +141,5 @@ SELECT @Error as Result
 
 SET ANSI_WARNINGS ON
 SET NOCOUNT OFF
+
 GO
