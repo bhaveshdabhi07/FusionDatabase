@@ -345,7 +345,7 @@ Select
 								,'"},{"_":"',', '),'$[0]._'),
 	[EntityContactIDs] = JSON_VALUE(
 							REPLACE(
-								(Select _ = EC.EntityContactID From ProjContacts PC Left Join EntityContact EC ON PC.EntityContactID = EC.EntityContactID Where PC.ProjectID = P.ProjectID FOR JSON PATH)
+								(Select _ = Convert(varchar,EC.EntityContactID) From ProjContacts PC Left Join EntityContact EC ON PC.EntityContactID = EC.EntityContactID Where PC.ProjectID = P.ProjectID FOR JSON PATH)
 								,'"},{"_":"',', '),'$[0]._'),
 	P.DateAdded as [DateCreated],
 	P.CompletionNotes as [CompletionNotes],
