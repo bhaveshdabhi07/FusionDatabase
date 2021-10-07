@@ -22,6 +22,9 @@ DECLARE @TriggerUserID as int =1
 --DECLARE @DocPath as varchar(8000)
 --SET @DocPath = (SELECT top 1 custValue   FROM crmSetup where [Description] = 'AccPrint' AND Variable = 'StoreDocumentPath')
 
+DECLARE @EnableProject varchar(50)
+set @EnableProject = (select SettingValue from SystemSetting where SettingName = 'ENABLE_CUSTOMER_PROJECT_WORKCODE_SITEMANAGER')
+
 DECLARE @Trigger as TABLE
 (
 [ID] bigint identity(1,1),
@@ -1011,9 +1014,14 @@ BEGIN
 	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes])
 	SELECT DISTINCT @TriggerArea, O.StaffDetailID, @TriggerField, @TriggerValue, @TriggerUserID,
 	O.DivID , NULL , NULL , null , null,
-	O.StaffDetailID as [AssigneeID],null as [CreatorUserID], UM.UserID  as [ManagerUserID],  NULL as [ClientManagerUserID],
-	'frmStaffDisciplinary', NULL, LS.Value as [Status], LT.Value as [Type], NULL
+	O.StaffDetailID as [AssigneeID],null as [CreatorUserID], UM.UserID  as [ManagerUserID], 
+	(CASE WHEN @EnableProject = 'TRUE' THEN sm.UserID ELSE nu.UserID END) as [ClientManagerUserID],
+	'frmStaffOnboarding', NULL, LS.Value as [Status], LT.Value as [Type], NULL
 	FROM Onboarding O
+	LEFT JOIN OnboardJobDeparment od on O.DepartmentID = od.OnboardJobDepID
+	LEFT JOIN Users sm on od.SiteManagerID = sm.StaffID
+	LEFT JOIN OnboardDepNotifyUsers onu on od.OnboardJobDepID = onu.DepartmentID
+	LEFT JOIN Users nu on onu.StaffID = nu.StaffID
 	LEFT JOIN USers UM
 		ON UM.StaffID = O.InterviewerID
 	LEFT JOIN Lookup LS
