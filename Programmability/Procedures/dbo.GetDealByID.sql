@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[GetDealByID] (@DealID INT)
 as
 
@@ -12,14 +11,48 @@ Last modified     :     2020/06/10
 Comments		  :     Added the SalesboardID in list
 ***************************************************************************/
 
-SELECT LD.LeadID AS LeadID, EN.Company, EC.FirstName AS Firstname, EC.Surname, LD.DateCreated, L.Value AS Status, Probability.Value AS Probability, 
-EN.EntityID AS EntityID, EC.EntityContactID AS EntityContactID, L.LookupID AS StatusID, Probability.LookupID AS ProbabilityID, LD.LeadFromID AS LeadFromID, LF.Value AS LeadFromName, 
-LD.SalesConsID AS SalesRepID, SALREP.FirstName + ' ' + SALREP.Surname AS SalesRepname,SALREP1.FirstName + ' ' + SALREP1.Surname AS SalesPresalesName,SALREP2.FirstName + ' ' + SALREP2.Surname AS SaleLeadName,
-SALREP3.FirstName + ' ' + SALREP3.Surname AS SalesTeleName,EC.JobTitle AS JobTitle, JD.Value AS JobTileName, EC.Email AS Email, LD.DivisionID AS DivisionID, 
-EC.IndustryID AS IndustryID, IND.Value AS IndustryName, EC.Cell AS Cell, EC.Phone1 AS Tel, CONVERT(bit, 'false') AS isExpired, LD.Sales_Region AS Region, REG.Value AS RegionName, CONVERT(bit,'false') as isNoteCaptured ,
-LD.EntityTypeID,LD.EntitySubTypeID,LD.ABCCatID,LD.PortionQuoteID,LD.SalesboardID,
-LD.LeadName,LD.Notes as Note
-,CM.DocID,Case ISNULL(EN.InActive,0) when 0 then Convert(bit,0) else Convert(bit,1) end as isEntityActive,Case ISNULL(EC.InActive,1) when 0 then Convert(bit,0) else Convert(bit,1) end as isEntityContactActive,
+SELECT 
+LD.LeadID AS LeadID, 
+EN.Company, 
+EC.FirstName AS Firstname, 
+EC.Surname, 
+LD.DateCreated, 
+L.Value AS Status, 
+Probability.Value AS Probability, 
+EN.EntityID AS EntityID, 
+EC.EntityContactID AS EntityContactID, 
+L.LookupID AS StatusID, 
+Probability.LookupID AS ProbabilityID, 
+LD.LeadFromID AS LeadFromID, 
+LF.Value AS LeadFromName, 
+LD.SalesConsID AS SalesRepID, 
+SALREP.FirstName + ' ' + SALREP.Surname AS SalesRepname,
+SALREP1.FirstName + ' ' + SALREP1.Surname AS SalesPresalesName,
+SALREP2.FirstName + ' ' + SALREP2.Surname AS SaleLeadName,
+SALREP3.FirstName + ' ' + SALREP3.Surname AS SalesTeleName,
+EC.JobTitle AS JobTitle, 
+JD.Value AS JobTileName, 
+EC.Email AS Email, 
+LD.DivisionID AS DivisionID, 
+EC.IndustryID AS IndustryID, 
+IND.Value AS IndustryName, 
+EC.Cell AS Cell, 
+EC.Phone1 AS Tel, 
+CONVERT(bit, 'false') AS isExpired, 
+LD.Sales_Region AS Region, 
+REG.Value AS RegionName, 
+CONVERT(bit,'false') as isNoteCaptured ,
+LD.EntityTypeID,
+LD.EntitySubTypeID,
+LD.ABCCatID,
+LD.PortionQuoteID,
+LD.SalesboardID,
+SALBRD.Value as [SalesBoard],
+LD.LeadName,
+LD.Notes as Note
+,CM.DocID,
+Case ISNULL(EN.InActive,0) when 0 then Convert(bit,0) else Convert(bit,1) end as isEntityActive,
+Case ISNULL(EC.InActive,1) when 0 then Convert(bit,0) else Convert(bit,1) end as isEntityContactActive,
 LD.InitialAmount as Value, 
 
     ISNULL((SELECT        STUFF
@@ -48,7 +81,8 @@ LD.InitialAmount as Value,
                                 dbo.Lookup AS IND ON EC.IndustryID = IND.LookupID LEFT OUTER JOIN
 								dbo.Lookup AS REG ON LD.Sales_Region = REG.LookupID LEFT OUTER JOIN
                                 dbo.Lookup AS JD ON EC.JobTitle = JD.LookupID LEFT OUTER JOIN
-								dbo.COST_ESTIMATE_MASTER CM ON LD.LeadID = CM.PipelineLeadFromId
+								dbo.COST_ESTIMATE_MASTER CM ON LD.LeadID = CM.PipelineLeadFromId LEFT OUTER JOIN
+								dbo.Lookup as SALBRD ON LD.SalesboardID = SALBRD.LookupID
 								
 where LD.LeadID = @DealID
 GO

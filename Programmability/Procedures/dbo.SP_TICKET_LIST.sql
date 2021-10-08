@@ -40,7 +40,7 @@ CREATE PROCEDURE [dbo].[SP_TICKET_LIST](
 @PriorityList nvarchar(max) = '',
 @EntityID int=null,
 @PageType nvarchar(max) = null,
-@ResolutionTypeList nvarchar(max)
+@ResolutionTypeList nvarchar(max) = NULL
 )  
   
 AS  
