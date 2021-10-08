@@ -1,8 +1,8 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_UPDATE_PO_JOB_STATUS]
-@ProjectID int
+@ProjectID int,
+@UserID int
 AS
 
 DECLARE @StatusID int = (Select CAST(ISNULL(SettingValue,'0') as int) From SystemSetting Where SettingName = 'POAS_JOB_STOCK_AVAILABLE_STATUS')
@@ -71,6 +71,13 @@ SUM(V.JobQTY) - SUM(V.StockQTY)
 From @Variant V
 
 
+DECLARE @OldStatusID int
+DECLARE @EntityID int
+DECLARE @StatusName varchar(500)
+select @OldStatusID = ProjectStateID, @EntityID = EntityID from Projects where ProjectID = @ProjectID
+
+set @StatusName = (select TOP 1 Value from Lookup where LookupID = @StatusID)
+
 Update P
 Set ProjectStateID = @StatusID
 From Projects P
@@ -79,6 +86,12 @@ ON P.ProjectID = FS.ProjectID
 Where 
 FS.StockReceiptCount = 0
 AND P.ProjectID = @ProjectID
+
+IF(@OldStatusID != @StatusID)
+BEGIN
+	INSERT INTO JobStatus_Log(JobID,entityID,StatusID,UserID,CurrentStatus,Date)
+	values(@ProjectID,@EntityID,@StatusID,@UserID,@StatusName,GETDATE())
+END
 
 SELECT '' as Result
 GO
