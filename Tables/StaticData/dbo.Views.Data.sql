@@ -71584,6 +71584,10 @@ CASE
 	WHEN ''{leavetype}'' like ''%unpaid%'' THEN Round([Unpaid Leave Accrued],8)
 	WHEN ''{leavetype}'' like ''%overtime%'' THEN Round([Overtime Leave Accrued],8)
 	WHEN ''{leavetype}'' like ''%injury%'' THEN Round([Injury Leave Accrued],8)
+
+	WHEN ''{leavetype}'' like ''statutory'' THEN Round([Statutory Leave Accrued],8)
+	WHEN ''{leavetype}'' like ''non-statutory'' THEN Round([Non-Statutory Leave Accrued],8)
+
 	WHEN ''{leavetype}'' IN (SELECT LeaveType FROM LeaveType WHERE isnull(isStd,0) = 0) THEN Round([Bonus Leave Accrued],8) 
 END as [Leave Accrued],
 CASE 
@@ -71597,6 +71601,10 @@ CASE
 	WHEN ''{leavetype}'' like ''%unpaid%'' THEN Round([Unpaid Leave Remaining],8)
 	WHEN ''{leavetype}'' like ''%overtime%'' THEN Round([Overtime Leave Remaining],8)
 	WHEN ''{leavetype}'' like ''%injury%'' THEN Round([Injury Leave Remaining],8)
+
+	WHEN ''{leavetype}'' like ''statutory'' THEN Round([Statutory Leave Remaining],8)
+	WHEN ''{leavetype}'' like ''non-statutory'' THEN Round([Non-Statutory Leave Remaining],8)
+
 	WHEN ''{leavetype}'' IN (SELECT LeaveType FROM LeaveType WHERE isnull(isStd,0) = 0) THEN Round([Bonus Leave Remaining],8) 
 END as [Leave Remaining],
 [Approver],
@@ -71627,6 +71635,10 @@ FROM
 	Round(Sum(isnull(OvertimeLeaveAccrued,0)) - Sum(isnull(S.OvertimeLeaveDayTaken,0)),8)  as [Overtime Leave Remaining],
 	Round(Sum(isnull(InjuryLeaveAccrued,0)) - Sum(isnull(S.InjuryLeaveDayTaken,0)),8)  as [Injury Leave Accrued],
 	Round(Sum(isnull(InjuryLeaveAccrued,0)) - Sum(isnull(S.InjuryLeaveDayTaken,0)),8)  as [Injury Leave Remaining],
+	Round(Sum(isnull(StatLeaveAccrued,0)) - Sum(isnull(S.StatLeaveDayTaken,0)),8)  as [Statutory Leave Accrued],
+	Round(Sum(isnull(StatLeaveAccrued,0)) - Sum(isnull(S.StatLeaveDayTaken,0)),8)  as [Statutory Leave Remaining],
+	Round(Sum(isnull(NonStatLeaveAccrued,0)) - Sum(isnull(S.NonStatLeaveDayTaken,0)),8)  as [Non-Statutory Leave Accrued],
+	Round(Sum(isnull(NonStatLeaveAccrued,0)) - Sum(isnull(S.NonStatLeaveDayTaken,0)),8)  as [Non-Statutory Leave Remaining],
 	Round(Sum(isnull(BonusLeaveAccrued,0)) - Sum(isnull(S.BonusLeaveDayTaken,0)),8)  as [Bonus Leave Accrued],
 	Round(Sum(isnull(BonusLeaveAccrued,0)) - Sum(isnull(S.BonusLeaveDayTaken,0)),8)  as [Bonus Leave Remaining],
 	'''' AS [Approver], 
@@ -71663,6 +71675,10 @@ FROM
 	0 as [Overtime Leave Remaining],
 	S.[Injury Leave Accrued],
 	0 as [Injury Leave Remaining],
+	[Statutory Leave Accrued] as [Statutory Leave Accrued],
+	0 as [Statutory Leave Remaining],
+	[Non-Statutory Leave Accrued] as [Non-Statutory Leave Accrued],
+	0  as [Non-Statutory Leave Remaining],
 	S.[Bonus Leave Accrued],
 	0 as [Bonus Leave Remaining],
 	'''' as [Approver],
@@ -71681,7 +71697,9 @@ FROM
 		Sum(isnull(S.FamilyLeaveAccrued,0))  as [Family Leave Accrued],
 		0  as [Overtime Leave Accrued],
 		0  as [Injury Leave Accrued],
-		0  as [Bonus Leave Accrued]
+		0  as [Bonus Leave Accrued],
+		0 as [Statutory Leave Accrued],
+		0 as [Non-Statutory Leave Accrued]
 		FROM #Staff S
 		WHERE S.StaffID IN ({staffid})
 		AND S.CalDay > @CycleStartDate
@@ -71703,7 +71721,9 @@ FROM
 		0 as [Family Leave Accrued],
 		Sum(isnull(S.OvertimeLeaveAccrued,0))  as [Overtime Leave Accrued],
 		Sum(isnull(S.InjuryLeaveAccrued,0))  as [Injury Leave Accrued],
-		Sum(isnull(S.BonusLeaveAccrued,0))  as [Bonus Leave Accrued]
+		Sum(isnull(S.BonusLeaveAccrued,0))  as [Bonus Leave Accrued],
+		Sum(isnull(S.StatLeaveAccrued,0))  as [Statutory Leave Accrued],
+		Sum(isnull(S.NonStatLeaveAccrued,0))  as [Non-Statutory Leave Accrued]
 		FROM #Staff S
 		WHERE S.StaffID IN ({staffid})
 		AND S.CalDay > @CycleStartDate
@@ -71712,7 +71732,7 @@ FROM
 		
 		
 	) S
-	Group by S.CalYear, S.CalMonth, S.CalD, S.[Annual Leave Accrued], S.[Sick Leave Accrued],S.[Casual Leave Accrued],S.[Family Leave Accrued],S.[Study Leave Accrued],S.[Overtime Leave Accrued],S.[Injury Leave Accrued], S.[Description],S.[Bonus Leave Accrued] 
+	Group by S.CalYear, S.CalMonth, S.CalD, S.[Annual Leave Accrued], S.[Sick Leave Accrued],S.[Casual Leave Accrued],S.[Family Leave Accrued],S.[Study Leave Accrued],S.[Overtime Leave Accrued],S.[Injury Leave Accrued], S.[Description],S.[Bonus Leave Accrued],S.[Statutory Leave Accrued],S.[Non-Statutory Leave Accrued]
 
 
 	UNION ALL
@@ -71741,6 +71761,10 @@ FROM
 	0 as [Overtime Leave Remaining],
 	- S.[Injury Leave Taken],
 	0 as [Injury Leave Remaining],
+	- S.[Statutory Leave Taken],
+	0 as [Statutory Leave Remaining],
+	- S.[Non-Statutory Leave Taken] ,
+	0  as [Non-Statutory Leave Remaining],
 	- S.[Bonus Leave Taken],
 	0 as [Bonus Leave Remaining],
 	SAP1.Approver,
@@ -71762,6 +71786,8 @@ FROM
 		Sum(isnull(S.UnpaidLeaveDayTaken,0))  as [Unpaid Leave Taken],
 		Sum(isnull(S.OvertimeLeaveDayTaken,0))  as [Overtime Leave Taken],
 		Sum(isnull(S.InjuryLeaveDayTaken,0))  as [Injury Leave Taken],
+		Sum(isnull(S.StatLeaveDayTaken,0))  as [Statutory Leave Taken],
+		Sum(isnull(S.NonStatLeaveDayTaken,0))  as [Non-Statutory Leave Taken],
 		Sum(isnull(S.BonusLeaveDayTaken,0))  as [Bonus Leave Taken],
 		Max(LeaveApprover1) as [LeaveApprover1],
 		Max(LeaveApprover2) as [LeaveApprover2],
@@ -71788,6 +71814,8 @@ FROM
 		Sum(isnull(S.UnpaidLeaveDayPending,0))  as [Unpaid Leave Taken],
 		Sum(isnull(S.OvertimeLeaveDayPending,0))  as [Overtime Leave Taken],
 		Sum(isnull(S.InjuryLeaveDayPending,0))  as [Injury Leave Taken],
+		Sum(isnull(S.StatLeaveDayPending,0))  as [Statutory Leave Taken],
+		Sum(isnull(S.NonStatLeaveDayPending,0))  as [Non-Statutory Leave Taken],
 		Sum(isnull(S.BonusLeaveDayPending,0))  as [Bonus Leave Taken],
 		null,null,null
 		FROM #Staff S
@@ -71803,16 +71831,18 @@ FROM
 		S.CalDay,
 		''Leave Expired'' as [Description],
 		Sum(-isnull(S.AnnualCarryOverLeave,0))  as [Annual Leave Taken],
-		0  as [Sick Leave Taken],
-		0  as [Casual Leave Taken],
-		0  as [Study Leave Taken],
-		0  as [Family Leave Taken],
-		0  as [Discretionary Leave Taken],
+		0 as [Sick Leave Taken],
+		0 as [Casual Leave Taken],
+		0 as [Study Leave Taken],
+		0 as [Family Leave Taken],
+		0 as [Discretionary Leave Taken],
 		0 as [Maternity Leave Taken],
 		0 as [Unpaid Leave Taken],
-		0  as [Overtime Leave Taken],
-		0  as [Injury Leave Taken],
-		0  as [Bonus Leave Taken],
+		0 as [Overtime Leave Taken],
+		0 as [Injury Leave Taken],
+		0 as [Statutory Leave Taken],
+		0 as [Non-Statutory Leave Taken],
+		0 as [Bonus Leave Taken],
 		null,null,null
 		FROM #Staff S
 		WHERE S.StaffID IN ({staffid})
@@ -71823,11 +71853,11 @@ FROM
 	) S
 	LEFT JOIN (SELECT isnull(Firstname,'''') + '' '' + isnull(SurName,'''') as [Approver], StaffID FROM Staff) SAP1
 		ON S.LeaveApprover1  = SAP1.StaffID
-	Group by S.CalDay, S.[Annual Leave Taken], SAP1.Approver, S.[Sick Leave Taken],S.[Casual Leave Taken], S.[Family Leave Taken], S.[Study Leave Taken], S.[Discretionary Leave Taken], S.[Maternity Leave Taken], S.[Unpaid Leave Taken], S.[Overtime Leave Taken],S.[Injury Leave Taken],S.[Bonus Leave Taken], S.[Description]
+	Group by S.CalDay, S.[Annual Leave Taken], SAP1.Approver, S.[Sick Leave Taken],S.[Casual Leave Taken], S.[Family Leave Taken], S.[Study Leave Taken], S.[Discretionary Leave Taken], S.[Maternity Leave Taken], S.[Unpaid Leave Taken], S.[Overtime Leave Taken],S.[Injury Leave Taken],S.[Bonus Leave Taken], S.[Description],S.[Statutory Leave Taken],S.[Non-Statutory Leave Taken]
 	
 	UNION ALL
 	
-	SELECT isnull(Firstname,'''') + '' '' + isnull(SurName,'''') , null as [Date], null, null,null, null, null,null, null, null, null, null, null, null, null, null, null, null, null, null,null, null, null ,null,null,0,0
+	SELECT isnull(Firstname,'''') + '' '' + isnull(SurName,'''') , null as [Date], null, null,null, null, null,null, null, null, null, null, null, null, null, null, null, null, null, null,null, null, null ,null,null,null,null,null,null,0,0
 	FROM Staff
 	WHERE StaffID IN ({staffid})
 	
@@ -71865,9 +71895,12 @@ SELECT [Description],convert(varchar,[Date],103) as [Date],round(sum([Leave Accr
 FROM @Statement
 WHERE NOT ([Description] like ''Leave %'' AND [Leave Accrued] = 0)
 GROUP BY [Date],[Description],[Rank2]
-ORDER BY convert(varchar,[Date],111),[Rank2]  
+ORDER BY convert(varchar,[Date],111),[Rank2]
 
-', 0, '2020-09-18 08:48:13.000', NULL, 0, 1, 'FUSIONDEV', 'Administrator')
+
+SET ANSI_WARNINGS ON
+SET NOCOUNT OFF
+', 0, '2021-10-07 14:50:29.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436576, N'cv_ClientStatusLog', N'', N'SELECT 
   CL.ID, 
   ISNULL(U.FirstName,'''') + '' '' + ISNULL(U.Surname,'''') AS [Assigned From],
