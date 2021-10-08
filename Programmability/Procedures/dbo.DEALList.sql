@@ -93,8 +93,8 @@ DECLARE @LeadGenerator nvarchar(max)=N'0'
 DECLARE @TeleSalesRep nvarchar(max)=N'0'
 DECLARE @ShowWeightedForecast bit = null
 DECLARE @SalesboardID int = null
-*/
 
+*/
 BEGIN
 if @Start IS NULL Set @Start = 0
 
@@ -251,6 +251,7 @@ WHERE LookupID IN (SELECT Split.a.value('.', 'VARCHAR(100)') AS CVS
 FROM (SELECT CAST('<M>' + REPLACE(LD.ProductTypes, ',', '</M><M>') + '</M>' AS XML) AS CVS) AS A CROSS APPLY CVS.nodes('/M') AS Split(a)) FOR XML PATH(''), TYPE ).value('.',
 'NVARCHAR(MAX)'), 1, 2, '')) ProductTypeList,
 ISNULL(sb.Value,'') as Salesboard,
+LD.SalesboardID,
 ISNULL(sb.Colour,'#373b3c') as SalesboardColor,
 ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserId AND StatusID = LD.StatusID AND isListStatus = 1),
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleId AND StatusID = LD.StatusID AND isListStatus = 1),'#000000')) as StatusColor
@@ -503,6 +504,7 @@ WHERE LookupID IN (SELECT Split.a.value('.', 'VARCHAR(100)') AS CVS
 FROM (SELECT CAST('<M>' + REPLACE(LD.ProductTypes, ',', '</M><M>') + '</M>' AS XML) AS CVS) AS A CROSS APPLY CVS.nodes('/M') AS Split(a)) FOR XML PATH(''), TYPE ).value('.',
 'NVARCHAR(MAX)'), 1, 2, '')) ProductTypeList,
 ISNULL(sb.Value,'') as Salesboard,
+LD.SalesboardID,
 ISNULL(sb.Colour,'#373b3c') as SalesboardColor,
 ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserId AND StatusID = LD.StatusID AND isListStatus = 1),
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleId AND StatusID = LD.StatusID AND isListStatus = 1),'#000000')) as StatusColor

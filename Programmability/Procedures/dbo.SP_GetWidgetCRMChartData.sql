@@ -19,6 +19,16 @@ CREATE procedure [dbo].[SP_GetWidgetCRMChartData] (
 --Comment:  Modified TicketExpiryDetails
 
 AS
+
+--DECLARE @UserID nvarchar(max) =N'36,63,56,58,54,35,65,67,64,31,26,55,70,57,1,49,66,30,34,32,62,23'
+--DECLARE @WidgetName varchar(max)='DealsVsTargetSummary'
+--DECLARE @StartDate datetime ='2020-07-07 00:00:00'
+--DECLARE @EndDate datetime='2021-10-07 00:00:00'
+--DECLARE @DivisionID nvarchar(max)=NULL
+--DECLARE @BusinessUnit nvarchar(max)=NULL
+--DECLARE @ReportCategoryID nvarchar(max)=NULL
+--DECLARE @InterviewboardID int = null
+
 BEGIN
 DECLARE @WonStatus int = (Select Convert(int,SettingValue) From SystemSetting Where SettingName = 'DEAL_WON_STATUS')
 
@@ -1000,8 +1010,8 @@ ON S.StaffID = U.StaffID
 Left Join (Select MAX(StatusID) as StatusID, MAX([Date]) as [Date], LeadID From LeadStatusLog Where StatusID = @WonStatus AND [Date] > DATEADD(month,-1,@StartDate) Group By LeadID) LSL
 ON LD.LeadID = LSL.LeadID
 Where 
-(@DivisionID is null OR CharIndex(',' + convert(varchar,LD.DivisionID) +',' ,  ',' + @DivisionID + ',') > 0) AND
-LSL.LeadID IS NOT NULL
+(@DivisionID is null OR CharIndex(',' + convert(varchar,LD.DivisionID) +',' ,  ',' + @DivisionID + ',') > 0) 
+AND LSL.LeadID IS NOT NULL
 Group By S.StaffID,U.UserID,S.Firstname,S.Surname,S.StaffPicture
 
 
@@ -1085,7 +1095,25 @@ LastFourDiff = LastFourTarget - LastMonthActual,
 LastsixDiff = LastsixTarget - LastsixActual,
 LastTwelveDiff = LastTwelveTarget - LastTwelveActual
 
-Select DTA.* From @DealsTargetActual DTA
+Select 
+	DTA.StaffID,
+	DTA.UserID,
+	DTA.StaffName,
+	DTA.StaffImage,
+	ISNULL(DTA.LastMonthTarget,0) as [LastMonthTarget],
+	ISNULL(DTA.LastMonthActual,0) as LastMonthActual,
+	ISNULL(DTA.LastMonthDiff,0) as LastMonthDiff,
+	ISNULL(DTA.LastFourTarget,0) as LastFourTarget,
+	ISNULL(DTA.LastFourActual,0) as LastFourActual,
+	ISNULL(DTA.LastFourDiff,0) as LastFourDiff,
+	ISNULL(DTA.LastsixTarget,0) as LastsixTarget,
+	ISNULL(DTA.LastsixActual,0) as LastsixActual,
+	ISNULL(DTA.LastsixDiff,0) as LastsixDiff,
+	ISNULL(DTA.LastTwelveTarget,0) as LastTwelveTarget,
+	ISNULL(DTA.LastTwelveActual,0) as LastTwelveActual,
+	ISNULL(DTA.LastTwelveDiff,0) as LastTwelveDiff
+
+From @DealsTargetActual DTA
 Left Join Users U
 ON DTA.UserID = U.UserID
 Left Join Staff S
