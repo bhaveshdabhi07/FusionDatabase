@@ -1,9 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
-
 CREATE FUNCTION [dbo].[FnActivityReportCallLog]
 (
 	@UserID nvarchar(max), 
@@ -49,7 +45,8 @@ RETURNS @ReturnTable TABLE (
 	[IsCompleted] bit null,
 	[Location] nvarchar(max),
 	[EntityContactIDs] varchar(max) null,
-	[SubTypeID] int null
+	[SubTypeID] int null,
+	[LeadID] int null
 )
 AS
 ---------------------------------------------------------------------
@@ -95,7 +92,8 @@ End
 		[IsCompleted],
 		[Location],
 		[EntityContactIDs],
-		[SubTypeID]
+		[SubTypeID],
+		[LeadID]
 	)
 	 SELECT
             CONVERT(varchar, CL.CallLogID) + '##' + CASE isnull(AdvCall, 0) WHEN 0 THEN 'Call' ELSE 'AdvancedCall' END, 
@@ -124,7 +122,8 @@ End
 			ISNULL(CL.isComplete,0) as IsCompleted,
 			'' as Location,
 			CAST(CL.EntityContactID as varchar),
-			CL.CallTypeID
+			CL.CallTypeID,
+			CASE WHEN CL.LeadID IS NULL OR CL.LeadID = 0 THEN CL.DealID ELSE CL.LeadID END as LeadID
       FROM CallLog AS CL
       LEFT JOIN (SELECT EntityContactID, EntityID,FirstName +' '+Surname as ContactName FROM EntityContact) AS EC 
             ON CL.EntityContactID = EC.EntityContactID

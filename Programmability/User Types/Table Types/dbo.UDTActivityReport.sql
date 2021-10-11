@@ -26,6 +26,7 @@
   [IsCompleted] [bit] NULL,
   [Location] [nvarchar](max) NULL,
   [EntityContactIDs] [varchar](max) NULL,
-  [SubTypeID] [int] NULL
+  [SubTypeID] [int] NULL,
+  [LeadID] [int] NULL
 )
 GO

@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE PROCEDURE [dbo].[SP_GET_APPOINTMENT_MAP]
 @EntityName nvarchar(max),
 @ForUserID nvarchar(max),
@@ -18,8 +15,6 @@ AS
 --Modified By	:	Bhavesh Dabhi
 --Last Modified	:	2020/08/18
 --Comments		:	Changed the condition for daily tracking widget
-
-print @IsDailyTracking
 
 select 
 a.AppointmentID,

@@ -134,6 +134,7 @@ insert into @UDTAble
 select * from [dbo].FnActivityReportTask(@UserID, @IsAdmin, @DivID, @AddedByID, @AssignedToID, @Description, @DateFrom, @DateTo, @DateType, @LeadDealName, @JobDepartmentID,@StartDate,@EndDate,@KeyList);
 END
 
+
 IF (@IsAdmin = 1)
 BEGIN
 SELECT 
@@ -158,8 +159,8 @@ SELECT
    A.StartDate,
    A.EndDate, 
    A.AssignedTo, 
-   LeadName, 
-   DealName, 
+   A.LeadName, 
+   A.DealName, 
    A.CreatedBy, 
    S_1.JobDepartment,
 S_1.Firstname,
@@ -171,17 +172,29 @@ A.IsCompleted,
 RC.Value as ReportCategory,
 A.Location,
 A.EntityContactIDs,
-e.accountnum AccountNumber
+e.accountnum AccountNumber,
+[ContCellNo] = JSON_VALUE(
+						REPLACE(
+							(Select _ = ISNULL(ec.Cell,'') From EntityContact ec Where (CharIndex(',' + convert(varchar,ec.EntityContactID) +',' ,  ',' + A.EntityContactIDs + ',') > 0) FOR JSON PATH)
+							,'"},{"_":"',', '),'$[0]._'),
+[ContTelNo] = JSON_VALUE(
+						REPLACE(
+							(Select _ = ISNULL(ecc.Phone1,'') From EntityContact ecc Where (CharIndex(',' + convert(varchar,ecc.EntityContactID) +',' ,  ',' + A.EntityContactIDs + ',') > 0) FOR JSON PATH)
+							,'"},{"_":"',', '),'$[0]._'),
+ett.Value as EntityType
 FROM  @UDTAble AS A
 LEFT JOIN Lookup AS LD 
       ON A.DivID = LD.LookupID
-LEFT JOIN (SELECT UserID, ISNULL(FirstName, '') + ' ' + ISNULL(Surname, '') AS Assignee FROM      Users AS Users_1) AS U_1 
+LEFT JOIN (SELECT UserID, ISNULL(FirstName, '') + ' ' + ISNULL(Surname, '') AS Assignee FROM Users AS Users_1) AS U_1 
       ON A.AssignedTo = U_1.UserID
 LEFT JOIN (SELECT ss.Firstname, ss.Surname, ss.StaffPicture, ss.StaffID, ss.JobDepartment,u.UserID FROM Staff ss join Users u on ss.StaffID = u.StaffID) AS S_1 
       ON S_1.UserID = A.AssignedTo
 LEFT JOIN (SELECT ss.Firstname, ss.Surname, ss.StaffPicture, ss.StaffID, ss.JobDepartment,u.UserID FROM Staff ss join Users u on ss.StaffID = u.StaffID) AS S_2 
       ON S_2.UserID = A.CreatedBy
 LEFT JOIN Entity e on A.EntityID = e.EntityID
+LEFT JOIN LeadDetails ldd on A.LeadID = ldd.LeadID
+LEFT JOIN Lookup AS ett 
+      ON ldd.EntityTypeID = ett.LookupID
 LEFT JOIN Lookup AS RC 
       ON e.ReportCategoryID = RC.LookupID
 
@@ -218,8 +231,8 @@ SELECT
    A.StartDate,
    A.EndDate, 
    A.AssignedTo, 
-   LeadName, 
-   DealName, 
+   A.LeadName, 
+   A.DealName, 
    A.CreatedBy, 
    S_1.JobDepartment,
 S_1.Firstname,
@@ -231,7 +244,16 @@ A.IsCompleted,
 RC.Value as ReportCategory,
 A.Location,
 A.EntityContactIDs,
-e.accountnum AccountNumber
+e.accountnum AccountNumber,
+[ContCellNo] = JSON_VALUE(
+						REPLACE(
+							(Select _ = ISNULL(ec.Cell,'') From EntityContact ec Where (CharIndex(',' + convert(varchar,ec.EntityContactID) +',' ,  ',' + A.EntityContactIDs + ',') > 0) FOR JSON PATH)
+							,'"},{"_":"',', '),'$[0]._'),
+[ContTelNo] = JSON_VALUE(
+						REPLACE(
+							(Select _ = ISNULL(ecc.Phone1,'') From EntityContact ecc Where (CharIndex(',' + convert(varchar,ecc.EntityContactID) +',' ,  ',' + A.EntityContactIDs + ',') > 0) FOR JSON PATH)
+							,'"},{"_":"',', '),'$[0]._'),
+ett.Value as EntityType
 FROM  @UDTAble AS A
 LEFT JOIN Lookup AS LD 
       ON A.DivID = LD.LookupID
@@ -242,6 +264,9 @@ LEFT JOIN (SELECT ss.Firstname, ss.Surname, ss.StaffPicture, ss.StaffID, ss.JobD
 LEFT JOIN (SELECT ss.Firstname, ss.Surname, ss.StaffPicture, ss.StaffID, ss.JobDepartment,u.UserID FROM Staff ss join Users u on ss.StaffID = u.StaffID) AS S_2 
       ON S_2.UserID = A.CreatedBy
 LEFT JOIN Entity e on A.EntityID = e.EntityID
+LEFT JOIN LeadDetails ldd on A.LeadID = ldd.LeadID
+LEFT JOIN Lookup AS ett 
+      ON ldd.EntityTypeID = ett.LookupID
 LEFT JOIN Lookup AS RC 
       ON e.ReportCategoryID = RC.LookupID
 

@@ -1,9 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
-
 /* ------------------ Note ---------------------- */ 
 
 CREATE FUNCTION [dbo].[FnActivityReportNote](
@@ -44,7 +40,8 @@ RETURNS @ReturnTable TABLE (
 	[IsCompleted] bit null,
 	[Location] nvarchar(max),
 	[EntityContactIDs] varchar(max) null,
-	[SubTypeID] int null
+	[SubTypeID] int null,
+	[LeadID] int null
 )
 AS
 ---------------------------------------------------------------------
@@ -91,7 +88,8 @@ End
 		[IsCompleted],
 		[Location],
 		[EntityContactIDs],
-		[SubTypeID]
+		[SubTypeID],
+		[LeadID]
 	)
 	 SELECT
             CONVERT(varchar, N.NoteID) + '##Note', 
@@ -120,7 +118,8 @@ End
 			ISNULL(N.isComplete,0) as IsCompleted,
 			'' as Location,
 			CAST(ISNULL(N.EntityContactID, 0) as varchar),
-			N.NoteTypeID
+			N.NoteTypeID,
+			CASE WHEN N.LeadID IS NULL OR N.LeadID = 0 THEN N.DealID ELSE N.LeadID END as LeadID
       FROM Notes AS N
       LEFT JOIN (SELECT UserID, FirstName, Surname, StaffID FROM Users) AS U
             ON U.UserID = N.createbyid

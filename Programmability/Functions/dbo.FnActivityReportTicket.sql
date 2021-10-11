@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 /* ------------------ Ticket ---------------------- */ 
 
 CREATE FUNCTION [dbo].[FnActivityReportTicket]
@@ -48,7 +45,8 @@ RETURNS @ReturnTable TABLE (
 	[IsCompleted] bit null,
 	[Location] nvarchar(max),
 	[EntityContactIDs] varchar(max) null,
-	[SubTypeID] int null
+	[SubTypeID] int null,
+	[LeadID] int null
 )
 AS
 ---------------------------------------------------------------------
@@ -97,7 +95,8 @@ End
 		[IsCompleted],
 		[Location],
 		[EntityContactIDs],
-		[SubTypeID]
+		[SubTypeID],
+		[LeadID]
 	)
 	 SELECT
             CONVERT(varchar, T.ticketID) + '##Ticket', 
@@ -127,7 +126,8 @@ End
 			ISNULL(T.isComplete,0) as IsCompleted,
 			'' as Location,
 			CAST(TC.EntitycontactID as varchar),
-			T.TicketType
+			T.TicketType,
+			null as LeadID
       FROM Tickets AS T 
       LEFT JOIN (SELECT MAX(EntityContactID) AS EntitycontactID, TicketID FROM TicketContacts GROUP BY TicketID) AS TC 
             ON T.ticketID = TC.TicketID 

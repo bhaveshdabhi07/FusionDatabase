@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 /* ------------------ Action ---------------------- */ 
 
 CREATE FUNCTION [dbo].[FnActivityReportAction]
@@ -46,7 +43,8 @@ RETURNS @ReturnTable TABLE (
 	[IsCompleted] bit null,
 	[Location] nvarchar(max),
 	[EntityContactIDs] nvarchar(max),
-	[SubTypeID] int null
+	[SubTypeID] int null,
+	[LeadID] int null
 )
 AS
 ---------------------------------------------------------------------
@@ -96,7 +94,8 @@ End
 		[IsCompleted],
 		[Location],
 		[EntityContactIDs],
-		[SubTypeID]
+		[SubTypeID],
+		[LeadID]
 	)
 	SELECT    
             CONVERT(varchar, A.ActivityID) + '##Action' AS [key], 
@@ -126,7 +125,8 @@ End
 			ISNULL(A.isComplete,0) as IsCompleted,
 			'' as Location,
 			CAST(A.EntityContactID as varchar),
-			A.ActivityTypeID
+			A.ActivityTypeID,
+			CASE WHEN A.LeadID IS NULL OR A.LeadID = 0 THEN A.DealID ELSE A.LeadID END as LeadID
       FROM Activity AS A 
       LEFT JOIN Lookup AS L 
             ON A.ActivityTypeID = L.LookupID 

@@ -44,7 +44,8 @@ RETURNS @ReturnTable TABLE (
 	[IsCompleted] bit null,
 	[Location] nvarchar(max),
 	[EntityContactIDs] varchar(max) null,
-	[SubTypeID] int null
+	[SubTypeID] int null,
+	[LeadID] int null
 )
 AS
 ---------------------------------------------------------------------
@@ -106,7 +107,8 @@ End
 		[IsCompleted],
 		[Location],
 		[EntityContactIDs],
-		[SubTypeID]
+		[SubTypeID],
+		[LeadID]
 	)
 	 SELECT 
             CONVERT(varchar, P.ProjectID) + '##Job', 
@@ -143,7 +145,8 @@ End
                         FROM ProjContacts md
                         WHERE md.ProjectID = P.ProjectID
                         FOR XML PATH(''), TYPE).value('.', 'NVARCHAR(MAX)'), 1, 1, ''),
-						P.ProjectTypeID
+						P.ProjectTypeID,
+			null as LeadID
       FROM Projects AS P
       LEFT JOIN Lookup AS L 
             ON P.ProjectTypeID = L.LookupID

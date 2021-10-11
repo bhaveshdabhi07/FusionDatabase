@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 /* ------------------ Oppertinute ---------------------- */ 
 CREATE FUNCTION [dbo].[FnActivityReportOppertinute]
 (@UserID NVARCHAR(MAX), 
@@ -47,7 +44,8 @@ RETURNS @ReturnTable TABLE (
 	[IsCompleted] bit null,
 	[Location] nvarchar(max),
 	[EntityContactIDs] varchar(max) null,
-	[SubTypeID] int null
+	[SubTypeID] int null,
+	[LeadID] int null
 )
 AS
 BEGIN
@@ -84,7 +82,8 @@ set @UserLevelID = (select UserLevelID from Users where UserID = @UserID)
 		[IsCompleted],
 		[Location],
 		[EntityContactIDs],
-		[SubTypeID]
+		[SubTypeID],
+		[LeadID]
 	)
 	 SELECT 
             CONVERT(varchar, N.OpportunityID) + '##Oppertinute' as [key], 
@@ -115,7 +114,8 @@ set @UserLevelID = (select UserLevelID from Users where UserID = @UserID)
 			CAST(0 as bit) as [IsCompleted],
              '' as Location,
 			 CAST(ISNULL(oppc.ContactID, 0) as varchar) as [EntityContactIDs],
-			 null as SubTypeID
+			 null as SubTypeID,
+			 null as LeadID
       FROM Opportunities AS N
       LEFT JOIN OpportunitiesContacts as oppc 
             on oppc.OpportunityID = N.OpportunityID

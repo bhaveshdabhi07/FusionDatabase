@@ -1,9 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
-
 /* ------------------ Task ---------------------- */ 
 
 CREATE FUNCTION [dbo].[FnActivityReportTask]
@@ -49,7 +45,8 @@ RETURNS @ReturnTable TABLE (
 	[IsCompleted] bit null,
 	[Location] nvarchar(max),
 	[EntityContactIDs] varchar(max) null,
-	[SubTypeID] int null
+	[SubTypeID] int null,
+	[LeadID] int null
 )
 AS
 ---------------------------------------------------------------------
@@ -96,7 +93,8 @@ End
 		[IsCompleted],
 		[Location],
 		[EntityContactIDs],
-		[SubTypeID]
+		[SubTypeID],
+		[LeadID]
 	)
 	 SELECT
             CONVERT(varchar, T.TaskReminderID) + '##Task', 
@@ -125,7 +123,8 @@ End
 			CAST(0 as bit) as IsCompleted,
 			'' as Location,
 			 CAST(T.EntityContactID as varchar),
-			 null as SubTypeID
+			 null as SubTypeID,
+			 null as LeadID
       FROM TaskReminder AS T 
       LEFT JOIN (SELECT EntityContactID, EntityID,FirstName +' '+Surname as ContactName FROM EntityContact) AS EC
             ON T.EntityContactID = EC.EntityContactID 
@@ -180,7 +179,8 @@ End
 			CAST(0 as bit) as IsCompleted,
 			'' as Location,
 			  CAST(T.EntityContactID as varchar),
-			  A.bittypeID
+			  A.bittypeID,
+			  null as LeadID
       FROM Actions AS A 
       LEFT JOIN TaskReminder AS T 
             ON A.taskreminderid = T.TaskReminderID 

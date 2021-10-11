@@ -41,7 +41,8 @@ CASE WHEN MP.isComplete =1 THEN 'Completed' ELSE
 				'Scheduled' 
 			END 
 		END 
-	END as [Status]
+	END as [Status],
+(select TOP 1 LogStatus from AccMANUFACTURE_PROCESS_LOG where StockManufTypeID = MP.StockManufTypeID order by LogDate desc) as LogStatus
 FROM AccMANUFACTURE M
 LEFT JOIN (SELECT Entityid, Company FROM Entity) E
 	ON M.Entityid = E.Entityid and isnull(M.UseEc,0) = 0

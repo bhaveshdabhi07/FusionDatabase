@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE PROCEDURE [dbo].[SP_DealPipelineStatusCount]
 (
 @start BIGINT = null,
@@ -156,7 +153,7 @@ set @LostStatus = (select LookupID from Lookup where Class = 'dealstatus' AND Va
 		LEFT OUTER JOIN (select LookupID,Class,Value,REPLACE(value,'%','') Perc from dbo.Lookup 
 		where Class='pipelineprobability' 
 		and ISNUMERIC(REPLACE(value,'%',''))=1) PP ON LD.ProbabilityID=PP.LookupID
-		WHERE LD.isDeal = 'true' 
+		WHERE ISNULL(LD.isDeal,0) = 1 
 		AND ((ISNULL(@IsAdmin, 0) = 1) OR ((@IsSalesManager = 1 AND LD.DivisionID IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserId)) OR 
 (@IsSalesManager = 0 AND SALREP1.UserID = @UserId)))
 		AND (@CompanyName IS NULL OR EN.Company like '%' + @CompanyName + '%' OR EC.Cell like '%' + @CompanyName + '%' OR EC.Phone1 like '%' + @CompanyName + '%' OR (EC.FirstName +' '+EC.Surname) like '%' + @CompanyName + '%' OR EC.Email like '%' + @CompanyName + '%')
@@ -296,7 +293,7 @@ set @LostStatus = (select LookupID from Lookup where Class = 'dealstatus' AND Va
 		LEFT OUTER JOIN (select LookupID,Class,Value,REPLACE(value,'%','') Perc from dbo.Lookup 
 		where Class='pipelineprobability' 
 		and ISNUMERIC(REPLACE(value,'%',''))=1) PP ON LD.ProbabilityID=PP.LookupID
-		WHERE LD.isDeal = 'true' 
+		WHERE ISNULL(LD.isDeal,0) = 1 
 		AND ((ISNULL(@IsAdmin, 0) = 1) OR ((@IsSalesManager = 1 AND LD.DivisionID IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserId)) OR 
 (@IsSalesManager = 0 AND SALREP1.UserID = @UserId)))
 		AND (@CompanyName IS NULL OR EN.Company like '%' + @CompanyName + '%' OR EC.Cell like '%' + @CompanyName + '%' OR EC.Phone1 like '%' + @CompanyName + '%' OR (EC.FirstName +' '+EC.Surname) like '%' + @CompanyName + '%' OR EC.Email like '%' + @CompanyName + '%')
