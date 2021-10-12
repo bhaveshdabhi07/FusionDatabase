@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE PROCEDURE [dbo].[SP_MEMBER_CLAIM_LIST]
 (
 @Start AS INT,
@@ -13,7 +10,8 @@ CREATE PROCEDURE [dbo].[SP_MEMBER_CLAIM_LIST]
 @UserID int,
 @RoleID int,
 @StartDate datetime = null,
-@EndDate datetime = null
+@EndDate datetime = null,
+@IsUnpaid bit = 0
 )
 AS
 ----------------------------------------------------------
@@ -90,6 +88,7 @@ Left Join Practitioner p on cm.PractitionerID = p.PractitionerID
 Where cm.MemberID = @MemberID
 AND (@StartDate IS NULL OR CAST(cm.ClaimDate as date) >= @StartDate)
 AND (@EndDate IS NULL OR CAST(cm.ClaimDate as date) <= @EndDate)
+AND (@IsUnpaid = 0 OR (@IsUnpaid = 1 AND cm.Status = 'Claim Processed'))
 ) B
 ) outtbl
 
