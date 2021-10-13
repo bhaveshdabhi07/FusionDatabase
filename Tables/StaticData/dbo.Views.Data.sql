@@ -120017,10 +120017,10 @@ UPDATE glpTask SET DisplayName = ''Human Resources'' FROM glpTask where DisplayN
 UPDATE glpTask SET DisplayName = ''Deals'' FROM glpTask where DisplayName = ''Deal Management'' AND isnull(TaskIDParent ,0) =0
 
 DELETE FROM glpTask where FormName in ( ''frmAccommodationMainCalender'', ''frmAccommodationMan'',''frmAccInventoryMovementAdvanced'',
-''frmAccBalanceSheet'',''frmAccBillingAnalysisMan'',''frmaggregatereportsman'',''frmCampersCountCalender'',''frmCanvassingMan'',''frmCompanyNoticeBoard'',
-''frmEntityStatusAudittrail'',''frmPMailer'',''frmDeliveryScheduleMan'',''frmAccGeneralJournal'',''frmAccGeneralLedger'',''frmAccIncomeStatement'',
+''frmAccBillingAnalysisMan'',''frmaggregatereportsman'',''frmCampersCountCalender'',''frmCanvassingMan'',''frmCompanyNoticeBoard'',
+''frmEntityStatusAudittrail'',''frmPMailer'',''frmDeliveryScheduleMan'',
 ''frmaccOffset'',''frmAccDebtorInvoiceReport'',''frmPMailer'',''frmspeopleman'',''frmPMailer'',''frmAccOrderIntakeReport'',''frmProcurementMan'',
-''frmAccStockForecast'',''frmAccInventoryMovementRpt'',''frmAccStockValuationRpt'',''frmSubscriptionMan'',''frmManStockTrack'', ''frmAccTrialBalance'', ''frmAccStockControlMan'')
+''frmAccStockForecast'',''frmAccInventoryMovementRpt'',''frmSubscriptionMan'',''frmManStockTrack'')
 DELETE FROM  glpTask WHERE DisplayName in (''Activity Report (DO NOT USE)'', ''Overtime'',''MiSkills'',''MiSkills Detailed Search'', 
 ''Deliver Schedule Management'',''Groupwise (DO NOT USE)'',''Internet Explorer'',''Login'',''PMailer'',''Subscriptions'')
 
@@ -120183,7 +120183,7 @@ WHERE ISNUll((SELECT TOP 1 CustomCTRLID FROM CustomCtrl WHERE CtrlFormName = ''f
 /**********************************************************************************************************************************************
 yyyy/mm/dd -developer- vx.x Rev xxx
 description
-***********************************************************************************************************************************************/', 0, '2021-05-04 17:00:13.000', NULL, 0, 1, 'FUSIONDEV', 'Administrator')
+***********************************************************************************************************************************************/', 0, '2021-10-12 12:46:49.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437009, N'cv_Acc_Shipping_Container_Docs', N'', N'SELECT 
 	CD.LineID, 
 	CM.DocType as [Document Type],

@@ -204,7 +204,7 @@ BEGIN
 			AND (DM.DivisionID  = @DivID or isnull(@DivID,0) = 0 )
 		END
 
-		IF @TriggerDocument in ('Quote', 'Cost Estimate') 
+		IF @TriggerDocument in ('Quote', 'Cost Estimate','B2BSales') 
 		BEGIN
 			INSERT INTO #MasterTable (DocID,DocNo, DocType, DocStatus, CreatedBy, SalesRepID, DateCreated, LastUpdated, Notes, Ref, Other4, Other5, Other6, EntityID, EntityContactID, SupplierEntityID, SupplierEntityContactID, ProjectID, DivisionID, Currency, Roe, TaxTypeID, Tax, LineID, [AddToExisting],BasedOnField ,FutureDated, [Delivery],[Courier],[Address],[City],[Region],[Country],[Code])
 			SELECT DM.DocID,DM.DocID, 'Quote' as [DocType], DM.DocStatus, @CreatedBy  as [CreatedBy], @CreatedBy as [SalesRepiID], getdate()as [DateCreated],getdate() as [LastUpdated],
@@ -440,7 +440,7 @@ BEGIN
 			WHERE DD.DocID =  @TriggerDocID AND ISNULL(DD.ComponentOfLineID,0) = 0
 		END
 
-		IF @TriggerDocument in ('Quote', 'Cost Esitmate Detail') 
+		IF @TriggerDocument in ('Quote', 'Cost Esitmate Detail','B2BSales') 
 		BEGIN
 			INSERT INTO #DetailTable (LineID, DocID, StockID, StockCode,  StockDescription, Qty, CostPriceEx,       PriceEx,DiscPerc,
 			TaxTypeID, Tax, IsMarginBased, MarkupPerc, WastePerc, Comments, ContainerID, GroupName, ComponentOfLineID,   [Rank],       SupplierID,
@@ -978,7 +978,7 @@ BEGIN
 					UPDATE CREDITOR_DETAIL SET AssetID = @NewPKID WHERE LineID IN (SELECT LineID FROM #MasterTable WHERE TempDocID = @CurrentDocID ) AND @NewDocumentType in ('Asset')
 					UPDATE CREDITOR_DETAIL SET ProjectID = @NewPKID WHERE LineID IN (SELECT LineID FROM #MasterTable WHERE TempDocID = @CurrentDocID ) AND @NewDocumentType in ('Project','Job')
 				END
-				IF @TriggerDocument in ('Quote', 'Cost Esitmate Detail') 
+				IF @TriggerDocument in ('Quote', 'Cost Esitmate Detail','B2BSales') 
 				BEGIN 
 					UPDATE COST_ESTIMATE_DETAIL SET AssetID = @NewPKID WHERE LineID IN (SELECT LineID FROM #MasterTable WHERE TempDocID = @CurrentDocID ) AND @NewDocumentType in ('Asset')
 					UPDATE COST_ESTIMATE_DETAIL SET ProjectID = @NewPKID WHERE LineID IN (SELECT LineID FROM #MasterTable WHERE TempDocID = @CurrentDocID ) AND @NewDocumentType in ('Project','Job')
