@@ -22875,6 +22875,7 @@ StockDescription AS [Asset Code],
 A.SerialNo AS [Asset Serial No.],
 ISNULL(AM.MAinAssetSN, A.SerialNo) AS [Main Asset Serial No.],
 A.CompanyBarcode as [Company Barcode],
+LCML.Value as [Company Location],
 L.value AS [Type],
 LS.value AS [Sub Type],
 ld.value AS [Division],
@@ -22956,10 +22957,12 @@ LEFT JOIN (SELECT AssetID, max(StaffID) as [StaffID] FROM StaffAsset WHERE @Date
 	ON SA.AssetID = A.AssetID
 LEFT JOIN (SELECT StaffID, Staffnum, Firstname, Surname FROM Staff) S
 	ON S.StaffID = SA.StaffID
+LEFT JOIN (SELECT LookupID, Value from Lookup where Class like ''CompLocation'') LCML
+	ON LCML.LookupID = A.CompanyLocation
 {where}
 ORDER BY StockDescription
 
-', 0, '2021-06-14 11:06:40.000', NULL, 0, 1, 'FUSIONDEV', 'VishalS')
+', 0, '2021-10-11 09:37:24.000', 0, 0, 1, 'FUSIONDEV', 'Arvindt')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (435808, N'cv_GetLinkedTables', N'', N'SELECT SO.Name FROM SysObjects SO
 LEFT JOIN (SELECT * FROM SysColumns) SC ON SC.ID = SO.ID
 WHERE SC.Name = ''{TablePK}'' AND SO.Name <> ''{TableName}''', 0, NULL, NULL, NULL, 1, 'DYLAN-LAPTOP', 'dylana')
@@ -75477,7 +75480,8 @@ GROUP BY  S.StaffID, LC.Value,SS.FirstName,SS.Surname,LD.Value,SS.staffnum,LJD.V
 LP.AnnLeavePerUOM,LP.CalcLeave,LP.HoursPerDay,LP.CalcLeave,LP.CasualLeave,LP.FamilyLeave,LP.SickLeave,LP.SickLeaveCycleDuration,LP.StudyLeave,
 LP.OverTimeLeave
 {having}', 0, '2021-08-11 10:14:06.000', NULL, 0, 1, 'FUSIONDEV', 'VishalS')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436634, N'cv_Leave_Calculation_Leave_RPT2', N'', N'--cv_Leave_Calculation_Leave_RPT2
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436634, N'cv_Leave_Calculation_Leave_RPT2', N'', N'
+--cv_Leave_Calculation_Leave_RPT2
 SELECT S.StaffID,
 LC.Value as [Country],
 SS.FirstName as [Name],
@@ -75493,28 +75497,21 @@ convert(varchar,MAX(AnnualCycleEnd),111) as [Annual Cycle End],
 MAX(SickCycleNo) as [Sick Cycle No],
 convert(varchar,Max(SickCycleStart),111) as [Sick Cycle Start],
 convert(varchar,Max(SickCycleEnd),111) as [Sick Cycle End],
---round(SLP.AnnualLeavePerYear,0) as [Annual Leave P/A],
 round(sum(isnull(S.AnnualLeaveAccrued,0)),2) as [Annual Leave Accrued],
 Round(sum(isnull(S.AnnualLeaveDayTaken,0)),2) as [Annual Leave Days Taken],
 Round(Sum(isnull(S.AnnualLeaveAccrued,0)) + Sum(isnull(S.AnnualCarryOverLeave,0)) + Sum(isnull(S.AnnualLeaveDayReset,0)) - Sum(isnull(S.AnnualLeaveDayTaken,0)),2)  as [AnnualLeaveRemaining],
---round(SickLeavePerYear,2) as [Sick Leave P/A],
---Round((SickLeaveCycleMonths /12.0) * SickLeavePerYear,2) as [Sick Leave P/Cycle],
 Round(Sum(isnull(SickLeaveAccrued,0)),2) as [Sick Leave Accrued],
 round(Sum(isnull(S.SickLeaveDayTaken,0)),2) as [Sick Leave Days Taken],
 Round(Sum(isnull(SickLeaveAccrued,0)) - Sum(isnull(SickLeaveDayTaken,0)),2) as [SickLeaveRemaining],
-round(FamilyLeavePerYear,2) as [Family Leave P/A],
 Round(Sum(isnull(FamilyLeaveAccrued,0)),2) as [Family Leave Accrued],
 round(Sum(isnull(S.FamilyLeaveDayTaken,0)),2) as [Family Leave Days Taken],
 Round(Sum(isnull(FamilyLeaveAccrued,0)) - Sum(isnull(FamilyLeaveDayTaken,0)),2) as [FamilyLeaveRemaining],
-round(StudyLeavePerYear,2) as [Study Leave P/A],
 Round(Sum(isnull(StudyLeaveAccrued,0)),2) as [Study Leave Accrued],
 Round(Sum(isnull(S.StudyLeaveDayTaken,0)),2) as [Study Leave Days Taken],
 Round(Sum(isnull(StudyLeaveAccrued,0)) - Sum(isnull(StudyLeaveDayTaken,0)),2) as [StudyLeaveRemaining],
-round(OvertimeLeavePerYear, 2) as [Overtime Leave P/A],
 Round(Sum(isnull(OvertimeLeaveAccrued,0)),2) as [Overtime Leave Accrued],
 Round(Sum(isnull(S.OvertimeLeaveDayTaken,0)),2) as [Overtime Leave Days Taken],
 Round(Sum(isnull(OvertimeLeaveAccrued,0)) - Sum(isnull(OvertimeLeaveDayTaken,0)),2) as [OvertimeLeaveRemaining],
-round(CasualLeavePerYear, 2) as [Casual Leave P/A],
 Round(Sum(isnull(CasualLeaveAccrued,0)),2) as [Casual Leave Accrued],
 Round(Sum(isnull(S.CasualLeaveDayTaken,0)),2) as [Casual Leave Days Taken],
 Round(Sum(isnull(CasualLeaveAccrued,0)) - Sum(isnull(CasualLeaveDayTaken,0)),2) as [CasualLeaveRemaining],
@@ -75536,9 +75533,21 @@ LEFT JOIN Lookup LD
                 ON SS.DepartmentID = LD.LookupID
 LEFT JOIN (SELECT LeaveDefaultID, LeaveName FROM LeaveProfileDetails) LP
                 ON SLP.LeaveProfileID = LP.LeaveDefaultID
-GROUP BY S.StaffID, SS.Firstname, SS.Surname, LD.Value,SS.StaffNum, LP.LeaveName,  DateEmployed, SickLeaveCycleMonths,MAxAnnualLeavePerYear, MaxAccumMonths, 
-SickLeavePerYear,SickLeaveCycleMonths,FamilyLeavePerYear,StudyLeavePerYear, OvertimeLeavePerYear, CasualLeavePerYear,LJD.Value, LSP.Value, LC.Value
-{having}', 0, '2019-01-31 15:35:40.000', NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
+GROUP BY 
+S.StaffID, 
+SS.Firstname, 
+SS.Surname, 
+LD.Value,
+SS.StaffNum, 
+LP.LeaveName,  
+DateEmployed, 
+SickLeaveCycleMonths,
+MaxAccumMonths, 
+SickLeaveCycleMonths,
+LJD.Value, 
+LSP.Value, 
+LC.Value
+{having}', 0, '2021-10-11 17:32:05.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436635, N'cv_TicketStatusLogReport ', N'', N'SET ANSI_WARNINGS OFF
 SET NOCOUNT ON
 
@@ -120017,10 +120026,10 @@ UPDATE glpTask SET DisplayName = ''Human Resources'' FROM glpTask where DisplayN
 UPDATE glpTask SET DisplayName = ''Deals'' FROM glpTask where DisplayName = ''Deal Management'' AND isnull(TaskIDParent ,0) =0
 
 DELETE FROM glpTask where FormName in ( ''frmAccommodationMainCalender'', ''frmAccommodationMan'',''frmAccInventoryMovementAdvanced'',
-''frmAccBillingAnalysisMan'',''frmaggregatereportsman'',''frmCampersCountCalender'',''frmCanvassingMan'',''frmCompanyNoticeBoard'',
-''frmEntityStatusAudittrail'',''frmPMailer'',''frmDeliveryScheduleMan'',
+''frmAccBalanceSheet'',''frmAccBillingAnalysisMan'',''frmaggregatereportsman'',''frmCampersCountCalender'',''frmCanvassingMan'',''frmCompanyNoticeBoard'',
+''frmEntityStatusAudittrail'',''frmPMailer'',''frmDeliveryScheduleMan'',''frmAccGeneralJournal'',''frmAccGeneralLedger'',''frmAccIncomeStatement'',
 ''frmaccOffset'',''frmAccDebtorInvoiceReport'',''frmPMailer'',''frmspeopleman'',''frmPMailer'',''frmAccOrderIntakeReport'',''frmProcurementMan'',
-''frmAccStockForecast'',''frmAccInventoryMovementRpt'',''frmSubscriptionMan'',''frmManStockTrack'')
+''frmAccStockForecast'',''frmAccInventoryMovementRpt'',''frmAccStockValuationRpt'',''frmSubscriptionMan'',''frmManStockTrack'', ''frmAccTrialBalance'', ''frmAccStockControlMan'')
 DELETE FROM  glpTask WHERE DisplayName in (''Activity Report (DO NOT USE)'', ''Overtime'',''MiSkills'',''MiSkills Detailed Search'', 
 ''Deliver Schedule Management'',''Groupwise (DO NOT USE)'',''Internet Explorer'',''Login'',''PMailer'',''Subscriptions'')
 
@@ -120183,7 +120192,7 @@ WHERE ISNUll((SELECT TOP 1 CustomCTRLID FROM CustomCtrl WHERE CtrlFormName = ''f
 /**********************************************************************************************************************************************
 yyyy/mm/dd -developer- vx.x Rev xxx
 description
-***********************************************************************************************************************************************/', 0, '2021-10-12 12:46:49.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
+***********************************************************************************************************************************************/', 0, '2021-05-04 17:00:13.000', NULL, 0, 1, 'FUSIONDEV', 'Administrator')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437009, N'cv_Acc_Shipping_Container_Docs', N'', N'SELECT 
 	CD.LineID, 
 	CM.DocType as [Document Type],
@@ -136319,8 +136328,9 @@ SELECT 23,''<%type%>'' UNION ALL
 SELECT 24,''<%notes%>'' UNION ALL 
 SELECT 25,''<%address%>'' UNION ALL 
 SELECT 26, ''<%lastnote%>'' UNION ALL
-SELECT 27, ''<%lastnotetype%>''
-ORDER BY [Tag]', 0, '2020-07-23 09:02:59.000', NULL, 0, 1, 'HAL-LAPTOP', 'half')
+SELECT 27, ''<%lastnotetype%>'' UNION ALL
+SELECT 28, ''<%memo%>''
+ORDER BY [Tag]', 0, '2021-10-13 15:09:41.000', 0, 0, 1, 'FUSIONDEV', 'Arvindt')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437143, N'cv_Process_Flow_Areas', N'', N'SELECT 1 as [ID],''Client'' as [Area] UNION ALL
 SELECT 2,''Credit Note'' UNION ALL
 SELECT 3,''Deal'' UNION ALL
@@ -136348,11 +136358,11 @@ SELECT 24,''Supplier Invoice'' UNION ALL
 SELECT 25,''Supplier Payment'' UNION ALL
 SELECT 26,''Task'' UNION ALL
 SELECT 27,''Ticket'' UNION ALL
-SELECT 28, ''Appointment'' UNION ALL
-SELECT 29, ''Manufacturing'' UNION ALL
-SELECT 30, ''Leave''
-
-ORDER BY [Area]', 0, '2020-02-27 15:17:14.000', NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
+SELECT 28,''Appointment'' UNION ALL
+SELECT 29,''Manufacturing'' UNION ALL
+SELECT 30,''Leave'' UNION ALL
+SELECT 31,''Request for Quote''
+ORDER BY [Area]', 0, '2021-10-13 13:44:57.000', 0, 0, 1, 'FUSIONDEV', 'Abhishekr')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437144, N'cv_AccSTOCKTAKE_Man_Details', N'', N'SELECT 
 convert(varchar,SM.DocID) + ''#'' + convert(varchar,SD.AccStockTakeID ) as [ID] , 
 left(''00000000'', 8- len(SM.DocID)) + convert(varchar,SM.DocID) as [Doc. No.], 
