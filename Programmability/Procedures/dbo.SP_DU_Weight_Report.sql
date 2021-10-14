@@ -53,17 +53,15 @@ set @date = DATEADD(DAY,1,@date)
 END
 
 Select
-    SUM(CAST(ISNULL(LL.LinkedTo4,0) as float)) as [y],
+    SUM(CAST(ISNULL(MM.DUWEIGHT,0) as float)) as [y],
     Convert(varchar,CAST(C.CalDay as date),103) as [name],
     L.Value as [Location]
 From Cal C
-Left Join AccMANUFACTURE_MATERIALS MM
-    ON C.CalDay = CAST(MM.Additional12 as date)
-Left Join LinkLookup LL
-    ON MM.ToContainerID = LL.LinkLookupID
+Left Join __DUWEIGHT MM
+    ON C.CalDay = CAST(MM.RecordedDate as date)
 Left Join Lookup L
-    ON LL.LinkedTo5 = L.LookupID
-WHERE (CharIndex(',' + convert(varchar,LL.LinkedTo5) +',' ,  ',' + @LocationID + ',') > 0)
+    ON MM.Location = L.LookupID
+WHERE (CharIndex(',' + convert(varchar,MM.Location) +',' ,  ',' + @LocationID + ',') > 0)
 Group By CAST(C.CalDay as date),L.Value
 
 Drop Table Cal

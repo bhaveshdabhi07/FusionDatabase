@@ -67,17 +67,14 @@ END
 
 Select 
 Convert(varchar,CAST(C.CalDay as date),103) as [name],
-SUM(CAST(ISNULL(a.TodaysActivity,0) as float)) as [y],
+SUM(CAST(ISNULL(AR.Curries,0) as float)) as [y],
 S.Value as [Location]
 From Cal C
-Left Join AccMANUFACTURE_MATERIALS MM
-ON CAST(C.CalDay as date) = CAST(MM.Additional12 as date)
-LEFT JOIN V_TodaysActivityCalc a on MM.LineID = a.LineID 
-Left Join LinkLookup LL
-ON MM.ToContainerID = LL.LinkLookupID
+Left Join __ACTIVITYRATIO AR
+ON CAST(C.CalDay as date) = CAST(AR.RecordedDate as date)
 Left Join Lookup S
-ON LL.LinkedTo5 = S.LookupID
-where (CharIndex(',' + convert(varchar,LL.LinkedTo5) +',' ,  ',' + @LocationID + ',') > 0)
+ON AR.[Location] = S.LookupID
+where (CharIndex(',' + convert(varchar,AR.Location) +',' ,  ',' + @LocationID + ',') > 0)
 Group By CAST(C.CalDay as date),S.Value
 
 Drop Table Cal

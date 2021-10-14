@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE procedure [dbo].[SP_Activity_Calendar] 
 (
 @UserIDs nvarchar(max),
@@ -86,8 +83,8 @@ BEGIN
       FROM Appointment AS A
       LEFT JOIN Users U ON A.ForUserID = U.UserID
 	  LEFT JOIN Entity e on A.EntityID = e.EntityID
-	  CROSS APPLY dbo.Split(',',A.InvitedUserIds) AS f
-	  LEFT JOIN dbo.Users AS IU on f.s = IU.UserID
+	  --CROSS APPLY dbo.Split(',',A.InvitedUserIds) AS f
+	  --LEFT JOIN dbo.Users AS IU on f.s = IU.UserID
 	  LEFT JOIN Users au ON A.CreateUserID = au.UserID
 	  LEFT JOIN Staff s ON au.StaffID = s.StaffID
       WHERE  CAST(A.ActualStartDate as date) >= CAST(@StartDate as date) AND CAST(A.ActualEndDate as date) <= CAST(@EndDate as date) AND
@@ -95,7 +92,8 @@ BEGIN
 	  AND
 	  (@UserIDs Is NULL OR 
 	  CHARINDEX(','+CONVERT(varchar,ISnull(A.ForUserID ,0))+',',','+@UserIDs+',')>0 
-	  OR CHARINDEX(','+CONVERT(varchar,ISnull(f.s ,0))+',',','+@UserIDs+',')>0)
+	  --OR CHARINDEX(','+CONVERT(varchar,ISnull(f.s ,0))+',',','+@UserIDs+',')>0
+	  )
 	  AND (@Types IS NULL OR CHARINDEX(','+'Appointment'+',',','+@Types+',')>0)
 	   AND (@CompanyName IS NULL OR e.Company LIKE '%'+@CompanyName+'%')
 END
