@@ -101,6 +101,8 @@
   [StaffMemberID] [int] NULL,
   [ProjectID] [int] NULL,
   [POLineID] [bigint] NULL,
+  [Installed] [bit] NULL,
+  [IsLoanUnit] [bit] NULL,
   CONSTRAINT [PK_MachineDetails] PRIMARY KEY CLUSTERED ([MachineConfigID])
 )
 ON [PRIMARY]
