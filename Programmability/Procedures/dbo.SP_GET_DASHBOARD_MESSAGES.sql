@@ -88,7 +88,6 @@ S.BirthDate,
 DATEDIFF(year,S.Birthdate,GetDate()) as [AgeThisYear],
 DAY(S.BirthDate) as [Day],
 DATENAME(month, GETDATE()) as [Month],
-DATENAME(year, GETDATE()) as [Year]
 From Staff S
 where ISNULL(S.isActive,0) = 1 AND ISNULL(S.DoNotShowBDMsgBoard,0) = 0
 AND ((ISNULL(@IsAdmin, 0) = 1) OR (S.Departmentid IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserID)))
