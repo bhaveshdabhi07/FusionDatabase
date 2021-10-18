@@ -1,7 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
 CREATE PROCEDURE [dbo].[SP_MACHINE_LIST]
 (@Start AS BIGINT,
 @Length AS BIGINT,
@@ -25,7 +23,10 @@ CREATE PROCEDURE [dbo].[SP_MACHINE_LIST]
 @JobDetails as Nvarchar(max),
 @StatusList as Nvarchar(max),
 @StaffMemberList as Nvarchar(max),
-@ProjectList as Nvarchar(max)
+@ProjectList as Nvarchar(max),
+@IsLoanUnit as bit = 0,
+@Installed as bit = 0,
+@Details as Nvarchar(max)
 )
 AS
 BEGIN
@@ -64,7 +65,9 @@ Declare @MachineList Table
 (
 MachineID int,
 [RowCount] int,
+EntityID int,
 Company varchar(5000),
+EntityContactID int,
 Contact varchar(5000),
 Computer varchar(5000),
 Serial varchar(5000),
@@ -94,14 +97,18 @@ Other4 varchar(5000),
 IPAddress varchar(5000),
 RentalEndDate datetime,
 LinkUrl varchar(5000),
-IsMachineJob bit
+IsMachineJob bit,
+IsLoanUnit bit,
+Installed bit
 )
 
 INSERT INTO @MachineList
 SElect DISTINCT
 MD.MachineConfigID,
 0,
+E.EntityID,
 E.Company,
+EC.EntityContactID,
 EC.FirstName + ' ' + EC.Surname AS [Contact],
 MD.Framalink,
 MD.Serialno,
@@ -131,7 +138,9 @@ MD.Other4,
 MD.IPAddress,
 MD.Guaranteedate,
 MD.URL,
-(CASE WHEN (select COUNT(*) from JobMachine where MachineID = MD.MachineConfigID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END)
+(CASE WHEN (select COUNT(*) from JobMachine where MachineID = MD.MachineConfigID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END),
+MD.IsLoanUnit,
+MD.Installed
 From MachineDetails MD
 Left Join Entity E
 ON MD.EntityID = E.EntityID
@@ -163,6 +172,12 @@ AND (@MachineIDs IS NULL OR CharIndex(',' + convert(varchar,MD.MachineConfigID) 
 AND (@StaffMemberList IS NULL OR CharIndex(',' + convert(varchar,md.StaffMemberID) +',' ,  ',' + @StaffMemberList + ',') > 0)
 AND (@ProjectList IS NULL OR CharIndex(',' + convert(varchar,md.ProjectID) +',' ,  ',' + @ProjectList + ',') > 0)
 AND (@JobDetails IS NULL OR MD.MachineConfigID IN (select MachineID from @tblMachineIDs))
+AND (@IsLoanUnit = 0 OR (@IsLoanUnit = 1 AND ISNULL(MD.IsLoanUnit,0) = 1))
+AND (@Installed = 0 OR (@Installed = 1 AND ISNULL(MD.Installed,0) = 1))
+AND (@Details IS NULL OR E.Company LIKE '%'+@Details+'%' OR (EC.FirstName +' ' +Ec.Surname) LIKE '%'+@Details+'%' OR MD.Framalink LIKE '%'+@Details+'%'
+OR MD.MachineNumber LIKE '%'+@Details+'%'OR MD.MachineDescription LIKE '%'+@Details+'%' OR AST.StockCode LIKE '%'+@Details+'%' OR MM.Value LIKE '%'+@Details+'%'
+ OR MD.Serialno LIKE '%'+@Details+'%' OR MD.Licenceno LIKE '%'+@Details+'%' OR MD.CDNo LIKE '%'+@Details+'%' OR MD.Notes LIKE '%'+@Details+'%'
+  OR MD.IPAddress LIKE '%'+@Details+'%' OR MD.InterfaceScale LIKE '%'+@Details+'%' OR MD.Options LIKE '%'+@Details+'%')
 
 set @Count = (select COUNT(MachineID) from @MachineList)
 
@@ -294,7 +309,15 @@ THEN MachineID END DESC,
 CASE WHEN @SortBy = 30 AND @SortOrder = 'asc'
 THEN Status END ASC,
   CASE WHEN @SortBy = 30 AND @SortOrder = 'desc'
-THEN Status END DESC
+THEN Status END DESC,
+CASE WHEN @SortBy = 31 AND @SortOrder = 'asc'
+THEN IsLoanUnit END ASC,
+  CASE WHEN @SortBy = 31 AND @SortOrder = 'desc'
+THEN IsLoanUnit END DESC,
+CASE WHEN @SortBy = 32 AND @SortOrder = 'asc'
+THEN Installed END ASC,
+  CASE WHEN @SortBy = 32 AND @SortOrder = 'desc'
+THEN Installed END DESC
 OFFSET     @Start ROWS       -- skip 10 rows
 FETCH NEXT @Length ROWS ONLY
 
