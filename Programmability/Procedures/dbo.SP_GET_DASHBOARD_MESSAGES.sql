@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_GET_DASHBOARD_MESSAGES](
 @StaffID int,
 @UserID int,
@@ -29,12 +28,10 @@ n.Summary,
 n.StartDate,
 ISNULL(n.HeaderTextColor,'#000000') as HeaderTextColor
 from NoticeBoard n
-join NoticeStaff ns on n.NoticeID = ns.NoticeID
 where CAST(n.StartDate as date) <= CAST(GETDATE() as date)
 AND CAST(n.ExpDate as date) >= CAST(GETDATE() as date)
 AND n.MessageType = 'Staff' 
 AND n.NoticeType = @NoticeTypeID
-AND ns.StaffID = @StaffID
 
 select * from ((select 
 DATENAME(month, GETDATE()) + ' Client Birthdays & Anniversaries' as Summary,
@@ -84,7 +81,6 @@ DAY(S.BirthDate) as [Day],
 DATENAME(month, GETDATE()) as [Month],
 DATENAME(year, GETDATE()) as [Year]
 From Staff S
-where ISNULL(S.isActive,0) = 1
 AND ((ISNULL(@IsAdmin, 0) = 1) OR (S.Departmentid IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserID)))
 AND S.BirthDate IS NOT NULL
 AND MONTH(S.BirthDate) = MONTH(GETDATE())
@@ -119,4 +115,5 @@ where  S.StaffID = @StaffID AND
 ((CAST(p.[Date] as date) >= CAST(@StartDate as date) AND CAST(p.[Date] as date) <= CAST(@EndDate as date))
 OR (MONTH(p.[Date]) >= MONTH(@StartDate) AND MONTH(p.[Date]) <= MONTH(@EndDate) AND ISNULL(p.thisYear,0) = 0))
 END
+
 GO
