@@ -28,9 +28,18 @@ n.Summary,
 n.StartDate,
 ISNULL(n.HeaderTextColor,'#000000') as HeaderTextColor
 from NoticeBoard n
+left join NoticeStaff ns on n.NoticeID = ns.NoticeID
+left join NoticeDivision nd on n.NoticeID = nd.NoteID
+left join UserDivisions ud on nd.DivisionID = ud.DivisionID
+left join Users u on ud.UserID = u.UserID
+left join BusinessUnitNote nb on n.NoticeID = nb.NoticeID
+left join Staff s on nb.JobDepartmentID = s.JobDepartment
 where CAST(n.StartDate as date) <= CAST(GETDATE() as date)
 AND CAST(n.ExpDate as date) >= CAST(GETDATE() as date)
-AND n.MessageType = 'Staff' 
+AND ((n.MessageType = 'Staff' AND ns.StaffID = @StaffID)
+OR (n.MessageType = 'Division' AND u.StaffID = @StaffID)
+OR (n.MessageType = 'Business Unit' AND s.StaffID = @StaffID)
+)
 AND n.NoticeType = @NoticeTypeID
 
 select * from ((select 
@@ -81,6 +90,7 @@ DAY(S.BirthDate) as [Day],
 DATENAME(month, GETDATE()) as [Month],
 DATENAME(year, GETDATE()) as [Year]
 From Staff S
+where ISNULL(S.isActive,0) = 1 AND ISNULL(S.DoNotShowBDMsgBoard,0) = 0
 AND ((ISNULL(@IsAdmin, 0) = 1) OR (S.Departmentid IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserID)))
 AND S.BirthDate IS NOT NULL
 AND MONTH(S.BirthDate) = MONTH(GETDATE())
