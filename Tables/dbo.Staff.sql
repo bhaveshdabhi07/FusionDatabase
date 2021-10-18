@@ -242,6 +242,7 @@
   [StaffDetailID] [int] NULL,
   [LeaveStartDate] [datetime] NULL,
   [UseLeaveStartDate] [bit] NULL,
+  [DoNotShowBDMsgBoard] [bit] NULL,
   CONSTRAINT [PK_Staff] PRIMARY KEY CLUSTERED ([StaffID])
 )
 ON [PRIMARY]
