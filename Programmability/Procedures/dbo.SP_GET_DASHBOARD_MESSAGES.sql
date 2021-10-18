@@ -88,7 +88,10 @@ S.BirthDate,
 DATEDIFF(year,S.Birthdate,GetDate()) as [AgeThisYear],
 DAY(S.BirthDate) as [Day],
 DATENAME(month, GETDATE()) as [Month],
+DATENAME(year, GETDATE()) as [Year],
+ISNULL(l.Value,'') as BusinessUnit
 From Staff S
+left join Lookup l on S.JobDepartment = l.LookupID
 where ISNULL(S.isActive,0) = 1 AND ISNULL(S.DoNotShowBDMsgBoard,0) = 0
 AND ((ISNULL(@IsAdmin, 0) = 1) OR (S.Departmentid IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserID)))
 AND S.BirthDate IS NOT NULL
@@ -105,7 +108,7 @@ set @StartDate = DATEADD(yy, DATEDIFF(yy, 0, GETDATE()), 0)
 set @EndDate = DATEADD (dd, -1, DATEADD(yy, DATEDIFF(yy, 0, GETDATE()) +1, 0))
 
 select 
-'Public Holidays' as Summary,
+'Holidays' as Summary,
 '#000000' as HeaderTextColor,
 p.PublicHolidayID,
 p.[Description],
