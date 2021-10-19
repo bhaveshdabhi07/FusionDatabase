@@ -55,7 +55,9 @@ IPAddress varchar(5000),
 RentalEndDate datetime,
 LinkUrl varchar(5000),
 Specifications nvarchar(max),
-Additional7 nvarchar(max)
+Additional7 nvarchar(max),
+IsLoanUnit bit,
+Installed bit
 )
 
 INSERT INTO @MachineList
@@ -91,7 +93,9 @@ MD.IPAddress,
 MD.Guaranteedate,
 MD.URL,
 AST.Specifications,
-AST.Additional7
+AST.Additional7,
+MD.IsLoanUnit,
+MD.Installed
 From MachineDetails MD
 JOIN JobMachine jm on MD.MachineConfigID = jm.MachineID
 Left Join Entity E
@@ -224,7 +228,23 @@ THEN AccStockResourceType END DESC,
 CASE WHEN @SortBy = 26 AND @SortOrder = 'asc'
 THEN AccStockResourceSubType END ASC,
   CASE WHEN @SortBy = 26 AND @SortOrder = 'desc'
-THEN AccStockResourceSubType END DESC
+THEN AccStockResourceSubType END DESC,
+CASE WHEN @SortBy = 27 AND @SortOrder = 'asc'
+THEN ConfigID END ASC,
+  CASE WHEN @SortBy = 27 AND @SortOrder = 'desc'
+THEN ConfigID END DESC,
+CASE WHEN @SortBy = 28 AND @SortOrder = 'asc'
+THEN ConfigID END ASC,
+  CASE WHEN @SortBy = 28 AND @SortOrder = 'desc'
+THEN ConfigID END DESC,
+CASE WHEN @SortBy = 29 AND @SortOrder = 'asc'
+THEN IsLoanUnit END ASC,
+  CASE WHEN @SortBy = 29 AND @SortOrder = 'desc'
+THEN IsLoanUnit END DESC,
+CASE WHEN @SortBy = 30 AND @SortOrder = 'asc'
+THEN Installed END ASC,
+  CASE WHEN @SortBy = 30 AND @SortOrder = 'desc'
+THEN Installed END DESC
 OFFSET     @Start ROWS       -- skip 10 rows
 FETCH NEXT @Length ROWS ONLY
 
