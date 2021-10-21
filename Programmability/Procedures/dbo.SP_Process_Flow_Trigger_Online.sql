@@ -1019,7 +1019,8 @@ BEGIN
 	'frmStaffOnboarding', NULL, LS.Value as [Status], LT.Value as [Type], NULL
 	FROM Onboarding O
 	LEFT JOIN OnboardJobDeparment od on O.DepartmentID = od.OnboardJobDepID
-	LEFT JOIN Users sm on od.SiteManagerID = sm.StaffID
+	LEFT JOIN OnboardSiteManager osm on od.OnboardJobDepID = osm.DepartmentID
+	LEFT JOIN Users sm on osm.StaffID = sm.StaffID
 	LEFT JOIN OnboardDepNotifyUsers onu on od.OnboardJobDepID = onu.DepartmentID
 	LEFT JOIN Users nu on onu.StaffID = nu.StaffID
 	LEFT JOIN USers UM
