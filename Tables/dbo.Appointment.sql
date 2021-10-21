@@ -66,6 +66,10 @@
   [ActivityID] [int] NULL,
   [AppointmentType] [int] NULL,
   [DateCompleted] [datetime] NULL,
+  [CheckInDate] [datetime] NULL,
+  [CheckOutDate] [datetime] NULL,
+  [CheckInLocation] [varchar](500) NULL,
+  [CheckOutLocation] [varchar](500) NULL,
   CONSTRAINT [PK_Appointments] PRIMARY KEY CLUSTERED ([AppointmentID])
 )
 ON [PRIMARY]
