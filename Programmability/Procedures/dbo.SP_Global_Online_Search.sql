@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_Global_Online_Search]
 (@SearchString varchar(5000),
 @UserID int,
@@ -21,6 +20,8 @@ AS
 --DECLARE @UserID int = 1
 --DECLARE @IsAdmin bit = 0
 
+DECLARE @UserLevelID int
+set @UserLevelID = (select TOP 1 UserlevelID from Users where UserID = @UserID)
 
 DECLARE @IsCompanySR bit = 0
 DECLARE @IsCompanyDiv bit = 0
@@ -84,10 +85,13 @@ END
 
 Select Distinct
 	'Entity' as [Section],
+	(select top 1 ISNULL(DisplayLabel,Label) from UserModulePermission where PermissionName = 'CRMCompany') as [ModuleName],
+	(select top 1 IconPath from UserModulePermission where PermissionName = 'CRM') as [Icon],
 	ISNULL(E.EntityID,0) as [RecordID],
 	E.accountnum as [AccountNum],
 	E.Company as [EntityName],
 	E.LegalName as [PersonName],
+	null as ContPic,
 	NULL as [RecordName],
 	LT.Value AS [Type],
 	STUFF((SELECT Distinct ',' + L.Value [text()]
@@ -99,7 +103,9 @@ Select Distinct
          FOR XML PATH(''), TYPE)
         .value('.','NVARCHAR(MAX)'),1,1,'') as [Division],
 	LSTAT.Value as [Status],
+	ISNULL(LSTAT.Colour,'#000000') as StatusColor,
 	U.FirstName + ' ' + U.Surname as [SalesConsultant],
+	s.StaffPicture as SalesConPic,
 	NULL as [SalesBoard],
 	NULL as ParentID
 From Entity E
@@ -107,6 +113,8 @@ Left Join (Select EntityId, MAX(Address1) as Address1, MAX(Address2) as Address2
 ON E.EntityID = EA.EntityID
 Left Join Users U
 ON E.SalesConsID = U.StaffID
+Left Join Staff s
+ON U.StaffID = s.StaffID
 Left Join Lookup LT
 ON E.EntityTypeID = LT.LookupID
 Left Join Lookup LSTAT
@@ -122,10 +130,13 @@ UNION ALL
 
 Select Distinct
 	'Entity Contact' as [Section],
+	(select top 1 ISNULL(DisplayLabel,Label) from UserModulePermission where PermissionName = 'CRMContact') as [ModuleName],
+	(select top 1 IconPath from UserModulePermission where PermissionName = 'CRM') as [Icon],
 	ISNULL(EC.EntityContactID,0) as [RecordID],
 	E.accountnum as [AccountNum],
 	E.Company as [EntityName],
 	ISNULL(EC.FirstName,'') + ' ' + ISNULL(EC.Surname,'') as [PersonName],
+	EC.ContactPicture as ContPic,
 	NULL as [RecordName],
 	LT.Value AS [Type],
 	STUFF((SELECT Distinct ',' + L.Value [text()]
@@ -136,8 +147,10 @@ Select Distinct
 		  (select DivisionID from @DivTable where DivisionID = (CASE WHEN @IsContactDiv = 1 THEN @DivisionID ELSE DivisionID END))
          FOR XML PATH(''), TYPE)
         .value('.','NVARCHAR(MAX)'),1,1,'') as [Division],
-	LSTAT.Value as [Status],
+	LSTAT.Value as Status,
+	ISNULL(LSTAT.Colour,'#000000') as StatusColor,
 	U.FirstName + ' ' + U.Surname as [SalesConsultant],
+	s.StaffPicture as SalesConPic,
 	NULL as [SalesBoard],
 	EC.EntityID as ParentID
 From EntityContact EC
@@ -147,6 +160,8 @@ Left Join (Select EntityId, MAX(Address1) as Address1, MAX(Address2) as Address2
 ON E.EntityID = EA.EntityID
 Left Join Users U
 ON EC.SalesConsID = U.StaffID
+Left Join Staff s
+ON U.StaffID = s.StaffID
 Left Join Lookup LT
 ON EC.EntityTypeID = LT.LookupID
 Left Join Lookup LSTAT
@@ -162,15 +177,21 @@ UNION ALL
 
 Select 
 	'Lead' as [Section],
+	(select top 1 ISNULL(DisplayLabel,Label) from UserModulePermission where PermissionName = 'MiLeads') as [ModuleName],
+	(select top 1 IconPath from UserModulePermission where PermissionName = 'MiLeads') as [Icon],
 	ISNULL(LD.LeadID,0) as [RecordID],
 	E.accountnum as [AccountNum],
 	E.Company as [EntityName],
 	EC.FirstName + ' ' + EC.Surname as [PersonName],
+	EC.ContactPicture as ContPic,
 	LD.LeadName as [RecordName],
 	LT.Value AS [Type],
 	LDiv.Value as [Division],
 	L.Value as [Status],
+	ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND ClassType = 'LeadStatus' AND isListStatus = 1 AND StatusID = LD.StatusID),
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLevelID AND ClassType = 'LeadStatus' AND isListStatus = 1 AND StatusID = LD.StatusID),'#000000')) as StatusColor,
 	U.FirstName + ' ' + U.Surname as [SalesConsultant],
+	s.StaffPicture as SalesConPic,
 	NULL as [SalesBoard],
 	NULL as ParentID
 From LeadDetails LD
@@ -184,6 +205,8 @@ Left Join Lookup L
 ON LD.StatusID = L.LookupID
 Left Join Users U
 ON LD.SalesConsID = U.StaffID
+Left Join Staff s
+ON U.StaffID = s.StaffID
 Left Join @DivTable D
 ON LD.DivisionID = D.DivisionID
 Left Join Lookup LDiv
@@ -204,15 +227,21 @@ UNION ALL
 
 Select 
 	'Deal' as [Section],
+	(select top 1 ISNULL(DisplayLabel,Label) from UserModulePermission where PermissionName = 'MiDeals') as [ModuleName],
+	(select top 1 IconPath from UserModulePermission where PermissionName = 'MiDeals') as [Icon],
 	ISNULL(LD.LeadID,0) as [RecordID],
 	E.accountnum as [AccountNum],
 	E.Company as [EntityName],
 	EC.FirstName + ' ' + EC.Surname as [PersonName],
+	EC.ContactPicture as ContPic,
 	LD.LeadName as [RecordName],
 	LT.Value AS [Type],
 	LDiv.Value as [Division],
 	L.Value as [Status],
+	ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND ClassType = 'DealStatus' AND isListStatus = 1 AND StatusID = LD.StatusID),
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLevelID AND ClassType = 'DealStatus' AND isListStatus = 1 AND StatusID = LD.StatusID),'#000000')) as StatusColor,
 	U.FirstName + ' ' + U.Surname as [SalesConsultant],
+	s.StaffPicture as SalesConPic,
 	LSB.Value as [SalesBoard],
 	NULL as ParentID
 From LeadDetails LD
@@ -226,6 +255,8 @@ Left Join Lookup L
 ON LD.StatusID = L.LookupID
 Left Join Users U
 ON LD.SalesConsID = U.StaffID
+Left Join Staff s
+ON U.StaffID = s.StaffID
 Left Join @DivTable D
 ON LD.DivisionID = D.DivisionID
 Left Join Lookup LDiv
@@ -248,15 +279,21 @@ UNION ALL
 
 Select 
 	'Action' as [Section],
+	(select top 1 ISNULL(DisplayLabel,Label) from UserModulePermission where PermissionName = 'ACTION') as [ModuleName],
+		(select top 1 IconPath from UserModulePermission where PermissionName = 'ACTION') as [Icon],
 	ISNULL(A.ActivityID,0) as [RecordID],
 	E.accountnum as [AccountNum],
 	E.Company as [EntityName],
 	EC.FirstName + ' ' + EC.Surname as [PersonName],
+	EC.ContactPicture as ContPic,
 	NULL as [RecordName],
 	LAT.Value AS [Type],
 	LDiv.Value as [Division],
 	LAS.Value as [Status],
+	ISNULL((select TOP 1 Color from ActionStatusMapping where UserID = @UserID AND StatusID = A.ActivityOutcomeID),
+			ISNULL((select TOP 1 Color from ActionStatusMapping where RoleID = @UserLevelID AND StatusID = A.ActivityOutcomeID),'#000000')) as StatusColor,
 	U.FirstName + ' ' + U.Surname as [SalesConsultant],
+	s.StaffPicture as SalesConPic,
 	LAB.Value as [SalesBoard],
 	NULL as ParentID
 From Activity A
@@ -274,6 +311,8 @@ Left Join Lookup LAS
 ON A.ActivityOutcomeID = LAS.LookupID
 Left Join Users U
 ON A.UserID = U.UserID
+Left Join Staff s
+ON U.StaffID = s.StaffID
 Left Join @DivTable D
 ON A.DivID = D.DivisionID
 Left Join Lookup LDiv
@@ -291,10 +330,13 @@ UNION ALL
 
 Select
 	'Quote' as [Section],
+	(select top 1 ISNULL(DisplayLabel,Label) from UserModulePermission where PermissionName = 'QUOTE') as [ModuleName],
+	(select top 1 IconPath from UserModulePermission where PermissionName = 'QUOTE') as [Icon],
 	ISNULL(CM.DocID,0) as [RecordID],
 	E.accountnum as [AccountNum],
 	E.Company as [EntityName],
 	EC.FirstName + ' ' + EC.Surname as [PersonName],
+	EC.ContactPicture as ContPic,
 	CM.Descr as [RecordName],
 	CASE WHEN ISNULL(CM.QuoteType,0) = 0 THEN 'Quote'
 		WHEN CM.QuoteType = 1 THEN 'B2B'
@@ -302,7 +344,10 @@ Select
 		WHEN CM.QuoteType = 3 THEN 'Roller Blinds' END AS [Type],
 	LDiv.Value as [Division],
 	CM.DocStatus as [Status],
+	ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND ClassType = 'QuoteStatus' AND isListStatus = 1 AND StatusID = st.LookupID),
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLevelID AND ClassType = 'QuoteStatus' AND isListStatus = 1 AND StatusID = st.LookupID),'#000000')) as StatusColor,
 	U.FirstName + ' ' + U.Surname as [SalesConsultant],
+	s.StaffPicture as SalesConPic,
 	NULL as [SalesBoard],
 	NULL as ParentID
 From COST_ESTIMATE_MASTER CM
@@ -314,12 +359,16 @@ Left Join EntityContact EC
 ON CM.AttentionOf = EC.EntityContactID
 Left Join Users U
 ON CM.SalesRepID = U.UserID
+Left Join Staff s
+ON U.StaffID = s.StaffID
 Left Join Projects P
 ON CM.ProjectID = P.ProjectID
 Left Join @DivTable D
 ON CM.DivisionID = D.DivisionID
 Left Join Lookup LDiv
 ON CM.DivisionID = LDiv.LookupID
+Left Join (select * from Lookup where Class = 'QuoteStatus') st
+ON CM.DocStatus = st.Value
 Where (E.Company LIKE '%' + @SearchString + '%' OR EC.FirstName LIKE '%' + @SearchString + '%' OR EC.Surname LIKE '%' + @SearchString + '%' OR CM.Descr LIKE '%' + @SearchString + '%'
 	 OR U.Firstname LIKE '%' + @SearchString + '%' OR U.Surname LIKE '%' + @SearchString + '%' OR CM.DocStatus LIKE '%' + @SearchString + '%' OR P.ProjectID LIKE '%' + @SearchString + '%'
 	 OR P.ProjectName LIKE '%' + @SearchString + '%' OR CM.ClientPO LIKE '%' + @SearchString + '%'
@@ -334,15 +383,21 @@ UNION ALL
 
 Select
 	'Job' as [Section],
+	(select top 1 ISNULL(DisplayLabel,Label) from UserModulePermission where PermissionName = 'JOBS') as [ModuleName],
+	(select top 1 IconPath from UserModulePermission where PermissionName = 'JOBS') as [Icon],
 	ISNULL(P.ProjectID,0) AS [RecordID],
 	E.accountnum as [AccountNum],
 	E.Company as [EntityName],
 	EC.FirstName + ' ' + EC.Surname as [PersonName],
+	EC.ContactPicture as ContPic,
 	P.ProjectName as [RecordName],
 	LJ.Value AS [Type],
 	LDiv.Value as [Division],
 	LS.Value as [Status],
+	ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND ClassType = 'ProjectState' AND isListStatus = 1 AND StatusID = P.ProjectStateID),
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLevelID AND ClassType = 'ProjectState' AND isListStatus = 1 AND StatusID = P.ProjectStateID),'#000000')) as StatusColor,
 	U.FirstName + ' ' + U.Surname as [SalesConsultant],
+	s.StaffPicture as SalesConPic,
 	NULL as [SalesBoard],
 	NULL as ParentID
 From Projects P
@@ -360,6 +415,8 @@ Left Join JobTechnician JT
 ON P.ProjectID = JT.ProjectID
 Left Join Users U
 ON JT.StaffID = U.StaffID
+Left Join Staff s
+ON U.StaffID = s.StaffID
 Left Join Lookup LS
 ON P.ProjectStateID = LS.LookupID
 Left Join @DivTable D
@@ -381,15 +438,21 @@ UNION ALL
 
 Select
 	'Ticket' as [Section],
+	(select top 1 ISNULL(DisplayLabel,Label) from UserModulePermission where PermissionName = 'TICKETREPORT') as [ModuleName],
+	(select top 1 IconPath from UserModulePermission where PermissionName = 'TICKETREPORT') as [Icon],
 	ISNULL(T.TicketID,0) as [RecordID],
 	E.accountnum as [AccountNum],
 	E.Company as [EntityName],
 	EC.FirstName + ' ' + EC.Surname as [PersonName],
+	EC.ContactPicture as ContPic,
 	T.tSubj as [RecordName],
 	TT.Value AS [Type],
 	LDiv.Value as [Division],
 	TS.Value as [Status],
+	ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND ClassType = 'TicketStatus' AND isListStatus = 1 AND StatusID = T.tStatus),
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLevelID AND ClassType = 'TicketStatus' AND isListStatus = 1 AND StatusID = T.tStatus),'#000000')) as StatusColor,
 	U.FirstName + ' ' + U.Surname as [SalesConsultant],
+	s.StaffPicture as SalesConPic,
 	NULL as [SalesBoard],
 	NULL as ParentID
 From Tickets T
@@ -403,6 +466,8 @@ Left Join EntityContact EC
 ON TC.EntityContactID = EC.EntityContactID
 Left Join Users U
 ON T.UserID = U.UserID
+Left Join Staff s
+ON U.StaffID = s.StaffID
 Left Join Lookup LP
 ON T.PriorityID = LP.LookupID
 Left Join Lookup TT
@@ -425,15 +490,20 @@ UNION ALL
 
 Select
 	'Staff' as [Section],
+	(select top 1 ISNULL(DisplayLabel,Label) from UserModulePermission where PermissionName = 'STAFF') as [ModuleName],
+	(select top 1 IconPath from UserModulePermission where PermissionName = 'STAFF') as [Icon],
 	S.STaffID as [RecordID],
 	S.StaffNum as [AccountNum],
 	S.Firstname as [EntityName],
-	S.Surname as [PersonName],
+	S.Firstname + ' ' + S.Surname as [PersonName],
+	S.StaffPicture as ContPic,
 	NULL AS [RecordName],
 	LBus.Value AS [Type],
 	LDiv.Value as [Division],
-	NULL as [Status],
+	(CASE WHEN S.isActive = 1 THEN 'Active' ELSE 'InActive' END) as [Status],
+	(CASE WHEN S.isActive = 1 THEN '#00FF00' ELSE '#FF0000' END) as [StatusColor],
 	NULL as [SalesConsultant],
+	null as SalesConPic,
 	NULL as [SalesBoard],
 	NULL as ParentID
 From Staff S
