@@ -99,6 +99,26 @@ AND MONTH(S.BirthDate) = MONTH(GETDATE())
 order by DAY(S.BirthDate),MONTH(S.BirthDate)
 END
 
+IF(@IsClient = 0)
+BEGIN
+Select
+DATENAME(month, GETDATE()) + ' New Starters' as Summary,
+'#000000' as HeaderTextColor,
+S.Firstname + ' ' + S.Surname as [StaffName],
+S.StaffPicture,
+S.BirthDate,
+ISNULL(p.Value,'') as Position,
+ISNULL(l.Value,'') as BusinessUnit
+From Staff S
+left join Lookup l on S.JobDepartment = l.LookupID
+left join Lookup p on S.position = p.LookupID
+where ISNULL(S.isActive,0) = 1 AND ISNULL(S.DoNotShowBDMsgBoard,0) = 0
+AND ((ISNULL(@IsAdmin, 0) = 1) OR (S.Departmentid IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserID)))
+AND S.DateEmployed IS NOT NULL
+AND MONTH(S.DateEmployed) = MONTH(GETDATE())
+order by S.DateEmployed
+END
+
 
 IF(@IsClient = 0)
 BEGIN

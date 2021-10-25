@@ -17,6 +17,8 @@
   [StartTime] [time] NULL,
   [NextDate] [datetime] NULL,
   [HeaderTextColor] [varchar](50) NULL,
+  [SendEmailNotification] [bit] NULL,
+  [TemplateID] [int] NULL,
   CONSTRAINT [PK_NoticeBoard] PRIMARY KEY CLUSTERED ([NoticeID])
 )
 ON [PRIMARY]

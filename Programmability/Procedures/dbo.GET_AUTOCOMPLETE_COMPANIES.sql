@@ -1,9 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
-
 CREATE PROCEDURE [dbo].[GET_AUTOCOMPLETE_COMPANIES]
 @IsAdmin BIT,
 @DisplayInactive BIT,
@@ -31,7 +27,8 @@ BEGIN
 	e.EntityID as ID,
 	e.Company as [Name],
 	e.PriceListID,
-	e.accountnum
+	e.accountnum,
+	e.TaxTypeID
 	FROM Entity e
 	WHERE e.Company is not null
 	AND e.InActive = (CASE WHEN @DisplayInactive = 1 THEN e.InActive ELSE 0 END)
@@ -52,7 +49,8 @@ BEGIN
 	e.EntityID as ID,
 	e.Company as [Name],
 	e.PriceListID,
-	e.accountnum
+	e.accountnum,
+	e.TaxTypeID
 	FROM Entity e
 	JOIN EntityDivision ed on e.EntityID = ed.EntityID
 	JOIN UserDivisions ud on ed.DivisionID = ud.DivisionID
