@@ -152,7 +152,11 @@ select
 
 	 STUFF((select distinct ','+T.Value 
 			from #temp T
-			where T.StaffID=stf.StaffID and T.Class='CertificationType'FOR XML PATH('')),1,1,'') AS QualificationsSkills
+			where T.StaffID=stf.StaffID and T.Class='CertificationType'FOR XML PATH('')),1,1,'') AS QualificationsSkills,
+
+	 STUFF((select distinct ','+T.Value 
+			from #temp T
+			where T.StaffID=stf.StaffID and T.Class='InternalTraining'FOR XML PATH('')),1,1,'') AS InternalTrainingSkills
 
 from Staff stf
 left join Lookup dep

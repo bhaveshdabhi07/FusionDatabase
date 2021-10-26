@@ -178,15 +178,18 @@ CONVERT(VARCHAR,E.Company) AS [Client],
 CONVERT(VARCHAR,DD.[DeliveryAddress]) AS [DeliveryAddress],
 CONVERT(VARCHAR,DD.[DeliveryDate]) AS [DeliveryDate],
 CONVERT(VARCHAR,U.[SalesRep]) AS [SalesRep],
+CONVERT(VARCHAR,stf.[StaffPicture]) as [SalesRepPic],
 CONVERT(VARCHAR,DD.[DateCreated]) AS [DateCreated],
 CONVERT(VARCHAR,DD.[DueDate]) AS [DueDate],
 sum(DD.SalesOrderQtyOutstanding) AS [QtyToPick],
 sum(ISNULL(SC.[Qty In Container], 0)) AS [Available],
 sum(isnull(SC.[Qty In Container],0)) AS [QtyInContainer],
 CONVERT(DECIMAL,sum(DD.[TotalExVAT])) as [TotalExVAT],
-CONVERT(DECIMAL,sum(DD.[TotalInclVAT])) as [TotalInclVAT]
+CONVERT(DECIMAL,sum(DD.[TotalInclVAT])) as [TotalInclVAT],
+ISNULL(STK.RequiresBatchNo,0) as RequiresBatchNo,
+ISNULL(STK.RequiresScanning,0) as RequiresScanning
 FROM #OnSalesOrder DD
-LEFT JOIN (SELECT StockID,StockCode,StockDescription,SoldBy,StockType,SubTypeID,IsTangible,IsHidden FROM AccStock) STK
+LEFT JOIN (SELECT StockID,StockCode,StockDescription,SoldBy,StockType,SubTypeID,IsTangible,IsHidden,RequiresScanning,RequiresBatchNo  FROM AccStock) STK
 ON DD.StockID = STK.StockID
 LEFT JOIN (SELECT accountnum,EntityID,Company FROM Entity) E
 ON DD.EntityID = E.EntityID
@@ -211,8 +214,10 @@ LEFT JOIN (SELECT DISTINCT DocID   ,DocStatus FROM PICKING_SLIP_MASTER) PSM
 ON PSD.DocID = PSM.DocID
 LEFT JOIN (SELECT LookupID,Value FROM Lookup) LD
 ON ISNULL(DD.DivisionID, DD.DivisionID) = LD.LookupID
-LEFT JOIN (SELECT UserID,ISNULL(Firstname, '') + ' ' + ISNULL(SurName, '') AS [SalesRep] FROM Users) U
+LEFT JOIN (SELECT UserID,ISNULL(Firstname, '') + ' ' + ISNULL(SurName, '') AS [SalesRep],StaffID FROM Users) U
 ON DD.SalesRepID = U.UserID
+LEFT JOIN Staff stf
+ON U.StaffID = stf.StaffID
 WHERE DD.DocType = 'Sales Order'
 AND ISNULL(STK.IsTangible, 0) = 1
 AND ISNULL(STK.IsHidden, 0) = 0
@@ -241,10 +246,13 @@ DD.CollectDeliver,
 E.AccountNum,
 E.Company,
 U.[SalesRep],
+stf.StaffPicture,
 DD.DueDate,
 DD.DateCreated,
 DD.[DeliveryAddress],
-DD.DeliveryDate
+DD.DeliveryDate,
+STK.RequiresBatchNo,
+STK.RequiresScanning
 HAVING SUM(ISNULL(DD.[SalesOrderQtyOutstanding], 0)) > 0
 --{having}
 ORDER BY  DD.DueDate , DD.DocNo
@@ -271,6 +279,7 @@ CONVERT(VARCHAR,E.Company) AS [Client],
 CONVERT(VARCHAR,DD.[DeliveryAddress]) as [DeliveryAddress],
 CONVERT(VARCHAR,DD.[DeliveryDate],103) as [DeliveryDate],
 CONVERT(VARCHAR,U.[SalesRep]) as [SalesRep],
+CONVERT(VARCHAR,stf.[StaffPicture]) as [SalesRepPic],
 CONVERT(VARCHAR,'') AS [TransportController],
 CONVERT(VARCHAR,DD.[DueDate],103) as [DueDate],
 CONVERT(bigint,DD.StockID) as [StockID],
@@ -316,8 +325,10 @@ LEFT JOIN (SELECT DISTINCT DocID   ,DocStatus FROM PICKING_SLIP_MASTER) PSM
 ON PSD.DocID = PSM.DocID
 LEFT JOIN (SELECT LookupID,Value FROM Lookup) LD
 ON ISNULL(DD.DivisionID, DD.DivisionID) = LD.LookupID
-LEFT JOIN (SELECT UserID,ISNULL(Firstname, '') + ' ' + ISNULL(SurName, '') AS [SalesRep] FROM Users) U
+LEFT JOIN (SELECT UserID,ISNULL(Firstname, '') + ' ' + ISNULL(SurName, '') AS [SalesRep],StaffID FROM Users) U
 ON DD.SalesRepID = U.UserID
+LEFT JOIN Staff stf
+ON U.StaffID = stf.StaffID
 LEFT JOIN (SELECT * FROM AccStockBatch ) SB
 ON DD.BatchID = SB.StockBatchID
 WHERE DD.DocType = 'Sales Order'
@@ -352,6 +363,7 @@ DD.CollectDeliver,
 E.AccountNum,
 E.Company,
 U.[SalesRep],
+stf.StaffPicture,
 DD.DueDate,
 DD.DateCreated,
 DD.[DeliveryAddress],

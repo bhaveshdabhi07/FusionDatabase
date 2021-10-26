@@ -1,7 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
 CREATE PROCEDURE [dbo].[SP_GetMemberDetails]
 (
 @Start AS INT,
@@ -60,7 +58,11 @@ StandardMember bit,
 DateJoined datetime,
 DateTerminated datetime,
 IsActive bit,
-NoOfDependents int
+NoOfDependents int,
+MCardFirstTimeIssued bit,
+DateOfMCardFirstTimeIssued datetime,
+MCardReIssued bit,
+DateOfMCardReIssued datetime
 )
 
 INSERT INTO @MemberList
@@ -81,7 +83,11 @@ m.StandardMember,
 m.DateJoined,
 m.DateTerminated,
 CASE WHEN CAST(ISNULL(ec.InActive,0) as bit) = 1 THEN CAST(0 as bit) ELSE CAST(1 as bit) END as IsActive,
-m.NoOfDependents
+m.NoOfDependents,
+m.MCardFirstTimeIssued,
+m.DateOfMCardFirstTimeIssued,
+m.MCardReIssued,
+m.DateOfMCardReIssued
 From Member m
 Left Join EntityContact ec
 ON m.EntityContactID = ec.EntityContactID
@@ -131,7 +137,15 @@ CASE WHEN @SortDir = 'desc' AND @SortColumn = 11 THEN B.DateJoined END desc,
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 12 THEN B.DateTerminated END,
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 12 THEN B.DateTerminated END desc,
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 13 THEN B.IsActive END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 13 THEN B.IsActive END desc
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 13 THEN B.IsActive END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 14 THEN B.MCardFirstTimeIssued END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 14 THEN B.MCardFirstTimeIssued END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 15 THEN B.DateOfMCardFirstTimeIssued END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 15 THEN B.DateOfMCardFirstTimeIssued END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 16 THEN B.MCardReIssued END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 16 THEN B.MCardReIssued END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 17 THEN B.DateOfMCardReIssued END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 17 THEN B.DateOfMCardReIssued END desc
 OFFSET     @Start ROWS       -- skip 10 rows
 FETCH NEXT @Length ROWS ONLY
 
