@@ -27,6 +27,10 @@ CREATE PROCEDURE [dbo].[SP_JOB_LIST](
 @EndDate DateTime,
 @DueStartDate DateTime,
 @DueEndDate DateTime,
+@ReleaseStartDate DateTime = null,
+@ReleaseEndDate DateTime = null,
+@ManufactureStartDate DateTime = null,
+@ManufactureEndDate DateTime = null,
 @Zones nvarchar(max),
 @EntityName nvarchar(max),
 @MachineDetails nvarchar(max),
@@ -130,6 +134,10 @@ DECLARE @StartDateParam DateTime = @StartDate
 DECLARE @EndDateParam DateTime = @EndDate
 DECLARE @DueStartDateParam DateTime = @DueStartDate
 DECLARE @DueEndDateParam DateTime = @DueEndDate
+DECLARE @ReleaseStartDateParam DateTime = @ReleaseStartDate
+DECLARE @ReleaseEndDateParam DateTime = @ReleaseEndDate
+DECLARE @ManufactureStartDateParam DateTime = @ManufactureStartDate
+DECLARE @ManufactureEndDateParam DateTime = @ManufactureEndDate
 DECLARE @ZonesParam nvarchar(max) = @Zones
 DECLARE @EntityNameParam nvarchar(max) = @EntityName
 DECLARE @MachineDetailsParam nvarchar(max) = @MachineDetails
@@ -306,6 +314,9 @@ CREATE TABLE #TEMP
 	   JobHasActivity NVARCHAR(MAX),
 	   ClientAvailableDays NVARCHAR(MAX),
 	   StatusColour nvarchar(Max)
+	   StatusColour nvarchar(Max),
+	   ReleaseDate Datetime,
+	   DateManufactured Datetime
 )
 
 Insert Into #TEMP
@@ -435,6 +446,9 @@ Select
 	FOR XML PATH(''), TYPE) 
       .value('.','NVARCHAR(MAX)'),1,2,' ') as ClientAvailableDays,
 	SVC.StatusColor
+	SVC.StatusColor,
+	P.ReleaseDate,
+	P.DateManufactured
 From Projects P
 Left Join Lookup LSTAT
 	ON P.ProjectStateID = LSTAT.LookupID
@@ -552,6 +566,14 @@ and (@DueStartDateParam is null or @DueStartDateParam = '' OR CAST(P.CustomerDue
 
 and (@DueEndDateParam is null or @DueEndDateParam = '' OR CAST(P.CustomerDueDate as Date) <= CAST(@DueEndDateParam as Date))
 
+and (@ReleaseStartDateParam is null or @ReleaseStartDateParam = '' OR CAST(P.ReleaseDate as Date) >= CAST(@ReleaseStartDateParam as Date))
+
+and (@ReleaseEndDateParam is null or @ReleaseEndDateParam = '' OR CAST(P.ReleaseDate as Date) <= CAST(@ReleaseEndDateParam as Date))
+
+and (@ManufactureStartDateParam is null or @ManufactureStartDateParam = '' OR CAST(P.DateManufactured as Date) >= CAST(@ManufactureStartDateParam as Date))
+
+and (@ManufactureEndDateParam is null or @ManufactureEndDateParam = '' OR CAST(P.DateManufactured as Date) <= CAST(@ManufactureEndDateParam as Date))
+
 and (@CreatedStartDateParam is null or @CreatedStartDateParam = '' OR CAST(P.DateAdded as Date) >= CAST(@CreatedStartDateParam as Date))
 
 and (@CreatedEndDateParam is null or @CreatedEndDateParam = '' OR CAST(P.DateAdded as Date) <= CAST(@CreatedEndDateParam as Date))
@@ -627,6 +649,8 @@ CASE ISNULL(@SortColumnParam,0)
 					 WHEN 43 THEN 'PriorityName'
 					 WHEN 44 THEN 'JobID'
 					 WHEN 45 THEN 'ClientAvailableDays'
+					  WHEN 46 THEN 'ReleaseDate'
+					   WHEN 47 THEN 'DateManufactured'
                      WHEN 0 THEN 'JobID' END
 
 SET @DynamicSQL = 'UPDATE #Temp SET [RowNumber] = R FROM(SELECT JOBID, ROW_NUMBER() OVER (ORDER BY ' + @Colname + ' ' + ISNULL(@SortDirParam,'desc') + ') AS R FROM #TEMP) AS A WHERE A.JobID = #TEMP.JobID'
@@ -705,6 +729,14 @@ and (@EndDateParam is null or @EndDateParam = '' OR CAST(P.DateEnd as Date) <= C
 and (@DueStartDateParam is null or @DueStartDateParam = '' OR CAST(P.CustomerDueDate as Date) >= CAST(@DueStartDateParam as Date))
 
 and (@DueEndDateParam is null or @DueEndDateParam = '' OR CAST(P.CustomerDueDate as Date) <= CAST(@DueEndDateParam as Date))
+
+and (@ReleaseStartDateParam is null or @ReleaseStartDateParam = '' OR CAST(P.ReleaseDate as Date) >= CAST(@ReleaseStartDateParam as Date))
+
+and (@ReleaseEndDateParam is null or @ReleaseEndDateParam = '' OR CAST(P.ReleaseDate as Date) <= CAST(@ReleaseEndDateParam as Date))
+
+and (@ManufactureStartDateParam is null or @ManufactureStartDateParam = '' OR CAST(P.DateManufactured as Date) >= CAST(@ManufactureStartDateParam as Date))
+
+and (@ManufactureEndDateParam is null or @ManufactureEndDateParam = '' OR CAST(P.DateManufactured as Date) <= CAST(@ManufactureEndDateParam as Date))
 
 and (@CreatedStartDateParam is null or @CreatedStartDateParam = '' OR CAST(P.DateAdded as Date) >= CAST(@CreatedStartDateParam as Date))
 
