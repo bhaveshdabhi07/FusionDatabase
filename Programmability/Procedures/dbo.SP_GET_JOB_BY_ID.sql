@@ -1,7 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-  
-  
 CREATE PROCEDURE [dbo].[SP_GET_JOB_BY_ID]  
 @JobID as int  
 AS  
@@ -54,6 +52,8 @@ p.EngineerID,
 p.ClientPO as PONumber,  
 p.Vehicle,  
 p.CustomerDueDate as CustomerDDate,  
+p.ReleaseDate as RDate,
+p.DateManufactured as MDate,
 p.SignOffJobTitle,  
 p.SignOffContactNo,  
 p.SignOffComments,  
@@ -72,5 +72,5 @@ left join LinkLookup ll on e.entitysubtypeid = ll.LinkLookupID
 left join EntityContact ec on p.EntityContactID = ec.EntityContactID  
 left join Lookup s on p.ProjectStateID = s.LookupID  
 left join Entity ie on p.InvoiceEntityID = ie.EntityID  
-where p.ProjectID = @JobID
+where p.ProjectID = @JobID  
 GO
