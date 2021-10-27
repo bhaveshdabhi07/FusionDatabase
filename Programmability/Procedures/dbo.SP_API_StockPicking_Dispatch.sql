@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_API_StockPicking_Dispatch] 
 (
 @UserID int,
@@ -63,15 +62,18 @@ convert(varchar,E.Company) AS [Client],
 convert(varchar,REPLACE(ISNULL(DM.[Address],'') + ', ' + ISNULL(DM.City,'') + ', ' + ISNULL(DM.Region,'') + ', ' + ISNULL(DM.Country,'') + ', ' + ISNULL(DM.Code,''), ', , ', '')) AS [DeliveryAddress],
 CONVERT(VARCHAR, DM.ETA, 120)  as [DeliveryDate],
 convert(varchar,U.[SalesRep]),
+stf.[StaffPicture] as [SalesRepPic],
 Convert(Varchar, DM.DateCreated, 111) as  [DateCreated],
 CONVERT(VARCHAR, ISNULL(DM.DueDate, DM.DateCompleted), 111) AS [DueDate],
 convert(varchar,dbo.fnFormatNumber(sum(isnull(DD.Qty,0)))) AS [QtyOnDispatch],
 convert(DECIMAL,Cast(Sum(DD.PriceEx * DD.Qty * ((100 - isnull(DD.Discperc,0))/100) * (1+ isnull(DD.HandlingFeePerc,0) /100 )) as money)) as [TotalExVAT], 
-convert(DECIMAL,cast(Sum(DD.PriceEx * DD.Qty * ((100 - isnull(DD.Discperc,0))/100)  * (1+ isnull(DD.HandlingFeePerc,0) /100 ) * (isnull(DD.Tax,0) /100 + 1) ) as money)) as [TotalInclVAT]
+convert(DECIMAL,cast(Sum(DD.PriceEx * DD.Qty * ((100 - isnull(DD.Discperc,0))/100)  * (1+ isnull(DD.HandlingFeePerc,0) /100 ) * (isnull(DD.Tax,0) /100 + 1) ) as money)) as [TotalInclVAT],
+ISNULL(STK.RequiresBatchNo,0) as RequiresBatchNo,
+ISNULL(STK.RequiresScanning,0) as RequiresScanning
 FROM DEBTOR_MASTER DM
 LEFT JOIN (SELECT * FROM DEBTOR_DETAIL) DD
 ON DM.DocID = DD.DocID
-LEFT JOIN (SELECT StockID,StockCode,StockDescription,SoldBy,StockType,SubTypeID,IsTangible,IsHidden FROM AccStock) STK
+LEFT JOIN (SELECT StockID,StockCode,StockDescription,SoldBy,StockType,SubTypeID,IsTangible,IsHidden,RequiresScanning,RequiresBatchNo FROM AccStock) STK
 ON DD.StockID = STK.StockID
 LEFT JOIN (SELECT accountnum,EntityID,Company FROM Entity) E
 ON DM.EntityID = E.EntityID
@@ -90,8 +92,10 @@ ON STK.StockID = SC.StockID
 AND DD.ContainerID = SC.ContainerID
 LEFT JOIN (SELECT LookupID,Value FROM Lookup) LD
 ON ISNULL(DD.DivisionID, DD.DivisionID) = LD.LookupID
-LEFT JOIN (SELECT UserID,ISNULL(Firstname, '') + ' ' + ISNULL(SurName, '') AS [SalesRep] FROM Users) U
+LEFT JOIN (SELECT UserID,ISNULL(Firstname, '') + ' ' + ISNULL(SurName, '') AS [SalesRep],StaffID FROM Users) U
 ON DM.SalesRepID = U.UserID
+LEFT JOIN Staff stf
+ON U.StaffID = stf.StaffID
 WHERE DM.DocType = 'Dispatch Note'
 AND ISNULL(STK.IsTangible, 0) = 1
 AND DM.DocStatus = 'Open'
@@ -126,9 +130,12 @@ DM.Country,
 DM.Code,
 DM.Eta,
 U.SalesRep,
+stf.StaffPicture,
 DM.DateCreated ,
 DM.DueDate,
-DM.DateCompleted 
+DM.DateCompleted,
+STK.RequiresBatchNo,
+STK.RequiresScanning
 ORDER BY  DM.DocNo desc
 END
 
@@ -153,6 +160,7 @@ CONVERT(VARCHAR,E.Company) AS [Client],
 REPLACE(ISNULL(DM.[Address],'') + ', ' + ISNULL(DM.City,'') + ', ' + ISNULL(DM.Region,'') + ', ' + ISNULL(DM.Country,'') + ', ' + ISNULL(DM.Code,''), ', , ', '') AS [DeliveryAddress],
 CONVERT(VARCHAR, DM.ETA, 120)  as [DeliveryDate],
 CONVERT(VARCHAR,U.[SalesRep]) AS [SalesRep],
+stf.[StaffPicture] as [SalesRepPic],
 Convert(Varchar, DM.DateCreated, 103) as  [DateCreated],
 CONVERT(VARCHAR, ISNULL(DM.DueDate, DM.DateCompleted), 103) AS [DueDate],
 CONVERT(BIGINT,DD.StockID) as [StockID],
@@ -193,8 +201,10 @@ ON STK.StockID = SC.StockID
 AND DD.ContainerID = SC.ContainerID
 LEFT JOIN (SELECT LookupID,Value FROM Lookup) LD
 ON ISNULL(DD.DivisionID, DD.DivisionID) = LD.LookupID
-LEFT JOIN (SELECT UserID,ISNULL(Firstname, '') + ' ' + ISNULL(SurName, '') AS [SalesRep] FROM Users) U
+LEFT JOIN (SELECT UserID,ISNULL(Firstname, '') + ' ' + ISNULL(SurName, '') AS [SalesRep],StaffID FROM Users) U
 ON DM.SalesRepID = U.UserID
+LEFT JOIN Staff stf
+ON U.StaffID = stf.StaffID
 WHERE DM.DocType = 'Dispatch Note'
 AND ISNULL(STK.IsTangible, 0) = 1
 AND DM.DocStatus = 'Open'
