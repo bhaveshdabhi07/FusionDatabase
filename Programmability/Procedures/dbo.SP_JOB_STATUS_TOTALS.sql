@@ -19,6 +19,12 @@ CREATE PROCEDURE [dbo].[SP_JOB_STATUS_TOTALS](
 @AssetID nvarchar(max),
 @StartDate DateTime,
 @EndDate DateTime,
+@DueStartDate DateTime,
+@DueEndDate DateTime,
+@ReleaseStartDate DateTime = null,
+@ReleaseEndDate DateTime = null,
+@ManufactureStartDate DateTime = null,
+@ManufactureEndDate DateTime = null,
 @Zones nvarchar(max),
 @EntityName nvarchar(max),
 @MachineDetails nvarchar(max),
@@ -247,6 +253,12 @@ and (@PriorityID is null or @PriorityID = '' OR CharIndex(',' + convert(varchar,
 AND(ISNULL(@search,'') = '' OR (CHARINDEX(@Search,E.Company + ' ' + CAST(P.ProjectID AS VARCHAR) + /*' ' + V.JobTechnicians +*/ ' ' + P.ProjectNotes) > 0) )
 and (@CreatedStartDate is null or @CreatedStartDate = '' OR CAST(P.DateAdded as Date) >= CAST(@CreatedStartDate as Date))
 and (@CreatedEndDate is null or @CreatedEndDate = '' OR CAST(P.DateAdded as Date) <= CAST(@CreatedEndDate as Date))
+and (@DueStartDate is null or @DueStartDate = '' OR CAST(P.CustomerDueDate as Date) >= CAST(@DueStartDate as Date))
+and (@DueEndDate is null or @DueEndDate = '' OR CAST(P.CustomerDueDate as Date) <= CAST(@DueEndDate as Date))
+and (@ReleaseStartDate is null or @ReleaseStartDate = '' OR CAST(P.ReleaseDate as Date) >= CAST(@ReleaseStartDate as Date))
+and (@ReleaseEndDate is null or @ReleaseEndDate = '' OR CAST(P.ReleaseDate as Date) <= CAST(@ReleaseEndDate as Date))
+and (@ManufactureStartDate is null or @ManufactureStartDate = '' OR CAST(P.DateManufactured as Date) >= CAST(@ManufactureStartDate as Date))
+and (@ManufactureEndDate is null or @ManufactureEndDate = '' OR CAST(P.DateManufactured as Date) <= CAST(@ManufactureEndDate as Date))
 
 SET @RowCount = (SELECT count(*) FROM #TEMP)
 UPDATE #Temp Set [Rowcount] = @RowCount
