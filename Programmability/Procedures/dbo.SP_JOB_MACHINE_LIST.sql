@@ -97,7 +97,6 @@ AST.Additional7,
 MD.IsLoanUnit,
 MD.Installed
 From MachineDetails MD
-JOIN JobMachine jm on MD.MachineConfigID = jm.MachineID
 JOIN JobMachine jm on MD.MachineConfigID = jm.MachineID AND jm.JOBID = @JobID
 Left Join Entity E
 ON MD.EntityID = E.EntityID
