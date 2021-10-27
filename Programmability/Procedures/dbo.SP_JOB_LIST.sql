@@ -313,7 +313,6 @@ CREATE TABLE #TEMP
 	   PriorityColor NVARCHAR(MAX),
 	   JobHasActivity NVARCHAR(MAX),
 	   ClientAvailableDays NVARCHAR(MAX),
-	   StatusColour nvarchar(Max)
 	   StatusColour nvarchar(Max),
 	   ReleaseDate Datetime,
 	   DateManufactured Datetime
@@ -445,7 +444,6 @@ Select
 		where pc.ProjectID = P.ProjectID
 	FOR XML PATH(''), TYPE) 
       .value('.','NVARCHAR(MAX)'),1,2,' ') as ClientAvailableDays,
-	SVC.StatusColor
 	SVC.StatusColor,
 	P.ReleaseDate,
 	P.DateManufactured
