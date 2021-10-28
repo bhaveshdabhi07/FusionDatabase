@@ -178,7 +178,7 @@ CONVERT(VARCHAR,E.Company) AS [Client],
 CONVERT(VARCHAR,DD.[DeliveryAddress]) AS [DeliveryAddress],
 CONVERT(VARCHAR,DD.[DeliveryDate]) AS [DeliveryDate],
 CONVERT(VARCHAR,U.[SalesRep]) AS [SalesRep],
-CONVERT(VARCHAR,stf.[StaffPicture]) as [SalesRepPic],
+stf.[StaffPicture] as [SalesRepPic],
 CONVERT(VARCHAR,DD.[DateCreated]) AS [DateCreated],
 CONVERT(VARCHAR,DD.[DueDate]) AS [DueDate],
 sum(DD.SalesOrderQtyOutstanding) AS [QtyToPick],
@@ -279,7 +279,7 @@ CONVERT(VARCHAR,E.Company) AS [Client],
 CONVERT(VARCHAR,DD.[DeliveryAddress]) as [DeliveryAddress],
 CONVERT(VARCHAR,DD.[DeliveryDate],103) as [DeliveryDate],
 CONVERT(VARCHAR,U.[SalesRep]) as [SalesRep],
-CONVERT(VARCHAR,stf.[StaffPicture]) as [SalesRepPic],
+stf.[StaffPicture] as [SalesRepPic],
 CONVERT(VARCHAR,'') AS [TransportController],
 CONVERT(VARCHAR,DD.[DueDate],103) as [DueDate],
 CONVERT(bigint,DD.StockID) as [StockID],
@@ -382,10 +382,6 @@ HAVING SUM(ISNULL(DD.[SalesOrderQtyOutstanding], 0)) > 0
 ORDER BY DD.DueDate , DD.DocNo, STK.StockCode
 
 END
-
-
-
-
 SET ANSI_WARNINGS ON
 SET NOCOUNT OFF
 GO

@@ -59,6 +59,7 @@ BEGIN
 		CONVERT(VARCHAR,'') as [CollectionAddress],
 		CONVERT(VARCHAR, MAX(A.DeliveryDate), 111) AS [DeliveryDate],
 		CONVERT(VARCHAR,A.[ProcurementRep]) as [ProcurementRep],
+		A.[ProcurementRepPic] as ProcurementRepPic,
 		CONVERT(VARCHAR,A.DateCreated,111) as [DateCreated],
 		CONVERT(VARCHAR,A.DueDate,111) as [DueDate],
 		CONVERT(VARCHAR,[ShipContainer]) as ShipContainer,
@@ -67,7 +68,9 @@ BEGIN
 		CONVERT(VARCHAR,[A].[IntoContainer]) as IntoContainer,
 		Cast(SUM([A].[Qty Expected]) as decimal(18,4))  AS [QtyOnPO],
 		Cast(SUM([A].[Received]) as decimal(18,4))  AS [QtyReceived],
-		Cast(SUM([A].[Qty Expected]) - SUM([A].[Received]) as decimal(18,4)) AS [Variance]
+		Cast(SUM([A].[Qty Expected]) - SUM([A].[Received]) as decimal(18,4)) AS [Variance],
+		ISNULL(A.RequiresBatchNo,0) as RequiresBatchNo,
+		ISNULL(A.RequiresScanning,0) as RequiresScanning
 		FROM 
 			(
 			SELECT 
@@ -81,6 +84,7 @@ BEGIN
 				DM.Descr,
 				DM.Memo,
 				SR.[ProcurementRep],
+				SR.ProcurementRepPic,
 				DD.StockCode,
 				SHPC.ContainerNo as [ShipContainer],
 				SHPC.IndentNumber as [ShipIndentNo],
@@ -103,7 +107,9 @@ BEGIN
 				DM.ClientPO  AS [Ref], 
 				DM.DocType,
 				DM.PreviousDocID,
-				STK.Barcode
+				STK.Barcode,
+				STK.RequiresBatchNo,
+				STK.RequiresScanning
 			FROM CREDITOR_DETAIL DD
 			LEFT JOIN (SELECT DocID, DocType, DocNo, EntityID, DateCompleted, DeliveryDate, DateCreated, DueDate , DivisionID, PreviousDocID, ClientPO, DocStatus, Descr ,Memo, Delivery, SalesRepID  FROM CREDITOR_MASTER ) DM
 				ON DD.DocID = DM.DocID
@@ -111,7 +117,7 @@ BEGIN
 				ON DM.PreviousDocID = CM.DocID OR CM.PreviousDocID = DM.DocID OR CM.DocID IN (SELECT PreviousDocID FROM CREDITOR_MASTER WHERE DocID = DM.PreviousDocID) OR CM.DocID IN (SELECT PreviousDocID FROM CREDITOR_MASTER WHERE DocID IN (SELECT PreviousDocID FROM CREDITOR_MASTER WHERE DocID = DM.PreviousDocID))
 			LEFT JOIN (SELECT  DocID, StockID, sum(Qty) as [Qty] FROM CREDITOR_DETAIL GROUP BY DocID, StockID) CD
 				ON CM.DocID = CD.DocID AND  DD.StockID = CD.StockID
-			LEFT JOIN (SELECT StockID, IsTangible, PurchasedBy, Barcode FROM AccStock) STK
+			LEFT JOIN (SELECT StockID, IsTangible, PurchasedBy, Barcode,RequiresBatchNo,RequiresScanning FROM AccStock) STK
 				ON DD.StockID = STK.StockID 
 			LEFT JOIN Lookup LP
 				ON STK.PurchasedBy = LP.LookupID 
@@ -121,7 +127,7 @@ BEGIN
 				ON DD.ContainerID = LL.LinkLookupID 
 			LEFT JOIN (SELECT * FROM SHIPPING_CONTAINER ) SHPC
 				ON DD.ShippingDocID = ShPC.ShippingContainerID 
-			LEFT JOIN (SELECT StaffID, Firstname + ' ' + Surname as [ProcurementRep] FROM Staff ) SR
+			LEFT JOIN (SELECT StaffID, Firstname + ' ' + Surname as [ProcurementRep],StaffPicture as ProcurementRepPic FROM Staff ) SR
 				ON DM.SalesRepID = SR.StaffID 
 			WHERE DM.DocType = ('Purchase Order')
 			AND STK.IsTangible = 1 
@@ -147,6 +153,7 @@ BEGIN
 				DM.Descr,
 				DM.Memo,
 				SR.[ProcurementRep],
+				SR.ProcurementRepPic,
 				DD.StockCode,
 				SHPC.ContainerNo,
 				SHPC.IndentNumber,
@@ -168,10 +175,13 @@ BEGIN
 				DM.ClientPO ,
 				DM.DocType,
 				DM.PreviousDocID,
-				STK.Barcode
+				STK.Barcode,
+				STK.RequiresBatchNo,
+				STK.RequiresScanning
 			) A
 	GROUP BY A.Company,  A.[IntoContainer],[ShipContainer],[ShipIndentNo],	[SealNo], A.DocStatus, A.ClientPO, A.Descr, A.Memo, A.Accountnum, A.Delivery,
-	A.DateCreated, A.DueDate, A.[ProcurementRep]
+	A.DateCreated, A.DueDate, A.[ProcurementRep], A.[ProcurementRepPic],A.RequiresBatchNo,
+				A.RequiresScanning
 	HAVING ROUND(SUM([A].[Qty Expected]), 2) - ROUND(SUM([A].[Received]), 2) > 0
 
 END
@@ -197,6 +207,7 @@ BEGIN
 		CONVERT(VARCHAR,'') as [CollectionAddress],
 		CONVERT(VARCHAR, MAX(A.DeliveryDate), 111) AS [DeliveryDate],
 		CONVERT(VARCHAR, A.[ProcurementRep]) as [ProcurementRep],
+		A.[ProcurementRepPic] as ProcurementRepPic,
 		CONVERT(VARCHAR, A.DueDate) as [DueDate],
 		CONVERT(bigint,A.StockID) as [StockID],
 		CONVERT(VARCHAR,  A.StockCode ) as [Code],
@@ -223,6 +234,7 @@ BEGIN
 				DM.Descr,
 				DM.Memo,
 				SR.[ProcurementRep],
+				SR.[ProcurementRepPic],
 				Case when STK.Barcode IS NULL THEN DD.StockCode ELSE STK.Barcode END AS StockCode,
 				SHPC.ContainerNo as [ShipContainer],
 				SHPC.IndentNumber as [ShipIndentNo],
@@ -266,7 +278,7 @@ BEGIN
 				ON DD.ContainerID = LL.LinkLookupID 
 			LEFT JOIN (SELECT * FROM SHIPPING_CONTAINER ) SHPC
 				ON DD.ShippingDocID = ShPC.ShippingContainerID 
-			LEFT JOIN (SELECT StaffID, Firstname + ' ' + Surname as [ProcurementRep] FROM Staff ) SR
+			LEFT JOIN (SELECT StaffID, Firstname + ' ' + Surname as [ProcurementRep],StaffPicture as [ProcurementRepPic] FROM Staff ) SR
 				ON DM.SalesRepID = SR.StaffID 
 			WHERE DM.DocType = ('Purchase Order')
 			AND STK.IsTangible = 1 
@@ -292,6 +304,7 @@ BEGIN
 				DM.Descr,
 				DM.Memo,
 				SR.[ProcurementRep],
+				SR.ProcurementRepPic,
 				DD.StockCode,
 				SHPC.ContainerNo,
 				SHPC.IndentNumber,
@@ -319,7 +332,7 @@ BEGIN
 				STK.RequiresScanning
 			) A
 	GROUP BY A.Company,  A.[IntoContainer],[ShipContainer],[ShipIndentNo],	[SealNo], A.DocStatus, A.ClientPO, A.Descr, A.Memo, A.Accountnum, A.Delivery,
-	A.DateCreated, A.DueDate, A.[ProcurementRep], 
+	A.DateCreated, A.DueDate, A.[ProcurementRep], A.ProcurementRepPic,
 	A.LineID, A.DocID,A.DocNo, A.StockID, A.StockCode, A.StockDescription, A.Comments, A.ContainerID, A.Bin,		A.RequiresBatchNo,
 		A.RequiresScanning
 	HAVING ROUND(sum([A].[Qty Expected]), 2) - ROUND(SUM([A].[Received]), 2) > 0

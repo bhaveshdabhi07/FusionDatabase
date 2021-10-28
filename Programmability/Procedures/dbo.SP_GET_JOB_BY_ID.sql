@@ -1,7 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-  
-  
 CREATE PROCEDURE [dbo].[SP_GET_JOB_BY_ID]  
 @JobID as int  
 AS  
@@ -54,6 +52,8 @@ p.EngineerID,
 p.ClientPO as PONumber,  
 p.Vehicle,  
 p.CustomerDueDate as CustomerDDate,  
+p.ReleaseDate as RDate,
+p.DateManufactured as MDate,
 p.SignOffJobTitle,  
 p.SignOffContactNo,  
 p.SignOffComments,  
