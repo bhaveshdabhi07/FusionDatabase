@@ -382,10 +382,6 @@ HAVING SUM(ISNULL(DD.[SalesOrderQtyOutstanding], 0)) > 0
 ORDER BY DD.DueDate , DD.DocNo, STK.StockCode
 
 END
-
-
-
-
 SET ANSI_WARNINGS ON
 SET NOCOUNT OFF
 GO

@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_API_StockPriceQuery]
 (
 @UserID  int,
@@ -472,6 +471,7 @@ AND (@FilterStockID = -GLC.GLCodeID OR isnull(@FilterStockID,0) = 0)
 AND (LJ.Value collate database_default LIKE '%' + @FilterDescription + '%')
 AND (isnull(@FilterStockTypeID,0) = 0)
 AND (isnull(@FilterStockSubTypeID,0) = 0)
+AND IsNull(GLC.IsInActive,0)=0
 ) A
 ORDER BY A.[Description], A.[Code]
 end
