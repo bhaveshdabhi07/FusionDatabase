@@ -36,13 +36,13 @@
   [SentInvoice] [bit] NULL,
   [InvoiceDocID] [bigint] NULL,
   [OnSiteDate] [datetime] NULL,
-  [OnBayDate] [datetime] NULL,
-  [OffBayDate] [datetime] NULL,
-  [PickUpAddress] [int] NULL,
-  [DeliveryAddress] [int] NULL,
   [LoadingSlot] [datetime] NULL,
   [OffloadingSlot] [datetime] NULL,
   [PODReceived] [datetime] NULL,
+  [OnBay] [nvarchar](100) NULL,
+  [OffBay] [nvarchar](100) NULL,
+  [PickUpAddress] [nvarchar](255) NULL,
+  [DeliveryAddress] [nvarchar](255) NULL,
   CONSTRAINT [PK_TRIP_DETAIL] PRIMARY KEY CLUSTERED ([DocID])
 )
 ON [PRIMARY]

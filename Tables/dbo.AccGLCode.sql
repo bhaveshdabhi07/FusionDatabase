@@ -10,6 +10,7 @@
   [AlwaysShowOnReports] [bit] NULL,
   [IsOverhead] [bit] NULL,
   [GLCodeReportHeadingID] [int] NULL,
+  [IsInActive] [bit] NOT NULL DEFAULT (0),
   CONSTRAINT [PK_AccGLCode] PRIMARY KEY CLUSTERED ([GLCodeID])
 )
 ON [PRIMARY]

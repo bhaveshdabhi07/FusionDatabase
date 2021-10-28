@@ -1,10 +1,10 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
- 
- CREATE PROCEDURE [dbo].[SP_API_RPT_Purchases] 
+CREATE PROCEDURE [dbo].[SP_API_RPT_Purchases]
 (
-@UserID bigint, @DateFrom datetime, @DateTo datetime, 
+@UserID bigint, 
+@DateFrom datetime, 
+@DateTo datetime,
 @FilterDivsionIDs varchar(8000) = '',
 @FilterContainerIDs varchar(8000)  = '',
 @FilterStockCode varchar(8000) ='',
@@ -13,8 +13,8 @@ GO
 @FilterStockSubTypeIDs varchar(8000) ='',
 @FilterSalesRepIDs varchar(8000) ='',
 @FilterSalesConsIDs varchar(8000) ='',
-@FilterReportCatgoryIDs varchar(8000) ='', 
-@FilterBusinessUnitIDs varchar(8000) = '', 
+@FilterReportCatgoryIDs varchar(8000) ='',
+@FilterBusinessUnitIDs varchar(8000) = '',
 @FilterPriceCategoryIDs varchar (8000) = '',
 @FilterProject varchar(8000) = '',
 @FilterSupplier varchar(8000) = ''
@@ -22,13 +22,13 @@ GO
 AS
 
 
---Created by		:	Hal Fynn
---Created date		:	2020/07/24 14:57
---Last modified by	:	Hal Fynn
---Last modified		:	2020/07/24 14:57
- 
+--Created by : Hal Fynn
+--Created date : 2020/07/24 14:57
+--Last modified by : Hal Fynn
+--Last modified : 2020/07/24 14:57
 
-SET NOCOUNT ON 
+
+SET NOCOUNT ON
 SET ANSI_WARNINGS OFF
 
 
@@ -53,18 +53,19 @@ ValueOnGRN money
 
 --Add Purchase Orders to temp table
 INSERT INTO @TempPO (DocID, StockId,StockCode, StockDescription,DivisionID, ProjectID, ReportCategoryID, JobDepartmentID,  QtyOnPO, ValueOnPO  )
-SELECT 
+SELECT
 CM.DocID,   CD.StockID, CD.StockCode, CD.StockDescription , isnull(CD.DivisionID, CM.DivisionID), CD.ProjectID, CD.ReportCategoryID, CD.JobDepartmentID,
-sum(CD.Qty ), SUM(PriceEx * Qty * ((100 - ISNULL(Discperc, 0)) / 100) * (ISNULL(CD.Tax, 0) / 100 + 1)) AS [ValueOnPO] 
+sum(CD.Qty ), SUM(PriceEx * Qty * ((100 - ISNULL(Discperc, 0)) / 100) * (ISNULL(CD.Tax, 0) / 100 + 1)) AS [ValueOnPO]
 FROM CREDITOR_MASTER CM
 LEFT JOIN CREDITOR_DETAIL CD ON CM.DocID = CD.DocID
 WHERE CM.DocType = 'Purchase Order'
 AND CM.DocStatus = 'Completed'
+AND CAST(CM.DateCompleted AS DATE) BETWEEN @DateFrom AND @DateTo 
 GROUP BY CM.DocID, CM.DocNo, CM.DocType, CM.ClientPO, CD.StockID, CD.StockCode, CD.StockDescription, isnull(CD.DivisionID, CM.DivisionID), CD.ProjectID, CD.ReportCategoryID, CD.JobDepartmentID
 
 --Add Supplier Invocies to temp table
 INSERT INTO @TempPO (DocID, StockID, StockCode, StockDescription, DivisionID, ProjectID, ReportCategoryID, JobDepartmentID,  QtyOnInv, ValueOnInv  )
-SELECT CASE WHEN CMPP.DocType = 'Purchase Order' THEN CMPP.DocID WHEN CMP.DocType = 'Purchase Order' THEN CMP.DocID ELSE CM.DocID END as [PODocID] , CD.StockID, CD.StockCode, CD.StockDescription , 
+SELECT CASE WHEN CMPP.DocType = 'Purchase Order' THEN CMPP.DocID WHEN CMP.DocType = 'Purchase Order' THEN CMP.DocID ELSE CM.DocID END as [PODocID] , CD.StockID, CD.StockCode, CD.StockDescription ,
 isnull(CD.DivisionID, CM.DivisionID), CD.ProjectID, CD.ReportCategoryID, CD.JobDepartmentID,
 sum(CD.Qty ) as [QtyInvoiced],SUM(PriceEx * Qty * ((100 - ISNULL(Discperc, 0)) / 100) * (ISNULL(CD.Tax, 0) / 100 + 1)) as [ValueOnInv]
 FROM CREDITOR_MASTER CM
@@ -73,11 +74,12 @@ LEFT JOIN (SELECT DocID, PreviousDocID, DocTYpe FROM CREDITOR_MASTER ) CMP ON is
 LEFT JOIN (SELECT DocID, PreviousDocID, DocTYpe FROM CREDITOR_MASTER ) CMPP ON isnull(CMP.PreviousDocID,0) = CMPP.DocID
 WHERE CM.DocType = 'Supplier Invoice'
 AND CM.DocStatus = 'Completed'
+AND CAST(CM.DateCompleted AS DATE) BETWEEN @DateFrom AND @DateTo 
 GROUP BY  CASE WHEN CMPP.DocType = 'Purchase Order' THEN CMPP.DocID WHEN CMP.DocType = 'Purchase Order' THEN CMP.DocID ELSE CM.DocID END, CD.StockID, CD.StockCode, CD.StockDescription, isnull(CD.DivisionID, CM.DivisionID), CD.ProjectID, CD.ReportCategoryID, CD.JobDepartmentID
-			
+
 --Add Goods Received Notes to temp tables
 INSERT INTO @TempPO (DocID, StockID, StockCode, StockDescription,DivisionID, ProjectID, ReportCategoryID, JobDepartmentID, QtyOnGRN , ValueOnGRN )
-SELECT CASE WHEN CMPP.DocType = 'Purchase Order' THEN CMPP.DocID WHEN CMP.DocType = 'Purchase Order' THEN CMP.DocID ELSE CM.DocID END as [PODocID] , CD.StockID, CD.StockCode, CD.StockDescription , 
+SELECT CASE WHEN CMPP.DocType = 'Purchase Order' THEN CMPP.DocID WHEN CMP.DocType = 'Purchase Order' THEN CMP.DocID ELSE CM.DocID END as [PODocID] , CD.StockID, CD.StockCode, CD.StockDescription ,
 isnull(CD.DivisionID, CM.DivisionID), CD.ProjectID, CD.ReportCategoryID, CD.JobDepartmentID,
 sum(CD.Qty ) as [QtyInvoiced],SUM(PriceEx * Qty * ((100 - ISNULL(Discperc, 0)) / 100) * (ISNULL(CD.Tax, 0) / 100 + 1)) as [ValueONGRN]
 FROM CREDITOR_MASTER CM
@@ -86,6 +88,7 @@ LEFT JOIN (SELECT DocID, PreviousDocID, DocTYpe FROM CREDITOR_MASTER ) CMP ON is
 LEFT JOIN (SELECT DocID, PreviousDocID, DocTYpe FROM CREDITOR_MASTER ) CMPP ON isnull(CMP.PreviousDocID,0) = CMPP.DocID
 WHERE CM.DocType = 'Goods Received Note'
 AND CM.DocStatus = 'Completed'
+AND CAST(CM.DateCompleted AS DATE) BETWEEN @DateFrom AND @DateTo 
 GROUP BY  CASE WHEN CMPP.DocType = 'Purchase Order' THEN CMPP.DocID WHEN CMP.DocType = 'Purchase Order' THEN CMP.DocID ELSE CM.DocID END, CD.StockID, CD.StockCode, CD.StockDescription, isnull(CD.DivisionID, CM.DivisionID), CD.ProjectID, CD.ReportCategoryID, CD.JobDepartmentID
 
 
@@ -109,24 +112,24 @@ T.StockCode + ' - ' + T.StockDescription as [Item Full Description],
 CASE WHEN isnull(STK.IsTangible ,0) =1 then 'Yes' ELSE 'No' END as [Tangible],
 isnull(P.ProjectNum,'None') as [Project No.],
 isnull(P.ProjectName,'None') as [Project],
-sum(isnull(T.QtyOnPO,0)) as [Qty On Puchase Order], 
+sum(isnull(T.QtyOnPO,0)) as [Qty On Puchase Order],
 sum(isnull(T.QtyOnInv,0)) as [Qty Invoiced],
 sum(isnull(T.QtyOnGRN ,0))as [Qty Received],
 isnull(CM.Currency,'') as [Currency],
-sum(isnull(T.ValueOnPO,0)) as [Value On Puchase Order], 
+sum(isnull(T.ValueOnPO,0)) as [Value On Puchase Order],
 sum(isnull(T.ValueOnInv,0)) as [Value Invoiced],
 sum(isnull(T.ValueOnGRN ,0))as [Value Received]
 FROM @TempPO T
 LEFT JOIN CREDITOR_MASTER CM
-	ON T.DocID  = CM.DocID
+ON T.DocID  = CM.DocID
 LEFT JOIN AccSTock STK
-	ON T.StockID = STK.StockID
+ON T.StockID = STK.StockID
 LEFT JOIN Entity E
-	ON CM.EntityID = E.EntityID
+ON CM.EntityID = E.EntityID
 LEFT JOIN Lookup LD
-	ON T.DivisionID = LD.LookupID
+ON T.DivisionID = LD.LookupID
 LEFT JOIN (SELECT ProjectID, ProjectNum, ProjectName FROM Projects) P
-	ON isnull(T.ProjectID,0) = P.ProjectID 
+ON isnull(T.ProjectID,0) = P.ProjectID
 WHERE T.DocID is not null
 AND Charindex( ',' + convert(varchar,isnull(LD.LookupID,0)) +',' , ',' + @FilterDivsionIDs + ','  ) > 0
 --AND (Charindex( ',' + convert(varchar,isnull(CD.ContainerID ,0)) +',' , ',' + @FilterContainerIDs  + ','  ) > 0 OR isnull(@FilterContainerIDs,'') = '' )
@@ -139,9 +142,9 @@ AND (Charindex( ',' + convert(varchar,isnull(E.SalesConsID  ,0 )) +',' , ',' + @
 --AND (Charindex( ',' + convert(varchar,isnull(CD.ReportCategoryID   ,0 )) +',' , ',' + @FilterReportCatgoryIDs + ','  ) > 0 OR isnull(@FilterReportCatgoryIDs,'') = '' )
 --AND (Charindex( ',' + convert(varchar,isnull(CD.JobDepartmentID    ,0 )) +',' , ',' + @FilterBusinessUnitIDs + ','  ) > 0 OR isnull(@FilterBusinessUnitIDs,'') = '' )
 AND (isnull(E.accountnum,'') + ' ' + isnull(E.Company,'') like '%' + @FilterSupplier   + '%')
+AND CAST(CM.DateCompleted AS DATE) BETWEEN @DateFrom AND @DateTo 
 
-
-GROUP BY T.DocID, CM.DocType, CM.DocNo, T.StockCode, T.StockDescription,CM.DateCompleted,  CM.ClientPO, isnull(STK.IsTangible ,0) , E.AccountNum, E.Company,LD.LookupID, LD.Value,P.ProjectNum, P.ProjectName, CM.Currency 
+GROUP BY T.DocID, CM.DocType, CM.DocNo, T.StockCode, T.StockDescription,CM.DateCompleted,  CM.ClientPO, isnull(STK.IsTangible ,0) , E.AccountNum, E.Company,LD.LookupID, LD.Value,P.ProjectNum, P.ProjectName, CM.Currency
 HAVING sum(isnull(T.QtyOnPO,0)) <> sum(isnull(T.QtyOnInv,0))
 ORDER BY LD.Value, CM.DocType, CM.DocNo, T.StockCode
 GO

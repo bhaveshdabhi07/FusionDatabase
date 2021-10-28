@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE PROCEDURE [dbo].[SP_Process_Flow_Trigger] (@TriggerArea varchar(500), @TriggerID bigint, @TriggerField varchar(500), @TriggerValue varchar(4000),  @TriggerUserID int)
 AS
 
@@ -52,7 +49,8 @@ DECLARE @Trigger as TABLE
 [City] varchar (1000),
 [Region] varchar (1000),
 [Country] Varchar (1000),
-[PostalCode] varchar (1000)
+[PostalCode] varchar (1000),
+[Memo] varchar (4000)
 )
 
 /*************************************************************************************************************************************************************************
@@ -506,13 +504,13 @@ END
 --QUOTE
 IF lower(@TriggerArea) = 'quote'  
 BEGIN
-	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes],[Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode])
+	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes],[Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode], [Memo])
 	SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
 	M.DivisionID, M.EntityID as [ClientID], isnull(M.AttentionOf, E.InvoiceTo)  as [ContactID], null as [SupplierID], null as [SupplierContactID],
 	M.SalesRepID as [AssigneeID],   null as [ManagerUserID], USR.UserID   as [ClientManagerUserID],
 	'frmAccCostEstimateDetails', M.DocID , M.DocStatus as [Status], @TriggerArea  as [Type], isnull(M.Descr,M.ClientPO )   as [Notes],
 	isnull(M.[Address],'') + isnull(', ' + M.City,'') + isnull(', ' + M.[Region],'')+ isnull(', ' + M.[Code],'') as [Address],
-	M.Delivery as  [RequiresDelivery], M.[Address], M.[City], M.[Region], M.[Country], M.[Code]
+	M.Delivery as  [RequiresDelivery], M.[Address], M.[City], M.[Region], M.[Country], M.[Code], M.[Memo]
 	FROM COST_ESTIMATE_MASTER M
 	LEFT JOIN (SELECT EntityID, InvoiceTo, SalesConsID  FROM Entity ) E
 		ON M.EntityID = E.EntityID 
@@ -530,13 +528,13 @@ END
 --SALES ORDER
 IF lower(@TriggerArea) = 'sales order'  
 BEGIN
-	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes],[Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode])
+	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes],[Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode], [Memo])
 	SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
 	M.DivisionID, M.EntityID as [ClientID], isnull(M.AttentionOf, E.InvoiceTo)  as [ContactID], null as [SupplierID], null as [SupplierContactID],
 	M.SalesRepID as [AssigneeID],  null  as [ManagerUserID], USR.UserID   as [ClientManagerUserID],
 	'frmAccDebtorQuote', M.DocNo , M.DocStatus as [Status], @TriggerArea as [Type], isnull(M.Descr,M.ClientPO )   as [Notes],
 	CASE WHEN isnull(M.Delivery ,0) = 0 THEN 'Client collecting' ELSE  	isnull(M.[Address],'') + isnull(', ' + M.City,'') + isnull(', ' + M.[Region],'')+ isnull(', ' + M.[Code],'') END as [Address],
-	M.Delivery as  [RequiresDelivery], M.[Address], M.[City], M.[Region], M.[Country], M.[Code]
+	M.Delivery as  [RequiresDelivery], M.[Address], M.[City], M.[Region], M.[Country], M.[Code], M.[Memo]
 	FROM DEBTOR_MASTER M
 	LEFT JOIN (SELECT EntityID, InvoiceTo, SalesConsID  FROM Entity ) E
 		ON M.EntityID = E.EntityID 
@@ -554,13 +552,13 @@ END
 --INVOICE
 IF lower(@TriggerArea) = 'invoice'  
 BEGIN
-	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes],[Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode])
+	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes],[Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode], [Memo])
 	SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
 	M.DivisionID, M.EntityID as [ClientID], isnull(M.AttentionOf, E.InvoiceTo)  as [ContactID], null as [SupplierID], null as [SupplierContactID],
 	M.SalesRepID as [AssigneeID],   null  as [ManagerUserID], USR.UserID   as [ClientManagerUserID],
 	'frmAccDebtorInvoice', M.DocNo , M.DocStatus as [Status], @TriggerArea as [Type], isnull(M.Descr,M.ClientPO )   as [Notes],
 	CASE WHEN isnull(M.Delivery ,0) = 0 THEN 'Client collecting' ELSE  	isnull(M.[Address],'') + isnull(', ' + M.City,'') + isnull(', ' + M.[Region],'')+ isnull(', ' + M.[Code],'') END as [Address],
-	M.Delivery as  [RequiresDelivery], M.[Address], M.[City], M.[Region], M.[Country], M.[Code]
+	M.Delivery as  [RequiresDelivery], M.[Address], M.[City], M.[Region], M.[Country], M.[Code], M.[Memo]
 	FROM DEBTOR_MASTER M
 	LEFT JOIN (SELECT EntityID, InvoiceTo, SalesConsID  FROM Entity ) E
 		ON M.EntityID = E.EntityID 
@@ -580,13 +578,13 @@ END
 --CREDIT NOTE
 IF lower(@TriggerArea) = 'credit note'  
 BEGIN
-	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes],[Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode])
+	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes],[Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode], [Memo])
 	SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
 	M.DivisionID, M.EntityID as [ClientID], isnull(M.AttentionOf, E.InvoiceTo)  as [ContactID], null as [SupplierID], null as [SupplierContactID],
 	M.SalesRepID as [AssigneeID],  null as [ManagerUserID], USR.UserID   as [ClientManagerUserID],
 	'frmAccDebtorCreditNote', M.DocNo , M.DocStatus as [Status], @TriggerArea as [Type], isnull(M.Descr,M.ClientPO )   as [Notes],
 	CASE WHEN isnull(M.Delivery ,0) = 0 THEN 'Client collecting' ELSE  	isnull(M.[Address],'') + isnull(', ' + M.City,'') + isnull(', ' + M.[Region],'')+ isnull(', ' + M.[Code],'') END as [Address],
-	M.Delivery as  [RequiresDelivery], M.[Address], M.[City], M.[Region], M.[Country], M.[Code]
+	M.Delivery as  [RequiresDelivery], M.[Address], M.[City], M.[Region], M.[Country], M.[Code], M.[Memo]
 	FROM DEBTOR_MASTER M
 	LEFT JOIN (SELECT EntityID, InvoiceTo, SalesConsID  FROM Entity ) E
 		ON M.EntityID = E.EntityID 
@@ -606,13 +604,13 @@ END
 --PAYMENT RECEIPT
 IF lower(@TriggerArea) = 'payment receipt'  
 BEGIN
-	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes], [Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode])
+	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes], [Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode], [Memo])
 	SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
 	M.DivisionID, M.EntityID as [ClientID], isnull(M.AttentionOf, E.InvoiceTo)  as [ContactID], null as [SupplierID], null as [SupplierContactID],
 	M.SalesRepID as [AssigneeID],  null as [ManagerUserID], USR.UserID   as [ClientManagerUserID],
 	'frmAccDebtorPayment', M.DocNo , M.DocStatus as [Status], @TriggerArea as [Type], isnull(M.Descr,M.ClientPO )   as [Notes], 
 	CASE WHEN isnull(M.Delivery ,0) = 0 THEN 'Client collecting' ELSE  	isnull(M.[Address],'') + isnull(', ' + M.City,'') + isnull(', ' + M.[Region],'')+ isnull(', ' + M.[Code],'') END as [Address],
-	M.Delivery as  [RequiresDelivery], M.[Address], M.[City], M.[Region], M.[Country], M.[Code]
+	M.Delivery as  [RequiresDelivery], M.[Address], M.[City], M.[Region], M.[Country], M.[Code], M.[Memo]
 	FROM DEBTOR_MASTER M
 	LEFT JOIN (SELECT EntityID, InvoiceTo, SalesConsID  FROM Entity ) E
 		ON M.EntityID = E.EntityID 
@@ -632,13 +630,13 @@ END
 --DISPATCH NOTE
 IF lower(@TriggerArea) = 'dispatch note'  
 BEGIN
-	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes], [Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode])
+	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes], [Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode], [Memo])
 	SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
 	M.DivisionID, M.EntityID as [ClientID], isnull(M.AttentionOf, E.InvoiceTo)  as [ContactID], null as [SupplierID], null as [SupplierContactID],
 	M.SalesRepID as [AssigneeID],   null  as [ManagerUserID], USR.UserID   as [ClientManagerUserID],
 	'frmAccDispatchStock', M.DocNo , M.DocStatus as [Status], @TriggerArea as [Type], isnull(M.Descr,M.ClientPO )   as [Notes], 
 	CASE WHEN isnull(M.Delivery ,0) = 0 THEN 'Client collecting' ELSE  	isnull(M.[Address],'') + isnull(', ' + M.City,'') + isnull(', ' + M.[Region],'')+ isnull(', ' + M.[Code],'') END as [Address],
-	M.Delivery as  [RequiresDelivery], M.[Address], M.[City], M.[Region], M.[Country], M.[Code]
+	M.Delivery as  [RequiresDelivery], M.[Address], M.[City], M.[Region], M.[Country], M.[Code], M.[Memo]
 	FROM DEBTOR_MASTER M
 	LEFT JOIN (SELECT EntityID, InvoiceTo, SalesConsID  FROM Entity ) E
 		ON M.EntityID = E.EntityID 
@@ -658,13 +656,13 @@ END
 --PURCHASE ORDER
 IF lower(@TriggerArea) = 'purchase order'  
 BEGIN
-	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes],[Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode])
+	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes],[Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode], [Memo])
 	SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
 	M.DivisionID, null as [ClientID], null as [ContactID], M.EntityID as [SupplierID], isnull(M.AttentionOf, E.InvoiceTo)  as [SupplierContactID],
 	M.SalesRepID as [AssigneeID],   null as [ManagerUserID], USR.UserID   as [ClientManagerUserID],
 	'frmAccCreditorOrder', M.DocNo , M.DocStatus as [Status], @TriggerArea as [Type], isnull(M.Descr,M.ClientPO )   as [Notes],
 	CASE WHEN isnull(M.Delivery ,0) = 0 THEN 'Supplier delivering' ELSE  	isnull(M.[Address],'') + isnull(', ' + M.City,'') + isnull(', ' + M.[Region],'')+ isnull(', ' + M.[Code],'') END as [Address],
-	M.Delivery as  [RequiresDelivery], M.[Address], M.[City], M.[Region], M.[Country], M.[Code]
+	M.Delivery as  [RequiresDelivery], M.[Address], M.[City], M.[Region], M.[Country], M.[Code], M.[Memo]
 	FROM CREDITOR_MASTER M
 	LEFT JOIN (SELECT EntityID, InvoiceTo, SalesConsID  FROM Entity ) E
 		ON M.EntityID = E.EntityID 
@@ -681,16 +679,42 @@ BEGIN
 	WHERE M.DocID = @TriggerID 
 END
 
+--Request for Quote
+IF lower(@TriggerArea) = 'request for quote'
+BEGIN
+	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes],[Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode], [Memo])
+	SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
+	M.DivisionID, null as [ClientID], null as [ContactID], M.EntityID as [SupplierID], isnull(M.AttentionOf, E.InvoiceTo)  as [SupplierContactID],
+	M.SalesRepID as [AssigneeID],   null as [ManagerUserID], USR.UserID   as [ClientManagerUserID],
+	'frmAccCreditorOrder', M.DocNo , M.DocStatus as [Status], @TriggerArea as [Type], isnull(M.Descr,M.ClientPO )   as [Notes],
+	CASE WHEN isnull(M.Delivery ,0) = 0 THEN 'Supplier delivering' ELSE  	isnull(M.[Address],'') + isnull(', ' + M.City,'') + isnull(', ' + M.[Region],'')+ isnull(', ' + M.[Code],'') END as [Address],
+	M.Delivery as  [RequiresDelivery], M.[Address], M.[City], M.[Region], M.[Country], M.[Code], M.[Memo]
+	FROM CREDITOR_MASTER M
+	LEFT JOIN (SELECT EntityID, InvoiceTo, SalesConsID  FROM Entity ) E
+		ON M.EntityID = E.EntityID 
+	LEFT JOIN (SELECT StaffID, UserID FROM Users) U
+		ON M.SalesRepID = U.StaffID 
+	LEFT JOIN (SELECT StaffID, Appr1,Appr2,Appr3 FROM Staff) S
+		ON U.StaffID = S.StaffID 
+	LEFT JOIN (SELECT StaffID, UserID FROM Users) UM
+		ON S.Appr1 = UM.StaffID OR S.Appr2 = UM.StaffID OR S.Appr3 = UM.StaffID 
+	LEFT JOIN (SELECT StaffID, UserID FROM USers) USR
+		ON E.SalesConsID = USR.StaffID 
+	LEFT JOIN (SELECT [EntityID], max(isnull(Address1,'') + isnull(' ' + Address2,'') + isnull(' ' + Address3,'') + isnull(', ' + City,'') + isnull(', ' + Region,'')) as [Address] FROM TicketAddress where AddressType like '%Phys%' or AddressType like '%deliver%' OR AddressType like '%street%' GROUP BY EntityID) A
+		ON E.EntityID = A.EntityID 
+	WHERE M.DocType = 'Request For Quote' AND M.DocID = @TriggerID 
+END
+
 --SUPPLIER INVOICE
 IF lower(@TriggerArea) = 'supplier invoice'  
 BEGIN
-	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes],[Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode])
+	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes],[Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode], [Memo])
 	SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
 	M.DivisionID, null as [ClientID], null as [ContactID], M.EntityID as [SupplierID], isnull(M.AttentionOf, E.InvoiceTo)  as [SupplierContactID],
 	M.SalesRepID as [AssigneeID],   null  as [ManagerUserID], USR.UserID   as [ClientManagerUserID],
 	'frmAccCreditorPurchaseOrder', M.DocNo , M.DocStatus as [Status], @TriggerArea as [Type], isnull(M.Descr,M.ClientPO )   as [Notes],
 	CASE WHEN isnull(M.Delivery ,0) = 0 THEN 'Supplier delivering' ELSE  	isnull(M.[Address],'') + isnull(', ' + M.City,'') + isnull(', ' + M.[Region],'')+ isnull(', ' + M.[Code],'') END as [Address],
-	M.Delivery as  [RequiresDelivery], M.[Address], M.[City], M.[Region], M.[Country], M.[Code]
+	M.Delivery as  [RequiresDelivery], M.[Address], M.[City], M.[Region], M.[Country], M.[Code], M.[Memo]
 	FROM CREDITOR_MASTER M
 	LEFT JOIN (SELECT EntityID, InvoiceTo, SalesConsID  FROM Entity ) E
 		ON M.EntityID = E.EntityID 
@@ -710,13 +734,13 @@ END
 --SUPPLIER CREDIT NOTE
 IF lower(@TriggerArea) = 'supplier credit note'  
 BEGIN
-	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes],[Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode])
+	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes],[Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode], [Memo])
 	SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
 	M.DivisionID, null as [ClientID], null as [ContactID], M.EntityID as [SupplierID], isnull(M.AttentionOf, E.InvoiceTo)  as [SupplierContactID],
 	M.SalesRepID as [AssigneeID],   null  as [ManagerUserID], USR.UserID   as [ClientManagerUserID],
 	'frmAccCreditorCreditNote', M.DocNo , M.DocStatus as [Status], @TriggerArea as [Type], isnull(M.Descr,M.ClientPO )   as [Notes],
 	CASE WHEN isnull(M.Delivery ,0) = 0 THEN 'Supplier delivering' ELSE  	isnull(M.[Address],'') + isnull(', ' + M.City,'') + isnull(', ' + M.[Region],'')+ isnull(', ' + M.[Code],'') END as [Address],
-	M.Delivery as  [RequiresDelivery], M.[Address], M.[City], M.[Region], M.[Country], M.[Code]
+	M.Delivery as  [RequiresDelivery], M.[Address], M.[City], M.[Region], M.[Country], M.[Code], M.[Memo]
 	FROM CREDITOR_MASTER M
 	LEFT JOIN (SELECT EntityID, InvoiceTo, SalesConsID  FROM Entity ) E
 		ON M.EntityID = E.EntityID 
@@ -736,13 +760,13 @@ END
 --SUPPLIER PAYMENT
 IF lower(@TriggerArea) = 'supplier payment'  
 BEGIN
-	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes], [Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode])
+	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes], [Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode], [Memo])
 	SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
 	M.DivisionID, null as [ClientID], null as [ContactID], M.EntityID as [SupplierID], isnull(M.AttentionOf, E.InvoiceTo)  as [SupplierContactID],
 	M.SalesRepID as [AssigneeID],   null as [ManagerUserID], USR.UserID   as [ClientManagerUserID],
 	'frmAccCreditorPayment', M.DocNo , M.DocStatus as [Status], @TriggerArea as [Type], isnull(M.Descr,M.ClientPO )   as [Notes],
 	CASE WHEN isnull(M.Delivery ,0) = 0 THEN 'Supplier delivering' ELSE  	isnull(M.[Address],'') + isnull(', ' + M.City,'') + isnull(', ' + M.[Region],'')+ isnull(', ' + M.[Code],'') END as [Address],
-	M.Delivery as  [RequiresDelivery], M.[Address], M.[City], M.[Region], M.[Country], M.[Code]
+	M.Delivery as  [RequiresDelivery], M.[Address], M.[City], M.[Region], M.[Country], M.[Code], M.[Memo]
 	FROM CREDITOR_MASTER M
 	LEFT JOIN (SELECT EntityID, InvoiceTo, SalesConsID  FROM Entity ) E
 		ON M.EntityID = E.EntityID 
@@ -762,13 +786,13 @@ END
 --GOODS RECEIVED NOTE
 IF lower(@TriggerArea) = 'goods received note'  
 BEGIN
-	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes],[Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode])
+	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes],[Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode], [Memo])
 	SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
 	M.DivisionID, null as [ClientID], null as [ContactID], M.EntityID as [SupplierID], isnull(M.AttentionOf, E.InvoiceTo)  as [SupplierContactID],
 	M.SalesRepID as [AssigneeID],   null  as [ManagerUserID], USR.UserID   as [ClientManagerUserID],
 	'frmAccReceiptStock', M.DocNo , M.DocStatus as [Status], @TriggerArea as [Type], isnull(M.Descr,M.ClientPO )   as [Notes],
 	CASE WHEN isnull(M.Delivery ,0) = 0 THEN 'Supplier delivering' ELSE  	isnull(M.[Address],'') + isnull(', ' + M.City,'') + isnull(', ' + M.[Region],'')+ isnull(', ' + M.[Code],'') END as [Address],
-	M.Delivery as  [RequiresDelivery], M.[Address], M.[City], M.[Region], M.[Country], M.[Code]
+	M.Delivery as  [RequiresDelivery], M.[Address], M.[City], M.[Region], M.[Country], M.[Code], M.[Memo]
 	FROM CREDITOR_MASTER M
 	LEFT JOIN (SELECT EntityID, InvoiceTo, SalesConsID  FROM Entity ) E
 		ON M.EntityID = E.EntityID 
@@ -788,11 +812,11 @@ END
 --REQUISITION
 IF lower(@TriggerArea) = 'requisition'  
 BEGIN
-	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes])
+	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes], [Memo])
 	SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
 	M.DivisionID, M.ClientID  as [ClientID], E.InvoiceTo as [ContactID], M.SupplierID as [SupplierID], S.InvoiceTo  as [SupplierContactID],
 	M.CreatedBy as [AssigneeID],   M.ProcessedBy  as [ManagerUserID], USR.UserID   as [ClientManagerUserID],
-	'frmAccExpenditureRequisition', M.DocNo , M.DocStatus as [Status], @TriggerArea as [Type], M.ClientPO   as [Notes]
+	'frmAccExpenditureRequisition', M.DocNo , M.DocStatus as [Status], @TriggerArea as [Type], M.ClientPO   as [Notes], M.[Memo]
 	FROM EXPENDITURE_MASTER M
 	LEFT JOIN (SELECT EntityID, InvoiceTo, SalesConsID  FROM Entity ) E
 		ON M.ClientID = E.EntityID 
@@ -806,11 +830,11 @@ END
 --EXPENSE CLAIM
 IF lower(@TriggerArea) = 'expense claim'  
 BEGIN
-	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes])
+	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes], [Memo])
 	SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
 	M.DivisionID, M.ClientID  as [ClientID], E.InvoiceTo as [ContactID], M.SupplierID as [SupplierID], S.InvoiceTo  as [SupplierContactID],
 	M.CreatedBy as [AssigneeID],   M.ProcessedBy  as [ManagerUserID], USR.UserID   as [ClientManagerUserID],
-	'frmAccExpenditureClaim', M.DocNo , M.DocStatus as [Status], @TriggerArea as [Type], M.ClientPO   as [Notes]
+	'frmAccExpenditureClaim', M.DocNo , M.DocStatus as [Status], @TriggerArea as [Type], M.ClientPO   as [Notes], M.[Memo]
 	FROM EXPENDITURE_MASTER M
 	LEFT JOIN (SELECT EntityID, InvoiceTo, SalesConsID  FROM Entity ) E
 		ON M.ClientID = E.EntityID 
@@ -824,11 +848,11 @@ END
 --PURCHASE
 IF lower(@TriggerArea) = 'purchase'  
 BEGIN
-	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes])
+	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes], [Memo])
 	SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
 	M.DivisionID, M.ClientID  as [ClientID], E.InvoiceTo as [ContactID], M.SupplierID as [SupplierID], S.InvoiceTo  as [SupplierContactID],
 	M.CreatedBy as [AssigneeID],   M.ProcessedBy  as [ManagerUserID], USR.UserID   as [ClientManagerUserID],
-	'frmAccExpenditurePurchase', M.DocNo , M.DocStatus as [Status], @TriggerArea as [Type], M.ClientPO   as [Notes]
+	'frmAccExpenditurePurchase', M.DocNo , M.DocStatus as [Status], @TriggerArea as [Type], M.ClientPO   as [Notes], M.[Memo]
 	FROM EXPENDITURE_MASTER M
 	LEFT JOIN (SELECT EntityID, InvoiceTo, SalesConsID  FROM Entity ) E
 		ON M.ClientID = E.EntityID 
@@ -842,11 +866,11 @@ END
 --STOCK DISBURSEMENT
 IF lower(@TriggerArea) = 'stock disbursement'  
 BEGIN
-	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes])
+	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes], [Memo])
 	SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
 	M.DivisionID, M.ClientID  as [ClientID], E.InvoiceTo as [ContactID], M.SupplierID as [SupplierID], S.InvoiceTo  as [SupplierContactID],
 	M.CreatedBy as [AssigneeID],   M.ProcessedBy  as [ManagerUserID], USR.UserID   as [ClientManagerUserID],
-	'frmAccExpenditureDisbursement', M.DocNo , M.DocStatus as [Status], @TriggerArea as [Type], M.ClientPO   as [Notes]
+	'frmAccExpenditureDisbursement', M.DocNo , M.DocStatus as [Status], @TriggerArea as [Type], M.ClientPO   as [Notes], M.[Memo]
 	FROM EXPENDITURE_MASTER M
 	LEFT JOIN (SELECT EntityID, InvoiceTo, SalesConsID  FROM Entity ) E
 		ON M.ClientID = E.EntityID 
@@ -860,11 +884,11 @@ END
 --STOCK TRANSFER
 IF lower(@TriggerArea) = 'stock transfer'  
 BEGIN
-	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes])
+	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes], M.[Memo])
 	SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
 	M.DivisionID, M.ClientID  as [ClientID], E.InvoiceTo as [ContactID], M.SupplierID as [SupplierID], S.InvoiceTo  as [SupplierContactID],
 	M.CreatedBy as [AssigneeID],   M.ProcessedBy  as [ManagerUserID], USR.UserID   as [ClientManagerUserID],
-	'frmAccExpenditureTransfer', M.DocNo , M.DocStatus as [Status], @TriggerArea as [Type], M.ClientPO   as [Notes]
+	'frmAccExpenditureTransfer', M.DocNo , M.DocStatus as [Status], @TriggerArea as [Type], M.ClientPO   as [Notes], M.[Memo]
 	FROM EXPENDITURE_MASTER M
 	LEFT JOIN (SELECT EntityID, InvoiceTo, SalesConsID  FROM Entity ) E
 		ON M.ClientID = E.EntityID 
@@ -1021,7 +1045,7 @@ SET
 [ClientManagerEmail] = USR.Email,
 [ClientManagerCell] =USR.Cell,
 [EmailMessageBody]=
-		replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace([EmailMessageBody]
+		replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace([EmailMessageBody]
 			,'<%client%>', isnull(E.Company,'')
 		)
 			,'<%supplier%>', isnull(S.Company,'')
@@ -1075,12 +1099,14 @@ SET
 			,'<%lastnote%>', isnull(LN.[LastNote],'')
 		)
 			,'<%lastnotetype%>', isnull(LNT.[Value],'')
+		)
+			,'<%memo%>', isnull(T.Memo,'')
 		),
 [EmailMessageSubject] =
-		replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace([EmailMessageSubject]
+		replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace([EmailMessageSubject]
 			,'<%client%>', isnull(E.Company,'')
 		)
-			,'<%supplier%>', isnull(S.Company,'')
+			,'<%replace(%>', isnull(S.Company,'')
 		)
 			,'<%clientphone%>', isnull(E.Switchboard,'')
 		)
@@ -1131,9 +1157,11 @@ SET
 			,'<%lastnote%>', isnull(LN.[LastNote],'')
 		)
 			,'<%lastnotetype%>', isnull(LNT.[Value],'')
+		)
+			,'<%memo%>', isnull(T.Memo,'')
 		),
 [SMSTemplate] =
-		replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace([SMSTemplate]
+		replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace([SMSTemplate]
 			,'<%client%>', isnull(E.Company,'')
 		)
 			,'<%supplier%>', isnull(S.Company,'')
@@ -1187,9 +1215,11 @@ SET
 			,'<%lastnote%>', isnull(LN.[LastNote],'')
 		)
 			,'<%lastnotetype%>', isnull(LNT.[Value],'')
+		)
+			,'<%memo%>', isnull(T.Memo,'')
 		),
 [ActionComments] =
-		replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(isnull([ActionComments],'')
+		replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(isnull([ActionComments],'')
 			,'<%client%>', isnull(E.Company,'')
 		)
 			,'<%supplier%>', isnull(S.Company,'')
@@ -1243,6 +1273,8 @@ SET
 			,'<%lastnote%>', isnull(LN.[LastNote],'')
 		)
 			,'<%lastnotetype%>', isnull(LNT.[Value],'')
+		)
+			,'<%memo%>', isnull(T.Memo,'')
 		)
 FROM  @ProcessFlow P
 LEFT JOIN @Trigger T
