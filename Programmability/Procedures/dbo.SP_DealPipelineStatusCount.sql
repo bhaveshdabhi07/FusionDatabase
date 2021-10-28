@@ -348,7 +348,7 @@ set @LostStatus = (select LookupID from Lookup where Class = 'dealstatus' AND Va
 		Group By DATEPART(mm,X.ExpectedCloseDate),FORMAT(X.ExpectedCloseDate, 'MMMM'),FORMAT(X.ExpectedCloseDate, 'yyyy')
 		) y
 		on svc.StatusID= y.StatusID
-		order by StatusID
+		order by ISNULL(svc.Year,0), StatusID
 	END
 END
 GO
