@@ -3893,9 +3893,7 @@ CASE WHEN @HidContainers = 1 THEN 0 ELSE S.ContainerID END
 ORDER BY  S.Code
 
 SET ANSI_WARNINGS ON
-SET NOCOUNT OFF
-
-', 0, '2019-06-24 15:38:21.000', NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
+SET NOCOUNT OFF', 0, '2019-06-24 15:38:21.000', NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (435521, N'cv_Acc_Creditors_Man', N'', N'--cv_Acc_Creditors_Man
 
 SET NOCOUNT ON
