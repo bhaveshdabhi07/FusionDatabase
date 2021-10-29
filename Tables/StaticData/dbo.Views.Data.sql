@@ -149091,3 +149091,47 @@ ORDER BY ExpiryDate', 0, '2021-10-19 12:23:52.000', 0, 0, 1, 'FUSIONDEV', 'Arvin
 GO
 SET IDENTITY_INSERT dbo.Views OFF
 GO
+SET IDENTITY_INSERT dbo.Views ON
+GO
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (7, N'cv_StockSelectedField', N'', N'
+SELECT * FROM (
+SELECT ast.StockID, 
+ast.StockCode,
+ast.StockDescription, 
+ast.IsTangible,
+ast.RequiresScanning, 
+ast.PurchasedBy AS [PurchasedByID], 
+ast.SoldBy AS [SoldByID],
+ast.SoldByToPurchasedByRatio, 
+ast.StockType AS [StockTypeID],
+PB.Value AS [PurchasedByValue], 
+SB.Value AS [SoldByValue], 
+ST.Value AS [StockTypeValue]
+FROM accstock AS ast
+LEFT JOIN Lookup AS PB ON PB.LookupID = ast.PurchasedBy
+LEFT JOIN Lookup AS SB ON SB.LookupID = ast.SoldBy
+LEFT JOIN Lookup AS ST ON ST.LookupID = ast.StockType
+) S {where}
+
+', 0, '2021-10-29 09:42:15.370', 0, 0, 1, 'FUSIONDEV', 'Administrator')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (8, N'cv_StockPriceSelectedField', N'', N'
+SELECT * FROM (
+SELECT asp.DivisionId, 
+DV.Value AS [DivisionValue],
+asp.CostPriceEx, 
+asp.SellingPriceEx, 
+asp.MinSellingPriceEx, 
+asp.Markup, 
+asp.PriceCategoryID, 
+PC.Value AS [PriceCategoryValue],
+asp.ValidFrom, 
+asp.ValidTo, 
+asp.NeverExpire  
+FROM accstockprice AS asp
+LEFT JOIN lookup AS DV ON DV.LookupID = asp.DivisionId 
+LEFT JOIN lookup AS PC ON PC.LookupID = asp.PriceCategoryID 
+) S {where}
+', 0, '2021-10-29 10:26:53.360', 0, 0, 1, 'FUSIONDEV', 'Administrator')
+GO
+SET IDENTITY_INSERT dbo.Views OFF
+GO
