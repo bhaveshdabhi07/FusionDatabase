@@ -5,9 +5,10 @@ CREATE PROCEDURE [dbo].[SP_JOB_MACHINE_LIST]
 @Length AS BIGINT,
 @SortBy as int ,
 @SortOrder as Nvarchar(max),
-@EntityID int,
-@JobID int,
-@MachineID int
+@EntityID int= null,
+@JobID int= null,
+@MachineID int= null,
+@BasicData as Nvarchar(max) = null
 )
 AS
 BEGIN
@@ -26,6 +27,8 @@ Declare @MachineList Table
 (
 JobMachineID int,
 ConfigID int,
+Company int,
+CompanyName varchar(5000),
 [RowCount] int,
 ComputerName varchar(5000),
 SerialNumber varchar(5000),
@@ -64,6 +67,8 @@ INSERT INTO @MachineList
 SElect DISTINCT
 jm.JobMachineID,
 MD.MachineConfigID,
+MD.EntityID,
+E.Company,
 0,
 MD.Framalink,
 MD.Serialno,
@@ -97,7 +102,7 @@ AST.Additional7,
 MD.IsLoanUnit,
 MD.Installed
 From MachineDetails MD
-JOIN JobMachine jm on MD.MachineConfigID = jm.MachineID AND jm.JOBID = @JobID
+left JOIN JobMachine jm on MD.MachineConfigID = jm.MachineID AND jm.JOBID = @JobID
 Left Join Entity E
 ON MD.EntityID = E.EntityID
 Left Join EntityContact EC
@@ -112,8 +117,11 @@ Left Join LinkLookup SST
 ON AST.SubTypeID = SST.LinkLookupID
 Left Join Lookup MM
 On MD.MachineMakeID = MM.LookupID
-where MD.EntityID = @EntityID AND 
-(jm.JOBID = @JobID OR (@MachineID IS NOT NULL AND MD.MachineConfigID = @MachineID))
+where (@EntityID IS NULL OR MD.EntityID = @EntityID) AND 
+((@JobID IS NULL AND @MachineID IS NULL) OR (jm.JOBID = @JobID OR (@MachineID IS NOT NULL AND MD.MachineConfigID = @MachineID)))
+AND (@BasicData IS NULL OR E.Company LIKE '%' + @BasicData + '%' OR EC.FirstName LIKE '%' + @BasicData + '%' OR EC.Surname LIKE '%' + @BasicData + '%'
+ OR AST.StockCode LIKE '%' + @BasicData + '%' OR MD.MachineNumber LIKE '%' + @BasicData + '%' OR MD.MachineDescription LIKE '%' + @BasicData + '%'
+  OR MD.Serialno LIKE '%' + @BasicData + '%')
 
 
 set @Count = (select COUNT(ConfigID) from @MachineList)

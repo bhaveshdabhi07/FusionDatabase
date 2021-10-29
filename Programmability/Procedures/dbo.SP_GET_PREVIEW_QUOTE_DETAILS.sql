@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-        
 CREATE PROCEDURE [dbo].[SP_GET_PREVIEW_QUOTE_DETAILS]        
 (@DocID int)        
 AS        
@@ -124,7 +123,9 @@ ISNULL(stk.Width,0) as StockWidth,
 ISNULL(stk.Length,0) as StockLength,
 ps.FirstName + ' '+ ps.Surname as ValueAddRep,
 lg.FirstName + ' '+ lg.Surname as SolutionRep,
-ts.FirstName + ' '+ ts.Surname as TeleSalesRep
+ts.FirstName + ' '+ ts.Surname as TeleSalesRep,
+ordt.Value as OrderTypeName,
+ordt2.Value as OrderType2Name
 from COST_ESTIMATE_MASTER d        
 join Entity cl on d.EntityID = cl.EntityID
 left join Users ps on cl.SalesValueID = ps.StaffID
@@ -141,10 +142,12 @@ left join Lookup payterm on cl.PaymentTerms = payterm.LookupID
 left join Lookup l on d.DivisionID = l.LookupID        
 left join Lookup ot1 on d.accCostOther1 = ot1.LookupID        
 left join Lookup ot2 on d.accCostOther2 = ot2.LookupID        
-left join Lookup ot3 on d.accCostOther3 = ot3.LookupID        
+left join Lookup ot3 on d.accCostOther3 = ot3.LookupID
+left join Lookup ordt on d.OrderTypeID = ordt.LookupID  
+left join Lookup ordt2 on d.OrderTypeID2 = ordt2.LookupID  
 left join QuoteStationary qs on d.DocID = qs.QuoteID        
 left join Stationaries s on qs.StationaryID = s.ID        
 left join AccTaxType tt on cl.TaxTypeID = tt.TaxTypeID        
 left join AccTaxType ttt on ttt.IsDefault = 1        
-where d.DocID = @DocID
+where d.DocID = @DocID 
 GO
