@@ -9,6 +9,7 @@
   [UserProfileID] [int] NULL,
   [IsPolicyDocument] [bit] NULL,
   [IsDownloaded] [bit] NULL,
+  [IsMiDoc] [bit] NULL,
   PRIMARY KEY CLUSTERED ([DocumentID])
 )
 ON [PRIMARY]

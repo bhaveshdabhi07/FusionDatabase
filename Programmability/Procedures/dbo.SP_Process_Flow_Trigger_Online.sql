@@ -1340,7 +1340,7 @@ INSERT INTO @MessageList (SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, Mes
 SELECT distinct  1 as [SendEmail],  0 as [SendSMS],  0 as [SendWhatsApp], ST.Email  as [SendTo], null as [SentFrom],
 P.MessageSubject as MessageSubject, P.MessageBody, @CUrrentDate as DateCreated, PF.SendViaService,@TriggerUserID as CreatedByUserID, P.AttachDocument as AttachDocument,
 '' as AttachmentFiles,
-P.BCCTo,P.ModuleID,DT.Name as TemplateName,DT.ID,T.TriggerID,T.TriggerArea
+P.BCCTo,P.ModuleID,DT.UniqueTemplateName as TemplateName,DT.ID,T.TriggerID,T.TriggerArea
 FROM @Trigger T
 JOIN (SELECT * FROM @ProcessFlow) P
 	ON T.ID = P.ID
@@ -1386,7 +1386,7 @@ AND isnull(ST.Email,'') like '%@%.%'
 INSERT INTO @MessageList (SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService ,CreatedByUserID,ModuleID,TemplateName,TemplateID,DocID,DocType)
 SELECT distinct 0 as [SendEmail],  1 as [SendSMS],  0 as [SendWhatsApp], ST.Cell  as [SendTo], null as [SentFrom],
 P.MessageSubject, P.SMSBody , @CUrrentDate, PF.SendViaService, @TriggerUserID ,
-P.ModuleID, SST.Name as TemplateName,SST.ID,T.TriggerID,T.TriggerArea
+P.ModuleID, SST.UniqueTemplateName as TemplateName,SST.ID,T.TriggerID,T.TriggerArea
 FROM @Trigger T
 JOIN (SELECT * FROM @ProcessFlow) P
 	ON T.ID = P.ID
@@ -1430,7 +1430,7 @@ AND  len(isnull(ST.Cell,'')) > 9
 INSERT INTO @MessageList (SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService ,CreatedByUserID,ModuleID,TemplateName,TemplateID,DocID,DocType)
 SELECT distinct 0 as [SendEmail],  0 as [SendSMS],  1 as [SendWhatsApp], ST.Cell  as [SendTo], null as [SentFrom],
 P.MessageSubject, P.WhatsAppBody , @CUrrentDate, PF.SendViaService, @TriggerUserID ,
-P.ModuleID, WT.Name as TemplateName,WT.ID,T.TriggerID,T.TriggerArea
+P.ModuleID, WT.UniqueTemplateName as TemplateName,WT.ID,T.TriggerID,T.TriggerArea
 FROM @Trigger T
 JOIN (SELECT * FROM @ProcessFlow) P
 	ON T.ID = P.ID

@@ -29,6 +29,7 @@
   [TableHeaderColor] [varchar](100) NULL,
   [TableBorderStyle] [int] NULL,
   [TableBorderColor] [varchar](500) NULL,
+  [UniqueTemplateName] [varchar](5000) NULL,
   CONSTRAINT [PK_DocumentTemplate] PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
