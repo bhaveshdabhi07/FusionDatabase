@@ -31,36 +31,28 @@ CREATE PROCEDURE [dbo].[SP_TICKET_LIST](
 @MachineID as int,  
 @DateCaptured_StartDate DateTime,  
 @DateCaptured_EndDate DateTime,  
-@DateCompleted_StartDate DateTime = null,  
-@DateCompleted_EndDate DateTime = null, 
+@DateCompleted_StartDate DateTime,  
+@DateCompleted_EndDate DateTime,
 @DueDate_StartDate DateTime,  
 @DueDate_EndDate DateTime,  
 @NotifyUsers nvarchar(max),  
 @search VARCHAR(1000),  
 @PriorityList nvarchar(max) = '',
 @EntityID int=null,
-@PageType nvarchar(max) = null,
+@PageType nvarchar(max),
 @ResolutionTypeList nvarchar(max) = NULL
 )  
-  
-AS  
-  
-/***************************************************************************  
-Created by        :     Bhavesh Dabhi  
-Created date      :     2020/03/25  
-Last modified by  :     Bhavesh Dabhi 
-Last modified     :     2021/06/16  
-Comments		  :		Optimized sub queries for speed issue 
-***************************************************************************/  
-  
+
+AS 
+
 --DECLARE @Start int =0  
---DECLARE @Length int =10  
---DECLARE @UserID int =1017  
---DECLARE @RoleID int =14  
+--DECLARE @Length int =10
+--DECLARE @UserID int =1366  
+--DECLARE @RoleID int =3
 --DECLARE @IsAdmin bit =0  
 --DECLARE @IsClientUser bit =0  
 --DECLARE @DefaultCustomer nvarchar(max)=NULL  
---DECLARE @ShowCompleted bit =0  
+--DECLARE @ShowCompleted bit =0
 --DECLARE @ShowCancelled bit =0  
 --DECLARE @TicketStatusList nvarchar(max) =''  
 --DECLARE @TicketID int =NULL  
@@ -73,23 +65,36 @@ Comments		  :		Optimized sub queries for speed issue
 --DECLARE @ProblemTypeListItems nvarchar(max) =''  
 --DECLARE @SerialNo nvarchar(max) =NULL  
 --DECLARE @Make nvarchar(max) =NULL  
---DECLARE @EmployeeList nvarchar(max) =''  
+--DECLARE @EmployeeList nvarchar(max) ='537'  
 --DECLARE @NotifyUsers nvarchar(max) =''  
---DECLARE @CompanyName nvarchar(max) =NULL  
+--DECLARE @CompanyName nvarchar(max) =''  
 --DECLARE @MachineID int =NULL  
---DECLARE @DateCaptured_StartDate DateTime =NULL  
---DECLARE @DateCaptured_EndDate DateTime =NULL  
+--DECLARE @DateCaptured_StartDate DateTime ='2021-05-19 00:00:00'  
+--DECLARE @DateCaptured_EndDate DateTime ='2021-06-18 00:00:00'  
 --DECLARE @DueDate_StartDate DateTime =NULL  
 --DECLARE @DueDate_EndDate DateTime =NULL  
---DECLARE @SortBy int =0  
---DECLARE @SortOrder Nvarchar(max) =NULL  
+--DECLARE @SortBy int =7 
+--DECLARE @SortOrder Nvarchar(max) =N'desc'  
 --DECLARE @IsTicketManager as BIT = 1  
 --DECLARE @PriorityList nvarchar(max) = ''  
 --DECLARE @ModifiedByList nvarchar(max) = ''  
---DECLARE @search VARCHAR(1000) = ''  
+--DECLARE @search VARCHAR(1000) = NULL
 --DECLARE @Subject nvarchar(max) = null  
-  
-  
+--DECLARE @DateCompleted_StartDate datetime=NULL
+--DECLARE @DateCompleted_EndDate datetime=NULL
+--DECLARE @EntityID int=null
+--DECLARE @PageType nvarchar(max) = 'TicketStatus'
+
+
+------------------------------------------------
+--created by   : an asshole
+--created date :
+--modified by  : dylan
+--date modified: 2021/06/18
+------------------------------------------------
+
+
+
 IF OBJECT_ID('tempdb.dbo.#TicketList', 'U') IS NOT NULL  
   DROP TABLE #TicketList;  
 CREATE TABLE #TicketList (  
@@ -162,13 +167,14 @@ AccountAddress nvarchar(max),
 TicketIDLink int,  
 AssignUser nvarchar(max),  
 AssignUserImage nvarchar(max),  
+CreatedBy nvarchar(max),  
 DateCompleted datetime,  
 IsResolutionEnable bit,  
 PriorityID int,  
 [Priority] nvarchar(max),
 PriorityColor nvarchar(max),
-isTimeCaptured bit,
-isLinkedEmails bit, 
+isTimeCaptured bit,  
+isLinkedEmails bit,
 IsReply bit,  
 isNoteCaptured bit,
 isChecklistCaptured bit,
@@ -181,6 +187,11 @@ DECLARE @IsTechnician bit
 DECLARE @StaffID int  
   
 select @StaffID = s.StaffID, @IsTechnician = s.isTechnician from Users u join Staff s on u.StaffID = s.StaffID where u.UserID = @UserID  
+
+IF ISNULL(@EmployeeList,'') = ''
+BEGIN
+SET @EmployeeList = CONVERT(varchar,@StaffID)
+END
   
 Declare @ExistingTicketIDs Table  
 (  
@@ -244,246 +255,396 @@ End
 Insert into @ExistingTicketIDs  
 select ticketIDLink from Tickets jt where jt.ticketIDLink IS NOT NULL  
   
-Insert Into #TicketList  
-select 
-NULL,NULL,
-a.ticketID as TicketID ,  
-a.EntityID as EntityID,  
-a.userID as [AssigneeID],  
-a.EntityTypeID,  
-a.IsMiTask,  
-a.EntitySubtypeID,  
-tc.EntityContactID as EntityContactID,  
-stf.StaffID as UserID,  
-a.LogByID as LogByID,  
-a.ResolutionType,  
-a.DivID as DivID,  
-div.Value as Division,
-a.tStatus as tStatus,
-a.tStatus as StatusID,  
-a.tSubj as Subject,  
-a.Reference as Reference,  
-a.tResults as tResults,  
-a.BillingStatus,  
-a.isComplete,  
-a.TicketSourceID,  
-ticksour.Value TicketSourceName,  
-a.LastModifiedBy as ModifiedBy,  
-U.FirstName + ' ' + U.Surname AS [ModifiedUser],  
-mb.StaffPicture as ModifiedByPicture,  
-(CASE WHEN  
-ISNULL(a.isComplete,0) = 1   
-THEN   
-DATEDIFF(d,a.DateCaptured,a.DateCompleted)  
-ELSE  
-DATEDIFF(d,a.DateCaptured,GETDATE())  
-END) as TicketDuration,  
-CASE WHEN a.BillingStatus = 0  
-THEN 'Billable'  
-WHEN a.BillingStatus = 1  
-THEN 'Non-Billable'  
-ELSE  
-billstat.Value  
-end as BillingStatusName,  
-ISNULL(TIM.Hours,0) as TotalHours,
-a.LastModifiedDate as LastModifiedDate,  
-  a.DateCaptured as DateC,  
-(usr.FirstName + ' ' + usr.Surname) as LoggedBy,  
-ls.StaffPicture as LoggedByPicture,  
-STUFF((SELECT ',' + cast(t1.AssigneeID as varchar(200))  
-FROM TicketReportAssignee t1  
-join Staff t2  
-on t1.AssigneeID =t2.StaffID  
-where t1.TicketID = a.ticketID  
-order by t2.Firstname,t2.Surname  
-FOR XML PATH ('')), 1, 1, '') as Assignto,  
-STUFF((SELECT ',' + (t2.Firstname+' '+t2.Surname)  
-FROM TicketReportAssignee t1  
-join Staff t2  
-on t1.AssigneeID =t2.StaffID  
-where t1.TicketID = a.ticketID  
-order by t2.Firstname,t2.Surname  
-FOR XML PATH ('')), 1, 1, '') as AssigntoNames,  
-STUFF((SELECT ',' + (t2.Firstname+' '+t2.Surname + '~'+ISNULL(t2.StaffPicture,''))  
-FROM TicketReportAssignee t1  
-join Staff t2  
-on t1.AssigneeID =t2.StaffID  
-where t1.TicketID = a.ticketID  
-order by t2.Firstname,t2.Surname  
-FOR XML PATH ('')), 1, 1, '') as AssigntoNamesWithImage,  
-  ent.Company as Company,  
-  (ec.FirstName + ' ' + ec.Surname) as Contact,  
-  ent.accountnum as CompanyAccountNo,  
-  ec.Email as ContactEmail,  
-  ec.Phone1 as ContactTel,  
-  ec.Additional2 as EmployeeNumber,  
-  tt.Value as TicketType,  
-  ISNULL(tt.Colour,'#000000') as TicketTypeColor,
-  tt.LookupID as TicketTypeID,  
-  ts.Value as CurrentStatus,  
-  a.ProbType as ProblemType,  
-  a.ProbSubType as ProblemSubType,  
-  link.Value as ProblemSubTypeName,  
-  ISNULL(pt.Value,a.ProbType) as ProblemTypeName,  
-  t.Value  as Client,  
-  st.Value as SubClient,  
-  a.ReminderDateTime as DateR,  
-  (ISNULL(md.MachineNumber,'') + ISNULL((' - ' + md.MachineDescription),'')) as Machine,  
-  md.MachineConfigID as MachineID,  
-  md.MachineDescription as MachineDescription,  
-  md.MachineNumber as MachineNumber,  
-  md.Serialno as Serialno,  
-  sd.StockDescription as StockDescription,  
-  ISNULL(TIM.Hours,0) as Hours,
-a.tMessage as ProblemDetails,  
-sev.Value as Severity,  
-ISNULL(sev.Colour,'#000000') as SeverityColor,
-a.percentageComplete,  
-a.SeverityID,  
-(select top 1 ISNULL(Address1,'') + ISNULL(Address2,'') + ISNULL(Address3,'') from EntityAddress where EntityID = a.EntityID) as AccountAddress,  
-a.ticketIDLink,  
-stf.FirstName + ' ' + stf.Surname as assignUser,  
-stf.StaffPicture as assignUserImage, 
-a.DateCompleted,  
-(CASE WHEN a.ResolutionType IS NOT NULL THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsResolutionEnable,  
-a.PriorityID,  
-pr.Value as [Priority],
-ISNULL(pr.Colour,'#000000') as PriorityColor,
-(CASE WHEN ISNULL(TIM.Hours,0) > 0 THEN 1 ELSE 0 END) as isTimeCaptured,
-(CASE WHEN aaa.mailcount > 0 THEN 1 ELSE 0 END) as isLinkedEmails,  
-(select TOP 1 ISNULL(ReplySent,0) from TicketEmailMap where TicketID = a.TicketID order by TicketMapID desc) as IsReply,
-(CASE WHEN n.notescount > 0 THEN 1 ELSE 0 END) as isNoteCaptured,
-(CASE WHEN jc.checklistcount > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as isChecklistCaptured,
-(select TOP 1 Date from ticketStatus_log where TicketID = a.TicketID order by Date desc) as DateChange
-from Tickets a  
-left join TicketMachine tm  
-   on a.ticketID = tm.TicketID  
-left join MachineDetails md  
-on tm.MachineID = md.MachineConfigID  
-left join AccStock sd  
-on md.StockID = sd.StockID  
-Left Join (Select SUM(ISNULL(T.HoursDone,0)) as [Hours], DA.GeneralDescription From Timesheet T Left Join DevAppointment DA ON T.DevApptID = DA.DevApptID Where DA.GeneralDescription IS NOT NULL Group By DA.GeneralDescription) TIM
-ON ISNULL(a.Reference,CONVERT(varchar(max),a.TicketID)) = TIM.GeneralDescription
-LEFT join (select COUNT(NoteID) as notescount,TicketID from Notes group by TicketID) n on n.TicketID = a.ticketID
-LEFT join (select COUNT(JobChecklistID) as checklistcount,TicketID from JobChecklist group by TicketID) jc on jc.TicketID = a.ticketID
-LEFT join (select COUNT(aa.id) as mailcount,aa.TicketID  FROM  
-(select EntityDocumentID as id,ED.TicketID from EntityDocument ED WHERE (ED.Name LIKE '%.eml%')  
-UNION ALL select EmailSentLogID as id,esl.DocID from EmailSentLog esl where ModuleName = 'Ticket')aa group by aa.TicketID) aaa on aaa.TicketID = a.ticketID
-left join Users usr  
-on a.LogByID = usr.UserID  
-left join Staff ls  
-on usr.StaffID = ls.StaffID  
-left join Users assn  
-on a.userID = assn.UserID  
-left join Staff stf  
-on assn.StaffID = stf.StaffID  
-left join Entity ent  
-on a.EntityID = ent.EntityID  
-left join TicketContacts tc  
-on a.ticketID = tc.TicketID  
-left join EntityContact ec  
-on tc.EntityContactID = ec.EntityContactID  
-left join  Lookup tt  
-on a.TicketType = tt.LookupID  
-left join Lookup ts  
-on a.tStatus = ts.LookupID  
-left join  Lookup t  
-on a.EntityTypeID = t.LookupID  
-left join LinkLookup st  
-on a.EntitySubtypeID = st.LinkLookupID  
-left join Lookup sev  
-on a.SeverityID = sev.LookupID  
-left join Lookup pt  
-on (CASE ISNUMERIC(a.ProbType) WHEN 1 THEN Convert(int,a.ProbType) ELSE 0 END) = pt.LookupID  
-left join Lookup div  
-on a.DivID = div.LookupID  
-left join LinkLookup link  
-on a.ProbSubType = link.LinkLookupID  
-left join Lookup billstat  
-on a.BillingStatus = billstat.LookupID  
-Left Join USers U  
-ON A.LastModifiedBy = U.UserID  
-left join Staff mb  
-on U.StaffID = mb.StaffID  
+
+IF (ISNULL(@ShowCompleted,0) = 0 AND ISNULL(@ShowCancelled,0) = 0)
+BEGIN
+Insert Into #TicketList
+Select 
+	NULL as [RowNumber],
+	NULL as [RowCount],
+	T.TicketID,
+	T.EntityId,
+	T.UserID as [AssigneeID],
+	T.EntityTypeID,
+	T.IsMiTask,
+	T.EntitySubtypeID,
+	TC.EntityContactID as [EntityContactID],
+	S.StaffID as UserID,
+	T.LogByID,
+	T.ResolutionType,
+	T.DivID,
+	DIV.Value as [Division],
+	T.tStatus,
+	T.tStatus as StatusID,
+	T.tSubj as [Subject],
+	T.Reference as Reference,
+	T.tResults as tResults,
+	T.BillingStatus,
+	T.isComplete,
+	T.TicketSourceID,
+	ticksour.Value TicketSourceName,
+	T.LastModifiedBy as ModifiedBy,
+	MODI.FirstName + ' ' + MODI.Surname AS [ModifiedUser],
+	MODIS.StaffPicture as ModifiedByPicture,
+	DATEDIFF(d,T.DateCaptured,GETDATE()) as TicketDuration,
+	CASE WHEN T.BillingStatus = 0 THEN 'Billable' WHEN T.BillingStatus = 1 THEN 'Non-Billable' ELSE billstat.Value end as BillingStatusName,
+	TIM.HoursDone as TotalHours,
+	T.LastModifiedDate as LastModifiedDate,
+	T.DateCaptured as DateC,
+	(CREA.FirstName + ' ' + CREA.Surname) as LoggedBy,
+	CREAS.StaffPicture as LoggedByPicture,
+	NULL as [Assignto],
+	NULL as AssigntoNames,
+	S.Firstname+' '+S.Surname + '~'+ S.StaffPicture as AssigntoNamesWithImage,
+	E.Company,
+	(EC.FirstName + ' ' + EC.Surname) as Contact,
+	E.accountnum as CompanyAccountNo,  
+	EC.Email as ContactEmail,  
+	EC.Phone1 as ContactTel,  
+	EC.Additional2 as EmployeeNumber, 
+	TT.Value as [TicketType],
+	ISNULL(TT.Colour,'#000000') as TicketTypeColor,
+	TT.LookupID as TicketTypeID,
+	TS.Value as CurrentStatus,
+	T.ProbType as ProblemType,  
+	T.ProbSubType as ProblemSubType,
+	PST.Value as ProblemSubTypeName,
+	ISNULL(PROB.Value,T.ProbType) as ProblemTypeName,
+	ET.Value  as Client,
+	EST.Value as SubClient,
+	T.ReminderDateTime as DateR, 
+	MACHDET.MacDetails as Machine, 
+	MACHDET.MachineConfigID as MachineID,
+	MACHDET.MachineDescription as MachineDescription,  
+	MACHDET.MachineNumber as MachineNumber,  
+	MACHDET.Serialno as Serialno, 
+	AST.StockDescription as StockDescription, 
+	TIM.HoursDone as [Hours],
+	T.tMessage as ProblemDetails,
+	SEV.Value as Severity,
+	ISNULL(SEV.Colour,'#000000') as SeverityColor,
+	T.percentageComplete,
+	T.SeverityID, 
+	ENTADD.[Address] as [AccountAddress],
+	T.ticketIDLink,
+	S.FirstName + ' ' + S.Surname as assignUser, 
+	S.StaffPicture as assignUserImage,
+	ISNULL(CREA.FirstName,'') + ' ' + ISNULL(CREA.Surname,'') + ISNULL('~'+CREAS.StaffPicture,'') as CreatedBy,
+	T.DateCompleted,
+	(CASE WHEN T.ResolutionType IS NOT NULL THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsResolutionEnable,
+	T.PriorityID,  
+	PR.Value as [Priority],
+	ISNULL(PR.Colour,'#000000') as PriorityColor,
+	CASE WHEN ISNULL(TIM.[HoursDone],0) <> 0 THEN 1 ELSE 0 END as isTimeCaptured,
+	CASE WHEN ED.[Tickets] > 0 THEN 1 ELSE 0 END as isLinkedEmails,
+	TEM.Reply as IsReply,
+	CASE WHEN N.[Notes] > 0 THEN 1 ELSE 0 END as isNoteCaptured,
+	CASE WHEN CHECKLIST.CheckList > 0 THEN 1 ELSE 0 END as isChecklistCaptured,
+	TLD.[DateChange] as DateChange
+From Tickets T
+Left Join (Select MAX(EntityContactID) as EntityContactID, TicketID From TicketContacts Group By TicketID) TC
+ON T.TicketID = TC.TicketID
+Left Join EntityContact EC
+ON TC.EntitycontactID = EC.EntityContactID
+Left Join Users U
+ON T.UserID = U.UserID
+Left Join Staff S
+ON U.StaffID = S.StaffID
+Left Join Lookup DIV
+ON T.DivID = DIV.LookupID
 left join Lookup ticksour  
-on a.TicketSourceID = ticksour.LookupID  
-left join Lookup pr  
-on a.PriorityID = pr.LookupID  
-Where  
-(@IsAdmin = 1 OR  
---(@IsAdmin = 0 AND ISNULL(@IsTechnician,0) = 1  AND (a.UserID = @StaffID OR a.LogByID = U.Firstname + ' ' + U.Surname )) OR -- commented by hashir  
-(@IsAdmin = 0 AND ISNULL(@IsTechnician,0) = 1  AND (a.UserID = @UserID  )) OR  
+on T.TicketSourceID = ticksour.LookupID 
+Left Join Users MODI
+ON T.LastModifiedBy = MODI.UserID
+Left Join Staff MODIS
+ON MODI.StaffID = MODIS.StaffID
+Left Join Lookup billstat  
+on T.BillingStatus = billstat.LookupID 
+Left Join (Select ISNULL(SUM(T.HoursDone),0) as [HoursDone], DA.GeneralDescription From DevAppointment DA Left Join Timesheet T ON DA.DevApptID = T.DevApptID Where DA.GeneralDescription IS NOT NULL AND T.TimesheetDate >= @DateCaptured_StartDate Group By DA.GeneralDescription) TIM
+ON TIM.GeneralDescription = CONVERT(varchar,T.TicketID)
+left join Users CREA  
+on T.LogByID = CREA.UserID  
+left join Staff CREAS  
+on CREA.StaffID = CREAS.StaffID
+Left Join Entity E
+ON T.EntityID = E.EntityID
+Left Join Lookup TT
+ON T.TicketType = TT.LookupID
+Left Join Lookup TS
+ON T.tStatus = TS.LookupID
+Left Join LinkLookup PST
+ON T.ProbSubType = PST.LinkLookupID
+Left Join Lookup PROB
+ON (CASE ISNUMERIC(T.ProbType) WHEN 1 THEN Convert(int,T.ProbType) ELSE 0 END) = PROB.LookupID
+Left Join Lookup ET  
+on T.EntityTypeID = ET.LookupID  
+Left Join LinkLookup EST  
+on T.EntitySubtypeID = EST.LinkLookupID 
+Left Join TicketMachine TICMACH  
+on T.ticketID = TICMACH.TicketID  
+Left Join (Select (ISNULL(MachineNumber,'') + ISNULL((' - ' + MachineDescription),'')) as MacDetails, * From MachineDetails) MACHDET  
+on TICMACH.MachineID = MACHDET.MachineConfigID
+Left Join AccStock AST 
+on MACHDET.StockID = AST.StockID 
+Left Join Lookup SEV  
+on T.SeverityID = SEV.LookupID
+Left Join (Select EntityID,MAX(ISNULL(Address1,'')) + MAX(ISNULL(Address2,'')) + MAX(ISNULL(Address3,'')) as [Address] From EntityAddress Group By EntityID) ENTADD
+ON E.EntityID = ENTADD.EntityID
+left join Lookup PR  
+on T.PriorityID = PR.LookupID
+Left Join (Select COUNT(*) as [Tickets],ED.TicketID  From EntityDocument ED Left Join Tickets T ON ED.TicketID = T.TicketID where ED.TicketID IS NOT NULL AND (ED.Name LIKE '%.eml%') AND ISNULL(T.IsComplete,0) = 0 Group by ED.TicketID) ED
+ON T.TicketID = ED.TicketID
+Left Join (Select  CAST(MAX(CAST(ISNULL(ReplySent,0) as INT)) AS BIT) as [Reply], TicketID From TicketEmailMap Group By TicketID) TEM
+ON T.TicketID = TEM.TicketID
+Left Join (Select Count(*) as [Notes], TicketID From Notes Where TicketID IS NOT NULL Group By TicketID) N
+ON T.TicketID = N.TicketID
+Left Join (Select Count(*) as Checklist, TicketID From JobChecklist Where TicketID IS NOT NULL Group By TicketID) CHECKLIST
+ON T.TicketID = CHECKLIST.TicketID
+Left Join (Select MAX(Date) as [DateChange],  TL.TicketID From ticketStatus_log TL Left Join Tickets T ON TL.TicketID = T.TicketID Where ISNULL(T.IsComplete,0) = 0 Group By TL.TicketID) TLD
+ON T.TicketID = TLD.TicketID
+Left Join @DivEntityIDs DIVENT
+ON E.EntityID = DIVENT.EntityID
+Left Join @ExistingTicketIDs EXTIC
+ON T.TicketID = EXTIC.TicketID
+Where ISNULL(T.IsComplete,0) = 0
+AND (@IsAdmin = 1 OR  
+(@IsAdmin = 0 AND ISNULL(@IsTechnician,0) = 1  AND (T.UserID = @UserID  )) OR  
 (@IsAdmin = 0 AND ISNULL(@IsTicketManager,0) = 1) OR  
-(@IsAdmin = 0 AND ISNULL(@IsTechnician,0) = 0 AND ISNULL(@IsTicketManager,0) = 0 AND ent.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))  
+(@IsAdmin = 0 AND ISNULL(@IsTechnician,0) = 0 AND ISNULL(@IsTicketManager,0) = 0 AND DIVENT.EntityID IS NOT NULL)
 )  
-  
-AND (ISNULL(@search,'') = '' OR (CHARINDEX(@Search,ent.Company + ' ' + CAST(a.TicketID AS VARCHAR) + ' ' + a.userID) > 0) )  
-  
-AND a.TicketID NOT IN (select DISTINCT TicketID from @ExistingTicketIDs)  
-  
-AND ISNULL(a.IsMiTask,0) = 0  
-  
-AND (@IsAdmin = 1 OR (select COUNT(*) from @tblTicketTypes) = 0 OR tt.LookupID IN (select TicketTypeID from @tblTicketTypes))  
-  
-AND (@IsAdmin = 1 OR (select COUNT(*) from @tblTicketStatus) = 0 OR a.tStatus IN (select TicketStatusID from @tblTicketStatus))  
-  
-AND ((@ShowCompleted = 1 AND ((a.isComplete = 1 AND ISNULL(ts.Value,'') LIKE '%complete%') OR ISNULL(ts.Value,'') LIKE '%close%'))  
-  
+AND (ISNULL(@search,'') = '' OR (CHARINDEX(@Search,E.Company + ' ' + CAST(T.TicketID AS VARCHAR) + ' ' + T.userID) > 0) )  
+AND EXTIC.TicketID IS NULL  
+AND ISNULL(T.IsMiTask,0) = 0  
+AND (@IsAdmin = 1 OR (select COUNT(*) from @tblTicketTypes) = 0 OR TT.LookupID IN (select TicketTypeID from @tblTicketTypes))  
+AND (@IsAdmin = 1 OR (select COUNT(*) from @tblTicketStatus) = 0 OR T.tStatus IN (select TicketStatusID from @tblTicketStatus))  
+AND ((@ShowCompleted = 1 AND ((T.isComplete = 1 AND ISNULL(ts.Value,'') LIKE '%complete%') OR ISNULL(ts.Value,'') LIKE '%close%'))  
 OR (@ShowCancelled = 1 AND ISNULL(ts.Value,'') LIKE '%cancel%')  
-  
-OR (@ShowCancelled = 0 AND @ShowCompleted = 0 AND (@TicketStatusList IS NULL OR @TicketStatusList = '') AND ISNULL(a.isComplete,0) = 0 AND ISNULL(ts.Value,'') NOT LIKE '%complete%' AND ISNULL(ts.Value,'') NOT LIKE '%close%'  AND ISNULL(ts.Value,'') NOT LIKE '%cancel%')  
-  
-OR (@TicketStatusList is not null AND @TicketStatusList != '' AND CharIndex(',' + convert(varchar,ts.Value) +',' ,  ',' + @TicketStatusList + ',') > 0))  
-  
-and (@TicketID IS NULL OR a.TicketID = @TicketID)  
-  
-and (@TicketTypeList is null or @TicketTypeList = '' OR CharIndex(',' + convert(varchar,tt.LookupID) +',' ,  ',' + @TicketTypeList + ',') > 0)  
-  
-and (@PriorityList is null or @PriorityList = '' OR CharIndex(',' + convert(varchar,a.PriorityID) +',' ,  ',' + @PriorityList + ',') > 0)  
-  
-and (@DivisionList is null or @DivisionList = '' OR CharIndex(',' + convert(varchar,a.DivID ) +',' ,  ',' + @DivisionList + ',') > 0)  
-  
-and (@EmployeeList is null or @EmployeeList = '' OR CharIndex(',' + convert(varchar,stf.StaffID ) +',' ,  ',' + @EmployeeList + ',') > 0)  
-  
-and (@ModifiedByList is null or @ModifiedByList = '' OR CharIndex(',' + convert(varchar,a.LastModifiedBy ) +',' ,  ',' + @ModifiedByList + ',') > 0)  
-  
-and (@NotifyUsers is null or @NotifyUsers = '' OR a.TicketID IN (select TicketID from @TicketIDs))  
-  
-and (@TypeList is null or @TypeList = '' OR CharIndex(',' + convert(varchar,a.EntityTypeID ) +',' ,  ',' + @TypeList + ',') > 0)  
-  
-and (@TicketSource is null or @TicketSource = '' OR CharIndex(',' + convert(varchar,a.TicketSourceID ) +',' ,  ',' + @TicketSource + ',') > 0)  
-  
-and (@SubTypeList is null or @SubTypeList = '' OR CharIndex(',' + convert(varchar,a.EntitySubtypeID ) +',' ,  ',' + @SubTypeList + ',') > 0)  
-  
-and (@FilterStatus is null or @FilterStatus = '' OR LOWER(ts.Value) LIKE '%' + LOWER(@FilterStatus) + '%')  
-  
-and (@ProblemTypeListItems is null or @ProblemTypeListItems = '' OR CharIndex(',' + convert(varchar,a.ProbType ) +',' ,  ',' + @ProblemTypeListItems + ',') > 0)  
-  
-and (@DateCaptured_StartDate is null or @DateCaptured_StartDate = '' OR CAST(a.DateCaptured as Date) >= CAST(@DateCaptured_StartDate as Date))  
-  
-and (@DateCaptured_EndDate is null or @DateCaptured_EndDate = '' OR CAST(a.DateCaptured as Date) <= CAST(@DateCaptured_EndDate as Date))  
+OR (@ShowCancelled = 0 AND @ShowCompleted = 0 AND (@TicketStatusList IS NULL OR @TicketStatusList = '') AND ISNULL(T.isComplete,0) = 0 AND ISNULL(ts.Value,'') NOT LIKE '%complete%' AND ISNULL(ts.Value,'') NOT LIKE '%close%'  AND ISNULL(ts.Value,'') NOT LIKE '%cancel%')  
+OR (@TicketStatusList is not null AND @TicketStatusList != '' AND CharIndex(',' + convert(varchar,TS.Value) +',' ,  ',' + @TicketStatusList + ',') > 0))
+and (@TicketID IS NULL OR T.TicketID = @TicketID)  
+and (ISNULL(@TicketTypeList,'') = '' OR CharIndex(',' + convert(varchar,TT.LookupID) +',' ,  ',' + @TicketTypeList + ',') > 0)   
+and (ISNULL(@PriorityList,'') = '' OR CharIndex(',' + convert(varchar,T.PriorityID) +',' ,  ',' + @PriorityList + ',') > 0)  
+and (ISNULL(@DivisionList,'') = '' OR CharIndex(',' + convert(varchar,T.DivID ) +',' ,  ',' + @DivisionList + ',') > 0)  
+and (ISNULL(@EmployeeList,'') = '' OR CharIndex(',' + convert(varchar,S.StaffID ) +',' ,  ',' + @EmployeeList + ',') > 0)  
+and (ISNULL(@ModifiedByList,'') = '' OR CharIndex(',' + convert(varchar,T.LastModifiedBy ) +',' ,  ',' + @ModifiedByList + ',') > 0)  
+and (ISNULL(@NotifyUsers,'') = '' OR T.TicketID IN (select TicketID from @TicketIDs))  
+and (ISNULL(@TypeList,'') = '' OR CharIndex(',' + convert(varchar,T.EntityTypeID ) +',' ,  ',' + @TypeList + ',') > 0)  
+and (ISNULL(@TicketSource,'') = '' OR CharIndex(',' + convert(varchar,T.TicketSourceID ) +',' ,  ',' + @TicketSource + ',') > 0)  
+and (ISNULL(@SubTypeList,'') = '' OR CharIndex(',' + convert(varchar,T.EntitySubtypeID ) +',' ,  ',' + @SubTypeList + ',') > 0)  
+and (ISNULL(@ProblemTypeListItems,'') = '' OR CharIndex(',' + convert(varchar,T.ProbType ) +',' ,  ',' + @ProblemTypeListItems + ',') > 0)  
+and (ISNULL(@DateCaptured_StartDate,'') = '' OR CAST(T.DateCaptured as Date) >= CAST(@DateCaptured_StartDate as Date))  
+and (ISNULL(@DateCaptured_EndDate,'') = '' OR CAST(T.DateCaptured as Date) <= CAST(@DateCaptured_EndDate as Date))  
+and (ISNULL(@DateCompleted_StartDate,'') = '' OR (CAST(T.DateCompleted as Date) >= CAST(@DateCompleted_StartDate as Date) AND ((T.isComplete = 1 AND ISNULL(TS.Value,'') LIKE '%complete%') OR ISNULL(TS.Value,'') LIKE '%close%')))  
+and (ISNULL(@DateCompleted_EndDate,'') = '' OR (CAST(T.DateCompleted as Date) <= CAST(@DateCompleted_EndDate as Date) AND ((T.isComplete = 1 AND ISNULL(TS.Value,'') LIKE '%complete%') OR ISNULL(TS.Value,'') LIKE '%close%')))
+and (ISNULL(@DueDate_StartDate,'') = '' OR CAST(T.DateCaptured as Date) >= CAST(@DueDate_StartDate as Date))  
+and (ISNULL(@DueDate_EndDate,'') = '' OR CAST(T.DateCaptured as Date) <= CAST(@DueDate_EndDate as Date))  
+and (ISNULL(@FilterStatus,'') = '' OR CharIndex(LOWER(@FilterStatus),LOWER(TS.Value)) > 0)  
+and (ISNULL(@Make,'') = '' OR CharIndex(LOWER(@Make),LOWER(ISNULL(MACHDET.MachineNumber,'') + ISNULL(MACHDET.MachineDescription,'') + ISNULL(MACHDET.MachineNumber,'') + ISNULL(AST.StockDescription,''))) > 0)  
+and (ISNULL(@SerialNo,'') = '' OR CharIndex(LOWER(@SerialNo),LOWER(MACHDET.Serialno)) > 0)  
+and (ISNULL(@Subject,'') = '' OR CharIndex(LOWER(@Subject),LOWER(T.tSubj)) > 0)  
+and (ISNULL(@CompanyName,'') = '' OR CharIndex(LOWER(@CompanyName),LOWER(E.Company)) > 0)  
+and (ISNULL(@MachineID,'') = '' OR MACHDET.MachineConfigID = @MachineID)  
+and (@EntityID is Null OR E.EntityID = @EntityID) 
+and (@ResolutionTypeList is null or @ResolutionTypeList = '' OR CharIndex(',' + convert(varchar,T.ResolutionType) +',' ,  ',' + @ResolutionTypeList + ',') > 0)
+END
 
-and (@DateCompleted_StartDate is null or @DateCompleted_StartDate = '' OR (CAST(a.DateCompleted as Date) >= CAST(@DateCompleted_StartDate as Date) AND ((a.isComplete = 1 AND ISNULL(ts.Value,'') LIKE '%complete%') OR ISNULL(ts.Value,'') LIKE '%close%')))  
-  
-and (@DateCompleted_EndDate is null or @DateCompleted_EndDate = '' OR (CAST(a.DateCompleted as Date) <= CAST(@DateCompleted_EndDate as Date) AND ((a.isComplete = 1 AND ISNULL(ts.Value,'') LIKE '%complete%') OR ISNULL(ts.Value,'') LIKE '%close%'))) 
-  
-and (@DueDate_StartDate is null or @DueDate_StartDate = '' OR CAST(a.DateCaptured as Date) >= CAST(@DueDate_StartDate as Date))  
-  
-and (@DueDate_EndDate is null or @DueDate_EndDate = '' OR CAST(a.DateCaptured as Date) <= CAST(@DueDate_EndDate as Date))  
-  
-and (@SerialNo is Null OR @SerialNo = '' OR md.Serialno LIKE '%'+@SerialNo+'%')  
-  
-and (@Subject is Null OR @Subject = '' OR a.tSubj LIKE '%'+@Subject+'%')  
-  
-and (@Make is Null OR @Make = '' OR md.MachineNumber LIKE '%'+@Make+'%' OR md.MachineDescription LIKE '%'+@Make+'%' OR md.MachineNumber LIKE '%'+@Make+'%' OR sd.StockDescription LIKE '%'+@Make+'%')  
-  
-and (@CompanyName is Null OR @CompanyName = '' OR ent.Company LIKE '%'+@CompanyName+'%')  
-  
-and (@MachineID is Null OR @MachineID = '' OR md.MachineConfigID = @MachineID)  
-and (@EntityID is Null OR ent.EntityID = @EntityID)   
 
-and (@ResolutionTypeList is null or @ResolutionTypeList = '' OR CharIndex(',' + convert(varchar,a.ResolutionType) +',' ,  ',' + @ResolutionTypeList + ',') > 0) 
-  
+
+
+IF (ISNULL(@ShowCompleted,0) = 1 OR ISNULL(@ShowCancelled,0) = 1)
+BEGIN
+Insert Into #TicketList
+Select 
+	NULL as [RowNumber],
+	NULL as [RowCount],
+	T.TicketID,
+	T.EntityId,
+	T.UserID as [AssigneeID],
+	T.EntityTypeID,
+	T.IsMiTask,
+	T.EntitySubtypeID,
+	TC.EntityContactID as [EntityContactID],
+	S.StaffID as UserID,
+	T.LogByID,
+	T.ResolutionType,
+	T.DivID,
+	DIV.Value as [Division],
+	T.tStatus,
+	T.tStatus as StatusID,
+	T.tSubj as [Subject],
+	T.Reference as Reference,
+	T.tResults as tResults,
+	T.BillingStatus,
+	T.isComplete,
+	T.TicketSourceID,
+	ticksour.Value TicketSourceName,
+	T.LastModifiedBy as ModifiedBy,
+	MODI.FirstName + ' ' + MODI.Surname AS [ModifiedUser],
+	MODIS.StaffPicture as ModifiedByPicture,
+	DATEDIFF(d,T.DateCaptured,GETDATE()) as TicketDuration,
+	CASE WHEN T.BillingStatus = 0 THEN 'Billable' WHEN T.BillingStatus = 1 THEN 'Non-Billable' ELSE billstat.Value end as BillingStatusName,
+	TIM.HoursDone as TotalHours,
+	T.LastModifiedDate as LastModifiedDate,
+	T.DateCaptured as DateC,
+	(CREA.FirstName + ' ' + CREA.Surname) as LoggedBy,
+	CREAS.StaffPicture as LoggedByPicture,
+	NULL as [Assignto],
+	NULL as AssigntoNames,
+	S.Firstname+' '+S.Surname + '~'+ S.StaffPicture as AssigntoNamesWithImage,
+	E.Company,
+	(EC.FirstName + ' ' + EC.Surname) as Contact,
+	E.accountnum as CompanyAccountNo,  
+	EC.Email as ContactEmail,  
+	EC.Phone1 as ContactTel,  
+	EC.Additional2 as EmployeeNumber, 
+	TT.Value as [TicketType],
+	ISNULL(TT.Colour,'#000000') as TicketTypeColor,
+	TT.LookupID as TicketTypeID,
+	TS.Value as CurrentStatus,
+	T.ProbType as ProblemType,  
+	T.ProbSubType as ProblemSubType,
+	PST.Value as ProblemSubTypeName,
+	ISNULL(PROB.Value,T.ProbType) as ProblemTypeName,
+	ET.Value  as Client,
+	EST.Value as SubClient,
+	T.ReminderDateTime as DateR, 
+	MACHDET.MacDetails as Machine, 
+	MACHDET.MachineConfigID as MachineID,
+	MACHDET.MachineDescription as MachineDescription,  
+	MACHDET.MachineNumber as MachineNumber,  
+	MACHDET.Serialno as Serialno, 
+	AST.StockDescription as StockDescription, 
+	TIM.HoursDone as [Hours],
+	T.tMessage as ProblemDetails,
+	SEV.Value as Severity,
+	ISNULL(SEV.Colour,'#000000') as SeverityColor,
+	T.percentageComplete,
+	T.SeverityID, 
+	ENTADD.[Address] as [AccountAddress],
+	T.ticketIDLink,
+	S.FirstName + ' ' + S.Surname as assignUser, 
+	S.StaffPicture as assignUserImage,
+	ISNULL(CREA.FirstName,'') + ' ' + ISNULL(CREA.Surname,'') + ISNULL('~'+CREAS.StaffPicture,'') as CreatedBy,
+	T.DateCompleted,
+	(CASE WHEN T.ResolutionType IS NOT NULL THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsResolutionEnable,
+	T.PriorityID,  
+	PR.Value as [Priority],
+	ISNULL(PR.Colour,'#000000') as PriorityColor,
+	CASE WHEN ISNULL(TIM.[HoursDone],0) <> 0 THEN 1 ELSE 0 END as isTimeCaptured,
+	CASE WHEN ED.[Tickets] > 0 THEN 1 ELSE 0 END as isLinkedEmails,
+	TEM.Reply as IsReply,
+	CASE WHEN N.[Notes] > 0 THEN 1 ELSE 0 END as isNoteCaptured,
+	CASE WHEN CHECKLIST.CheckList > 0 THEN 1 ELSE 0 END as isChecklistCaptured,
+	TLD.[DateChange] as DateChange
+From Tickets T
+Left Join (Select MAX(EntityContactID) as EntityContactID, TicketID From TicketContacts Group By TicketID) TC
+ON T.TicketID = TC.TicketID
+Left Join EntityContact EC
+ON TC.EntitycontactID = EC.EntityContactID
+Left Join Users U
+ON T.UserID = U.UserID
+Left Join Staff S
+ON U.StaffID = S.StaffID
+Left Join Lookup DIV
+ON T.DivID = DIV.LookupID
+left join Lookup ticksour  
+on T.TicketSourceID = ticksour.LookupID 
+Left Join Users MODI
+ON T.LastModifiedBy = MODI.UserID
+Left Join Staff MODIS
+ON MODI.StaffID = MODIS.StaffID
+Left Join Lookup billstat  
+on T.BillingStatus = billstat.LookupID 
+Left Join (Select ISNULL(SUM(T.HoursDone),0) as [HoursDone], DA.GeneralDescription From DevAppointment DA Left Join Timesheet T ON DA.DevApptID = T.DevApptID Where DA.GeneralDescription IS NOT NULL AND T.TimesheetDate >= @DateCaptured_StartDate Group By DA.GeneralDescription) TIM
+ON TIM.GeneralDescription = CONVERT(varchar,T.TicketID)
+left join Users CREA  
+on T.LogByID = CREA.UserID  
+left join Staff CREAS  
+on CREA.StaffID = CREAS.StaffID
+Left Join Entity E
+ON T.EntityID = E.EntityID
+Left Join Lookup TT
+ON T.TicketType = TT.LookupID
+Left Join Lookup TS
+ON T.tStatus = TS.LookupID
+Left Join LinkLookup PST
+ON T.ProbSubType = PST.LinkLookupID
+Left Join Lookup PROB
+ON (CASE ISNUMERIC(T.ProbType) WHEN 1 THEN Convert(int,T.ProbType) ELSE 0 END) = PROB.LookupID
+Left Join Lookup ET  
+on T.EntityTypeID = ET.LookupID  
+Left Join LinkLookup EST  
+on T.EntitySubtypeID = EST.LinkLookupID 
+Left Join TicketMachine TICMACH  
+on T.ticketID = TICMACH.TicketID  
+Left Join (Select (ISNULL(MachineNumber,'') + ISNULL((' - ' + MachineDescription),'')) as MacDetails, * From MachineDetails) MACHDET  
+on TICMACH.MachineID = MACHDET.MachineConfigID
+Left Join AccStock AST 
+on MACHDET.StockID = AST.StockID 
+Left Join Lookup SEV  
+on T.SeverityID = SEV.LookupID
+Left Join (Select EntityID,MAX(ISNULL(Address1,'')) + MAX(ISNULL(Address2,'')) + MAX(ISNULL(Address3,'')) as [Address] From EntityAddress Group By EntityID) ENTADD
+ON E.EntityID = ENTADD.EntityID
+left join Lookup PR  
+on T.PriorityID = PR.LookupID
+Left Join (Select COUNT(*) as [Tickets],ED.TicketID  From EntityDocument ED Left Join Tickets T ON ED.TicketID = T.TicketID where ED.TicketID IS NOT NULL AND (ED.Name LIKE '%.eml%') Group by ED.TicketID) ED
+ON T.TicketID = ED.TicketID
+Left Join (Select  CAST(MAX(CAST(ISNULL(ReplySent,0) as INT)) AS BIT) as [Reply], TicketID From TicketEmailMap Group By TicketID) TEM
+ON T.TicketID = TEM.TicketID
+Left Join (Select Count(*) as [Notes], TicketID From Notes Where TicketID IS NOT NULL Group By TicketID) N
+ON T.TicketID = N.TicketID
+Left Join (Select Count(*) as Checklist, TicketID From JobChecklist Where TicketID IS NOT NULL Group By TicketID) CHECKLIST
+ON T.TicketID = CHECKLIST.TicketID
+Left Join (Select MAX(Date) as [DateChange],  TL.TicketID From ticketStatus_log TL Left Join Tickets T ON TL.TicketID = T.TicketID Group By TL.TicketID) TLD
+ON T.TicketID = TLD.TicketID
+Left Join @DivEntityIDs DIVENT
+ON E.EntityID = DIVENT.EntityID
+Left Join @ExistingTicketIDs EXTIC
+ON T.TicketID = EXTIC.TicketID
+Where 
+(@IsAdmin = 1 OR  
+(@IsAdmin = 0 AND ISNULL(@IsTechnician,0) = 1  AND (T.UserID = @UserID  )) OR  
+(@IsAdmin = 0 AND ISNULL(@IsTicketManager,0) = 1) OR  
+(@IsAdmin = 0 AND ISNULL(@IsTechnician,0) = 0 AND ISNULL(@IsTicketManager,0) = 0 AND DIVENT.EntityID IS NOT NULL)
+)  
+AND (ISNULL(@search,'') = '' OR (CHARINDEX(@Search,E.Company + ' ' + CAST(T.TicketID AS VARCHAR) + ' ' + T.userID) > 0) )  
+AND EXTIC.TicketID IS NULL  
+AND ISNULL(T.IsMiTask,0) = 0  
+AND (@IsAdmin = 1 OR (select COUNT(*) from @tblTicketTypes) = 0 OR TT.LookupID IN (select TicketTypeID from @tblTicketTypes))  
+AND (@IsAdmin = 1 OR (select COUNT(*) from @tblTicketStatus) = 0 OR T.tStatus IN (select TicketStatusID from @tblTicketStatus))  
+AND ((@ShowCompleted = 1 AND ((T.isComplete = 1 AND ISNULL(ts.Value,'') LIKE '%complete%') OR ISNULL(ts.Value,'') LIKE '%close%'))  
+OR (@ShowCancelled = 1 AND ISNULL(ts.Value,'') LIKE '%cancel%')  
+OR (@ShowCancelled = 0 AND @ShowCompleted = 0 AND (@TicketStatusList IS NULL OR @TicketStatusList = '') AND ISNULL(T.isComplete,0) = 0 AND ISNULL(ts.Value,'') NOT LIKE '%complete%' AND ISNULL(ts.Value,'') NOT LIKE '%close%'  AND ISNULL(ts.Value,'') NOT LIKE '%cancel%')  
+OR (@TicketStatusList is not null AND @TicketStatusList != '' AND CharIndex(',' + convert(varchar,TS.Value) +',' ,  ',' + @TicketStatusList + ',') > 0))
+and (@TicketID IS NULL OR T.TicketID = @TicketID)  
+and (ISNULL(@TicketTypeList,'') = '' OR CharIndex(',' + convert(varchar,TT.LookupID) +',' ,  ',' + @TicketTypeList + ',') > 0)   
+and (ISNULL(@PriorityList,'') = '' OR CharIndex(',' + convert(varchar,T.PriorityID) +',' ,  ',' + @PriorityList + ',') > 0)  
+and (ISNULL(@DivisionList,'') = '' OR CharIndex(',' + convert(varchar,T.DivID ) +',' ,  ',' + @DivisionList + ',') > 0)  
+and (ISNULL(@EmployeeList,'') = '' OR CharIndex(',' + convert(varchar,S.StaffID ) +',' ,  ',' + @EmployeeList + ',') > 0)  
+and (ISNULL(@ModifiedByList,'') = '' OR CharIndex(',' + convert(varchar,T.LastModifiedBy ) +',' ,  ',' + @ModifiedByList + ',') > 0)  
+and (ISNULL(@NotifyUsers,'') = '' OR T.TicketID IN (select TicketID from @TicketIDs))  
+and (ISNULL(@TypeList,'') = '' OR CharIndex(',' + convert(varchar,T.EntityTypeID ) +',' ,  ',' + @TypeList + ',') > 0)  
+and (ISNULL(@TicketSource,'') = '' OR CharIndex(',' + convert(varchar,T.TicketSourceID ) +',' ,  ',' + @TicketSource + ',') > 0)  
+and (ISNULL(@SubTypeList,'') = '' OR CharIndex(',' + convert(varchar,T.EntitySubtypeID ) +',' ,  ',' + @SubTypeList + ',') > 0)  
+and (ISNULL(@ProblemTypeListItems,'') = '' OR CharIndex(',' + convert(varchar,T.ProbType ) +',' ,  ',' + @ProblemTypeListItems + ',') > 0)  
+and (ISNULL(@DateCaptured_StartDate,'') = '' OR CAST(T.DateCaptured as Date) >= CAST(@DateCaptured_StartDate as Date))  
+and (ISNULL(@DateCaptured_EndDate,'') = '' OR CAST(T.DateCaptured as Date) <= CAST(@DateCaptured_EndDate as Date))  
+and (ISNULL(@DateCompleted_StartDate,'') = '' OR (CAST(T.DateCompleted as Date) >= CAST(@DateCompleted_StartDate as Date) AND ((T.isComplete = 1 AND ISNULL(TS.Value,'') LIKE '%complete%') OR ISNULL(TS.Value,'') LIKE '%close%')))  
+and (ISNULL(@DateCompleted_EndDate,'') = '' OR (CAST(T.DateCompleted as Date) <= CAST(@DateCompleted_EndDate as Date) AND ((T.isComplete = 1 AND ISNULL(TS.Value,'') LIKE '%complete%') OR ISNULL(TS.Value,'') LIKE '%close%')))
+and (ISNULL(@DueDate_StartDate,'') = '' OR CAST(T.DateCaptured as Date) >= CAST(@DueDate_StartDate as Date))  
+and (ISNULL(@DueDate_EndDate,'') = '' OR CAST(T.DateCaptured as Date) <= CAST(@DueDate_EndDate as Date))  
+and (ISNULL(@FilterStatus,'') = '' OR CharIndex(LOWER(@FilterStatus),LOWER(TS.Value)) > 0)  
+and (ISNULL(@Make,'') = '' OR CharIndex(LOWER(@Make),LOWER(ISNULL(MACHDET.MachineNumber,'') + ISNULL(MACHDET.MachineDescription,'') + ISNULL(MACHDET.MachineNumber,'') + ISNULL(AST.StockDescription,''))) > 0)  
+and (ISNULL(@SerialNo,'') = '' OR CharIndex(LOWER(@SerialNo),LOWER(MACHDET.Serialno)) > 0)  
+and (ISNULL(@Subject,'') = '' OR CharIndex(LOWER(@Subject),LOWER(T.tSubj)) > 0)  
+and (ISNULL(@CompanyName,'') = '' OR CharIndex(LOWER(@CompanyName),LOWER(E.Company)) > 0)  
+and (ISNULL(@MachineID,'') = '' OR MACHDET.MachineConfigID = @MachineID)  
+and (@EntityID is Null OR E.EntityID = @EntityID) 
+and (@ResolutionTypeList is null or @ResolutionTypeList = '' OR CharIndex(',' + convert(varchar,T.ResolutionType) +',' ,  ',' + @ResolutionTypeList + ',') > 0)
+
+END
+
+
 
 SET @RowCount = (SELECT count(*) FROM #TicketList)  
   
@@ -536,11 +697,7 @@ SET @DynamicSQL = 'UPDATE #TicketList SET [RowNumber] = R FROM(SELECT TICKETID, 
   
 EXEC sp_executesql @DynamicSQL  
   
-SELECT a.*,
-(select top 1 [Date] from ticketStatus_log ts
-where ts.TicketID = a.TicketID
-order by [Date] desc) as StatusDate
-FROM #TicketList a 
+SELECT * FROM #TicketList  
 WHERE RowNumber > @Start AND (RowNumber <= (@length + @Start))  
 ORDER BY [RowNumber]  
   
