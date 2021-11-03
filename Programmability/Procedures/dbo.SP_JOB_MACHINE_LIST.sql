@@ -7,8 +7,9 @@ CREATE PROCEDURE [dbo].[SP_JOB_MACHINE_LIST]
 @SortOrder as Nvarchar(max),
 @EntityID int= null,
 @JobID int= null,
-@MachineID int= null,
-@BasicData as Nvarchar(max) = null
+@MachineIDs as Nvarchar(max)= null,
+@BasicData as Nvarchar(max) = null,
+@IsLoanUnit as bit = null
 )
 AS
 BEGIN
@@ -117,11 +118,12 @@ Left Join LinkLookup SST
 ON AST.SubTypeID = SST.LinkLookupID
 Left Join Lookup MM
 On MD.MachineMakeID = MM.LookupID
-where (@EntityID IS NULL OR MD.EntityID = @EntityID) AND 
-((@JobID IS NULL AND @MachineID IS NULL) OR (jm.JOBID = @JobID OR (@MachineID IS NOT NULL AND MD.MachineConfigID = @MachineID)))
+where
+((@JobID IS NULL AND @MachineIDs IS NULL) OR (jm.JOBID = @JobID OR (@MachineIDs IS NOT NULL AND CharIndex(',' + convert(varchar,MD.MachineConfigID) +',' ,  ',' + @MachineIDs + ',') > 0 )))
 AND (@BasicData IS NULL OR E.Company LIKE '%' + @BasicData + '%' OR EC.FirstName LIKE '%' + @BasicData + '%' OR EC.Surname LIKE '%' + @BasicData + '%'
  OR AST.StockCode LIKE '%' + @BasicData + '%' OR MD.MachineNumber LIKE '%' + @BasicData + '%' OR MD.MachineDescription LIKE '%' + @BasicData + '%'
   OR MD.Serialno LIKE '%' + @BasicData + '%')
+AND (@IsLoanUnit = 0 OR (@IsLoanUnit = 1 AND ISNULL(MD.IsLoanUnit,0) = 1))
 
 
 set @Count = (select COUNT(ConfigID) from @MachineList)
