@@ -3853,6 +3853,7 @@ EXEC SP_Stock_Availability ''{date}'',0,{hideserialno},{hidebatchno},{hidedimens
 SELECT
 Convert(varchar,isnull(S.StockID,0)) + ''#'' +  isnull(convert(varchar,CASE WHEN @HidContainers = 1 THEN 0 ELSE S.ContainerID END),'''') + ''#''   + Convert(varchar,isnull(S.StockBatchID,0))  + ''#'' + convert(varchar(50),NewID()) as [ID], 
 CASE WHEN @HidContainers =1  THEN ''All'' ELSE S.Container END as [Container],
+S.ContainerID,
 S.[Type],
 S.SubType as [Sub Type],
 S.[Code], 
@@ -3887,13 +3888,13 @@ LEFT JOIN (SELECT EntityID,Company FROM Entity ) E
 {where}
 GROUP BY S.StockID,S.StockBatchID,S.Type,S.SubType ,S.Code,S.Description ,E.Company,STK.LeadTime, STK.Fulfillment, STK.ExpiryNoOfDays, SB.ExpiryDate , SB.DateCreated ,
 S.Barcode ,S.BatchNumber , S.SerialNumber ,S.Dimensions ,S.Unit,STK.ReOrderLevel, CASE WHEN @HidContainers =1  THEN ''All'' ELSE S.Container END,
-CASE WHEN @HidContainers = 1 THEN 0 ELSE S.ContainerID END
+CASE WHEN @HidContainers = 1 THEN 0 ELSE S.ContainerID END,S.ContainerID
 {having}
 
 ORDER BY  S.Code
 
 SET ANSI_WARNINGS ON
-SET NOCOUNT OFF', 0, '2019-06-24 15:38:21.000', NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
+SET NOCOUNT OFF', 0, '2021-11-02 17:11:19.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (435521, N'cv_Acc_Creditors_Man', N'', N'--cv_Acc_Creditors_Man
 
 SET NOCOUNT ON

@@ -3,8 +3,8 @@ GO
 CREATE PROCEDURE [dbo].[SP_JobStockRequiredAvailable]
 (
 	@Technician int,
-	@Statuses nvarchar(max),
-	@Types nvarchar(max),
+	@Statuses nvarchar(max) = NULL,
+	@Types nvarchar(max) = NULL,
 	@StartDate date,
 	@EndDate date,
 	@Search varchar(max) = NULL
@@ -17,12 +17,14 @@ AS
 
 ***********************************/
 --Test Params
-/*
-DECLARE @UserID int = 1
-DECLARE @StartDate date = '2021-09-22'
-DECLARE @EndDate date = '2021-09-22'
-DECLARE @Search varchar(max) = null
-*/
+
+--DECLARE @Technician int = 1
+--DECLARE @StartDate date = '2021-11-02'
+--DECLARE @EndDate date = '2021-11-02'
+--DECLARE @Search varchar(max) = null
+--DECLARE @Statuses nvarchar(max) = NULL
+--DECLARE @Types nvarchar(max) = NULL
+
 
 Select 
 	A.JobID,
