@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-Create PROCEDURE [dbo].[SP_DEAL_QUOTE_LIST](
+CREATE PROCEDURE [dbo].[SP_DEAL_QUOTE_LIST](
 @Start AS BIGINT,
 @Length AS BIGINT,
 @SortBy as int ,
@@ -49,6 +49,7 @@ EntityName varchar(5000),
 Status varchar(5000),
 StatusID int,
 DocDate datetime,
+TtlQty float,
 TotalExcl float,
 TotalIncl float,
 Description varchar(5000),
@@ -116,6 +117,7 @@ DECLARE @QuoteView as TABLE
 	Tax float,
 	ClientPO varchar(500),
 	QuoteType int,
+	TtlQty float,
 	TotalExcl money,
 	TotalIncl money,
 	TotalCost money,
@@ -195,6 +197,7 @@ qtmaster.AttentionOf,
 (CASE WHEN qtmaster.TaxTypeID IS NULL THEN ISNULL(TT.TaxPercentage,TTT.TaxPercentage) ELSE qtmaster.Tax END) as Tax,
 qtmaster.ClientPO,
 qtmaster.QuoteType,
+Sum(isnull(qtitem.Qty,0)) as TtlQty,
 SUM(qtitem.PriceEx * qtitem.Qty* ((100 - (qtitem.DiscPerc)) / 100)) as TotalExcl,
 SUM(qtitem.PriceEx * qtitem.Qty * ((100 - (qtitem.DiscPerc)) / 100)* ((CASE WHEN qtitem.TaxTypeID IS NULL THEN ISNULL(TT.TaxPercentage,TTT.TaxPercentage) ELSE qtitem.Tax END) / 100 + 1)) as TotalIncl,
 SUM(qtitem.CostPriceEx * qtitem.Qty) as TotalCost,
@@ -304,12 +307,12 @@ ent.LegalName,qtmaster.B2BDealerContactID,qtmaster.accCostOther1,qtmaster.accCos
 va.Firstname,va.Surname,ts.Firstname,ts.Surname,sr.Firstname,sr.Surname,vas.StaffPicture,tss.StaffPicture,srs.StaffPicture,qtmaster.ValueAddRepID,qtmaster.TeleSalesRepID,qtmaster.SolutionRepID
 
 
-INSERT INTO @QuoteList(DocID,[RowCount],SalesRepName,SalesRepImage,SalesRepID,EntityID,EntityName,Status,StatusID,DocDate,TotalExcl,TotalIncl,
+INSERT INTO @QuoteList(DocID,[RowCount],SalesRepName,SalesRepImage,SalesRepID,EntityID,EntityName,Status,StatusID,DocDate,TtlQty,TotalExcl,TotalIncl,
 Description,AttentionOf,Division,DivisionID,ROE,Revision,CreatedByID,CreatedBy,Currency,ClientPO,QuoteType,DateCreated,
 RevisionToDoc,DealerClient,DealerContact,ModifiedBy,MasterAssetID, ContactName, Email,JobNumber,DocNo,isNoteCaptured,QuoteTypeName,OnlineAuthorize,SalesOrderNumber,
 QuoteFor,QuoteSource,TotalProfit,TotalGPPerc,AccountNumber,SalesOrderStatus)
 select q.DocID,0,q.FirstName +' '+q.Surname,s.StaffPicture,q.SalesRepID,q.EntityID,q.Company,q.DocStatus,q.DocStatusID,
-q.DateCompleted,q.TotalExcl,q.TotalIncl,q.Descr,q.AttentionOf,q.Value,q.DivisionID,q.ROE,q.Revision,q.CreatedBy,q.CFname +' '+q.CSname,
+q.DateCompleted,q.TtlQty,q.TotalExcl,q.TotalIncl,q.Descr,q.AttentionOf,q.Value,q.DivisionID,q.ROE,q.Revision,q.CreatedBy,q.CFname +' '+q.CSname,
 q.Currency,q.ClientPO,q.QuoteType,q.DateCreated,q.RevisedToDoc,q.DealerClient,q.DealerContact,q.ModifiedBy,q.MasterAssetID, (ISNULL(q.EntFirstName,'') +' '+ ISNULL(q.EntSurname,'')) as ContactName, q.Email,
 convert(varchar,q.ProjectID) as JobNumber,q.DocNo,
 (CASE WHEN (select COUNT(*) from Notes where QuoteID = q.DocID) > 0 THEN 1 ELSE 0 END) as isNoteCaptured,
