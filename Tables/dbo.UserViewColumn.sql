@@ -11,6 +11,7 @@
   [ListType] [nvarchar](50) NULL,
   [IsDefaultSort] [bit] NULL,
   [SortType] [varchar](50) NULL,
+  [DisplayOnApp] [bit] NULL,
   CONSTRAINT [PK_UserViewColumn] PRIMARY KEY CLUSTERED ([UserViewColumnID])
 )
 ON [PRIMARY]
