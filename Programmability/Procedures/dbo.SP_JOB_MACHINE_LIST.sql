@@ -123,7 +123,7 @@ where
 AND (@BasicData IS NULL OR E.Company LIKE '%' + @BasicData + '%' OR EC.FirstName LIKE '%' + @BasicData + '%' OR EC.Surname LIKE '%' + @BasicData + '%'
  OR AST.StockCode LIKE '%' + @BasicData + '%' OR MD.MachineNumber LIKE '%' + @BasicData + '%' OR MD.MachineDescription LIKE '%' + @BasicData + '%'
   OR MD.Serialno LIKE '%' + @BasicData + '%')
-AND (@IsLoanUnit = 0 OR (@IsLoanUnit = 1 AND ISNULL(MD.IsLoanUnit,0) = 1))
+AND (ISNULL(@IsLoanUnit,0) = 0 OR (ISNULL(@IsLoanUnit,0) = 1 AND ISNULL(MD.IsLoanUnit,0) = 1))
 
 
 set @Count = (select COUNT(ConfigID) from @MachineList)

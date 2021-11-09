@@ -42,7 +42,7 @@ Select
 	EM.StockID,
 	AST.StockCode,
 	AST.StockDescription,
-	EM.Qty,
+	Convert(float,EM.Qty) as [QTY],
 	EM.FromContainerID,
 	FrmC.Value as [FromContainer],
 	EM.ToContainerID,
