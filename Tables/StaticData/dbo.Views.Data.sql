@@ -3894,7 +3894,7 @@ CASE WHEN @HidContainers = 1 THEN 0 ELSE S.ContainerID END, S.ContainerID
 ORDER BY  S.Code
 
 SET ANSI_WARNINGS ON
-SET NOCOUNT OFF', 0, '2021-11-08 16:04:45.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
+SET NOCOUNT OFF', 0, '2021-11-08 16:05:53.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (435521, N'cv_Acc_Creditors_Man', N'', N'--cv_Acc_Creditors_Man
 
 SET NOCOUNT ON
@@ -127149,6 +127149,7 @@ SELECT OPT.* FROM
 	SELECT ''Dispatch Note Detail Export'', NULL, 0, ''frmAccDebtorsMan'', 1 UNION ALL 
 	SELECT ''Daily Sales Report'', NULL, 0, ''frmAccDebtorsMan'', 1 UNION ALL 
 	SELECT ''Export to Pastel CSV'', NULL, 0, ''frmAccDebtorsMan'', 1 UNION ALL 
+	SELECT ''Summary Export to Pastel CSV'', NULL, 0, ''frmAccDebtorsMan'', 1 UNION ALL 
 	SELECT ''New Sales Order'', NULL, 0, ''frmAccDebtorsManNew'', 1 UNION ALL 
 	SELECT ''New Invoice'', NULL, 0, ''frmAccDebtorsManNew'', 2 UNION ALL 
 	SELECT ''New Credit Note'', NULL, 0, ''frmAccDebtorsManNew'', 3 UNION ALL 
@@ -127653,7 +127654,7 @@ DELETE FROM CRMSetupOptionsAcc  WHERE FormName = ''frmAccReceiptStock''
 --Clear out any duplicates:
 DELETE FROM CRMSetupOptionsAcc WHERE AccOptionID in (SELECT MAX(AccOptionID)  FROM CRMSetupOptionsAcc Group By ltrim(rtrim(upper(OptionName))), ltrim(rtrim(Upper(FormName ))) HAVING Count(OptionName) > 1)
 
-UPDATE CRMSetupOptionsAcc SET isComplete = 0 WHERE OptionName like ''Inter-Division%''', 0, '2021-08-18 10:13:54.000', 0, 0, 1, 'FUSIONDEV', 'JohanB')
+UPDATE CRMSetupOptionsAcc SET isComplete = 0 WHERE OptionName like ''Inter-Division%''', 0, '2021-10-29 13:26:35.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437071, N'cv_Acc_Compare_Ordered_vs_Received', N'', N'DECLARE @DocID as BigInt
 SET @DocID  = {docid}
 
@@ -139577,10 +139578,44 @@ FROM (
 		LEFT JOIN AccStock STK
 		ON SC.StockID = sTK.StockID 
 		WHERE SC.AdjustQty > 0  AND SC.LastUnitPrice <=0
+
+		UNION ALL
+
+		Select
+			DM.CreatedBy,
+			SC.AdjustDate,
+			SC.DocID,
+			SC.DocType,
+			DM.DocNo,
+			STK.StockDescription,
+			''Stock Item '' + STK.StockDescription + '' with Batch Number '' + ISNULL(SB.BatchNumber,'''') + '' has gone into negative with this transaction by a QTY of '' + ISNULL(CONVERT(varchar,SC.TotalQTY),0) + ''.'' as [Possible Problem],
+			''Please ensure correct batch number was selected on transaction or ensure enough stock has been brought in for this batch number.'' as [Possible Solution]
+		From AccStockControlValuation SC
+		LEFT JOIN (
+				SELECT DocID, DocNo, DateCreated, Createdby, DocStatus , DocType FROM DEBTOR_MASTER
+				UNION ALL
+				SELECT DocID, DocNo, DateCreated, Createdby, DocStatus , DocType FROM CREDITOR_MASTER
+				UNION ALL
+				SELECT DocID, DocID, DateCreated, Createdby, DocStatus , ''Quote'' as DocType FROM COST_ESTIMATE_MASTER
+				UNION ALL
+				SELECT DocID, DocNo, DateCreated, Createdby, DocStatus , DocType FROM EXPENDITURE_MASTER
+				UNION ALL
+				SELECT DocID, AccStockTakeID, DateCaptured, CapturedBy , ''Completed'', ''Stock Take'' FROM AccStockTake
+				UNION ALL
+				SELECT DocID, DocID, DateCreated, CreatedBy, '''', ''Manufacturing'' FROM AccMANUFACTURE 
+				UNION ALL
+				SELECT ProjectID, ProjectID, dateAdded, CreatedBy, '''', ''Job'' FROM Projects
+				)DM
+		ON SC.DocID = DM.DocID AND SC.DocType = DM.DocType
+		LEFT JOIN AccStock STK
+		ON SC.StockID = sTK.StockID 
+		Left Join AccStockBatch SB
+		ON SC.StockBatchID = SB.StockBatchID
+		Where STK.RequiresBatchNo = 1 AND SC.AdjustQTY < 0 AND SC.TotalQty < 0
 		
 	)A
 	LEFT JOIN (SELECT userID, username FROM  USERS) U ON A.CreatedBy = U.USerID 
---{where}', 0, '2020-10-02 09:59:03.000', NULL, 0, 1, 'FUSIONDEV', 'FreddyS')
+{where}', 0, '2021-11-05 11:25:11.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437157, N'cv_Manufacturing_Stock_Print', N'', N'DECLARE @LineID AS INT
 DECLARE @DocID AS INT
 
@@ -148565,8 +148600,8 @@ Declare @ShowCosolidated as bit
 Set @DocID =  {docid}
 Set @CommentsBelow  =  (SELECT Top 1 isnull(Selected,0) from crmSetup where variable = ''CommentsBelow'')
 Set @HideZeros = (SELECT Top 1 isnull(Selected,0) FROM CRMSetup where [Description] =  ''AccPrint'' AND Variable = ''HideZeroValues'')
-set @HideGTotal= (SELECT Top 1 isnull(Selected,0) FROM CRMSetup where [Description] =  ''COS'' AND Variable = ''HideGroupTotal'')
-set @HideSTotal= (SELECT Top 1 isnull(Selected,0) FROM CRMSetup where [Description] =  ''COS'' AND Variable = ''HideSummaryTotal'')
+set @HideGTotal= 0-- (SELECT Top 1 isnull(Selected,0) FROM CRMSetup where [Description] =  ''COS'' AND Variable = ''HideGroupTotal'')
+set @HideSTotal= 0--(SELECT Top 1 isnull(Selected,0) FROM CRMSetup where [Description] =  ''COS'' AND Variable = ''HideSummaryTotal'')
 Set @PrintComponentsDQP = (SELECT Top 1 isnull(Selected,0) FROM CRMSetup where [Description] =  ''AccPrint'' AND Variable = ''PrintComponentsDQP''  and custValue =''Quote'')
 Set @PrintComponentsDQ = (SELECT Top 1 isnull(Selected,0) FROM CRMSetup where [Description] =  ''AccPrint'' AND Variable = ''PrintComponentsDQ''  and custValue =''Quote'')
 Set @PrintComponentsD = (SELECT Top 1 isnull(Selected,0) FROM CRMSetup where [Description] =  ''AccPrint'' AND Variable = ''PrintComponentsD''  and custValue =''Quote'')
@@ -148996,7 +149031,9 @@ SET IDENTITY_INSERT #Temp OFF
 
 DROP TABLE #Temp
 
-SET NoCount OFF', 0, '2021-10-01 08:29:43.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+SET NoCount OFF
+', 0, '2021-10-29 12:02:27.000', 0, 0, 1, 'FUSIONDEV', 'Arvindt')
+
 GO
 SET IDENTITY_INSERT dbo.Views OFF
 GO
@@ -149093,6 +149130,21 @@ GO
 SET IDENTITY_INSERT dbo.Views ON
 GO
 
+GO
+SET IDENTITY_INSERT dbo.Views OFF
+GO
+SET IDENTITY_INSERT dbo.Views ON
+GO
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (7, N'cv_Acc_Pastel_Summary_Debtor_Export', N'', N'SELECT 
+p.ProjectNum AS [Project Code], 
+dd.StockDescription AS [Description],
+dbo.fnFormatNumber(dd.PriceEx * dd.Qty * ((100 - ISNULL(dd.DiscPerc,0)) /100 )  * (1 + ISNULL(dd.HandlingFeePerc,0)/100)) AS [Excluding Vat]
+FROM Debtor_master AS dm LEFT JOIN DEBTOR_DETAIL AS dd ON dd.DocID = dm.DocID
+LEFT JOIN Projects AS p ON p.ProjectID = dd.ProjectID
+WHERE dm.DocType = ''Invoice''
+AND dm.DocStatus in (''Completed'', ''Accepted'')
+AND isnull(dd.ComponentOfLineID,0) = 0
+AND dm.DocID in ({docids})', 0, '2021-11-01 06:13:36.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 GO
 SET IDENTITY_INSERT dbo.Views OFF
 GO
