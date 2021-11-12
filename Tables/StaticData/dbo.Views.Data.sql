@@ -15212,12 +15212,19 @@ CASE WHEN ISNULL(E.IsSupplier, 0) = 0 THEN ''Debtor Statement'' ELSE ''Creditor 
 CASE WHEN @UseEC = 0 THEN E.Company ELSE EC.Client END AS [<client>],
 CASE WHEN @UseEC = 0 THEN E.Legalname ELSE EC.Client END AS [<legalname>],
 CASE WHEN @UseEC = 0 THEN ECT.ATT ELSE EC.Client END AS [<contact>],
-CASE WHEN @UseEC = 0 THEN EA.Address1 ELSE ECA.Address1 END AS [<address1>],
-CASE WHEN @UseEC = 0 THEN EA.Address2 ELSE ECA.Address2 END AS [<address2>],
-CASE WHEN @UseEC = 0 THEN EA.Code ELSE ECA.Code END AS [<address3>], 
-CASE WHEN @UseEC = 0 THEN EA.city ELSE ECA.city END AS [<address4>],
-CASE WHEN @UseEC = 0 THEN EA.Address3 ELSE ECA.Address3 END AS [<address5>],
-CASE WHEN @UseEC = 0 THEN EA.Address4 ELSE ECA.Address4 END AS [<address6>],
+CASE WHEN @UseEC = 0 THEN EA.Address1 ELSE ECA.Address1 END AS [<poaddress1>],
+CASE WHEN @UseEC = 0 THEN EA.Address2 ELSE ECA.Address2 END AS [<poaddress2>],
+CASE WHEN @UseEC = 0 THEN EA.Code ELSE ECA.Code END AS [<poaddress3>], 
+CASE WHEN @UseEC = 0 THEN EA.city ELSE ECA.city END AS [<poaddress4>],
+CASE WHEN @UseEC = 0 THEN EA.Address3 ELSE ECA.Address3 END AS [<poaddress5>],
+CASE WHEN @UseEC = 0 THEN EA.Address4 ELSE ECA.Address4 END AS [<poaddress6>],
+
+CASE WHEN @UseEC = 0 THEN EAPhys.Address1 ELSE ECA.Address1 END AS [<paddress1>],
+CASE WHEN @UseEC = 0 THEN EAPhys.Address2 ELSE ECA.Address2 END AS [<paddress2>],
+CASE WHEN @UseEC = 0 THEN EAPhys.Code ELSE ECA.Code END AS [<paddress3>], 
+CASE WHEN @UseEC = 0 THEN EAPhys.city ELSE ECA.city END AS [<paddress4>],
+CASE WHEN @UseEC = 0 THEN EAPhys.Address3 ELSE ECA.Address3 END AS [<paddress5>],
+CASE WHEN @UseEC = 0 THEN EAPhys.Address4 ELSE ECA.Address4 END AS [<paddress6>],
 CASE WHEN @UseEC = 0 THEN E.AccountNo ELSE EC.AccountNo END AS [<account>],
 CASE WHEN @UseEC = 0 THEN E.VatNum ELSE '''' END AS [<clientvat>],
 CASE WHEN @UseEC = 0 THEN E.VatNum ELSE '''' END AS [<cvat>],
@@ -15253,7 +15260,6 @@ E.RefNo AS [<clientorderno>],
 ''{60days}'' AS [<60days>],
 ''{30days}'' AS [<30days>],
 ''{current}'' AS [<current>],
-ER.Currency as [<currency>],
 ld.value AS [<division>],
 ld.value AS [<division>],
 CASE WHEN isnull(E.SettlementDiscPerc,0) <> 0 THEN convert(varchar,isnull(E.SettlementDiscPerc,0)) +''% within '' + convert(varchar,isnull(E.SettlementDiscdays,0)) + '' days''  ELSE '''' END as [<settlementdisc>],
@@ -15265,7 +15271,7 @@ ISNULL(LPT.value,'''') AS [<PaymentTerms>],
 format(GetDate(),''dd/MM/yyyy HH:mm'') as [<printdate>]
 FROM AccDocumentSetup DS
 LEFT JOIN (SELECT Company,Legalname,InvoiceTo,Entityid,VatNum,ISNULL(Accountnum, Entityid) AS [AccountNo] ,Switchboard,
-				fax,compregnum,Email,IsSupplier ,RefNo,SettlementDiscPerc,SettlementDiscDays,salesconsid, CreditLimit, PaymentTerms, Currency FROM Entity) E
+				fax,compregnum,Email,IsSupplier ,RefNo,SettlementDiscPerc,SettlementDiscDays,salesconsid, CreditLimit, PaymentTerms FROM Entity) E
 	ON E.Entityid = @Entityid  AND @UseEC = 0
 LEFT JOIN (SELECT EntityContactID,ISNULL(firstname, '''') + '' '' + ISNULL(surname, '''') AS [ATT] ,Cell FROM EntityContact) ECT
 	ON @UseEC = 0 AND ECT.EntityContactID = E.InvoiceTo
@@ -15283,15 +15289,13 @@ LEFT JOIN (SELECT MIN(EntityDivisionID) AS [EntityDivisionID],EntityID FROM Enti
 	ON E.EntityID = ED.EntityID
 LEFT JOIN (SELECT * FROM EntityDivision) ED2
 	ON ED.EntityDivisionID = ED2.EntityDivisionID
-LEFT JOIN (SELECT * FROM ExchangeRates) ER 
-	on ER.ExchangeRateID=E.Currency		
 LEFT JOIN (SELECT * FROM DivisionAddress) DA
 	ON @DivID = DA.DivisionID
 LEFT JOIN Staff S 
       On S.StaffId = E.salesconsid
 LEFT JOIN Lookup LPT
 	ON LPT.LookupID = E.PaymentTerms
-WHERE (DS.divisionID = @DivID) OR (@DivID = 0 AND DS.DivisionID = ED2.DivisionID)', 0, '2021-10-19 14:25:39.000', 0, 0, 1, 'FUSIONDEV', 'JohanB')
+WHERE (DS.divisionID = @DivID) OR (@DivID = 0 AND DS.DivisionID = ED2.DivisionID)', 0, '2021-11-11 13:02:43.000', 0, 0, 1, 'FUSIONDEV', 'Arvindt')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (435672, N'cv_Acc_Print_ExpenseDoc_Header', N'', N'SELECT S.IncurredBy as [<submittedby>],
 convert(varchar, EC.datecreated,103) as [<datecreated>],
 convert(varchar, datepaid,103) as [<datepaid>],
@@ -138348,7 +138352,7 @@ DECLARE @Date as datetime
 SET @DocID = {docid}
 SET @Date = (SELECT Top 1 DateCounted FROM AccStockTakeMaster where DocID = @DocID )
 SELECT [Container], [Bin], [Code], [Description], [Serial Number], [Batch Number], [Qty On System], [Qty Counted],
-[Qty Confirmed], [Variance Over], [Variance Under], [Unit Cost], [Variance Total Value Over], [Variance Total Value Under], [Comments]
+[Qty Confirmed], [Variance Over], [Variance Under], dbo.fnFormatNumber([Unit Cost]) AS [Unit Cost]  , dbo.fnFormatNumber([Variance Total Value Over]) AS [Variance Total Value Over], dbo.fnFormatNumber([Variance Total Value Under]) AS [Variance Total Value Under], dbo.fnFormatNumber([Total Stock Holding]) AS [Total Stock Holding], [Comments]
 FROM (
 SELECT 
 1 AS [Rank1],
@@ -138364,9 +138368,10 @@ QtyCaptured as [Qty Counted],
 QtyConfirmed as [Qty Confirmed],
 CASE WHEN isnull(QtyConfirmed,0) - isnull(SC.[QtyOnSystem],0) > 0 THEN isnull(QtyConfirmed,0) - isnull(SC.[QtyOnSystem],0) ELSE null END as [Variance Over],
 CASE WHEN isnull(QtyConfirmed,0) - isnull(SC.[QtyOnSystem],0) < 0 THEN isnull(QtyConfirmed,0) - isnull(SC.[QtyOnSystem],0) ELSE null END as [Variance Under],
-convert(varchar,cast(isnull(ST.UnitPurchasePriceEx ,SCCC.UnitPurchasePriceEx) as money),1)  as [Unit Cost],
-CASE WHEN isnull(QtyConfirmed,0) - isnull(SC.[QtyOnSystem],0) > 0 THEN convert(varchar,cast(isnull(ST.UnitPurchasePriceEx ,SCCC.UnitPurchasePriceEx) * (isnull(QtyConfirmed,0) - isnull(SC.[QtyOnSystem],0) ) as money),1) ELSE null END as [Variance Total Value Over],
-CASE WHEN isnull(QtyConfirmed,0) - isnull(SC.[QtyOnSystem],0) < 0 THEN convert(varchar,cast(isnull(ST.UnitPurchasePriceEx ,SCCC.UnitPurchasePriceEx) * (isnull(QtyConfirmed,0) - isnull(SC.[QtyOnSystem],0) ) as money),1) ELSE null END as [Variance Total Value Under],
+isnull(ST.UnitPurchasePriceEx ,SCCC.UnitPurchasePriceEx)   as [Unit Cost],
+CASE WHEN isnull(QtyConfirmed,0) - isnull(SC.[QtyOnSystem],0) > 0 THEN isnull(ST.UnitPurchasePriceEx ,SCCC.UnitPurchasePriceEx) * (isnull(QtyConfirmed,0) - isnull(SC.[QtyOnSystem],0) ) ELSE null END as [Variance Total Value Over],
+CASE WHEN isnull(QtyConfirmed,0) - isnull(SC.[QtyOnSystem],0) < 0 THEN isnull(ST.UnitPurchasePriceEx ,SCCC.UnitPurchasePriceEx) * (isnull(QtyConfirmed,0) - isnull(SC.[QtyOnSystem],0)   ) ELSE null END as [Variance Total Value Under],
+isnull(SC.[QtyOnSystem],0) * isnull(ST.UnitPurchasePriceEx ,SCCC.UnitPurchasePriceEx) AS [Total Stock Holding] ,
 ''              '' as [Comments]
 FROM AccStockTake  ST
 LEFT JOIN LinkLookup LLC
@@ -138408,9 +138413,10 @@ Sum(QtyCaptured) as [Qty Counted],
 Sum(QtyConfirmed) as [Qty Confirmed],
 Sum(CASE WHEN isnull(QtyConfirmed,0) - isnull(SC.[QtyOnSystem],0) > 0 THEN isnull(QtyConfirmed,0) - isnull(SC.[QtyOnSystem],0) ELSE null END )as [Variance Over],
 Sum(CASE WHEN isnull(QtyConfirmed,0) - isnull(SC.[QtyOnSystem],0) < 0 THEN isnull(QtyConfirmed,0) - isnull(SC.[QtyOnSystem],0) ELSE null END) as [Variance Under],
-convert(varchar,cast(Max(isnull(ST.UnitPurchasePriceEx ,SCCC.UnitPurchasePriceEx)) as money),1)  as [Unit Cost],
-CASE WHEN Max(isnull(QtyConfirmed,0)) - Max(isnull(SC.[QtyOnSystem],0)) > 0 THEN Sum(cast(isnull(ST.UnitPurchasePriceEx ,SCCC.UnitPurchasePriceEx) * (isnull(QtyConfirmed,0) - isnull(SC.[QtyOnSystem],0) ) as money)) ELSE null END as [Variance Total Value Over],
-CASE WHEN Max(isnull(QtyConfirmed,0)) - Max(isnull(SC.[QtyOnSystem],0)) < 0 THEN Sum(cast(isnull(ST.UnitPurchasePriceEx ,SCCC.UnitPurchasePriceEx) * (isnull(QtyConfirmed,0) - isnull(SC.[QtyOnSystem],0) ) as money)) ELSE null END as [Variance Total Value Under],
+Sum(isnull(ST.UnitPurchasePriceEx ,SCCC.UnitPurchasePriceEx))  as [Unit Cost],
+Sum(CASE WHEN isnull(QtyConfirmed,0) - isnull(SC.[QtyOnSystem],0) > 0 THEN isnull(ST.UnitPurchasePriceEx ,SCCC.UnitPurchasePriceEx) * (isnull(QtyConfirmed,0) - isnull(SC.[QtyOnSystem],0) ) ELSE null END) as [Variance Total Value Over],
+Sum(CASE WHEN isnull(QtyConfirmed,0) - isnull(SC.[QtyOnSystem],0) < 0 THEN isnull(ST.UnitPurchasePriceEx ,SCCC.UnitPurchasePriceEx) * (isnull(QtyConfirmed,0) - isnull(SC.[QtyOnSystem],0) ) ELSE null END) as [Variance Total Value Under],
+Sum(isnull(SC.[QtyOnSystem],0) * isnull(ST.UnitPurchasePriceEx ,SCCC.UnitPurchasePriceEx)) AS [Total Stock Holding],
 ''              '' as [Comments]
 FROM AccStockTake  ST
 LEFT JOIN LinkLookup LLC
@@ -138438,8 +138444,7 @@ LEFT JOIN AccStockBatch SB
 WHERE ST.DocID = @DocID 
 AND isnull(QtyConfirmed,0) - isnull(SC.[QtyOnSystem],0) <> 0
 ) A 
-ORDER BY  Rank1, Rank2 Desc ,A.[Container], A.Bin, A.Code
-', 0, '2021-08-18 10:15:08.000', 0, 0, 1, 'FUSIONDEV', 'JohanB')
+ORDER BY  Rank1, Rank2 Desc ,A.[Container], A.Bin, A.Code', 0, '2021-11-11 05:52:14.000', 0, 0, 1, 'FUSIONDEV', 'Arvindt')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437153, N'cv_MultiBilling_Stock_Bom', N'', N'SELECT DISTINCT
        REPLACE(LEFT(Main.Stock,Len(Main.Stock)-1),''&#x0D;'','''') As "CONTAINS:"
 FROM
@@ -143539,85 +143544,191 @@ FROM (
 	GROUP BY P.DeliveryAddress
 ) Z
 ORDER BY Z.DeliveryAddress , Z.[Rank]', 0, '2020-08-26 10:07:19.000', NULL, 0, 1, 'JOHAN-LAPTOP', 'JohanB')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437203, N'cv_Trip_Print_Header', N'', N'SELECT 
-	TD.DocID AS [<id>]
-	,DIV.Value AS [<division>]
-	,TD.DocID AS [<docno>]
-	,TD.WaybillNum AS [<deliveryno>]
-	,ENT.accountnum AS [<account>]
-	,ENT.Company AS [<client>]
-	,E.Company AS [<supplier>]
-	,CON.FirstName + '' '' + CON.Surname AS [<contact>]
-	,TD.ClientPO AS [<ref>]
-	,TD.StockDescription AS [<trip>]
-	,TD.Comments AS [<Comments>]
-	,DRI.FirstName + '' '' + DRI.Surname AS [<driver>]
-	,VEH.SerialNo AS [<vehicle>]
-	,TRA.SerialNo AS [<trailer>]
-	,CONVERT(VARCHAR, TD.DateCreated, 103) AS [<createddate>]
-	,CONVERT(VARCHAR, TD.DateCompleted, 103) AS [<docdate>]
-	,CONVERT(VARCHAR, TD.LoadingStart, 120) AS [<loadingstart>]
-	,CONVERT(VARCHAR, TD.LoadingEnd, 120) AS [<loadingend>]
-	,CONVERT(VARCHAR, TD.DepartureTime, 120) AS [<departure>]
-	,CONVERT(VARCHAR, TD.ArrivalTime, 120) AS [<arrival>]
-	,CONVERT(VARCHAR, TD.OffloadingStart, 120) AS [<offloadingstart>]
-	,CONVERT(VARCHAR, TD.OffloadingEnd, 120) AS [<offloadingend>]
-	,TD.OnBay AS [<onbay>]
-	,TD.OffBay AS [<offbay>]
-	,TD.StartODO AS [<startkms>]
-	,TD.EndODO AS [<endkms>]
-	,TD.EmptyKM AS [<emptykms>]
-	,(TD.EndODO - TD.StartODO - TD.EmptyKM) AS [<totalkms>]
-	,QUO.DocID AS [<quoteno>]
-	,dbo.fnFormatNumber(QUO.PriceEx * QUO.Qty) AS [<quotevalue>]
-	,DEBTM.DocNo AS [<invoiceno>]
-	,dbo.fnFormatNumber(DEBTL.PriceEx * DEBTL.Qty) AS [<invoicevalue>]
-	,dbo.fnFormatNumber((QUO.PriceEx * QUO.Qty) - (DEBTL.PriceEx * DEBTL.Qty)) AS [<variance>]
-	,DEBTMC.DocNo AS [<creditnoteno>]
-	,dbo.fnFormatNumber(DEBTLC.PriceEx * DEBTLC.Qty) AS [<creditvalue>]
-	,CREDM.DocNo AS [<pono>]
-	,dbo.fnFormatNumber(CREDL.PriceEx * CREDL.Qty) AS [<povalue>]
-	,U.Firstname + '' '' + U.Surname AS [<capturedby>]
-	,TD.Commodity AS [<commodity>]
-	,ISNULL(TD.PickupAddress,'''') AS [<pickupaddress>]
-	,ISNULL(TD.DeliveryAddress,'''') AS [<deliveryaddress>]
-	,VASST.Value AS [<typeofvehicle>]
-	,TD.StockDescription + '' - '' + dbo.fnFormatNumber(QUO.PriceEx * QUO.Qty) AS [<tripandquotevalue>]
-	,VEH.CompanyBarcode AS [<numberplate>]
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437203, N'cv_Trip_Print_Header', N'', N' SELECT
+
+                TD.DocID AS [<id>]
+
+                ,DIV.Value AS [<division>]
+
+                ,TD.DocID AS [<docno>]
+
+                ,TD.WaybillNum AS [<deliveryno>]
+
+                ,ENT.accountnum AS [<account>]
+
+                ,ENT.Company AS [<client>]
+
+                ,E.Company AS [<supplier>]
+
+                ,CON.FirstName + '' '' + CON.Surname AS [<contact>]
+
+                ,TD.ClientPO AS [<ref>]
+
+                ,TD.StockDescription AS [<trip>]
+
+                ,TD.Comments AS [<Comments>]
+
+                ,DRI.FirstName + '' '' + DRI.Surname AS [<driver>]
+
+                ,VEH.SerialNo AS [<vehicle>]
+
+                ,TRA.SerialNo AS [<trailer>]
+
+                ,ISNULL(DS.CoRegNo,'''') as [<compreg>]
+
+    ,ISNULL(DS.VatRegNo,'''') as [<vatno>]
+
+                ,isnull(DS.Emails,'''')as [<companymail>]
+
+                ,isnull(DS.Telephone     ,'''')as [<companytel>]
+
+                ,ISNULL(DS.DivDeliveryAddress1,'''') as [<DivDeliveryAddress1>]
+
+                ,ISNULL(DS.DivDeliveryAddress2,'''') as [<DivDeliveryAddress2>]
+
+                ,ISNULL(DS.DivDeliveryAddress3,'''') as [<DivDeliveryAddress3>]
+
+                ,isnull(DS.ContactDetails,'''')as [<DivContactDetails>]
+
+                ,CONVERT(VARCHAR, TD.DateCreated, 103) AS [<createddate>]
+
+                ,CONVERT(VARCHAR, TD.DateCompleted, 103) AS [<docdate>]
+
+                ,CONVERT(VARCHAR, TD.LoadingStart, 120) AS [<loadingstart>]
+
+                ,CONVERT(VARCHAR, TD.LoadingEnd, 120) AS [<loadingend>]
+
+                ,CONVERT(VARCHAR, TD.LoadingSlot, 120) AS [<loadingslot>]
+
+                ,CONVERT(VARCHAR, TD.OffloadingSlot, 120) AS [<offloadingslot>]
+
+                ,CONVERT(VARCHAR, TD.OnSiteDate, 120) AS [<onsite>]
+
+                ,CONVERT(VARCHAR, TD.OffloadingSlot, 120) AS [<offloadingslot>]
+
+                ,CONVERT(VARCHAR, TD.DepartureTime, 120) AS [<departure>]
+
+                ,CONVERT(VARCHAR, TD.ArrivalTime, 120) AS [<arrival>]
+
+                ,CONVERT(VARCHAR, TD.OffloadingStart, 120) AS [<offloadingstart>]
+
+                ,CONVERT(VARCHAR, TD.OffloadingEnd, 120) AS [<offloadingend>]
+
+                ,TD.OnBay AS [<onbay>]
+
+                ,TD.OffBay AS [<offbay>]
+
+                ,TD.StartODO AS [<startkms>]
+
+                ,TD.EndODO AS [<endkms>]
+
+                ,TD.EmptyKM AS [<emptykms>]
+
+                ,(TD.EndODO - TD.StartODO - TD.EmptyKM) AS [<totalkms>]
+
+                ,QUO.DocID AS [<quoteno>]
+
+                ,dbo.fnFormatNumber(QUO.PriceEx * QUO.Qty) AS [<quotevalue>]
+
+                ,DEBTM.DocNo AS [<invoiceno>]
+
+                ,dbo.fnFormatNumber(DEBTL.PriceEx * DEBTL.Qty) AS [<invoicevalue>]
+
+                ,dbo.fnFormatNumber((QUO.PriceEx * QUO.Qty) - (DEBTL.PriceEx * DEBTL.Qty)) AS [<variance>]
+
+                ,DEBTMC.DocNo AS [<creditnoteno>]
+
+                ,dbo.fnFormatNumber(DEBTLC.PriceEx * DEBTLC.Qty) AS [<creditvalue>]
+
+                ,CREDM.DocNo AS [<pono>]
+
+                ,dbo.fnFormatNumber(CREDL.PriceEx * CREDL.Qty) AS [<povalue>]
+
+                ,U.Firstname + '' '' + U.Surname AS [<capturedby>]
+
+                ,TD.Commodity AS [<commodity>]
+
+                ,ISNULL(TD.PickupAddress,'''') AS [<pickupaddress>]
+
+                ,ISNULL(TD.DeliveryAddress,'''') AS [<deliveryaddress>]
+
+                ,VASST.Value AS [<typeofvehicle>]
+
+                ,TD.StockDescription + '' - '' + dbo.fnFormatNumber(QUO.PriceEx * QUO.Qty) AS [<tripandquotevalue>]
+
+                ,VEH.CompanyBarcode AS [<numberplate>]
+
 FROM TRIP_DETAIL TD
+
 LEFT JOIN Lookup DIV
-	ON DIV.LookupID = TD.DivisionID
+
+                ON DIV.LookupID = TD.DivisionID
+
+LEFT JOIN (SELECT * FROM AccDocumentSetup) DS
+
+    ON TD.DivisionID = DS.DivisionID
+
 LEFT JOIN Entity ENT
-	ON ENT.EntityID = TD.ClientID
+
+                ON ENT.EntityID = TD.ClientID
+
 LEFT JOIN Entity E
-	ON E.Entityid = TD.SupplierID
-LEFT JOIN Users U 
-	ON U.UserID = TD.CreatedBy
+
+                ON E.Entityid = TD.SupplierID
+
+LEFT JOIN Users U
+
+                ON U.UserID = TD.CreatedBy
+
 LEFT JOIN EntityContact CON
-	ON CON.EntityContactID = TD.AttentionOf
+
+                ON CON.EntityContactID = TD.AttentionOf
+
 LEFT JOIN Staff DRI
-	ON DRI.StaffID = TD.DriverStaffID
+
+                ON DRI.StaffID = TD.DriverStaffID
+
 LEFT JOIN AccAsset VEH
-	ON VEH.AssetID = TD.VehicleAssetID
-LEFT JOIN Lookup VASST 
-	ON VASST.LookupID = VEH.AssetTypeID
+
+                ON VEH.AssetID = TD.VehicleAssetID
+
+LEFT JOIN Lookup VASST
+
+                ON VASST.LookupID = VEH.AssetTypeID
+
 LEFT JOIN AccAsset TRA
-	ON TRA.AssetID = TD.TrailerAssetID
+
+                ON TRA.AssetID = TD.TrailerAssetID
+
 LEFT JOIN COST_ESTIMATE_DETAIL QUO
-	ON QUO.LineID = TD.QuoteLineID
+
+                ON QUO.LineID = TD.QuoteLineID
+
 LEFT JOIN DEBTOR_DETAIL DEBTL
-	ON DEBTL.LineID = TD.InvoiceLineID
+
+                ON DEBTL.LineID = TD.InvoiceLineID
+
 LEFT JOIN DEBTOR_MASTER DEBTM
-	ON DEBTM.DocID = DEBTL.DocID
+
+                ON DEBTM.DocID = DEBTL.DocID
+
 LEFT JOIN DEBTOR_DETAIL DEBTLC
-	ON DEBTLC.LineID = TD.CreditNoteLineID
+
+                ON DEBTLC.LineID = TD.CreditNoteLineID
+
 LEFT JOIN DEBTOR_MASTER DEBTMC
-	ON DEBTMC.DocID = DEBTLC.DocID
+
+                ON DEBTMC.DocID = DEBTLC.DocID
+
 LEFT JOIN CREDITOR_DETAIL CREDL
-	ON CREDL.LineID = TD.PurchaseOrderLineID
+
+                ON CREDL.LineID = TD.PurchaseOrderLineID
+
 LEFT JOIN CREDITOR_MASTER CREDM
-	ON CREDM.DocID = CREDL.DocID
-WHERE TD.DocID = {docid}', 0, '2021-10-22 15:06:42.000', 0, 0, 1, 'FUSIONDEV', 'Arvindt')
+
+                ON CREDM.DocID = CREDL.DocID
+
+WHERE TD.DocID = {docid}', 0, '2021-11-11 09:44:19.000', 0, 0, 1, 'FUSIONDEV', 'Arvindt')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437204, N'qf_Stock', N'', N'SELECT max(sc.AccSTOCK_DepID) as AccSTOCK_DepID, ps.StockCode, ps.StockDescription FROM AccStock_Dep SC LEFT JOIN 
 (SELECT * FROM AccStock WHERE ISNULL(IsHidden,0) = 0) PS ON PS.StockID = SC.PriStockID where 
 ps.StockCode is not null and ps.StockDescription is not null			

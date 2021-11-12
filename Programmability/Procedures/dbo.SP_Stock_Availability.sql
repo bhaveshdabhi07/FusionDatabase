@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_Stock_Availability]
 (
 @Date datetime,
@@ -16,8 +15,8 @@ AS
  
 --Created by    : Hal Fynn
 --Created date  : 2017/10/07 19:15
---Modified by	: Hal Fynn
---Last modified : 2020/03/25 15:13
+--Modified by	: Dylan 
+--Last modified : 2021/11/11 15:13
 
 /*
 DECLARE @Date as datetime
@@ -72,11 +71,13 @@ SplitHeight float
 INSERT INTO #StockCount (Docid, DocType, StockID,ContainerID,QtyOnSalesOrder,ProjectID,StockBatchID, SplitQty,SplitLength, SplitWidth, SplitHeight )
 SELECT DM.DocID, DM.DocType, StockID, ContainerID, Qty, isnull(DD.ProjectID,DM.ProjectID), DD.StockBatchID, SplitQty,SplitLength, SplitWidth, SplitHeight
 FROM DEBTOR_MASTER DM
-LEFT JOIN DEBTOR_DETAIL DD ON DM.DocID = DD.DocID
+LEFT JOIN DEBTOR_DETAIL DD 
+	ON DM.DocID = DD.DocID
 WHERE DM.DocType = 'Sales Order'
-AND DM.DocStatus in ( 'Accepted', 'Completed')
-AND DM.DateCompleted <= @Date
-AND isnull(DM.Archived,0) = 0
+	AND DM.DocStatus in ( 'Accepted', 'Completed')
+	AND DM.DateCompleted <= @Date
+	AND isnull(DM.Archived,0) = 0
+	AND ISNULL(DD.ComponentOfLineID,0) = 0
 
 --Get Dispatch Note quantities (Only want linked dispatch notes, not ad-hoc ones, since this is used to determine oustanding sales order quantities)
 INSERT INTO #StockCount (DocID, DocType,StockID,ContainerID,QtyOnDispatchNote,ProjectID,StockBatchID, SplitQty,SplitLength, SplitWidth, SplitHeight)
