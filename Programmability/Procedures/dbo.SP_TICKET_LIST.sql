@@ -188,7 +188,7 @@ DECLARE @StaffID int
   
 select @StaffID = s.StaffID, @IsTechnician = s.isTechnician from Users u join Staff s on u.StaffID = s.StaffID where u.UserID = @UserID  
 
-IF ISNULL(@EmployeeList,'') = ''
+IF(@IsAdmin != 1 AND ISNULL(@EmployeeList,'') = '')
 BEGIN
 SET @EmployeeList = CONVERT(varchar,@StaffID)
 END

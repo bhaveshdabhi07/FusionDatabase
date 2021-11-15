@@ -122,7 +122,7 @@ ON E.AccStatID = LSTAT.LookupID
 Where (E.Company LIKE '%' + @SearchString + '%' OR E.Switchboard LIKE '%' + @SearchString + '%' OR E.Email LIKE '%' + @SearchString + '%' OR U.FirstName LIKE '%' + @SearchString + '%'
 		OR U.Surname LIKE '%' + @SearchString + '%' OR U.FirstName + ' ' + U.Surname LIKE '%' + @SearchString + '%' OR EA.Address1 LIKE + '%' + @SearchString + '%' OR EA.Address2 LIKE + '%' + @SearchString + '%')
 AND CharIndex(',CRM,' ,  ',' + @Modules + ',') > 0
-AND (@IsAdmin = 1 OR (@IsCompanySR = 1 AND U.UserID = @UserID))
+AND (@IsAdmin = 1 OR (@IsCompanySR = 0 OR (@IsCompanySR = 1 AND U.UserID = @UserID)))
 AND (@IsAdmin = 1 OR (E.EntityID IN (select EntityID from EntityDivision Where DivisionID IN (select DivisionID from @DivTable where DivisionID = (CASE WHEN @IsCompanyDiv = 1 THEN @DivisionID ELSE DivisionID END)))))
 
 
@@ -170,7 +170,7 @@ Where (E.Company LIKE '%' + @SearchString + '%' OR EC.FirstName LIKE '%' + @Sear
 		OR EC.Phone1 LIKE '%' + @SearchString + '%' OR EC.Cell LIKE '%' + @SearchString + '%' OR EC.Email LIKE '%' + @SearchString + '%' OR U.FirstName LIKE '%' + @SearchString + '%' OR U.Surname LIKE '%' + @SearchString + '%' 
 		OR U.FirstName + ' ' + U.Surname LIKE '%' + @SearchString + '%' OR E.Switchboard LIKE '%' + @SearchString + '%' OR E.Email LIKE '%' + @SearchString + '%' OR U.FirstName + ' ' + U.Surname LIKE '%' + @SearchString + '%' OR EA.Address1 LIKE + '%' + @SearchString + '%' OR EA.Address2 LIKE + '%' + @SearchString + '%')
 AND CharIndex(',CRM,' ,  ',' + @Modules + ',') > 0
-AND (@IsAdmin = 1 OR (@IsContactSR = 1 AND U.UserID = @UserID))
+AND (@IsAdmin = 1 OR (@IsContactSR = 0 OR (@IsContactSR = 1 AND U.UserID = @UserID)))
 AND (@IsAdmin = 1 OR (EC.EntityContactID IN (select EntityContactID from EntityContactDivision Where DivisionID IN (select DivisionID from @DivTable where DivisionID = (CASE WHEN @IsContactDiv = 1 THEN @DivisionID ELSE DivisionID END)))))
 
 UNION ALL
