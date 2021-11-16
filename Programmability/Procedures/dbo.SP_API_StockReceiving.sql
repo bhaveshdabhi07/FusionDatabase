@@ -21,17 +21,17 @@ AS
 --Created date		:	2017/09/12 16:47
 --Last modified by	:	Freddy Schlechter
 --Last modified	:	2020/06/18 13:24 
-
---DECLARE @UserID int = 1
---DECLARE @DisplaySummary bit = 1
---DECLARE @FilterDocID bigint = 0
---DECLARE @FilterSupplierID int =0  
---DECLARE @FilterSupplierAccountNumber varchar(4000) =''
---DECLARE @FilterSupplierName varchar (4000) =''
---DECLARE @FilterDocumentNumber bigint =0
---DECLARE @FilterContainerID int = 0
---DECLARE @FilterContainer varchar(1000) = ''
-
+/*
+DECLARE @UserID int = 1
+DECLARE @DisplaySummary bit = 0
+DECLARE @FilterDocID bigint = 0
+DECLARE @FilterSupplierID int =0  
+DECLARE @FilterSupplierAccountNumber varchar(4000) =''
+DECLARE @FilterSupplierName varchar (4000) =''
+DECLARE @FilterDocumentNumber bigint =0
+DECLARE @FilterContainerID int = 0
+DECLARE @FilterContainer varchar(1000) = ''
+*/
 
 
 SET ANSI_WARNINGS OFF
@@ -68,9 +68,9 @@ BEGIN
 		CONVERT(VARCHAR,[A].[IntoContainer]) as IntoContainer,
 		Cast(SUM([A].[Qty Expected]) as decimal(18,4))  AS [QtyOnPO],
 		Cast(SUM([A].[Received]) as decimal(18,4))  AS [QtyReceived],
-		Cast(SUM([A].[Qty Expected]) - SUM([A].[Received]) as decimal(18,4)) AS [Variance]
-		--ISNULL(A.RequiresBatchNo,0) as RequiresBatchNo,
-		--ISNULL(A.RequiresScanning,0) as RequiresScanning
+		Cast(SUM([A].[Qty Expected]) - SUM([A].[Received]) as decimal(18,4)) AS [Variance],
+		ISNULL(A.RequiresBatchNo,0) as RequiresBatchNo,
+		ISNULL(A.RequiresScanning,0) as RequiresScanning
 		FROM 
 			(
 			SELECT 
@@ -107,9 +107,9 @@ BEGIN
 				DM.ClientPO  AS [Ref], 
 				DM.DocType,
 				DM.PreviousDocID,
-				STK.Barcode
-				--STK.RequiresBatchNo,
-				--STK.RequiresScanning
+				STK.Barcode,
+				STK.RequiresBatchNo,
+				STK.RequiresScanning
 			FROM CREDITOR_DETAIL DD
 			LEFT JOIN (SELECT DocID, DocType, DocNo, EntityID, DateCompleted, DeliveryDate, DateCreated, DueDate , DivisionID, PreviousDocID, ClientPO, DocStatus, Descr ,Memo, Delivery, SalesRepID  FROM CREDITOR_MASTER ) DM
 				ON DD.DocID = DM.DocID
@@ -175,13 +175,13 @@ BEGIN
 				DM.ClientPO ,
 				DM.DocType,
 				DM.PreviousDocID,
-				STK.Barcode
-				--STK.RequiresBatchNo,
-				--STK.RequiresScanning
+				STK.Barcode,
+				STK.RequiresBatchNo,
+				STK.RequiresScanning
 			) A
 	GROUP BY A.Company,  A.[IntoContainer],[ShipContainer],[ShipIndentNo],	[SealNo], A.DocStatus, A.ClientPO, A.Descr, A.Memo, A.Accountnum, A.Delivery,
-	A.DateCreated, A.DueDate, A.[ProcurementRep], A.[ProcurementRepPic]
-	--A.RequiresBatchNo,	A.RequiresScanning
+	A.DateCreated, A.DueDate, A.[ProcurementRep], A.[ProcurementRepPic],A.RequiresBatchNo,
+				A.RequiresScanning
 	HAVING ROUND(SUM([A].[Qty Expected]), 2) - ROUND(SUM([A].[Received]), 2) > 0
 
 END
