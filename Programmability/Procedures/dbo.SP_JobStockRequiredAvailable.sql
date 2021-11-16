@@ -11,6 +11,8 @@ CREATE PROCEDURE [dbo].[SP_JobStockRequiredAvailable]
 )
 AS
 
+
+
 /**********************************
 --Created By	:	Freddy Schlechter
 --Created Date	:	2021-09-22
@@ -24,7 +26,7 @@ AS
 --DECLARE @Search varchar(max) = null
 --DECLARE @Statuses nvarchar(max) = NULL
 --DECLARE @Types nvarchar(max) = NULL
-
+DECLARE @StaffID int = (Select StaffID From Users where UserID = @Technician)
 
 Select 
 	A.JobID,
@@ -69,7 +71,7 @@ Left Join Staff S
 ON JT.StaffID = S.StaffID
 Where ISNULL(P.isJob,0) = 1 
 AND CAST(P.DateStart as date) >= @StartDate AND CAST(P.DateEnd as date) <= @EndDate 
-AND (@Technician IS NULL OR JT.StaffID = @Technician)
+AND (@Technician IS NULL OR JT.StaffID = @StaffID)
 AND (@Statuses IS NULL OR CharIndex(','+convert(varchar,P.ProjectStateID)+',',','+@Statuses+',')>0)
 AND (@Types IS NULL OR CharIndex(','+convert(varchar,P.ProjectTypeID)+',',','+@Types+',')>0)
 AND (@Search IS NULL OR P.ProjectID LIKE '%' + @Search + '%')

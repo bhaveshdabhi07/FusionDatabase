@@ -22,7 +22,7 @@ AS
 
 /*
 DECLARE @UserID int = 1
-DECLARE @DisplaySummary bit = 0
+DECLARE @DisplaySummary bit = 1
 DECLARE @FilterDocID bigint = 0
 DECLARE @FilterClientID int =0  
 DECLARE @FilterClientAccountNumber varchar(4000) =''
@@ -42,9 +42,6 @@ SET NOCOUNT ON
 SUMMARY REPORT
 **************************************************************************************/
 
-
-
-
 IF @DisplaySummary = 1 
 BEGIN
 --STEP 2-A: Create the Summary report
@@ -52,6 +49,10 @@ SELECT
 CONVERT(BIGINT,DM.[DocID]) AS [DocID],
 convert(varchar,DM.DocType) as [DocType],
 CONVERT(INT,DM.DocNo) AS [DocNo],
+ISNULL(PREV1.DocID,0) as [SODocID],
+ISNULL(Prev1.DocType,'') as [SODocType],
+ISNULL(Prev1.DocNo,0) as [SODOCNO],
+ISNULL(PREV1.ClientPO,'') as [SOREF],
 convert(varchar,DM.DocStatus) AS [Status],
 convert(varchar,DM.ClientPO) as [ClientOrder],
 convert(varchar,DM.Descr) as [OrderDescription],
@@ -73,6 +74,8 @@ ISNULL(STK.RequiresScanning,0) as RequiresScanning
 FROM DEBTOR_MASTER DM
 LEFT JOIN (SELECT * FROM DEBTOR_DETAIL) DD
 ON DM.DocID = DD.DocID
+Left Join (Select DocID, DocType, DocNo, DocStatus, PreviousDocID, ClientPO From DEBTOR_MASTER Where DocType = 'Sales Order' ) PREV1
+ON DM.PreviousDocID = PREV1.DocID
 LEFT JOIN (SELECT StockID,StockCode,StockDescription,SoldBy,StockType,SubTypeID,IsTangible,IsHidden,RequiresScanning,RequiresBatchNo FROM AccStock) STK
 ON DD.StockID = STK.StockID
 LEFT JOIN (SELECT accountnum,EntityID,Company FROM Entity) E
@@ -108,7 +111,7 @@ AND (isnull(@FilterClientID,0) = 0 OR DM.EntityID = @FilterClientID)
 AND (isnull(@FilterClientAccountNumber,'') = '' OR E.accountnum  like '%'+ @FilterClientAccountNumber + '%')
 --AND (isnull(@FilterClientName,'') = '' OR E.Company  like '%' + @FilterClientName + '%')
 AND (isnull(@FilterClientName,'') = '' OR E.Company  like '%' + @FilterClientName + '%' OR isnull(@FilterClientName,'') = '' OR DM.Other4  like '%' + @FilterClientName + '%')
-AND (isnull(@FilterDocumentNumber,0) = 0 OR convert(varchar,DM.DocNo)  like '%' + Convert(varchar,@FilterDocumentNumber) + '%')
+AND (isnull(@FilterDocumentNumber,0) = 0 OR convert(varchar,DM.DocNo)  like '%' + Convert(varchar,@FilterDocumentNumber) + '%' OR Convert(varchar,PREV1.DocNo) LIKE '%' + Convert(varchar,@FilterDocumentNumber) + '%')
 AND (isnull(@FilterContainerID,0) = 0 OR LL.LinkLookupID = @FilterContainerID)
 AND (isnull(@FilterContainer,'') = '' OR LL.Value like  '%' + @FilterClientName + '%')
 /********FILTERING****************/
@@ -135,7 +138,8 @@ DM.DateCreated ,
 DM.DueDate,
 DM.DateCompleted,
 STK.RequiresBatchNo,
-STK.RequiresScanning
+STK.RequiresScanning,
+Prev1.DocID, Prev1.DocNo, Prev1.DocType, Prev1.ClientPO
 ORDER BY  DM.DocNo desc
 END
 
@@ -152,6 +156,10 @@ CONVERT(BIGINT,DD.LineID) AS [LineID],
 CONVERT(BIGINT,DD.DocID) as [DocID],
 CONVERT(VARCHAR,DM.[DocType]) AS [DocType],
 CONVERT(int,DM.DocNo) AS [DocNo],
+ISNULL(PREV1.DocID,0) as [SODocID],
+ISNULL(Prev1.DocType,'') as [SODocType],
+ISNULL(Prev1.DocNo,0) as [SODOCNO],
+ISNULL(PREV1.ClientPO,'') as [SOREF],
 CONVERT(VARCHAR,DM.DocStatus)  AS [Status],
 CONVERT(VARCHAR,DM.ClientPO) as [ClientOrder],
 CONVERT(VARCHAR,CASE WHEN ISNULL(DM.Delivery, 0) = 0 THEN 'Collection' ELSE 'Delivery'END) AS [CollectDeliver],
@@ -180,6 +188,8 @@ ISNULL(DD.SerialNumber,'') as [SerialNumber]
 FROM DEBTOR_MASTER DM
 LEFT JOIN (SELECT * FROM DEBTOR_DETAIL) DD
 ON DM.DocID = DD.DocID
+Left Join (Select DocID, DocType, DocNo, DocStatus, PreviousDocID, ClientPO From DEBTOR_MASTER Where DocType = 'Sales Order' ) PREV1
+ON DM.PreviousDocID = PREV1.DocID
 LEFT JOIN AccStockBatch SB
 ON DD.StockBatchID = SB.StockBatchID 
 LEFT JOIN (SELECT StockID, CASE WHEN isnull(Barcode,'') ='' THEN StockCode ELSE Barcode END as [StockCode],StockDescription,SoldBy,StockType,SubTypeID,IsTangible,IsHidden,RequiresScanning,RequiresBatchNo, DefaultBinName  FROM AccStock) STK
@@ -217,16 +227,12 @@ AND (isnull(@FilterClientID,0) = 0 OR DM.EntityID = @FilterClientID)
 AND (isnull(@FilterClientAccountNumber,'') = '' OR E.accountnum  like '%'+ @FilterClientAccountNumber + '%')
 --AND (isnull(@FilterClientName,'') = '' OR E.Company  like '%' + @FilterClientName + '%')
 AND (isnull(@FilterClientName,'') = '' OR E.Company  like '%' + @FilterClientName + '%' OR isnull(@FilterClientName,'') = '' OR DM.Other4  like '%' + @FilterClientName + '%')
-AND (isnull(@FilterDocumentNumber,0) = 0 OR convert(varchar,DM.DocNo)  like '%' + Convert(varchar,@FilterDocumentNumber) + '%')
+AND (isnull(@FilterDocumentNumber,0) = 0 OR convert(varchar,DM.DocNo)  like '%' + Convert(varchar,@FilterDocumentNumber) + '%' OR Convert(varchar,PREV1.DocNo) LIKE '%' + Convert(varchar,@FilterDocumentNumber) + '%')
 AND (isnull(@FilterContainerID,0) = 0 OR LL.LinkLookupID = @FilterContainerID)
 AND (isnull(@FilterContainer,'') = '' OR LL.Value like  '%' + @FilterClientName + '%')
 /********FILTERING****************/
 ORDER BY  DM.DocNo, DD.LineID desc
 END
-
-
-
-
 
 SET ANSI_WARNINGS ON
 GO
