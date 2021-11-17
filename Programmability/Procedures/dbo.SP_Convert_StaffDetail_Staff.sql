@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE Procedure [dbo].[SP_Convert_StaffDetail_Staff]
 (@StaffDetailID int,
 @Password varchar(5000))
@@ -13,8 +12,12 @@ begin try
 
 	DECLARE @CreateUser varchar(50)
 	DECLARE @DefaultUserLevel int
+	DECLARE @OnboardFormName varchar(500)
+	DECLARE @StaffFormName varchar(500)
 	set @CreateUser = (select TOP 1 SettingValue from SystemSetting where SettingName = 'CREATE_USER_ON_CONVERT')
 	set @DefaultUserLevel = (select TOP 1 SettingValue from SystemSetting where SettingName = 'USER_PROFILE_WHEN_CONVERT')
+	set @OnboardFormName = (select TOP 1 SettingValue from SystemSetting where SettingName = 'UDF_ONBOARD_FORM_NAME')
+	set @StaffFormName = (select TOP 1 SettingValue from SystemSetting where SettingName = 'UDF_STAFF_FORM_NAME')
 
 	--Insert into Staff Details,Bank Details
 	Insert into Staff(Initials,Firstname,Surname,FullName,title,Gender,IDNum,
@@ -89,6 +92,15 @@ begin try
 	Begin
 		insert into Onboarding(StaffDetailID,IsConverted) values(@StaffDetailID,1)
 	End
+
+	IF(@OnboardFormName = @StaffFormName)
+	BEGIN
+		select CustomFieldID,CustomForm,Value into #OnboardUDF from CustomFieldValues where EntityID = @StaffDetailID AND CapturedType = 18
+
+		insert into CustomFieldValues(EntityID,CustomFieldID,CustomForm,Value,CapturedType)
+		select @StaffID,CustomFieldID,CustomForm,Value,9 from #OnboardUDF
+	END
+
 end try
 begin catch
     rollback transaction
