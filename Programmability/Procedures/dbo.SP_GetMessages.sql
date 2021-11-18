@@ -752,8 +752,10 @@ join StaffOnboardPositions sop
 on ps.OnboardPositionID=sop.OnboardPositionID
 join OnboardJobDeparment ojd 
 on sop.DepartmentID=ojd.OnboardJobDepID
+join OnboardSiteManager osm
+on ojd.OnboardJobDepID = osm.DepartmentID
 where ps.OnboardPositionID is not null
-and ojd.SiteManagerID=@StaffID
+and osm.StaffID=@StaffID
 --FROM Projects P 
 --Left Join (SElect * From Lookup where Class = 'ProjectState') L
 --ON P.ProjectStateID = L.LookupID
@@ -820,11 +822,4 @@ END
 
 SELECT [MessageType], [Message], [URL],[IsOverdue],[SubType],[TempID],[ListCount] FROM @Notifications WHERE Isnull(Listcount,0) > 0
 
-
-select * from PreAssessmentStatus ps
-join StaffOnboardPositions sop 
-on ps.OnboardPositionID=sop.OnboardPositionID
-join OnboardJobDeparment ojd 
-on sop.DepartmentID=ojd.OnboardJobDepID
-where ps.OnboardPositionID is not null
 GO

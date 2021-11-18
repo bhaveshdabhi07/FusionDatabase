@@ -66,9 +66,9 @@ SELECT Distinct  Top(@TotalCount) moda.ModuleID as ID, moda.ProjectID as Foreign
 (
 	CASE
 	 WHEN @Type = 1
-	 Then moda.ModuleName
+	 Then RTRIM(LTRIM(ISNULL(moda.ModuleName,'')))
 	 WHEN @Type = 2
-	 Then CONVERT(varchar, moda.ModuleID)+ '-'+ isnull(moda.ModuleName,'')
+	 Then CONVERT(varchar, moda.ModuleID)+ '-'+ RTRIM(LTRIM(isnull(moda.ModuleName,'')))
 	 End
 ) as Name,
 moda.TMComRequired,
@@ -138,4 +138,5 @@ AND
 	(@Type=2 and (CONVERT(varchar, moda.ModuleID)+ '-'+ isnull(moda.ModuleName,'')) like '%'+@Search+'%') 
 )
 ORDER BY Name
+
 GO
