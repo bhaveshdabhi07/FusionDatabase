@@ -7,6 +7,7 @@
   [StockTake] [bit] NULL,
   [CreatedBy] [int] NULL,
   [StockTransfer] [bit] NULL,
+  [UserLevelID] [int] NULL,
   CONSTRAINT [PK_RoleManagement_MiStock] PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
