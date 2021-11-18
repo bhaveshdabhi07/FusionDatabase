@@ -1,24 +1,24 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE PROCEDURE [dbo].[SP_API_StockPicking_Dispatch] 
+CREATE PROCEDURE [dbo].[SP_API_StockPicking_Dispatch]
 (
 @UserID int,
-@DisplaySummary bit = 1, 
+@DisplaySummary bit = 1,
 @FilterDocID bigint = 0,
-@FilterClientID int =0 , 
-@FilterClientAccountNumber varchar(4000) ='', 
-@FilterClientName varchar (4000) ='', 
-@FilterDocumentNumber bigint =0, 
-@FilterContainerID int = 0, 
+@FilterClientID int =0 ,
+@FilterClientAccountNumber varchar(4000) ='',
+@FilterClientName varchar (4000) ='',
+@FilterDocumentNumber bigint =0,
+@FilterContainerID int = 0,
 @FilterContainer varchar(1000) = ''
 )
 
 AS
 
---Created by	:	Hal Fynn
---Created date	:	2018/10/30 08:01
---Last modified by	:	Freddy Schlechter
---Last modified	:	2020/06/18 13:24
+--Created by : Hal Fynn
+--Created date : 2018/10/30 08:01
+--Last modified by : Freddy Schlechter
+--Last modified : 2020/06/18 13:24
 
 /*
 DECLARE @UserID int = 1
@@ -42,17 +42,17 @@ SET NOCOUNT ON
 SUMMARY REPORT
 **************************************************************************************/
 
-IF @DisplaySummary = 1 
+IF @DisplaySummary = 1
 BEGIN
 --STEP 2-A: Create the Summary report
 SELECT
 CONVERT(BIGINT,DM.[DocID]) AS [DocID],
 convert(varchar,DM.DocType) as [DocType],
 CONVERT(INT,DM.DocNo) AS [DocNo],
-ISNULL(PREV1.DocID,0) as [SODocID],
-ISNULL(Prev1.DocType,'') as [SODocType],
-ISNULL(Prev1.DocNo,0) as [SODOCNO],
-ISNULL(PREV1.ClientPO,'') as [SOREF],
+ISNULL(ISNULL(PREV1.DocID,PREV3.DocID),0) as [SODocID],
+ISNULL(ISNULL(Prev1.DocType,PREV3.DocType),'') as [SODocType],
+ISNULL(ISNULL(Prev1.DocNo,Prev3.DocNo),0) as [SODOCNO],
+ISNULL(ISNULL(PREV1.ClientPO,Prev3.ClientPO),'') as [SOREF],
 convert(varchar,DM.DocStatus) AS [Status],
 convert(varchar,DM.ClientPO) as [ClientOrder],
 convert(varchar,DM.Descr) as [OrderDescription],
@@ -67,7 +67,7 @@ stf.[StaffPicture] as [SalesRepPic],
 Convert(Varchar, DM.DateCreated, 111) as  [DateCreated],
 CONVERT(VARCHAR, ISNULL(DM.DueDate, DM.DateCompleted), 111) AS [DueDate],
 convert(varchar,dbo.fnFormatNumber(sum(isnull(DD.Qty,0)))) AS [QtyOnDispatch],
-convert(DECIMAL,Cast(Sum(DD.PriceEx * DD.Qty * ((100 - isnull(DD.Discperc,0))/100) * (1+ isnull(DD.HandlingFeePerc,0) /100 )) as money)) as [TotalExVAT], 
+convert(DECIMAL,Cast(Sum(DD.PriceEx * DD.Qty * ((100 - isnull(DD.Discperc,0))/100) * (1+ isnull(DD.HandlingFeePerc,0) /100 )) as money)) as [TotalExVAT],
 convert(DECIMAL,cast(Sum(DD.PriceEx * DD.Qty * ((100 - isnull(DD.Discperc,0))/100)  * (1+ isnull(DD.HandlingFeePerc,0) /100 ) * (isnull(DD.Tax,0) /100 + 1) ) as money)) as [TotalInclVAT],
 ISNULL(STK.RequiresBatchNo,0) as RequiresBatchNo,
 ISNULL(STK.RequiresScanning,0) as RequiresScanning
@@ -76,20 +76,24 @@ LEFT JOIN (SELECT * FROM DEBTOR_DETAIL) DD
 ON DM.DocID = DD.DocID
 Left Join (Select DocID, DocType, DocNo, DocStatus, PreviousDocID, ClientPO From DEBTOR_MASTER Where DocType = 'Sales Order' ) PREV1
 ON DM.PreviousDocID = PREV1.DocID
+Left Join (Select DocID, DocType, DocNo, DocStatus, PreviousDocID, ClientPO From DEBTOR_MASTER Where DocType = 'Invoice' ) PREV2
+ON DM.PreviousDocID = PREV2.DocID
+Left Join (Select DocID, DocType, DocNo, DocStatus, PreviousDocID, ClientPO From DEBTOR_MASTER Where DocType = 'Sales Order' ) PREV3
+ON PREV2.PreviousDocID = PREV3.DocID
 LEFT JOIN (SELECT StockID,StockCode,StockDescription,SoldBy,StockType,SubTypeID,IsTangible,IsHidden,RequiresScanning,RequiresBatchNo FROM AccStock) STK
 ON DD.StockID = STK.StockID
 LEFT JOIN (SELECT accountnum,EntityID,Company FROM Entity) E
 ON DM.EntityID = E.EntityID
-LEFT JOIN (SELECT * FROM LinkLookup	WHERE class LIKE 'StockContainer') LL
+LEFT JOIN (SELECT * FROM LinkLookup WHERE class LIKE 'StockContainer') LL
 ON DD.ContainerID = LL.LinkLookupID
 LEFT JOIN (SELECT * FROM Lookup) LU
 ON STK.SoldBy = LU.LookupID
-LEFT JOIN (SELECT *	FROM Lookup	WHERE Class LIKE 'StockType') ST
+LEFT JOIN (SELECT * FROM Lookup WHERE Class LIKE 'StockType') ST
 ON STK.StockType = ST.LookupID
-LEFT JOIN (SELECT * FROM LinkLookup	WHERE class LIKE 'StockSubType') SST
+LEFT JOIN (SELECT * FROM LinkLookup WHERE class LIKE 'StockSubType') SST
 ON STK.SubTypeID = SST.LinkLookupID
-LEFT JOIN (	SELECT StockID,ContainerID,SUM(Qty * Ratio) AS [Qty In Container]
-FROM AccStockControl	
+LEFT JOIN ( SELECT StockID,ContainerID,SUM(Qty * Ratio) AS [Qty In Container]
+FROM AccStockControl
 GROUP BY StockID,ContainerID) SC
 ON STK.StockID = SC.StockID
 AND DD.ContainerID = SC.ContainerID
@@ -102,10 +106,10 @@ ON U.StaffID = stf.StaffID
 WHERE DM.DocType = 'Dispatch Note'
 AND ISNULL(STK.IsTangible, 0) = 1
 AND DM.DocStatus = 'Open'
-AND isnull(DM.Archived,0) = 0 
+AND isnull(DM.Archived,0) = 0
 --{where}
 /********FILTERING****************/
-AND LL.LinkedTo in (SELECT DivisionID FROM UserDivisions where UserID = @UserID) 
+AND LL.LinkedTo in (SELECT DivisionID FROM UserDivisions where UserID = @UserID)
 AND (isnull(@FilterDocID,0) = 0 OR DD.DocID = @FilterDocID)
 AND (isnull(@FilterClientID,0) = 0 OR DM.EntityID = @FilterClientID)
 AND (isnull(@FilterClientAccountNumber,'') = '' OR E.accountnum  like '%'+ @FilterClientAccountNumber + '%')
@@ -139,7 +143,8 @@ DM.DueDate,
 DM.DateCompleted,
 STK.RequiresBatchNo,
 STK.RequiresScanning,
-Prev1.DocID, Prev1.DocNo, Prev1.DocType, Prev1.ClientPO
+Prev1.DocID, Prev1.DocNo, Prev1.DocType, Prev1.ClientPO,
+Prev3.DocID, Prev3.DocNo, Prev3.DocType, Prev3.ClientPO
 ORDER BY  DM.DocNo desc
 END
 
@@ -156,10 +161,10 @@ CONVERT(BIGINT,DD.LineID) AS [LineID],
 CONVERT(BIGINT,DD.DocID) as [DocID],
 CONVERT(VARCHAR,DM.[DocType]) AS [DocType],
 CONVERT(int,DM.DocNo) AS [DocNo],
-ISNULL(PREV1.DocID,0) as [SODocID],
-ISNULL(Prev1.DocType,'') as [SODocType],
-ISNULL(Prev1.DocNo,0) as [SODOCNO],
-ISNULL(PREV1.ClientPO,'') as [SOREF],
+ISNULL(ISNULL(PREV1.DocID,PREV3.DocID),0) as [SODocID],
+ISNULL(ISNULL(Prev1.DocType,PREV3.DocType),'') as [SODocType],
+ISNULL(ISNULL(Prev1.DocNo,Prev3.DocNo),0) as [SODOCNO],
+ISNULL(ISNULL(PREV1.ClientPO,Prev3.ClientPO),'') as [SOREF],
 CONVERT(VARCHAR,DM.DocStatus)  AS [Status],
 CONVERT(VARCHAR,DM.ClientPO) as [ClientOrder],
 CONVERT(VARCHAR,CASE WHEN ISNULL(DM.Delivery, 0) = 0 THEN 'Collection' ELSE 'Delivery'END) AS [CollectDeliver],
@@ -180,7 +185,7 @@ CONVERT(VARCHAR,LL.value) AS [Container],
 CONVERT(VARCHAR,STK.DefaultBinName) as [BinName],
 CONVERT(VARCHAR,SB.BatchNumber) AS [Batch],
 CONVERT(VARCHAR,DD.Qty) AS [QtyOnDispatch],
-convert(DECIMAL,Cast((DD.PriceEx * DD.Qty * ((100 - isnull(DD.Discperc,0))/100) * (1+ isnull(DD.HandlingFeePerc,0) /100 )) as money)) as [TotalExVAT], 
+convert(DECIMAL,Cast((DD.PriceEx * DD.Qty * ((100 - isnull(DD.Discperc,0))/100) * (1+ isnull(DD.HandlingFeePerc,0) /100 )) as money)) as [TotalExVAT],
 convert(DECIMAL,cast((DD.PriceEx * DD.Qty * ((100 - isnull(DD.Discperc,0))/100)  * (1+ isnull(DD.HandlingFeePerc,0) /100 ) * (isnull(DD.Tax,0) /100 + 1) ) as money)) as [TotalInclVAT] ,
 ISNULL(STK.RequiresScanning,0) as RequiresScanning,
 ISNULL(STK.RequiresBatchNo,0) as RequiresBatchNo,
@@ -190,22 +195,26 @@ LEFT JOIN (SELECT * FROM DEBTOR_DETAIL) DD
 ON DM.DocID = DD.DocID
 Left Join (Select DocID, DocType, DocNo, DocStatus, PreviousDocID, ClientPO From DEBTOR_MASTER Where DocType = 'Sales Order' ) PREV1
 ON DM.PreviousDocID = PREV1.DocID
+Left Join (Select DocID, DocType, DocNo, DocStatus, PreviousDocID, ClientPO From DEBTOR_MASTER Where DocType = 'Invoice' ) PREV2
+ON DM.PreviousDocID = PREV2.DocID
+Left Join (Select DocID, DocType, DocNo, DocStatus, PreviousDocID, ClientPO From DEBTOR_MASTER Where DocType = 'Sales Order' ) PREV3
+ON PREV2.PreviousDocID = PREV3.DocID
 LEFT JOIN AccStockBatch SB
-ON DD.StockBatchID = SB.StockBatchID 
+ON DD.StockBatchID = SB.StockBatchID
 LEFT JOIN (SELECT StockID, CASE WHEN isnull(Barcode,'') ='' THEN StockCode ELSE Barcode END as [StockCode],StockDescription,SoldBy,StockType,SubTypeID,IsTangible,IsHidden,RequiresScanning,RequiresBatchNo, DefaultBinName  FROM AccStock) STK
 ON DD.StockID = STK.StockID
 LEFT JOIN (SELECT accountnum,EntityID,Company FROM Entity) E
 ON DM.EntityID = E.EntityID
-LEFT JOIN (SELECT * FROM LinkLookup	WHERE class LIKE 'StockContainer') LL
+LEFT JOIN (SELECT * FROM LinkLookup WHERE class LIKE 'StockContainer') LL
 ON DD.ContainerID = LL.LinkLookupID
 LEFT JOIN (SELECT * FROM Lookup) LU
 ON STK.SoldBy = LU.LookupID
-LEFT JOIN (SELECT *	FROM Lookup	WHERE Class LIKE 'StockType') ST
+LEFT JOIN (SELECT * FROM Lookup WHERE Class LIKE 'StockType') ST
 ON STK.StockType = ST.LookupID
-LEFT JOIN (SELECT * FROM LinkLookup	WHERE class LIKE 'StockSubType') SST
+LEFT JOIN (SELECT * FROM LinkLookup WHERE class LIKE 'StockSubType') SST
 ON STK.SubTypeID = SST.LinkLookupID
-LEFT JOIN (	SELECT StockID,ContainerID,SUM(Qty * Ratio) AS [Qty In Container]
-FROM AccStockControl	
+LEFT JOIN ( SELECT StockID,ContainerID,SUM(Qty * Ratio) AS [Qty In Container]
+FROM AccStockControl
 GROUP BY StockID,ContainerID) SC
 ON STK.StockID = SC.StockID
 AND DD.ContainerID = SC.ContainerID
@@ -218,10 +227,10 @@ ON U.StaffID = stf.StaffID
 WHERE DM.DocType = 'Dispatch Note'
 AND ISNULL(STK.IsTangible, 0) = 1
 AND DM.DocStatus = 'Open'
-AND isnull(DM.Archived,0) = 0 
+AND isnull(DM.Archived,0) = 0
 --{where}
 /********FILTERING****************/
-AND LL.LinkedTo in (SELECT DivisionID FROM UserDivisions where UserID = @UserID) 
+AND LL.LinkedTo in (SELECT DivisionID FROM UserDivisions where UserID = @UserID)
 AND (isnull(@FilterDocID,0) = 0 OR DD.DocID = @FilterDocID)
 AND (isnull(@FilterClientID,0) = 0 OR DM.EntityID = @FilterClientID)
 AND (isnull(@FilterClientAccountNumber,'') = '' OR E.accountnum  like '%'+ @FilterClientAccountNumber + '%')
