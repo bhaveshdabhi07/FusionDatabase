@@ -189,8 +189,16 @@ CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 25 THEN B.ProductTypeList
 CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 25 THEN B.ProductTypeList END desc,
 CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 26 THEN B.Salesboard END,
 CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 26 THEN B.Salesboard END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 27 THEN B.Qty END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 27 THEN B.Qty END desc,
 CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 16 OR @SortColumnParam = 22 THEN B.DateCreated END,
 CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 16 OR @SortColumnParam = 22 THEN B.DateCreated END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 28 THEN B.PreSalesName END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 28 THEN B.PreSalesName END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 29 THEN B.TeleSalesName END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 29 THEN B.TeleSalesName END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 30 THEN B.LeadGeneratorName END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 30 THEN B.LeadGeneratorName END desc,
 CASE WHEN @SortDirParam is null AND @SortColumnParam = 0 THEN B.DateCreated END desc
 --DateCreated
 ) AS [Key], *
@@ -215,6 +223,12 @@ LF.Value AS LeadFromName,
 LD.SalesConsID AS SalesRepID,
 SALREP1.FirstName + ' ' + SALREP1.Surname AS SalesRepname,
 SALREP.StaffPicture as SalesRepImage,
+PRESALE1.FirstName + ' ' + PRESALE1.Surname AS PreSalesName,
+PRESALE.StaffPicture as PreSalesImage,
+TELESALE1.FirstName + ' ' + TELESALE1.Surname AS TeleSalesName,
+TELESALE.StaffPicture as TeleSalesImage,
+LEADGEN1.FirstName + ' ' + LEADGEN1.Surname AS LeadGeneratorName,
+LEADGEN.StaffPicture as LeadGeneratorImage,
 EC.JobTitle AS JobTitle,
 JD.Value AS JobTileName,
 EC.Email AS Email,
@@ -280,6 +294,15 @@ LEFT OUTER JOIN dbo.COST_ESTIMATE_MASTER AS CEM ON LD.LeadID = CEM.PipelineLeadF
 LEFT OUTER JOIN dbo.Lookup AS typ ON LD.EntityTypeID = typ.LookupID
 LEFT OUTER JOIN dbo.Lookup AS styp ON LD.EntitySubTypeID = styp.LookupID
 LEFT OUTER JOIN dbo.Lookup AS sb ON LD.SalesboardID = sb.LookupID
+
+LEFT OUTER JOIN dbo.Staff AS PRESALE ON LD.SalesPresalesID = PRESALE.StaffID
+LEFT OUTER JOIN dbo.Users AS PRESALE1 ON PRESALE.StaffID = PRESALE1.StaffID
+
+LEFT OUTER JOIN dbo.Staff AS TELESALE ON LD.SalesTeleID = TELESALE.StaffID
+LEFT OUTER JOIN dbo.Users AS TELESALE1 ON TELESALE.StaffID = TELESALE1.StaffID
+
+LEFT OUTER JOIN dbo.Staff AS LEADGEN ON LD.SaleLeadID = LEADGEN.StaffID
+LEFT OUTER JOIN dbo.Users AS LEADGEN1 ON LEADGEN.StaffID = LEADGEN1.StaffID
 WHERE ISNULL(LD.isDeal,0) = 1
 AND (ISNULL(@isQuotelinkParam, 0) = 0 OR
 (@isQuotelinkParam = 1
@@ -311,8 +334,8 @@ AND (@DateToParam IS NULL OR CAST(LD.DateCreated as DATE) <= CAST(@DateToParam a
 AND (@ExpectedCloseDateFromParam IS NULL OR CAST(LD.ExpectedCloseDate as DATE) >= CAST(@ExpectedCloseDateFromParam as DATE))
 AND (@ExpectedCloseDateToParam IS NULL OR CAST(LD.ExpectedCloseDate as DATE) <= CAST(@ExpectedCloseDateToParam as DATE))
 AND (@IndustryIDParam ='0' OR CharIndex(','+convert(varchar,EC.IndustryID)+',',','+@IndustryIDParam+',')>0)
-AND (@TypeIDParam='0'OR charIndex(','+convert(varchar,EC.EntityTypeID)+',',','+ @TypeIDParam+',')>0)
-AND (@SubTypeIDParam='0' OR charIndex(','+convert(varchar,EC.EntitySubTypeID)+',',','+@SubTypeIDParam+',')>0)
+AND (@TypeIDParam='0'OR charIndex(','+convert(varchar,LD.EntityTypeID)+',',','+ @TypeIDParam+',')>0)
+AND (@SubTypeIDParam='0' OR charIndex(','+convert(varchar,LD.EntitySubTypeID)+',',','+@SubTypeIDParam+',')>0)
 AND (@ABCIDParam ='0' OR CharIndex(','+ convert(varchar,LD.ABCcatid)+',',','+@ABCIDParam+',')>0)
 AND (@ProductTypeIntIDParam ='0' OR CharIndex(','+convert(varchar,LD.ProductTypes)+',',','+@ProductTypeIntIDParam+',')>0)
 AND (@ProductIntIDParam ='0' OR CharIndex(','+ convert(varchar,LD.Products) + ',',','+@ProductIntIDParam+',')>0)
@@ -442,8 +465,16 @@ CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 25 THEN B.ProductTypeList
 CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 25 THEN B.ProductTypeList END desc,
 CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 26 THEN B.Salesboard END,
 CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 26 THEN B.Salesboard END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 27 THEN B.Qty END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 27 THEN B.Qty END desc,
 CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 16 OR @SortColumnParam = 22 THEN B.DateCreated END,
 CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 16 OR @SortColumnParam = 22 THEN B.DateCreated END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 28 THEN B.PreSalesName END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 28 THEN B.PreSalesName END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 29 THEN B.TeleSalesName END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 29 THEN B.TeleSalesName END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 30 THEN B.LeadGeneratorName END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 30 THEN B.LeadGeneratorName END desc,
 CASE WHEN @SortDirParam is null AND @SortColumnParam = 0 THEN B.DateCreated END desc
 --DateCreated
 ) AS [Key], *
@@ -468,6 +499,12 @@ LF.Value AS LeadFromName,
 LD.SalesConsID AS SalesRepID,
 SALREP1.FirstName + ' ' + SALREP1.Surname AS SalesRepname,
 SALREP.StaffPicture as SalesRepImage,
+PRESALE1.FirstName + ' ' + PRESALE1.Surname AS PreSalesName,
+PRESALE.StaffPicture as PreSalesImage,
+TELESALE1.FirstName + ' ' + TELESALE1.Surname AS TeleSalesName,
+TELESALE.StaffPicture as TeleSalesImage,
+LEADGEN1.FirstName + ' ' + LEADGEN1.Surname AS LeadGeneratorName,
+LEADGEN.StaffPicture as LeadGeneratorImage,
 EC.JobTitle AS JobTitle,
 JD.Value AS JobTileName,
 EC.Email AS Email,
@@ -533,6 +570,15 @@ LEFT OUTER JOIN dbo.COST_ESTIMATE_MASTER AS CEM ON LD.LeadID = CEM.PipelineLeadF
 LEFT OUTER JOIN dbo.Lookup AS typ ON LD.EntityTypeID = typ.LookupID
 LEFT OUTER JOIN dbo.Lookup AS styp ON LD.EntitySubTypeID = styp.LookupID
 LEFT OUTER JOIN dbo.Lookup AS sb ON LD.SalesboardID = sb.LookupID
+
+LEFT OUTER JOIN dbo.Staff AS PRESALE ON LD.SalesPresalesID = PRESALE.StaffID
+LEFT OUTER JOIN dbo.Users AS PRESALE1 ON PRESALE.StaffID = PRESALE1.StaffID
+
+LEFT OUTER JOIN dbo.Staff AS TELESALE ON LD.SalesTeleID = TELESALE.StaffID
+LEFT OUTER JOIN dbo.Users AS TELESALE1 ON TELESALE.StaffID = TELESALE1.StaffID
+
+LEFT OUTER JOIN dbo.Staff AS LEADGEN ON LD.SaleLeadID = LEADGEN.StaffID
+LEFT OUTER JOIN dbo.Users AS LEADGEN1 ON LEADGEN.StaffID = LEADGEN1.StaffID
 WHERE ISNULL(LD.isDeal,0) = 1
 -- AND (LD.LeadID NOT IN (SELECT PipelineLeadFromId FROM COST_ESTIMATE_MASTER WHERE PipelineLeadFromId IS NOT NULL))
 AND ((ISNULL(@IsAdminParam, 0) = 1) OR (LD.DivisionID IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserIdParam)))
@@ -566,8 +612,8 @@ AND (@DateToParam IS NULL OR CAST(LD.DateCreated as DATE) <= CAST(@DateToParam a
 AND (@ExpectedCloseDateFromParam IS NULL OR CAST(LD.ExpectedCloseDate as DATE) >= CAST(@ExpectedCloseDateFromParam as DATE))
 AND (@ExpectedCloseDateToParam IS NULL OR CAST(LD.ExpectedCloseDate as DATE) <= CAST(@ExpectedCloseDateToParam as DATE))
 AND (@IndustryIDParam ='0' OR CharIndex(','+convert(varchar,EC.IndustryID)+',',','+@IndustryIDParam+',')>0)
-AND (@TypeIDParam='0'OR charIndex(','+convert(varchar,EC.EntityTypeID)+',',','+ @TypeIDParam+',')>0)
-AND (@SubTypeIDParam='0' OR charIndex(','+convert(varchar,EC.EntitySubTypeID)+',',','+@SubTypeIDParam+',')>0)
+AND (@TypeIDParam='0'OR charIndex(','+convert(varchar,LD.EntityTypeID)+',',','+ @TypeIDParam+',')>0)
+AND (@SubTypeIDParam='0' OR charIndex(','+convert(varchar,LD.EntitySubTypeID)+',',','+@SubTypeIDParam+',')>0)
 AND (@ABCIDParam ='0' OR CharIndex(','+ convert(varchar,LD.ABCcatid)+',',','+@ABCIDParam+',')>0)
 AND (@ProductTypeIntIDParam ='0' OR CharIndex(','+convert(varchar,LD.ProductTypes)+',',','+@ProductTypeIntIDParam+',')>0)
 AND (@ProductIntIDParam ='0' OR CharIndex(','+ convert(varchar,LD.Products) + ',',','+@ProductIntIDParam+',')>0)
