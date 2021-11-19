@@ -50,64 +50,70 @@ AS
 /***************************************************************************
 Created by        :    
 Created date      :    
-Last modified by  :     Mubin Saiyed
-Last modified     :     2020/09/08
-Comments   : Added Filter for Reject Reason
+Last modified by  :     Freddy
+Last modified     :     2021/11/19
+Comments			: Added Parameter Caching
 ***************************************************************************/
 SET ARITHABORT ON
---Test Params
-/*
-DECLARE @Start BIGINT = null
-DECLARE @Length BIGINT = null
-DECLARE @SortColumn AS INT = null
-DECLARE @SortDir AS NVARCHAR(10) = null
-DECLARE @LeadId INT = null
-DECLARE @DealId INT = null
-DECLARE @Region varchar(max) = N'0'
-DECLARE @LeadName varchar(max) = null
-DECLARE @AreaCountry varchar(max) = null
-DECLARE @Company INT = NULL
-DECLARE @CompanyName varchar(max) = null
-DECLARE @SalesRep nvarchar(max)=N'24'
-DECLARE @LeadForm nvarchar(max) = N'0'
-DECLARE @Probability nvarchar(max) = N'0'
-DECLARE @Status nvarchar(max) = N'0'
-DECLARE @FilterStatus varchar(max) = null
-DECLARE @EntityContactID int = null
-DECLARE @DivisionID nvarchar(max) = N'0'
-DECLARE @DateFrom datetime = null
-DECLARE @DateTo datetime = null
-DECLARE @ExpectedCloseDateFrom datetime = null
-DECLARE @ExpectedCloseDateTo datetime = null
-DECLARE @IndustryID nvarchar(max) = N'0'
-DECLARE @TypeID nvarchar(max) = N'0'
-DECLARE @SubTypeID nvarchar(max) = N'0'
-DECLARE @ABCID nvarchar(max)  = N'0'
-DECLARE @isQuotelink bit = null
-DECLARE @ProductTypeIntID varchar(max) = N'0'
-DECLARE @ProductIntID varchar(max) = N'0'
-DECLARE @IsAdmin bit = 0
-DECLARE @UserId int = 23
-DECLARE @PreSalesRepId nvarchar(max)=N'0'
-DECLARE @LeadGenerator nvarchar(max)=N'0'
-DECLARE @TeleSalesRep nvarchar(max)=N'0'
-DECLARE @ShowWeightedForecast bit = null
-DECLARE @SalesboardID int = null
 
-*/
+DECLARE @StartParam BIGINT = @Start
+DECLARE @LengthParam BIGINT = @Length
+DECLARE @SortColumnParam AS INT = @SortColumn
+DECLARE @SortDirParam AS NVARCHAR(10) = @SortDir
+DECLARE @LeadIdParam INT = @LeadId
+DECLARE @DealIdParam INT = @DealId
+DECLARE @RegionParam varchar(max) = @Region
+DECLARE @LeadNameParam varchar(max) = @LeadName
+DECLARE @AreaCountryParam varchar(max) = @AreaCountry
+DECLARE @CompanyParam INT = @Company
+DECLARE @CompanyNameParam varchar(max) = @CompanyName
+DECLARE @SalesRepParam nvarchar(max)=@SalesRep
+DECLARE @LeadFormParam nvarchar(max) = @LeadForm
+DECLARE @ProbabilityParam nvarchar(max) = @Probability
+DECLARE @CostProbabilityParam nvarchar(max) = @CostProbability
+DECLARE @StatusParam nvarchar(max) = @Status
+DECLARE @FilterStatusParam varchar(max) = @FilterStatus
+DECLARE @EntityContactIDParam int = @EntityContactID
+DECLARE @DivisionIDParam nvarchar(max) = @DivisionID
+DECLARE @DateFromParam datetime = @DateFrom
+DECLARE @DateToParam datetime = @DateTo
+DECLARE @ExpectedCloseDateFromParam datetime = @ExpectedCloseDateFrom
+DECLARE @ExpectedCloseDateToParam datetime = @ExpectedCloseDateTo
+DECLARE @IndustryIDParam nvarchar(max) = @IndustryID
+DECLARE @TypeIDParam nvarchar(max) = @TypeID
+DECLARE @SubTypeIDParam nvarchar(max) = @SubTypeID
+DECLARE @ABCIDParam nvarchar(max)  = @ABCID
+DECLARE @isQuotelinkParam bit = @isQuotelink
+DECLARE @ProductTypeIntIDParam varchar(max) = @ProductTypeIntID
+DECLARE @ProductIntIDParam varchar(max) = @ProductIntID
+DECLARE @IsAdminParam bit = @IsAdmin
+DECLARE @UserIdParam int = @UserId
+DECLARE @RoleIdParam int = @RoleId
+DECLARE @PreSalesRepIdParam nvarchar(max)=@PreSalesRepId
+DECLARE @LeadGeneratorParam nvarchar(max)=@LeadGenerator
+DECLARE @TeleSalesRepParam nvarchar(max)=@TeleSalesRep
+DECLARE @ShowWeightedForecastParam bit = @ShowWeightedForecast
+DECLARE @SalesboardIDParam int = @SalesboardID
+DECLARE @TimelineStatusParam nvarchar(max) = @TimelineStatus
+DECLARE @TimelineDateFromParam datetime = @TimelineDateFrom
+DECLARE @TimelineDateToParam datetime = @TimelineDateTo
+DECLARE @RejectReasonIDsParam nvarchar(max)=@RejectReasonIDs
+DECLARE @DealIDsParam nvarchar(max)=@DealIDs
+
+
 BEGIN
-if @Start IS NULL Set @Start = 0
+if @StartParam IS NULL Set @StartParam = 0
 
-if @Length IS NULL Set @Length = 2147483647 - @Start
+if @Length IS NULL Set @Length = 2147483647 - @StartParam
 
-if @SortDir IS NULL Set @SortDir = 'desc'
+if @SortDirParam IS NULL Set @SortDirParam = 'desc'
 
-if @SortColumn IS NULL Set @SortColumn = 0
+if @SortColumnParam IS NULL Set @SortColumnParam = 0
 
-IF (@IsAdmin IS NULL)
+IF (@IsAdminParam IS NULL)
 BEGIN
-DECLARE @UserLevel Varchar(500) = (Select UL.Userlevel From USers U Left Join UserLevel UL ON U.UserLevelID = UL.UserLevelID Where U.USerID = @UserId)
-SET @IsAdmin = CASE WHEN @UserLevel LIKE '%Administrator%' THEN 1 ELSE 0 END
+DECLARE @UserLevel Varchar(500) = (Select UL.Userlevel From USers U Left Join UserLevel UL ON U.UserLevelID = UL.UserLevelID Where U.USerID = @UserIdParam)
+SET @IsAdminParam = CASE WHEN @UserLevel LIKE '%Administrator%' THEN 1 ELSE 0 END
 END
 
 Declare @DivisionIDs Table
@@ -117,75 +123,75 @@ Declare @DivisionIDs Table
 
 DECLARE @IsSalesManager as bit
 
-set @IsSalesManager = (Select ISNULL(IsSalesManager,0) From Users U Left Join Staff S ON U.StaffID = S.StaffID Where U.UserID = @UserId)
+set @IsSalesManager = (Select ISNULL(IsSalesManager,0) From Users U Left Join Staff S ON U.StaffID = S.StaffID Where U.UserID = @UserIdParam)
 
 
-IF @IsSalesManager = 1 AND ISNULL(@IsAdmin,0) = 0
+IF @IsSalesManager = 1 AND ISNULL(@IsAdminParam,0) = 0
 BEGIN
 	INSERT INTO @DivisionIDs
-	select DivisionID from UserDivisions where UserID = @UserId
+	select DivisionID from UserDivisions where UserID = @UserIdParam
 END
 
-IF @IsAdmin = 1
+IF @IsAdminParam = 1
 BEGIN
 select outtbl.* into #tmptbl
 from (
 SELECT
 COUNT (*) OVER () AS ROW_COUNT,
 ROW_NUMBER() OVER (ORDER BY
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 0 THEN B.LeadID END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 0 THEN B.LeadID END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 1 THEN B.Company END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 1 THEN B.Company END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 2 THEN B.Firstname END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 2 THEN B.Firstname END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 3 THEN B.Surname END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 3 THEN B.Surname END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 4 THEN B.Status END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 4 THEN B.Status END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 5 THEN B.Probability END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 5 THEN B.Probability END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 6 THEN B.Value END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 6 THEN B.Value END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 7 THEN B.Email END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 7 THEN B.Email END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 8 THEN B.Cell END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 8 THEN B.Cell END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 9 THEN B.Tel END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 9 THEN B.Tel END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 10 THEN B.JobTitle END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 10 THEN B.JobTitle END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 11 THEN B.SalesRepname END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 11 THEN B.SalesRepname END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 12 THEN B.LeadFromName END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 12 THEN B.LeadFromName END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 13 THEN B.IndustryName END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 13 THEN B.IndustryName END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 14 THEN B.ProductList END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 14 THEN B.ProductList END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 15 THEN B.DateCreated END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 15 THEN B.DateCreated END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 17 THEN B.DocID END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 17 THEN B.DocID END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 18 THEN B.RegionName END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 18 THEN B.RegionName END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 19 THEN B.EntityType END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 19 THEN B.EntityType END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 20 THEN B.EntitySubType END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 20 THEN B.EntitySubType END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 21 THEN B.LeadName END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 21 THEN B.LeadName END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 23 THEN B.ExpectedCloseDate END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 23 THEN B.ExpectedCloseDate END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 24 THEN B.Notes END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 24 THEN B.Notes END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 25 THEN B.ProductTypeList END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 25 THEN B.ProductTypeList END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 26 THEN B.Salesboard END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 26 THEN B.Salesboard END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 16 OR @SortColumn = 22 THEN B.DateCreated END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 16 OR @SortColumn = 22 THEN B.DateCreated END desc,
-CASE WHEN @SortDir is null AND @SortColumn = 0 THEN B.DateCreated END desc
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 0 THEN B.LeadID END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 0 THEN B.LeadID END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 1 THEN B.Company END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 1 THEN B.Company END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 2 THEN B.Firstname END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 2 THEN B.Firstname END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 3 THEN B.Surname END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 3 THEN B.Surname END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 4 THEN B.Status END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 4 THEN B.Status END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 5 THEN B.Probability END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 5 THEN B.Probability END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 6 THEN B.Value END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 6 THEN B.Value END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 7 THEN B.Email END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 7 THEN B.Email END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 8 THEN B.Cell END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 8 THEN B.Cell END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 9 THEN B.Tel END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 9 THEN B.Tel END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 10 THEN B.JobTitle END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 10 THEN B.JobTitle END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 11 THEN B.SalesRepname END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 11 THEN B.SalesRepname END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 12 THEN B.LeadFromName END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 12 THEN B.LeadFromName END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 13 THEN B.IndustryName END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 13 THEN B.IndustryName END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 14 THEN B.ProductList END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 14 THEN B.ProductList END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 15 THEN B.DateCreated END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 15 THEN B.DateCreated END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 17 THEN B.DocID END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 17 THEN B.DocID END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 18 THEN B.RegionName END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 18 THEN B.RegionName END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 19 THEN B.EntityType END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 19 THEN B.EntityType END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 20 THEN B.EntitySubType END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 20 THEN B.EntitySubType END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 21 THEN B.LeadName END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 21 THEN B.LeadName END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 23 THEN B.ExpectedCloseDate END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 23 THEN B.ExpectedCloseDate END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 24 THEN B.Notes END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 24 THEN B.Notes END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 25 THEN B.ProductTypeList END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 25 THEN B.ProductTypeList END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 26 THEN B.Salesboard END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 26 THEN B.Salesboard END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 16 OR @SortColumnParam = 22 THEN B.DateCreated END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 16 OR @SortColumnParam = 22 THEN B.DateCreated END desc,
+CASE WHEN @SortDirParam is null AND @SortColumnParam = 0 THEN B.DateCreated END desc
 --DateCreated
 ) AS [Key], *
 FROM
@@ -253,8 +259,8 @@ FROM (SELECT CAST('<M>' + REPLACE(LD.ProductTypes, ',', '</M><M>') + '</M>' AS X
 ISNULL(sb.Value,'') as Salesboard,
 LD.SalesboardID,
 ISNULL(sb.Colour,'#373b3c') as SalesboardColor,
-ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserId AND StatusID = LD.StatusID AND isListStatus = 1),
-			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleId AND StatusID = LD.StatusID AND isListStatus = 1),'#000000')) as StatusColor
+ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserIdParam AND StatusID = LD.StatusID AND isListStatus = 1),
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleIdParam AND StatusID = LD.StatusID AND isListStatus = 1),'#000000')) as StatusColor
 FROM dbo.LeadDetails AS LD
 LEFT OUTER JOIN dbo.Entity AS EN ON LD.EntityID = EN.EntityID
 
@@ -275,51 +281,51 @@ LEFT OUTER JOIN dbo.Lookup AS typ ON LD.EntityTypeID = typ.LookupID
 LEFT OUTER JOIN dbo.Lookup AS styp ON LD.EntitySubTypeID = styp.LookupID
 LEFT OUTER JOIN dbo.Lookup AS sb ON LD.SalesboardID = sb.LookupID
 WHERE ISNULL(LD.isDeal,0) = 1
-AND (ISNULL(@isQuotelink, 0) = 0 OR
-(@isQuotelink = 1
+AND (ISNULL(@isQuotelinkParam, 0) = 0 OR
+(@isQuotelinkParam = 1
 AND
 (
-LD.LeadID = ISNULL(@DealId, 0)
+LD.LeadID = ISNULL(@DealIdParam, 0)
 OR
 (LD.LeadID NOT IN (SELECT PipelineLeadFromId FROM COST_ESTIMATE_MASTER WHERE PipelineLeadFromId IS NOT NULL))
 )
 ))
 
-AND (@Region ='0' OR CharIndex(','+convert(varchar,LD.Sales_Region)+',',','+@Region+',')>0)
-AND (@LeadName IS NULL OR LD.LeadName like '%'+ @LeadName + '%')
-AND (@Company IS NULL OR EN.EntityID = @Company)
-AND (@CompanyName IS NULL OR EN.Company like '%' + @CompanyName + '%' OR @CompanyName IS NULL OR EN.Company like '%' + @CompanyName + '%' OR EC.Cell like '%' + @CompanyName + '%' OR EC.Phone1 like '%' + @CompanyName + '%' OR (EC.FirstName +' '+EC.Surname) like '%' + @CompanyName + '%' OR EC.Email like '%' + @CompanyName + '%')
-AND (@AreaCountry IS NULL OR EN.EntityID IN (select EntityID from EntityAddress where Region LIKE '%'+@AreaCountry+'%' OR Country LIKE '%'+@AreaCountry+'%'))
-AND (@SalesRep = '0' OR CharIndex(',' + convert(varchar,LD.SalesConsID ) +',' ,  ',' + @SalesRep + ',') > 0)
-AND (@LeadForm ='0' OR CHARINDEX(','+convert(varchar,LD.LeadFromID)+',' , ',' +@LeadForm + ',')>0)
-AND (@Probability = '0' OR CHARINDEX(','+convert(varchar,LD.ProbabilityID)+',',','+@Probability+',')>0)
-AND (@CostProbability = '0' OR LD.LeadID IN (select DealID from Deal_CostDetails where CHARINDEX(','+convert(varchar,CostProbabilityID)+',',','+@CostProbability+',')>0))
-AND (@Status ='0' or CHARINDEX(','+ convert(varchar,LD.StatusID)+',',','+@Status+',')>0)
-AND (@FilterStatus IS NULL OR L.Value = @FilterStatus)
-AND (@SalesboardID IS NULL OR LD.SalesboardID = @SalesboardID)
-AND (@EntityContactID IS NULL OR EC.EntityContactID = @EntityContactID)
-AND (@DivisionID='0' or CHARINDEX(','+convert(varchar,LD.DivisionID)+',',','+@DivisionID+',')>0)
-AND (@EntityContactID IS NULL OR EC.EntityContactID = @EntityContactID)
-AND (@DateFrom IS NULL OR CAST(LD.DateCreated as DATE) >= CAST(@DateFrom as DATE))
-AND (@DateTo IS NULL OR CAST(LD.DateCreated as DATE) <= CAST(@DateTo as DATE))
-AND (@ExpectedCloseDateFrom IS NULL OR CAST(LD.ExpectedCloseDate as DATE) >= CAST(@ExpectedCloseDateFrom as DATE))
-AND (@ExpectedCloseDateTo IS NULL OR CAST(LD.ExpectedCloseDate as DATE) <= CAST(@ExpectedCloseDateTo as DATE))
-AND (@IndustryID ='0' OR CharIndex(','+convert(varchar,EC.IndustryID)+',',','+@IndustryID+',')>0)
-AND (@TypeID='0'OR charIndex(','+convert(varchar,EC.EntityTypeID)+',',','+ @TypeID+',')>0)
-AND (@SubTypeID='0' OR charIndex(','+convert(varchar,EC.EntitySubTypeID)+',',','+@SubTypeID+',')>0)
-AND (@ABCID ='0' OR CharIndex(','+ convert(varchar,LD.ABCcatid)+',',','+@ABCID+',')>0)
-AND (@ProductTypeIntID ='0' OR CharIndex(','+convert(varchar,LD.ProductTypes)+',',','+@ProductTypeIntID+',')>0)
-AND (@ProductIntID ='0' OR CharIndex(','+ convert(varchar,LD.Products) + ',',','+@ProductIntID+',')>0)
-AND (@DealIDs IS NULL OR CharIndex(',' + convert(varchar,LD.LeadID ) +',' ,  ',' + @DealIDs + ',') > 0)
-AND (@PreSalesRepId = '0' OR CharIndex(',' + convert(varchar,LD.SalesPresalesID ) +',' ,  ',' + @PreSalesRepId + ',') > 0)
-AND (@TeleSalesRep = '0' OR CharIndex(',' + convert(varchar,LD.SalesTeleID ) +',' ,  ',' + @TeleSalesRep + ',') > 0)
-AND (@RejectReasonIDs = '0' OR CharIndex(',' + convert(varchar,LD.RejectReasonID ) +',' ,  ',' + @RejectReasonIDs + ',') > 0)
-AND (@LeadGenerator = '0' OR CharIndex(',' + convert(varchar,LD.SaleLeadID ) +',' ,  ',' + @LeadGenerator + ',') > 0)
+AND (@RegionParam ='0' OR CharIndex(','+convert(varchar,LD.Sales_Region)+',',','+@RegionParam+',')>0)
+AND (@LeadNameParam IS NULL OR LD.LeadName like '%'+ @LeadNameParam + '%')
+AND (@CompanyParam IS NULL OR EN.EntityID = @CompanyParam)
+AND (@CompanyNameParam IS NULL OR EN.Company like '%' + @CompanyNameParam + '%' OR @CompanyNameParam IS NULL OR EN.Company like '%' + @CompanyNameParam + '%' OR EC.Cell like '%' + @CompanyNameParam + '%' OR EC.Phone1 like '%' + @CompanyNameParam + '%' OR (EC.FirstName +' '+EC.Surname) like '%' + @CompanyNameParam + '%' OR EC.Email like '%' + @CompanyNameParam + '%')
+AND (@AreaCountryParam IS NULL OR EN.EntityID IN (select EntityID from EntityAddress where Region LIKE '%'+@AreaCountryParam+'%' OR Country LIKE '%'+@AreaCountryParam+'%'))
+AND (@SalesRepParam = '0' OR CharIndex(',' + convert(varchar,LD.SalesConsID ) +',' ,  ',' + @SalesRepParam + ',') > 0)
+AND (@LeadFormParam ='0' OR CHARINDEX(','+convert(varchar,LD.LeadFromID)+',' , ',' +@LeadFormParam + ',')>0)
+AND (@ProbabilityParam = '0' OR CHARINDEX(','+convert(varchar,LD.ProbabilityID)+',',','+@ProbabilityParam+',')>0)
+AND (@CostProbabilityParam = '0' OR LD.LeadID IN (select DealID from Deal_CostDetails where CHARINDEX(','+convert(varchar,CostProbabilityID)+',',','+@CostProbabilityParam+',')>0))
+AND (@StatusParam ='0' or CHARINDEX(','+ convert(varchar,LD.StatusID)+',',','+@StatusParam+',')>0)
+AND (@FilterStatusParam IS NULL OR L.Value = @FilterStatusParam)
+AND (@SalesboardIDParam IS NULL OR LD.SalesboardID = @SalesboardIDParam)
+AND (@EntityContactIDParam IS NULL OR EC.EntityContactID = @EntityContactIDParam)
+AND (@DivisionIDParam='0' or CHARINDEX(','+convert(varchar,LD.DivisionID)+',',','+@DivisionIDParam+',')>0)
+AND (@EntityContactIDParam IS NULL OR EC.EntityContactID = @EntityContactIDParam)
+AND (@DateFromParam IS NULL OR CAST(LD.DateCreated as DATE) >= CAST(@DateFromParam as DATE))
+AND (@DateToParam IS NULL OR CAST(LD.DateCreated as DATE) <= CAST(@DateToParam as DATE))
+AND (@ExpectedCloseDateFromParam IS NULL OR CAST(LD.ExpectedCloseDate as DATE) >= CAST(@ExpectedCloseDateFromParam as DATE))
+AND (@ExpectedCloseDateToParam IS NULL OR CAST(LD.ExpectedCloseDate as DATE) <= CAST(@ExpectedCloseDateToParam as DATE))
+AND (@IndustryIDParam ='0' OR CharIndex(','+convert(varchar,EC.IndustryID)+',',','+@IndustryIDParam+',')>0)
+AND (@TypeIDParam='0'OR charIndex(','+convert(varchar,EC.EntityTypeID)+',',','+ @TypeIDParam+',')>0)
+AND (@SubTypeIDParam='0' OR charIndex(','+convert(varchar,EC.EntitySubTypeID)+',',','+@SubTypeIDParam+',')>0)
+AND (@ABCIDParam ='0' OR CharIndex(','+ convert(varchar,LD.ABCcatid)+',',','+@ABCIDParam+',')>0)
+AND (@ProductTypeIntIDParam ='0' OR CharIndex(','+convert(varchar,LD.ProductTypes)+',',','+@ProductTypeIntIDParam+',')>0)
+AND (@ProductIntIDParam ='0' OR CharIndex(','+ convert(varchar,LD.Products) + ',',','+@ProductIntIDParam+',')>0)
+AND (@DealIDsParam IS NULL OR CharIndex(',' + convert(varchar,LD.LeadID ) +',' ,  ',' + @DealIDsParam + ',') > 0)
+AND (@PreSalesRepIdParam = '0' OR CharIndex(',' + convert(varchar,LD.SalesPresalesID ) +',' ,  ',' + @PreSalesRepIdParam + ',') > 0)
+AND (@TeleSalesRepParam = '0' OR CharIndex(',' + convert(varchar,LD.SalesTeleID ) +',' ,  ',' + @TeleSalesRepParam + ',') > 0)
+AND (@RejectReasonIDsParam = '0' OR CharIndex(',' + convert(varchar,LD.RejectReasonID ) +',' ,  ',' + @RejectReasonIDsParam + ',') > 0)
+AND (@LeadGeneratorParam = '0' OR CharIndex(',' + convert(varchar,LD.SaleLeadID ) +',' ,  ',' + @LeadGeneratorParam + ',') > 0)
 
-AND ((@TimelineStatus ='0' AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL) OR
-(@TimelineStatus !='0' AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatus+',')>0)) OR
-(@TimelineStatus ='0' AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CAST(lst.Date as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateTo as DATE))) OR
-(@TimelineStatus !='0' AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where  CAST(lst.Date as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateTo as DATE) AND  CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatus+',')>0))
+AND ((@TimelineStatusParam ='0' AND @TimelineDateFromParam IS NULL AND @TimelineDateToParam IS NULL) OR
+(@TimelineStatusParam !='0' AND @TimelineDateFromParam IS NULL AND @TimelineDateToParam IS NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatusParam+',')>0)) OR
+(@TimelineStatusParam ='0' AND @TimelineDateFromParam IS NOT NULL AND @TimelineDateToParam IS NOT NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CAST(lst.Date as DATE) >= CAST(@TimelineDateFromParam as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateToParam as DATE))) OR
+(@TimelineStatusParam !='0' AND @TimelineDateFromParam IS NOT NULL AND @TimelineDateToParam IS NOT NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where  CAST(lst.Date as DATE) >= CAST(@TimelineDateFromParam as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateToParam as DATE) AND  CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatusParam+',')>0))
 )
 
 ) B
@@ -327,14 +333,14 @@ AND ((@TimelineStatus ='0' AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS 
 
 
 
-SELECT C.*, dbo.LeadHasActivity(c.LeadID, 1,@UserId,@IsAdmin) as LeadHasActivity
+SELECT C.*, dbo.LeadHasActivity(c.LeadID, 1,@UserIdParam,@IsAdminParam) as LeadHasActivity
 FROM #tmptbl C
-WHERE C.[Key] > @Start AND (C.[Key] <= (@length + @Start) OR @Length = -1)
+WHERE C.[Key] > @StartParam AND (C.[Key] <= (@length + @StartParam) OR @Length = -1)
 
 SELECT a.StatusID, a.Status, count(a.StatusID) As STATUS_COUNT,
 ISNULL(a.Value,0) as Value,
 ISNULL(a.Qty,0) as Qty,
-(CASE WHEN @ShowWeightedForecast = 1
+(CASE WHEN @ShowWeightedForecastParam = 1
 THEN (CASE WHEN a.Probability IS NOT NULL AND a.Value IS NOT NULL
 THEN
 
@@ -354,7 +360,7 @@ ELSE
 END)
 as WeightedForecast,
 
-(CASE WHEN @ShowWeightedForecast = 1
+(CASE WHEN @ShowWeightedForecastParam = 1
 THEN (CASE WHEN a.Probability IS NOT NULL AND a.Qty IS NOT NULL
 THEN
 
@@ -379,66 +385,66 @@ GROUP BY a.StatusID,a.Value, a.Status,a.Probability,a.Qty
 Drop Table #tmptbl
 END
 
-IF @IsAdmin = 0
+IF @IsAdminParam = 0
 BEGIN
 select outtbl.* into #tmptbl2
 from (
 SELECT
 COUNT (*) OVER () AS ROW_COUNT,
 ROW_NUMBER() OVER (ORDER BY
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 0 THEN B.LeadID END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 0 THEN B.LeadID END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 1 THEN B.Company END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 1 THEN B.Company END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 2 THEN B.Firstname END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 2 THEN B.Firstname END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 3 THEN B.Surname END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 3 THEN B.Surname END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 4 THEN B.Status END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 4 THEN B.Status END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 5 THEN B.Probability END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 5 THEN B.Probability END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 6 THEN B.Value END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 6 THEN B.Value END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 7 THEN B.Email END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 7 THEN B.Email END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 8 THEN B.Cell END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 8 THEN B.Cell END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 9 THEN B.Tel END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 9 THEN B.Tel END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 10 THEN B.JobTitle END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 10 THEN B.JobTitle END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 11 THEN B.SalesRepname END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 11 THEN B.SalesRepname END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 12 THEN B.LeadFromName END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 12 THEN B.LeadFromName END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 13 THEN B.IndustryName END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 13 THEN B.IndustryName END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 14 THEN B.ProductList END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 14 THEN B.ProductList END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 15 THEN B.DateCreated END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 15 THEN B.DateCreated END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 17 THEN B.DocID END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 17 THEN B.DocID END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 18 THEN B.RegionName END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 18 THEN B.RegionName END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 19 THEN B.EntityType END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 19 THEN B.EntityType END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 20 THEN B.EntitySubType END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 20 THEN B.EntitySubType END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 21 THEN B.LeadName END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 21 THEN B.LeadName END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 23 THEN B.ExpectedCloseDate END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 23 THEN B.ExpectedCloseDate END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 24 THEN B.Notes END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 24 THEN B.Notes END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 25 THEN B.ProductTypeList END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 25 THEN B.ProductTypeList END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 26 THEN B.Salesboard END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 26 THEN B.Salesboard END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 16 OR @SortColumn = 22 THEN B.DateCreated END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 16 OR @SortColumn = 22 THEN B.DateCreated END desc,
-CASE WHEN @SortDir is null AND @SortColumn = 0 THEN B.DateCreated END desc
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 0 THEN B.LeadID END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 0 THEN B.LeadID END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 1 THEN B.Company END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 1 THEN B.Company END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 2 THEN B.Firstname END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 2 THEN B.Firstname END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 3 THEN B.Surname END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 3 THEN B.Surname END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 4 THEN B.Status END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 4 THEN B.Status END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 5 THEN B.Probability END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 5 THEN B.Probability END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 6 THEN B.Value END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 6 THEN B.Value END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 7 THEN B.Email END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 7 THEN B.Email END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 8 THEN B.Cell END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 8 THEN B.Cell END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 9 THEN B.Tel END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 9 THEN B.Tel END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 10 THEN B.JobTitle END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 10 THEN B.JobTitle END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 11 THEN B.SalesRepname END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 11 THEN B.SalesRepname END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 12 THEN B.LeadFromName END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 12 THEN B.LeadFromName END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 13 THEN B.IndustryName END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 13 THEN B.IndustryName END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 14 THEN B.ProductList END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 14 THEN B.ProductList END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 15 THEN B.DateCreated END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 15 THEN B.DateCreated END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 17 THEN B.DocID END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 17 THEN B.DocID END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 18 THEN B.RegionName END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 18 THEN B.RegionName END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 19 THEN B.EntityType END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 19 THEN B.EntityType END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 20 THEN B.EntitySubType END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 20 THEN B.EntitySubType END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 21 THEN B.LeadName END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 21 THEN B.LeadName END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 23 THEN B.ExpectedCloseDate END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 23 THEN B.ExpectedCloseDate END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 24 THEN B.Notes END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 24 THEN B.Notes END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 25 THEN B.ProductTypeList END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 25 THEN B.ProductTypeList END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 26 THEN B.Salesboard END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 26 THEN B.Salesboard END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 16 OR @SortColumnParam = 22 THEN B.DateCreated END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 16 OR @SortColumnParam = 22 THEN B.DateCreated END desc,
+CASE WHEN @SortDirParam is null AND @SortColumnParam = 0 THEN B.DateCreated END desc
 --DateCreated
 ) AS [Key], *
 FROM
@@ -506,8 +512,8 @@ FROM (SELECT CAST('<M>' + REPLACE(LD.ProductTypes, ',', '</M><M>') + '</M>' AS X
 ISNULL(sb.Value,'') as Salesboard,
 LD.SalesboardID,
 ISNULL(sb.Colour,'#373b3c') as SalesboardColor,
-ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserId AND StatusID = LD.StatusID AND isListStatus = 1),
-			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleId AND StatusID = LD.StatusID AND isListStatus = 1),'#000000')) as StatusColor
+ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserIdParam AND StatusID = LD.StatusID AND isListStatus = 1),
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleIdParam AND StatusID = LD.StatusID AND isListStatus = 1),'#000000')) as StatusColor
 FROM dbo.LeadDetails AS LD
 LEFT OUTER JOIN dbo.Entity AS EN ON LD.EntityID = EN.EntityID
 
@@ -529,67 +535,67 @@ LEFT OUTER JOIN dbo.Lookup AS styp ON LD.EntitySubTypeID = styp.LookupID
 LEFT OUTER JOIN dbo.Lookup AS sb ON LD.SalesboardID = sb.LookupID
 WHERE ISNULL(LD.isDeal,0) = 1
 -- AND (LD.LeadID NOT IN (SELECT PipelineLeadFromId FROM COST_ESTIMATE_MASTER WHERE PipelineLeadFromId IS NOT NULL))
-AND ((ISNULL(@IsAdmin, 0) = 1) OR (LD.DivisionID IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserId)))
-AND (ISNULL(@isQuotelink, 0) = 0 OR
-(@isQuotelink = 1
+AND ((ISNULL(@IsAdminParam, 0) = 1) OR (LD.DivisionID IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserIdParam)))
+AND (ISNULL(@isQuotelinkParam, 0) = 0 OR
+(@isQuotelinkParam = 1
 AND
 (
-LD.LeadID = ISNULL(@DealId, 0)
+LD.LeadID = ISNULL(@DealIdParam, 0)
 OR
 (LD.LeadID NOT IN (SELECT PipelineLeadFromId FROM COST_ESTIMATE_MASTER WHERE PipelineLeadFromId IS NOT NULL))
 )
 ))
 
-AND (@Region ='0' OR CharIndex(','+convert(varchar,LD.Sales_Region)+',',','+@Region+',')>0)
-AND (@LeadName IS NULL OR LD.LeadName like '%'+ @LeadName + '%')
-AND (@Company IS NULL OR EN.EntityID = @Company)
-AND (@CompanyName IS NULL OR EN.Company like '%' + @CompanyName + '%' OR @CompanyName IS NULL OR EN.Company like '%' + @CompanyName + '%' OR EC.Cell like '%' + @CompanyName + '%' OR EC.Phone1 like '%' + @CompanyName + '%' OR (EC.FirstName +' '+EC.Surname) like '%' + @CompanyName + '%' OR EC.Email like '%' + @CompanyName + '%')
-AND (@AreaCountry IS NULL OR EN.EntityID IN (select EntityID from EntityAddress where Region LIKE '%'+@AreaCountry+'%' OR Country LIKE '%'+@AreaCountry+'%'))
-AND (@SalesRep = '0' OR CharIndex(',' + convert(varchar,LD.SalesConsID ) +',' ,  ',' + @SalesRep + ',') > 0)
-AND (@LeadForm ='0' OR CHARINDEX(','+convert(varchar,LD.LeadFromID)+',' , ',' +@LeadForm + ',')>0)
-AND (@Probability = '0' OR CHARINDEX(','+convert(varchar,LD.ProbabilityID)+',',','+@Probability+',')>0)
-AND (@CostProbability = '0' OR LD.LeadID IN (select DealID from Deal_CostDetails where CHARINDEX(','+convert(varchar,CostProbabilityID)+',',','+@CostProbability+',')>0))
-AND (@Status ='0' or CHARINDEX(','+ convert(varchar,LD.StatusID)+',',','+@Status+',')>0)
-AND (@FilterStatus IS NULL OR L.Value = @FilterStatus)
-AND (@SalesboardID IS NULL OR LD.SalesboardID = @SalesboardID)
-AND (@EntityContactID IS NULL OR EC.EntityContactID = @EntityContactID)
-AND (@DivisionID='0' or CHARINDEX(','+convert(varchar,LD.DivisionID)+',',','+@DivisionID+',')>0)
-AND (@EntityContactID IS NULL OR EC.EntityContactID = @EntityContactID)
-AND (@DateFrom IS NULL OR CAST(LD.DateCreated as DATE) >= CAST(@DateFrom as DATE))
-AND (@DateTo IS NULL OR CAST(LD.DateCreated as DATE) <= CAST(@DateTo as DATE))
-AND (@ExpectedCloseDateFrom IS NULL OR CAST(LD.ExpectedCloseDate as DATE) >= CAST(@ExpectedCloseDateFrom as DATE))
-AND (@ExpectedCloseDateTo IS NULL OR CAST(LD.ExpectedCloseDate as DATE) <= CAST(@ExpectedCloseDateTo as DATE))
-AND (@IndustryID ='0' OR CharIndex(','+convert(varchar,EC.IndustryID)+',',','+@IndustryID+',')>0)
-AND (@TypeID='0'OR charIndex(','+convert(varchar,EC.EntityTypeID)+',',','+ @TypeID+',')>0)
-AND (@SubTypeID='0' OR charIndex(','+convert(varchar,EC.EntitySubTypeID)+',',','+@SubTypeID+',')>0)
-AND (@ABCID ='0' OR CharIndex(','+ convert(varchar,LD.ABCcatid)+',',','+@ABCID+',')>0)
-AND (@ProductTypeIntID ='0' OR CharIndex(','+convert(varchar,LD.ProductTypes)+',',','+@ProductTypeIntID+',')>0)
-AND (@ProductIntID ='0' OR CharIndex(','+ convert(varchar,LD.Products) + ',',','+@ProductIntID+',')>0)
-AND (@DealIDs IS NULL OR CharIndex(',' + convert(varchar,LD.LeadID ) +',' ,  ',' + @DealIDs + ',') > 0)
-AND (@PreSalesRepId = '0' OR CharIndex(',' + convert(varchar,LD.SalesPresalesID ) +',' ,  ',' + @PreSalesRepId + ',') > 0)
-AND (@TeleSalesRep = '0' OR CharIndex(',' + convert(varchar,LD.SalesTeleID ) +',' ,  ',' + @TeleSalesRep + ',') > 0)
-AND (@RejectReasonIDs = '0' OR CharIndex(',' + convert(varchar,LD.RejectReasonID ) +',' ,  ',' + @RejectReasonIDs + ',') > 0)
-AND (@LeadGenerator = '0' OR CharIndex(',' + convert(varchar,LD.SaleLeadID ) +',' ,  ',' + @LeadGenerator + ',') > 0)
+AND (@RegionParam ='0' OR CharIndex(','+convert(varchar,LD.Sales_Region)+',',','+@RegionParam+',')>0)
+AND (@LeadNameParam IS NULL OR LD.LeadName like '%'+ @LeadNameParam + '%')
+AND (@CompanyParam IS NULL OR EN.EntityID = @CompanyParam)
+AND (@CompanyNameParam IS NULL OR EN.Company like '%' + @CompanyNameParam + '%' OR @CompanyNameParam IS NULL OR EN.Company like '%' + @CompanyNameParam + '%' OR EC.Cell like '%' + @CompanyNameParam + '%' OR EC.Phone1 like '%' + @CompanyNameParam + '%' OR (EC.FirstName +' '+EC.Surname) like '%' + @CompanyNameParam + '%' OR EC.Email like '%' + @CompanyNameParam + '%')
+AND (@AreaCountryParam IS NULL OR EN.EntityID IN (select EntityID from EntityAddress where Region LIKE '%'+@AreaCountryParam+'%' OR Country LIKE '%'+@AreaCountryParam+'%'))
+AND (@SalesRepParam = '0' OR CharIndex(',' + convert(varchar,LD.SalesConsID ) +',' ,  ',' + @SalesRepParam + ',') > 0)
+AND (@LeadFormParam ='0' OR CHARINDEX(','+convert(varchar,LD.LeadFromID)+',' , ',' +@LeadFormParam + ',')>0)
+AND (@ProbabilityParam = '0' OR CHARINDEX(','+convert(varchar,LD.ProbabilityID)+',',','+@ProbabilityParam+',')>0)
+AND (@CostProbabilityParam = '0' OR LD.LeadID IN (select DealID from Deal_CostDetails where CHARINDEX(','+convert(varchar,CostProbabilityID)+',',','+@CostProbabilityParam+',')>0))
+AND (@StatusParam ='0' or CHARINDEX(','+ convert(varchar,LD.StatusID)+',',','+@StatusParam+',')>0)
+AND (@FilterStatusParam IS NULL OR L.Value = @FilterStatusParam)
+AND (@SalesboardIDParam IS NULL OR LD.SalesboardID = @SalesboardIDParam)
+AND (@EntityContactIDParam IS NULL OR EC.EntityContactID = @EntityContactIDParam)
+AND (@DivisionIDParam='0' or CHARINDEX(','+convert(varchar,LD.DivisionID)+',',','+@DivisionIDParam+',')>0)
+AND (@EntityContactIDParam IS NULL OR EC.EntityContactID = @EntityContactIDParam)
+AND (@DateFromParam IS NULL OR CAST(LD.DateCreated as DATE) >= CAST(@DateFromParam as DATE))
+AND (@DateToParam IS NULL OR CAST(LD.DateCreated as DATE) <= CAST(@DateToParam as DATE))
+AND (@ExpectedCloseDateFromParam IS NULL OR CAST(LD.ExpectedCloseDate as DATE) >= CAST(@ExpectedCloseDateFromParam as DATE))
+AND (@ExpectedCloseDateToParam IS NULL OR CAST(LD.ExpectedCloseDate as DATE) <= CAST(@ExpectedCloseDateToParam as DATE))
+AND (@IndustryIDParam ='0' OR CharIndex(','+convert(varchar,EC.IndustryID)+',',','+@IndustryIDParam+',')>0)
+AND (@TypeIDParam='0'OR charIndex(','+convert(varchar,EC.EntityTypeID)+',',','+ @TypeIDParam+',')>0)
+AND (@SubTypeIDParam='0' OR charIndex(','+convert(varchar,EC.EntitySubTypeID)+',',','+@SubTypeIDParam+',')>0)
+AND (@ABCIDParam ='0' OR CharIndex(','+ convert(varchar,LD.ABCcatid)+',',','+@ABCIDParam+',')>0)
+AND (@ProductTypeIntIDParam ='0' OR CharIndex(','+convert(varchar,LD.ProductTypes)+',',','+@ProductTypeIntIDParam+',')>0)
+AND (@ProductIntIDParam ='0' OR CharIndex(','+ convert(varchar,LD.Products) + ',',','+@ProductIntIDParam+',')>0)
+AND (@DealIDsParam IS NULL OR CharIndex(',' + convert(varchar,LD.LeadID ) +',' ,  ',' + @DealIDsParam + ',') > 0)
+AND (@PreSalesRepIdParam = '0' OR CharIndex(',' + convert(varchar,LD.SalesPresalesID ) +',' ,  ',' + @PreSalesRepIdParam + ',') > 0)
+AND (@TeleSalesRepParam = '0' OR CharIndex(',' + convert(varchar,LD.SalesTeleID ) +',' ,  ',' + @TeleSalesRepParam + ',') > 0)
+AND (@RejectReasonIDsParam = '0' OR CharIndex(',' + convert(varchar,LD.RejectReasonID ) +',' ,  ',' + @RejectReasonIDsParam + ',') > 0)
+AND (@LeadGeneratorParam = '0' OR CharIndex(',' + convert(varchar,LD.SaleLeadID ) +',' ,  ',' + @LeadGeneratorParam + ',') > 0)
 
-AND ((@TimelineStatus ='0' AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL) OR
-(@TimelineStatus !='0' AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatus+',')>0)) OR
-(@TimelineStatus ='0' AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CAST(lst.Date as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateTo as DATE))) OR
-(@TimelineStatus !='0' AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where  CAST(lst.Date as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateTo as DATE) AND  CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatus+',')>0))
+AND ((@TimelineStatusParam ='0' AND @TimelineDateFromParam IS NULL AND @TimelineDateToParam IS NULL) OR
+(@TimelineStatusParam !='0' AND @TimelineDateFromParam IS NULL AND @TimelineDateToParam IS NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatusParam+',')>0)) OR
+(@TimelineStatusParam ='0' AND @TimelineDateFromParam IS NOT NULL AND @TimelineDateToParam IS NOT NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CAST(lst.Date as DATE) >= CAST(@TimelineDateFromParam as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateToParam as DATE))) OR
+(@TimelineStatusParam !='0' AND @TimelineDateFromParam IS NOT NULL AND @TimelineDateToParam IS NOT NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where  CAST(lst.Date as DATE) >= CAST(@TimelineDateFromParam as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateToParam as DATE) AND  CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatusParam+',')>0))
 )
-AND ((@IsSalesManager = 0 AND SALREP1.UserId = @UserId) OR (@IsSalesManager = 1 AND LD.DivisionID IN (select DivisionID from @DivisionIDs)))
+AND ((@IsSalesManager = 0 AND SALREP1.UserId = @UserIdParam) OR (@IsSalesManager = 1 AND LD.DivisionID IN (select DivisionID from @DivisionIDs)))
 ) B
 ) outtbl
 
 
 
-SELECT C.*, dbo.LeadHasActivity(c.LeadID, 1,@UserId,@IsAdmin) as LeadHasActivity
+SELECT C.*, dbo.LeadHasActivity(c.LeadID, 1,@UserIdParam,@IsAdminParam) as LeadHasActivity
 FROM #tmptbl2 C
-WHERE C.[Key] > @Start AND (C.[Key] <= (@length + @Start) OR @Length = -1)
+WHERE C.[Key] > @StartParam AND (C.[Key] <= (@length + @StartParam) OR @Length = -1)
 
 SELECT a.StatusID, a.Status, count(a.StatusID) As STATUS_COUNT,
 ISNULL(a.Value,0) as Value,
 ISNULL(a.Qty,0) as Qty,
-(CASE WHEN @ShowWeightedForecast = 1
+(CASE WHEN @ShowWeightedForecastParam = 1
 THEN (CASE WHEN a.Probability IS NOT NULL AND a.Value IS NOT NULL
 THEN
 
@@ -609,7 +615,7 @@ ELSE
 END)
 as WeightedForecast,
 
-(CASE WHEN @ShowWeightedForecast = 1
+(CASE WHEN @ShowWeightedForecastParam = 1
 THEN (CASE WHEN a.Probability IS NOT NULL AND a.Qty IS NOT NULL
 THEN
 
