@@ -176,8 +176,18 @@ CASE WHEN @SortDir = 'asc' AND @SortColumn = 21 THEN B.Notes END,
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 21 THEN B.Notes END desc,
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 23 THEN B.ProductTypeList END,
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 23 THEN B.ProductTypeList END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 17 OR @SortColumn = 19 OR @SortColumn = 22 THEN B.DateCreated END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 17 OR @SortColumn = 19 OR @SortColumn = 22 THEN B.DateCreated END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 17 OR @SortColumn = 19 OR @SortColumn = 22 OR @SortColumn = 24 THEN B.DateCreated END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 17 OR @SortColumn = 19 OR @SortColumn = 22 OR @SortColumn = 24 THEN B.DateCreated END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 25 THEN B.PreSalesName END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 25 THEN B.PreSalesName END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 26 THEN B.TeleSalesName END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 26 THEN B.TeleSalesName END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 27 THEN B.LeadGeneratorName END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 27 THEN B.LeadGeneratorName END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 28 THEN B.EntityType END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 28 THEN B.EntityType END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 29 THEN B.EntitySubType END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 29 THEN B.EntitySubType END desc,
 CASE WHEN @SortDir is null AND @SortColumn = 0 THEN B.DateCreated END desc
 --DateCreated
 ) AS [Key],*
@@ -201,6 +211,12 @@ LF.Value AS LeadFromName,
 LD.SalesConsID AS SalesRepID,
 SALREP1.FirstName + ' ' + SALREP1.Surname AS SalesRepname,
 SALREP.StaffPicture as SalesRepImage,
+PRESALE1.FirstName + ' ' + PRESALE1.Surname AS PreSalesName,
+PRESALE.StaffPicture as PreSalesImage,
+TELESALE1.FirstName + ' ' + TELESALE1.Surname AS TeleSalesName,
+TELESALE.StaffPicture as TeleSalesImage,
+LEADGEN1.FirstName + ' ' + LEADGEN1.Surname AS LeadGeneratorName,
+LEADGEN.StaffPicture as LeadGeneratorImage,
 EC.JobTitle AS JobTitle,
 JD.Value AS JobTileName,
 EC.Email AS Email,
@@ -262,7 +278,16 @@ LEFT JOIN dbo.Lookup AS REG ON LD.Sales_Region = REG.LookupID
 LEFT JOIN dbo.Lookup AS JD ON EC.JobTitle = JD.LookupID
 LEFT JOIN dbo.COST_ESTIMATE_MASTER AS CEM ON LD.LeadID = CEM.PipelineLeadFromId
 LEFT JOIN dbo.Lookup AS typ ON LD.EntityTypeID = typ.LookupID
-LEFT JOIN dbo.Lookup AS styp ON LD.EntitySubTypeID = styp.LookupID
+LEFT JOIN dbo.LinkLookup AS styp ON LD.EntitySubTypeID = styp.LinkLookupID
+
+LEFT OUTER JOIN dbo.Staff AS PRESALE ON LD.SalesPresalesID = PRESALE.StaffID
+LEFT OUTER JOIN dbo.Users AS PRESALE1 ON PRESALE.StaffID = PRESALE1.StaffID
+
+LEFT OUTER JOIN dbo.Staff AS TELESALE ON LD.SalesTeleID = TELESALE.StaffID
+LEFT OUTER JOIN dbo.Users AS TELESALE1 ON TELESALE.StaffID = TELESALE1.StaffID
+
+LEFT OUTER JOIN dbo.Staff AS LEADGEN ON LD.SaleLeadID = LEADGEN.StaffID
+LEFT OUTER JOIN dbo.Users AS LEADGEN1 ON LEADGEN.StaffID = LEADGEN1.StaffID
 WHERE
 ISNULL(LD.isDeal,0) = 0
 AND (@CommonSearch IS NULL OR (
@@ -295,8 +320,8 @@ AND (@ExpectedCloseDateFrom IS NULL OR CAST(LD.ExpectedCloseDate as DATE) >= CAS
 AND (@ExpectedCloseDateTo IS NULL OR CAST(LD.ExpectedCloseDate as DATE) <= CAST(@ExpectedCloseDateTo as DATE))
 
 AND (@IndustryID ='0' OR CHARINDEX(','+CONVERT(varchar,EC.IndustryID)+',',','+@IndustryID+',')>0)
-AND (@TypeID ='0' OR CHARINDEX(','+CONVERT(varchar,EC.EntityTypeID)+',',','+@TypeID+',')>0)
-AND (@SubTypeID ='0' OR CHARINDEX(','+CONVERT(varchar,EC.EntitySubTypeID)+',',','+@SubTypeID+',')>0)
+AND (@TypeID ='0' OR CHARINDEX(','+CONVERT(varchar,LD.EntityTypeID)+',',','+@TypeID+',')>0)
+AND (@SubTypeID ='0' OR CHARINDEX(','+CONVERT(varchar,LD.EntitySubTypeID)+',',','+@SubTypeID+',')>0)
 AND (@ABCID ='0' OR CHARINDEX(','+CONVERT(varchar,LD.ABCCatID)+',',','+@ABCID+',')>0)
 AND (@ProductTypeIntID = '0' OR (',' + isnull(LD.ProductTypes,'') + ',') like '%' + isnull(@ProductTypeIntID,'') + '%')
 AND (@ProductIntID ='0' OR (',' + isnull(LD.Products,'') + ',') like '%' + isnull(@ProductIntID,'') + '%')
@@ -375,8 +400,18 @@ CASE WHEN @SortDir = 'asc' AND @SortColumn = 21 THEN B.Notes END,
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 21 THEN B.Notes END desc,
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 23 THEN B.ProductTypeList END,
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 23 THEN B.ProductTypeList END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 17 OR @SortColumn = 19 OR @SortColumn = 22 THEN B.DateCreated END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 17 OR @SortColumn = 19 OR @SortColumn = 22 THEN B.DateCreated END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 17 OR @SortColumn = 19 OR @SortColumn = 22 OR @SortColumn = 24 THEN B.DateCreated END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 17 OR @SortColumn = 19 OR @SortColumn = 22 OR @SortColumn = 24 THEN B.DateCreated END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 25 THEN B.PreSalesName END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 25 THEN B.PreSalesName END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 26 THEN B.TeleSalesName END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 26 THEN B.TeleSalesName END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 27 THEN B.LeadGeneratorName END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 27 THEN B.LeadGeneratorName END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 28 THEN B.EntityType END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 28 THEN B.EntityType END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 29 THEN B.EntitySubType END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 29 THEN B.EntitySubType END desc,
 CASE WHEN @SortDir is null AND @SortColumn = 0 THEN B.DateCreated END desc
 --DateCreated
 ) AS [Key],*
@@ -400,6 +435,12 @@ LF.Value AS LeadFromName,
 LD.SalesConsID AS SalesRepID,
 SALREP1.FirstName + ' ' + SALREP1.Surname AS SalesRepname,
 SALREP.StaffPicture as SalesRepImage,
+PRESALE1.FirstName + ' ' + PRESALE1.Surname AS PreSalesName,
+PRESALE.StaffPicture as PreSalesImage,
+TELESALE1.FirstName + ' ' + TELESALE1.Surname AS TeleSalesName,
+TELESALE.StaffPicture as TeleSalesImage,
+LEADGEN1.FirstName + ' ' + LEADGEN1.Surname AS LeadGeneratorName,
+LEADGEN.StaffPicture as LeadGeneratorImage,
 EC.JobTitle AS JobTitle,
 JD.Value AS JobTileName,
 EC.Email AS Email,
@@ -461,7 +502,16 @@ LEFT JOIN dbo.Lookup AS REG ON LD.Sales_Region = REG.LookupID
 LEFT JOIN dbo.Lookup AS JD ON EC.JobTitle = JD.LookupID
 LEFT JOIN dbo.COST_ESTIMATE_MASTER AS CEM ON LD.LeadID = CEM.PipelineLeadFromId
 LEFT JOIN dbo.Lookup AS typ ON LD.EntityTypeID = typ.LookupID
-LEFT JOIN dbo.Lookup AS styp ON LD.EntitySubTypeID = styp.LookupID
+LEFT JOIN dbo.LinkLookup AS styp ON LD.EntitySubTypeID = styp.LinkLookupID
+
+LEFT OUTER JOIN dbo.Staff AS PRESALE ON LD.SalesPresalesID = PRESALE.StaffID
+LEFT OUTER JOIN dbo.Users AS PRESALE1 ON PRESALE.StaffID = PRESALE1.StaffID
+
+LEFT OUTER JOIN dbo.Staff AS TELESALE ON LD.SalesTeleID = TELESALE.StaffID
+LEFT OUTER JOIN dbo.Users AS TELESALE1 ON TELESALE.StaffID = TELESALE1.StaffID
+
+LEFT OUTER JOIN dbo.Staff AS LEADGEN ON LD.SaleLeadID = LEADGEN.StaffID
+LEFT OUTER JOIN dbo.Users AS LEADGEN1 ON LEADGEN.StaffID = LEADGEN1.StaffID
 WHERE
 ISNULL(LD.isDeal,0) = 0
 AND (@CommonSearch IS NULL OR (
@@ -494,8 +544,8 @@ AND (@ExpectedCloseDateFrom IS NULL OR CAST(LD.ExpectedCloseDate as DATE) >= CAS
 AND (@ExpectedCloseDateTo IS NULL OR CAST(LD.ExpectedCloseDate as DATE) <= CAST(@ExpectedCloseDateTo as DATE))
 
 AND (@IndustryID ='0' OR CHARINDEX(','+CONVERT(varchar,EC.IndustryID)+',',','+@IndustryID+',')>0)
-AND (@TypeID ='0' OR CHARINDEX(','+CONVERT(varchar,EC.EntityTypeID)+',',','+@TypeID+',')>0)
-AND (@SubTypeID ='0' OR CHARINDEX(','+CONVERT(varchar,EC.EntitySubTypeID)+',',','+@SubTypeID+',')>0)
+AND (@TypeID ='0' OR CHARINDEX(','+CONVERT(varchar,LD.EntityTypeID)+',',','+@TypeID+',')>0)
+AND (@SubTypeID ='0' OR CHARINDEX(','+CONVERT(varchar,LD.EntitySubTypeID)+',',','+@SubTypeID+',')>0)
 AND (@ABCID ='0' OR CHARINDEX(','+CONVERT(varchar,LD.ABCCatID)+',',','+@ABCID+',')>0)
 AND (@ProductTypeIntID = '0' OR (',' + isnull(LD.ProductTypes,'') + ',') like '%' + isnull(@ProductTypeIntID,'') + '%')
 AND (@ProductIntID ='0' OR (',' + isnull(LD.Products,'') + ',') like '%' + isnull(@ProductIntID,'') + '%')

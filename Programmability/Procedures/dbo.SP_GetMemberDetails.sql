@@ -62,7 +62,10 @@ NoOfDependents int,
 MCardFirstTimeIssued bit,
 DateOfMCardFirstTimeIssued datetime,
 MCardReIssued bit,
-DateOfMCardReIssued datetime
+DateOfMCardReIssued datetime,
+EmployerNumber varchar(5000),
+EmployerName varchar(5000),
+ClaimDate datetime
 )
 
 INSERT INTO @MemberList
@@ -87,7 +90,10 @@ m.NoOfDependents,
 m.MCardFirstTimeIssued,
 m.DateOfMCardFirstTimeIssued,
 m.MCardReIssued,
-m.DateOfMCardReIssued
+m.DateOfMCardReIssued,
+m.EmployerNumber,
+m.EmployerName,
+m.ClaimDate
 From Member m
 Left Join EntityContact ec
 ON m.EntityContactID = ec.EntityContactID
@@ -145,7 +151,13 @@ CASE WHEN @SortDir = 'desc' AND @SortColumn = 15 THEN B.DateOfMCardFirstTimeIssu
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 16 THEN B.MCardReIssued END,
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 16 THEN B.MCardReIssued END desc,
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 17 THEN B.DateOfMCardReIssued END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 17 THEN B.DateOfMCardReIssued END desc
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 17 THEN B.DateOfMCardReIssued END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 18 THEN B.EmployerNumber END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 18 THEN B.EmployerNumber END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 19 THEN B.EmployerName END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 19 THEN B.EmployerName END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 20 THEN B.ClaimDate END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 20 THEN B.ClaimDate END desc
 OFFSET     @Start ROWS       -- skip 10 rows
 FETCH NEXT @Length ROWS ONLY
 
