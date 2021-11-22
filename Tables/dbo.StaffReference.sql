@@ -7,6 +7,7 @@
   [Designation] [nvarchar](max) NULL,
   [DesignationId] [int] NULL,
   [CellNo] [nvarchar](max) NULL,
+  [FilePath] [nvarchar](max) NULL,
   CONSTRAINT [PK_StaffReference] PRIMARY KEY CLUSTERED ([StaffReferenceId])
 )
 ON [PRIMARY]

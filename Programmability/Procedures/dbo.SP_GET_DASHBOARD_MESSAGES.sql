@@ -115,7 +115,7 @@ left join Lookup p on S.position = p.LookupID
 where ISNULL(S.isActive,0) = 1 AND ISNULL(S.DoNotShowBDMsgBoard,0) = 0
 AND ((ISNULL(@IsAdmin, 0) = 1) OR (S.Departmentid IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserID)))
 AND S.DateEmployed IS NOT NULL
-AND MONTH(S.DateEmployed) = MONTH(GETDATE())
+AND MONTH(S.DateEmployed) = MONTH(GETDATE()) AND YEAR(S.DateEmployed) = YEAR(GETDATE())
 order by S.DateEmployed
 END
 
