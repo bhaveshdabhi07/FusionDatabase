@@ -103,6 +103,9 @@
   [POLineID] [bigint] NULL,
   [Installed] [bit] NULL,
   [IsLoanUnit] [bit] NULL,
+  [DateReceived] [datetime] NULL,
+  [DateCollected] [datetime] NULL,
+  [CurrentUserID] [int] NULL,
   CONSTRAINT [PK_MachineDetails] PRIMARY KEY CLUSTERED ([MachineConfigID])
 )
 ON [PRIMARY]
