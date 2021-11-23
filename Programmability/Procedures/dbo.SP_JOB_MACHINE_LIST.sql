@@ -61,7 +61,13 @@ LinkUrl varchar(5000),
 Specifications nvarchar(max),
 Additional7 nvarchar(max),
 IsLoanUnit bit,
-Installed bit
+Installed bit,
+StaffMember nvarchar(max),
+StaffMemberImage nvarchar(max),
+DateReceived datetime,
+CurrentUserName nvarchar(max),
+CurrentUserImage nvarchar(max),
+DateCollected datetime
 )
 
 INSERT INTO @MachineList
@@ -101,13 +107,23 @@ MD.URL,
 AST.Specifications,
 AST.Additional7,
 MD.IsLoanUnit,
-MD.Installed
+MD.Installed,
+sm.Firstname + ' ' + sm.Surname as StaffMember,
+sm.StaffPicture as StaffMemberImage,
+MD.DateReceived,
+cu.Firstname + ' ' + cu.Surname as CurrentUserName,
+cu.StaffPicture as CurrentUserImage,
+MD.DateCollected
 From MachineDetails MD
 left JOIN JobMachine jm on MD.MachineConfigID = jm.MachineID AND jm.JOBID = @JobID
 Left Join Entity E
 ON MD.EntityID = E.EntityID
 Left Join EntityContact EC
 ON MD.EntityContactID = EC.EntityContactID
+Left Join Staff sm
+ON MD.StaffMemberID = sm.StaffID
+Left Join Staff cu
+ON MD.CurrentUserID = cu.StaffID
 Left Join Lookup LMD
 On MD.StatusID = LMD.LookupID
 Left Join AccStock AST
@@ -254,7 +270,31 @@ THEN IsLoanUnit END DESC,
 CASE WHEN @SortBy = 30 AND @SortOrder = 'asc'
 THEN Installed END ASC,
   CASE WHEN @SortBy = 30 AND @SortOrder = 'desc'
-THEN Installed END DESC
+THEN Installed END DESC,
+CASE WHEN @SortBy = 31 AND @SortOrder = 'asc'
+THEN WarrantyExpire END ASC,
+  CASE WHEN @SortBy = 31 AND @SortOrder = 'desc'
+THEN WarrantyExpire END DESC,
+CASE WHEN @SortBy = 32 AND @SortOrder = 'asc'
+THEN RentalEndDate END ASC,
+  CASE WHEN @SortBy = 32 AND @SortOrder = 'desc'
+THEN RentalEndDate END DESC,
+CASE WHEN @SortBy = 33 AND @SortOrder = 'asc'
+THEN StaffMember END ASC,
+  CASE WHEN @SortBy = 33 AND @SortOrder = 'desc'
+THEN StaffMember END DESC,
+CASE WHEN @SortBy = 34 AND @SortOrder = 'asc'
+THEN DateReceived END ASC,
+  CASE WHEN @SortBy = 34 AND @SortOrder = 'desc'
+THEN DateReceived END DESC,
+CASE WHEN @SortBy = 35 AND @SortOrder = 'asc'
+THEN CurrentUserName END ASC,
+  CASE WHEN @SortBy = 35 AND @SortOrder = 'desc'
+THEN CurrentUserName END DESC,
+CASE WHEN @SortBy = 36 AND @SortOrder = 'asc'
+THEN DateCollected END ASC,
+  CASE WHEN @SortBy = 36 AND @SortOrder = 'desc'
+THEN DateCollected END DESC
 OFFSET     @Start ROWS       -- skip 10 rows
 FETCH NEXT @Length ROWS ONLY
 
