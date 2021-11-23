@@ -67,7 +67,9 @@ StaffMemberImage nvarchar(max),
 DateReceived datetime,
 CurrentUserName nvarchar(max),
 CurrentUserImage nvarchar(max),
-DateCollected datetime
+DateCollected datetime,
+StaffMemberID int,
+CurrentUser int
 )
 
 INSERT INTO @MachineList
@@ -113,7 +115,9 @@ sm.StaffPicture as StaffMemberImage,
 MD.DateReceived,
 cu.Firstname + ' ' + cu.Surname as CurrentUserName,
 cu.StaffPicture as CurrentUserImage,
-MD.DateCollected
+MD.DateCollected,
+MD.StaffMemberID,
+MD.CurrentUserID as CurrentUser
 From MachineDetails MD
 left JOIN JobMachine jm on MD.MachineConfigID = jm.MachineID AND jm.JOBID = @JobID
 Left Join Entity E

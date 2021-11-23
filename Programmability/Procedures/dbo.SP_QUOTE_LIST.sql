@@ -1,9 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-    
-    
-    
 CREATE PROCEDURE [dbo].[SP_QUOTE_LIST](    
 @Start AS BIGINT,    
 @Length AS BIGINT,    
@@ -38,7 +34,9 @@ CREATE PROCEDURE [dbo].[SP_QUOTE_LIST](
 @QuoteTypeList nvarchar(max) = null,    
 @QuoteForList nvarchar(max) = null,    
 @QuoteSourceList nvarchar(max) = null,    
-@PageType nvarchar(max)=null    
+@PageType nvarchar(max)=null,
+@TypeID nvarchar(max) = null,
+@SubTypeID nvarchar(max) = null
 )    
 AS     
 --Created by : BHAVESH DABHI    
@@ -111,7 +109,11 @@ QuoteSource varchar(5000),
 TotalProfit float,    
 TotalGPPerc float,    
 AccountNumber varchar(5000),    
-SalesOrderStatus varchar(5000)    
+SalesOrderStatus varchar(5000),
+RejectReasonID int,
+RejectReason varchar(5000),
+EntityType varchar(5000),
+EntitySubType varchar(5000)
 )    
     
 DECLARE @QuoteView as TABLE    
@@ -188,7 +190,11 @@ DECLARE @QuoteView as TABLE
  TeleSalesRepID int,    
  SolutionRepID int,    
  AccountNumber varchar(5000),    
- SalesOrderStatus varchar(5000)    
+ SalesOrderStatus varchar(5000),
+ RejectReasonID int,
+ RejectReason varchar(5000),
+ EntityType varchar(5000),
+ EntitySubType varchar(5000)
 )    
     
 Insert Into @QuoteView    
@@ -269,7 +275,11 @@ qtmaster.ValueAddRepID,
 qtmaster.TeleSalesRepID,    
 qtmaster.SolutionRepID,    
 ent.accountnum as AccountNumber,    
-qtmaster.ExportedOrderStatus as SalesOrderStatus    
+qtmaster.ExportedOrderStatus as SalesOrderStatus ,
+qtmaster.RejectReasonID,
+RR.Value as RejectReason,
+et.Value as EntityType,
+est.Value as EntitySubType
 from COST_ESTIMATE_MASTER qtmaster    
 join  Entity ent    
 on qtmaster.EntityID = ent.EntityID    
@@ -304,7 +314,13 @@ on  qtmaster.DocStatus = QStatus.Value
 left join Lookup QF    
 on  qtmaster.QuoteForID = QF.LookupID    
 left join Lookup QS    
-on  qtmaster.QuoteSourceID = QS.LookupID    
+on  qtmaster.QuoteSourceID = QS.LookupID   
+left join Lookup RR    
+on  qtmaster.RejectReasonID = RR.LookupID  
+left join Lookup et    
+on  ent.EntityTypeID = et.LookupID  
+left join LinkLookup est    
+on  ent.entitysubtypeid = est.LinkLookupID  
 left join Users usr    
 on qtmaster.CreatedBy = usr.UserID    
 left join Users usrM    
@@ -326,6 +342,8 @@ and (@CreatedBy IS NULL OR qtmaster.CreatedBy = @CreatedBy)
 and (@AttentionOf IS NULL OR qtmaster.AttentionOf = @AttentionOf)    
 and (@ContactName IS NULL OR ((ent_cont.FirstName + ' ' + ent_cont.Surname) LIKE '%'+@ContactName+'%') OR (ent_cont.Email LIKE '%'+@ContactName+'%')  OR (ent.Company LIKE '%'+@ContactName+'%')  )    
 and (@JobNumber IS NULL OR convert(varchar,qtmaster.ProjectID) LIKE '%'+@JobNumber+'%')    
+AND (@TypeID IS NULL OR CHARINDEX(','+CONVERT(varchar,ent.EntityTypeID)+',',','+@TypeID+',')>0)
+AND (@SubTypeID IS NULL OR CHARINDEX(','+CONVERT(varchar,ent.entitysubtypeid)+',',','+@TypeID+',')>0)
 and (@Descr IS NULL OR qtmaster.Descr LIKE '%' + @Descr + '%' OR left('00000000', 8- len(CASE WHEN isnull(qtmaster.Revision,0) > 0 then isnull(qtmaster.PreviousDocID,qtmaster.DocID) ELSE  qtmaster.DocID END)) + convert(varchar,CASE WHEN isnull(qtmaster.Revision,0) > 0 then isnull(qtmaster.PreviousDocID,qtmaster.DocID) ELSE  qtmaster.DocID END) LIKE '%' + @Descr + '%')    
 and (@EntityName IS NULL OR ent.Company LIKE '%' + @EntityName + '%')    
 AND (@AreaCountry IS NULL OR qtmaster.EntityID IN (select EntityID from EntityAddress where Region LIKE '%'+@AreaCountry+'%' OR Country LIKE '%'+@AreaCountry+'%'))    
@@ -363,8 +381,8 @@ AND ((@TimelineStatusList IS NULL AND @TimelineDateFrom IS NULL AND @TimelineDat
 )    
 group by  qtmaster.DocID,qtmaster.EntityID, ent_cont.EntityContactID, ent.Company, ent_cont.FirstName, ent_cont.Surname, ent_cont.Email, qtmaster.DocStatus, qtmaster.DateCompleted,qtmaster.DateCreated,     
 salrep.FirstName,salrep.Surname,qtmaster.Descr,div.Value,qtmaster.ROE,qtmaster.Revision,qtmaster.QuoteForID,qtmaster.QuoteSourceID,QF.Value,QS.Value    
-,qtmaster.CreatedBy,qtmaster.Currency,qtmaster.SalesRepID,qtmaster.DivisionID,QStatus.LookupID    
-,usr.FirstName,usr.Surname,qtmaster.ExportedDoc,ent.accountnum,qtmaster.ExportedOrderStatus,    
+,qtmaster.CreatedBy,qtmaster.Currency,qtmaster.SalesRepID,qtmaster.DivisionID,QStatus.LookupID, qtmaster.RejectReasonID,RR.Value
+,usr.FirstName,usr.Surname,qtmaster.ExportedDoc,ent.accountnum,qtmaster.ExportedOrderStatus,et.Value,est.Value,  
 qtmaster.AttentionOf,qtmaster.Tax,TT.TaxPercentage,TTT.TaxPercentage,qtmaster.TaxTypeID,qtmaster.ClientPO,qtmaster.QuoteType,qtmaster.MasterAssetID,qtmaster.RevisedToDoc,    
 dc.Company,dcc.FirstName,dcc.Surname,usrM.FirstName,usrM.Surname,PreviousDocID,qtmaster.ProjectID,qtmaster.B2BDealerClientID,stf.StaffPicture,qtmaster.EndDate,    
 qtmaster.TaxTypeID,qtmaster.Memo,qtmaster.TermCondition,qtmaster.ScopeOfWork,qtmaster.[Address],qtmaster.City,qtmaster.Country,qtmaster.Region,qtmaster.Code,qtmaster.PipelineLeadFromId,    
@@ -375,7 +393,7 @@ va.Firstname,va.Surname,ts.Firstname,ts.Surname,sr.Firstname,sr.Surname,vas.Staf
 INSERT INTO @QuoteList(DocID,[RowCount],SalesRepName,SalesRepImage,SalesRepID,EntityID,EntityName,Status,StatusID,DocDate,TotalExcl,TotalIncl,    
 Description,AttentionOf,Division,DivisionID,ROE,Revision,CreatedByID,CreatedBy,Currency,ClientPO,QuoteType,DateCreated,    
 RevisionToDoc,DealerClient,DealerContact,ModifiedBy,MasterAssetID, ContactName, Email,JobNumber,DocNo,isNoteCaptured,QuoteTypeName,OnlineAuthorize,SalesOrderNumber,    
-QuoteFor,QuoteSource,TotalProfit,TotalGPPerc,AccountNumber,SalesOrderStatus)    
+QuoteFor,QuoteSource,TotalProfit,TotalGPPerc,AccountNumber,SalesOrderStatus,RejectReasonID,RejectReason,EntityType,EntitySubType)    
 select q.DocID,0,q.FirstName +' '+q.Surname,s.StaffPicture,q.SalesRepID,q.EntityID,q.Company,q.DocStatus,q.DocStatusID,    
 q.DateCompleted,q.TotalExcl,q.TotalIncl,q.Descr,q.AttentionOf,q.Value,q.DivisionID,q.ROE,q.Revision,q.CreatedBy,q.CFname +' '+q.CSname,    
 q.Currency,q.ClientPO,q.QuoteType,q.DateCreated,q.RevisedToDoc,q.DealerClient,q.DealerContact,q.ModifiedBy,q.MasterAssetID, (ISNULL(q.EntFirstName,'') +' '+ ISNULL(q.EntSurname,'')) as ContactName, q.Email,    
@@ -392,7 +410,7 @@ OR NewDocStatus = (CASE WHEN q.QuoteType = 1 THEN @B2BQuoteRejectedStatus ELSE @
 q.SalesOrderNumber,q.QuoteFor,q.QuoteSource,    
 (CASE WHEN ISNULL(q.TotalExcl,0) > 0 THEN q.TotalExcl - q.TotalCost ELSE 0 END) as TotalProfit,    
 (CASE WHEN ISNULL(q.TotalExcl,0) > 0 THEN ((q.TotalExcl - q.TotalCost) * 100) / q.TotalExcl ELSE 0 END) as TotalGPPerc,    
-q.AccountNumber,q.SalesOrderStatus    
+q.AccountNumber,q.SalesOrderStatus,q.RejectReasonID,q.RejectReason,q.EntityType,q.EntitySubType
 from @QuoteView q    
 LEFT JOIN Users u on q.SalesRepID = u.UserID    
 LEFT JOIN Staff s on u.StaffID = s.StaffID    
@@ -592,7 +610,35 @@ THEN QuoteFor END DESC,
 CASE WHEN @SortBy = 31 AND @SortOrder = 'asc'    
 THEN QuoteSource END ASC,    
   CASE WHEN @SortBy = 31 AND @SortOrder = 'desc'    
-THEN QuoteSource END DESC    
+THEN QuoteSource END DESC,
+CASE WHEN @SortBy = 32 AND @SortOrder = 'asc'    
+THEN TotalProfit END ASC,    
+  CASE WHEN @SortBy = 32 AND @SortOrder = 'desc'    
+THEN TotalProfit END DESC,
+CASE WHEN @SortBy = 33 AND @SortOrder = 'asc'    
+THEN TotalGPPerc END ASC,    
+  CASE WHEN @SortBy = 33 AND @SortOrder = 'desc'    
+THEN TotalGPPerc END DESC,
+CASE WHEN @SortBy = 34 AND @SortOrder = 'asc'    
+THEN AccountNumber END ASC,    
+  CASE WHEN @SortBy = 34 AND @SortOrder = 'desc'    
+THEN AccountNumber END DESC,
+CASE WHEN @SortBy = 35 AND @SortOrder = 'asc'    
+THEN SalesOrderStatus END ASC,    
+  CASE WHEN @SortBy = 35 AND @SortOrder = 'desc'    
+THEN SalesOrderStatus END DESC,
+CASE WHEN @SortBy = 36 AND @SortOrder = 'asc'    
+THEN RejectReason END ASC,    
+  CASE WHEN @SortBy = 36 AND @SortOrder = 'desc'    
+THEN RejectReason END DESC,
+CASE WHEN @SortBy = 37 AND @SortOrder = 'asc'    
+THEN EntityType END ASC,    
+  CASE WHEN @SortBy = 37 AND @SortOrder = 'desc'    
+THEN EntityType END DESC,
+CASE WHEN @SortBy = 38 AND @SortOrder = 'asc'    
+THEN EntitySubType END ASC,    
+  CASE WHEN @SortBy = 38 AND @SortOrder = 'desc'    
+THEN EntitySubType END DESC 
 OFFSET     @Start ROWS       -- skip 10 rows    
 FETCH NEXT @Length ROWS ONLY    
     
@@ -657,5 +703,5 @@ ON SL.StatusID = SVC.StatusID
 lEFT JOIN @StatusSummary SLCOUNT    
 ON SL.Status=SLCOUNT.Status    
 order by SVC.Position    
-END
+END 
 GO
