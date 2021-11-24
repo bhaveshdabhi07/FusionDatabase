@@ -64,7 +64,7 @@ INSERT INTO CREDITOR_MASTER (CreatedBy, DateCreated, DateCompleted, EntityID, Do
 SalesRepID,ClientPO, LastUpdated, ProjectID, DivisionID, Currency,ROE, TaxTypeID,Tax,
 DocNo, DeliveryDate,LastModifiedby,CEDocID, GRVStatus)
 SELECT
-CreatedBy, GETDATE(), convert(varchar,GETDATE(),111), EntityID, 'Goods Received Note', 'Open' as [DocStatus], Memo, (SELECT Top 1 DocID from CREDITOR_DETAIL where LineID = @LineID ),
+CreatedBy, GETDATE(), convert(varchar,GETDATE(),111), EntityID, 'Goods Received Note', 'Completed' as [DocStatus], Memo, (SELECT Top 1 DocID from CREDITOR_DETAIL where LineID = @LineID ),
 SalesRepID,@RefNo, Getdate(), ProjectID, DivisionID, Currency,ROE, TaxTypeID,Tax,
 null as [DocNo], DeliveryDate,LastModifiedby,CEDocID, (Select Top 1 LookupId From Lookup where Class = 'GRVStatus')
 FROM CREDITOR_MASTER 
@@ -105,30 +105,29 @@ ShippingDocID
 FROM CREDITOR_DETAIL
 WHERE LineID = @LineID
 
-
-----Finally, do the stock adjustments
---INSERT INTO AccStockControl ( StockID, DocID, DocType, LineID, AdjustDate, Qty, PurchasedBy, SoldBy,Ratio, UnitSellingPriceEx, UnitPurchasePriceEx, DivisionID, ContainerID, ReportCategoryID, ProjectID, StockBatchID,SerialNumber,ShippingContainerID, PageNum,LineNum)
---SELECT DD.StockID, DD.DocID, DM.DocType, DD.LineID, DM.DateCompleted,  
---DD.QTY, STK.PurchasedBy, STK.SoldBy, STK.SoldByToPurchasedByRatio,
---null as [SellingPrice],
---DD.PriceEx ,
---DM.DivisionID,  DD.ContainerID, DD.ReportCategoryID, isnull(DD.ProjectID, DM.ProjectID), DD.StockBatchID,
---CASE WHEN isnull(DD.SerialNumber,'') <> '' THEN DD.SerialNumber else null end ,
---DD.ShippingDocID ,
---DD.PageNum,
---DD.LineNum
---FROM CREDITOR_DETAIL DD
---LEFT JOIN CREDITOR_MASTER DM
---ON DD.DocID = DM.DocID
---LEFT JOIN (SELECT StockID, SoldByToPurchasedByRatio, SoldBy, PurchasedBy, IsTangible,RequiresScanning FROM AccStock) STK
---ON DD.StockID = STK.StockID
---LEFT JOIN (SELECT StockControlID, DocID, DocType, LineID FROM AccStockControl ) SC
---ON DD.LineID = SC.LineID AND DD.DocID = SC.DocID AND DM.DocType = SC.DocType
---WHERE DD.DocID = @GRNDocID
---AND STK.IsTangible = 1
---AND DD.Qty <> 0
---AND SC.StockControlID is null
---AND DM.DocStatus = 'Completed'
+--Finally, do the stock adjustments
+INSERT INTO AccStockControl ( StockID, DocID, DocType, LineID, AdjustDate, Qty, PurchasedBy, SoldBy,Ratio, UnitSellingPriceEx, UnitPurchasePriceEx, DivisionID, ContainerID, ReportCategoryID, ProjectID, StockBatchID,SerialNumber,ShippingContainerID, PageNum,LineNum)
+SELECT DD.StockID, DD.DocID, DM.DocType, DD.LineID, DM.DateCompleted,  
+DD.QTY, STK.PurchasedBy, STK.SoldBy, STK.SoldByToPurchasedByRatio,
+null as [SellingPrice],
+DD.PriceEx ,
+DM.DivisionID,  DD.ContainerID, DD.ReportCategoryID, isnull(DD.ProjectID, DM.ProjectID), DD.StockBatchID,
+CASE WHEN isnull(DD.SerialNumber,'') <> '' THEN DD.SerialNumber else null end ,
+DD.ShippingDocID ,
+DD.PageNum,
+DD.LineNum
+FROM CREDITOR_DETAIL DD
+LEFT JOIN CREDITOR_MASTER DM
+ON DD.DocID = DM.DocID
+LEFT JOIN (SELECT StockID, SoldByToPurchasedByRatio, SoldBy, PurchasedBy, IsTangible,RequiresScanning FROM AccStock) STK
+ON DD.StockID = STK.StockID
+LEFT JOIN (SELECT StockControlID, DocID, DocType, LineID FROM AccStockControl ) SC
+ON DD.LineID = SC.LineID AND DD.DocID = SC.DocID AND DM.DocType = SC.DocType
+WHERE DD.DocID = @GRNDocID
+AND STK.IsTangible = 1
+AND DD.Qty <> 0
+AND SC.StockControlID is null
+AND DM.DocStatus = 'Completed'
 
 SELECT '' as Result
 
