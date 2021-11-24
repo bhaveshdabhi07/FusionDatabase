@@ -568,6 +568,44 @@ left join lookup lkp1 on l.StatusID=lkp1.LookupID
 left join lookup lkp2 on l.OldStatusID=lkp2.LookupID
 Where l.MachineID=@MachineID
 
+
+UNION ALL --JOB STATUS LOG--
+
+select CONVERT(varchar, l.MachineDetailLogID) + '##StatusLog' AS [key], l.UserID, null as EntityID, null as EntityContactID, '' AS EntityContactIDStr, l.[Type] AS Expr1,
+null as Looup, s.StaffID as CreatedBy,
+isnull(
+(CASE
+WHEN l.[Type]='DateReceived' OR l.[Type]='DateCollected' THEN l.OldValue
+WHEN l.[Type]='CurrentUser' OR l.[Type]='StaffMember'
+THEN
+(select ss.FirstName+' '+ss.Surname
+from  Staff ss
+where ss.StaffID = l.OldValue)
+ELSE ''
+END)
+,'-') + ' => ' +
+(CASE
+WHEN l.[Type]='DateReceived' OR l.[Type]='DateCollected' THEN l.NewValue
+WHEN l.[Type]='CurrentUser' OR l.[Type]='StaffMember'
+THEN
+(select ss.FirstName+' '+ss.Surname
+from  Staff ss
+where ss.StaffID = l.NewValue)
+ELSE ''
+END)
+AS Description,
+'' AS Subject, l.Date as DateCreated, l.Date as Expr4
+,  isnull(l.OldValue,'-') + ' => ' + l.NewValue AS Expr6, null as DivID, s.FirstName + ' ' + s.Surname AS  Created_By, l.UserID as AssignedTo, 0 AS Perc
+, CONVERT(int, l.MachineDetailLogID) AS ID
+, l.Date AS StartDate
+, l.Date AS EndDate
+,'' as LeadName
+, '' as DealName,
+'' as Location,'' as Comments
+from MachineDetailLog l
+left join Staff s on l.UserID = s.StaffID
+WHERE (l.MachineID = @MachineID)
+
 UNION ALL --REGISTRATION DATE LOG--
 
 select
