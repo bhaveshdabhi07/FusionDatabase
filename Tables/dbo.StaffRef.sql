@@ -6,6 +6,7 @@
   [ContactNo] [nvarchar](50) NULL,
   [Designation] [nvarchar](max) NULL,
   [CellNo] [nvarchar](max) NULL,
+  [FilePath] [nvarchar](max) NULL,
   CONSTRAINT [PK_StaffRef] PRIMARY KEY CLUSTERED ([StaffRefId])
 )
 ON [PRIMARY]

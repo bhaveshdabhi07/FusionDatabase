@@ -81,6 +81,16 @@ begin try
 	RatingID,QualFilename,CreatedDate,@StaffID from StaffSkill
 	where StaffDetailID=@StaffDetailID
 
+	--Insert into Staff Vehicle And Trailer Experiance
+	Insert into VehicleAndTrailerExp(MakeAndModel,DateFrom,DateTo,Description,StaffID)
+	select MakeAndModel,DateFrom,DateTo,Description,@StaffID from StaffVehicleAndTrailerExp
+	where StaffDetailsId=@StaffDetailID
+
+		--Insert into Staff Education And Other Skills
+	Insert into Education(Type,StartDate,EndDate,Qualification,NameOfInstitutions,StaffID)
+	select Type,StartDate,EndDate,Qualification,NameOfInstitutions,@StaffID from StaffEducation
+	where StaffDetailsId=@StaffDetailID
+
 	--updating IsConverted
 
 	SET @OnboardID = (select TOP 1 OnboardingID From Onboarding where StaffDetailID=@StaffDetailID)
