@@ -63,7 +63,8 @@ ie.Company as InvoiceEntity,
 p.DivID,  
 p.CreatedFromProjectID,  
 p.ProjPriority as PriorityID,  
-(select TOP 1 ContainerID from ProjectContainers where ProjectID = p.ProjectID) as ProjectorContainerID  
+(select TOP 1 ContainerID from ProjectContainers where ProjectID = p.ProjectID) as ProjectorContainerID,
+p.QuoteForID
 from Projects p   
 left join Entity e on p.EntityID = e.EntityID  
 left join Entity hc on e.AlternateCompanyID = hc.EntityID  

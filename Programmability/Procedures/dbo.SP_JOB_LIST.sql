@@ -416,8 +416,8 @@ Select
 		THEN (select TOP 1 Date from JobStatus_Log where StatusID = @TechAssignedStatusID AND JobID = P.ProjectID order by Date desc)
 		ELSE null END) as TechAssigned,
 		(CASE WHEN @SignedOffStatusID IS NOT NULL 
-		THEN (select TOP 1 Date from JobStatus_Log where StatusID = @SignedOffStatusID AND JobID = P.ProjectID order by Date desc)
-		ELSE null END) as SignedOff,
+		THEN ISNULL((select TOP 1 Date from JobStatus_Log where StatusID = @SignedOffStatusID AND JobID = P.ProjectID order by Date desc),P.SignOffDate)
+		ELSE P.SignOffDate END) as SignedOff,
 	PRIO.Value as [PriorityName],
 	JTYPE.LookupID as [JobTypeID],
 	JSTYPE.LinkLookupID as [JobSubTypeID],
