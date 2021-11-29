@@ -119878,7 +119878,7 @@ ORDER BY NewDocument,  convert(varchar,DFL.TriggerDate, 111)', 0, NULL, NULL, 0,
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437008, N'UPDATE_SETTINGS', N'', N'/**********************************************************************************************************************************************
 2017/12/14 -Hal- v4.8 Rev 381
 This is to block all "Audit" buttons by default, after removing the standard feature that only allowed Administrators to use the audit button.
-***********************************************************************************************************************************************/
+********************************************************************************************************************************/
 
 INSERT INTO CustomCTRL(CtrlFormName, CtrlName,CtrlType, CtrlCaption ) 
 SELECT A.CtrlFormName, A.CtrlName, A.CtrlType, A.CtrlCaption 
@@ -120213,7 +120213,7 @@ WHERE ISNUll((SELECT TOP 1 CustomCTRLID FROM CustomCtrl WHERE CtrlFormName = ''f
 /**********************************************************************************************************************************************
 yyyy/mm/dd -developer- vx.x Rev xxx
 description
-***********************************************************************************************************************************************/', 0, '2021-05-04 17:00:13.000', NULL, 0, 1, 'FUSIONDEV', 'Administrator')
+***********************************************************************************************************************************************/', 0, '2021-11-29 11:08:52.000', 0, 0, 1, 'FUSIONDEV', 'JohanB')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437009, N'cv_Acc_Shipping_Container_Docs', N'', N'SELECT 
 	CD.LineID, 
 	CM.DocType as [Document Type],
