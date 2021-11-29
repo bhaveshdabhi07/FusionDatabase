@@ -994,6 +994,8 @@ ID bigint,
 [ManagerCell] varchar(200),
 [ClientManagerEmail] varchar(500),
 [ClientManagerCell] varchar(200),
+[CreatorEmail] varchar(500),
+[CreatorCell] varchar(200),
 [AttachDocument] bit,
 [AllwaysEmail] VARCHAR(1000)
 )
@@ -1044,6 +1046,8 @@ SET
 [ManagerCell] = UM.Cell,
 [ClientManagerEmail] = USR.Email,
 [ClientManagerCell] =USR.Cell,
+[CreatorEmail] = [USER].Email,
+[CreatorCell] = [USER].Cell,
 [EmailMessageBody]=
 		replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace([EmailMessageBody]
 			,'<%client%>', isnull(E.Company,'')
@@ -1333,8 +1337,7 @@ LEFT JOIN (SELECT NoteID, isnull([Description],'') + isnull(char(13) + char(13) 
 	ON N.NoteID = LN.NoteID 
 LEFT JOIN Lookup LNT
 	ON LN.NoteTypeID = LNT.LookupID 
-
-
+LEFT JOIN (SELECT StaffID AS [ID], Cell , Email FROM Staff) AS [USER] ON [USER].ID = @TriggerUserID
 
 /*************************************************************************************************************************************************************************
 --Create Actions:
@@ -1419,15 +1422,17 @@ LEFT JOIN (SELECT * FROM ProcessFlow) PF
 LEFT JOIN (SELECT EntityID, replace(replace(replace(replace(Company,' ','_'), '/', ''),'\',''),'.','') as [Company] FROM Entity) E
 	ON isnull(T.ClientID, T.SupplierID) = E.EntityID 
 LEFT JOIN (
-		SELECT ID, [AllwaysEmail] + ClientEmail as [Email], ClientCell as [Cell], 1 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager]  FROM @ProcessFlow
+		SELECT ID, [AllwaysEmail] + ClientEmail as [Email], ClientCell as [Cell], 1 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager], 0 AS [SendToCreator]  FROM @ProcessFlow
 		UNION ALL
-		SELECT ID, [AllwaysEmail] + SupplierEmail as [Email], SupplierCell as [Cell], 0 as[SendToClient],  1 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager]  FROM @ProcessFlow
+		SELECT ID, [AllwaysEmail] + SupplierEmail as [Email], SupplierCell as [Cell], 0 as[SendToClient],  1 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager], 0 AS [SendToCreator]  FROM @ProcessFlow
 		UNION ALL
-		SELECT ID, [AllwaysEmail] + AssigneeEmail  as [Email], AssigneeCell as [Cell], 0 as[SendToClient],  0 as [SendToSupplier], 1 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager]  FROM @ProcessFlow
+		SELECT ID, [AllwaysEmail] + AssigneeEmail  as [Email], AssigneeCell as [Cell], 0 as[SendToClient],  0 as [SendToSupplier], 1 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager], 0 AS [SendToCreator]  FROM @ProcessFlow
 		UNION ALL
-		SELECT ID, [AllwaysEmail] + ManagerEmail as [Email], ManagerCell as [Cell], 0 as[SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 1 as [SendToManager], 0 as [SendToClientManager]  FROM @ProcessFlow
+		SELECT ID, [AllwaysEmail] + ManagerEmail as [Email], ManagerCell as [Cell], 0 as[SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 1 as [SendToManager], 0 as [SendToClientManager], 0 AS [SendToCreator]  FROM @ProcessFlow
 		UNION ALL
-		SELECT ID, [AllwaysEmail] + ClientManagerEmail as [Email], ClientManagerCell as [Cell], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 1 as [SendToClientManager]  FROM @ProcessFlow
+		SELECT ID, [AllwaysEmail] + ClientManagerEmail as [Email], ClientManagerCell as [Cell], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 1 as [SendToClientManager], 0 AS [SendToCreator]  FROM @ProcessFlow
+		UNION ALL
+		SELECT ID, [AllwaysEmail] + CreatorEmail as [Email], ClientManagerCell as [Cell], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager], 1 AS [SendToCreator] FROM @ProcessFlow
 	) ST
 	ON  ST.ID  = T.ID
 	AND (
@@ -1440,6 +1445,8 @@ LEFT JOIN (
 		(isnull(PF.[SendToManager],0) = 1 AND isnull(ST.[SendToManager],0) =1)
 		OR 
 		(isnull(PF.[SendToClientManager],0) =1 AND isnull(ST.[SendToClientManager],0) =1)
+		OR 
+		(isnull(PF.[SendToCreator],0) =1 AND isnull(ST.[SendToCreator],0) =1)
 	)
 WHERE PF.SendEmail = 1
 AND isnull(ST.Email,'') like '%@%.%'
@@ -1454,27 +1461,31 @@ LEFT JOIN (SELECT * FROM @ProcessFlow) P
 LEFT JOIN (SELECT * FROM ProcessFlow) PF
 	ON P.ProcessFlowID = PF.ProcessFlowID
 LEFT JOIN (
-		SELECT ID, ClientEmail as [Email], ClientCell as [Cell], 1 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager]  FROM @ProcessFlow
+		SELECT ID, ClientEmail as [Email], ClientCell as [Cell], 1 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager], 0 AS [SendToCreator]  FROM @ProcessFlow
 		UNION ALL
-		SELECT ID, SupplierEmail as [Email], SupplierCell as [Cell], 0 as[SendToClient],  1 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager]  FROM @ProcessFlow
+		SELECT ID, SupplierEmail as [Email], SupplierCell as [Cell], 0 as[SendToClient],  1 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager], 0 AS [SendToCreator]  FROM @ProcessFlow
 		UNION ALL
-		SELECT ID, AssigneeEmail  as [Email], AssigneeCell as [Cell], 0 as[SendToClient],  0 as [SendToSupplier], 1 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager]  FROM @ProcessFlow
+		SELECT ID, AssigneeEmail  as [Email], AssigneeCell as [Cell], 0 as[SendToClient],  0 as [SendToSupplier], 1 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager], 0 AS [SendToCreator]  FROM @ProcessFlow
 		UNION ALL
-		SELECT ID, ManagerEmail as [Email], ManagerCell as [Cell], 0 as[SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 1 as [SendToManager], 0 as [SendToClientManager]  FROM @ProcessFlow
+		SELECT ID, ManagerEmail as [Email], ManagerCell as [Cell], 0 as[SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 1 as [SendToManager], 0 as [SendToClientManager], 0 AS [SendToCreator]  FROM @ProcessFlow
 		UNION ALL
-		SELECT ID, ClientManagerEmail as [Email], ClientManagerCell as [Cell], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 1 as [SendToClientManager]  FROM @ProcessFlow
+		SELECT ID, ClientManagerEmail as [Email], ClientManagerCell as [Cell], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 1 as [SendToClientManager], 0 AS [SendToCreator]  FROM @ProcessFlow
+		UNION ALL
+		SELECT ID, CreatorEmail as [Email], ClientManagerCell as [Cell], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager], 1 AS [SendToCreator]  FROM @ProcessFlow
 	) ST
 	ON  ST.ID  = T.ID
 	AND (
-		(isnull(PF.[SendToClient],0) = 1 AND isnull(ST.SendToClient,0) =1 )
+		(isnull(PF.[SendToClient],0) = 1 AND isnull(ST.SendToClient,0) = 1 )
 		OR 
-		(isnull(PF.[SendToSupplier],0) = 1 AND isnull(ST.[SendToSupplier],0) =1)
+		(isnull(PF.[SendToSupplier],0) = 1 AND isnull(ST.[SendToSupplier],0) = 1)
 		OR 
-		(isnull(PF.[SendToAssignee],0) = 1 AND isnull(ST.[SendToAssignee],0) =1)
+		(isnull(PF.[SendToAssignee],0) = 1 AND isnull(ST.[SendToAssignee],0) = 1)
 		OR 
-		(isnull(PF.[SendToManager],0) = 1 AND isnull(ST.[SendToManager],0) =1)
+		(isnull(PF.[SendToManager],0) = 1 AND isnull(ST.[SendToManager],0) = 1)
 		OR 
-		(isnull(PF.[SendToClientManager],0) =1 AND isnull(ST.[SendToClientManager],0) =1)
+		(isnull(PF.[SendToClientManager],0) = 1 AND isnull(ST.[SendToClientManager],0) = 1)
+		OR 
+		(isnull(PF.[SendToCreator],0) = 1 AND isnull(ST.[SendToCreator],0) = 1)
 	)
 WHERE PF.SendSMS  = 1
 AND  len(isnull(ST.Cell,'')) > 9
