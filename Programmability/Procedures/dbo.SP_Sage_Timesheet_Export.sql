@@ -73,7 +73,7 @@ join Projects prj on prj.ProjectID=tm.ProjectID
 group by stf.StaffID,stf.Firstname,stf.Surname,tm.ProjectID,prj.ProjectName,tm.ModuleID
 
 select ts.StaffID,ts.StaffName,ts.ProjectID,ts.ProjectName,SUM(isnull(ts.Hours,0)) TotalHours,Sum(isnull(rca.RateAmount,0)) TotalRate from @TimesheetStaff ts
-left join RateCardAmount rca on ts.ModuleID=rca.ModuleID and ts.StaffID=rca.ConsultantID
+left join (select * from RateCardAmount where IsCostToCompany !=1)  rca on ts.ModuleID=rca.ModuleID and ts.StaffID=rca.ConsultantID
 group By ts.StaffID,ts.StaffName,ts.ProjectID,ts.ProjectName
 End
 GO
