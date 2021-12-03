@@ -1,10 +1,10 @@
 ﻿CREATE TABLE [dbo].[EntityInterest] (
-  [Id] [bigint] IDENTITY,
+  [EntityInterestID] [bigint] IDENTITY,
   [EntityID] [int] NULL,
   [DivisionID] [int] NULL,
   [InerestRate] [float] NULL,
-  [OverDueDay] [int] NULL,
-  PRIMARY KEY CLUSTERED ([Id])
+  [DaysOverdue] [int] NULL,
+  CONSTRAINT [PK__EntityIn__3214EC079F14720B] PRIMARY KEY CLUSTERED ([EntityInterestID])
 )
 ON [PRIMARY]
 GO
