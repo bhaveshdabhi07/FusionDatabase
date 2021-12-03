@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE PROCEDURE [dbo].[SP_GetMessages_Details_Onoarding]
 (@StaffID int)
 as
@@ -19,11 +16,14 @@ SELECT
 	sop.PositionName AS JobPositions,
 	ojd.DepartmentName AS Department
 from PreAssessmentStatus ps
-join Staff s on ps.StaffID = s.StaffID
+join StaffDetails s on ps.StaffID = s.StaffDetailsID
 join StaffOnboardPositions sop 
 on ps.OnboardPositionID=sop.OnboardPositionID
 join OnboardJobDeparment ojd 
 on sop.DepartmentID=ojd.OnboardJobDepID
+join OnboardSiteManager osm
+on ojd.OnboardJobDepID = osm.DepartmentID
 where ps.OnboardPositionID is not null
-and ojd.SiteManagerID=@StaffID
+and osm.StaffID=@StaffID
+
 GO

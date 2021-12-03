@@ -748,6 +748,7 @@ INSERT INTO @Notifications  ([MessageType],[Message],[URL],[ListCount],[IsOverdu
 SELECT 'STAFF ON BOARDING','You have ' + convert(varchar,count(ps.ID)) +  ' submitted job positions','/Staff/Onboard',
 count(ps.ID)  as [JobsAssigned],1
 from PreAssessmentStatus ps
+join StaffDetails s on ps.StaffID = s.StaffDetailsID
 join StaffOnboardPositions sop 
 on ps.OnboardPositionID=sop.OnboardPositionID
 join OnboardJobDeparment ojd 

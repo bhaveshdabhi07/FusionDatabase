@@ -19,32 +19,135 @@ begin try
 	set @OnboardFormName = (select TOP 1 SettingValue from SystemSetting where SettingName = 'UDF_ONBOARD_FORM_NAME')
 	set @StaffFormName = (select TOP 1 SettingValue from SystemSetting where SettingName = 'UDF_STAFF_FORM_NAME')
 
-	--Insert into Staff Details,Bank Details
-	Insert into Staff(Initials,Firstname,Surname,FullName,title,Gender,IDNum,
-	PassportNum,WorkPermitNo,CountryOfIssue,ExpiryDate,Citizenship,Tel,Email,PhysicallyDisabled,
-	NatureOfDisablity,MaritalStatus,SpouseName,SpouseSurname,SpouseTelNo1,
-	SpouseTelNo2,SpouseCellNo,StaffPicture,BankID,Accountname,AccountNum,
-	AccountTypeID,BranchName,BranchCode,Ethnicity,TrailerExpId,HazchemExpId,OtherTraining,PDPTypeID,
-	PDPExpiryDate,sTel,sTel2,Ext,TaxRefNo,Maidenname,StaffDetailID)
-	select s.Intials,s.Firstname,s.Surname,isnull(s.Firstname,'')+' '+ISNULL(s.Surname,''),s.TitleID,s.GenderID,s.IDNumber,
-	s.PassportNo,s.WorkPermitNo,s.IssuedCountryID,s.ExpiryDate,s.CitizenshipID,s.TelNumber1,s.EmailAddress,s.Disability,
-	s.NatureOfDisablility,s.MaritialStatusId,s.SpouseRelativeFirstName,s.SpouseRelativeSurname,s.SpouseRelativeTelNo1,
-	s.SpouseRelativeTelNo2,s.SpouseRelativeCellNo,s.StaffPicture,sb.BankID,sb.AccountHolderName,sb.AccountNumber,
-	sb.AccountTypeID,sb.Branch,sb.BrandCode,s.RaceID,od.TrailerExpId,od.HazchemExpId,od.OtherTraining,od.PDPTypeID,
-	od.PDPExpiryDate,s.TelNumber2,s.TelNumber3,s.TelNumber4,SARSTaxNo,Maidenname,@StaffDetailID
-	from StaffDetails s
-	left join StaffBankDetails sb on s.StaffDetailsID=sb.StaffDetailID
-	left join OtherDetails od on s.StaffDetailsID=od.StaffDetailId
-	where s.StaffDetailsID=@StaffDetailID
+	set @StaffID = (select TOP 1 StaffID from Staff s join StaffDetails sd on s.Firstname = sd.Firstname AND s.Surname = sd.Surname AND 
+	s.IDNum = sd.IDNumber AND s.Email = sd.EmailAddress)
 
-	set @StaffID=SCOPE_IDENTITY()
+	IF(@StaffID IS NULL)
+	BEGIN
+		--Insert into Staff Details,Bank Details
+		Insert into Staff(Initials,Firstname,Surname,FullName,title,Gender,IDNum,
+		PassportNum,WorkPermitNo,CountryOfIssue,ExpiryDate,Citizenship,Tel,Email,PhysicallyDisabled,
+		NatureOfDisablity,MaritalStatus,SpouseName,SpouseSurname,SpouseTelNo1,
+		SpouseTelNo2,SpouseCellNo,StaffPicture,BankID,Accountname,AccountNum,
+		AccountTypeID,BranchName,BranchCode,Ethnicity,TrailerExpId,HazchemExpId,OtherTraining,PDPTypeID,
+		PDPExpiryDate,sTel,sTel2,Ext,TaxRefNo,Maidenname,StaffDetailID)
+		select s.Intials,s.Firstname,s.Surname,isnull(s.Firstname,'')+' '+ISNULL(s.Surname,''),s.TitleID,s.GenderID,s.IDNumber,
+		s.PassportNo,s.WorkPermitNo,s.IssuedCountryID,s.ExpiryDate,s.CitizenshipID,s.TelNumber1,s.EmailAddress,s.Disability,
+		s.NatureOfDisablility,s.MaritialStatusId,s.SpouseRelativeFirstName,s.SpouseRelativeSurname,s.SpouseRelativeTelNo1,
+		s.SpouseRelativeTelNo2,s.SpouseRelativeCellNo,s.StaffPicture,sb.BankID,sb.AccountHolderName,sb.AccountNumber,
+		sb.AccountTypeID,sb.Branch,sb.BrandCode,s.RaceID,od.TrailerExpId,od.HazchemExpId,od.OtherTraining,od.PDPTypeID,
+		od.PDPExpiryDate,s.TelNumber2,s.TelNumber3,s.TelNumber4,SARSTaxNo,Maidenname,@StaffDetailID
+		from StaffDetails s
+		left join StaffBankDetails sb on s.StaffDetailsID=sb.StaffDetailID
+		left join OtherDetails od on s.StaffDetailsID=od.StaffDetailId
+		where s.StaffDetailsID=@StaffDetailID
 
+		set @StaffID=SCOPE_IDENTITY()
+	END
+	ELSE
+	BEGIN
+		DECLARE @Initials as varchar(50)
+		DECLARE @Firstname as varchar(50)
+		DECLARE @Surname as varchar(50)
+		DECLARE @FullName as varchar(50)
+		DECLARE @title as varchar(50)
+		DECLARE @Gender as int
+		DECLARE @IDNum as varchar(50)
+		DECLARE @PassportNum as varchar(50)
+		DECLARE @WorkPermitNo as varchar(50)
+		DECLARE @CountryOfIssue as int
+		DECLARE @ExpiryDate as datetime
+		DECLARE @Citizenship as int
+		DECLARE @Tel as varchar(50)
+		DECLARE @Email as varchar(50)
+		DECLARE @PhysicallyDisabled as int
+		DECLARE @NatureOfDisablity as varchar(50)
+		DECLARE @MaritalStatus as int
+		DECLARE @SpouseName as varchar(50)
+		DECLARE @SpouseSurname as varchar(50)
+		DECLARE @SpouseTelNo1 as varchar(50)
+		DECLARE @SpouseTelNo2 as varchar(50)
+		DECLARE @SpouseCellNo as varchar(50)
+		DECLARE @StaffPicture as varchar(500)
+		DECLARE @BankID as int
+		DECLARE @Accountname as varchar(500)
+		DECLARE @AccountNum as varchar(50)
+		DECLARE @AccountTypeID as int
+		DECLARE @BranchName as varchar(50)
+		DECLARE @BranchCode as varchar(50)
+		DECLARE @Ethnicity as int
+		DECLARE @TrailerExpId as int
+		DECLARE @HazchemExpId as int
+		DECLARE @OtherTraining as varchar(5000)
+		DECLARE @PDPTypeID as int
+		DECLARE @PDPExpiryDate as datetime
+		DECLARE @sTel as varchar(50)
+		DECLARE @sTel2 as varchar(50)
+		DECLARE @Ext as varchar(50)
+		DECLARE @TaxRefNo as varchar(50)
+		DECLARE @Maidenname as varchar(500)
+		DECLARE @StaffDetailID1 as int
+
+		select @Initials=s.Intials,@Firstname = s.Firstname,@Surname = s.Surname,@FullName = isnull(s.Firstname,'')+' '+ISNULL(s.Surname,''),
+		@title = s.TitleID,@Gender = s.GenderID,@IDNum = s.IDNumber,
+		@PassportNum = s.PassportNo,@WorkPermitNo = s.WorkPermitNo,@CountryOfIssue = s.IssuedCountryID,@ExpiryDate = s.ExpiryDate,
+		@Citizenship = s.CitizenshipID,@Tel = s.TelNumber1,@Email = s.EmailAddress,@PhysicallyDisabled = s.Disability,
+		@NatureOfDisablity = s.NatureOfDisablility,@MaritalStatus = s.MaritialStatusId,@SpouseName = s.SpouseRelativeFirstName,
+		@SpouseSurname = s.SpouseRelativeSurname,@SpouseTelNo1 = s.SpouseRelativeTelNo1,
+		@SpouseTelNo2 = s.SpouseRelativeTelNo2,@SpouseCellNo = s.SpouseRelativeCellNo,@StaffPicture = s.StaffPicture,@BankID = sb.BankID,
+		@Accountname = sb.AccountHolderName,@AccountNum = sb.AccountNumber,
+		@AccountTypeID = sb.AccountTypeID,@BranchName = sb.Branch,@BranchCode = sb.BrandCode,@Ethnicity = s.RaceID,@TrailerExpId = od.TrailerExpId,
+		@HazchemExpId = od.HazchemExpId,@OtherTraining = od.OtherTraining,@PDPTypeID = od.PDPTypeID,
+		@PDPExpiryDate = od.PDPExpiryDate,@sTel = s.TelNumber2,@sTel2 = s.TelNumber3,@Ext = s.TelNumber4,@TaxRefNo = SARSTaxNo,
+		@Maidenname = Maidenname,@StaffDetailID1 = @StaffDetailID
+		from StaffDetails s
+		left join StaffBankDetails sb on s.StaffDetailsID=sb.StaffDetailID
+		left join OtherDetails od on s.StaffDetailsID=od.StaffDetailId
+		where s.StaffDetailsID=@StaffDetailID
+
+		update Staff
+		set Initials = @Initials,Firstname = @Firstname,Surname = @Surname,FullName = @FullName,title = @title,Gender = @Gender,IDNum = @IDNum,
+		PassportNum = @PassportNum,WorkPermitNo = @WorkPermitNo,CountryOfIssue = @CountryOfIssue,ExpiryDate = @ExpiryDate,Citizenship = @Citizenship,
+		Tel = @Tel,Email = @Email,PhysicallyDisabled = @PhysicallyDisabled,
+		NatureOfDisablity = @NatureOfDisablity,MaritalStatus = @MaritalStatus,SpouseName = @SpouseName,SpouseSurname = @SpouseSurname,
+		SpouseTelNo1 = @SpouseTelNo1,SpouseTelNo2 = @SpouseTelNo2,SpouseCellNo = @SpouseCellNo,StaffPicture = @StaffPicture,BankID = @BankID,
+		Accountname = @Accountname,AccountNum = @AccountNum,
+		AccountTypeID = @AccountTypeID,BranchName = @BranchName,BranchCode = @BranchCode,Ethnicity = @Ethnicity,TrailerExpId = @TrailerExpId,
+		HazchemExpId = @HazchemExpId,OtherTraining = @OtherTraining,PDPTypeID = @PDPTypeID,
+		PDPExpiryDate = @PDPExpiryDate,sTel = @sTel,sTel2 = @sTel2,Ext = @Ext,TaxRefNo = @TaxRefNo,Maidenname = @Maidenname,StaffDetailID = @StaffDetailID1
+		where StaffID = @StaffID
+	END
 
 	IF(@CreateUser = 'TRUE')
 	BEGIN
-		--Create User From Staff
-		insert into Users(FirstName,Surname,StaffID,DefaultdivisionID,EMail,Username,OnlinePassword,UserlevelID)
-		select Firstname,Surname,StaffID,Departmentid,Email,Firstname,@Password,@DefaultUserLevel from Staff where StaffID = @StaffID
+		DECLARE @UserID as int
+		set @UserID = (select TOP 1 UserID from Users where StaffID = @StaffID)
+		
+		IF(@UserID IS NULL)
+		BEGIN
+			--Create User From Staff
+			insert into Users(FirstName,Surname,StaffID,DefaultdivisionID,EMail,Username,OnlinePassword,UserlevelID)
+			select Firstname,Surname,StaffID,Departmentid,Email,Firstname,@Password,@DefaultUserLevel from Staff where StaffID = @StaffID
+		END
+		ELSE
+		BEGIN
+			DECLARE @uFirstName as varchar(50)
+			DECLARE @uSurname as varchar(50)
+			DECLARE @uStaffID as int
+			DECLARE @uDefaultdivisionID as int
+			DECLARE @uEMail as varchar(50)
+			DECLARE @uUsername as varchar(50)
+			DECLARE @uOnlinePassword as varchar(50)
+			DECLARE @uUserlevelID as int
+
+			select @uFirstName = Firstname,@uSurname = Surname,@uStaffID = StaffID,@uDefaultdivisionID = Departmentid,
+			@uEMail = Email,@uUsername = Firstname,@uOnlinePassword = @Password,@uUserlevelID = @DefaultUserLevel from Staff where StaffID = @StaffID
+
+			update Users
+			set FirstName = @uFirstName,Surname = @uSurname,StaffID = @uStaffID,DefaultdivisionID = @uDefaultdivisionID,
+			EMail = @uEMail,Username = @uUsername,OnlinePassword = @uOnlinePassword,UserlevelID = @uUserlevelID
+			where UserID = @UserID
+		END
 	END
 
 	--Insert Physical address & Postal Address
