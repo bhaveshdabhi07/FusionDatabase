@@ -69,7 +69,13 @@ CurrentUserName nvarchar(max),
 CurrentUserImage nvarchar(max),
 DateCollected datetime,
 StaffMemberID int,
-CurrentUser int
+CurrentUser int,
+WarrentySupplierID int,
+WarrentySupplier nvarchar(max),
+WarrentySupplierImage nvarchar(max),
+SupplierDateSent datetime,
+SupplierDateReceived datetime,
+Scrapped bit
 )
 
 INSERT INTO @MachineList
@@ -117,7 +123,13 @@ cu.Firstname + ' ' + cu.Surname as CurrentUserName,
 cu.StaffPicture as CurrentUserImage,
 MD.DateCollected,
 MD.StaffMemberID,
-MD.CurrentUserID as CurrentUser
+MD.CurrentUserID as CurrentUser,
+MD.WarrentySupplierID,
+ws.Firstname + ' ' + sm.Surname as WarrentySupplier,
+ws.StaffPicture as WarrentySupplierImage,
+MD.SupplierDateSent,
+MD.SupplierDateReceived,
+MD.Scrapped
 From MachineDetails MD
 left JOIN JobMachine jm on MD.MachineConfigID = jm.MachineID AND jm.JOBID = @JobID
 Left Join Entity E
@@ -128,6 +140,8 @@ Left Join Staff sm
 ON MD.StaffMemberID = sm.StaffID
 Left Join Staff cu
 ON MD.CurrentUserID = cu.StaffID
+Left Join Staff ws
+ON MD.WarrentySupplierID = ws.StaffID
 Left Join Lookup LMD
 On MD.StatusID = LMD.LookupID
 Left Join AccStock AST
@@ -298,7 +312,23 @@ THEN CurrentUserName END DESC,
 CASE WHEN @SortBy = 36 AND @SortOrder = 'asc'
 THEN DateCollected END ASC,
   CASE WHEN @SortBy = 36 AND @SortOrder = 'desc'
-THEN DateCollected END DESC
+THEN DateCollected END DESC,
+CASE WHEN @SortBy = 37 AND @SortOrder = 'asc'
+THEN WarrentySupplier END ASC,
+  CASE WHEN @SortBy = 37 AND @SortOrder = 'desc'
+THEN WarrentySupplier END DESC,
+CASE WHEN @SortBy = 38 AND @SortOrder = 'asc'
+THEN SupplierDateSent END ASC,
+  CASE WHEN @SortBy = 38 AND @SortOrder = 'desc'
+THEN SupplierDateSent END DESC,
+CASE WHEN @SortBy = 39 AND @SortOrder = 'asc'
+THEN SupplierDateReceived END ASC,
+  CASE WHEN @SortBy = 39 AND @SortOrder = 'desc'
+THEN SupplierDateReceived END DESC,
+CASE WHEN @SortBy = 40 AND @SortOrder = 'asc'
+THEN Scrapped END ASC,
+  CASE WHEN @SortBy = 40 AND @SortOrder = 'desc'
+THEN Scrapped END DESC
 OFFSET     @Start ROWS       -- skip 10 rows
 FETCH NEXT @Length ROWS ONLY
 

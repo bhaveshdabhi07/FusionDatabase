@@ -26,7 +26,14 @@ CREATE PROCEDURE [dbo].[SP_MACHINE_LIST]
 @ProjectList as Nvarchar(max),
 @IsLoanUnit as bit = 0,
 @Installed as bit = 0,
-@Details as Nvarchar(max)
+@Details as Nvarchar(max),
+@CurrentUserList as Nvarchar(max),
+@WarrentySupplierList as Nvarchar(max),
+@SupplierSentStartDate as Datetime,
+@SupplierSentEndDate as Datetime,
+@SupplierReceivedStartDate as Datetime,
+@SupplierReceivedEndDate as Datetime,
+@Scrapped as bit = 0
 )
 AS
 BEGIN
@@ -105,7 +112,12 @@ StaffMemberImage nvarchar(max),
 DateReceived datetime,
 CurrentUserName nvarchar(max),
 CurrentUserImage nvarchar(max),
-DateCollected datetime
+DateCollected datetime,
+WarrentySupplier nvarchar(max),
+WarrentySupplierImage nvarchar(max),
+SupplierDateSent datetime,
+SupplierDateReceived datetime,
+Scrapped bit
 )
 
 INSERT INTO @MachineList
@@ -152,7 +164,12 @@ sm.StaffPicture as StaffMemberImage,
 MD.DateReceived,
 cu.Firstname + ' ' + cu.Surname as CurrentUserName,
 cu.StaffPicture as CurrentUserImage,
-MD.DateCollected
+MD.DateCollected,
+ws.Firstname + ' ' + sm.Surname as WarrentySupplier,
+ws.StaffPicture as WarrentySupplierImage,
+MD.SupplierDateSent,
+MD.SupplierDateReceived,
+MD.Scrapped
 From MachineDetails MD
 Left Join Entity E
 ON MD.EntityID = E.EntityID
@@ -162,6 +179,8 @@ Left Join Staff sm
 ON MD.StaffMemberID = sm.StaffID
 Left Join Staff cu
 ON MD.CurrentUserID = cu.StaffID
+Left Join Staff ws
+ON MD.WarrentySupplierID = ws.StaffID
 Left Join Lookup LMD
 On MD.StatusID = LMD.LookupID
 Left Join AccStock AST
@@ -181,15 +200,22 @@ AND (@Item IS NULL OR AST.StockCode LIKE '%'+@Item+'%')
 AND (@ResourceTypeList IS NULL OR CharIndex(',' + convert(varchar,AST.StockType) +',' ,  ',' + @ResourceTypeList + ',') > 0)
 AND (@StartDate IS NULL OR CAST(MD.RMSDate as DATE) >= CAST(@StartDate as DATE))
 AND (@EndDate IS NULL OR CAST(MD.RMSDate as DATE) <= CAST(@EndDate as DATE))
+AND (@SupplierSentStartDate IS NULL OR CAST(MD.SupplierDateSent as DATE) >= CAST(@SupplierSentStartDate as DATE))
+AND (@SupplierSentEndDate IS NULL OR CAST(MD.SupplierDateSent as DATE) <= CAST(@SupplierSentEndDate as DATE))
+AND (@SupplierReceivedStartDate IS NULL OR CAST(MD.SupplierDateReceived as DATE) >= CAST(@SupplierReceivedStartDate as DATE))
+AND (@SupplierReceivedEndDate IS NULL OR CAST(MD.SupplierDateReceived as DATE) <= CAST(@SupplierReceivedEndDate as DATE))
 AND (@MakeModel IS NULL OR MM.Value LIKE '%'+@MakeModel+'%')
 AND (@Serial IS NULL OR MD.Serialno LIKE '%'+@Serial+'%')
 AND (@StatusList IS NULL OR CharIndex(',' + convert(varchar,MD.StatusID) +',' ,  ',' + @StatusList + ',') > 0)
 AND (@MachineIDs IS NULL OR CharIndex(',' + convert(varchar,MD.MachineConfigID) +',' ,  ',' + @MachineIDs + ',') > 0)
 AND (@StaffMemberList IS NULL OR CharIndex(',' + convert(varchar,md.StaffMemberID) +',' ,  ',' + @StaffMemberList + ',') > 0)
+AND (@CurrentUserList IS NULL OR CharIndex(',' + convert(varchar,md.CurrentUserID) +',' ,  ',' + @CurrentUserList + ',') > 0)
+AND (@WarrentySupplierList IS NULL OR CharIndex(',' + convert(varchar,md.WarrentySupplierID) +',' ,  ',' + @WarrentySupplierList + ',') > 0)
 AND (@ProjectList IS NULL OR CharIndex(',' + convert(varchar,md.ProjectID) +',' ,  ',' + @ProjectList + ',') > 0)
 AND (@JobDetails IS NULL OR MD.MachineConfigID IN (select MachineID from @tblMachineIDs))
 AND (@IsLoanUnit = 0 OR (@IsLoanUnit = 1 AND ISNULL(MD.IsLoanUnit,0) = 1))
 AND (@Installed = 0 OR (@Installed = 1 AND ISNULL(MD.Installed,0) = 1))
+AND (@Scrapped = 0 OR (@Scrapped = 1 AND ISNULL(MD.Scrapped,0) = 1))
 AND (@Details IS NULL OR E.Company LIKE '%'+@Details+'%' OR (EC.FirstName +' ' +Ec.Surname) LIKE '%'+@Details+'%' OR MD.Framalink LIKE '%'+@Details+'%'
 OR MD.MachineNumber LIKE '%'+@Details+'%'OR MD.MachineDescription LIKE '%'+@Details+'%' OR AST.StockCode LIKE '%'+@Details+'%' OR MM.Value LIKE '%'+@Details+'%'
  OR MD.Serialno LIKE '%'+@Details+'%' OR MD.Licenceno LIKE '%'+@Details+'%' OR MD.CDNo LIKE '%'+@Details+'%' OR MD.Notes LIKE '%'+@Details+'%'
@@ -361,7 +387,23 @@ THEN CurrentUserName END DESC,
 CASE WHEN @SortBy = 39 AND @SortOrder = 'asc'
 THEN DateCollected END ASC,
   CASE WHEN @SortBy = 39 AND @SortOrder = 'desc'
-THEN DateCollected END DESC
+THEN DateCollected END DESC,
+CASE WHEN @SortBy = 40 AND @SortOrder = 'asc'
+THEN WarrentySupplier END ASC,
+  CASE WHEN @SortBy = 40 AND @SortOrder = 'desc'
+THEN WarrentySupplier END DESC,
+CASE WHEN @SortBy = 41 AND @SortOrder = 'asc'
+THEN SupplierDateSent END ASC,
+  CASE WHEN @SortBy = 41 AND @SortOrder = 'desc'
+THEN SupplierDateSent END DESC,
+CASE WHEN @SortBy = 42 AND @SortOrder = 'asc'
+THEN SupplierDateReceived END ASC,
+  CASE WHEN @SortBy = 42 AND @SortOrder = 'desc'
+THEN SupplierDateReceived END DESC,
+CASE WHEN @SortBy = 43 AND @SortOrder = 'asc'
+THEN Scrapped END ASC,
+  CASE WHEN @SortBy = 43 AND @SortOrder = 'desc'
+THEN Scrapped END DESC
 OFFSET     @Start ROWS       -- skip 10 rows
 FETCH NEXT @Length ROWS ONLY
 
