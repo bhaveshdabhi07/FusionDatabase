@@ -618,7 +618,7 @@ from  Staff ss
 where ss.StaffID = l.OldValue)
 ELSE ''
 END)
-,'-') + ' => ' +
+,'-') + (CASE WHEN l.[Type] != 'AddStock' AND l.[Type] !='DeleteStock' THEN ' => ' ELSE '' END) +
 (CASE
 WHEN l.[Type]='DateReceived' OR l.[Type]='DateCollected' THEN l.NewValue
 WHEN l.[Type]='CurrentUser' OR l.[Type]='StaffMember'
@@ -626,7 +626,7 @@ THEN
 (select ss.FirstName+' '+ss.Surname
 from  Staff ss
 where ss.StaffID = l.NewValue)
-ELSE ''
+ELSE l.NewValue
 END)
 AS Description,
 '' AS Subject, l.Date as DateCreated, l.Date as Expr4
