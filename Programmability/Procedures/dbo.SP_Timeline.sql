@@ -263,6 +263,41 @@ left join Staff s on u.StaffID = s.StaffID
 WHERE ISNULL(@IsJob,0) != 1 and ( @EntityId IS NULL OR ISNULL(l.EntityID, 0) = @EntityId)
 AND ((@IsDeal = 0 AND l.LeadID = @LeadId) OR (@IsDeal = 1 AND l.LeadID = @LeadId))
 
+UNION ALL --DEAL QUOTE CREATED--
+
+select
+CONVERT(varchar, cm.DocID) + '##QuoteCreated' AS [key],
+cm.CreatedBy UserID, null as EntityID, null as EntityContactID, '' AS EntityContactIDStr,
+'QuoteCreated' AS Expr1,
+'' as Looup, ur.UserID as CreatedBy, 'Created Quote('+CONVERT(varchar, cm.DocID)+')' AS Description, '' AS Subject, cm.DateCreated as DateCreated, cm.DateCreated as Expr4
+,  '' AS Expr6, null as DivID, ur.Firstname + ' ' + ur.Surname AS  Created_By, null as AssignedTo, 0 AS Perc
+, CONVERT(int, cm.DocID) AS ID
+,  cm.DateCreated AS StartDate
+,  cm.DateCreated AS EndDate
+,'' as LeadName
+, '' as DealName,
+'' as Location,'' as Comments
+from COST_ESTIMATE_MASTER cm
+LEFt JOIn Users AS ur on (cm.CreatedBy= ur.UserID)
+WHERE  @IsDeal=1 and cm.PipelineLeadFromId=@LeadId
+
+UNION ALL --DEAL JOB CREATED--
+
+select
+CONVERT(varchar, prj.ProjectID) + '##JobCreated' AS [key],
+prj.CreatedBy UserID, null as EntityID, null as EntityContactID, '' AS EntityContactIDStr,
+'JobCreated' AS Expr1,
+'' as Looup, ur.UserID as CreatedBy, 'Created Job('+CONVERT(varchar, prj.ProjectID)+')' AS Description, '' AS Subject, prj.DateAdded as DateCreated, prj.DateAdded as Expr4
+,  '' AS Expr6, null as DivID, ur.Firstname + ' ' + ur.Surname AS  Created_By, null as AssignedTo, 0 AS Perc
+, CONVERT(int, prj.ProjectID) AS ID
+, prj.DateAdded AS StartDate
+, prj.DateAdded AS EndDate
+,'' as LeadName
+, '' as DealName,
+'' as Location,'' as Comments
+from Projects prj
+LEFt JOIn Users AS ur on (prj.CreatedBy= ur.UserID)
+WHERE isJob=1 and @IsDeal=1 and prj.LeadID=@LeadId
 
 UNION ALL --JOB STATUS LOG--
 

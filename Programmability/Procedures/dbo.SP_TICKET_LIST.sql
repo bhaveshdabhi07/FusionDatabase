@@ -295,7 +295,11 @@ Select
 	CREAS.StaffPicture as LoggedByPicture,
 	NULL as [Assignto],
 	NULL as AssigntoNames,
-	S.Firstname+' '+S.Surname + '~'+ S.StaffPicture as AssigntoNamesWithImage,
+	STUFF((
+    select  ','+isnull(stf.Firstname,'')+' '+isnull(stf.Surname,'')+'~'+isnull(stf.StaffPicture,'') from TicketReportAssignee ta
+left join Staff stf on ta.AssigneeID=stf.StaffID  
+where TicketID=T.ticketID
+    for xml path('')),1,1,'') as AssigntoNamesWithImage,
 	E.Company,
 	(EC.FirstName + ' ' + EC.Surname) as Contact,
 	E.accountnum as CompanyAccountNo,  

@@ -170,6 +170,7 @@
   [RepairStockID] [bigint] NULL,
   [SignedID] [int] NULL,
   [QuoteForID] [int] NULL,
+  [LeadID] [bigint] NULL,
   CONSTRAINT [PK_Projects_1] PRIMARY KEY CLUSTERED ([ProjectID])
 )
 ON [PRIMARY]
