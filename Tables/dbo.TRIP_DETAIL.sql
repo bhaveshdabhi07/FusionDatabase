@@ -43,9 +43,9 @@
   [OffBay] [nvarchar](100) NULL,
   [PickupAddress] [nvarchar](255) NULL,
   [DeliveryAddress] [nvarchar](255) NULL,
-  [DriverDetails] [varchar](255) NULL,
-  [TruckDetails] [varchar](255) NULL,
-  [AdditionalComments] [varchar](255) NULL,
+  [DriverDetails] [varchar](100) NULL,
+  [TruckDetails] [varchar](100) NULL,
+  [AdditionalComments] [varchar](100) NULL,
   CONSTRAINT [PK_TRIP_DETAIL] PRIMARY KEY CLUSTERED ([DocID])
 )
 ON [PRIMARY]
