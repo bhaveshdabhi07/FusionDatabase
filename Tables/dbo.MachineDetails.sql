@@ -106,6 +106,10 @@
   [DateReceived] [datetime] NULL,
   [DateCollected] [datetime] NULL,
   [CurrentUserID] [int] NULL,
+  [WarrentySupplierID] [int] NULL,
+  [SupplierDateSent] [datetime] NULL,
+  [SupplierDateReceived] [datetime] NULL,
+  [Scrapped] [bit] NULL,
   CONSTRAINT [PK_MachineDetails] PRIMARY KEY CLUSTERED ([MachineConfigID])
 )
 ON [PRIMARY]

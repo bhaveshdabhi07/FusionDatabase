@@ -45,7 +45,7 @@ AND n.NoticeType = @NoticeTypeID
 select * from ((select 
 DATENAME(month, GETDATE()) + ' Client Birthdays & Anniversaries' as Summary,
 '#000000' as HeaderTextColor,
-EC.Firstname + ' ' + EC.Surname as [StaffName],
+EC.Firstname + ' ' + EC.Surname + ' (' + e.Company + ')' as [StaffName],
 EC.ContactPicture StaffPicture,
 EC.BirthDate BirthDate,
 DATEDIFF(year,EC.BirthDate,GetDate()) as [AgeThisYear],
@@ -54,6 +54,7 @@ DATENAME(month, GETDATE()) as [Month],
 DATENAME(year, GETDATE()) as [Year],
 'BirthDay' Type
 from EntityContact EC
+join Entity e on EC.EntityID = e.EntityID
 where @EnableClientBirthAnniversary=1 
 and (@FilterSalesConsultant=0 or(@FilterSalesConsultant=1 and EC.SalesConsID=@StaffID)) 
 and (EC.BirthDate IS NOT NULL
@@ -62,7 +63,7 @@ Union all
 (select 
 DATENAME(month, GETDATE()) + ' Client Anniversaries' as Summary,
 '#000000' as HeaderTextColor,
-EC.Firstname + ' ' + EC.Surname  as [StaffName],
+EC.Firstname + ' ' + EC.Surname  + ' (' + e.Company + ')' as [StaffName],
 EC.ContactPicture StaffPicture,
 EC.BirthDate BirthDate,
 DATEDIFF(year,EC.BirthDate,GetDate()) as [AgeThisYear],
@@ -71,6 +72,7 @@ DATENAME(month, GETDATE()) as [Month],
 DATENAME(year, GETDATE()) as [Year],
 'Anniversary' Type
 from EntityContact EC
+join Entity e on EC.EntityID = e.EntityID
 where @EnableClientBirthAnniversary=1 
 and (@FilterSalesConsultant=0 or(@FilterSalesConsultant=1 and EC.SalesConsID=@StaffID))
 and (EC.AnniversaryDate IS NOT NULL

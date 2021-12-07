@@ -1,7 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
 CREATE PROCEDURE [dbo].[SP_TASK_BILLING_LIST](
 @Start AS INT,
 @Length AS INT,
@@ -35,6 +33,7 @@ T.TaskBillingID,
 NULL as [Total],
 T.CreatedBy,
 u.FirstName +' '+ u.Surname as CreatedByName,
+s.StaffPicture as CreatedByImage,
 T.DateCreated,
 T.EntityID,
 T.EntityContactID,
@@ -55,6 +54,7 @@ p.ProjectNum + ' - ' +p.ProjectName as ProjectName,
 T.IsCompleted
 from TASK_BILLING_MASTER T
 JOIN Users u on T.CreatedBy = u.UserID
+LEFT JOIN Staff s on u.StaffID = s.StaffID
 LEFT JOIN Entity e on T.EntityID = e.EntityID
 LEFT JOIN EntityContact ec on T.EntityContactID = ec.EntityContactID
 LEFT JOIN Lookup l on T.StatusID = l.LookupID
