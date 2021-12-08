@@ -19,12 +19,19 @@ as
 
 Declare @GroupIDs Table
 (
-  GroupID int
+  GroupID int,
+  UserID int
 )
 
 Insert into @GroupIDs
-select ud.GroupID from UDFUserGroupMapping ud
-where ud.UserID = @UserID
+select ud.GroupID,ud.UserID from UDFUserGroupMapping ud
+join CustomFields cf on cf.GroupID = ud.GroupID
+join CustomFieldForms ff on ff.formID = cf.FormName
+where ud.UserID != @UserID
+AND  ff.formName = @FormName
+
+delete from @GroupIDs
+where GroupID IN (select GroupID from UDFUserGroupMapping where UserID = @UserID)
 
 Declare @CustomFieldTable Table  
 (  
@@ -86,5 +93,5 @@ join CustomFieldForms ff on ff.formID = cf.FormName
  OR (@EnableWebForms = 0 AND @IsCustomize = 0))
  AND (@GroupID IS NULL OR ss.GroupID = @GroupID)
  AND (@SubGroupID IS NULL OR ss.SubGroupID = @SubGroupID)
- AND ((select COUNT(*) from @GroupIDs) = 0 OR ss.GroupID IN (select GroupID from @GroupIDs))
+ AND ((select COUNT(*) from @GroupIDs) = 0 OR ss.GroupID NOT IN (select GroupID from @GroupIDs))
 GO
