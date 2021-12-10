@@ -136,7 +136,7 @@ AND (@BillPeriodStart IS NULL OR CAST(T.TimesheetDate as date) >= CAST(@BillPeri
 AND (@BillPeriodEnd IS NULL OR CAST(T.TimesheetDate as date) <= CAST(@BillPeriodEnd as date))
 AND isnull(@EntityID,0) IN ( 0, T.EntityID)        
 AND isnull(T.Company,'') like  '%' +isnull(@CompanyName,'')  + '%'        
-AND isnull(T.ProjectName,'') like  '%' +isnull(@ProjectName,'')  + '%'        
+AND (isnull(T.ProjectName,'') like  '%' +isnull(@ProjectName,'')  + '%' OR isnull(T.ProjectNum,'') like  '%' +isnull(@ProjectName,'')  + '%')        
 AND (ISNULL(@ProjectID,0) = 0 OR T.ProjectID = @ProjectID)        
 AND isnull(T.ModuleName,'') like  '%' +isnull(@ModuleName,'')  + '%'        
 AND ISNULL(T.Firstname + ' ', '') + ISNULL(T.Surname, '') like   '%' +isnull(@UserName,'')  + '%'        
