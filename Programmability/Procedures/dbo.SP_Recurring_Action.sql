@@ -1,7 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
 CREATE PROCEDURE [dbo].[SP_Recurring_Action] (@RecurringActionID int, @PreviewOnly bit, @ArrayOfLinesToDelete varchar(8000))
 AS
 
@@ -96,11 +94,11 @@ BEGIN
 					WHEN 'Twelve Weekly' THEN DATEADD(week, isnull(@Ocurrence,1) * 12 * ISNULL(@Increment,1) , @StartDate)
 					
 					WHEN 'Monthly' THEN DATEADD(Month, (isnull(@Ocurrence,1) * ISNULL(@Increment,1)) , @StartDate)
-					WHEN '3 Months' THEN DATEADD(Month, isnull(@Ocurrence,1) * ISNULL(@Increment,1) , @StartDate)
-					WHEN '4 Months' THEN DATEADD(Month, isnull(@Ocurrence,1) * ISNULL(@Increment,1) , @StartDate)
-					WHEN '6 Months' THEN DATEADD(Month, isnull(@Ocurrence,1) * ISNULL(@Increment,1) , @StartDate)
-					WHEN '12 Months' THEN DATEADD(Month, isnull(@Ocurrence,1) * ISNULL(@Increment,1) , @StartDate)
-					WHEN 'Annually' THEN DATEADD(Month, isnull(@Ocurrence,1) * ISNULL(@Increment,1) , @StartDate)
+					WHEN '3 Months' THEN DATEADD(Month, isnull(@Ocurrence,1) * 3 * ISNULL(@Increment,1) , @StartDate)
+					WHEN '4 Months' THEN DATEADD(Month, isnull(@Ocurrence,1) * 4 * ISNULL(@Increment,1) , @StartDate)
+					WHEN '6 Months' THEN DATEADD(Month, isnull(@Ocurrence,1) * 6 * ISNULL(@Increment,1) , @StartDate)
+					WHEN '12 Months' THEN DATEADD(Month, isnull(@Ocurrence,1) * 12 * ISNULL(@Increment,1) , @StartDate)
+					WHEN 'Annually' THEN DATEADD(Month, isnull(@Ocurrence,1) * 12 * ISNULL(@Increment,1) , @StartDate)
 					END)	
 END
 
@@ -614,5 +612,5 @@ WHERE
 (@PreviewOnly = 1)
 OR 
 (@PreviewOnly = 0 AND Unavailable = 0)
-ORDER BY C.CalDay
+ORDER BY C.CalDay 
 GO
