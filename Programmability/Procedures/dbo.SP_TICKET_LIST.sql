@@ -265,9 +265,9 @@ Select
 	T.TicketID,
 	T.EntityId,
 	T.UserID as [AssigneeID],
-	T.EntityTypeID,
+	ISNULL(T.EntityTypeID,E.EntityTypeID) as EntityTypeID,
 	T.IsMiTask,
-	T.EntitySubtypeID,
+	ISNULL(T.EntitySubtypeID,E.entitysubtypeid) as EntitySubtypeID,
 	TC.EntityContactID as [EntityContactID],
 	S.StaffID as UserID,
 	T.LogByID,
@@ -381,9 +381,9 @@ ON T.ProbSubType = PST.LinkLookupID
 Left Join Lookup PROB
 ON (CASE ISNUMERIC(T.ProbType) WHEN 1 THEN Convert(int,T.ProbType) ELSE 0 END) = PROB.LookupID
 Left Join Lookup ET  
-on T.EntityTypeID = ET.LookupID  
+on ISNULL(T.EntityTypeID,E.EntityTypeID) = ET.LookupID  
 Left Join LinkLookup EST  
-on T.EntitySubtypeID = EST.LinkLookupID 
+on ISNULL(T.EntitySubtypeID,E.entitysubtypeid) = EST.LinkLookupID 
 Left Join TicketMachine TICMACH  
 on T.ticketID = TICMACH.TicketID  
 Left Join (Select (ISNULL(MachineNumber,'') + ISNULL((' - ' + MachineDescription),'')) as MacDetails, * From MachineDetails) MACHDET  

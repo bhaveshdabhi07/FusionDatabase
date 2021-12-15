@@ -1,18 +1,14 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
-
 CREATE View [dbo].[V_TICKET_LIST]
 as
 select 
 a.ticketID as TicketID ,
 a.EntityID as EntityID,
 a.userID as [AssigneeID],
-a.EntityTypeID,
+ISNULL(a.EntityTypeID,ent.EntityTypeID) as EntityTypeID,
 a.IsMiTask,
-a.EntitySubtypeID,
+ISNULL(a.EntitySubtypeID,ent.entitysubtypeid) as EntitySubtypeID,
 tc.EntityContactID as EntityContactID,
 stf.StaffID as UserID,
 a.LogByID as LogByID,
@@ -139,9 +135,9 @@ on a.TicketType = tt.LookupID
 left join Lookup ts
 on a.tStatus = ts.LookupID
 left join  Lookup t
-on a.EntityTypeID = t.LookupID
+on ISNULL(a.EntityTypeID,ent.EntityTypeID) = t.LookupID
 left join LinkLookup st
-on a.EntitySubtypeID = st.LinkLookupID
+on ISNULL(a.EntitySubtypeID,ent.entitysubtypeid) = st.LinkLookupID
 left join Lookup sev
 on a.SeverityID = sev.LookupID
 left join Lookup pt
