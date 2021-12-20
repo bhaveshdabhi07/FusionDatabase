@@ -315,7 +315,9 @@ CREATE TABLE #TEMP
 	   ClientAvailableDays NVARCHAR(MAX),
 	   StatusColour nvarchar(Max),
 	   ReleaseDate Datetime,
-	   DateManufactured Datetime
+	   DateManufactured Datetime,
+	   TotalExcl money, 
+	   TotalCost money
 )
 
 Insert Into #TEMP
@@ -446,7 +448,9 @@ Select
       .value('.','NVARCHAR(MAX)'),1,2,' ') as ClientAvailableDays,
 	SVC.StatusColor,
 	P.ReleaseDate,
-	P.DateManufactured
+	P.DateManufactured,
+	(select SUM(ced1.PriceEx * ced1.Qty* ((100 - (ced1.DiscPerc)) / 100)) from COST_ESTIMATE_DETAIL ced1 where ced1.DocID = P.CEDocID) as TotalExcl,
+	(select SUM(ced2.CostPriceEx * ced2.Qty) from COST_ESTIMATE_DETAIL ced2 where ced2.DocID = P.CEDocID) as TotalExcl
 From Projects P
 Left Join Lookup LSTAT
 	ON P.ProjectStateID = LSTAT.LookupID
@@ -578,7 +582,7 @@ and (@CreatedEndDateParam is null or @CreatedEndDateParam = '' OR CAST(P.DateAdd
 
 and (@ZonesParam is null or @ZonesParam = '' OR P.EntityID IN (select DISTINCT EntityID from @EntityIDs))
 
-and (@EntityNameParam is Null OR @EntityNameParam = '' OR E.Company LIKE '%'+@EntityNameParam+'%' OR P.InvoiceEntityID LIKE '%'+@EntityNameParam+'%')
+and (@EntityNameParam is Null OR @EntityNameParam = '' OR E.Company LIKE '%'+@EntityNameParam+'%' OR INVENT.Company LIKE '%'+@EntityNameParam+'%')
 
 and (@MachineDetailsParam is null or @MachineDetailsParam = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))
 
@@ -592,10 +596,6 @@ and (@ProjectNameParam IS NULL OR Convert(varchar(50), p.ProjectID) LIKE '%'+@Pr
 ORDER BY P.ProjectID DESC
 OFFSET @StartParam ROWS FETCH NEXT @LengthParam ROWS ONLY
 
---SET @RowCount = (SELECT count(*) FROM #TEMP)
-
---UPDATE #Temp Set [Rowcount] = @RowCount
-	
 DECLARE @DynamicSQL AS NVARCHAR (1000)
 DECLARE @Colname AS VARCHAR(100)
 
