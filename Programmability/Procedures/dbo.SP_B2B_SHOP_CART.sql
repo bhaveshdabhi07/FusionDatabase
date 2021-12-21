@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_B2B_SHOP_CART]
 (
 @EntityID as int,
@@ -28,10 +27,11 @@ SELECT
 	STK.StockCode as [Name], 
 	STK.StockDescription as [Description], 
 	isnull(TT.TaxPercentage ,TTT.TaxPercentage ) as [Tax],
-	ISNULL(SP.SellingPriceEx,0) as [SellingPriceX],
+	(ISNULL(SP.SellingPriceEx,0) / ISNULL(ER.Rate,ERR.Rate)) as [SellingPriceX],
 	ISNULL(STK.StockImage,'/Uploads/Stock/NoimageStock.jpg') as StockImage,
 	CAST(LLC.LinkLookupID as bigint) as [ContainerID],
-	ISNULL(SP.PriceCategoryID,0) AS [PriceCategoryID]
+	ISNULL(SP.PriceCategoryID,0) AS [PriceCategoryID],
+	 isnull(ER.Currency,ERR.Currency) as [Currency]
 FROM B2BShopCart bsc
 join AccStock STK on bsc.StockID = STK.StockID
 LEFT JOIN (SELECT Top 1 EntityID, TaxTypeID,Currency, CreditLimit, PriceListID  FROM Entity WHERE EntityID = @EntityID ) E
@@ -45,6 +45,10 @@ LEFT JOIN (SELECT Distinct LinklookupID, LinkedTo, Value, LinkedTo2 FROM LinkLoo
 --Get all price lists
 LEFT JOIN ( SELECT  StockId, CostPriceEx as [CostPriceEx], (SellingPriceEx) as [SellingPriceEx], (MinSellingPriceEx ) as [MinSellingPriceEx], DivisionID, PriceCategoryID FROM AccStockPrice WHERE (ISNULL(NeverExpire,0) = 1 OR GETDATE() BETWEEN ValidFrom AND ValidTo)) SP
 	ON STK.StockID = SP.StockID AND LLC.LinkedTo = SP.DivisionId 
+LEFT JOIN ExchangeRates ER  
+ ON E.Currency = ER.ExchangeRateID  
+ LEFT JOIN ExchangeRates ERR  
+ ON ERR.IsDefault = 1 AND 1 = 1
 WHERE 
 (isnull(STK.IsHidden,0) = 0) 
 AND ((CharIndex(',' + convert(varchar, SP.PriceCategoryID) + ',' ,  ',' + @PriceCategoryID + ',') > 0) OR SP.PriceCategoryID is null) 

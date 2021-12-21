@@ -160,18 +160,18 @@ SELECT TOP (@count)
  STK.StockDescription,   
  SA.Available as [QtyAvailable],   
  SA.QtyInContainer,  
- isnull(ER.Currency,'') as [Currency],    
+ isnull(ER.Currency,ERR.Currency) as [Currency],    
  isnull(TT.TaxTypeID,TTT.TaxTypeID) as [TaxTypeID],   
  isnull(TT.TaxTypeName, TTT.TaxTypeName ) as [TaxTypeName] ,   
  isnull(TT.TaxPercentage ,TTT.TaxPercentage ) as [TaxPercent],  
- CASE WHEN ISNULL(SP.CostPriceExBuffer,0) > 0 THEN SP.CostPriceEx * ((ISNULL(SP.CostPriceExBuffer,0) + 100) / 100 ) ELSE SP.CostPriceEx END as [UnitCostExVAT],  
- SP.SellingPriceEx as [UnitPriceExVAT],  
- SP.SellingPriceEx * ((100 - ISNULL(ED.DiscountPercent, 0)) /100 ) as [UnitPriceExVATAfterDiscount],  
- SP.MinSellingPriceEx as [MinUnitPriceExVAT],  
+ ((CASE WHEN ISNULL(SP.CostPriceExBuffer,0) > 0 THEN SP.CostPriceEx * ((ISNULL(SP.CostPriceExBuffer,0) + 100) / 100 ) ELSE SP.CostPriceEx END) / ISNULL(ER.Rate,ERR.Rate)) as [UnitCostExVAT],  
+ (SP.SellingPriceEx / ISNULL(ER.Rate,ERR.Rate)) as [UnitPriceExVAT],  
+ (SP.SellingPriceEx / ISNULL(ER.Rate,ERR.Rate)) * ((100 - ISNULL(ED.DiscountPercent, 0)) /100 ) as [UnitPriceExVATAfterDiscount],  
+ (SP.MinSellingPriceEx / ISNULL(ER.Rate,ERR.Rate)) as [MinUnitPriceExVAT],  
  SP.NoDiscountAllowed,
  ED.DiscountFixed,   
- (CASE WHEN ISNULL(ED.DiscountFixed,0) != 0 AND ISNULL(ED.DiscountPercent,0) = 0 AND ISNULL(SP.SellingPriceEx,0) != 0   
- THEN ((((ISNULL(ED.DiscountFixed,0) / ISNULL(SP.SellingPriceEx,0)) * 100) - 100) * -1) ELSE ED.DiscountPercent END) as DiscountPercent,  
+ (CASE WHEN ISNULL(ED.DiscountFixed,0) != 0 AND ISNULL(ED.DiscountPercent,0) = 0 AND (ISNULL(SP.SellingPriceEx,0) / ISNULL(ER.Rate,ERR.Rate)) != 0   
+ THEN ((((ISNULL(ED.DiscountFixed,0) / (ISNULL(SP.SellingPriceEx,0) / ISNULL(ER.Rate,ERR.Rate))) * 100) - 100) * -1) ELSE ED.DiscountPercent END) as DiscountPercent,  
  STK.StockType as [StockTypeID],   
  LT.Value as [StockType],   
  STK.SubTypeID as [StockSubTypeID],   
@@ -238,7 +238,9 @@ LEFT JOIN AccTaxType TT
 LEFT JOIN AccTaxType TTT   
  ON  TTT.IsDefault = 1   
 LEFT JOIN ExchangeRates ER  
- ON E.Currency = ER.ExchangeRateID   
+ ON E.Currency = ER.ExchangeRateID  
+ LEFT JOIN ExchangeRates ERR  
+ ON ERR.IsDefault = 1 AND 1 = 1
 --Get the B2B or B2C or Sales Rep info:  
 CROSS JOIN (SELECT top 1 UserID, Default_Customer, DefaultContainerID  FROM Users WHERE UserID = @UserID) U   
 --Get all containers that this user is allowed to see (based on division):  
@@ -387,18 +389,18 @@ SELECT TOP (@count)
  STK.StockDescription,   
  SA.Available as [QtyAvailable],   
  SA.QtyInContainer,  
- isnull(ER.Currency,'') as [Currency],    
+ isnull(ER.Currency,ERR.Currency) as [Currency],    
  isnull(TT.TaxTypeID,TTT.TaxTypeID) as [TaxTypeID],   
  isnull(TT.TaxTypeName, TTT.TaxTypeName ) as [TaxTypeName] ,   
  isnull(TT.TaxPercentage ,TTT.TaxPercentage ) as [TaxPercent],  
- CASE WHEN ISNULL(SP.CostPriceExBuffer,0) > 0 THEN SP.CostPriceEx * ((ISNULL(SP.CostPriceExBuffer,0) + 100) / 100 ) ELSE SP.CostPriceEx END as [UnitCostExVAT],  
- SP.SellingPriceEx as [UnitPriceExVAT],  
- SP.SellingPriceEx * ((100 - ISNULL(ED.DiscountPercent, 0)) /100 ) as [UnitPriceExVATAfterDiscount],  
- SP.MinSellingPriceEx as [MinUnitPriceExVAT],  
+ ((CASE WHEN ISNULL(SP.CostPriceExBuffer,0) > 0 THEN SP.CostPriceEx * ((ISNULL(SP.CostPriceExBuffer,0) + 100) / 100 ) ELSE SP.CostPriceEx END) / ISNULL(ER.Rate,ERR.Rate)) as [UnitCostExVAT],  
+ (SP.SellingPriceEx / ISNULL(ER.Rate,ERR.Rate)) as [UnitPriceExVAT],  
+ (SP.SellingPriceEx / ISNULL(ER.Rate,ERR.Rate)) * ((100 - ISNULL(ED.DiscountPercent, 0)) /100 ) as [UnitPriceExVATAfterDiscount],  
+ (SP.MinSellingPriceEx / ISNULL(ER.Rate,ERR.Rate)) as [MinUnitPriceExVAT],  
  SP.NoDiscountAllowed,
  ED.DiscountFixed,   
- (CASE WHEN ISNULL(ED.DiscountFixed,0) != 0 AND ISNULL(ED.DiscountPercent,0) = 0 AND ISNULL(SP.SellingPriceEx,0) != 0   
- THEN ((((ISNULL(ED.DiscountFixed,0) / ISNULL(SP.SellingPriceEx,0)) * 100) - 100) * -1) ELSE ED.DiscountPercent END) as DiscountPercent,  
+ (CASE WHEN ISNULL(ED.DiscountFixed,0) != 0 AND ISNULL(ED.DiscountPercent,0) = 0 AND (ISNULL(SP.SellingPriceEx,0) / ISNULL(ER.Rate,ERR.Rate)) != 0   
+ THEN ((((ISNULL(ED.DiscountFixed,0) / (ISNULL(SP.SellingPriceEx,0) / ISNULL(ER.Rate,ERR.Rate))) * 100) - 100) * -1) ELSE ED.DiscountPercent END) as DiscountPercent,  
  STK.StockType as [StockTypeID],   
  LT.Value as [StockType],   
  STK.SubTypeID as [StockSubTypeID],   
@@ -465,7 +467,9 @@ LEFT JOIN AccTaxType TT
 LEFT JOIN AccTaxType TTT   
  ON  TTT.IsDefault = 1   
 LEFT JOIN ExchangeRates ER  
- ON E.Currency = ER.ExchangeRateID   
+ ON E.Currency = ER.ExchangeRateID
+  LEFT JOIN ExchangeRates ERR  
+ ON ERR.IsDefault = 1 AND 1 = 1
 --Get the B2B or B2C or Sales Rep info:  
 CROSS JOIN (SELECT top 1 UserID, Default_Customer, DefaultContainerID  FROM Users WHERE UserID = @UserID) U   
 --Get all containers that this user is allowed to see (based on division):  
