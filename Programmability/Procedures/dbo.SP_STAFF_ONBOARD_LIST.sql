@@ -99,7 +99,7 @@ select @Count AS 'RowCount',s.StaffDetailsID,s.Firstname FirstName,s.Surname,s.I
 	ISNULL((select TOP 1 StatusColor from StatusViewColumn where ISNULL(isListStatus,0) = 0 AND RoleID = @RoleID AND ClassType = 'OnboardStatus' AND StatusID = ob.StatusID AND LinkTo = ob.InterviewBoardID),'#000000')) as StatusColor,
 	(select TOP 1 Date from OnboardStatus_Log where StaffDetailID = s.StaffDetailsID AND StatusType = 'OnboardStaff' order by Date desc) as OnboardStaffStatusDateChange,
 	(select TOP 1 Date from OnboardStatus_Log where StaffDetailID = s.StaffDetailsID AND StatusType = 'Onboard' order by Date desc) as OnboardStatusDateChange,
-	ISNULL(sopa.Region,sopoa.Region) as Region
+	ISNULL(sopa.Region,sopoa.Region) as Region,ob.DepartmentID
 	from StaffDetails s 
 	left join (select LookupID,Value from Lookup where Class='title') ttl
 	on s.TitleID=ttl.LookupID
