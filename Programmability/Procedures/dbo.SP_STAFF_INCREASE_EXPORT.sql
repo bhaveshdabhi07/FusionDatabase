@@ -6,6 +6,7 @@ AS
 
 DECLARE @IsAnnual varchar(50)
 DECLARE @FirstDay datetime = DATEADD(month, DATEDIFF(month, 0, GETDATE()), 0)
+DECLARE @LMFirstDay datetime = DATEADD(MONTH, DATEDIFF(MONTH, 0, GETDATE())-1, 0)
 set @IsAnnual = (select SettingValue from SystemSetting where SettingName = 'ANNUAL_TFCE_HISTORY')
 
 
@@ -37,7 +38,26 @@ ELSE ISNULL((Select top 1 Percentile50 from AccPayrollPercentile where ReportCat
  where ap.StaffID = A.StaffID AND apd.IsEmployerDeduction = 0 AND ap.PeriodType = 'Monthly' AND (DATEADD(m, DATEDIFF(m, 0, ap.DatePaid), 0) = @FirstDay)
  order by ap.DatePaid desc),0))
  END)
- as ProposedTFCE
+ as ProposedTFCE,
+
+  (CASE @IsAnnual WHEN 'TRUE' THEN
+ ISNULL((select TOP 1 NewProposedTFCE from StaffPayIncrease where StaffID = A.StaffID AND YEAR(DateApproved) = YEAR(GETDATE()) - 1 AND IsApproved = 1 AND 
+ (MONTH(DateApproved) = 11 OR MONTH(DateApproved) = 9 OR MONTH(DateApproved) = 3) order by DateApproved desc),
+ (ISNULL((select TOP 1 ISNULL(ape.Amount,0) from AccPayroll ap join AccPayrollEarnings ape on ap.DocID = ape.DocID
+ where ap.StaffID = A.StaffID AND (ap.PeriodType = 'Annually' OR ap.PeriodType = 'Annual') AND YEAR(ap.DatePaid) = YEAR(GetDATE()) - 1 AND
+ (MONTH(ap.DatePaid) = 11 OR MONTH(ap.DatePaid) = 9 OR MONTH(ap.DatePaid) = 3)  order by ap.DatePaid desc),0) - 
+ ISNULL((select TOP 1 ISNULL(apd.Amount,0) from AccPayroll ap join AccPayrollDeductions apd on ap.DocID = apd.DocID
+ where ap.StaffID = A.StaffID AND apd.IsEmployerDeduction = 0 AND (ap.PeriodType = 'Annually' OR ap.PeriodType = 'Annual') AND YEAR(ap.DatePaid) = YEAR(GetDATE()) - 1 AND
+ (MONTH(ap.DatePaid) = 11 OR MONTH(ap.DatePaid) = 9 OR MONTH(ap.DatePaid) = 3)  order by ap.DatePaid desc),0))
+ )
+ ELSE 
+	(ISNULL((select TOP 1 ISNULL(ape.Amount,0) from AccPayroll ap join AccPayrollEarnings ape on ap.DocID = ape.DocID
+ where ap.StaffID = A.StaffID AND ap.PeriodType = 'Monthly' AND (DATEADD(m, DATEDIFF(m, 0, ap.DatePaid), 0) = @LMFirstDay)  order by ap.DatePaid desc),0) - 
+ ISNULL((select TOP 1 ISNULL(apd.Amount,0) from AccPayroll ap join AccPayrollDeductions apd on ap.DocID = apd.DocID
+ where ap.StaffID = A.StaffID AND apd.IsEmployerDeduction = 0 AND ap.PeriodType = 'Monthly' AND (DATEADD(m, DATEDIFF(m, 0, ap.DatePaid), 0) = @LMFirstDay)
+ order by ap.DatePaid desc),0))
+ END)
+ as PYTFCE
   from 
 (
 select  
