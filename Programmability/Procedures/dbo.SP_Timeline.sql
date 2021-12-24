@@ -18,7 +18,8 @@ CREATE PROCEDURE [dbo].[SP_Timeline]
 @StaffDetailID Int = null,
 @OpportunityID int=null,
 @StaffDisciplinaryID Int = null,
-@MachineID Int = null
+@MachineID Int = null,
+@OnboardingID Int = null
 )
 AS
 /***************************************************************************
@@ -106,6 +107,7 @@ AND (@ActionID is NUll)
   AND(@OpportunityID Is NUll OR
 (A.OpportunityID = @OpportunityID))
 AND(@StaffDetailID Is NUll OR @StaffDetailID=-1)
+AND(@OnboardingID IS NULL OR @OnboardingID = -1)
 AND(@StaffDisciplinaryID Is NUll OR @StaffDisciplinaryID=-1)
 AND (@StaffID is NUll OR @StaffID=-1)
 AND(@MachineID Is NUll OR @MachineID=-1)
@@ -153,6 +155,7 @@ AND (@ActionID is NUll OR CL.ActionID = @ActionID)
 AND (@OpportunityID Is NUll OR
 (CL.OpportunityId = @OpportunityID))
 AND(@StaffDetailID Is NUll OR @StaffDetailID=-1)
+AND (@OnboardingID IS NULL OR @OnboardingID = -1)
 AND(@StaffDisciplinaryID Is NUll OR @StaffDisciplinaryID=-1)
 AND (@StaffID is NUll OR @StaffID=-1)
 AND(@MachineID Is NUll OR @MachineID=-1)
@@ -195,6 +198,7 @@ AND (@ActionID is NUll OR A.ActivityID = @ActionID)
 AND (@OpportunityID Is NUll OR
 (A.OpportunityId = @OpportunityID))
 AND(@StaffDetailID Is NUll OR @StaffDetailID=-1)
+AND (@OnboardingID IS NULL OR @OnboardingID = -1)
 AND(@StaffDisciplinaryID Is NUll OR @StaffDisciplinaryID=-1)
 AND (@StaffID is NUll OR @StaffID=-1)
 AND(@MachineID Is NUll OR @MachineID=-1)
@@ -221,6 +225,7 @@ AND (@IsJob Is NUll OR
 (@IsJob = 1 AND N.ProjectID = @ProjectID) OR (@IsJob = 0 AND N.ProjectID = @ProjectID))
 AND (@OpportunityID  is NUll OR N.OpportunityID = @OpportunityID)
 AND (@StaffDetailID is NUll OR N.StaffDetailID = @StaffDetailID)
+AND (@OnboardingID IS NULL OR @OnboardingID = -1)
 AND (@StaffDisciplinaryID is NUll OR N.StaffDisciplinaryID = @StaffDisciplinaryID)
 AND (@StaffID is NUll OR @StaffID=-1)
 AND(@MachineID Is NUll OR @MachineID=-1)
@@ -545,10 +550,9 @@ null as Looup, u.UserID as CreatedBy, isnull(l.sStatus,'-') + (CASE WHEN l.Inter
 , '' as DealName,
 '' as Location,'' as Comments
 from OnboardStatus_Log l
-LEFt JOIn StaffDetails AS sd on (l.StaffDetailID = sd.StaffDetailsID)
 Left Join Users u on l.UserID = u.UserID
 left join Staff s on u.StaffID = s.StaffID
-WHERE (sd.StaffDetailsID = @StaffDetailID)
+WHERE (l.StaffDetailID = @StaffDetailID AND (l.OnboardingID IS NULL OR l.OnboardingID = @OnboardingID))
 
 UNION ALL --Staff Disciplinary status log
 

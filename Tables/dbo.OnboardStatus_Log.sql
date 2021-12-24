@@ -10,6 +10,7 @@
   [DaysInStatus] [int] NULL,
   [InterviewBoardFrom] [varchar](5000) NULL,
   [InterviewBoardTo] [varchar](5000) NULL,
+  [OnboardingID] [int] NULL,
   CONSTRAINT [PK_OnboardStatus] PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]

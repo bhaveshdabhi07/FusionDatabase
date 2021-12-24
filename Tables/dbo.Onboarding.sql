@@ -12,6 +12,7 @@
   [InterviewComments] [nvarchar](max) NULL,
   [DivID] [int] NULL,
   [IsIDNumberValid] [bit] NULL,
+  [TermsCondition] [bit] NULL,
   CONSTRAINT [PK_Onboarding] PRIMARY KEY CLUSTERED ([OnboardingID])
 )
 ON [PRIMARY]

@@ -21,22 +21,22 @@ BEGIN
 	Declare @UserInterviewName Table
 	(
 		[StaffID] [varchar](max) NULL,
+		[DepartmentID] [int],
 		[InterviewName] [varchar](max) NULL
 	)
 	insert into @UserInterviewName
 	select distinct 
 		StaffID,
-		STUFF((
-				SELECT ',' + op1.PositionName
-				FROM PreAssessmentStatus ps1
-join StaffOnboardPositions op1 on ps1.OnboardPositionID = op1.OnboardPositionID
-        WHERE ps1.StaffID=ps.StaffID
-        FOR XML PATH(''), TYPE).value('.', 'NVARCHAR(MAX)'), 1, 1, '')
-from PreAssessmentStatus ps where ps.OnboardPositionID is not null
+		op1.DepartmentID,
+		op1.PositionName
+from PreAssessmentStatus ps
+join StaffOnboardPositions op1 on ps.OnboardPositionID = op1.OnboardPositionID
+where ps.OnboardPositionID is not null
 
 	Declare @InterviewTable Table
 	(
 		[id] [int] NULL,
+		[onboardid] [int] NULL,
 		[title] [varchar](max) NULL,
 		[StartDate] [datetime] NULL,
 		[EnDate] [datetime] NULL,
@@ -61,6 +61,7 @@ from PreAssessmentStatus ps where ps.OnboardPositionID is not null
 	insert into @InterviewTable 
 	SELECT
 		onb.StaffDetailID AS id,
+		onb.OnboardingID as onboardid,
 		'('+sd.FirstName +' '+sd.Surname+') ('+ isnull(jd.DepartmentName,'')+') ('+isnull(un.InterviewName,'')+') ('+isnull(it.Value,'')+') ('+isnull(il.Value,'')')',
         onb.OnboardNextDate as StartDate,
 		onb.OnboardNextDate as EnDate,
@@ -84,7 +85,7 @@ from PreAssessmentStatus ps where ps.OnboardPositionID is not null
 	left join OnboardJobDeparment jd on onb.DepartmentID=jd.OnboardJobDepID
 	left join Users usr on onb.InterviewerID=usr.UserID
 	left join Staff stf on usr.StaffID=stf.StaffID
-	left join @UserInterviewName un on onb.StaffDetailID=un.StaffID
+	left join @UserInterviewName un on onb.StaffDetailID=un.StaffID AND onb.DepartmentID = un.DepartmentID
       WHERE ((@StartDate is null and @EndDate is null) or 
 	  (CAST(onb.OnboardNextDate as date) >= CAST(@StartDate as date) AND CAST(onb.OnboardNextDate  as date) <= CAST(@EndDate as date))) 
 	  AND
@@ -96,4 +97,5 @@ from PreAssessmentStatus ps where ps.OnboardPositionID is not null
 
 	select * FROM  @InterviewTable
 END
+
 GO

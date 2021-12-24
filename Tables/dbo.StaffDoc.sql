@@ -8,6 +8,7 @@
   [DateAdded] [datetime] NULL,
   [IsSigned] [bit] NULL,
   [IsCorrect] [bit] NULL,
+  [OnboardingID] [int] NULL,
   CONSTRAINT [PK_StaffDoc] PRIMARY KEY CLUSTERED ([StaffDocId])
 )
 ON [PRIMARY]

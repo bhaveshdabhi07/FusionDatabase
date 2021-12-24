@@ -1,7 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
 CREATE PROCEDURE [dbo].[OnboardPipelineList]
 (
 @start BIGINT = null,
@@ -30,20 +28,20 @@ Comments		  :		Added filters for customer, project, workcode and project manager
 SET ARITHABORT ON
 BEGIN
 DECLARE @PositionList TABLE
-(StaffID int null, 
- InterviewName nvarchar(max) null
+(
+StaffID int null, 
+DepartmentID int null,
+InterviewName nvarchar(max) null
 )
 
 Insert into @PositionList
 select ps.StaffID,
-InterviewName = STUFF(
-                 (SELECT ',' + sop.PositionName FROM PreAssessmentStatus ps1
-				 left join StaffOnboardPositions sop
-				 on ps1.OnboardPositionID=sop.OnboardPositionID
-				 where ps1.StaffID =ps.StaffID FOR XML PATH ('')), 1, 1, '') 
+sop.DepartmentID,
+sop.PositionName as InterviewName
 from PreAssessmentStatus ps
+left join StaffOnboardPositions sop
+on ps.OnboardPositionID=sop.OnboardPositionID
 where ps.OnboardPositionID is not null
-group by StaffID
 
 
 select outtbl.* into #tmptbl
@@ -64,7 +62,7 @@ FROM
 select s.StaffDetailsID,st.Value Status,ob.StatusID,isnull(s.Firstname,'')+' '+isnull(s.Surname,'') Name,inttyp.Value InterviewType,ob.OnboardNextDate,s.EmailAddress,
 s.TelNumber1 as MobileNo,s.StaffPicture as StaffPic,ojd.DepartmentName Department,pl.InterviewName InterviewName,isnull(usr.Firstname,'')+' '+isnull(usr.Surname,'') Interviewer,
 istf.StaffPicture InterviewerPic,ojd.ProjectID,ojd.ModuleID,ojd.EntityID,ojd.SiteManagerID,
-p.ProjectName, m.ModuleName,manager.Firstname+ ' ' + manager.Surname as SiteManagerName,e.Company
+p.ProjectName, m.ModuleName,manager.Firstname+ ' ' + manager.Surname as SiteManagerName,e.Company,ob.OnboardingID
 	from StaffDetails s 
 	left join Onboarding ob
 	on s.StaffDetailsID=ob.StaffDetailID 
@@ -79,7 +77,7 @@ p.ProjectName, m.ModuleName,manager.Firstname+ ' ' + manager.Surname as SiteMana
 	left join OnboardJobDeparment ojd
 	on ob.DepartmentID=ojd.OnboardJobDepID
 	left join @PositionList pl
-	on ob.StaffDetailID=pl.StaffID
+	on ob.StaffDetailID=pl.StaffID AND ob.DepartmentID = pl.DepartmentID
 	left join Projects p on ojd.ProjectID = p.ProjectID
 	left join Modules m on ojd.ModuleID = m.ModuleID
 	left join Staff manager on ojd.SiteManagerID = manager.StaffID

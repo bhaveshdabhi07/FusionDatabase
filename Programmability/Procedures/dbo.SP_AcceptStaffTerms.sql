@@ -1,11 +1,18 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
 CREATE Procedure [dbo].[SP_AcceptStaffTerms]
-(@StaffDetailID int)
+(@StaffDetailID int,
+@OnboardingID int)
 as
 begin
 	Update StaffDetails set TermsCondition=1,
 	OnboardStaffStatusID=(select top 1 LookupID from Lookup where Class='OnboardStaffStatus' and Value='Capture Complete' ) 
 	where StaffDetailsID=@StaffDetailID
+
+	IF(@OnboardingID IS NOT NULL)
+	BEGIN
+	Update Onboarding set TermsCondition=1
+	where OnboardingID=@OnboardingID
+	END
 end
 GO
