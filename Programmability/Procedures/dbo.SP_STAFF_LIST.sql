@@ -497,6 +497,14 @@ CASE WHEN @SortBy = 81 AND @SortOrder = 'ASC'
           THEN StaffSilo END ASC,
     CASE WHEN @SortBy = 84 AND @SortOrder = 'DESC'
             THEN StaffSilo END DESC,
+	CASE WHEN @SortBy = 85 AND @SortOrder = 'ASC'
+          THEN Firstname END ASC,
+    CASE WHEN @SortBy = 85 AND @SortOrder = 'DESC'
+            THEN Firstname END DESC,
+	CASE WHEN @SortBy = 86 AND @SortOrder = 'ASC'
+          THEN Surname END ASC,
+    CASE WHEN @SortBy = 86 AND @SortOrder = 'DESC'
+            THEN Surname END DESC,
 CASE WHEN @SortBy = 0  
             THEN (ISNULL(Firstname+' ','')+ISNULL(Surname,'')) END
 OFFSET     @Start ROWS       -- skip 10 rows
