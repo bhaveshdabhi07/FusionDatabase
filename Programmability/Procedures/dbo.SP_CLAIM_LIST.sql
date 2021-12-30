@@ -80,11 +80,13 @@ CREATE PROCEDURE [dbo].[SP_CLAIM_LIST](
 	 and (
 		@Search is null
 		OR ( 
-			clm.CreatedName LIKE '%' + @Search + '%' 
-			OR clm.ProjectName LIKE '%' + @Search + '%' 
-			OR clm.WorkcodeDetail LIKE '%' + @Search + '%'
-			OR clm.BillingStatus LIKE '%' + @Search + '%'	
-			OR clm.StockDescription LIKE '%' + @Search + '%'			
+			clm.Firstname+' '+clm.Surname LIKE '%' + @Search + '%' 
+			OR clm.EmployeeNo LIKE '%' + @Search + '%' 
+			OR clm.DocNo LIKE '%' + @Search + '%'
+			OR clm.DivisionName LIKE '%' + @Search + '%'	
+			OR clm.Appr1Name LIKE '%' + @Search + '%'
+			OR clm.Appr2Name LIKE '%' + @Search + '%'
+			OR clm.Appr3Name LIKE '%' + @Search + '%'
 		)
 	 )
 
@@ -123,11 +125,13 @@ CREATE PROCEDURE [dbo].[SP_CLAIM_LIST](
 	 and (
 		@Search is null 
 		OR ( 
-			clm.CreatedName LIKE '%' + @Search + '%' 
-			OR clm.ProjectName LIKE '%' + @Search + '%' 			
-			OR clm.WorkcodeDetail LIKE '%' + @Search + '%'
-			OR clm.BillingStatus LIKE '%' + @Search + '%'	
-			OR clm.StockDescription LIKE '%' + @Search + '%'			
+			clm.Firstname+' '+clm.Surname LIKE '%' + @Search + '%' 
+			OR clm.EmployeeNo LIKE '%' + @Search + '%' 
+			OR clm.DocNo LIKE '%' + @Search + '%'
+			OR clm.DivisionName LIKE '%' + @Search + '%'	
+			OR clm.Appr1Name LIKE '%' + @Search + '%'
+			OR clm.Appr2Name LIKE '%' + @Search + '%'
+			OR clm.Appr3Name LIKE '%' + @Search + '%'			
 		)	
 	 )
 	order by
