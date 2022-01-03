@@ -704,6 +704,41 @@ LEFt JOIn Users AS u on (s.StaffID= u.StaffID)
 left join Lookup as ds on (scp.Type=ds.LookupID)
 WHERE (scp.StaffID = @StaffID)
 
+UNION ALL --Staff Termination Log--
+
+select
+CONVERT(varchar, s.StaffID) + '##StaffTermination' AS [key],
+s.StaffID as CreatedBy, null as EntityID, null as EntityContactID, '' AS EntityContactIDStr,
+'StaffTermination' AS Expr1,
+'' as Looup, u.UserID as AssignedTo,'Staff Terminated' AS Description, '' AS Subject, s.TerminationDate as DateCreated, s.TerminationDate as Expr4
+,  '' AS Expr6, null as DivID, s.Firstname + ' ' + s.Surname AS  Created_By, u.UserID as AssignedTo, 0 AS Perc
+, CONVERT(int, s.StaffID) AS ID
+, s.TerminationDate AS StartDate
+, s.TerminationDate AS EndDate
+,'' as LeadName
+, '' as DealName,
+'' as Location,'' as Comments
+from Staff AS s
+LEFt JOIn Users AS u on (s.StaffID= u.StaffID)
+WHERE (s.StaffID = @StaffID) and s.TerminationDate is not null
+
+UNION ALL --Staff Termination Log--
+
+select
+CONVERT(varchar, s.TableID) + '##CommonAuditLog' AS [key],
+u.StaffID as CreatedBy, null as EntityID, null as EntityContactID, '' AS EntityContactIDStr,
+'AuditLog' AS Expr1,
+'' as Looup, u.UserID as AssignedTo,isnull(s.FieldName,'')+' : '+isnull(s.OLDValue,'')+' => '+isnull(s.NewValue,'') AS Description, '' AS Subject, s.UpdatedDate as DateCreated, s.UpdatedDate as Expr4
+,  '' AS Expr6, null as DivID, u.FirstName + ' ' + u.Surname AS  Created_By, u.UserID as AssignedTo, 0 AS Perc
+, CONVERT(int, s.CommonAuditLogID) AS ID
+, s.UpdatedDate AS StartDate
+, s.UpdatedDate AS EndDate
+,'' as LeadName
+, '' as DealName,
+'' as Location,'' as Comments
+from CommonAuditLog AS s
+LEFt JOIn Users AS u on (s.UpdatedBy= u.UserID)
+WHERE s.TYPE ='Staff' and s.TableID = @StaffID
 
 UNION ALL --OTP MESSAGE LOG--
 
@@ -758,4 +793,5 @@ Order by A_1.DateCreated Desc
 ) AS OuterQ
 
 End
+
 GO
