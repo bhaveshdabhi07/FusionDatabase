@@ -7166,7 +7166,7 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 from LeaveProfileDetails LP
 LEFT JOIN Lookup LC 
 ON LP.CountryID = LC.LookupID
-{where}', 0, '2021-08-18 13:36:26.000', 0, 0, 1, 'FUSIONDEV', 'Abhishekr')
+{where}', 0, '2021-12-13 13:04:14.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (435562, N'cv_Acc_CheckScanned', N'', N'select Sum(DD.QTY) as [Invoiced], isnull(Scanned,0) as [Scanned],DD.StockID, DD.StockCode 
 from DEBTOR_DETAIL DD
 Left join (SELECT StockId, RequiresScanning FROM AccStock) STK
@@ -38657,6 +38657,7 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
   DM.StockCode as [Stock Code],
   DM.StockDescription as [Description],
   LRC.Value as [Report Category],
+  IsNUll(AStk.Weight, 0) AS [Unit Weight],
   DM.Qty,
   convert(varchar,DM.DateCreated,111) as [Date Created], 
   convert(varchar,DM.DateCompleted,111) as [Document Date],
@@ -38688,7 +38689,7 @@ LEFT JOIN (SELECT ProjectID, ProjectName, ProjectNum  FROM Projects) P
 	ON DM.ProjectID = P.ProjectID
 LEFT JOIN (SELECT AssetID, SerialNo, StockID FROM AccAsset) A
 	ON DM.AssetID = A.AssetID
-LEFT JOIN (SELECT StockID, StockDescription FROM AccStock) AStk
+LEFT JOIN (SELECT StockID, StockDescription, Weight FROM AccStock) AStk
 	ON A.StockID = AStk.StockID
 --LEFT JOIN (SELECT DISTINCT StockID,SerialNumber,DocID,LineID,DocType FROM AccStockControl) AScon
 --	ON AStk.StockID = AScon.StockID AND AScon.DocID = DM.DocID AND AScon.DocType = DM.DocType
@@ -38716,7 +38717,7 @@ LEFT JOIN (SELECT StaffID, Isnull(Firstname,'''') + '' '' + Isnull(Surname,'''')
     On S3.StaffID = SS.claimappr3
 Left Join (SELECT GLCodeID, convert(varchar,GLCode) + '' - '' + isnull(L.Value,'''') as [GLcode]  FROM AccGLCode GL LEFT JOIN Lookup L ON GL.GLCategoryID like L.LookupID ) Gl on GL.GLCodeID=DM.OverrideGLCodeID
 {where}
-ORDER BY DocID Desc', 0, '2018-09-27 13:45:58.000', NULL, 0, 1, 'JOHAN-LAPTOP', 'JohanB')
+ORDER BY DocID Desc', 0, '2021-12-30 11:40:20.000', 0, 0, 1, 'FUSIONDEV', 'Abhishekr')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436070, N'cv_Acc_Liquidity_Forecast', N'', N'SET NOCOUNT ON
 
 Declare @FromDate as datetime
@@ -39359,7 +39360,7 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 	Sbat.BatchNumber as [Batch],
 	CAST(ISNULL(DM.Qty,0) AS VARCHAR) As QTY,
 	IsNUll(STK.Weight,0) AS [Unit Weight],
-	(IsNUll(STK.Weight,0) * IsNUll(DM.Qty,0)) AS [Total Weight],
+	(IsNUll(STK.Weight,0) * IsNUll(DM.Qty,0)) AS [Weight],
 	LP.Value as [Unit],
 	STK.StockCode as [Migrate To Code],
 	dbo.fnFormatNumber(isnull(GL.DR  / Isnull(Qty,1),CostPriceEx)) as [Cost Ex. VAT],
@@ -39417,7 +39418,7 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 	'''' as [Batch],
 	'''' AS [Qty],
          IsNUll(AA.Weight,0) AS [Unit Weight],
-	(IsNUll(AA.Weight,0) * IsNUll(DM.Qty,0)) AS [Total Weight],
+	(IsNUll(AA.Weight,0) * IsNUll(DM.Qty,0)) AS [Weight],
 	'''' as [Unit],
 	'''' AS [Migrate To Code],
 	'''' as [Cost Ex. VAT],
@@ -39450,7 +39451,7 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 		AND SC.LineID is not null
 )A
 
-ORDER BY A.Rank,A.Rank2,A.Rank3', 0, '2021-12-09 21:47:37.000', 0, 0, 1, 'FUSIONDEV', 'Abhishekr')
+ORDER BY A.Rank,A.Rank2,A.Rank3', 0, '2021-12-30 11:08:43.000', 0, 0, 1, 'FUSIONDEV', 'Abhishekr')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436073, N'cv_Acc_Print_CEDoc_EHeader', N'', N'SELECT Top 1
 ''COST ESTIMATE'' as [<doctype>],
 UPPER(Case When isnull(DM.UseEC,0) = 0 then E.Company ELSE EC.Contact END) as [<client>],
@@ -42260,7 +42261,7 @@ Set @CommentsBelow  =  (SELECT Top 1 isnull(Selected,0) from crmSetup where vari
 
  
     --Select Summary info
-    SELECT Distinct null as [Line], null AS [Line Item], null as [LineID], ''<col-grey><B>'' + upper(isnull(CED.GroupName, ''Not Specified'')) + ''</B>'' as [Group], ''<col-grey>'' as [Project],''<col-grey><B>'' + upper(isnull(CED.GroupName, ''Not Specified'')) + ''</B>'' as [Stock Code], ''<col-grey>'' as [Container], ''<col-grey>'' as [Description],  ''<col-grey>'' as [Description+Spec],''<col-grey>'' as [Comments],''<col-grey>'' as [Supplier],''<col-grey>'' as [Rental Start Date],''<col-grey>'' as [Rental End Date],''<col-grey>'' as [Rental Duration],''<col-grey>'' as [Total Weight], 
+    SELECT Distinct null as [Line], null AS [Line Item], null as [LineID], ''<col-grey><B>'' + upper(isnull(CED.GroupName, ''Not Specified'')) + ''</B>'' as [Group], ''<col-grey>'' as [Project],''<col-grey><B>'' + upper(isnull(CED.GroupName, ''Not Specified'')) + ''</B>'' as [Stock Code], ''<col-grey>'' as [Container], ''<col-grey>'' as [Description],  ''<col-grey>'' as [Description+Spec],''<col-grey>'' as [Comments],''<col-grey>'' as [Supplier],''<col-grey>'' as [Rental Start Date],''<col-grey>'' as [Rental End Date],''<col-grey>'' as [Rental Duration],''<col-grey>'' as [Total Weight (kg)], 
     ''<col-grey>'' as [Qty], ''<col-grey>'' as [SplitQty], ''<col-grey>'' as [SplitLength], ''<col-grey>'' as [SplitWidth], ''<col-grey>'' as [SplitHeight], 
     ''<col-grey>'' as [Discount], ''<col-grey>'' as [Handling], ''<col-grey>'' as [Cost Ex.],''<col-grey>'' as [Disc Ex.], ''<col-grey>'' as [Price Ex.],''<col-grey>'' as [Price Ex Disc],
 		''<col-grey><B>'' + isnull(CEM.Currency,'''') + '' '' + dbo.fnFormatNumber(sum(PriceEx * qty) / isnull(ROE,1) )  + ''</B>'' as [Total Ex.],
@@ -42297,7 +42298,7 @@ Set @CommentsBelow  =  (SELECT Top 1 isnull(Selected,0) from crmSetup where vari
     GROUP BY CED.GroupName,CEM.Currency, rCED.[GroupRank] , CEM.ROE, CED.Qty, CED.PriceEx, CEM.Tax
    ) A 
 
-ORDER BY [GroupRank] , Rank,Rank2 ', 0, '2021-03-01 11:01:55.000', NULL, 0, 1, 'FUSIONDEV', 'FreddyS')
+ORDER BY [GroupRank] , Rank,Rank2 ', 0, '2021-12-14 09:48:20.000', 0, 0, 1, 'FUSIONDEV', 'Abhishekr')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436117, N'CV_Get_DocumentsRequired', N'', N'SELECT 
 	L.Value as [DocumentType],
 	EDR.ReqNum as [Requirement], 
@@ -57850,16 +57851,17 @@ END
 			ON CD.LineID = CR.LineIDs
 			WHERE CD.DocID = @DocID
 			AND R.LineID is not null
-			AND   CD.Qty - isnull(CR.QtyReturned,0) > 0
+                        AND CR.LineIDs is null
+			--AND   CD.Qty - isnull(CR.QtyReturned,0) > 0
 	)A
 	LEFT JOIN (SELECT LinkLookupid, Value FROM LinkLookup) LC
 		ON A.ContainerID = LC.LinkLookupID
 	LEFT JOIN (SELECT StockID, isnull(Weight,0) / 1000.00 as [Weight] FROM AccStock) STK
 		ON A.StockID = STK.StockID 
 	WHERE (cast(A.[Start] as date) = @StartDate OR @StartDate = ''1900-01-01'')
-)A	
+)A ORDER BY A.LineID
 SET NoCount  OFF
-SET ANSI_WARNINGS ON', 0, '2020-05-22 16:02:55.000', NULL, 0, 1, 'HAL-LAPTOP', 'half')
+SET ANSI_WARNINGS ON', 0, '2021-12-11 18:33:45.000', 0, 0, 1, 'FUSIONDEV', 'Abhishekr')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436359, N'cv_ContractHeader', N'', N'DECLARE @DocID Int
 DECLARE @StartDate as date 
 
@@ -116097,8 +116099,8 @@ FROM
 		LRC.Value as [Report Category],
 		ISNULL(A.SerialNo, '''') AS [Asset],
 		CONVERT(VARCHAR,DD.ETADate, 111) AS [ETA Date],
-		dbo.fnFormatNumber((ISNULL(ACC.[Weight],0))/ 1000.00) + '' Kg'' AS [Unit Weight],
-		dbo.fnFormatNumber((ISNULL(ACC.[Weight],0) * DD.Qty)/ 1000.00) + '' Kg'' AS [Weight],
+		dbo.fnFormatNumber((ISNULL(ACC.[Weight],0))/ 1000.00) + '' Kg'' AS [Unit Weight (kg)],
+		dbo.fnFormatNumber((ISNULL(ACC.[Weight],0) * DD.Qty)/ 1000.00) + '' Kg'' AS [Weight (kg)],
 		''  '' AS [Size],
 		''  '' AS [Checked],
 		'''' as [Blank]
@@ -116619,7 +116621,7 @@ END
 
 
 DROP TABLE #Temp
-SET NoCount OFF', 0, '2021-12-02 12:40:54.000', 0, 0, 1, 'FUSIONDEV', 'Abhishekr')
+SET NoCount OFF', 0, '2021-12-14 08:47:42.000', 0, 0, 1, 'FUSIONDEV', 'Abhishekr')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436991, N'cv_Acc_RPT_JobReconExpenseClaims', N'', N'--cv_Acc_RPT_JobReconExpenseClaims
 SET ANSI_WARNINGS OFF
 SET NOCOUNT ON
@@ -120125,9 +120127,9 @@ UPDATE glpTask SET DisplayName = ''Deals'' FROM glpTask where DisplayName = ''De
 
 DELETE FROM glpTask where FormName in ( ''frmAccommodationMainCalender'', ''frmAccommodationMan'',''frmAccInventoryMovementAdvanced'',
 ''frmAccBalanceSheet'',''frmAccBillingAnalysisMan'',''frmaggregatereportsman'',''frmCampersCountCalender'',''frmCanvassingMan'',''frmCompanyNoticeBoard'',
-''frmEntityStatusAudittrail'',''frmPMailer'',''frmDeliveryScheduleMan'',''frmAccGeneralJournal'',''frmAccGeneralLedger'',''frmAccIncomeStatement'',
+''frmEntityStatusAudittrail'',''frmPMailer'',''frmDeliveryScheduleMan'',''frmAccGeneralJournal'',''frmAccGeneralLedger'',
 ''frmaccOffset'',''frmAccDebtorInvoiceReport'',''frmPMailer'',''frmspeopleman'',''frmPMailer'',''frmAccOrderIntakeReport'',''frmProcurementMan'',
-''frmAccStockForecast'',''frmAccInventoryMovementRpt'',''frmAccStockValuationRpt'',''frmSubscriptionMan'',''frmManStockTrack'', ''frmAccTrialBalance'', ''frmAccStockControlMan'')
+''frmAccStockForecast'',''frmAccInventoryMovementRpt'',''frmSubscriptionMan'',''frmManStockTrack'', ''frmAccTrialBalance'', ''frmAccStockControlMan'')
 DELETE FROM  glpTask WHERE DisplayName in (''Activity Report (DO NOT USE)'', ''Overtime'',''MiSkills'',''MiSkills Detailed Search'', 
 ''Deliver Schedule Management'',''Groupwise (DO NOT USE)'',''Internet Explorer'',''Login'',''PMailer'',''Subscriptions'')
 
@@ -120290,7 +120292,7 @@ WHERE ISNUll((SELECT TOP 1 CustomCTRLID FROM CustomCtrl WHERE CtrlFormName = ''f
 /**********************************************************************************************************************************************
 yyyy/mm/dd -developer- vx.x Rev xxx
 description
-***********************************************************************************************************************************************/', 0, '2021-11-29 11:08:52.000', 0, 0, 1, 'FUSIONDEV', 'JohanB')
+***********************************************************************************************************************************************/', 0, '2021-12-21 12:53:49.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437009, N'cv_Acc_Shipping_Container_Docs', N'', N'SELECT 
 	CD.LineID, 
 	CM.DocType as [Document Type],
@@ -142481,7 +142483,7 @@ FROM
                CONVERT(VARCHAR, R.EndDate, 111) AS [Rental End Date],
                convert(varchar,R.Duration) as [Rental Duration],
                convert(varchar,cast((isnull(STK.Weight,0) /1000.00)   as money),1)  + '' Kg'' as [Unit Weight],
-               convert(varchar,cast((isnull(STK.Weight,0) /1000.00) * CED.Qty  as money),1)  + '' Kg'' as [Total Weight],
+               convert(varchar,cast((isnull(STK.Weight,0) /1000.00) * CED.Qty  as money),1)  + '' Kg'' as [Total Weight (KG)],
                dbo.fnFormatNumber(CED.Qty)  as [Qty],
                dbo.fnFormatNumber(CED.Qty) + '' '' + ISNULL(SPI.[Sold In],'''') as [Qty&UOM],
                dbo.fnFormatNumber(round((isnull(CED.SplitQty, CED.Qty)),4))  as [SplitQty], 
@@ -142887,7 +142889,7 @@ SET IDENTITY_INSERT #Temp OFF
 ORDER BY [GroupRank],[Rank],[Rank2],[LineID]
 DROP TABLE #Temp
 
-SET NoCount OFF', 0, '2021-07-21 08:50:11.000', NULL, 0, 1, 'FUSIONDEV', 'FreddyS')
+SET NoCount OFF', 0, '2021-12-14 08:43:30.000', 0, 0, 1, 'FUSIONDEV', 'Abhishekr')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437187, N'cv_Project_Jobs', N'', N'--cv_Project_Jobs
 
 SELECT DISTINCT {top}
@@ -143760,7 +143762,9 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 	Z.[Still Out] as [Qty Still Out],
     Z.[Weight Still Out],
     Z.[Show Qty On Budget],
-    Z.[Weight On Budget]
+    Z.[Weight On Budget],	
+	ISNULL(Z.[Show Qty On Budget], 0 ) - ISNULL(Z.[Qty OUT], 0) AS [QTY OUT vs BUDGET VARIANCE],	
+	ISNULL(Z.[Weight On Budget], 0) - ISNULL(Z.[Weight Out], 0) AS [WEIGHT OUT vs WEIGHT ON BUDGET VARIANCE]
 FROM (
 	SELECT 
 		P.DeliveryAddress,
@@ -143828,7 +143832,7 @@ FROM (
 	{where}	
 	GROUP BY P.DeliveryAddress
 ) Z
-ORDER BY Z.DeliveryAddress , Z.[Rank]', 0, '2020-08-26 10:07:19.000', NULL, 0, 1, 'JOHAN-LAPTOP', 'JohanB')
+ORDER BY Z.DeliveryAddress , Z.[Rank]', 0, '2021-12-11 18:57:22.000', 0, 0, 1, 'FUSIONDEV', 'Abhishekr')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437203, N'cv_Trip_Print_Header', N'', N'SELECT
 
                 TD.DocID AS [<id>]
@@ -146737,7 +146741,8 @@ CD.Qty - isnull(CR.[Qty Returned],0) as [<qty still hired out>],
 CD.Qty - isnull(CR.[Qty Returned],0) as [<qty to return>],
 convert(varchar,getdate(),111) as [<return date>],
 '''' as [<return note>],
-CRN.ReturnNote as [<last return note>]
+CRN.ReturnNote as [<last return note>],
+Convert(VARCHAR, DR.DateReturnedS, 111) AS [<DateReturned>]
 FROM CONTRACT_DETAIL  CD
 LEFT JOIN (SELECT ProjectID, ProjectNum, DivID, EntityID, EntityContactID, CreatedFromProjectID   FROM Projects where isContract = 1) C
 	ON CD.DocID = C.ProjectID 
@@ -146757,11 +146762,13 @@ LEFT JOIN (SELECT EntityContactID,ISNULL(Firstname, '''') + '' '' + ISNULL(Surna
 	ON C.EntityContactID = EC.EntityContactID
 LEFT JOIN (SELECT StockID, isnull(Weight,0) / 1000.00 as [Weight] FROM AccStock) STK
 	ON CD.StockID = STK.StockID
+LEFT JOIN (SELECT LineIDS, DateReturnedS FROM Contract_Return) DR 
+	ON DR.LineIDS = R.LineID
 WHERE --CD.Qty - isnull(CR.[Qty Returned],0) > 0
  1 = 1
 {where}
 ORDER BY R.StartDate 
-', 0, '2021-06-03 09:03:24.000', NULL, 0, 1, 'FUSIONDEV', 'Arvindt')
+', 0, '2021-12-10 19:56:18.000', 0, 0, 1, 'FUSIONDEV', 'Abhishekr')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437226, N'cv_Trip_Load_Confirm_Print_Header', N'', N'SELECT 
 	TD.DocID AS [<id>]
 	,ENT.Company AS [<transportcompany>]
@@ -149634,6 +149641,53 @@ Where CtrlFormName in
 '', ''frmAccInventoryMan'', ''frmAccStockTakeMan'', ''frmAccAssetMan'', ''frmAccCostEstimateMan'',''frmJobManagement'',''frmProjectMan'', ''frmAcCGLAccountMan'')
 And CtrlName In (''cmdAudit'',''cmdDelete'')
 ', 0, '2021-12-06 08:45:24.000', 0, 0, 1, 'FUSIONDEV', 'Arvindt')
+GO
+SET IDENTITY_INSERT dbo.Views OFF
+GO
+SET IDENTITY_INSERT dbo.Views ON
+GO
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (10, N'cv_Export_SaleOrder_With_LineItem', N'', N'DECLARE @ToDate AS DATE = ''{toDate}''
+DECLARE @FromDate AS DATE = ''{fromDate}''
+
+SELECT [DocID], [Doc Date], [Company], [Project code], [Stock Code], [Stock Description], [Qty], [Unit Price Excl], [Supplier Code], [Supplier Name], [Total Price Excl]
+ FROM (
+SELECT 0 AS [ID], DM.DocID, {field} AS [Doc Date], C.Company, P.ProjectNum AS [Project Code], S.StockCode AS [Stock Code], S.StockDescription AS [Stock Description], convert(varchar,DD.Qty) as [Qty],
+	dbo.fnFormatNumber(isnull(DD.PriceEx,0) ) as [Unit Price Excl], E.accountnum AS [Supplier Code],  E.Company AS [Supplier Name], dbo.fnFormatNumber(IsNull(isnull(DD.PriceEx,0) * isnull(DD.Qty,0) * ((100 - ISNULL(DD.DiscPerc,0)) /100 )  * (1 + ISNULL(DD.HandlingFeePerc,0)/100),0.0)) AS [Total Price Excl] 		
+FROM DEBTOR_MASTER AS DM LEFT JOIN DEBTOR_DETAIL AS DD ON DD.DocID = DM.DocID
+LEFT JOIN Entity AS E ON E.EntityID = DD.SupplierID
+LEFT JOIN Entity AS C ON C.EntityID = DM.EntityID
+LEFT JOIN Projects AS P ON P.ProjectID = DD.ProjectID 
+LEFT JOIN AccStock AS S ON S.StockID = DD.StockID
+WHERE DM.DocType = ''Sales Order'' AND {field} BETWEEN @FromDate AND @ToDate 
+
+UNION ALL
+
+SELECT 1 AS [ID], DM.DocID AS [DocID], NULL [Doc Date], ''''[Company], ''''[Project code], ''''[StockCode], ''''[Stock Description], ''''[Qty], ''''[Unit Price Excl], ''''[Supplier Code], ''Totals Excl'' [Supplier Name],
+  	dbo.fnFormatNumber(IsNull(sum(DD.PriceEx * DD.Qty * ((100 - ISNULL(DD.DiscPerc,0)) /100 )  * (1 + ISNULL(DD.HandlingFeePerc,0)/100)), 0.0)) AS [Total Price Excl] 
+
+FROM DEBTOR_MASTER AS DM LEFT JOIN DEBTOR_DETAIL AS DD ON DD.DocID = DM.DocID
+LEFT JOIN Entity AS E ON E.EntityID = DD.SupplierID
+LEFT JOIN Entity AS C ON C.EntityID = DM.EntityID
+LEFT JOIN Projects AS P ON P.ProjectID = DD.ProjectID 
+LEFT JOIN AccStock AS S ON S.StockID = DD.StockID
+WHERE DM.DocType = ''Sales Order'' AND {field} BETWEEN @FromDate AND @ToDate GROUP BY DM.DocID 
+) TK ORDER BY DocId, ID 
+', 0, '2021-12-29 12:05:27.000', 0, 0, 1, 'FUSIONDEV', 'Abhishekr')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (11, N'cv_GL_CanBeAdjust', N'', N'DECLARE @StockID int = {stockid}
+Select
+       CASE WHEN A.FirstPeriod < A.StockMovement THEN 1 ELSE 0 END as [CanBeAdjusted]
+From (
+Select
+       MIN(SC.AdjustDate) as [StockMovement],
+       MIN(AP.StartDate) as [FirstPeriod],
+       SC.StockID
+From AccStockControl SC
+Left Join (Select * From AccAccountingPeriod Where ISNULL(IsClosed,0) = 0) AP
+ON SC.DivisionID = AP.DivisionID
+Where SC.StockID = @StockID
+Group By SC.StockID) A
+
+ ', 0, '2021-12-29 20:22:09.000', 0, 0, 1, 'FUSIONDEV', 'Abhishekr')
 GO
 SET IDENTITY_INSERT dbo.Views OFF
 GO
