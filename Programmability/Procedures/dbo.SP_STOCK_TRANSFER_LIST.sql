@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE Procedure [dbo].[SP_STOCK_TRANSFER_LIST](
 @Start AS INT,
 @Length AS INT,
@@ -21,7 +20,8 @@ CREATE Procedure [dbo].[SP_STOCK_TRANSFER_LIST](
 @CreatedList as varchar(max),
 @DivisionList as varchar(max),
 @StockDocStatus as varchar(max),
-@CompanyName as varchar(500)
+@CompanyName as varchar(500),
+@ShowCompleted AS bit
 )
 AS 
 /***************************************************************************
@@ -58,6 +58,9 @@ and ((@ContainerList is null or @ContainerList = '' OR CharIndex(',' + convert(v
 and (@CreatedList is null or @CreatedList = '' OR CharIndex(',' + convert(varchar,CreatedBy ) +',' ,  ',' + @CreatedList + ',') > 0)
 and (@DivisionList is null or @DivisionList = '' OR CharIndex(',' + convert(varchar,DivisionID ) +',' ,  ',' + @DivisionList + ',') > 0)
 and (@StockDocStatus is null or @StockDocStatus = '' OR CharIndex(',' + convert(varchar,DocStatus ) +',' ,  ',' + @StockDocStatus + ',') > 0)
+
+and ((@ShowCompleted = 1 AND DocStatus LIKE '%complete%') OR (@ShowCompleted = 0 AND DocStatus NOT LIKE '%complete%'))
+
 and ((@IsAdmin = 0
 and ((@IsClientUser=0 and ProcessedBy = @UserID)
 or(@IsClientUser= 1 and ClientID = @ClientID)))
@@ -67,9 +70,9 @@ and(@CompanyName is null or ClientName like '%'+@CompanyName + '%')
 WHERE RowNumber > @Start AND (RowNumber <= (@length + @Start) OR @Length = -1)
 order by
 CASE WHEN @SortBy = 1 AND @SortOrder = 'ASC'
-            THEN DocNo END ASC,
+            THEN DocID END ASC,
       CASE WHEN @SortBy = 1 AND @SortOrder = 'DESC'
-            THEN DocNo END DESC,
+            THEN DocID END DESC,
 CASE WHEN @SortBy = 2 AND @SortOrder = 'ASC'
             THEN CreatedBy END ASC,
       CASE WHEN @SortBy = 2 AND @SortOrder = 'DESC'
@@ -167,6 +170,9 @@ and ((@ContainerList is null or @ContainerList = '' OR CharIndex(',' + convert(v
 and (@CreatedList is null or @CreatedList = '' OR CharIndex(',' + convert(varchar,CreatedBy ) +',' ,  ',' + @CreatedList + ',') > 0)
 and (@DivisionList is null or @DivisionList = '' OR CharIndex(',' + convert(varchar,DivisionID ) +',' ,  ',' + @DivisionList + ',') > 0)
 and (@StockDocStatus is null or @StockDocStatus = '' OR CharIndex(',' + convert(varchar,DocStatus ) +',' ,  ',' + @StockDocStatus + ',') > 0)
+
+and ((@ShowCompleted = 1 AND DocStatus LIKE '%complete%') OR (@ShowCompleted = 0 AND DocStatus NOT LIKE '%complete%'))
+
 and ((@IsAdmin = 0
 and ((@IsClientUser=0 and ProcessedBy = @UserID)
 or(@IsClientUser= 1 and ClientID = @ClientID)))
@@ -177,4 +183,5 @@ Group by DocStatus
 ON SL.Value=SLCOUNT.Status
 where SL.Class='StockDocStatus'
 END
+
 GO
