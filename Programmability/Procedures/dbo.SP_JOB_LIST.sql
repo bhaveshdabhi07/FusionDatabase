@@ -337,7 +337,7 @@ Select
 	[JobTechnicians] = JSON_VALUE(
 							REPLACE(
 								(Select _ = CONVERT(varchar,JT.StaffID) From JobTechnician JT Where JT.ProjectID = P.ProjectID FOR JSON PATH)
-								,'"},{"_":"',', '),'$[0]._'),
+								,'"},{"_":"',','),'$[0]._'),
 	[Technicians] = JSON_VALUE(
 						REPLACE(
 							(Select _ = ISNULL(S.FirstName,'') + ISNULL(' ' + S.Surname,'') From JobTechnician JT Left Join Staff S ON JT.StaffID = S.StaffID Where JT.ProjectID = P.ProjectID FOR JSON PATH)
