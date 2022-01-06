@@ -276,6 +276,7 @@ CREATE TABLE #TEMP
        DateChange Datetime,
        isNoteCaptured bit,
        isStockCaptured bit,
+	   isChecklistCaptured bit,
 	   SupplierID INT,
 	   Supplier VARCHAR(4000),
 	   AssetName VARCHAR(4000),
@@ -366,6 +367,7 @@ Select
 	JSL.[Date] as [DateChange],
 	CASE WHEN N.Note > 0 THEN 1 ELSE 0 END as [IsNoteCaptured],
 	CASE WHEN JS.Stock > 0 THEN 1 ELSE 0 END as [IsStockCaptured],
+	CASE WHEN jc.JobChecklistID > 0 THEN 1 ELSE 0 END as [isChecklistCaptured],
 	SUPPL.EntityID as [SupplierID],
 	SUPPL.Company as [Supplier],
 	ISNULL(ISNULL(ASS.SerialNo,'') + ' - ' + ISNULL(AST.StockDescription,''),'') as [AssetName],
@@ -468,6 +470,8 @@ Left Join (Select COUNT(NoteID) as Note, ProjectID From Notes Group By ProjectID
 	ON P.ProjectID = N.ProjectID
 Left Join (Select COUNT(LineID) as [Stock], DocID From Job_Stock Group By DocID) JS
 	ON P.ProjectID = JS.DocID
+Left Join (Select COUNT(JobChecklistID) as JobChecklistID, JobID From JobChecklist Group By JobID) jc
+	ON P.ProjectID = N.ProjectID
 Left Join (Select COUNT(JobMachineID) as [Machine], JOBID From JobMachine Group By JOBID) MACCNT
 	ON P.ProjectID = MACCNT.JOBID
 Left Join FleetDetails FD
