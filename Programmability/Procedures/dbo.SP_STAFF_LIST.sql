@@ -505,6 +505,10 @@ CASE WHEN @SortBy = 81 AND @SortOrder = 'ASC'
           THEN Surname END ASC,
     CASE WHEN @SortBy = 86 AND @SortOrder = 'DESC'
             THEN Surname END DESC,
+	CASE WHEN @SortBy = 87 AND @SortOrder = 'ASC'
+          THEN (ISNULL(Firstname+' ','')+ISNULL(Surname,'')) END ASC,
+    CASE WHEN @SortBy = 87 AND @SortOrder = 'DESC'
+            THEN (ISNULL(Firstname+' ','')+ISNULL(Surname,'')) END DESC,
 CASE WHEN @SortBy = 0  
             THEN (ISNULL(Firstname+' ','')+ISNULL(Surname,'')) END
 OFFSET     @Start ROWS       -- skip 10 rows
@@ -569,5 +573,4 @@ Group by isnull(Active,0)
 ON SL.Status=SLCOUNT.Status
 
 END
-
 GO
