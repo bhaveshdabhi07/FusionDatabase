@@ -740,6 +740,25 @@ from CommonAuditLog AS s
 LEFt JOIn Users AS u on (s.UpdatedBy= u.UserID)
 WHERE s.TYPE ='Staff' and s.TableID = @StaffID
 
+UNION ALL --Staff Calendar Appointment Log--
+
+select
+CONVERT(varchar, s.StaffID) + '##StaffCalendarAppointment' AS [key],
+s.StaffID as CreatedBy, null as EntityID, null as EntityContactID, '' AS EntityContactIDStr,
+'StaffCalendarAppointment' AS Expr1,
+'' as Looup, u.UserID as AssignedTo,l.Value+'-'+s.Description AS Description, '' AS Subject, s.StartDate as DateCreated, s.StartDate as Expr4
+,  '' AS Expr6, null as DivID, u.FirstName + ' ' + u.Surname AS  Created_By, u.UserID as AssignedTo, 0 AS Perc
+, CONVERT(int, s.StaffID) AS ID
+, s.StartDate AS StartDate
+, s.EndDate AS EndDate
+,'' as LeadName
+, '' as DealName,
+'' as Location,'' as Comments
+from StaffCalendar AS s
+LEFt JOIn Users AS u on (s.StaffID= u.StaffID)
+LEFt JOIn Lookup AS l on (s.StaffCalendarTypeID= l.LookupID)
+WHERE (s.StaffID = @StaffID)
+
 UNION ALL --OTP MESSAGE LOG--
 
 select
