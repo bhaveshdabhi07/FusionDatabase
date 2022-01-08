@@ -27,8 +27,7 @@ select
  distinct sca1.StaffCalendarID,(SELECT STUFF(
 (SELECT ',' + isnull(usr.FirstName,'')+' '+isnull(usr.Surname,'')
 FROM StaffCalendarAssignee sca
-left join Staff st on sca.StaffID=st.StaffID
-left join Users usr on st.StaffID=usr.StaffID
+left join Users usr on sca.StaffID=usr.UserID
 where sca.StaffCalendarID=sca1.StaffCalendarID
 ORDER BY isnull(usr.FirstName,'')+' '+isnull(usr.Surname,'')
 FOR XML PATH('')),1,1,'')) AS CSV
@@ -36,7 +35,7 @@ from StaffCalendarAssignee sca1
 
 SELECT
 SC.StaffCalendarID AS id, 
-'<b>Calendar Type:</b> '+isnull(SCT.Value,'')+'<br/>  <b>Assignees:</b>'+Assignees as title, 
+'<b>Calendar Type:</b> '+isnull(SCT.Value,'')+'<br/>  <b>Assignees:</b>'+isnull(Assignees,'') as title, 
 sc.StartDate as StartDate,
 sc.EndDate as EnDate,
 (USR.FirstName +' '+USR.Surname) as StaffName,
