@@ -471,7 +471,7 @@ Left Join (Select COUNT(NoteID) as Note, ProjectID From Notes Group By ProjectID
 Left Join (Select COUNT(LineID) as [Stock], DocID From Job_Stock Group By DocID) JS
 	ON P.ProjectID = JS.DocID
 Left Join (Select COUNT(JobChecklistID) as JobChecklistID, JobID From JobChecklist Group By JobID) jc
-	ON P.ProjectID = N.ProjectID
+	ON P.ProjectID = jc.JobID
 Left Join (Select COUNT(JobMachineID) as [Machine], JOBID From JobMachine Group By JOBID) MACCNT
 	ON P.ProjectID = MACCNT.JOBID
 Left Join FleetDetails FD

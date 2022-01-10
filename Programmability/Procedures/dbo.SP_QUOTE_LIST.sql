@@ -238,7 +238,7 @@ SUM(qtitem.CostPriceEx * qtitem.Qty) as TotalCost,
 ISNULL(dc.Company,'') as DealerClient,    
 ISNULL(dcc.FirstName +' '+ dcc.Surname,'') as DealerContact,    
 usrM.FirstName +' '+usrM.Surname as ModifiedBy,    
-qtmaster.ProjectID,    
+p.ProjectID,    
 qtmaster.B2BDealerClientID,    
 stf.StaffPicture as StaffPic,    
 qtmaster.ExportedDoc as SalesOrderNumber,    
@@ -330,7 +330,7 @@ on qtmaster.B2BDealerClientID = dc.DealerClientID
 left join B2B_DealerContacts dcc    
 on qtmaster.B2BDealerContactID = dcc.DealerContactID    
 left join (select * from Projects where isJob = 1) p    
-on qtmaster.ProjectID = p.ProjectID    
+on qtmaster.DocID = p.CEDocID    
 where ISNULL(qtmaster.Archived,0) = 0 AND    
 QStatus.Class = 'QuoteStatus' AND    
 (@HideQuoteType = 0 OR (ISNULL(qtmaster.QuoteType,2) != @HideQuoteType))    
@@ -384,7 +384,7 @@ salrep.FirstName,salrep.Surname,qtmaster.Descr,div.Value,qtmaster.ROE,qtmaster.R
 ,qtmaster.CreatedBy,qtmaster.Currency,qtmaster.SalesRepID,qtmaster.DivisionID,QStatus.LookupID, qtmaster.RejectReasonID,RR.Value
 ,usr.FirstName,usr.Surname,qtmaster.ExportedDoc,ent.accountnum,qtmaster.ExportedOrderStatus,et.Value,est.Value,  
 qtmaster.AttentionOf,qtmaster.Tax,TT.TaxPercentage,TTT.TaxPercentage,qtmaster.TaxTypeID,qtmaster.ClientPO,qtmaster.QuoteType,qtmaster.MasterAssetID,qtmaster.RevisedToDoc,    
-dc.Company,dcc.FirstName,dcc.Surname,usrM.FirstName,usrM.Surname,PreviousDocID,qtmaster.ProjectID,qtmaster.B2BDealerClientID,stf.StaffPicture,qtmaster.EndDate,    
+dc.Company,dcc.FirstName,dcc.Surname,usrM.FirstName,usrM.Surname,PreviousDocID,p.ProjectID,qtmaster.B2BDealerClientID,stf.StaffPicture,qtmaster.EndDate,    
 qtmaster.TaxTypeID,qtmaster.Memo,qtmaster.TermCondition,qtmaster.ScopeOfWork,qtmaster.[Address],qtmaster.City,qtmaster.Country,qtmaster.Region,qtmaster.Code,qtmaster.PipelineLeadFromId,    
 ent.LegalName,qtmaster.B2BDealerContactID,qtmaster.accCostOther1,qtmaster.accCostOther2,qtmaster.accCostOther3,qtmaster.accCostOther4,qtmaster.accCostOther5,qtmaster.accCostOther6,    
 va.Firstname,va.Surname,ts.Firstname,ts.Surname,sr.Firstname,sr.Surname,vas.StaffPicture,tss.StaffPicture,srs.StaffPicture,qtmaster.ValueAddRepID,qtmaster.TeleSalesRepID,qtmaster.SolutionRepID    
