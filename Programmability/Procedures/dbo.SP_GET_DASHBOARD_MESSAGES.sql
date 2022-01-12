@@ -21,6 +21,13 @@ Comments		  :		Added Client Birthday and Anniversary
 Declare @NoticeTypeID int
 set @NoticeTypeID = (select TOP 1 LookupID from Lookup where Value = 'Message Board' and Class = 'MessageNoteType')
 
+Declare @StartDatelv Datetime
+Declare @EndDatelv Datetime
+DECLARE @UserDepartment int
+set @StartDatelv = DATEADD(DAY, 2 - DATEPART(WEEKDAY, GETDATE()), CAST(GETDATE() AS DATE))
+set @EndDatelv = DATEADD(DAY, 8 - DATEPART(WEEKDAY, GETDATE()), CAST(GETDATE() AS DATE))
+set @UserDepartment = (select stf.JobDepartment from Staff stf join Users uu on stf.StaffID = uu.StaffID where uu.UserID = @UserID)
+
 
 select 
 n.Details,
@@ -121,6 +128,70 @@ AND MONTH(S.DateEmployed) = MONTH(GETDATE()) AND YEAR(S.DateEmployed) = YEAR(GET
 order by S.DateEmployed
 END
 
+IF(@IsClient = 0)
+BEGIN
+
+DECLARE @EnableBusinessLeaves varchar(50)
+set @EnableBusinessLeaves = (select SettingValue from SystemSetting where SettingName = 'ENABLE_WHOS_ON_LEAVE_BUSINESS_UNITS_WEEK')
+
+Select
+'Who''s on leave this week' as Summary,
+'#000000' as HeaderTextColor,
+S.Firstname + ' ' + S.Surname as [StaffName],
+S.StaffPicture,
+S.BirthDate,
+ISNULL(p.Value,'') as Position,
+ISNULL(l.Value,'') as BusinessUnit,
+lv.StartDate,
+lv.EndDate
+From Staff S
+join Leave lv on S.StaffID = lv.UserID
+left join Lookup l on S.JobDepartment = l.LookupID
+left join Lookup p on S.position = p.LookupID
+where ISNULL(S.isActive,0) = 1 AND ISNULL(S.DoNotShowBDMsgBoard,0) = 0
+AND ((ISNULL(@IsAdmin, 0) = 1) OR (S.Departmentid IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserID)))
+
+AND lv.StartDate IS NOT NULL AND lv.EndDate IS NOT NULL
+AND ((CAST(lv.StartDate as date) >= @StartDatelv AND CAST(lv.StartDate as date) <= @EndDatelv) OR 
+(CAST(lv.EndDate as date) >= @StartDatelv AND CAST(lv.EndDate as date) <= @EndDatelv) OR 
+(CAST(GETDATE() as date) >= CAST(lv.StartDate as date) AND CAST(GETDATE() as date) <= CAST(lv.EndDate as date)))
+AND lv.isGranted = 1 and (lv.IsRejected is null or lv.IsRejected = 0)
+AND ((@EnableBusinessLeaves = 'TRUE' AND S.JobDepartment = @UserDepartment) OR @EnableBusinessLeaves != 'TRUE')
+order by lv.StartDate
+END
+
+IF(@IsClient = 0)
+BEGIN
+
+DECLARE @EnableBusinessLeavesMonth varchar(50)
+DECLARE @EndOfMonth datetime
+set @EnableBusinessLeavesMonth = (select SettingValue from SystemSetting where SettingName = 'ENABLE_WHOS_ON_LEAVE_BUSINESS_UNITS_MONTH')
+set @EndOfMonth = EOMONTH(GETDATE())
+
+Select
+'Who''s on leave this month' as Summary,
+'#000000' as HeaderTextColor,
+S.Firstname + ' ' + S.Surname as [StaffName],
+S.StaffPicture,
+S.BirthDate,
+ISNULL(p.Value,'') as Position,
+ISNULL(l.Value,'') as BusinessUnit,
+lv.StartDate,
+lv.EndDate
+From Staff S
+join Leave lv on S.StaffID = lv.UserID
+left join Lookup l on S.JobDepartment = l.LookupID
+left join Lookup p on S.position = p.LookupID
+where ISNULL(S.isActive,0) = 1 AND ISNULL(S.DoNotShowBDMsgBoard,0) = 0
+AND ((ISNULL(@IsAdmin, 0) = 1) OR (S.Departmentid IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserID)))
+
+AND lv.StartDate IS NOT NULL AND lv.EndDate IS NOT NULL
+AND ((CAST(lv.StartDate as date) > @EndDatelv AND CAST(lv.StartDate as date) <= @EndOfMonth) OR 
+(CAST(lv.EndDate as date) > @EndDatelv AND CAST(lv.EndDate as date) <= @EndOfMonth))
+AND lv.isGranted = 1 and (lv.IsRejected is null or lv.IsRejected = 0)
+AND ((@EnableBusinessLeavesMonth = 'TRUE' AND S.JobDepartment = @UserDepartment) OR @EnableBusinessLeavesMonth != 'TRUE')
+order by lv.StartDate
+END
 
 IF(@IsClient = 0)
 BEGIN
