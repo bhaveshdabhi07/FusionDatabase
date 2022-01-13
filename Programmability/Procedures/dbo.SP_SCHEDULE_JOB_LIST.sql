@@ -149,6 +149,7 @@ SELECT
        V.DateEnd as EndDate,
 	   s.StaffID,
 	   s.Firstname +' '+s.Surname as StaffName,
+	   s.StaffPicture,
 	   V.JobType as JobTypeName,
 	   V.JobSubType as JobSubTypeName,
 	   V.EntityContacts as CompanyContact,
