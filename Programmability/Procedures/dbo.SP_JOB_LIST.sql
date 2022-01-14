@@ -58,8 +58,8 @@ Recreated By				:	Freddy
 Recreated Date				:	27/08/2021
 
 Last modified by			:     Freddy 
-Last modified				:     27/08/2021
-Comments					:	Made Quicker
+Last modified				:     14/01/2021
+Comments					:	Added Release Notes
 ***************************************************************************/
 
 
@@ -256,6 +256,7 @@ CREATE TABLE #TEMP
        JobStatus VARCHAR(4000),
        JobDescription VARCHAR(4000),
        DueDate Datetime,
+	   ETADate Datetime,
 	   JobManagerID int,
        JobManager VARCHAR(4000),
 	   JobManagerPicture VARCHAR(4000),
@@ -332,6 +333,7 @@ Select
 	LSTAT.Value as [JobStatus],
 	P.ProjectNotes as [JobDescription],
 	P.CustomerDueDate as [DueDate],
+	P.ReleaseDate as [ETADate],
 	JMAN.StaffID as [JobManagerID],
 	JMAN.Firstname + ' ' + JMAN.Surname as [JobManager],
 	JMAN.StaffPicture as [JobManagerPicture],
