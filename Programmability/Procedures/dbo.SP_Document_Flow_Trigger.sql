@@ -7,7 +7,7 @@ AS
 --Created by		:      Hal Fynn
 --Created date      :      2016/09/20 14:58 
 --Modified by		:      Dylan Auton
---Last modified     :      2021/08/31 14:17
+--Last modified     :      2022/01/05 07:17
 
 
 /*
@@ -37,6 +37,7 @@ DECLARE @NewPKID as bigint
 DECLARE @DivID as bigint
 
 
+SET @TriggerStatus = LTRIM(RTRIM(@TriggerStatus))
 
 
 --For the returned IDs of newly created records
@@ -724,6 +725,48 @@ BEGIN
 					ON MT.TempDocID  = N.IDTemp 
 					WHERE MT.TempDocID = @CurrentDocID
 					AND MT.TempDocID is not null
+				END
+
+				IF @NewDocumentType in ('Quote','Cost Estimate') 
+				BEGIN 
+					--Create new Master Doc 
+					INSERT INTO COST_ESTIMATE_MASTER(CreatedBy, DateCreated, DateCompleted, EntityID, DocStatus, Memo, SalesRepID,  LastUpdated,  
+						ProjectID, DivisionID, Currency, ROE, TaxTypeID, Tax, AttentionOf, ClientPo, PreviousDocID, [Delivery],[Courier],[Address],[City],[Region],[Country],[Code])       
+					OUTPUT INSERTED.[DocID], @CurrentDocID  INTO @NewIDs
+					SELECT  
+						MT.CreatedBy, getdate(), dateAdd(month, isnull(MT.FutureDated,0), MT.DateCreated), MT.EntityID, 'Open', MT.Notes, MT.CreatedBy,getdate(),
+						MT.ProjectID, MT.DivisionID, MT.Currency, MT.ROE, MT.TaxTypeID, MT.Tax, MT.EntityContactID, 
+						MT.BasedOnValue,CASE WHEN @TriggerDocument in ('Sales Order', 'Invoice', 'Credit Note', 'Dispatch Note') THEN MT.DocID ELSE Null END as [PreviousDocID],
+						MT.[Delivery], MT.[Courier], MT.[Address], MT.[City], MT.[Region], MT.[Country],MT.[Code]
+					FROM #MasterTable MT 
+					LEFT JOIN (SELECT max(DocID) as [DocID], EntityID,  DivisionID, ClientPO FROM DEBTOR_MASTER WHERE DocType = @NewDocumentType AND DocStatus in ( 'Open')  GROUP BY  EntityID, DivisionID,ClientPO) DM
+						ON MT.EntityID = DM.EntityID  AND MT.DivisionID = DM.DivisionID AND isnull(MT.BasedOnValue,'') like isnull(DM.ClientPO ,'') collate Database_Default
+					WHERE MT.TempDocID = @CurrentDocID
+					AND CASE WHEN isnull(MT.AddToExisting,0) = 0 THEN 0 ELSE CASE WHEN isnull(MT.AddToExisting,0) = 1 AND isnull(DM.DocID,0) = 0 THEN 0 ELSE 1 END END = 0 
+
+					--Get the existing Master doc
+					INSERT INTO @NewIDs (IDNew, IDTemp)
+					SELECT DM.DocID, @CurrentDocID
+					FROM #MasterTable MT 
+					LEFT JOIN (SELECT max(DocID) as [DocID], EntityID,  DivisionID, ClientPO FROM COST_ESTIMATE_MASTER WHERE DocStatus in ('Open')  GROUP BY  EntityID, DivisionID,ClientPO) DM
+						ON MT.EntityID = DM.EntityID  AND MT.DivisionID = DM.DivisionID AND MT.BasedOnValue like DM.ClientPO collate Database_Default
+					WHERE MT.TempDocID = @CurrentDocID
+						AND MT.AddToExisting = 1
+						AND @CurrentDocID NOT IN (SELECT IDTemp FROM @NewIDs)
+									
+					--Create Doc Details
+					INSERT INTO COST_ESTIMATE_DETAIL (DocID, StockID, StockCode, StockDescription, Qty, PriceCategoryID, CostPriceEx, PriceEx, DiscPerc, TaxTypeID, Tax, IsMArginBased, MarkupPerc,
+					WastePerc, Comments, ContainerID, GroupName, ComponentOfLineID, Rank, SupplierID, ClientID, ProjectID, DivisionID, ReportCategoryID, AssetID, StockBatchID, HandlingFeePerc)  
+					SELECT N.IDNew  as [NewID], DD.StockID, DD.StockCode, DD.StockDescription, DD.Qty, DD.PriceCategoryID, DD.CostPriceEx, DD.PriceEx, DD.DiscPerc, DD.TaxTypeID, DD.Tax, DD.IsMArginBased, DD.MarkupPerc,
+						DD.WastePerc, DD.Comments, DD.ContainerID, DD.GroupName, null as [ComponentOfLineID], DD.Rank, CASE WHEN DD.SupplierID = 0 THEN null ELSE DD.SupplierID END, DD.EntityID, DD.ProjectID, DD.DivisionID, DD.ReportCategoryID, DD.AssetID, DD.StockBatchID, DD.HandlingFeePerc
+					FROM #DetailTable DD 
+					LEFT JOIN #MasterTable MT
+						ON DD.DocID = MT.DocID  AND (DD.LineID = MT.LineID OR isnull(MT.LineID,0) = 0 )
+					LEFT JOIN @NewIDs N
+						ON MT.TempDocID   = N.IDTemp 
+					WHERE MT.TempDocID = @CurrentDocID
+						AND MT.TempDocID is not null
+
 				END
 
 				IF @NewDocumentType in ('Requisition', 'Expense Claim', 'Purchase', 'Stock Transfer') 
