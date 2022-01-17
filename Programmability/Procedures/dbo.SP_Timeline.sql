@@ -19,7 +19,8 @@ CREATE PROCEDURE [dbo].[SP_Timeline]
 @OpportunityID int=null,
 @StaffDisciplinaryID Int = null,
 @MachineID Int = null,
-@OnboardingID Int = null
+@OnboardingID Int = null,
+@TaskBillingID Int = null
 )
 AS
 /***************************************************************************
@@ -64,6 +65,11 @@ BEGIN
 SET @EntityID = (Select EntityID From Activity Where ActivityID = @ActionID)
 END
 
+IF @EntityId IS NULL AND @TaskBillingID IS NOT NULL
+BEGIN
+SET @EntityID = (Select EntityID From TASK_BILLING_MASTER Where TaskBillingID = @TaskBillingID)
+END
+
 IF @EntityId IS NULL AND @LeadId IS NOT NULL
 BEGIN
 SET @EntityID = (Select EntityID From LeadDetails Where LeadID = @LeadId)
@@ -106,6 +112,7 @@ AND (@TicketID Is NUll OR (A.TicketID = @TicketID OR ISNULL(A.TicketID,1) = ISNU
 AND (@ActionID is NUll)
   AND(@OpportunityID Is NUll OR
 (A.OpportunityID = @OpportunityID))
+AND (@TaskBillingID is NUll OR @TaskBillingID=-1)
 AND(@StaffDetailID Is NUll OR @StaffDetailID=-1)
 AND(@OnboardingID IS NULL OR @OnboardingID = -1)
 AND(@StaffDisciplinaryID Is NUll OR @StaffDisciplinaryID=-1)
@@ -154,6 +161,7 @@ AND (@TicketID Is NUll OR ((tl.OriginDocID = @TicketID OR ISNULL(tl.OriginDocID,
 AND (@ActionID is NUll OR CL.ActionID = @ActionID)
 AND (@OpportunityID Is NUll OR
 (CL.OpportunityId = @OpportunityID))
+AND (@TaskBillingID is NUll OR @TaskBillingID=-1)
 AND(@StaffDetailID Is NUll OR @StaffDetailID=-1)
 AND (@OnboardingID IS NULL OR @OnboardingID = -1)
 AND(@StaffDisciplinaryID Is NUll OR @StaffDisciplinaryID=-1)
@@ -197,6 +205,7 @@ AND (@TicketID Is NUll OR ((tl.OriginDocID = @TicketID OR ISNULL(tl.OriginDocID,
 AND (@ActionID is NUll OR A.ActivityID = @ActionID)
 AND (@OpportunityID Is NUll OR
 (A.OpportunityId = @OpportunityID))
+AND (@TaskBillingID is NUll OR @TaskBillingID=-1)
 AND(@StaffDetailID Is NUll OR @StaffDetailID=-1)
 AND (@OnboardingID IS NULL OR @OnboardingID = -1)
 AND(@StaffDisciplinaryID Is NUll OR @StaffDisciplinaryID=-1)
@@ -223,6 +232,7 @@ AND(@MachineID Is NUll OR @MachineID=-1)
 AND (@ActionID is NUll OR N.ActivityID = @ActionID)
 AND (@IsJob Is NUll OR
 (@IsJob = 1 AND N.ProjectID = @ProjectID) OR (@IsJob = 0 AND N.ProjectID = @ProjectID))
+AND (@TaskBillingID is NUll OR @TaskBillingID=-1)
 AND (@OpportunityID  is NUll OR N.OpportunityID = @OpportunityID)
 AND (@StaffDetailID is NUll OR N.StaffDetailID = @StaffDetailID)
 AND (@OnboardingID IS NULL OR @OnboardingID = -1)
@@ -267,6 +277,25 @@ Left Join Users u on l.UserID = u.UserID
 left join Staff s on u.StaffID = s.StaffID
 WHERE ISNULL(@IsJob,0) != 1 and ( @EntityId IS NULL OR ISNULL(l.EntityID, 0) = @EntityId)
 AND ((@IsDeal = 0 AND l.LeadID = @LeadId) OR (@IsDeal = 1 AND l.LeadID = @LeadId))
+
+
+UNION ALL
+
+select CONVERT(varchar, l.TASK_BILLING_MASTER_STATUS_LOG_ID) + '##StatusLog' AS [key], l.UserID, null as EntityID, null as EntityContactID, '' AS EntityContactIDStr, 'StatusLog' AS Expr1,
+null as Looup, u.UserID as CreatedBy, isnull(os.Value,'-') + ' => ' + isnull(ns.Value,'-') AS Description, '' AS Subject, l.DateChanged as DateCreated, l.DateChanged as Expr4
+, isnull(os.Value,'-') + ' => ' + isnull(ns.Value,'-') AS Expr6, null as DivID, U.FirstName + ' ' + U.Surname AS  Created_By, l.UserID as AssignedTo, 0 AS Perc
+, CONVERT(int, l.TASK_BILLING_MASTER_STATUS_LOG_ID) AS ID
+, l.DateChanged AS StartDate
+, l.DateChanged AS EndDate
+, '' as LeadName
+, '' as DealName,
+'' as Location,'' as Comments
+from TASK_BILLING_STATUS_LOG l
+left join Lookup ns on l.NewStatusID = ns.LookupID
+left join Lookup os on l.OldStatusID = os.LookupID
+Left Join Users u on l.UserID = u.UserID
+left join Staff s on u.StaffID = s.StaffID
+WHERE l.TaskBillingID = @TaskBillingID
 
 UNION ALL --DEAL QUOTE CREATED--
 
@@ -812,5 +841,4 @@ Order by A_1.DateCreated Desc
 ) AS OuterQ
 
 End
-
 GO

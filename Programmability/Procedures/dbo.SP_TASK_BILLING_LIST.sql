@@ -51,7 +51,13 @@ T.Description,
 bu.Value as BusinessUnit,
 d.Value as Division,
 p.ProjectNum + ' - ' +p.ProjectName as ProjectName,
-T.IsCompleted
+T.IsCompleted,
+T.BillingDate,
+T.Currency,
+[ManagerWithImages] = JSON_VALUE(
+								REPLACE(
+									(Select _ = CAST(s.Firstname +' '+ s.Surname +'~'+ ISNULL(s.StaffPicture,'') AS VARCHAR(max)) From ProjectManagers pm Left Join Staff S ON pm.StaffID = S.StaffID Where pm.ProjectID = p.ProjectID FOR JSON PATH)
+									,'"},{"_":"',', '),'$[0]._')
 from TASK_BILLING_MASTER T
 JOIN Users u on T.CreatedBy = u.UserID
 LEFT JOIN Staff s on u.StaffID = s.StaffID
@@ -129,6 +135,26 @@ CASE WHEN @SortBy = 12 AND @SortOrder = 'ASC'
             THEN ProjectName END ASC,
       CASE WHEN @SortBy = 12 AND @SortOrder = 'DESC'
             THEN ProjectName END DESC,
+CASE WHEN @SortBy = 13 AND @SortOrder = 'ASC'
+            THEN DateCreated END ASC,
+      CASE WHEN @SortBy = 13 AND @SortOrder = 'DESC'
+            THEN DateCreated END DESC,
+CASE WHEN @SortBy = 14 AND @SortOrder = 'ASC'
+            THEN DateCreated END ASC,
+      CASE WHEN @SortBy = 14 AND @SortOrder = 'DESC'
+            THEN DateCreated END DESC,
+CASE WHEN @SortBy = 15 AND @SortOrder = 'ASC'
+            THEN BillingDate END ASC,
+      CASE WHEN @SortBy = 15 AND @SortOrder = 'DESC'
+            THEN BillingDate END DESC,
+CASE WHEN @SortBy = 16 AND @SortOrder = 'ASC'
+            THEN DateCreated END ASC,
+      CASE WHEN @SortBy = 16 AND @SortOrder = 'DESC'
+            THEN DateCreated END DESC,
+CASE WHEN @SortBy = 17 AND @SortOrder = 'ASC'
+            THEN Currency END ASC,
+      CASE WHEN @SortBy = 17 AND @SortOrder = 'DESC'
+            THEN Currency END DESC,
 CASE WHEN @SortBy = 0  
             THEN DateCreated END DESC
 OFFSET     @Start ROWS          --< No. of rows to skip

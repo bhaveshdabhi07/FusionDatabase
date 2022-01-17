@@ -16,6 +16,9 @@
   [ProjectID] [int] NULL,
   [IsCompleted] [bit] NULL,
   [DateCompleted] [datetime] NULL,
+  [Currency] [varchar](50) NULL,
+  [ROE] [float] NULL,
+  [BillingDate] [datetime] NULL,
   CONSTRAINT [PK_TASK_BILLING_MASTER] PRIMARY KEY CLUSTERED ([TaskBillingID])
 )
 ON [PRIMARY]
