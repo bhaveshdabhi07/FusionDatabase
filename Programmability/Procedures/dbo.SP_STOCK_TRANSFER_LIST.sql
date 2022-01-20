@@ -70,9 +70,9 @@ and(@CompanyName is null or ClientName like '%'+@CompanyName + '%')
 WHERE RowNumber > @Start AND (RowNumber <= (@length + @Start) OR @Length = -1)
 order by
 CASE WHEN @SortBy = 1 AND @SortOrder = 'ASC'
-            THEN DocID END ASC,
+            THEN DocNo END ASC,
       CASE WHEN @SortBy = 1 AND @SortOrder = 'DESC'
-            THEN DocID END DESC,
+            THEN DocNo END DESC,
 CASE WHEN @SortBy = 2 AND @SortOrder = 'ASC'
             THEN CreatedBy END ASC,
       CASE WHEN @SortBy = 2 AND @SortOrder = 'DESC'
@@ -148,14 +148,15 @@ select StatusID,StatusColor,Position from StatusViewColumn
 where RoleID=@RoleID and ClassType='StockDocStatus' and isListStatus=1
 END
 
-select SL.LookupID as StatusID,CAST(ISNULL(SLCOUNT.Value,0)as decimal(18,2)) as Value,SL.Value as Status,ISNULL(SLCOUNT.Count, 0) as Count,
+select SL.LookupID as StatusID,CAST(ISNULL(SLCOUNT.Value,0)as decimal(18,2)) as Value,SL.Value as Status,
+ISNULL(SLCOUNT.Count, 0) as Count,
 REPLACE(ISNULL(SVC.Color,''),'','#333') AS Color,ISNULL(SVC.Position, 0) as Position from Lookup SL
 LEFT JOIN @StatusViewColumn SVC
 ON SL.LookupID = SVC.StatusID
 lEFT JOIN (
 Select Count(DocID) as Count,
-0 as Value
-,DocStatus as Status 
+SUM(Qty) as Value,
+DocStatus as Status 
 FROM V_STOCK_TRANSFERLIST
 where (@DateFrom IS NULL OR DateCreated >= @DateFrom)
 and (@DateTo IS NULL OR DateCreated < @DateTo)
@@ -183,5 +184,4 @@ Group by DocStatus
 ON SL.Value=SLCOUNT.Status
 where SL.Class='StockDocStatus'
 END
-
 GO
