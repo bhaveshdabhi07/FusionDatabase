@@ -27,7 +27,8 @@ CREATE PROCEDURE [dbo].[SP_STAFF_LIST](
 @ReportCategoryList as Nvarchar(max),
 @RaceList as Nvarchar(max),
 @LocationList as Nvarchar(max),
-@StaffIDs as Nvarchar(max) = null
+@StaffIDs as Nvarchar(max) = null,
+@PaypointList as Nvarchar(max) = null
 )
 AS
 --------------------------------------------
@@ -65,6 +66,7 @@ and (@PhysicallyDisabledList is null or @PhysicallyDisabledList = '' OR CharInde
 and (@ReportCategoryList is null or @ReportCategoryList = '' OR CharIndex(',' + convert(varchar,ProjectReportCategoryID ) +',' ,  ',' + @ReportCategoryList + ',') > 0)
 and (@RaceList is null or @RaceList = '' OR CharIndex(',' + convert(varchar,Ethnicity ) +',' ,  ',' + @RaceList + ',') > 0)
 and (@LocationList is null or @LocationList = '' OR CharIndex(',' + convert(varchar,LocationID ) +',' ,  ',' + @LocationList + ',') > 0)
+and (@PaypointList is null or @PaypointList = '' OR CharIndex(',' + convert(varchar,PaypointID ) +',' ,  ',' + @PaypointList + ',') > 0)
 and (@StaffIDs is null or @StaffIDs = '' OR CharIndex(',' + convert(varchar,StaffID ) +',' ,  ',' + @StaffIDs + ',') > 0)
 
 --Division Count
@@ -94,6 +96,7 @@ and (@PhysicallyDisabledList is null or @PhysicallyDisabledList = '' OR CharInde
 and (@ReportCategoryList is null or @ReportCategoryList = '' OR CharIndex(',' + convert(varchar,ProjectReportCategoryID ) +',' ,  ',' + @ReportCategoryList + ',') > 0)
 and (@RaceList is null or @RaceList = '' OR CharIndex(',' + convert(varchar,Ethnicity ) +',' ,  ',' + @RaceList + ',') > 0)
 and (@LocationList is null or @LocationList = '' OR CharIndex(',' + convert(varchar,LocationID ) +',' ,  ',' + @LocationList + ',') > 0)
+and (@PaypointList is null or @PaypointList = '' OR CharIndex(',' + convert(varchar,PaypointID ) +',' ,  ',' + @PaypointList + ',') > 0)
 and (@StaffIDs is null or @StaffIDs = '' OR CharIndex(',' + convert(varchar,StaffID ) +',' ,  ',' + @StaffIDs + ',') > 0)
 
 
@@ -124,6 +127,7 @@ and (@PhysicallyDisabledList is null or @PhysicallyDisabledList = '' OR CharInde
 and (@ReportCategoryList is null or @ReportCategoryList = '' OR CharIndex(',' + convert(varchar,ProjectReportCategoryID ) +',' ,  ',' + @ReportCategoryList + ',') > 0)
 and (@RaceList is null or @RaceList = '' OR CharIndex(',' + convert(varchar,Ethnicity ) +',' ,  ',' + @RaceList + ',') > 0)
 and (@LocationList is null or @LocationList = '' OR CharIndex(',' + convert(varchar,LocationID ) +',' ,  ',' + @LocationList + ',') > 0)
+and (@PaypointList is null or @PaypointList = '' OR CharIndex(',' + convert(varchar,PaypointID ) +',' ,  ',' + @PaypointList + ',') > 0)
 and (@StaffIDs is null or @StaffIDs = '' OR CharIndex(',' + convert(varchar,StaffID ) +',' ,  ',' + @StaffIDs + ',') > 0)
 
 
@@ -136,7 +140,7 @@ NKAddress1,NKAddress2,NKAddress3,NKCode,NKCityID,NKStateID,NKCountryID,CountryOf
 JobDepartment,OccCat,OccCatString,OccLevelString,OccLevel,PassportNum,DateEmployed,Departmentid,DepName,position,PositionName,AccountNum,MiSkillsLastUpdate,
 Citizenship,CitizenshipString, PhysicallyDisabledString,Ethnicity,EthnicityString,Gender,GenderString,isContract,ModifiedBy,NoOfChildren,Relationship,
 PhysicallyDisabled,SupplierID,TerminationDate,SName,SName2,Kin1Cell as SCell,Kin2Cell AS sCell2,Kin1Email as sEmail,Kin2Email as sEmail2,BirthDate,DateCreated,DateModified,isActive,StaffPicture StaffPic,
-StaffSilo,StaffType,Appr1Picture,Appr2Picture,Appr3Picture,CAppr1Picture,CAppr2Picture,CAppr3Picture
+StaffSilo,StaffType,Appr1Picture,Appr2Picture,Appr3Picture,CAppr1Picture,CAppr2Picture,CAppr3Picture,PaypointName
 from V_GET_STAFF_LIST
 where (@DateEmployed IS NULL OR CAST(DateEmployed as DATE) >= @DateEmployed)
 and (@DateEmployedTo IS NULL OR CAST(DateEmployed as DATE) <= @DateEmployedTo)
@@ -162,6 +166,7 @@ and (@PhysicallyDisabledList is null or @PhysicallyDisabledList = '' OR CharInde
 and (@ReportCategoryList is null or @ReportCategoryList = '' OR CharIndex(',' + convert(varchar,ProjectReportCategoryID ) +',' ,  ',' + @ReportCategoryList + ',') > 0)
 and (@RaceList is null or @RaceList = '' OR CharIndex(',' + convert(varchar,Ethnicity ) +',' ,  ',' + @RaceList + ',') > 0)
 and (@LocationList is null or @LocationList = '' OR CharIndex(',' + convert(varchar,LocationID ) +',' ,  ',' + @LocationList + ',') > 0)
+and (@PaypointList is null or @PaypointList = '' OR CharIndex(',' + convert(varchar,PaypointID ) +',' ,  ',' + @PaypointList + ',') > 0)
 and (@StaffIDs is null or @StaffIDs = '' OR CharIndex(',' + convert(varchar,StaffID ) +',' ,  ',' + @StaffIDs + ',') > 0)
 ) A
 order by
@@ -509,6 +514,10 @@ CASE WHEN @SortBy = 81 AND @SortOrder = 'ASC'
           THEN (ISNULL(Firstname+' ','')+ISNULL(Surname,'')) END ASC,
     CASE WHEN @SortBy = 87 AND @SortOrder = 'DESC'
             THEN (ISNULL(Firstname+' ','')+ISNULL(Surname,'')) END DESC,
+			CASE WHEN @SortBy = 88 AND @SortOrder = 'ASC'
+          THEN PaypointName END ASC,
+    CASE WHEN @SortBy = 88 AND @SortOrder = 'DESC'
+            THEN PaypointName END DESC,
 CASE WHEN @SortBy = 0  
             THEN (ISNULL(Firstname+' ','')+ISNULL(Surname,'')) END
 OFFSET     @Start ROWS       -- skip 10 rows
@@ -566,6 +575,7 @@ and (@PhysicallyDisabledList is null or @PhysicallyDisabledList = '' OR CharInde
 and (@ReportCategoryList is null or @ReportCategoryList = '' OR CharIndex(',' + convert(varchar,ProjectReportCategoryID ) +',' ,  ',' + @ReportCategoryList + ',') > 0)
 and (@RaceList is null or @RaceList = '' OR CharIndex(',' + convert(varchar,Ethnicity ) +',' ,  ',' + @RaceList + ',') > 0)
 and (@LocationList is null or @LocationList = '' OR CharIndex(',' + convert(varchar,LocationID ) +',' ,  ',' + @LocationList + ',') > 0)
+and (@PaypointList is null or @PaypointList = '' OR CharIndex(',' + convert(varchar,PaypointID ) +',' ,  ',' + @PaypointList + ',') > 0)
 and (@StaffIDs is null or @StaffIDs = '' OR CharIndex(',' + convert(varchar,StaffID ) +',' ,  ',' + @StaffIDs + ',') > 0)
 
 Group by isnull(Active,0)

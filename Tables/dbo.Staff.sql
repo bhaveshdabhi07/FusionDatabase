@@ -245,6 +245,7 @@
   [DoNotShowBDMsgBoard] [bit] NULL,
   [ProcessBoardID] [int] NULL,
   [ProcessStatusID] [int] NULL,
+  [PaypointID] [int] NULL,
   CONSTRAINT [PK_Staff] PRIMARY KEY CLUSTERED ([StaffID])
 )
 ON [PRIMARY]

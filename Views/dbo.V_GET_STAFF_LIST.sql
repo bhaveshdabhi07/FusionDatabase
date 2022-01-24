@@ -1,9 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
-
 CREATE VIEW [dbo].[V_GET_STAFF_LIST]
 AS
 select 
@@ -79,7 +75,9 @@ ISNULL(s.IsContractor,0) as IsContractor,
 ISNULL(s.isOther,0) as isOther,
 (CASE WHEN ISNULL(s.ispermanent,0) = 1 THEN 'Permanent' ELSE '' END) + 
 (CASE WHEN ISNULL(s.IsContractor,0) = 1 THEN (CASE WHEN ISNULL(s.ispermanent,0) = 1 THEN ', ' ELSE '' END) + 'Contractor' ELSE '' END) + 
-(CASE WHEN ISNULL(s.isOther,0) = 1 THEN (CASE WHEN ISNULL(s.ispermanent,0) = 1 OR ISNULL(s.IsContractor,0) = 1 THEN ', ' ELSE '' END) + 'Other' ELSE '' END) AS StaffType
+(CASE WHEN ISNULL(s.isOther,0) = 1 THEN (CASE WHEN ISNULL(s.ispermanent,0) = 1 OR ISNULL(s.IsContractor,0) = 1 THEN ', ' ELSE '' END) + 'Other' ELSE '' END) AS StaffType,
+s.PaypointID,
+pp.Value as PaypointName
  from Staff s
 left join Lookup l on s.position = l.LookupID
 left join Lookup ll on s.JobDepartment = ll.LookupID
@@ -93,6 +91,7 @@ left join Lookup ET on s.Ethnicity = ET.LookupID
 left join Lookup G on s.Gender = G.LookupID
 left join Lookup ACT on s.AccountTypeID = ACT.LookupID
 left join Lookup ST on s.StaffTypeID = ST.LookupID
+left join Lookup pp on s.PaypointID = pp.LookupID
 left join (select TOP 1 * from StaffAddress where AddressType = 'Physical Address')spha on s.StaffID = spha.StaffID
 left join (select TOP 1 * from StaffAddress where AddressType = 'Postal Address') spa on s.StaffID = spa.StaffID
 left join (select TOP 1 * from StaffAddress where AddressType = 'Next Of Kin Address1') sk1 on s.StaffID = sk1.StaffID

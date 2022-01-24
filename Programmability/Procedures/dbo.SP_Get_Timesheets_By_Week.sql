@@ -114,7 +114,7 @@ isnull(CASE WHEN sum([AuthorisedStatusCount]) > 0 THEN 'Authorised ' END,'')  +
 isnull(CASE WHEN sum([OpenStatusCount]) > 0 THEN 'Open ' END, '') + 
 isnull(CASE  WHEN sum([PostedStatusCount]) > 0 THEN 'Posted ' END,'') + 
 isnull(CASE  WHEN sum([DeclinedStatusCount]) > 0 THEN 'Declined ' END,'')), ' ' ,',') as [StatusArray],
-max(TSD.DocumentFile) as [TSDocument] 
+SUM(AA.DocCount) as [TSDocument] 
 FROM (
                                 SELECT distinct
                                 T.TimesheetID,
@@ -141,7 +141,8 @@ FROM (
                                 0 as [NonWorkingDay],
 								S.StaffPicture,
 								S.StaffNum,
-								po.Value as Position
+								po.Value as Position,
+								(select COUNT(*) from EntityDocument where IsTimesheet = 1 AND TimesheetID = T.TimesheetID) as DocCount
                                 FROM Timesheet T
                                 LEFT JOIN (SELECT ProjectID, BillingStatusID, ProjectNum,ProjectName FROM Projects) P
                                                 ON T.ProjectID = P.ProjectID
@@ -205,7 +206,8 @@ FROM (
                                 CASE WHEN datepart(dw,CalDay) IN (1,7) THEN 1 ELSE 0 END as [NonWorkingDay],
 								S.StaffPicture,
 								S.StaffNum,
-								po.Value as Position
+								po.Value as Position,
+								0 as DocCount
                                 FROM @CalDay CD
                                 LEFT JOIN (SELECT UserID, FirstName, Surname,StaffID From Users) U
                                                 ON CD.UserID = U.UserID
@@ -222,8 +224,6 @@ FROM (
                               
                            
 ) AA
-LEFT JOIN (SELECT * FROM TimesheetDocument ) TSD
-	ON AA.UserID = TSD.UserID AND cast(TSD.StartDate as datetime) BETWEEN Cast(AA.[Period Start] as Datetime) AND cast(AA.[Period End] as datetime) 
 GROUP BY [User Name],AA.[UserID],[Employee Type], [Period Start], [Period End], [StaffPicture],[StaffNum],[Position]) TMLST
 Where (@Statuses = '0' or @Statuses = '' OR CharIndex(',' + convert(varchar,ProjectStatus ) +',' ,  ',' + @Statuses + ',') > 0) 
 AND (@Keys = '0' or @Keys = '' OR CharIndex(',' + convert(varchar,[Key] ) +',' ,  ',' + @Keys + ',') > 0) 
