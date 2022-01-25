@@ -95,6 +95,11 @@ AS
 
 
 
+
+DECLARE @CompleteSettingValue varchar(10) = (Select Settingvalue From SystemSetting where SettingName = 'TICKET_COMPLETED_STATUS')
+DECLARE @CompleteSettingName varchar(max) = (Select Value From Lookup where LookupID = @CompleteSettingValue)
+
+
 IF OBJECT_ID('tempdb.dbo.#TicketList', 'U') IS NOT NULL  
   DROP TABLE #TicketList;  
 CREATE TABLE #TicketList (  
@@ -485,7 +490,7 @@ Select
 	T.LastModifiedBy as ModifiedBy,
 	MODI.FirstName + ' ' + MODI.Surname AS [ModifiedUser],
 	MODIS.StaffPicture as ModifiedByPicture,
-	DATEDIFF(d,T.DateCaptured,GETDATE()) as TicketDuration,
+	DATEDIFF(d,T.DateCaptured,T.DateCompleted) as TicketDuration,
 	CASE WHEN T.BillingStatus = 0 THEN 'Billable' WHEN T.BillingStatus = 1 THEN 'Non-Billable' ELSE billstat.Value end as BillingStatusName,
 	TIM.HoursDone as TotalHours,
 	T.LastModifiedDate as LastModifiedDate,
@@ -616,7 +621,7 @@ AND EXTIC.TicketID IS NULL
 AND ISNULL(T.IsMiTask,0) = 0  
 AND (@IsAdmin = 1 OR (select COUNT(*) from @tblTicketTypes) = 0 OR TT.LookupID IN (select TicketTypeID from @tblTicketTypes))  
 AND (@IsAdmin = 1 OR (select COUNT(*) from @tblTicketStatus) = 0 OR T.tStatus IN (select TicketStatusID from @tblTicketStatus))  
-AND ((@ShowCompleted = 1 AND ((T.isComplete = 1 AND ISNULL(ts.Value,'') LIKE '%complete%') OR ISNULL(ts.Value,'') LIKE '%close%'))  
+AND ((@ShowCompleted = 1 AND ((T.isComplete = 1 OR ISNULL(ts.Value,'') LIKE '%complete%') OR ISNULL(ts.Value,'') LIKE '%close%' OR ISNULL(ts.Value,'') = @CompleteSettingName))  
 OR (@ShowCancelled = 1 AND ISNULL(ts.Value,'') LIKE '%cancel%')  
 OR (@ShowCancelled = 0 AND @ShowCompleted = 0 AND (@TicketStatusList IS NULL OR @TicketStatusList = '') AND ISNULL(T.isComplete,0) = 0 AND ISNULL(ts.Value,'') NOT LIKE '%complete%' AND ISNULL(ts.Value,'') NOT LIKE '%close%'  AND ISNULL(ts.Value,'') NOT LIKE '%cancel%')  
 OR (@TicketStatusList is not null AND @TicketStatusList != '' AND CharIndex(',' + convert(varchar,TS.Value) +',' ,  ',' + @TicketStatusList + ',') > 0))
