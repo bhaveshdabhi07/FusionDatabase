@@ -183,7 +183,7 @@ isLinkedEmails bit,
 IsReply bit,  
 isNoteCaptured bit,
 isChecklistCaptured bit,
-DateChange datetime
+DaysInStatus int
 )  
   
 Declare @RowCount int  
@@ -291,7 +291,7 @@ Select
 	T.LastModifiedBy as ModifiedBy,
 	MODI.FirstName + ' ' + MODI.Surname AS [ModifiedUser],
 	MODIS.StaffPicture as ModifiedByPicture,
-	DATEDIFF(d,T.DateCaptured,GETDATE()) as TicketDuration,
+	DATEDIFF(d,T.DateCaptured,ISNULL(T.DateCompleted,GETDATE())) as TicketDuration,
 	CASE WHEN T.BillingStatus = 0 THEN 'Billable' WHEN T.BillingStatus = 1 THEN 'Non-Billable' ELSE billstat.Value end as BillingStatusName,
 	TIM.HoursDone as TotalHours,
 	T.LastModifiedDate as LastModifiedDate,
@@ -349,7 +349,7 @@ where TicketID=T.ticketID
 	TEM.Reply as IsReply,
 	CASE WHEN N.[Notes] > 0 THEN 1 ELSE 0 END as isNoteCaptured,
 	CASE WHEN CHECKLIST.CheckList > 0 THEN 1 ELSE 0 END as isChecklistCaptured,
-	TLD.[DateChange] as DateChange
+	(CASE WHEN T.DateCompleted IS NULL THEN DATEDIFF(d,TLD.[DateChange],GETDATE()) ELSE DATEDIFF(d,T.DateCaptured,T.DateCompleted) END) as DaysInStatus
 From Tickets T WITH(NOLOCK)
 Left Join (Select MAX(EntityContactID) as EntityContactID, TicketID From TicketContacts Group By TicketID) TC
 ON T.TicketID = TC.TicketID
@@ -490,7 +490,7 @@ Select
 	T.LastModifiedBy as ModifiedBy,
 	MODI.FirstName + ' ' + MODI.Surname AS [ModifiedUser],
 	MODIS.StaffPicture as ModifiedByPicture,
-	DATEDIFF(d,T.DateCaptured,T.DateCompleted) as TicketDuration,
+	DATEDIFF(d,T.DateCaptured,ISNULL(T.DateCompleted,GETDATE())) as TicketDuration,
 	CASE WHEN T.BillingStatus = 0 THEN 'Billable' WHEN T.BillingStatus = 1 THEN 'Non-Billable' ELSE billstat.Value end as BillingStatusName,
 	TIM.HoursDone as TotalHours,
 	T.LastModifiedDate as LastModifiedDate,
@@ -544,7 +544,7 @@ Select
 	TEM.Reply as IsReply,
 	CASE WHEN N.[Notes] > 0 THEN 1 ELSE 0 END as isNoteCaptured,
 	CASE WHEN CHECKLIST.CheckList > 0 THEN 1 ELSE 0 END as isChecklistCaptured,
-	TLD.[DateChange] as DateChange
+	(CASE WHEN T.DateCompleted IS NULL THEN DATEDIFF(d,TLD.[DateChange],GETDATE()) ELSE DATEDIFF(d,T.DateCaptured,T.DateCompleted) END) as DaysInStatus
 From Tickets T WITH(NOLOCK)
 Left Join (Select MAX(EntityContactID) as EntityContactID, TicketID From TicketContacts Group By TicketID) TC
 ON T.TicketID = TC.TicketID
