@@ -39,16 +39,6 @@ Last modified     :  2021/07/01
 Comments          :  Added Customer,Project,workcode and Site Manager
 
 ***************************************************************************/
-Declare @OnboardPositionList Table
-(
-	StaffDetailID int,
-	OnboardPositionID int
-)
-
-Insert into @OnboardPositionList
-select StaffID,Max(OnboardPositionID) OnboardPositionID from PreAssessmentStatus 
-WHERE OnboardPositionID is not null
-Group by StaffID
 
 
 Declare @Count int=0
@@ -73,7 +63,7 @@ select @Count=COUNT(s.StaffDetailsID)
 		and (@InterviewBoardList is null or @InterviewBoardList = '' OR CharIndex(',' + convert(varchar,ob.InterviewBoardID ) +',' ,  ',' + @InterviewBoardList + ',') > 0)
 		and (@InterviewStatusList is null or @InterviewStatusList = '' OR CharIndex(',' + convert(varchar,ob.StatusID ) +',' ,  ',' + @InterviewStatusList + ',') > 0)
 		and (@DepartmentList is null or @DepartmentList = '' OR CharIndex(',' + convert(varchar,ob.DepartmentID ) +',' ,  ',' + @DepartmentList + ',') > 0)
-		and (@StaffDetailIDList is null or @StaffDetailIDList = '' OR CharIndex(',' + convert(varchar, s.StaffDetailsID) +',' ,  ',' + @StaffDetailIDList + ',') > 0)
+		and (@StaffDetailIDList is null or @StaffDetailIDList = '' OR CharIndex(',' + (convert(varchar, s.StaffDetailsID) + (CASE WHEN ob.OnboardingID IS NULL THEN '' ELSE '~' + convert(varchar, ob.OnboardingID) END)) +',' ,  ',' + @StaffDetailIDList + ',') > 0)
 		and (@IsRecommandedSearch = 0 OR CharIndex(',' + convert(varchar, s.StaffDetailsID) +',' ,  ',' + @RecommendStaffDetailID + ',') > 0)
 		AND ((@TimelineOnboardStatusList ='' AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL) OR
 (@TimelineOnboardStatusList !='' AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL AND s.StaffDetailsID IN (select lst.StaffDetailID from OnboardStatus_Log lst where lst.StatusType = 'OnboardStaff' AND CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineOnboardStatusList+',')>0)) OR
@@ -90,9 +80,19 @@ select @Count AS 'RowCount',s.StaffDetailsID,s.Firstname FirstName,s.Surname,s.I
 	s.IssuedCountryID,cn.Value IssuedCountry,s.ExpiryDate,s.CitizenshipID,ctz.Value Citizenship,s.TelNumber1,s.TelNumber2,s.TelNumber3,s.EmailAddress,
 	s.Disability,ds.Value DisablityName,s.NatureOfDisablility,s.CriminalRecord,cm.Value CriminalRecordName,s.CriminalCheck,ck.Value CriminalCheckName,
 	s.CurrentEmployee,ce.Value CurrentEmployeeName,s.NoticePeriod,np.Value NoticePeriodName,s.PeriodOfNotice,pn.Value PeriodOfNoticeName,st.Value Status,ob.StatusID,s.OnboardStaffStatusID,os.Value OnboardStaffStatus,
-	s.StaffPicture as StaffPic,od.DepartmentName Department,ob.InterviewLocationID,il.Value InterviewLocation,iv.FirstName+' '+iv.Surname Interviewer,ob.OnboardNextDate InterviewDate,stf.StaffPicture InterviewerPic,
-	en.Company CustomerName,pr.ProjectName,md.ModuleName WorkcodeName,sm.Firstname+ ' '+sm.Surname SiteManagerName,
+	s.StaffPicture as StaffPic,ojd.DepartmentName Department,ob.InterviewLocationID,il.Value InterviewLocation,iv.FirstName+' '+iv.Surname Interviewer,ob.OnboardNextDate InterviewDate,stf.StaffPicture InterviewerPic,
+	en.Company CustomerName,pr.ProjectName,md.ModuleName WorkcodeName,
+	[SiteManagerName] = JSON_VALUE(
+						REPLACE(
+							(Select _ = s.FirstName + ' ' + s.Surname From OnboardSiteManager sm join Staff s on sm.StaffID = s.StaffID
+							Where sm.DepartmentID = ob.DepartmentID FOR JSON PATH)
+							,'"},{"_":"',','),'$[0]._'),
 	ib.Value as InterviewBoard,
+	[Positions] = JSON_VALUE(
+						REPLACE(
+							(Select _ = sop.PositionName From PreAssessmentStatus pas join StaffOnboardPositions sop on pas.OnboardPositionID = sop.OnboardPositionID
+							Where pas.StaffID = s.StaffDetailsID AND sop.DepartmentID = ob.DepartmentID FOR JSON PATH)
+							,'"},{"_":"',','),'$[0]._'),
 	ISNULL((select TOP 1 StatusColor from StatusViewColumn where ISNULL(isListStatus,0) = 1 AND UserID = @UserID AND ClassType = 'OnboardStaffStatus' AND StatusID = s.OnboardStaffStatusID),
 	ISNULL((select TOP 1 StatusColor from StatusViewColumn where ISNULL(isListStatus,0) = 1 AND RoleID = @RoleID AND ClassType = 'OnboardStaffStatus' AND StatusID = s.OnboardStaffStatusID),'#000000')) as OnboardStaffStatusColor,
 	ISNULL((select TOP 1 StatusColor from StatusViewColumn where ISNULL(isListStatus,0) = 0 AND UserID = @UserID AND ClassType = 'OnboardStatus' AND StatusID = ob.StatusID AND LinkTo = ob.InterviewBoardID),
@@ -133,26 +133,18 @@ select @Count AS 'RowCount',s.StaffDetailsID,s.Firstname FirstName,s.Surname,s.I
 	on ob.InterviewLocationID=il.LookupID
 	left join (select LookupID,Value from Lookup where Class='InterviewBoard') ib
 	on ob.InterviewBoardID=ib.LookupID
-	left join OnboardJobDeparment od
-	on ob.DepartmentID=od.OnboardJobDepID
 	left join Users iv
 	on ob.InterviewerID=iv.UserID
 	left join Staff stf
 	on iv.StaffID=stf.StaffID
-	left join @OnboardPositionList op
-	on s.StaffDetailsID=op.StaffDetailID
-	left join StaffOnboardPositions sop
-	on op.OnboardPositionID=sop.OnboardPositionID
 	left join OnboardJobDeparment ojd
-	on sop.DepartmentID=ojd.OnboardJobDepID
+	on ob.DepartmentID = ojd.OnboardJobDepID
 	left join Entity en
 	on ojd.EntityID=en.EntityID
 	left join Projects pr
 	on ojd.ProjectID=pr.ProjectID
 	left join Modules md
 	on ojd.ModuleID=md.ModuleID
-	left join Staff sm
-	on ojd.SiteManagerID=sm.StaffID
 	left join (select * from StaffOnboardAddress where AddressType = 'Physical Address') sopa
 	on s.StaffDetailsID=sopa.StaffDetailID
 	left join (select * from StaffOnboardAddress where AddressType = 'Postal Address') sopoa
@@ -170,7 +162,7 @@ select @Count AS 'RowCount',s.StaffDetailsID,s.Firstname FirstName,s.Surname,s.I
 		and (@InterviewBoardList is null or @InterviewBoardList = '' OR CharIndex(',' + convert(varchar,ob.InterviewBoardID ) +',' ,  ',' + @InterviewBoardList + ',') > 0)
 		and (@InterviewStatusList is null or @InterviewStatusList = '' OR CharIndex(',' + convert(varchar,ob.StatusID ) +',' ,  ',' + @InterviewStatusList + ',') > 0)
 		and (@DepartmentList is null or @DepartmentList = '' OR CharIndex(',' + convert(varchar,ob.DepartmentID ) +',' ,  ',' + @DepartmentList + ',') > 0)
-		and (@StaffDetailIDList is null or @StaffDetailIDList = '' OR CharIndex(',' + convert(varchar, s.StaffDetailsID) +',' ,  ',' + @StaffDetailIDList + ',') > 0)
+		and (@StaffDetailIDList is null or @StaffDetailIDList = '' OR CharIndex(',' + (convert(varchar, s.StaffDetailsID) + (CASE WHEN ob.OnboardingID IS NULL THEN '' ELSE '~' + convert(varchar, ob.OnboardingID) END)) +',' ,  ',' + @StaffDetailIDList + ',') > 0)
 		and (@IsRecommandedSearch = 0 OR CharIndex(',' + convert(varchar, s.StaffDetailsID) +',' ,  ',' + @RecommendStaffDetailID + ',') > 0)
 		AND ((@TimelineOnboardStatusList ='' AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL) OR
 (@TimelineOnboardStatusList !='' AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL AND s.StaffDetailsID IN (select lst.StaffDetailID from OnboardStatus_Log lst where lst.StatusType = 'OnboardStaff' AND CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineOnboardStatusList+',')>0)) OR
@@ -288,9 +280,9 @@ CASE WHEN @SortBy = 23 AND @SortOrder = 'ASC'
       CASE WHEN @SortBy = 28 AND @SortOrder = 'DESC'
 		THEN os.Value END DESC,
 		CASE WHEN @SortBy = 31 AND @SortOrder = 'ASC'
-            THEN od.DepartmentName END ASC,
+            THEN ojd.DepartmentName END ASC,
       CASE WHEN @SortBy = 31 AND @SortOrder = 'DESC'
-		THEN od.DepartmentName END DESC,
+		THEN ojd.DepartmentName END DESC,
 	  CASE WHEN @SortBy = 32 AND @SortOrder = 'ASC'
             THEN s.StaffDetailsID END ASC,
       CASE WHEN @SortBy = 32 AND @SortOrder = 'DESC'
@@ -320,9 +312,9 @@ CASE WHEN @SortBy = 23 AND @SortOrder = 'ASC'
       CASE WHEN @SortBy = 39 AND @SortOrder = 'DESC'
 		THEN md.ModuleName END DESC,
 		CASE WHEN @SortBy = 40 AND @SortOrder = 'ASC'
-            THEN sm.Firstname+' '+sm.Surname END ASC,
+            THEN ob.OnboardingID END ASC,
       CASE WHEN @SortBy = 40 AND @SortOrder = 'DESC'
-		THEN sm.Firstname+' '+sm.Surname END DESC,
+		THEN ob.OnboardingID END DESC,
 		CASE WHEN @SortBy = 41 AND @SortOrder = 'ASC'
             THEN ISNULL(sopa.Region,sopoa.Region) END ASC,
       CASE WHEN @SortBy = 41 AND @SortOrder = 'DESC'
@@ -385,7 +377,7 @@ left join Onboarding ob
 		 OR CharIndex(',' + convert(varchar,sopoa.Region) +',' ,  ',' + @RegionList + ',') > 0)
 		and (@InterviewBoardList is null or @InterviewBoardList = '' OR CharIndex(',' + convert(varchar,ob.InterviewBoardID ) +',' ,  ',' + @InterviewBoardList + ',') > 0)
 		and (@InterviewStatusList is null or @InterviewStatusList = '' OR CharIndex(',' + convert(varchar,ob.StatusID ) +',' ,  ',' + @InterviewStatusList + ',') > 0)
-		and (@StaffDetailIDList is null or @StaffDetailIDList = '' OR CharIndex(',' + convert(varchar, s.StaffDetailsID) +',' ,  ',' + @StaffDetailIDList + ',') > 0)
+		and (@StaffDetailIDList is null or @StaffDetailIDList = '' OR CharIndex(',' + (convert(varchar, s.StaffDetailsID) + (CASE WHEN ob.OnboardingID IS NULL THEN '' ELSE '~' + convert(varchar, ob.OnboardingID) END)) +',' ,  ',' + @StaffDetailIDList + ',') > 0)
 		and (@IsRecommandedSearch = 0 OR CharIndex(',' + convert(varchar, s.StaffDetailsID) +',' ,  ',' + @RecommendStaffDetailID + ',') > 0)
 		AND ((@TimelineOnboardStatusList ='' AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL) OR
 (@TimelineOnboardStatusList !='' AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL AND s.StaffDetailsID IN (select lst.StaffDetailID from OnboardStatus_Log lst where lst.StatusType = 'OnboardStaff' AND CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineOnboardStatusList+',')>0)) OR

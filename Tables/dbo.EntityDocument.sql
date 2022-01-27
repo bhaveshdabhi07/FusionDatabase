@@ -71,6 +71,7 @@
   [IsTimesheet] [bit] NULL,
   [StartDate] [datetime] NULL,
   [EndDate] [datetime] NULL,
+  [TaskBillingID] [bigint] NULL,
   CONSTRAINT [PK_EntityDocuments] PRIMARY KEY CLUSTERED ([EntityDocumentID])
 )
 ON [PRIMARY]
