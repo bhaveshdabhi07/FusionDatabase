@@ -19,6 +19,9 @@
   [Currency] [varchar](50) NULL,
   [ROE] [float] NULL,
   [BillingDate] [datetime] NULL,
+  [StartDate] [datetime] NULL,
+  [EndDate] [datetime] NULL,
+  [BillingPeriodID] [int] NULL,
   CONSTRAINT [PK_TASK_BILLING_MASTER] PRIMARY KEY CLUSTERED ([TaskBillingID])
 )
 ON [PRIMARY]

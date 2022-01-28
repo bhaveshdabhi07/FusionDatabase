@@ -13,7 +13,8 @@ CREATE PROCEDURE [dbo].[SP_TASK_BILLING_LIST](
 @BillingItem AS  Varchar(8000),
 @StatusList AS  nvarchar(max),
 @CreatedBy AS  nvarchar(max),
-@TaskBillingIDs AS  nvarchar(max)
+@TaskBillingIDs AS  nvarchar(max),
+@Period AS  nvarchar(max)
 )
 AS
 
@@ -72,6 +73,7 @@ WHERE
 (@CompanyName IS NULL OR isnull(e.Company,'') like  '%' +isnull(@CompanyName,'')  + '%')
 AND (@BillingItem IS NULL OR isnull(stk.StockCode,'') like  '%' +isnull(@BillingItem,'')  + '%' OR isnull(stk.StockDescription,'') like  '%' + isnull(@BillingItem,'')  + '%')
 AND (@StatusList IS NULL OR CHARINDEX( ','+ convert(varchar,isnull(T.StatusID,0)) + ',' , ',' + isnull(@StatusList,'') + ',',0)  > 0)
+AND (@Period IS NULL OR CHARINDEX( ','+ convert(varchar,isnull(T.BillingPeriodID,0)) + ',' , ',' + isnull(@Period,'') + ',',0)  > 0)
 AND (@TaskBillingIDs IS NULL OR CHARINDEX( ','+ convert(varchar,isnull(T.TaskBillingID,0)) + ',' , ',' + isnull(@TaskBillingIDs,'') + ',',0)  > 0)
 AND (@CreatedBy IS NULL OR CHARINDEX( ','+ convert(varchar,isnull(T.CreatedBy,0)) + ',' , ',' + isnull(@CreatedBy,'') + ',',0)  > 0)
 AND (@FromDate IS NULL OR CAST(T.DateCreated as DATE) >= CAST(@FromDate as DATE))
