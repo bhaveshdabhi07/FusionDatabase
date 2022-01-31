@@ -6,6 +6,7 @@ CREATE PROCEDURE [dbo].[SP_Get_Timesheets_By_Week]
 @EntityName varchar(8000),
 @ProjectName varchar(8000),
 @WorkcodeName varchar(8000),
+@BatchName varchar(8000) = null,
 @PositionList varchar(8000), 
 @UserIDArray varchar(8000),
 @JobDepartmentIDArray varchar(8000), 
@@ -114,7 +115,8 @@ isnull(CASE WHEN sum([AuthorisedStatusCount]) > 0 THEN 'Authorised ' END,'')  +
 isnull(CASE WHEN sum([OpenStatusCount]) > 0 THEN 'Open ' END, '') + 
 isnull(CASE  WHEN sum([PostedStatusCount]) > 0 THEN 'Posted ' END,'') + 
 isnull(CASE  WHEN sum([DeclinedStatusCount]) > 0 THEN 'Declined ' END,'')), ' ' ,',') as [StatusArray],
-SUM(AA.DocCount) as [TSDocument] 
+SUM(AA.DocCount) as [TSDocument],
+AA.BatchName
 FROM (
                                 SELECT distinct
                                 T.TimesheetID,
@@ -142,7 +144,8 @@ FROM (
 								S.StaffPicture,
 								S.StaffNum,
 								po.Value as Position,
-								(select COUNT(*) from EntityDocument where IsTimesheet = 1 AND TimesheetID = T.TimesheetID) as DocCount
+								(select COUNT(*) from EntityDocument where IsTimesheet = 1 AND TimesheetID = T.TimesheetID) as DocCount,
+								tb.BatchName
                                 FROM Timesheet T
                                 LEFT JOIN (SELECT ProjectID, BillingStatusID, ProjectNum,ProjectName FROM Projects) P
                                                 ON T.ProjectID = P.ProjectID
@@ -164,6 +167,10 @@ FROM (
                                              ON T.DeveloperID = OTA.UserID
 								LEFT JOIN Lookup po
                                                 ON S.position = po.LookupID
+								LEFT JOIN BatchTimesheet bt
+                                                ON T.UniqueGroupID = bt.UniqueGroupID
+								LEFT JOIN TimesheetBatch tb 
+												ON bt.BatchID = tb.BatchID
                                 WHERE 
 								(T.TimesheetDate between convert(varchar,@PeriodStart,111) + ' 00:00:00' and convert(varchar,@PeriodEnd ,111) + ' 23:59:59')
                                 AND
@@ -172,6 +179,8 @@ FROM (
                                 (@EntityName = '' OR E.Company LIKE '%'+@EntityName+'%')
 								 AND
                                 (@ProjectName = '' OR P.ProjectNum LIKE '%'+@ProjectName+'%' OR P.ProjectName LIKE '%'+@ProjectName+'%')
+								 AND
+                                (@BatchName = '' OR tb.BatchName LIKE '%'+@BatchName+'%')
 								 AND
                                 (@WorkcodeName = '' OR M.ModuleName LIKE '%'+@WorkcodeName+'%')
                                 AND
@@ -207,7 +216,8 @@ FROM (
 								S.StaffPicture,
 								S.StaffNum,
 								po.Value as Position,
-								0 as DocCount
+								0 as DocCount,
+								'' as BatchName
                                 FROM @CalDay CD
                                 LEFT JOIN (SELECT UserID, FirstName, Surname,StaffID From Users) U
                                                 ON CD.UserID = U.UserID
@@ -224,7 +234,7 @@ FROM (
                               
                            
 ) AA
-GROUP BY [User Name],AA.[UserID],[Employee Type], [Period Start], [Period End], [StaffPicture],[StaffNum],[Position]) TMLST
+GROUP BY [User Name],AA.[UserID],[Employee Type], [Period Start], [Period End], [StaffPicture],[StaffNum],[Position],[BatchName]) TMLST
 Where (@Statuses = '0' or @Statuses = '' OR CharIndex(',' + convert(varchar,ProjectStatus ) +',' ,  ',' + @Statuses + ',') > 0) 
 AND (@Keys = '0' or @Keys = '' OR CharIndex(',' + convert(varchar,[Key] ) +',' ,  ',' + @Keys + ',') > 0) 
 ORDER BY UserName,StartDate

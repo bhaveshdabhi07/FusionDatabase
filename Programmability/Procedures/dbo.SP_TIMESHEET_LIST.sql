@@ -130,7 +130,8 @@ T.StaffNum as [EmployeeNo],
 isnull(T.DevApptStatus,0) as [DevApptStatusID],        
 (select top 1 IPAddress + ' | ' + (ISNULL(ec.FirstName,'') +' '+ISNULL(ec.Surname,'')) + ' | ' + Convert(varchar,Date,120) from TimesheetStatusLog left join EntityContact ec on OnlineApprover = ec.EntityContactID where TimesheetID = T.DevApptID order by date desc) as OnlineAuthorize,        
 T.Location,
-(select COUNT(*) from EntityDocument where TimesheetID = T.TimesheetID) as TSDocument
+(select COUNT(*) from EntityDocument where TimesheetID = T.TimesheetID) as TSDocument,
+(select TOP 1 Date from TimesheetStatusLog where TimesheetID = T.DevApptID order by Date desc) as DateChanged
 from V_TIMESHEET_LIST T        
 WHERE (T.TimesheetDate BETWEEN @FromDate AND @ToDate OR (@FromDate IS NULL AND @ToDate IS Null))   
 AND (@BillPeriodStart IS NULL OR CAST(T.TimesheetDate as date) >= CAST(@BillPeriodStart as date))
