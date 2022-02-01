@@ -6,6 +6,7 @@
   [EndDate] [datetime] NULL,
   [Qualification] [nvarchar](max) NULL,
   [NameOfInstitutions] [nvarchar](max) NULL,
+  [FilePath] [nvarchar](max) NULL,
   CONSTRAINT [PK_StaffEducation] PRIMARY KEY CLUSTERED ([StaffEducationId])
 )
 ON [PRIMARY]

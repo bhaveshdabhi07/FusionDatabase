@@ -88,6 +88,10 @@ order by DAY(CBA.BirthDate),MONTH(CBA.BirthDate)
 
 IF(@IsClient = 0)
 BEGIN
+
+DECLARE @FilterByDivision varchar(50)
+set @FilterByDivision = (select SettingValue from SystemSetting where SettingName = 'FILTER_BIRTHDAYS_BY_DIVISION')
+
 Select
 DATENAME(month, GETDATE()) + ' Birthdays' as Summary,
 '#000000' as HeaderTextColor,
@@ -102,10 +106,10 @@ ISNULL(l.Value,'') as BusinessUnit
 From Staff S
 left join Lookup l on S.JobDepartment = l.LookupID
 where ISNULL(S.isActive,0) = 1 AND ISNULL(S.DoNotShowBDMsgBoard,0) = 0
-AND ((ISNULL(@IsAdmin, 0) = 1) OR (S.Departmentid IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserID)))
 AND S.BirthDate IS NOT NULL
-AND MONTH(S.BirthDate) = MONTH(GETDATE())
-order by DAY(S.BirthDate),MONTH(S.BirthDate)
+AND DATEPART(month,S.BirthDate) = DATEPART(month,GETDATE())
+AND ((@FilterByDivision = 'TRUE' AND (S.Departmentid IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserID))) OR @FilterByDivision != 'TRUE')
+order by [Day] ASC, S.Firstname
 END
 
 IF(@IsClient = 0)
