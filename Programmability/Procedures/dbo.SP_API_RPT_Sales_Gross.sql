@@ -16,6 +16,10 @@ CREATE PROCEDURE [dbo].[SP_API_RPT_Sales_Gross]
 @FilterPriceCategoryIDs varchar (8000) = '',
 @FilterProject varchar(8000) = '',
 @FilterClient varchar(8000) = '',
+@GrossSalesValue VARCHAR(1) = '',
+@AccountNum VARCHAR(8000) = '',
+@PriceListID VARCHAR(8000) = '',
+@EntityTypeID VARCHAR(8000) = '',
 @ClientType VARCHAR(8000) = '',
 @ClientSubType VARCHAR(8000) = '',
 @ClientCategory VARCHAR(8000) = '',
@@ -27,7 +31,8 @@ AS
 --Created by		:	Hal Fynn
 --Created date		:	2019/07/24 17:12
 --Last modified by	:	FRED
---Last modified		:	2020/11/16 12:17
+--Last modified		:	2022/01/31 09:59
+--Comments			:	Matched SP to Normal Sales SP, just keeping Gross Calc different.
  
 
 SET NOCOUNT ON 
@@ -87,8 +92,8 @@ SELECT * FROM (
 		DM.DateCompleted,
 		CASE WHEN isnull(DD.DivisionID,0) = 0 THEN DM.DivisionID ELSE DD.DivisionID END as [DivisionID], 
 		DD.StockID,
-		STK.StockCode,
-		STK.StockDescription,
+		ISNULL(STK.StockCode,GL.GLCode) as [StockCode],
+		ISNULL(STK.StockDescription,GLV.Value) as [StockDescription],
 		STK.IsTangible ,
 		DM.Currency, DM.ROE,
 		CASE WHEN DocType = 'Credit Note' THEN -1 ELSE 1 END * DD.Qty as [Qty],
@@ -116,10 +121,14 @@ SELECT * FROM (
 		ON DD.Stockid = STK.StockID
 		LEFT JOIN (SELECT * FROM Lookup WHERE Class ='GLReportCategory') RC
 		ON DD.ReportCategoryID = RC.LookupID
-		LEFT JOIN (SELECT EntityID, SalesConsID, Company, accountnum, EntityTypeID, EntityCategoryID, entitysubtypeid  FROM entity) E
+		LEFT JOIN (SELECT EntityID, SalesConsID, Company, accountnum, PriceListID, EntityTypeID, EntityCategoryID, entitysubtypeid  FROM entity) E
 		ON DM.EntityID = E.EntityID 
 		LEFT JOIN (SELECT UserID, StaffID FROM USers) USR
 		ON DM.SalesRepID = USR.UserID 
+		Left Join AccGLCode GL
+		ON DD.StockCode = CONVERT(varchar,GL.GLCode)
+		Left Join Lookup GLV
+		ON GL.GLCategoryID = GLV.LookupID
 		LEFT JOIN (SELECT EntityID,   max(isnull(Address1, '')) + ',' + max(isnull(Address2, '')) + ',' + max(isnull(Address3, '')) + ',' + max(isnull(Address4, '')) + ',' + max(isnull(City, '')) + ',' +  max(isnull(Region,''))  + ',' +  max(isnull(Country, '')) AS PhysicalAddress FROM EntityAddress GROUP BY EntityID) PA ON PA.EntityID = E.EntityID 
 		LEFT JOIN (SELECT distinct l.lookupid, Value FROM Lookup l WHERE class like 'type') AS [tt] ON [tt].lookupid = E.EntityTypeID
 		LEFT JOIN linklookup AS llup ON llup.linkedto = [tt].lookupid  AND E.entitysubtypeid = llup.Linkedto
@@ -138,6 +147,9 @@ SELECT * FROM (
 		AND (Charindex( ',' + convert(varchar,isnull(DD.ReportCategoryID   ,0 )) +',' , ',' + @FilterReportCatgoryIDs + ','  ) > 0 OR isnull(@FilterReportCatgoryIDs,'') = '' )
 		AND (Charindex( ',' + convert(varchar,isnull(DD.JobDepartmentID    ,0 )) +',' , ',' + @FilterBusinessUnitIDs + ','  ) > 0 OR isnull(@FilterBusinessUnitIDs,'') = '' )
 		AND (isnull(E.accountnum,'') + ' ' + isnull(E.Company,'') like '%' + @FilterClient   + '%')
+		AND (Charindex( ',' + convert(varchar,isnull(e.accountnum   ,0 )) +',' , ',' + @AccountNum + ','  ) > 0 OR isnull(@AccountNum,'') = '' )
+		AND (Charindex( ',' + convert(varchar,isnull(e.PriceListID   ,0 )) +',' , ',' + @PriceListID + ','  ) > 0 OR isnull(@PriceListID,'') = '' )
+		AND (Charindex( ',' + convert(varchar,isnull(e.EntityTypeID   ,0 )) +',' , ',' + @EntityTypeID + ','  ) > 0 OR isnull(@EntityTypeID,'') = '' )
 		AND Charindex(',' + @ClientPhysicalAddress, ',' + Isnull(PA.PhysicalAddress, '') + ',') > 0
 		AND Charindex(',' + @ClientType, ',' + convert(varchar,Isnull([tt].lookupid, '')) + ',') > 0
 		AND Charindex(',' + @ClientSubType, ',' + convert(varchar,Isnull(llup.Linklookupid, '')) + ',') > 0
@@ -204,7 +216,7 @@ SELECT * FROM (
 		ON STK.JournalID = GLCC.GLCategoryID AND (SC.DivisionID = GLCC.DivisionID OR GLCC.DivisionID = 0 )
 		LEFT JOIN (SELECT * FROM Lookup WHERE Class ='GLReportCategory') RC
 		ON SC.ReportCategoryID = RC.LookupID
-		LEFT JOIN (SELECT EntityID, SalesConsID, Company, accountnum, EntityTypeID, EntityCategoryID, entitysubtypeid FROM entity) E
+		LEFT JOIN (SELECT EntityID, SalesConsID, Company, accountnum, PriceListID, EntityTypeID, EntityCategoryID, entitysubtypeid FROM entity) E
 		ON DM.EntityID = E.EntityID 
 		LEFT JOIN (SELECT UserID, StaffID FROM USers) USR
 		ON DM.SalesRepID = USR.UserID 
@@ -224,6 +236,9 @@ SELECT * FROM (
 		AND (Charindex( ',' + convert(varchar,isnull(SC.ReportCategoryID   ,0 )) +',' , ',' + @FilterReportCatgoryIDs + ','  ) > 0 OR isnull(@FilterReportCatgoryIDs,'') = '' )
 		AND (Charindex( ',' + convert(varchar,isnull(SC.JobDepartmentID    ,0 )) +',' , ',' + @FilterBusinessUnitIDs + ','  ) > 0 OR isnull(@FilterBusinessUnitIDs,'') = '' )
 		AND (isnull(E.accountnum,'') + ' ' + isnull(E.Company,'') like '%' + @FilterClient   + '%')
+		AND (Charindex( ',' + convert(varchar,isnull(e.accountnum   ,0 )) +',' , ',' + @AccountNum + ','  ) > 0 OR isnull(@AccountNum,'') = '' )
+		AND (Charindex( ',' + convert(varchar,isnull(e.PriceListID   ,0 )) +',' , ',' + @PriceListID + ','  ) > 0 OR isnull(@PriceListID,'') = '' )
+		AND (Charindex( ',' + convert(varchar,isnull(e.EntityTypeID   ,0 )) +',' , ',' + @EntityTypeID + ','  ) > 0 OR isnull(@EntityTypeID,'') = '' )
 		AND Charindex(',' + @ClientPhysicalAddress, ',' + Isnull(PA.PhysicalAddress, '') + ',') > 0
 		AND Charindex(',' + @ClientType, ',' + convert(varchar,Isnull([tt].lookupid, '')) + ',') > 0
 		AND Charindex(',' + @ClientSubType, ',' + convert(varchar,Isnull(llup.Linklookupid, '')) + ',') > 0
@@ -258,7 +273,7 @@ AND A.DivisionID IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserID
 	isnull(T.StockDescription,'None') as [Description],
 	T.StockCode + ' - ' + T.StockDescription as [Item Full Description],
 	isnull(LGL.Value,'None') as [GL Category],
-	isnull(LPC.Value, 'None') as [Price Category],
+	isnull(MAX(LPC.Value), 'None') as [Price Category],
 	isnull(LRC.Value, 'None') as [Report Category],
 	isnull(LJD.Value,'None') as [Job Department],
 	isnull(P.ProjectNum,'None') as [Project No.],
@@ -280,7 +295,8 @@ AND A.DivisionID IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserID
 	ELSE 0 END as money) as [Markup%],
 	CAST( CASE WHEN sum(isnull(TotalExVat,0)) <> 0 THEN
 		((sum(isnull(TotalExVat,0)) - sum(CASE WHEN T.IsTangible = 1 THEN isnull(ActualCost,0) ELSE isnull(EstCost,0) END)) / abs(sum(isnull(TotalExVat,0)))) *100
-	ELSE 0 END as money) as [Margin%]
+	ELSE 0 END as money) as [Margin%],
+	T.ProjectID
 	FROM #TempSales T
 	LEFT JOIN Lookup LDiv 
 		ON T.DivisionID = LDiv.LookupID 
@@ -313,7 +329,7 @@ AND A.DivisionID IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserID
 	GROUP BY   S.Accountnum, S.Company ,E.accountnum, E.Company , LDiv.value, 
 	U.[Sales Consultant],UR.[Sales Rep.], isnull(LT.Value,'None'), isnull(LST.Value,'None'),T.StockCode, T.StockDescription,isnull(LRC.Value, 'None'), LJD.Value , T.Currency, LGL.Value,
 	DocNo,DocType,
-	P.ProjectName, P.ProjectNum, A.SerialNo, Convert(varchar,T.DateCompleted,111), T.DocID, T.DocType , LPC.Value 
+	P.ProjectName, P.ProjectNum, A.SerialNo, Convert(varchar,T.DateCompleted,111), T.DocID, T.DocType , T.ProjectID
 	ORDER BY [Date], [ID] 
 
 
