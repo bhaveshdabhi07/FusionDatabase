@@ -153,7 +153,7 @@ DECLARE @QuoteView as TABLE
  DealerClient varchar(max),    
  DealerContact varchar(max),    
  ModifiedBy varchar(max),    
- ProjectID int,    
+ ProjectID varchar(max),    
  B2BDealerClientID int,    
  StaffPic varchar(max),    
  SalesOrderNumber varchar(5000),    
@@ -238,7 +238,10 @@ SUM(qtitem.CostPriceEx * qtitem.Qty) as TotalCost,
 ISNULL(dc.Company,'') as DealerClient,    
 ISNULL(dcc.FirstName +' '+ dcc.Surname,'') as DealerContact,    
 usrM.FirstName +' '+usrM.Surname as ModifiedBy,    
-p.ProjectID,    
+(CASE WHEN qtmaster.ProjectID IS NOT NULL AND p.ProjectID IS NOT NULL AND qtmaster.ProjectID != p.ProjectID THEN convert(varchar,qtmaster.ProjectID) + ', ' + convert(varchar,p.ProjectID)
+WHEN qtmaster.ProjectID IS NULL AND p.ProjectID IS NOT NULL THEN convert(varchar,p.ProjectID)
+WHEN qtmaster.ProjectID IS NOT NULL AND p.ProjectID IS NULL THEN convert(varchar,qtmaster.ProjectID)
+ELSE convert(varchar,p.ProjectID) END) as ProjectID,    
 qtmaster.B2BDealerClientID,    
 stf.StaffPicture as StaffPic,    
 qtmaster.ExportedDoc as SalesOrderNumber,    
@@ -329,7 +332,7 @@ left join B2B_DealerClients dc
 on qtmaster.B2BDealerClientID = dc.DealerClientID    
 left join B2B_DealerContacts dcc    
 on qtmaster.B2BDealerContactID = dcc.DealerContactID    
-left join (select * from Projects where isJob = 1) p    
+left join Projects p    
 on qtmaster.DocID = p.CEDocID    
 where ISNULL(qtmaster.Archived,0) = 0 AND    
 QStatus.Class = 'QuoteStatus' AND    
@@ -341,7 +344,7 @@ and (@CToDate IS NULL OR CAST(qtmaster.DateCreated as DATE) <= CAST(@CToDate as 
 and (@CreatedBy IS NULL OR qtmaster.CreatedBy = @CreatedBy)    
 and (@AttentionOf IS NULL OR qtmaster.AttentionOf = @AttentionOf)    
 and (@ContactName IS NULL OR ((ent_cont.FirstName + ' ' + ent_cont.Surname) LIKE '%'+@ContactName+'%') OR (ent_cont.Email LIKE '%'+@ContactName+'%')  OR (ent.Company LIKE '%'+@ContactName+'%')  )    
-and (@JobNumber IS NULL OR convert(varchar,qtmaster.ProjectID) LIKE '%'+@JobNumber+'%')    
+and (@JobNumber IS NULL OR convert(varchar,qtmaster.ProjectID) LIKE '%'+@JobNumber+'%' OR convert(varchar,p.ProjectID) LIKE '%'+@JobNumber+'%')    
 AND (@TypeID IS NULL OR CHARINDEX(','+CONVERT(varchar,ent.EntityTypeID)+',',','+@TypeID+',')>0)
 AND (@SubTypeID IS NULL OR CHARINDEX(','+CONVERT(varchar,ent.entitysubtypeid)+',',','+@TypeID+',')>0)
 and (@Descr IS NULL OR qtmaster.Descr LIKE '%' + @Descr + '%' OR left('00000000', 8- len(CASE WHEN isnull(qtmaster.Revision,0) > 0 then isnull(qtmaster.PreviousDocID,qtmaster.DocID) ELSE  qtmaster.DocID END)) + convert(varchar,CASE WHEN isnull(qtmaster.Revision,0) > 0 then isnull(qtmaster.PreviousDocID,qtmaster.DocID) ELSE  qtmaster.DocID END) LIKE '%' + @Descr + '%')    
@@ -384,7 +387,7 @@ salrep.FirstName,salrep.Surname,qtmaster.Descr,div.Value,qtmaster.ROE,qtmaster.R
 ,qtmaster.CreatedBy,qtmaster.Currency,qtmaster.SalesRepID,qtmaster.DivisionID,QStatus.LookupID, qtmaster.RejectReasonID,RR.Value
 ,usr.FirstName,usr.Surname,qtmaster.ExportedDoc,ent.accountnum,qtmaster.ExportedOrderStatus,et.Value,est.Value,  
 qtmaster.AttentionOf,qtmaster.Tax,TT.TaxPercentage,TTT.TaxPercentage,qtmaster.TaxTypeID,qtmaster.ClientPO,qtmaster.QuoteType,qtmaster.MasterAssetID,qtmaster.RevisedToDoc,    
-dc.Company,dcc.FirstName,dcc.Surname,usrM.FirstName,usrM.Surname,PreviousDocID,p.ProjectID,qtmaster.B2BDealerClientID,stf.StaffPicture,qtmaster.EndDate,    
+dc.Company,dcc.FirstName,dcc.Surname,usrM.FirstName,usrM.Surname,PreviousDocID,p.ProjectID,qtmaster.ProjectID,qtmaster.B2BDealerClientID,stf.StaffPicture,qtmaster.EndDate,    
 qtmaster.TaxTypeID,qtmaster.Memo,qtmaster.TermCondition,qtmaster.ScopeOfWork,qtmaster.[Address],qtmaster.City,qtmaster.Country,qtmaster.Region,qtmaster.Code,qtmaster.PipelineLeadFromId,    
 ent.LegalName,qtmaster.B2BDealerContactID,qtmaster.accCostOther1,qtmaster.accCostOther2,qtmaster.accCostOther3,qtmaster.accCostOther4,qtmaster.accCostOther5,qtmaster.accCostOther6,    
 va.Firstname,va.Surname,ts.Firstname,ts.Surname,sr.Firstname,sr.Surname,vas.StaffPicture,tss.StaffPicture,srs.StaffPicture,qtmaster.ValueAddRepID,qtmaster.TeleSalesRepID,qtmaster.SolutionRepID    
@@ -397,7 +400,7 @@ QuoteFor,QuoteSource,TotalProfit,TotalGPPerc,AccountNumber,SalesOrderStatus,Reje
 select q.DocID,0,q.FirstName +' '+q.Surname,s.StaffPicture,q.SalesRepID,q.EntityID,q.Company,q.DocStatus,q.DocStatusID,    
 q.DateCompleted,q.TotalExcl,q.TotalIncl,q.Descr,q.AttentionOf,q.Value,q.DivisionID,q.ROE,q.Revision,q.CreatedBy,q.CFname +' '+q.CSname,    
 q.Currency,q.ClientPO,q.QuoteType,q.DateCreated,q.RevisedToDoc,q.DealerClient,q.DealerContact,q.ModifiedBy,q.MasterAssetID, (ISNULL(q.EntFirstName,'') +' '+ ISNULL(q.EntSurname,'')) as ContactName, q.Email,    
-convert(varchar,q.ProjectID) as JobNumber,q.DocNo,    
+q.ProjectID as JobNumber,q.DocNo,    
 (CASE WHEN (select COUNT(*) from Notes where QuoteID = q.DocID) > 0 THEN 1 ELSE 0 END) as isNoteCaptured,    
 CASE WHEN q.QuoteType =1 THEN IIF(q.B2BDealerClientID is not null,'B2C Quote','B2B Order') WHEN q.QuoteType = 3 THEN 'Roller Blinds' WHEN q.QuoteType = 4 THEN 'Pricing Calculation' ELSE 'Standard Quote' END QuoteTypeName,    
 (select top 1 ISNULL(IPAddress,'') + ' | ' +     

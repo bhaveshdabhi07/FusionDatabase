@@ -2,7 +2,7 @@
   [LabelPermissionId] [int] IDENTITY,
   [LabelID] [int] NULL,
   [UserLevelID] [int] NULL,
-  [LableDescription] [varchar](100) NULL,
+  [LableDescription] [nvarchar](max) NULL,
   [IsVisible] [bit] NULL,
   [IsDisable] [bit] NULL,
   [IsRequired] [bit] NULL,
@@ -10,4 +10,5 @@
   CONSTRAINT [PK_OnlineLabelSetupPermission] PRIMARY KEY CLUSTERED ([LabelPermissionId])
 )
 ON [PRIMARY]
+TEXTIMAGE_ON [PRIMARY]
 GO
