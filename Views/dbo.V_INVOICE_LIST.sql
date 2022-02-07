@@ -1,11 +1,12 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE VIEW [dbo].[V_INVOICE_LIST]
+CREATE   VIEW [dbo].[V_INVOICE_LIST]
 AS
 select 
 invmaster.DocID,
 cast(invmaster.DocNo as int) as DocNo, 
 invmaster.EntityID,
+
 ent.Company,
 InvStatus.LookupID as DocStatusID ,
 invmaster.DocStatus,
@@ -28,7 +29,7 @@ invmaster.Tax,
 invmaster.ClientPO,
 SUM(invitem.PriceEx * invitem.Qty * ((100 - (ISNULL(invitem.DiscPerc, 0))) / 100)) as TotalExcl,
 SUM(invitem.PriceEx * invitem.Qty * (((100 - (ISNULL(invitem.DiscPerc, 0))) / 100) * (invitem.Tax / 100 + 1))) as TotalIncl,
-invmaster.ProjectID
+invmaster.ProjectID as ProjectID
 from DEBTOR_MASTER invmaster
 Left join  Entity ent
 on invmaster.EntityID = ent.EntityID
@@ -45,6 +46,6 @@ on invmaster.CreatedBy = usr.UserID
 group by  invmaster.DocID,invmaster.DocNo,invmaster.EntityID, ent.Company, invmaster.DocStatus, invmaster.DateCompleted,invmaster.DateCreated, 
 salrep.FirstName,salrep.Surname,invmaster.Descr,div.Value,invmaster.ROE
 ,invmaster.CreatedBy,invmaster.Currency,invmaster.SalesRepID,invmaster.DivisionID,InvStatus.LookupID
-,usr.FirstName,usr.Surname,invmaster.ProjectID,
-invmaster.AttentionOf,invmaster.Tax,invmaster.ClientPO,invmaster.DocType
+,usr.FirstName,usr.Surname,
+invmaster.AttentionOf,invmaster.Tax,invmaster.ClientPO,invmaster.DocType,invmaster.ProjectID
 GO
