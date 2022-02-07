@@ -94,7 +94,6 @@
   [B2BSubTypeID] [int] NULL,
   [B2BSubSubTypeID] [int] NULL,
   [IsMachine] [bit] NULL,
-  [RequireBatchNumber] [bit] NULL,
   [BestBeforeDays] [float] NULL,
   [ExpireAfterDays] [float] NULL,
   [MaxQtyPerBatch] [float] NULL,

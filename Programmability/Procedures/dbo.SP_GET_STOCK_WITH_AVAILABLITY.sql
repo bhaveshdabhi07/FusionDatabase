@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE PROCEDURE [dbo].[SP_GET_STOCK_WITH_AVAILABLITY]
 (
 @UserID int,
@@ -52,6 +49,8 @@ select top 100
  STK.StockID as ID,   
  STK.StockCode as Name,   
  STK.StockDescription as Description,   
+ STK.RequiresScanning,
+ STK.RequiresBatchNo,
  ISNULL(SA.Available,0) as [QtyAvailable],   
  ISNULL(SA.QtyInContainer,0) as QtyInContainer,
  CASE WHEN ISNULL(SP.CostPriceExBuffer,0) > 0 THEN ISNULL(SP.CostPriceEx,0) * ((ISNULL(SP.CostPriceExBuffer,0) + 100) / 100 ) ELSE ISNULL(SP.CostPriceEx,0) END as [CostPriceX] 
@@ -75,5 +74,5 @@ where ISNULL(stk.IsHidden,0) != 1
 AND (@Search IS NULL OR stk.StockCode LIKE '%'+@Search+'%' OR stk.StockDescription LIKE '%'+@Search+'%')
 AND ((CharIndex(',' + convert(varchar, STK.StockType) + ',' ,  ',' + @UserStockTypes + ',') > 0) OR @UserStockTypes = '')  
 AND ((CharIndex(',' + convert(varchar, STK.StockID) + ',' ,  ',' + @UserStockSubTypes + ',') > 0) OR @UserStockSubTypes = '')  
-AND ((isnull(UCC.UserLimitedContainerCount,0) = 0  OR UC.UserContainerID is not null))
+AND ((isnull(UCC.UserLimitedContainerCount,0) = 0  OR UC.UserContainerID is not null))   
 GO

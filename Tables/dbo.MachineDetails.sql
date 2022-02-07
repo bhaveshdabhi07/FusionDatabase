@@ -110,6 +110,7 @@
   [SupplierDateSent] [datetime] NULL,
   [SupplierDateReceived] [datetime] NULL,
   [Scrapped] [bit] NULL,
+  [ContainerID] [int] NULL,
   CONSTRAINT [PK_MachineDetails] PRIMARY KEY CLUSTERED ([MachineConfigID])
 )
 ON [PRIMARY]

@@ -61,6 +61,7 @@ Comments varchar(max),
 ShipContainer varchar(5000),
 ShipIndentNo varchar(5000),
 SealNo varchar(5000),
+IntoContainerID int,
 IntoContainer varchar(5000),
 Supplier varchar(5000),
 PODocNo bigint,
@@ -99,6 +100,7 @@ SELECT
 	[ShipContainer],
 	[ShipIndentNo],
 	[SealNo],
+	[A].[IntoContainerID],
 	[A].[IntoContainer],
 	A.Company AS [Supplier],
 	MAX(A.DocNo) AS [PODocNo],
@@ -144,6 +146,7 @@ SELECT
 			DD.Qty AS [Qty Expected],
 			ISNULL(CD.Qty,0)  AS [Received],
 			ISNULL(DD.DivisionID, DM.DivisionID) AS [DivisionID],
+			DD.ContainerID as IntoContainerID,
 			LL.Value AS [IntoContainer],
 			DD.ContainerID,
 			DM.ClientPO  AS [Ref], 
@@ -205,7 +208,7 @@ AND
 (@Containers IS NULL OR CharIndex(',' + convert(varchar,A.ContainerID) +',' ,  ',' + @Containers + ',') > 0)
 AND
 (@StockTypeID IS NULL OR A.StockType = @StockTypeID)
-GROUP BY A.StockId, A.StockCode, A.StockDescription,A.IsMachine, A.Company, A.Unit, A.[IntoContainer],A.StockType, A.[Barcode],	[ShipContainer],[ShipIndentNo],	[SealNo],A.QuoteCompany,A.QuoteNo,A.JobNo,A.JobStatus,A.JobStatusColor,A.EntityID,A.EntityContactID, A.ContactName
+GROUP BY A.StockId, A.StockCode, A.StockDescription,A.IsMachine, A.Company, A.Unit,A.IntoContainerID, A.[IntoContainer],A.StockType, A.[Barcode],	[ShipContainer],[ShipIndentNo],	[SealNo],A.QuoteCompany,A.QuoteNo,A.JobNo,A.JobStatus,A.JobStatusColor,A.EntityID,A.EntityContactID, A.ContactName
 HAVING ROUND(SUM([A].[Qty Expected]), 2) - ROUND(SUM([A].[Received]), 2) > 0
 
 set @Count = (select COUNT(LineID) from @StockList)
