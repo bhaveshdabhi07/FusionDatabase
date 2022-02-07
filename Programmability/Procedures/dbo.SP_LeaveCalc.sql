@@ -7,7 +7,7 @@ AS
 Created by		:	Hal Fynn
 Created date	:	2015/01/01 00:00
 Last modified by:	Dylan Auton
-Last modified	:	2021/09/14 10:00
+Last modified	:	2022/02/02 19:00
 
 DO NOT MAKE A SINGLE CHANGE TO THIS VIEW!!! EVER!!!!
 ***************************************************************************/
@@ -697,9 +697,9 @@ UPDATE #Staff
 SET SickCycleStart = CASE WHEN SickLeaveAccrueTerms = 2 THEN convert(varchar,year((DateEmployed))) + '/01/01' ELSE (isnull(DateEmployed,calday)) END
 FROM #Staff S
 
-
+--dylan 2022/02/02 so the 0.0001 is to offset the fact that leave cycles of 2 years break this counter
 UPDATE #Staff
-SET SickCycleNo = floor( AnnualCycleNo * (12.00 / isnull(SickLeaveCycleMonths,12))) +1
+SET SickCycleNo = floor( AnnualCycleNo * ((12.00 / isnull(SickLeaveCycleMonths,12))- 0.0001)) +1
 FROM #Staff S
 WHERE Calday <= @Date
 

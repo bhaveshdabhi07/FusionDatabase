@@ -6,8 +6,8 @@ as
 BEGIN
 --Created by		 :      Freddy Schlechter
 --Created date       :      2020/04/28 14:30
---Last modified by   :      
---Last modified      :      
+--Last modified by   :      dylan auton
+--Last modified      :      2022/01/24
 
 SELECT
 P.ProjectID as JobID,
@@ -17,7 +17,7 @@ P.ProjectName AS [JobName],
 L.Value AS [JobStatus],
 P.CustomerDueDate AS [DueDate],
 P.DateStart AS [ScheduleDate],
-(select StatusColor from StatusViewColumn where ClassType = 'ProjectState' AND isListStatus = 1 AND StatusID = P.ProjectStateID AND (UserID = u.UserID OR RoleID = u.UserlevelID)) as [StatusColor]
+(select TOP 1 StatusColor from StatusViewColumn where ClassType = 'ProjectState' AND isListStatus = 1 AND StatusID = P.ProjectStateID AND (UserID = u.UserID OR RoleID = u.UserlevelID)) as [StatusColor]
 FROM Projects P 
 Left Join Entity E
 ON P.EntityID = E.EntityID
