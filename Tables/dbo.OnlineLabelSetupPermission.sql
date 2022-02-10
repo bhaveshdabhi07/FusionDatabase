@@ -7,6 +7,7 @@
   [IsDisable] [bit] NULL,
   [IsRequired] [bit] NULL,
   [Color] [varchar](50) NULL,
+  [TypeID] [int] NULL,
   CONSTRAINT [PK_OnlineLabelSetupPermission] PRIMARY KEY CLUSTERED ([LabelPermissionId])
 )
 ON [PRIMARY]

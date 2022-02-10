@@ -37,6 +37,19 @@ Last modified     :     2020/11/23
 Comments          :     Added job type and job status security
 ***************************************************************************/
 
+Declare @EnableJobTypeConfig varchar(50)
+set @EnableJobTypeConfig = (select SettingValue from SystemSetting where SettingName = 'LOAD_JOBS_BASED_ON_JOB_TYPES')
+
+Declare @UserJobTypeIDs Table
+(
+  JobTypeID int
+)
+
+IF(@EnableJobTypeConfig = 'TRUE')
+BEGIN
+	Insert into @UserJobTypeIDs(JobTypeID)
+	select LookupID from ClientUserConfig where Type = 'JobType' AND UserID = @UserID
+END
 
 Declare @RowCount int
 Declare @JobIDs Table
@@ -192,6 +205,8 @@ and (@JobNo IS NULL OR Convert(varchar(50), V.JobID) LIKE '%'+@JobNo+'%' OR Conv
 and (@ProjectName IS NULL OR Convert(varchar(50), p.ProjectID) LIKE '%'+@ProjectName+'%' OR p.ProjectNum LIKE '%'+@ProjectName+'%' OR p.ProjectName LIKE '%'+@ProjectName+'%')
 
 and (@JobTypeID is null or @JobTypeID = '' OR CharIndex(',' + convert(varchar,V.JobTypeID ) +',' ,  ',' + @JobTypeID + ',') > 0)
+
+and ((select COUNT(*) from @UserJobTypeIDs) = 0 OR V.JobTypeID IN (select JobTypeID from @UserJobTypeIDs))
 
 and (@JobStatusID is null or @JobStatusID = '' OR CharIndex(',' + convert(varchar,V.JobStatusID ) +',' ,  ',' + @JobStatusID + ',') > 0)
 

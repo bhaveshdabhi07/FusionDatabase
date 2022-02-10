@@ -155,7 +155,19 @@ DECLARE @ShowCanceledParam BIT = @ShowCanceled
 DECLARE @IncludeCompleteCancelledParam bit = @IncludeCompleteCancelled
 
 
+Declare @EnableJobTypeConfig varchar(50)
+set @EnableJobTypeConfig = (select SettingValue from SystemSetting where SettingName = 'LOAD_JOBS_BASED_ON_JOB_TYPES')
 
+Declare @UserJobTypeIDs Table
+(
+  JobTypeID int
+)
+
+IF(@EnableJobTypeConfig = 'TRUE')
+BEGIN
+	Insert into @UserJobTypeIDs(JobTypeID)
+	select LookupID from ClientUserConfig where Type = 'JobType' AND UserID = @UserID
+END
 
 
 DECLARE @SupplierAssignedStatusID int
@@ -544,6 +556,8 @@ and (@JobEngineerIDParam is null or @JobEngineerIDParam = '' OR CharIndex(',' + 
 
 and (@JobTypeIDParam is null or @JobTypeIDParam = '' OR CharIndex(',' + convert(varchar,P.ProjectTypeID ) +',' ,  ',' + @JobTypeIDParam + ',') > 0)
 
+and ((select COUNT(*) from @UserJobTypeIDs) = 0 OR P.ProjectTypeID IN (select JobTypeID from @UserJobTypeIDs))
+
 and (@PriorityIDParam is null or @PriorityIDParam = '' OR CharIndex(',' + convert(varchar,P.ProjPriority ) +',' ,  ',' + @PriorityIDParam + ',') > 0)
 
 and (@JobSubTypeIDParam is null or @JobSubTypeIDParam = '' OR CharIndex(',' + convert(varchar,P.ProjectSubTypeID ) +',' ,  ',' + @JobSubTypeIDParam + ',') > 0)
@@ -703,6 +717,8 @@ and (@JobManagerIDParam is null or @JobManagerIDParam = '' OR CharIndex(',' + co
 and (@JobEngineerIDParam is null or @JobEngineerIDParam = '' OR CharIndex(',' + convert(varchar,P.EngineerID) +',' ,  ',' + @JobEngineerIDParam + ',') > 0)
 
 and (@JobTypeIDParam is null or @JobTypeIDParam = '' OR CharIndex(',' + convert(varchar,P.ProjectTypeID ) +',' ,  ',' + @JobTypeIDParam + ',') > 0)
+
+and ((select COUNT(*) from @UserJobTypeIDs) = 0 OR P.ProjectTypeID IN (select JobTypeID from @UserJobTypeIDs))
 
 and (@PriorityIDParam is null or @PriorityIDParam = '' OR CharIndex(',' + convert(varchar,P.ProjPriority ) +',' ,  ',' + @PriorityIDParam + ',') > 0)
 

@@ -87,8 +87,19 @@ Comments          :
 --DECLARE @IncludeCompleteCancelled BIT = 0
 
 
+Declare @EnableJobTypeConfig varchar(50)
+set @EnableJobTypeConfig = (select SettingValue from SystemSetting where SettingName = 'LOAD_JOBS_BASED_ON_JOB_TYPES')
 
+Declare @UserJobTypeIDs Table
+(
+  JobTypeID int
+)
 
+IF(@EnableJobTypeConfig = 'TRUE')
+BEGIN
+	Insert into @UserJobTypeIDs(JobTypeID)
+	select LookupID from ClientUserConfig where Type = 'JobType' AND UserID = @UserID
+END
 
 Declare @JobIDs Table
 (
@@ -226,6 +237,7 @@ and (@EntityID IS NULL OR P.EntityID = @EntityID)
 and (@JobManagerID is null or @JobManagerID = '' OR CharIndex(',' + convert(varchar,P.ProjectManagerID) +',' ,  ',' + @JobManagerID + ',') > 0)
 and (@JobEngineerID is null or @JobEngineerID = '' OR CharIndex(',' + convert(varchar,P.EngineerID) +',' ,  ',' + @JobEngineerID + ',') > 0)
 and (@JobTypeID is null or @JobTypeID = '' OR CharIndex(',' + convert(varchar,P.ProjectTypeID ) +',' ,  ',' + @JobTypeID + ',') > 0)
+and ((select COUNT(*) from @UserJobTypeIDs) = 0 OR P.ProjectTypeID IN (select JobTypeID from @UserJobTypeIDs))
 and (@JobSubTypeID is null or @JobSubTypeID = '' OR CharIndex(',' + convert(varchar,P.ProjectSubTypeID ) +',' ,  ',' + @JobSubTypeID + ',') > 0)
 AND ((@ShowCompleted = 1 AND @ShowCanceled = 1 AND (ISNULL(LS.Value,'') LIKE '%complete%' OR ISNULL(LS.Value,'') LIKE '%cancel%'))
 OR ((@ShowCompleted = 1 AND @ShowCanceled = 0 AND ISNULL(LS.Value,'') LIKE '%complete%'))

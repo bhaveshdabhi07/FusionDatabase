@@ -40,6 +40,20 @@ Comments          :     Added job type and job status security
 ***************************************************************************/
 
 
+Declare @EnableJobTypeConfig varchar(50)
+set @EnableJobTypeConfig = (select SettingValue from SystemSetting where SettingName = 'LOAD_JOBS_BASED_ON_JOB_TYPES')
+
+Declare @UserJobTypeIDs Table
+(
+  JobTypeID int
+)
+
+IF(@EnableJobTypeConfig = 'TRUE')
+BEGIN
+	Insert into @UserJobTypeIDs(JobTypeID)
+	select LookupID from ClientUserConfig where Type = 'JobType' AND UserID = @UserID
+END
+
 Declare @RowCount int
 Declare @JobIDs Table
 (
@@ -250,6 +264,8 @@ and (@ProjectName IS NULL OR Convert(varchar(50), p.ProjectID) LIKE '%'+@Project
 
 and (@JobTypeID is null or @JobTypeID = '' OR CharIndex(',' + convert(varchar,V.JobTypeID ) +',' ,  ',' + @JobTypeID + ',') > 0)
 
+and ((select COUNT(*) from @UserJobTypeIDs) = 0 OR V.JobTypeID IN (select JobTypeID from @UserJobTypeIDs))
+
 and (@JobStatusID is null or @JobStatusID = '' OR CharIndex(',' + convert(varchar,V.JobStatusID ) +',' ,  ',' + @JobStatusID + ',') > 0)
 
 and (@Divisions is null or @Divisions = '' OR CharIndex(',' + convert(varchar,V.DivID ) +',' ,  ',' + @Divisions + ',') > 0)
@@ -260,9 +276,6 @@ and (@Vehicle is null or @Vehicle = '' OR CharIndex(',' + convert(varchar,V.Vehi
 
 AND (@IsAdmin = 1 OR (select COUNT(*) from @tblJobTypes) = 0 OR V.JobTypeID IN (select JobTypeID from @tblJobTypes))
 AND (@IsAdmin = 1 OR (select COUNT(*) from @tblJobStatus) = 0 OR V.JobStatusID IN (select JobStatusID from @tblJobStatus))
-
-and (@CalendarToDate is null or @CalendarToDate = '' OR (V.DateStart is not null AND @CalendarToDate > V.DateStart) OR 
-(V.DateEnd is not null AND @CalendarToDate > V.DateEnd) OR V.DueDate is not null AND @CalendarToDate > V.DueDate)
 
 and (@Zones is null or @Zones = '' OR V.EntityID IN (select DISTINCT EntityID from @EntityIDs))
 
