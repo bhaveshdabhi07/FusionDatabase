@@ -10,6 +10,7 @@
   [DaysInStatus] [int] NULL,
   [GeoLocation] [varchar](5000) NULL,
   [Comments] [varchar](max) NULL,
+  [ETADate] [datetime] NULL,
   CONSTRAINT [PK_JobStatus_Log] PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
