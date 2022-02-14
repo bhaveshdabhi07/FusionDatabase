@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_API_AccountBalance]
 (
 @Date datetime, @FilterEntityID bigint , @FilterDivisionID bigint, @FilterCurrency varchar(50)
@@ -10,16 +9,24 @@ AS
 --Created by : Hal Fynn
 --Created date : 2019/07/16 13:16
 --Last modified by :Freddy Schlechter
---Last modified : 2021/04/29 10:33
---'2021/04/29 23:59:59', 53 , 1, 'R'
-/*
-DECLARE @UserID bigint = 1
-DECLARE @Date datetime = '2021/04/29 23:59:59'
-DECLARE @FilterEntityID bigint =53
-DECLARE @FilterDivisionID bigint = 1
-DECLARE @FilterCurrency varchar(50) = 'R'
-*/
+--Last modified : 2022/02/14 10:33
+--Fixed Credit Note calculation
 
+
+--DECLARE @UserID bigint = 1
+--DECLARE @Date datetime = '2021/11/19 23:59:59'
+--DECLARE @FilterEntityID bigint =4055
+--DECLARE @FilterDivisionID bigint = 6175
+--DECLARE @FilterCurrency varchar(50) = 'false'
+
+DECLARE @CustomerCurrency varchar(5) = (Select ER.Currency From Entity E Left Join ExchangeRates ER ON E.Currency = ER.ExchangeRateID Where E.EntityID = @FilterEntityID)
+
+if (@FilterCurrency = 'False')
+BEGIN
+Set @FilterCurrency = @CustomerCurrency
+END
+
+ --'2021/11/19 23:59:59', 4055 , 6175, 'P'
 DECLARE @HoldingCompanyCreditCheck bit = (Select Selected From CRMSetup Where [Description] = 'AccValid' AND Variable = 'UseHoldingCreditLimit')
 
 SET NOCOUNT ON
@@ -109,7 +116,8 @@ dbo.fnFormatNumber(
                 WHEN DM.Doctype in ('Credit Note', 'Supplier Credit Note') AND isnull(DM.PreviousDocID,0) = 0 THEN (isnull(DP.PaymentPortion,0) +isnull(DP.SettlementDiscount ,0))  / CASE WHEN E.IsSupplier =1 THEN 1 ELSE isnull(DM.ROE,1) END
                 WHEN DM.Doctype in ('Credit Note', 'Supplier Credit Note') AND isnull(DM.PreviousDocID,0) <> 0 THEN isnull(DD.TotalIncl,0)  / CASE WHEN E.IsSupplier =1 THEN 1 ELSE isnull(DM.ROE,1) END
                 ELSE 0
-END) as [Credited]
+END) 
+as [Credited]
 FROM DEBTOR_MASTER DM
 LEFT JOIN (SELECT EntityID, AlternateCompanyID, isSupplier FROM Entity) E
 ON DM.EntityID = E.EntityID
@@ -172,11 +180,11 @@ E.Company as [AccountName],
 @FilterCurrency as [Currency],
 isnull(E.CreditLimit ,0) as [CreditLimit],
 isnull(LPT.Value,'COD') as [PaymentTerms],
-dbo.fnFormatNumber(Sum(isnull(Invoiced,0))) as [Invoiced],
-dbo.fnFormatNumber(Sum(isnull(Paid,0))) as [Paid],
-dbo.fnFormatNumber(Sum(isnull(credited,0))) as [Credited],
-dbo.fnFormatNumber(Sum(isnull(Invoiced,0)) - Sum(isnull(Paid,0)) - Sum(isnull(credited,0))) as [Balance],
-dbo.fnFormatNumber(isnull(E.CreditLimit ,0) - Sum(isnull(Invoiced,0)) + Sum(isnull(Paid,0)) + Sum(isnull(credited,0))) as [AvailableCredit]
+Sum(isnull(Invoiced,0)) as [Invoiced],
+Sum(isnull(Paid,0)) as [Paid],
+Sum(isnull(credited,0)) as [Credited],
+Sum(isnull(Invoiced,0)) - Sum(isnull(Paid,0)) - Sum(isnull(credited,0)) as [Balance],
+isnull(E.CreditLimit ,0) - Sum(isnull(Invoiced,0)) + Sum(isnull(Paid,0)) + Sum(isnull(credited,0)) as [AvailableCredit]
 FROM @TEMP T
 Left Join @HoldingCompany H
 ON T.EntityID = H.EntityID AND H.IsHolding = 1
