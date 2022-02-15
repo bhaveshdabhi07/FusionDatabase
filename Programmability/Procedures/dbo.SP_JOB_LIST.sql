@@ -25,8 +25,8 @@ CREATE PROCEDURE [dbo].[SP_JOB_LIST](
 @AssetID nvarchar(max),
 @StartDate DateTime,
 @EndDate DateTime,
-@DueStartDate DateTime,
-@DueEndDate DateTime,
+@DueStartDate DateTime = NULL,
+@DueEndDate DateTime = NULL,
 @ReleaseStartDate DateTime = null,
 @ReleaseEndDate DateTime = null,
 @ManufactureStartDate DateTime = null,
@@ -42,8 +42,8 @@ CREATE PROCEDURE [dbo].[SP_JOB_LIST](
 @ShowCompleted as BIT,
 @PriorityID nvarchar(max) = null,
 @Search nvarchar(max) = null,
-@CreatedStartDate DateTime,
-@CreatedEndDate DateTime,
+@CreatedStartDate DateTime = NULL,
+@CreatedEndDate DateTime = NULL,
 @ShowCanceled as BIT = 0,
 @IncludeCompleteCancelled as BIT = 0
 )
