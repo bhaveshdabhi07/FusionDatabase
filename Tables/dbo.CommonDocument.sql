@@ -9,6 +9,7 @@
   [DateAdded] [datetime] NULL,
   [AddedBy] [int] NULL,
   [IsSigned] [bit] NULL,
+  [DocumentTemplateID] [int] NULL,
   CONSTRAINT [PK_CommonDocument] PRIMARY KEY CLUSTERED ([CommonDocId])
 )
 ON [PRIMARY]
