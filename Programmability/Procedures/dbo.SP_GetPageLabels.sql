@@ -25,7 +25,8 @@ lbl.Position,
 (CASE WHEN ISNULL(lp.IsRequired,0) = 1 OR ISNULL(lbl.isMandaory,0) = 1 THEN ' reqField' ELSE '' END) as RequiredClass,
 (CASE WHEN ISNULL(lp.IsRequired,0) = 1 OR ISNULL(lbl.isMandaory,0) = 1 THEN ' <span style=''color:red''>*<span>' ELSE '' END) as RequiredChar
 from OnlineLabelSetup lbl
-left join (select * from OnlineLabelSetupPermission where UserLevelID = @UserLevelID AND TypeID = @TypeID) lp 
+left join (select * from OnlineLabelSetupPermission where UserLevelID = @UserLevelID AND 
+((@TypeID is not null and TypeID = @TypeID) or (@TypeID is null and TypeID is null))) lp 
 on lbl.LabelID = lp.LabelID
 where lbl.Module = @Module AND (@Page IS NULL OR lbl.Page = @Page)
 GO

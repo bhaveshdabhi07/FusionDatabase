@@ -27,7 +27,8 @@ CREATE PROCEDURE [dbo].[SP_STAFF_ONBOARD_LIST](
 @TimelineDateFrom datetime = null,
 @TimelineDateTo datetime = null,
 @TimelineInterviewDateFrom datetime = null,
-@TimelineInterviewDateTo datetime = null
+@TimelineInterviewDateTo datetime = null,
+@ProjectIDList as Nvarchar(max)
 )
 as
 BEGIN
@@ -75,6 +76,7 @@ AND ((@TimelineInterviewStatusList ='' AND @TimelineInterviewDateFrom IS NULL AN
 (@TimelineInterviewStatusList ='' AND @TimelineInterviewDateFrom IS NOT NULL AND @TimelineInterviewDateTo IS NOT NULL AND s.StaffDetailsID IN (select lst.StaffDetailID from OnboardStatus_Log lst where lst.StatusType = 'Onboard' AND CAST(lst.Date as DATE) >= CAST(@TimelineInterviewDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineInterviewDateTo as DATE))) OR
 (@TimelineInterviewStatusList !='' AND @TimelineInterviewDateFrom IS NOT NULL AND @TimelineInterviewDateTo IS NOT NULL AND s.StaffDetailsID IN (select lst.StaffDetailID from OnboardStatus_Log lst where lst.StatusType = 'Onboard' AND CAST(lst.Date as DATE) >= CAST(@TimelineInterviewDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineInterviewDateTo as DATE) AND  CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineInterviewStatusList+',')>0))
 )
+AND (@ProjectIDList ='' OR ob.DepartmentID in (select OnboardJobDepID from OnboardJobDeparment where CHARINDEX(','+ convert(varchar,ProjectID)+',',','+@ProjectIDList+',')>0))
 
 select @Count AS 'RowCount',s.StaffDetailsID,s.Firstname FirstName,s.Surname,s.Intials,s.TitleID,ttl.Value Title,s.GenderID,gn.Value Gender,s.RaceID,rc.Value Race,s.IDNumber,s.PassportNo,s.WorkPermitNo,
 	s.IssuedCountryID,cn.Value IssuedCountry,s.ExpiryDate,s.CitizenshipID,ctz.Value Citizenship,s.TelNumber1,s.TelNumber2,s.TelNumber3,s.EmailAddress,
@@ -176,6 +178,7 @@ AND ((@TimelineInterviewStatusList ='' AND @TimelineInterviewDateFrom IS NULL AN
 (@TimelineInterviewStatusList ='' AND @TimelineInterviewDateFrom IS NOT NULL AND @TimelineInterviewDateTo IS NOT NULL AND s.StaffDetailsID IN (select lst.StaffDetailID from OnboardStatus_Log lst where lst.StatusType = 'Onboard' AND CAST(lst.Date as DATE) >= CAST(@TimelineInterviewDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineInterviewDateTo as DATE))) OR
 (@TimelineInterviewStatusList !='' AND @TimelineInterviewDateFrom IS NOT NULL AND @TimelineInterviewDateTo IS NOT NULL AND s.StaffDetailsID IN (select lst.StaffDetailID from OnboardStatus_Log lst where lst.StatusType = 'Onboard' AND CAST(lst.Date as DATE) >= CAST(@TimelineInterviewDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineInterviewDateTo as DATE) AND  CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineInterviewStatusList+',')>0))
 )
+AND (@ProjectIDList ='' OR ob.DepartmentID in (select OnboardJobDepID from OnboardJobDeparment where CHARINDEX(','+ convert(varchar,ProjectID)+',',','+@ProjectIDList+',')>0))
     order by
 CASE WHEN @SortBy = 1 AND @SortOrder = 'ASC'
             THEN s.Firstname END ASC,
@@ -391,6 +394,7 @@ AND ((@TimelineInterviewStatusList ='' AND @TimelineInterviewDateFrom IS NULL AN
 (@TimelineInterviewStatusList ='' AND @TimelineInterviewDateFrom IS NOT NULL AND @TimelineInterviewDateTo IS NOT NULL AND s.StaffDetailsID IN (select lst.StaffDetailID from OnboardStatus_Log lst where lst.StatusType = 'Onboard' AND CAST(lst.Date as DATE) >= CAST(@TimelineInterviewDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineInterviewDateTo as DATE))) OR
 (@TimelineInterviewStatusList !='' AND @TimelineInterviewDateFrom IS NOT NULL AND @TimelineInterviewDateTo IS NOT NULL AND s.StaffDetailsID IN (select lst.StaffDetailID from OnboardStatus_Log lst where lst.StatusType = 'Onboard' AND CAST(lst.Date as DATE) >= CAST(@TimelineInterviewDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineInterviewDateTo as DATE) AND  CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineInterviewStatusList+',')>0))
 )
+AND (@ProjectIDList ='' OR ob.DepartmentID in (select OnboardJobDepID from OnboardJobDeparment where CHARINDEX(','+ convert(varchar,ProjectID)+',',','+@ProjectIDList+',')>0))
 Group by s.OnboardStaffStatusID,os.Value
 ) SLCOUNT
 ON SL.Status=SLCOUNT.Status
