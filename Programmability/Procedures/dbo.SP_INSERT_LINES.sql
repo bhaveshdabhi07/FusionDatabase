@@ -1,7 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-CREATE PROCEDURE [dbo].[SP_INSERT_LINES] (@StockCode varchar(500),@EntityID int,@QTY float,@DocID bigint,@UserID int,@DocType varchar(100),@IsRental bit,@Duration int,@ReportCat varchar(500),@Container varchar(500))
+CREATE PROCEDURE [dbo].[SP_INSERT_LINES] (@StockCode varchar(500),@EntityID int,@QTY float,@DocID bigint,@UserID int,@DocType varchar(100),@IsRental bit,@Duration int,@ReportCat varchar(500),@Container varchar(500), @GroupName varchar(max) = NULL)
 AS
 -----------------------------------------------------
 --Created By	:	Freddy Schlechter
@@ -134,7 +133,7 @@ BEGIN
 
 	IF @IsRental = 1
 	BEGIN
-	Insert Into COST_ESTIMATE_DETAIL(DocID,StockID,StockCode,StockDescription,Qty,PriceCategoryID,CostPriceEx,PriceEx,DiscPerc,TaxTypeID,Tax,MarkupPerc,ContainerID,DivisionID,ReportCategoryID)
+	Insert Into COST_ESTIMATE_DETAIL(DocID,StockID,StockCode,StockDescription,Qty,PriceCategoryID,CostPriceEx,PriceEx,DiscPerc,TaxTypeID,Tax,MarkupPerc,ContainerID,DivisionID,ReportCategoryID, GroupName)
 	Select Distinct
 		@DocID,
 		@StockID,
@@ -150,7 +149,8 @@ BEGIN
 		ASP.Markup,
 		@ContainerID,
 		DM.DivisionID,
-		@ReportCatID
+		@ReportCatID,
+		@GroupName
 	From AccStock AST
 	Left Join AccStockPrice ASP
 		ON AST.StockID = ASP.StockId AND ASP.PriceCategoryID = @PriceCategoryID
@@ -211,7 +211,7 @@ BEGIN
 
 	IF @IsRental = 0
 	BEGIN
-	Insert Into COST_ESTIMATE_DETAIL(DocID,StockID,StockCode,StockDescription,Qty,PriceCategoryID,CostPriceEx,PriceEx,DiscPerc,TaxTypeID,Tax,MarkupPerc,ContainerID,DivisionID)
+	Insert Into COST_ESTIMATE_DETAIL(DocID,StockID,StockCode,StockDescription,Qty,PriceCategoryID,CostPriceEx,PriceEx,DiscPerc,TaxTypeID,Tax,MarkupPerc,ContainerID,DivisionID, GroupName)
 	Select Distinct
 		@DocID,
 		@StockID,
@@ -226,7 +226,8 @@ BEGIN
 		(Select Top 1 TaxPercentage From AccTaxType Where IsDefault = 1),
 		ASP.Markup,
 		U.DefaultContainerID,
-		DM.DivisionID
+		DM.DivisionID,
+		@GroupName
 	From AccStock AST
 	Left Join AccStockPrice ASP
 		ON AST.StockID = ASP.StockId AND ASP.PriceCategoryID = @PriceCategoryID

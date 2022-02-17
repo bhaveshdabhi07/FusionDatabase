@@ -5,6 +5,7 @@
   [NewColumnName] [varchar](100) NULL,
   [PrintOutSpecialID] [int] NULL,
   [ColumnWidth] [float] NULL,
+  [Alignment] [nvarchar](50) NULL,
   CONSTRAINT [PK_AccPrintOutColumnSpecial] PRIMARY KEY CLUSTERED ([PrintoutColumnID])
 )
 ON [PRIMARY]
