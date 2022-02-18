@@ -129,6 +129,7 @@
   [DefaultInterviewBoardID] [int] NULL,
   [OverrideRecommendedSetting] [bit] NULL,
   [OTP] [nvarchar](max) NULL,
+  [EmailSignature] [varchar](max) NULL,
   CONSTRAINT [PK_Users] PRIMARY KEY CLUSTERED ([UserID])
 )
 ON [PRIMARY]
