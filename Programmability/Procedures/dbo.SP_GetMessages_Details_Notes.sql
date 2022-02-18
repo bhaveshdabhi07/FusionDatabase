@@ -1,18 +1,20 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_GetMessages_Details_Notes]
 (@StaffID int,
 @UserID int
 )
 as
 
+--DECLARE @StaffID int = 1
+--DECLARE @UserID int = 1
 
 --Created by			:      Freddy Schlechter
 --Created date          :      2022/02/17 21:30
 --Last modified by		:     
 --Last modified         :      
 SELECT 
+	NB.NoticeID,
 	L.Value as [NoticeType],
 	NB.Summary as Summary,
 	NB.Details as [Details],
