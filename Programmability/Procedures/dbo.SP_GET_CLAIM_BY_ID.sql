@@ -1,7 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
 CREATE PROCEDURE [dbo].[SP_GET_CLAIM_BY_ID](@DocID bigint,@IsAdmin bit,@IsRestrictClaim bit,@UserID int,@StaffID int)
 AS
 --Created by : MUBIN SAIYED
@@ -9,7 +7,9 @@ AS
 --Modified by : MUBIN SAIYED
 --Last modified : 2019/05/29
 select DocNo,DocID,CreatedBy,DateCreated,DateCompleted,DocType,DocStatus,ClientPO,Memo,PreviousDocID,ClientID,SupplierID,SupplierName,StockID, 
-StockCode,StockDescription,Currency,ROE,Qty,Length,SerialNumber,PriceCategoryID,CostPriceEx,PriceEx,TaxTypeID,Tax,FromContainerID,ToContainerID,
+StockCode,StockDescription,Currency,ROE,Qty,Length,SerialNumber,PriceCategoryID,CostPriceEx,
+ROUND((CostPriceEx) * ((100 + clm.Tax) / 100),2)  as [CostPriceExIncVat],
+PriceEx,TaxTypeID,Tax,FromContainerID,ToContainerID,
 DivisionID,ProjectID,AssetID,ReportCategoryID,ProcessedBy,BankAccountID,PODocID,setreminder,ReminderDate,OverrideGLCodeID,DocumentName,BillingStatus,
 JobDepartmentID,ActualClaimDate,CreatedName,Firstname,Surname,AuthorisedName,DivisionName,ClientName,ProjectName,JobDepartmentName,ApprComments,
 Claims_Urgent,Appr1,Appr2,Appr3,isAppr1,isAppr2,isAppr3,Workcode,TaskID,SubTaskID,WorkcodeDetail,StaffPicture as StaffPic,StaffPictureAppr1,StaffPictureAppr2
