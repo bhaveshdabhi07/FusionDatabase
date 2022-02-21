@@ -168,84 +168,80 @@ CREATE PROCEDURE [dbo].[SP_CLAIM_LIST](
 		  CASE WHEN @SortBy = 8 AND @SortOrder = 'DESC'
 				THEN BillingStatus END DESC,
 	CASE WHEN @SortBy = 9 AND @SortOrder = 'ASC'
-				THEN ProjectName END ASC,
-		  CASE WHEN @SortBy = 9 AND @SortOrder = 'DESC'
-				THEN ProjectName END DESC,
-	CASE WHEN @SortBy = 10 AND @SortOrder = 'ASC'
 				THEN DocStatus END ASC,
-		  CASE WHEN @SortBy = 10 AND @SortOrder = 'DESC'
+		  CASE WHEN @SortBy = 9 AND @SortOrder = 'DESC'
 				THEN DocStatus END DESC,
-	CASE WHEN @SortBy = 11 AND @SortOrder = 'ASC'
+	CASE WHEN @SortBy = 10 AND @SortOrder = 'ASC'
 				THEN Approvers END ASC,
-		  CASE WHEN @SortBy = 11 AND @SortOrder = 'DESC'
+		  CASE WHEN @SortBy = 10 AND @SortOrder = 'DESC'
 				THEN Approvers END DESC,
-	CASE WHEN @SortBy = 12 AND @SortOrder = 'ASC'
+	CASE WHEN @SortBy = 11 AND @SortOrder = 'ASC'
 				THEN DateCompleted END ASC,
-		  CASE WHEN @SortBy = 12 AND @SortOrder = 'DESC'
+		  CASE WHEN @SortBy = 11 AND @SortOrder = 'DESC'
 				THEN DateCompleted END DESC,
-	CASE WHEN @SortBy = 13 AND @SortOrder = 'ASC'
+	CASE WHEN @SortBy = 12 AND @SortOrder = 'ASC'
 				THEN StockDescription END ASC,
-		  CASE WHEN @SortBy = 13 AND @SortOrder = 'DESC'
+		  CASE WHEN @SortBy = 12 AND @SortOrder = 'DESC'
 				THEN StockDescription END DESC,
-	CASE WHEN @SortBy = 14 AND @SortOrder = 'ASC'
+	CASE WHEN @SortBy = 13 AND @SortOrder = 'ASC'
 				THEN ApprComments END ASC,
-		  CASE WHEN @SortBy = 14 AND @SortOrder = 'DESC'
+		  CASE WHEN @SortBy = 13 AND @SortOrder = 'DESC'
 				THEN ApprComments END DESC,
-		CASE WHEN @SortBy = 16 AND @SortOrder = 'ASC'
+		CASE WHEN @SortBy = 15 AND @SortOrder = 'ASC'
 				THEN EmployeeNo END ASC,
-		CASE WHEN @SortBy = 16 AND @SortOrder = 'DESC'
+		CASE WHEN @SortBy = 15 AND @SortOrder = 'DESC'
 				THEN EmployeeNo END DESC,
-		CASE WHEN @SortBy = 17 AND @SortOrder = 'ASC'
+		CASE WHEN @SortBy = 16 AND @SortOrder = 'ASC'
 				THEN Memo END ASC,
-		  CASE WHEN @SortBy = 17 AND @SortOrder = 'DESC'
+		  CASE WHEN @SortBy = 16 AND @SortOrder = 'DESC'
 				THEN Memo END DESC,
+		CASE WHEN @SortBy = 17 AND @SortOrder = 'ASC'
+				THEN ProjectName END ASC,
+		  CASE WHEN @SortBy = 17 AND @SortOrder = 'DESC'
+				THEN ProjectName END DESC,
 	CASE WHEN @SortBy = 18 AND @SortOrder = 'ASC'
-				THEN ProjectCode END ASC,
-		  CASE WHEN @SortBy = 18 AND @SortOrder = 'DESC'
-				THEN ProjectCode END DESC,
-	CASE WHEN @SortBy = 19 AND @SortOrder = 'ASC'
 				THEN ROE END ASC,
-		  CASE WHEN @SortBy = 19 AND @SortOrder = 'DESC'
+		  CASE WHEN @SortBy = 18 AND @SortOrder = 'DESC'
 				THEN ROE END DESC,
-	CASE WHEN @SortBy = 20 AND @SortOrder = 'ASC'
+	CASE WHEN @SortBy = 19 AND @SortOrder = 'ASC'
 				THEN WorkcodeDetail END ASC,
-		  CASE WHEN @SortBy = 20 AND @SortOrder = 'DESC'
+		  CASE WHEN @SortBy = 19 AND @SortOrder = 'DESC'
 				THEN WorkcodeDetail END DESC,
-	CASE WHEN @SortBy = 21 AND @SortOrder = 'ASC'
+	CASE WHEN @SortBy = 20 AND @SortOrder = 'ASC'
 				THEN Task END ASC,
-		  CASE WHEN @SortBy = 21 AND @SortOrder = 'DESC'
+		  CASE WHEN @SortBy = 20 AND @SortOrder = 'DESC'
 				THEN Task END DESC,
-	CASE WHEN @SortBy = 22 AND @SortOrder = 'ASC'
+	CASE WHEN @SortBy = 21 AND @SortOrder = 'ASC'
 				THEN SubTask END ASC,
-		  CASE WHEN @SortBy = 22 AND @SortOrder = 'DESC'
+		  CASE WHEN @SortBy = 21 AND @SortOrder = 'DESC'
 				THEN SubTask END DESC,
-	CASE WHEN @SortBy = 23 AND @SortOrder = 'ASC'
+	CASE WHEN @SortBy = 22 AND @SortOrder = 'ASC'
 				THEN Qty END ASC,
-		  CASE WHEN @SortBy = 23 AND @SortOrder = 'DESC'
+		  CASE WHEN @SortBy = 22 AND @SortOrder = 'DESC'
 				THEN Qty END DESC,
-	CASE WHEN @SortBy = 24 AND @SortOrder = 'ASC'
+	CASE WHEN @SortBy = 23 AND @SortOrder = 'ASC'
 				THEN CostPriceEx END ASC,
-		  CASE WHEN @SortBy = 24 AND @SortOrder = 'DESC'
+		  CASE WHEN @SortBy = 23 AND @SortOrder = 'DESC'
 				THEN CostPriceEx END DESC,
-	CASE WHEN @SortBy = 25 AND @SortOrder = 'ASC'
+	CASE WHEN @SortBy = 24 AND @SortOrder = 'ASC'
 				THEN TotalExVAT END ASC,
-		  CASE WHEN @SortBy = 25 AND @SortOrder = 'DESC'
+		  CASE WHEN @SortBy = 24 AND @SortOrder = 'DESC'
 				THEN TotalExVAT END DESC,
-	CASE WHEN @SortBy = 26 AND @SortOrder = 'ASC'
+	CASE WHEN @SortBy = 25 AND @SortOrder = 'ASC'
 				THEN TotalIncVAT END ASC,
-		  CASE WHEN @SortBy = 26 AND @SortOrder = 'DESC'
+		  CASE WHEN @SortBy = 25 AND @SortOrder = 'DESC'
 				THEN TotalIncVAT END DESC,
-	CASE WHEN @SortBy = 27 AND @SortOrder = 'ASC'
+	CASE WHEN @SortBy = 26 AND @SortOrder = 'ASC'
 				THEN ReferenceName END ASC,
-		  CASE WHEN @SortBy = 27 AND @SortOrder = 'DESC'
+		  CASE WHEN @SortBy = 26 AND @SortOrder = 'DESC'
 				THEN ReferenceName END DESC,
-	CASE WHEN @SortBy = 28 AND @SortOrder = 'ASC'
+	CASE WHEN @SortBy = 27 AND @SortOrder = 'ASC'
 				THEN OnlineAuthorize END ASC,
-		  CASE WHEN @SortBy = 28 AND @SortOrder = 'DESC'
+		  CASE WHEN @SortBy = 27 AND @SortOrder = 'DESC'
 				THEN OnlineAuthorize END DESC,
-				CASE WHEN @SortBy = 29 AND @SortOrder = 'ASC'
+				CASE WHEN @SortBy = 28 AND @SortOrder = 'ASC'
 				THEN ProjectID END ASC,
-		  CASE WHEN @SortBy = 29 AND @SortOrder = 'DESC'
+		  CASE WHEN @SortBy = 28 AND @SortOrder = 'DESC'
 				THEN ProjectID END DESC,
 	CASE WHEN @SortBy = 0  
 				THEN DocNo END DESC
