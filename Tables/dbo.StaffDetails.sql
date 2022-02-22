@@ -40,6 +40,7 @@
   [CovidVaccinated] [int] NULL,
   [ShareVaccineResult] [int] NULL,
   [DepartmentID] [int] NULL,
+  [BirthDate] [datetime] NULL,
   CONSTRAINT [PK_StaffDetails] PRIMARY KEY CLUSTERED ([StaffDetailsID])
 )
 ON [PRIMARY]

@@ -30,13 +30,13 @@ begin try
 		NatureOfDisablity,MaritalStatus,SpouseName,SpouseSurname,SpouseTelNo1,
 		SpouseTelNo2,SpouseCellNo,StaffPicture,BankID,Accountname,AccountNum,
 		AccountTypeID,BranchName,BranchCode,Ethnicity,TrailerExpId,HazchemExpId,OtherTraining,PDPTypeID,
-		PDPExpiryDate,sTel,sTel2,Ext,TaxRefNo,Maidenname,StaffDetailID,isActive)
+		PDPExpiryDate,sTel,sTel2,Ext,TaxRefNo,Maidenname,StaffDetailID,isActive,BirthDate)
 		select s.Intials,s.Firstname,s.Surname,isnull(s.Firstname,'')+' '+ISNULL(s.Surname,''),s.TitleID,s.GenderID,s.IDNumber,
 		s.PassportNo,s.WorkPermitNo,s.IssuedCountryID,s.ExpiryDate,s.CitizenshipID,s.TelNumber1,s.EmailAddress,s.Disability,
 		s.NatureOfDisablility,s.MaritialStatusId,s.SpouseRelativeFirstName,s.SpouseRelativeSurname,s.SpouseRelativeTelNo1,
 		s.SpouseRelativeTelNo2,s.SpouseRelativeCellNo,s.StaffPicture,sb.BankID,sb.AccountHolderName,sb.AccountNumber,
 		sb.AccountTypeID,sb.Branch,sb.BrandCode,s.RaceID,od.TrailerExpId,od.HazchemExpId,od.OtherTraining,od.PDPTypeID,
-		od.PDPExpiryDate,s.TelNumber2,s.TelNumber3,s.TelNumber4,SARSTaxNo,Maidenname,@StaffDetailID,CAST(1 as bit)
+		od.PDPExpiryDate,s.TelNumber2,s.TelNumber3,s.TelNumber4,SARSTaxNo,Maidenname,@StaffDetailID,CAST(1 as bit),s.BirthDate
 		from StaffDetails s
 		left join StaffBankDetails sb on s.StaffDetailsID=sb.StaffDetailID
 		left join OtherDetails od on s.StaffDetailsID=od.StaffDetailId
@@ -57,6 +57,7 @@ begin try
 		DECLARE @WorkPermitNo as varchar(50)
 		DECLARE @CountryOfIssue as int
 		DECLARE @ExpiryDate as datetime
+		DECLARE @BirthDate as datetime
 		DECLARE @Citizenship as int
 		DECLARE @Tel as varchar(50)
 		DECLARE @Email as varchar(50)
@@ -99,7 +100,7 @@ begin try
 		@AccountTypeID = sb.AccountTypeID,@BranchName = sb.Branch,@BranchCode = sb.BrandCode,@Ethnicity = s.RaceID,@TrailerExpId = od.TrailerExpId,
 		@HazchemExpId = od.HazchemExpId,@OtherTraining = od.OtherTraining,@PDPTypeID = od.PDPTypeID,
 		@PDPExpiryDate = od.PDPExpiryDate,@sTel = s.TelNumber2,@sTel2 = s.TelNumber3,@Ext = s.TelNumber4,@TaxRefNo = SARSTaxNo,
-		@Maidenname = Maidenname,@StaffDetailID1 = @StaffDetailID
+		@Maidenname = Maidenname,@StaffDetailID1 = @StaffDetailID,@BirthDate = BirthDate
 		from StaffDetails s
 		left join StaffBankDetails sb on s.StaffDetailsID=sb.StaffDetailID
 		left join OtherDetails od on s.StaffDetailsID=od.StaffDetailId
@@ -113,7 +114,7 @@ begin try
 		SpouseTelNo1 = @SpouseTelNo1,SpouseTelNo2 = @SpouseTelNo2,SpouseCellNo = @SpouseCellNo,StaffPicture = @StaffPicture,BankID = @BankID,
 		Accountname = @Accountname,AccountNum = @AccountNum,
 		AccountTypeID = @AccountTypeID,BranchName = @BranchName,BranchCode = @BranchCode,Ethnicity = @Ethnicity,TrailerExpId = @TrailerExpId,
-		HazchemExpId = @HazchemExpId,OtherTraining = @OtherTraining,PDPTypeID = @PDPTypeID,
+		HazchemExpId = @HazchemExpId,OtherTraining = @OtherTraining,PDPTypeID = @PDPTypeID,BirthDate = @BirthDate,
 		PDPExpiryDate = @PDPExpiryDate,sTel = @sTel,sTel2 = @sTel2,Ext = @Ext,TaxRefNo = @TaxRefNo,Maidenname = @Maidenname,StaffDetailID = @StaffDetailID1
 		where StaffID = @StaffID
 	END

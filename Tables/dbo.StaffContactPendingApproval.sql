@@ -14,6 +14,12 @@
   [ApprovedDate] [datetime] NULL,
   [ApprComments] [varchar](8000) NULL,
   [ChangeDetail] [nvarchar](max) NULL,
+  [Ext] [varchar](50) NULL,
+  [PassportNum] [varchar](500) NULL,
+  [ForeignNationalID] [int] NULL,
+  [WorkPermitNo] [varchar](500) NULL,
+  [ExpiryDate] [datetime] NULL,
+  [CountryOfIssue] [int] NULL,
   CONSTRAINT [PK_StaffContactPendingApproval] PRIMARY KEY CLUSTERED ([ContactApprovalID])
 )
 ON [PRIMARY]

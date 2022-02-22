@@ -92,24 +92,42 @@ BEGIN
 DECLARE @FilterByDivision varchar(50)
 set @FilterByDivision = (select SettingValue from SystemSetting where SettingName = 'FILTER_BIRTHDAYS_BY_DIVISION')
 
-Select
-DATENAME(month, GETDATE()) + ' Birthdays' as Summary,
-'#000000' as HeaderTextColor,
-S.Firstname + ' ' + S.Surname as [StaffName],
-S.StaffPicture,
-S.BirthDate,
+DECLARE @Today datetime = GetDate()
+DECLARE @WeekNum as int = DATEPART(week,GetDate())
+
+Select 
+	A.Summary,
+	A.HeaderTextColor,
+	A.StaffName,
+	A.BirthDate,
+	A.AgeThisYear,
+	A.[Day],
+	A.[Month],
+	A.[Year],
+	A.BusinessUnit
+From (
+Select  
+DATENAME(month, GETDATE()) + ' Birthdays' as Summary,  
+'#000000' as HeaderTextColor,  
+S.Firstname + ' ' + S.Surname as [StaffName],  
+S.StaffPicture,  
+S.BirthDate,  
 DATEDIFF(year,S.Birthdate,GetDate()) as [AgeThisYear],
-DAY(S.BirthDate) as [Day],
-DATENAME(month, GETDATE()) as [Month],
-DATENAME(year, GETDATE()) as [Year],
-ISNULL(l.Value,'') as BusinessUnit
-From Staff S
-left join Lookup l on S.JobDepartment = l.LookupID
-where ISNULL(S.isActive,0) = 1 AND ISNULL(S.DoNotShowBDMsgBoard,0) = 0
-AND S.BirthDate IS NOT NULL
-AND DATEPART(month,S.BirthDate) = DATEPART(month,GETDATE())
-AND ((@FilterByDivision = 'TRUE' AND (S.Departmentid IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserID))) OR @FilterByDivision != 'TRUE')
-order by [Day] ASC, S.Firstname
+DATEPART(week,S.Birthdate) as [WeekNum],  
+DAY(S.BirthDate) as [Day],  
+DATENAME(month, GETDATE()) as [Month],  
+DATENAME(year, GETDATE()) as [Year],  
+ISNULL(l.Value,'') as BusinessUnit,
+CASE WHEN DATEPART(week,S.Birthdate) = @WeekNum THEN 1
+	WHEN DATEPART(Week,S.Birthdate) > @WeekNum THEN 2
+	ELSE 3 END as [RANK]
+From Staff S  
+left join Lookup l on S.JobDepartment = l.LookupID  
+where ISNULL(S.isActive,0) = 1 AND ISNULL(S.DoNotShowBDMsgBoard,0) = 0  
+AND S.BirthDate IS NOT NULL  
+AND DATEPART(month,S.BirthDate) = DATEPART(month,GETDATE())  
+AND ((@FilterByDivision = 'TRUE' AND (S.Departmentid IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserID))) OR @FilterByDivision != 'TRUE')  ) A
+Order By A.RANK, A.[Day], A.StaffName 
 END
 
 IF(@IsClient = 0)
@@ -224,5 +242,4 @@ where  S.StaffID = @StaffID AND
 ((CAST(p.[Date] as date) >= CAST(@StartDate as date) AND CAST(p.[Date] as date) <= CAST(@EndDate as date))
 OR (MONTH(p.[Date]) >= MONTH(@StartDate) AND MONTH(p.[Date]) <= MONTH(@EndDate) AND ISNULL(p.thisYear,0) = 0))
 END
-
 GO
