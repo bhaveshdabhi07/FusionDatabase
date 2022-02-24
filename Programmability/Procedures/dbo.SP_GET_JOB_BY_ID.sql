@@ -23,6 +23,7 @@ p.ProjectSubTypeID as JobSubTypeID,
 CASE WHEN p.ProjectManagerID = 0 THEN NULL ELSE p.ProjectManagerID END as Manager,  
 p.CompletionNotes as CompletionDesc,  
 p.DeveloperID,  
+p.CEDocID,
 STUFF((SELECT Distinct ',' + CAST(jt.StaffID AS nvarchar(max)) [text()]  
          FROM JobTechnician jt  
          WHERE ProjectID = p.ProjectID  
