@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-Create Procedure [dbo].[cv_Acc_Cost_Estimate_Details_Project]
+CREATE Procedure [dbo].[cv_Acc_Cost_Estimate_Details_Project]
 (
 @Start AS INT,
 @Length AS INT,
@@ -13,6 +13,7 @@ BEGIN
 	SELECT 
 	COUNT(A.LineID) OVER (ORDER BY [Doc. No.],Rank,Rank2) [RowCount],
 	A.LineID,
+	A.ActualLineID,
 	ISNULL([Doc. No.],'') AS [DocNo], 
 	ISNULL([Group],'') AS [Group],
 	ISNULL(Project,'') AS [Project], 
@@ -33,6 +34,7 @@ BEGIN
 FROM    (
     --Select Main items
     SELECT 
+		CED.LineID as ActualLineID,
         convert(varchar,CED.Docid) + '#' + convert(varchar,lineid) + 'M'  as [LineID]
         ,left('00000000', 8- len(CASE WHEN isnull(CEM.Revision,0) > 0 then isnull(CEM.PreviousDocID,CEM.DocID) ELSE  CEM.DocID END)) + convert(varchar,CASE WHEN isnull(CEM.Revision,0) > 0 then isnull(CEM.PreviousDocID,CEM.DocID) ELSE  CEM.DocID END) as [Doc. No.]
         ,GroupName as [Group]
@@ -92,8 +94,9 @@ FROM    (
     
     --Select component items
     SELECT 
-        convert(varchar,CED.Docid) + '#' + convert(varchar,lineid) + 'C'  as [LineID]
-        ,left('00000000', 8- len(CASE WHEN isnull(CEM.Revision,0) > 0 then isnull(CEM.PreviousDocID,CEM.DocID) ELSE  CEM.DocID END)) + convert(varchar,CASE WHEN isnull(CEM.Revision,0) > 0 then isnull(CEM.PreviousDocID,CEM.DocID) ELSE  CEM.DocID END) as [Doc. No.]
+		CED.LineID as ActualLineID,
+        convert(varchar,CED.Docid) + '#' + convert(varchar,lineid) + 'C'  as [LineID],
+        left('00000000', 8- len(CASE WHEN isnull(CEM.Revision,0) > 0 then isnull(CEM.PreviousDocID,CEM.DocID) ELSE  CEM.DocID END)) + convert(varchar,CASE WHEN isnull(CEM.Revision,0) > 0 then isnull(CEM.PreviousDocID,CEM.DocID) ELSE  CEM.DocID END) as [Doc. No.]
         ,GroupName as [Group]
         ,null as [Project]
         ,'-    ' + StockCode as [Stock Code]

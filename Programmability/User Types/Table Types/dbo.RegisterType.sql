@@ -5,6 +5,8 @@
   [Email] [nvarchar](100) NULL,
   [MobileNo] [nvarchar](20) NULL,
   [Password] [nvarchar](max) NULL,
-  [CreatedDate] [datetime] NULL
+  [CreatedDate] [datetime] NULL,
+  [DepartmentID] [int] NULL,
+  [RegionID] [int] NULL
 )
 GO

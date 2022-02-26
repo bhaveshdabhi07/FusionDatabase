@@ -10,6 +10,8 @@
   [ResetPasswordGUID] [uniqueidentifier] NULL,
   [HasCriminalRecord] [bit] NULL,
   [AllowCriminialRecord] [bit] NULL,
+  [RegionID] [int] NULL,
+  [DepartmentID] [int] NULL,
   CONSTRAINT [PK_Register] PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
