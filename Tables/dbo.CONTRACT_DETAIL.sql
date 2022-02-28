@@ -50,7 +50,8 @@
   [SplitLength] [float] NULL,
   [SplitWidth] [float] NULL,
   [SplitHeight] [float] NULL,
-  [StockBatchID] [bigint] NULL
+  [StockBatchID] [bigint] NULL,
+  [DocNo] [int] NULL
 )
 ON [PRIMARY]
 GO

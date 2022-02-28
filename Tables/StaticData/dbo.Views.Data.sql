@@ -15221,19 +15221,12 @@ CASE WHEN ISNULL(E.IsSupplier, 0) = 0 THEN ''Debtor Statement'' ELSE ''Creditor 
 CASE WHEN @UseEC = 0 THEN E.Company ELSE EC.Client END AS [<client>],
 CASE WHEN @UseEC = 0 THEN E.Legalname ELSE EC.Client END AS [<legalname>],
 CASE WHEN @UseEC = 0 THEN ECT.ATT ELSE EC.Client END AS [<contact>],
-CASE WHEN @UseEC = 0 THEN EA.Address1 ELSE ECA.Address1 END AS [<poaddress1>],
-CASE WHEN @UseEC = 0 THEN EA.Address2 ELSE ECA.Address2 END AS [<poaddress2>],
-CASE WHEN @UseEC = 0 THEN EA.Code ELSE ECA.Code END AS [<poaddress3>], 
-CASE WHEN @UseEC = 0 THEN EA.city ELSE ECA.city END AS [<poaddress4>],
-CASE WHEN @UseEC = 0 THEN EA.Address3 ELSE ECA.Address3 END AS [<poaddress5>],
-CASE WHEN @UseEC = 0 THEN EA.Address4 ELSE ECA.Address4 END AS [<poaddress6>],
-
-CASE WHEN @UseEC = 0 THEN EAPhys.Address1 ELSE ECA.Address1 END AS [<paddress1>],
-CASE WHEN @UseEC = 0 THEN EAPhys.Address2 ELSE ECA.Address2 END AS [<paddress2>],
-CASE WHEN @UseEC = 0 THEN EAPhys.Code ELSE ECA.Code END AS [<paddress3>], 
-CASE WHEN @UseEC = 0 THEN EAPhys.city ELSE ECA.city END AS [<paddress4>],
-CASE WHEN @UseEC = 0 THEN EAPhys.Address3 ELSE ECA.Address3 END AS [<paddress5>],
-CASE WHEN @UseEC = 0 THEN EAPhys.Address4 ELSE ECA.Address4 END AS [<paddress6>],
+CASE WHEN @UseEC = 0 THEN EA.Address1 ELSE ECA.Address1 END AS [<address1>],
+CASE WHEN @UseEC = 0 THEN EA.Address2 ELSE ECA.Address2 END AS [<address2>],
+CASE WHEN @UseEC = 0 THEN EA.Code ELSE ECA.Code END AS [<address3>], 
+CASE WHEN @UseEC = 0 THEN EA.city ELSE ECA.city END AS [<address4>],
+CASE WHEN @UseEC = 0 THEN EA.Address3 ELSE ECA.Address3 END AS [<address5>],
+CASE WHEN @UseEC = 0 THEN EA.Address4 ELSE ECA.Address4 END AS [<address6>],
 CASE WHEN @UseEC = 0 THEN E.AccountNo ELSE EC.AccountNo END AS [<account>],
 CASE WHEN @UseEC = 0 THEN E.VatNum ELSE '''' END AS [<clientvat>],
 CASE WHEN @UseEC = 0 THEN E.VatNum ELSE '''' END AS [<cvat>],
@@ -15269,6 +15262,7 @@ E.RefNo AS [<clientorderno>],
 ''{60days}'' AS [<60days>],
 ''{30days}'' AS [<30days>],
 ''{current}'' AS [<current>],
+''{currency}'' AS [<currency>],
 ld.value AS [<division>],
 ld.value AS [<division>],
 CASE WHEN isnull(E.SettlementDiscPerc,0) <> 0 THEN convert(varchar,isnull(E.SettlementDiscPerc,0)) +''% within '' + convert(varchar,isnull(E.SettlementDiscdays,0)) + '' days''  ELSE '''' END as [<settlementdisc>],
@@ -15304,7 +15298,7 @@ LEFT JOIN Staff S
       On S.StaffId = E.salesconsid
 LEFT JOIN Lookup LPT
 	ON LPT.LookupID = E.PaymentTerms
-WHERE (DS.divisionID = @DivID) OR (@DivID = 0 AND DS.DivisionID = ED2.DivisionID)', 0, '2021-11-11 13:02:43.000', 0, 0, 1, 'FUSIONDEV', 'Arvindt')
+WHERE (DS.divisionID = @DivID) OR (@DivID = 0 AND DS.DivisionID = ED2.DivisionID)', 0, '2022-02-25 13:09:32.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (435672, N'cv_Acc_Print_ExpenseDoc_Header', N'', N'SELECT S.IncurredBy as [<submittedby>],
 convert(varchar, EC.datecreated,103) as [<datecreated>],
 convert(varchar, datepaid,103) as [<datepaid>],
@@ -136856,8 +136850,7 @@ LEFT JOIN LinkLookup LLB
 LEFT JOIN AccStockBatch SB 
 	ON SB.StockBatchID = SD.StockBatchID
 {where}', 0, '2021-05-27 15:22:46.000', NULL, 0, 1, 'FUSIONDEV', 'VishalS')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437145, N'cv_Acc_Stock_Take_Adjustment', N'', N'SET NOCOUNT ON
-
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437145, N'cv_Acc_Stock_Take_Adjustment', N'', N'SET NOCOUNT ON 
 
 DECLARE @DocID as bigint
 DECLARE @Date as datetime 
@@ -136866,28 +136859,28 @@ SET @Date = (SELECT DateCompleted FROM AccStockTakeMaster WHERE DocID = @DocID )
 
 --SET THE CURRENT QTY ON SYSTEM
 UPDATE AccStockTake
-SET QtyOnSystem  = isnull(SC.TotalQty,0)
+SET QtyOnSystem  = ROUND(isnull(SC.TotalQty,0),10)
 FROM AccstockTake ST
-LEFT JOIN (	SELECT sum(CASE WHEN STK.IsSplittable = 1 THEN SC.SplitQty  ELSE Qty * Ratio END) as [TotalQty], SC.StockID,ContainerID, SerialNumber,StockBatchID,Length, Width,Height  
-			FROM AccStockControl SC 
-			LEFT JOIN (SELECT StockID, Issplittable FROM accStock ) STK
-				ON SC.StockID =STK.StockID 
-			WHERE AdjustDate < @Date 
-			GROUP BY SC.StockID,ContainerID, SerialNumber,StockBatchID,Length, Width,Height ) SC
-	ON ST.StockID = SC.StockID AND ST.ContainerID = SC.ContainerID  AND isnull(ST.SerialNumber, '''')  = isnull(SC.SerialNumber,'''') AND isnull(ST.StockBatchID,0) = isnull(SC.StockBatchID,0)
-	AND isnull(ST.Length,0) = isnull(SC.Length,0) AND isnull(ST.width,0) = isnull(SC.width,0) AND isnull(ST.Height,0) = isnull(SC.height,0)
+LEFT JOIN ( SELECT sum(CASE WHEN STK.IsSplittable = 1 THEN SC.SplitQty  ELSE Qty * Ratio END) as [TotalQty], SC.StockID,ContainerID, SerialNumber,StockBatchID,ISNULL([Length],0) AS [Length], ISNULL([Width],0) as [Width],ISNULL([Height],0)  as [Height]
+            FROM AccStockControl SC 
+            LEFT JOIN (SELECT StockID, Issplittable FROM accStock ) STK
+                ON SC.StockID =STK.StockID 
+            WHERE AdjustDate < @Date 
+            GROUP BY SC.StockID,ContainerID, SerialNumber,StockBatchID,ISNULL([Length],0), ISNULL(Width,0),ISNULL(Height,0) ) SC
+    ON ST.StockID = SC.StockID AND ST.ContainerID = SC.ContainerID  AND isnull(ST.SerialNumber, '''')  = isnull(SC.SerialNumber,'''') AND isnull(ST.StockBatchID,0) = isnull(SC.StockBatchID,0)
+    AND isnull(ST.Length,0) = isnull(SC.Length,0) AND isnull(ST.width,0) = isnull(SC.width,0) AND isnull(ST.Height,0) = isnull(SC.height,0)
 WHERE ST.DocID = {docid} 
 
 --SET THE LAST UNIT COST 
 UPDATE AccStockTake
 SET UnitPurchasePriceEx = SCC.UnitPurchasePriceEx 
 FROM AccstockTake ST
-LEFT JOIN (	SELECT Max(StockControlID ) as [StockControlID], StockID, ContainerID, SerialNumber,StockBatchID  FROM AccStockControl 
-			WHERE AdjustDate < @Date AND Qty > 0 AND UnitPurchasePriceEx > 0  
-			GROUP BY StockID,ContainerID, SerialNumber,StockBatchID ) SC
-	ON ST.StockID = SC.StockID AND ST.ContainerID = SC.ContainerID  AND isnull(ST.SerialNumber, '''')  = isnull(SC.SerialNumber,'''') AND isnull(ST.StockBatchID,0) = isnull(SC.StockBatchID,0)
+LEFT JOIN ( SELECT Max(StockControlID ) as [StockControlID], StockID, ContainerID, SerialNumber,StockBatchID  FROM AccStockControl 
+            WHERE AdjustDate < @Date AND Qty > 0 AND UnitPurchasePriceEx > 0  
+            GROUP BY StockID,ContainerID, SerialNumber,StockBatchID ) SC
+    ON ST.StockID = SC.StockID AND ST.ContainerID = SC.ContainerID  AND isnull(ST.SerialNumber, '''')  = isnull(SC.SerialNumber,'''') AND isnull(ST.StockBatchID,0) = isnull(SC.StockBatchID,0)
 LEFT JOIN (SELECT StockControlID, UnitPurchasePriceEx FROM AccStockControl) SCC
-	ON SC.StockControlID = SCC.StockControlID 
+    ON SC.StockControlID = SCC.StockControlID 
 WHERE ST.DocID = {docid} 
 AND ST.UnitPurchasePriceEx is null
 AND ST.QtyCaptured > ST.QtyOnSystem
@@ -136902,15 +136895,17 @@ ST.DocID,
 ''Stock Take'', 
 AccStockTakeID, 
 ST.DateCaptured,
-CASE 
-	WHEN isnull(STK.IsSplittable,0) = 0 THEN (QtyConfirmed  - QtyOnSystem) / STK.SoldByToPurchasedByRatio
-ELSE
-	CASE isnull(STK.SplitType,0)
-		WHEN 0 THEN	((QtyConfirmed * ST.Length)  - QtyOnSystem) / STK.SoldByToPurchasedByRatio 
-		WHEN 1 THEN	((QtyConfirmed * ST.Length * ST.Width) - QtyOnSystem) / STK.SoldByToPurchasedByRatio 
-		WHEN 2 THEN	((QtyConfirmed * ST.Length * ST.Width * ST.Height) - QtyOnSystem) / STK.SoldByToPurchasedByRatio 
-	END
-END  as [Qty], 
+ROUND(
+                             CASE 
+                                           WHEN isnull(STK.IsSplittable,0) = 0 THEN (QtyConfirmed  - QtyOnSystem) / STK.SoldByToPurchasedByRatio
+                             ELSE
+                                           CASE isnull(STK.SplitType,0)
+                                                          WHEN 0 THEN ((QtyConfirmed * ISNULL(ST.Length,0))  - QtyOnSystem) / STK.SoldByToPurchasedByRatio 
+                                                          WHEN 1 THEN ((QtyConfirmed * ISNULL(ST.Length,0) * ISNULL(ST.Width,0)) - QtyOnSystem) / STK.SoldByToPurchasedByRatio 
+                                                          WHEN 2 THEN ((QtyConfirmed * ISNULL(ST.Length,0) * ISNULL(ST.Width,0) * ISNULL(ST.Height,0)) - QtyOnSystem) / STK.SoldByToPurchasedByRatio 
+                                           END
+                             END
+,10)  as [Qty], 
 STK.Soldby, 
 STK.PurchasedBy, 
 Soldbytopurchasedbyratio, 
@@ -136920,13 +136915,13 @@ ST.DivisionID,
 ST.ContainerID, 
 CASE WHEN STK.RequiresBatchNo = 1 THEN ST.StockBatchID ELSE Null END as [BatchID], 
 CASE WHEN STK.RequiresScanning = 1 THEN ST.SerialNumber ELSE Null END as [SerialNumber], 
-CASE WHEN STK.IsSplittable = 1 THEN ST.Length ELSE null END, 
-CASE WHEN STK.IsSplittable = 1 THEN ST.Width ELSE null END, 
-CASE WHEN STK.IsSplittable = 1 THEN ST.Height ELSE null END,
-CASE WHEN STK.IsSplittable = 1 THEN	ST.QtyCaptured ELSE null END as [SplitQty]
+CASE WHEN STK.IsSplittable = 1 THEN ISNULL(ST.Length,0) ELSE null END as [Length],
+CASE WHEN STK.IsSplittable = 1 THEN ISNULL(ST.Width,0) ELSE null END as [Width],
+CASE WHEN STK.IsSplittable = 1 THEN ISNULL(ST.Height,0) ELSE null END as [Height],
+CASE WHEN STK.IsSplittable = 1 THEN ST.QtyCaptured ELSE null END as [SplitQty]
 FROM AccStockTake ST
 LEFT JOIN AccStock STK 
-	ON ST.StockID = STK.StockID
+    ON ST.StockID = STK.StockID
 WHERE 
 isnull(ST.QtyConfirmed,0) - isnull(ST.QtyOnSystem,0) <> 0
 AND ST.DocID = {docid}
@@ -136938,14 +136933,13 @@ SELECT
 SC.StockControlID, ST.BinID, SC.Qty * SC.Ratio, ST.CreatedBy, SC.AdjustDate 
 FROM AccStockControl SC
 LEFT JOIN (SELECT AccStockTakeID, BinID,CreatedBy  FROM AccStockTake ) ST
-	ON Sc.LineID = ST.AccStockTakeID AND SC.DocType = ''Stock Take''
+    ON Sc.LineID = ST.AccStockTakeID AND SC.DocType = ''Stock Take''
 WHERE SC.DocType = ''Stock Take''
 AND ST.BinID is not null
 AND SC.DocID = {docid} 
 
-
-
-SET NOCOUNT OFF', 0, '2022-01-31 12:25:48.000', 0, 0, 1, 'FUSIONDEV', 'JohanB')
+SET NOCOUNT OFF
+', 0, '2022-02-28 13:09:13.000', 0, 0, 1, 'FUSIONDEV', 'JohanB')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437146, N'cv_Acc_Print_MultiBilling_Header', N'', N'--cv_Acc_Print_MultiBilling_Header
 SELECT Top 1
 
