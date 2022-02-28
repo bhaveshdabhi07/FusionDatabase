@@ -613,7 +613,7 @@ AND(ISNULL(@SearchParam,'') = '' OR (CHARINDEX(@SearchParam,E.Company + ' ' + CA
 AND (@QuoteDescriptionParam IS NULL OR Convert(varchar(50), cem.DocID) LIKE '%'+@QuoteDescriptionParam+'%' OR Convert(varchar(50), cem.Descr) LIKE '%'+@QuoteDescriptionParam+'%')
 
 and (@ProjectNameParam IS NULL OR Convert(varchar(50), p.ProjectID) LIKE '%'+@ProjectNameParam+'%' OR p.ProjectNum LIKE '%'+@ProjectNameParam+'%')
-ORDER BY P.ProjectID DESC
+ORDER BY P.DateStart DESC
 OFFSET @StartParam ROWS FETCH NEXT @LengthParam ROWS ONLY
 
 DECLARE @DynamicSQL AS NVARCHAR (1000)
