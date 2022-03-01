@@ -30,8 +30,8 @@ Select
 	ISNULL(DIV.Value,'') as [Division],
 	ISNULL(BUS.Value,'') as [BusinessUnit],
 	ISNULL(PROV.Value,'') as [Province],
-	CASE WHEN USK.Description IS NULL THEN NULL ELSE 
-	(ISNULL(USK.Description,'') + 
+	CASE WHEN KSTL1.Value IS NULL THEN NULL ELSE 
+	(ISNULL(KSTL1.Value,'') + 
 	(CASE WHEN ISNULL(USK.Years,0) > 0 OR ISNULL(USK.Months,0) > 0 OR ISNULL(USK.Days,0) > 0 THEN 
 	'(' + 
 	(CASE WHEN ISNULL(USK.Years,0) > 0 THEN Convert(varchar,ISNULL(USK.Years,0)) + (CASE WHEN ISNULL(USK.Years,0) > 1 THEN ' years, ' ELSE ' year, ' END) ELSE '' END) + 
@@ -85,7 +85,6 @@ set @colsMAX = STUFF((Select ', ISNULL(MAX(' + QUOTENAME(SkillType) + '),'''') a
 
 
 SET @Query = 'Select 
-				StaffID,
 				StaffNo,
 				StaffName,
 				Division,
@@ -101,7 +100,7 @@ SET @Query = 'Select
 			MAX([Description])
 			FOR [SkillType] IN (' + @cols + ')
 			) as P
-			Group By StaffID, StaffNo, StaffName, Division, BusinessUnit, Province
+			Group By StaffNo, StaffName, Division, BusinessUnit, Province
 			ORDER BY [StaffName] ASC'
 
 execute(@Query)
