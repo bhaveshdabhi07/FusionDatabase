@@ -204,45 +204,45 @@ AND
 AND
 ((select COUNT(*) from @TimesheetStatus) = 0 OR DAS.LookupID IN (select StatusID from @TimesheetStatus))
                                     
---                                UNION ALL
+                                UNION ALL
                                 
-        --                        SELECT  null as [TimesheetID],
-        --                        CD.[UserID],
-        --                        isnull(U.Firstname,'') + ' ' + isnull(U.Surname,'') as [User Name],
-        --                        convert(varchar,CASE WHEN datepart(dw,CalDay) = 2 THEN  CalDay ELSE  CASE WHEN datepart(dw,CalDay) = 1 THEN DateAdd(d,-6,CalDay) ELSE DateAdd(d,2-datepart(dw,CalDay),CalDay)  END END,111) as [Period Start],
-        --                        convert(varchar,CASE WHEN datepart(dw,CalDay) > 1 THEN DateAdd(d,8- datepart(dw,CalDay),CalDay) ELSE  CalDay  END,1) as [Period End],
-        --                        CASE WHEN isnull(S.IsContractor,0) = 1 THEN 'Contractor' ELSE 'Permanent' END as [Employee Type],
-        --                        0 as [Total Time],
-        --                        0 as [Billable],
-        --                        0 as [Non-Billable],
-        --                        0 as [Annual Leave],
-        --                        0 as [Sick Leave],
-        --                        0 as [Public Holiday Leave],
-        --                        0 as [Other Leave],
-        --                        0 as [OpenStatusCount],
-        --                        0 as [AuthorisedStatusCount],
-        --                        0 as [PostedStatusCount],
-								--0 as [DeclinedStatusCount],
-        --                        CASE WHEN datepart(dw,CalDay) NOT IN (1,7) THEN 1 ELSE 0 END as [NotCapturedStatusCount],
-        --                        CASE WHEN datepart(dw,CalDay) IN (1,7) THEN 1 ELSE 0 END as [NonWorkingDay],
-								--S.StaffPicture,
-								--S.StaffNum,
-								--po.Value as Position,
-								--0 as DocCount,
-								--'' as BatchName
-        --                        FROM @CalDay CD
-        --                        LEFT JOIN (SELECT UserID, FirstName, Surname,StaffID From Users) U
-        --                                        ON CD.UserID = U.UserID
-        --                        LEFT JOIN (SELECT StaffID, IsActive, IsContractor, JobDepartment,StaffPicture,StaffNum,position FROM Staff) S
-        --                                        ON U.StaffID = S.StaffID
-								--LEFT JOIN Lookup po
-        --                                        ON S.position = po.LookupID
-        --                        WHERE                                                                                                                
-        --                        (@JobDepartmentIDArray = '0' OR  charindex( ',' + (convert(varchar, S.JobDepartment) + ','), ',' + @JobDepartmentIDArray + ',',0) > 0)
-        --                        AND
-        --                        (@UserIDArray = '0' OR charindex( ',' + (convert(varchar,CD.UserID) + ','), ',' + @UserIDArray + ',',0) > 0)
-								--AND
-        --                        (@PositionList = '0' OR  charindex( ',' + (convert(varchar, S.position) + ','), ',' + @PositionList + ',',0) > 0)
+                                SELECT  null as [TimesheetID],
+                                CD.[UserID],
+                                isnull(U.Firstname,'') + ' ' + isnull(U.Surname,'') as [User Name],
+                                convert(varchar,CASE WHEN datepart(dw,CalDay) = 2 THEN  CalDay ELSE  CASE WHEN datepart(dw,CalDay) = 1 THEN DateAdd(d,-6,CalDay) ELSE DateAdd(d,2-datepart(dw,CalDay),CalDay)  END END,111) as [Period Start],
+                                convert(varchar,CASE WHEN datepart(dw,CalDay) > 1 THEN DateAdd(d,8- datepart(dw,CalDay),CalDay) ELSE  CalDay  END,1) as [Period End],
+                                CASE WHEN isnull(S.IsContractor,0) = 1 THEN 'Contractor' ELSE 'Permanent' END as [Employee Type],
+                                0 as [Total Time],
+                                0 as [Billable],
+                                0 as [Non-Billable],
+                                0 as [Annual Leave],
+                                0 as [Sick Leave],
+                                0 as [Public Holiday Leave],
+                                0 as [Other Leave],
+                                0 as [OpenStatusCount],
+                                0 as [AuthorisedStatusCount],
+                                0 as [PostedStatusCount],
+								0 as [DeclinedStatusCount],
+                                CASE WHEN datepart(dw,CalDay) NOT IN (1,7) THEN 1 ELSE 0 END as [NotCapturedStatusCount],
+                                CASE WHEN datepart(dw,CalDay) IN (1,7) THEN 1 ELSE 0 END as [NonWorkingDay],
+								S.StaffPicture,
+								S.StaffNum,
+								po.Value as Position,
+								0 as DocCount,
+								'' as BatchName
+                                FROM @CalDay CD
+                                LEFT JOIN (SELECT UserID, FirstName, Surname,StaffID From Users) U
+                                                ON CD.UserID = U.UserID
+                                LEFT JOIN (SELECT StaffID, IsActive, IsContractor, JobDepartment,StaffPicture,StaffNum,position FROM Staff) S
+                                                ON U.StaffID = S.StaffID
+								LEFT JOIN Lookup po
+                                                ON S.position = po.LookupID
+                                WHERE                                                                                                                
+                                (@JobDepartmentIDArray = '0' OR  charindex( ',' + (convert(varchar, S.JobDepartment) + ','), ',' + @JobDepartmentIDArray + ',',0) > 0)
+                                AND
+                                (@UserIDArray = '0' OR charindex( ',' + (convert(varchar,CD.UserID) + ','), ',' + @UserIDArray + ',',0) > 0)
+								AND
+                                (@PositionList = '0' OR  charindex( ',' + (convert(varchar, S.position) + ','), ',' + @PositionList + ',',0) > 0)
                               
                           
 ) AA

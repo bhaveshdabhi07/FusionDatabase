@@ -148828,7 +148828,7 @@ FROM (
 		CASE WHEN LeaveType like ''%sick%'' THEN isnull(L.TotalHours,0) ELSE 0 END  as [Sick],
 		CASE WHEN LeaveType like ''%family%'' THEN isnull(L.TotalHours,0) ELSE 0 END  as [Family],
 		CASE WHEN LeaveType like ''%study%'' THEN isnull(L.TotalHours,0) ELSE 0 END  as [Study],
-		CASE WHEN LeaveType like ''%ternity%'' THEN isnull(L.TotalHours,0) ELSE 0 END  as [Maternity],
+		CASE WHEN LeaveType like ''%ternity%'' OR LeaveType LIKE ''%Parental%'' THEN isnull(L.TotalHours,0) ELSE 0 END  as [Maternity],
 		CASE WHEN LeaveType like ''%unpaid%'' THEN isnull(L.TotalHours,0) ELSE 0 END  as [Unpaid],
 		CASE WHEN LeaveType like ''%discretionary%'' THEN isnull(L.TotalHours,0) ELSE 0 END  as [Discretionary],
 		CASE WHEN LeaveType like ''%casual%'' THEN isnull(L.TotalHours,0) ELSE 0 END  as [Casual],
@@ -148842,7 +148842,8 @@ FROM (
 				  LeaveType NOT like ''%unpaid%'' AND
 				  LeaveType NOT like ''%discretionary%'' AND
 				  LeaveType NOT like ''%casual%'' AND
-				  LeaveType NOT like ''%overtime%''
+				  LeaveType NOT like ''%overtime%'' AND
+				  LeaveType NOT LIKE ''%Parental%''
 		THEN isnull(L.TotalHours,0) ELSE 0 END  as [Bonus]
 
 		FROM Staff S
@@ -149118,7 +149119,7 @@ FROM @Temp T
 
 
 SET ANSI_WARNINGS ON
-SET NOCOUNT OFF', 0, '2021-09-17 17:05:29.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
+SET NOCOUNT OFF', 0, '2022-03-01 08:34:42.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 
 GO
 SET IDENTITY_INSERT dbo.Views OFF
