@@ -10,6 +10,7 @@
   [IsVisible] [bit] NULL,
   [IsDisabled] [bit] NULL,
   [NoRequiredValidation] [bit] NULL,
+  [UserModuleID] [int] NULL,
   CONSTRAINT [PK_OnlineLabelSetup] PRIMARY KEY CLUSTERED ([LabelID])
 )
 ON [PRIMARY]

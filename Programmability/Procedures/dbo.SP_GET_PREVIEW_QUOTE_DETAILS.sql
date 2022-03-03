@@ -123,7 +123,8 @@ ISNULL(stk.Width,0) as StockWidth,
 ISNULL(stk.Length,0) as StockLength,  
 ps.FirstName + ' '+ ps.Surname as ValueAddRep,  
 lg.FirstName + ' '+ lg.Surname as SolutionRep,  
-ts.FirstName + ' '+ ts.Surname as TeleSalesRep  
+ts.FirstName + ' '+ ts.Surname as TeleSalesRep,
+d.ExportedDoc
 from COST_ESTIMATE_MASTER d          
 join Entity cl on d.EntityID = cl.EntityID  
 left join Users ps on cl.SalesValueID = ps.StaffID  

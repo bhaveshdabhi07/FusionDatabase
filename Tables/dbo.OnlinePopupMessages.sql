@@ -5,6 +5,7 @@
   [Message] [varchar](500) NULL,
   [Label] [varchar](50) NULL,
   [Description] [varchar](500) NULL,
+  [UserModuleID] [int] NULL,
   CONSTRAINT [PK_PopupMessages] PRIMARY KEY CLUSTERED ([MessageID])
 )
 ON [PRIMARY]
