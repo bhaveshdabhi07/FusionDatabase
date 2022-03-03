@@ -109,10 +109,6 @@ ALTER TABLE [dbo].[Job_Stock]
 GO
 
 ALTER TABLE [dbo].[Job_Stock]
-  ADD CONSTRAINT [FK_Job_Stock_Job_Stock_DocID] FOREIGN KEY ([DocID]) REFERENCES [dbo].[Projects] ([ProjectID])
-GO
-
-ALTER TABLE [dbo].[Job_Stock]
   ADD CONSTRAINT [FK_Job_Stock_Job_Stock_PriceCategoryID] FOREIGN KEY ([PriceCategoryID]) REFERENCES [dbo].[Lookup] ([LookupID])
 GO
 
