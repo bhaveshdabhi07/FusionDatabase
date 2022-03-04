@@ -41,6 +41,7 @@
   [ShareVaccineResult] [int] NULL,
   [DepartmentID] [int] NULL,
   [BirthDate] [datetime] NULL,
+  [StaffNum] [varchar](500) NULL,
   CONSTRAINT [PK_StaffDetails] PRIMARY KEY CLUSTERED ([StaffDetailsID])
 )
 ON [PRIMARY]

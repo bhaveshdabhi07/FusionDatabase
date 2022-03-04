@@ -7,6 +7,7 @@ CREATE PROCEDURE [dbo].[SP_STAFF_LIST](
 @SortOrder as Nvarchar(max),
 @RoleID AS INT,
 @UserID AS INT,
+@IsAdmin AS BIT,
 @StaffMember as Nvarchar(max),
 @Approver as Nvarchar(max),
 @StaffNum as Nvarchar(max),
@@ -41,6 +42,19 @@ AS
 BEGIN
 
 if @Length = -1 Set @Length = 2147483647
+
+Declare @tblStaffIDs Table  
+(  
+  StaffID int  
+)  
+
+if(@IsAdmin != 1)  
+Begin  
+       Insert into @tblStaffIDs  
+	   select u.StaffID from UserDivisions ud join Users u on ud.UserID = u.UserID AND ud.DivisionID IN (select DivisionID from UserDivisions where UserID = @UserID)
+End  
+
+
 
 IF OBJECT_ID('tempdb.dbo.#TEMP', 'U') IS NOT NULL
   DROP TABLE #TEMP;
@@ -184,6 +198,7 @@ OR (CASE WHEN CharIndex(',' + '1' +',' ,  ',' + @StaffTypeList + ',') > 0 THEN I
 OR (CASE WHEN CharIndex(',' + '2' +',' ,  ',' + @StaffTypeList + ',') > 0 THEN ISNULL(IsContractor,0) ELSE 0 END)  = 1
 OR (CASE WHEN CharIndex(',' + '3' +',' ,  ',' + @StaffTypeList + ',') > 0 THEN ISNULL(isOther,0) ELSE 0 END) = 1
 )
+and (@IsAdmin = 1 OR StaffID IN (select StaffID from @tblStaffIDs))
 and (@DivisionList is null or @DivisionList = '' OR CharIndex(',' + convert(varchar,Departmentid ) +',' ,  ',' + @DivisionList + ',') > 0)
 and (@isActive IS NULL OR ISNULL(isActive,0) = @isActive)
 and (@IDPassportNo IS NULL OR @IDPassportNo = '' OR (IDNum) like '%'+ @IDPassportNo + '%' OR (PassportNum) like '%'+ @IDPassportNo + '%' )

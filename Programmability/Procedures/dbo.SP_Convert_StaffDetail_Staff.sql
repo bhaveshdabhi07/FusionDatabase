@@ -30,13 +30,14 @@ begin try
 		NatureOfDisablity,MaritalStatus,SpouseName,SpouseSurname,SpouseTelNo1,
 		SpouseTelNo2,SpouseCellNo,StaffPicture,BankID,Accountname,AccountNum,
 		AccountTypeID,BranchName,BranchCode,Ethnicity,TrailerExpId,HazchemExpId,OtherTraining,PDPTypeID,
-		PDPExpiryDate,sTel,sTel2,Ext,TaxRefNo,Maidenname,StaffDetailID,isActive,BirthDate)
+		PDPExpiryDate,sTel,sTel2,Ext,TaxRefNo,Maidenname,StaffDetailID,isActive,BirthDate,StaffNum)
 		select s.Intials,s.Firstname,s.Surname,isnull(s.Firstname,'')+' '+ISNULL(s.Surname,''),s.TitleID,s.GenderID,s.IDNumber,
 		s.PassportNo,s.WorkPermitNo,s.IssuedCountryID,s.ExpiryDate,s.CitizenshipID,s.TelNumber1,s.EmailAddress,s.Disability,
 		s.NatureOfDisablility,s.MaritialStatusId,s.SpouseRelativeFirstName,s.SpouseRelativeSurname,s.SpouseRelativeTelNo1,
 		s.SpouseRelativeTelNo2,s.SpouseRelativeCellNo,s.StaffPicture,sb.BankID,sb.AccountHolderName,sb.AccountNumber,
 		sb.AccountTypeID,sb.Branch,sb.BrandCode,s.RaceID,od.TrailerExpId,od.HazchemExpId,od.OtherTraining,od.PDPTypeID,
-		od.PDPExpiryDate,s.TelNumber2,s.TelNumber3,s.TelNumber4,SARSTaxNo,Maidenname,@StaffDetailID,CAST(1 as bit),s.BirthDate
+		od.PDPExpiryDate,s.TelNumber2,s.TelNumber3,s.TelNumber4,SARSTaxNo,Maidenname,@StaffDetailID,CAST(1 as bit),s.BirthDate,
+		s.StaffNum
 		from StaffDetails s
 		left join StaffBankDetails sb on s.StaffDetailsID=sb.StaffDetailID
 		left join OtherDetails od on s.StaffDetailsID=od.StaffDetailId
@@ -53,6 +54,7 @@ begin try
 		DECLARE @title as varchar(50)
 		DECLARE @Gender as int
 		DECLARE @IDNum as varchar(50)
+		DECLARE @StaffNum as varchar(50)
 		DECLARE @PassportNum as varchar(50)
 		DECLARE @WorkPermitNo as varchar(50)
 		DECLARE @CountryOfIssue as int
@@ -90,7 +92,7 @@ begin try
 		DECLARE @StaffDetailID1 as int
 
 		select @Initials=s.Intials,@Firstname = s.Firstname,@Surname = s.Surname,@FullName = isnull(s.Firstname,'')+' '+ISNULL(s.Surname,''),
-		@title = s.TitleID,@Gender = s.GenderID,@IDNum = s.IDNumber,
+		@title = s.TitleID,@Gender = s.GenderID,@IDNum = s.IDNumber,@StaffNum = s.StaffNum,
 		@PassportNum = s.PassportNo,@WorkPermitNo = s.WorkPermitNo,@CountryOfIssue = s.IssuedCountryID,@ExpiryDate = s.ExpiryDate,
 		@Citizenship = s.CitizenshipID,@Tel = s.TelNumber1,@Email = s.EmailAddress,@PhysicallyDisabled = s.Disability,
 		@NatureOfDisablity = s.NatureOfDisablility,@MaritalStatus = s.MaritialStatusId,@SpouseName = s.SpouseRelativeFirstName,
@@ -109,7 +111,7 @@ begin try
 		update Staff
 		set Initials = @Initials,Firstname = @Firstname,Surname = @Surname,FullName = @FullName,title = @title,Gender = @Gender,IDNum = @IDNum,
 		PassportNum = @PassportNum,WorkPermitNo = @WorkPermitNo,CountryOfIssue = @CountryOfIssue,ExpiryDate = @ExpiryDate,Citizenship = @Citizenship,
-		Tel = @Tel,Email = @Email,PhysicallyDisabled = @PhysicallyDisabled,
+		Tel = @Tel,Email = @Email,PhysicallyDisabled = @PhysicallyDisabled,StaffNum = @StaffNum,
 		NatureOfDisablity = @NatureOfDisablity,MaritalStatus = @MaritalStatus,SpouseName = @SpouseName,SpouseSurname = @SpouseSurname,
 		SpouseTelNo1 = @SpouseTelNo1,SpouseTelNo2 = @SpouseTelNo2,SpouseCellNo = @SpouseCellNo,StaffPicture = @StaffPicture,BankID = @BankID,
 		Accountname = @Accountname,AccountNum = @AccountNum,
