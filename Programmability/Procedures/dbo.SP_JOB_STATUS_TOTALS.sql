@@ -40,7 +40,8 @@ CREATE PROCEDURE [dbo].[SP_JOB_STATUS_TOTALS](
 @CreatedStartDate DateTime,
 @CreatedEndDate DateTime,
 @ShowCanceled as BIT,
-@IncludeCompleteCancelled as BIT = 0
+@IncludeCompleteCancelled as BIT = 0,
+@HoldingCompany nvarchar(max) = null
 )
 
 AS
@@ -227,6 +228,8 @@ Left Join Entity E
 ON P.EntityID = E.EntityID
 Left Join Entity INVE
 ON P.InvoiceEntityID = INVE.EntityID
+Left Join Entity HOLENT
+	ON E.AlternateCompanyID = HOLENT.EntityID
 where P.IsJob = 1 AND
 (@IsAdmin = 1 OR P.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))
 and (@JobNo IS NULL OR Convert(varchar(50), P.ProjectID) LIKE '%'+@JobNo+'%' OR Convert(varchar(50), P.JobCode) LIKE '%'+@JobNo+'%')
@@ -257,6 +260,7 @@ and (@StartDate is null or @StartDate = '' OR CAST(P.CustomerDueDate as Date) >=
 and (@EndDate is null or @EndDate = '' OR CAST(P.CustomerDueDate as Date) <= CAST(@EndDate as Date))
 and (@Zones is null or @Zones = '' OR P.EntityID IN (select DISTINCT EntityID from @EntityIDs))
 and (@EntityName is Null OR @EntityName = '' OR E.Company LIKE '%'+@EntityName+'%' OR INVE.Company LIKE '%'+@EntityName+'%')
+and (@HoldingCompany is Null OR @HoldingCompany = '' OR HOLENT.Company LIKE '%'+@HoldingCompany+'%')
 and (@MachineDetails is null or @MachineDetails = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))
 and (@RNS is null or @RNS = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))
 and (@Vehicle is null or @Vehicle = '' OR CharIndex(',' + convert(varchar,P.Vehicle ) +',' ,  ',' + @Vehicle + ',') > 0)

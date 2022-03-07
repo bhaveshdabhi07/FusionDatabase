@@ -41,6 +41,7 @@ OnlineAuthorize varchar(5000),
 [ModuleID] int,
 [ModuleName] varchar(1000),
 [SiteManager] varchar(1000),
+[Description] nvarchar(max),
 [TotalHours] decimal(18,2),
 [TravellingHours] decimal(18,2),
 [OvertimeHours] decimal(18,2),
@@ -48,7 +49,7 @@ OnlineAuthorize varchar(5000),
 )
 
 --Add Timesheets
-INSERT INTO #TSCalendar (TimesheetDate, StaffID, UserName, StaffImage,ClientName,ProjectID,ProjectName,ModuleID,ModuleName,SiteManager, TotalHours,TravellingHours,OvertimeHours,
+INSERT INTO #TSCalendar (TimesheetDate, StaffID, UserName, StaffImage,ClientName,ProjectID,ProjectName,ModuleID,ModuleName,SiteManager,Description, TotalHours,TravellingHours,OvertimeHours,
 StandardHours,TimesheetStatus,OnlineAuthorize)
 SELECT
 Cast(T.TimesheetDate as date) as [Date],
@@ -61,6 +62,7 @@ P.ProjectName,
 M.ModuleID,
 M.ModuleName,
 pm.Firstname + ' ' + pm.Surname as SiteManager,
+dev.Notes as Description,
 ISNULL(SUM(T.HoursDone),0) as [TotalHours],
 (CASE WHEN MTRC.Value Like '%Travel%' THEN ISNULL(SUM(T.HoursDone),0) ELSE 0 END) as [TravellingHours],
 CASE WHEN ISNULL(SUM(T.HoursDone),0) -  (CASE WHEN MTRC.Value Like '%Leave%' THEN ISNULL(SUM(T.HoursDone),0) ELSE 0 END) -
@@ -105,9 +107,9 @@ AND (@TimesheetIDs IS NULL OR CharIndex(',' + convert(varchar,T.TimesheetID) +',
 AND (@StaffIDs IS NULL OR CharIndex(',' + convert(varchar,U.StaffID) +',' ,  ',' + @StaffIDs + ',') > 0)
 AND (@ProjectID IS NULL OR T.ProjectID = @ProjectID)
 AND (@EntityID IS NULL OR P.EntityID = @EntityID)
-GROUP BY U.StaffID, S.Firstname, S.Surname,S.StaffPicture,e.Company,P.ProjectID, P.ProjectName,M.ModuleID, M.ModuleName,MTRC.Value,lkp.Value,T.DevApptID,LPD.HoursPerDay,s.isContract, Cast(T.TimesheetDate as date),pm.Firstname,pm.Surname
+GROUP BY U.StaffID, S.Firstname, S.Surname,S.StaffPicture,e.Company,P.ProjectID, P.ProjectName,M.ModuleID, M.ModuleName,dev.Notes,MTRC.Value,lkp.Value,T.DevApptID,LPD.HoursPerDay,s.isContract, Cast(T.TimesheetDate as date),pm.Firstname,pm.Surname
 
-SELECT [TimesheetDate],[StaffID],[UserName],[StaffImage],ProjectID,ProjectName,ModuleID,ModuleName,ClientName,[TotalHours], TravellingHours,OvertimeHours,StandardHours,
+SELECT [TimesheetDate],[StaffID],[UserName],[StaffImage],ProjectID,ProjectName,ModuleID,ModuleName,Description,ClientName,[TotalHours], TravellingHours,OvertimeHours,StandardHours,
 TimesheetStatus,OnlineAuthorize,SiteManager
 FROM #TSCalendar TSC
 

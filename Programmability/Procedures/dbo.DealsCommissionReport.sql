@@ -85,16 +85,21 @@ StatusLookup.LookupID as StatusID,
 StatusLookup.Value as [Status],
 (select max([Date]) from LeadStatusLog ls
 where ls.LeadID = LD.LeadID) as StatusDate,
-CostProb.Value as CostProbability
+CostProb.Value as CostProbability,
+ind.Value as InboundAgent,
+PSALES.FirstName + ' ' + PSALES.Surname AS ConversionConsultant,
+EN.accountnum as AccountNumber
 from
 dbo.LeadDetails AS LD
 LEFT OUTER JOIN dbo.Entity AS EN ON LD.EntityID = EN.EntityID
 LEFT OUTER JOIN dbo.Staff AS SALREP ON LD.SalesConsID = SALREP.StaffID
 LEFT OUTER JOIN dbo.Users AS SALREP1 ON SALREP.StaffID = SALREP1.StaffID
+LEFT OUTER JOIN dbo.Staff AS PSALES ON LD.SalesPresalesID = PSALES.StaffID
 LEFT OUTER JOIN dbo.EntityContact AS EC ON LD.EntityContactID = EC.EntityContactID
 LEFT OUTER JOIN dbo.Lookup AS StatusLookup ON LD.StatusID = StatusLookup.LookupID
 LEFT OUTER JOIN dbo.Deal_CostDetails As CostDetails On LD.LeadID = CostDetails.DealID 
 LEFT OUTER JOIN dbo.Lookup As CostProb On CostDetails.CostProbabilityID = CostProb.LookupID 
+LEFT OUTER JOIN dbo.Lookup As ind On EC.IndustryID = ind.LookupID 
 
 WHERE 1=1
 

@@ -45,7 +45,8 @@ CREATE PROCEDURE [dbo].[SP_JOB_LIST](
 @CreatedStartDate DateTime = NULL,
 @CreatedEndDate DateTime = NULL,
 @ShowCanceled as BIT = 0,
-@IncludeCompleteCancelled as BIT = 0
+@IncludeCompleteCancelled as BIT = 0,
+@HoldingCompany nvarchar(max) = null
 )
 
 AS
@@ -140,6 +141,7 @@ DECLARE @ManufactureStartDateParam DateTime = @ManufactureStartDate
 DECLARE @ManufactureEndDateParam DateTime = @ManufactureEndDate
 DECLARE @ZonesParam nvarchar(max) = @Zones
 DECLARE @EntityNameParam nvarchar(max) = @EntityName
+DECLARE @HoldingCompanyParam nvarchar(max) = @HoldingCompany
 DECLARE @MachineDetailsParam nvarchar(max) = @MachineDetails
 DECLARE @RNSParam nvarchar(max) = @RNS
 DECLARE @VehicleParam nvarchar(max) = @Vehicle
@@ -604,6 +606,8 @@ and (@ZonesParam is null or @ZonesParam = '' OR P.EntityID IN (select DISTINCT E
 
 and (@EntityNameParam is Null OR @EntityNameParam = '' OR E.Company LIKE '%'+@EntityNameParam+'%' OR INVENT.Company LIKE '%'+@EntityNameParam+'%')
 
+and (@HoldingCompanyParam is Null OR @HoldingCompanyParam = '' OR HOLENT.Company LIKE '%'+@HoldingCompanyParam+'%')
+
 and (@MachineDetailsParam is null or @MachineDetailsParam = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))
 
 and (@RNSParam is null or @RNSParam = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))
@@ -682,6 +686,8 @@ Left Join Entity E
 	ON P.EntityID = E.EntityID
 Left Join COST_ESTIMATE_MASTER CEM
 	ON P.CEDocID = CEM.DocID
+Left Join Entity HOLENT
+	ON E.AlternateCompanyID = HOLENT.EntityID
 where P.isJob = 1 
 AND (@IsAdminParam = 1 OR E.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))
 
@@ -765,6 +771,8 @@ and (@CreatedEndDateParam is null or @CreatedEndDateParam = '' OR CAST(P.DateAdd
 and (@ZonesParam is null or @ZonesParam = '' OR P.EntityID IN (select DISTINCT EntityID from @EntityIDs))
 
 and (@EntityNameParam is Null OR @EntityNameParam = '' OR E.Company LIKE '%'+@EntityNameParam+'%' OR P.InvoiceEntityID LIKE '%'+@EntityNameParam+'%')
+
+and (@HoldingCompanyParam is Null OR @HoldingCompanyParam = '' OR HOLENT.Company LIKE '%'+@HoldingCompanyParam+'%')
 
 and (@MachineDetailsParam is null or @MachineDetailsParam = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))
 

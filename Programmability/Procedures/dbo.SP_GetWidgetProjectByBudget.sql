@@ -1,7 +1,8 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
 CREATE PROCEDURE [dbo].[SP_GetWidgetProjectByBudget] (
-@BillingStatus varchar(50)
+@BillingStatus varchar(50),
+@ProjectIDs nvarchar(max)
 )
 AS
 
@@ -37,6 +38,7 @@ BEGIN
 	Where ISNULL(P.isJob,0) = 0 AND ISNULL(PS.ProjectState,'') NOT LIKE '%Inactive%'
 	AND ISNULL(T.HoursDone,M.EstHours) > 0
 	AND L.Value = @BillingStatus
+	AND (@ProjectIDs IS NULL OR CharIndex(',' + convert(varchar,P.ProjectID) +',' ,  ',' + @ProjectIDs + ',') > 0)
 	Group By P.ProjectID,P.ProjectName,L.Value
 	Order By SUM(M.EstHours) DESC
 END

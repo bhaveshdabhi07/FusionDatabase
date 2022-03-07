@@ -8,7 +8,8 @@ CREATE procedure [dbo].[SP_GetWidgetCRMChartData] (
 @DivisionID NVARCHAR(MAX),
 @BusinessUnit NVARCHAR(MAX),
 @ReportCategoryID NVARCHAR(MAX),
-@InterviewboardID int = null
+@InterviewboardID int = null,
+@ProjectIDs nvarchar(MAX) = null
 )
 
 -------------------------------------------------------
@@ -375,8 +376,8 @@ Left Join Users U
 ON T.userID = U.UserID
 Left Join Lookup L
 ON T.tStatus = L.LookupID
-Where L.Value NOT LIKE '%Complete%' AND L.Value NOT LIKE '%Cancel%'
-AND CAST(T.DateCaptured AS DATE) between CAST(@StartDate AS DATE) AND CAST(@EndDate AS DATE)
+Where L.Value NOT LIKE '%Complete%' AND L.Value NOT LIKE '%Cancel%' AND L.Value NOT LIKE '%Close%'
+AND (CAST(T.DateCaptured AS DATE) >= CAST(@StartDate AS DATE) AND CAST(T.DateCaptured AS DATE) <= CAST(@EndDate AS DATE))
 AND (@DivisionID IS NULL OR CharIndex(',' + convert(varchar,T.DivID) +',' ,  ',' + @DivisionID + ',') > 0)
 AND CharIndex(',' + convert(varchar,T.userID) +',' ,  ',' + @UserID + ',') > 0
 Group By U.FirstName,U.Surname
@@ -545,6 +546,7 @@ WHERE ISNULL(P.isJob,0) = 0 AND CAST(T.TimesheetDate AS DATE) between CAST(@Star
 AND CharIndex(',' + convert(varchar,U.userID) +',' ,  ',' + @UserID + ',') > 0
 AND (@BusinessUnit IS NULL OR CharIndex(',' + convert(varchar,S.JobDepartment) +',' ,  ',' + @BusinessUnit + ',') > 0)
 AND (@ReportCategoryID IS NULL OR CharIndex(',' + convert(varchar,UR.ReportCategoryID) +',' ,  ',' + @ReportCategoryID + ',') > 0)
+AND (@ProjectIDs IS NULL OR CharIndex(',' + convert(varchar,P.ProjectID) +',' ,  ',' + @ProjectIDs + ',') > 0)
 AND ISNULL(PS.ProjectState,'') NOT LIKE '%InActive%'
 Group By P.ProjectName
 Order By SUM(T.HoursDone) DESC

@@ -5,7 +5,7 @@
   [EntityContactID] [int] NULL,
   [DivID] [int] NULL,
   [UserID] [int] NULL,
-  [CallDescription] [varchar](2000) NULL,
+  [CallDescription] [nvarchar](max) NULL,
   [Notes] [varchar](8000) NULL,
   [ApptDate] [datetime] NULL,
   [AppiontmentID] [int] NULL,
@@ -40,6 +40,7 @@
   CONSTRAINT [PK_CallLog] PRIMARY KEY CLUSTERED ([CallLogID])
 )
 ON [PRIMARY]
+TEXTIMAGE_ON [PRIMARY]
 GO
 
 CREATE INDEX [IX_CallLog_ActionID]
