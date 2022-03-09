@@ -246,6 +246,14 @@
   [ProcessBoardID] [int] NULL,
   [ProcessStatusID] [int] NULL,
   [PaypointID] [int] NULL,
+  [TerminationReason] [varchar](5000) NULL,
+  [ReasonOfRegTermination] [nvarchar](max) NULL,
+  [NewEmployer] [varchar](5000) NULL,
+  [SalaryRelated] [int] NULL,
+  [PermissionToContact] [int] NULL,
+  [CoreTech] [varchar](5000) NULL,
+  [SeniorityLevel] [int] NULL,
+  [Rehire] [int] NULL,
   CONSTRAINT [PK_Staff] PRIMARY KEY CLUSTERED ([StaffID])
 )
 ON [PRIMARY]
