@@ -33969,7 +33969,8 @@ FROM (
 	[Additional 5],
 	[Additional 6],
 	SCL.ContainerID,
-	STK.StockType as [StockTypeID]
+	STK.StockType as [StockTypeID],
+	STK.IsTangible
 	FROM AccStock STK
 	LEFT JOIN (SELECT * FROM Lookup where class like ''StockType'') ST
 	ON STK.StockType = ST.Lookupid
@@ -34020,7 +34021,8 @@ FROM (
 	null as [Additional 5],
 	null as [Additional 6],
 	null as [ContainerID],
-	0 as [StockTypeID]
+	0 as [StockTypeID],
+	'''' as IsTangible
 	FROM AccGLCode GLC
 	LEFT JOIN (
 		SELECT LookupID, Value as [GL Group]
@@ -34101,7 +34103,7 @@ FROM (
 	and (divisionid = @DivID OR DivisionID = 0)
 ) A
  {where}
-ORDER By [Code], [Description], [Price Category]', 0, '2021-10-27 08:54:59.000', 0, 0, 1, 'FUSIONDEV', 'Arvindt')
+ORDER By [Code], [Description], [Price Category]', 0, '2022-03-09 04:00:39.000', 0, 0, 1, 'FUSIONDEV', 'Abhishekr')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (435990, N'cv_Acc_Stock_Sub_Type_Lookup', N'', N'SELECT LinkLookupID, Value FROM (
 	SELECT LinkLookupID, Value,LinkedTo FROM LinkLookup where class =''StockSubType''
 	UNION ALL 
@@ -91285,7 +91287,8 @@ FROM (
 	[Additional 5],
 	[Additional 6],
 	SCL.ContainerID,
-	STK.StockType as [StockTypeID]
+	STK.StockType as [StockTypeID],
+	STK.IsTangible
 	FROM AccStock STK
 	LEFT JOIN (SELECT * FROM Lookup where class like ''StockType'') ST
 	ON STK.StockType = ST.Lookupid
@@ -91336,7 +91339,8 @@ FROM (
 	null as [Additional 5],
 	null as [Additional 6],
 	null as [ContainerID],
-	0 as [StockTypeID]
+	0 as [StockTypeID],
+	'''' IsTangible
 	FROM AccGLCode GLC
 	LEFT JOIN (
 		SELECT LookupID, Value as [GL Group]
@@ -91416,7 +91420,7 @@ FROM (
 	and (divisionid = @DivID OR DivisionID = 0)
 ) A
 {where}
-ORDER By [Code], [Description], [Price Category]', 0, '2020-07-10 19:51:42.000', NULL, 0, 1, 'HAL-LAPTOP', 'half')
+ORDER By [Code], [Description], [Price Category]', 0, '2022-03-09 03:56:51.000', 0, 0, 1, 'FUSIONDEV', 'Abhishekr')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436783, N'cv_Acc_Billing_Man_CR', N'', N'
 SELECT DocID, [Doc. Type], [Doc. No.], LD.Value as [Division], 
 CASE WHEN isnull(A.UseEC,0) = 1 then EC.AccountNum ELSE E.AccountNum END as [Account],
@@ -146847,7 +146851,7 @@ LEFT JOIN (SELECT ProjectID, ProjectNum, ProjectName FROM Projects) P
 	ON C.CreatedFromProjectID = P.ProjectID 
 LEFT JOIN (SELECT * FROM Rental WHERE DocType = ''Contract'') R
 	ON CD.LineID = R.LineID 
-LEFT JOIN (SELECT LineIDS, sum(Qtys) as [Qty Returned], max(ReturnNote) as [ReturnNote], max(ReturnID) as [LastReturnID] FROM Contract_Return GROUP BY LineIDS ) CR
+LEFT JOIN (SELECT LineIDS, sum(Qtys) as [Qty Returned], max(ReturnNote) as [ReturnNote], max(ReturnID) as [LastReturnID] FROM Contract_Return {returnnote} GROUP BY LineIDS ) CR
 	ON R.LineID = CR.LineIDS 
 LEFT JOIN (SELECT ReturnID, ReturnNote FROM Contract_Return )CRN
 	ON CR.LastReturnID = CRN.ReturnID
@@ -146864,8 +146868,8 @@ LEFT JOIN (SELECT LineIDS, DateReturnedS FROM Contract_Return) DR
 WHERE --CD.Qty - isnull(CR.[Qty Returned],0) > 0
  1 = 1
 {where}
-ORDER BY R.StartDate 
-', 0, '2021-12-10 19:56:18.000', 0, 0, 1, 'FUSIONDEV', 'Abhishekr')
+ORDER BY [<last return note>] desc, R.StartDate
+', 0, '2022-03-10 08:00:10.000', 0, 0, 1, 'FUSIONDEV', 'Abhishekr')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437226, N'cv_Trip_Load_Confirm_Print_Header', N'', N'SELECT 
 	TD.DocID AS [<id>]
 	,ENT.Company AS [<transportcompany>]
@@ -147801,7 +147805,7 @@ SET NOCOUNT OFF
 SET ANSI_WARNINGS ON
 ', 0, '2021-07-02 16:07:46.000', NULL, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437232, N'cv_Acc_Rental_Return_RePrint', N'', N'{select}(
-SELECT CRP.PrintId,CD.LineID,''Contract'' as [Doc. Type], C.ProjectID as [Doc. No.],E.accountnum as [Client Account],E.Company as [Client],P.ProjectNum as [Project No.],P.ProjectName as [Project],CD.StockCode as [Code],CD.StockDescription as [Description],CONVERT(VARCHAR, R.StartDate, 111) + '' '' + CONVERT(VARCHAR, R.StartDate, 108) AS [Rental Start],CONVERT(VARCHAR, R.EndDate, 111) + '' '' + CONVERT(VARCHAR, R.EndDate, 108) AS [Rental End],CRP.QtyStillHiredOut as [Qty Still Hired Out],CRP.QtyToReturn as [Qty To Return], CRP.QtyReturned as [Qty Returned],CONVERT(VARCHAR, CRP.DateReturnedS, 111) + '' '' + CONVERT(VARCHAR, CRP.DateReturnedS, 108) as [Return Date],CRP.LastReturnNote as [Last Return Note],
+SELECT CRP.PrintId,CD.LineID,''Contract'' as [Doc. Type], C.ProjectID as [Doc. No.],E.accountnum as [Client Account],E.Company as [Client],P.ProjectNum as [Project No.],P.ProjectName as [Project],CD.StockCode as [Code],CD.StockDescription as [Description],CONVERT(VARCHAR, R.StartDate, 111) + '' '' + CONVERT(VARCHAR, R.StartDate, 108) AS [Rental Start],CONVERT(VARCHAR, R.EndDate, 111) + '' '' + CONVERT(VARCHAR, R.EndDate, 108) AS [Rental End],CRP.QtyStillHiredOut as [Qty Still Hired Out],CRP.QtyReturned as [Qty To Return], CRP.QtyReturned as [Qty Returned],CONVERT(VARCHAR, CRP.DateReturnedS, 111) + '' '' + CONVERT(VARCHAR, CRP.DateReturnedS, 108) as [Return Date],CRP.LastReturnNote as [Last Return Note],
 '''' as [Return Note] 
 FROM  Contract_Return_Prints CRP 
 LEFT JOIN CONTRACT_DETAIL  CD ON CD.LineID=CRP.LineIDS 
@@ -147814,7 +147818,7 @@ LEFT JOIN (SELECT * FROM Rental WHERE DocType = ''Contract'') R
 LEFT JOIN (SELECT EntityID, Company, Accountnum FROM Entity) E 
    ON C.EntityID = E.EntityID 
 {where}
-) t ORDER BY [Doc. No.], Client ', 0, '2021-07-01 18:37:50.000', NULL, 0, 1, 'FUSIONDEV', 'Arvindt')
+) t ORDER BY [Doc. No.], Client ', 0, '2022-03-10 07:59:19.000', 0, 0, 1, 'FUSIONDEV', 'Abhishekr')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437233, N'cv_Creditors_Audit_Report', N'', N'SET NOCOUNT ON
 SET ANSI_WARNINGS OFF
 
@@ -149818,6 +149822,116 @@ LEFT JOIN AccStockControl AS sc ON sc.StockID = s.StockID AND sc.DocType = dm.Do
 WHERE dm.DocType = ''Credit Note'' AND isnull(ComponentOfLineID,0) = 0 
 AND ((s.RequiresScanning = 1 and isnull(sc.SerialNumber,'''') = '''') or (s.RequiresBatchNo = 1 and isnull(dd.StockBatchID,0) = 0))
 AND dm.DocID = {DocId}', 0, '2022-01-10 09:28:27.000', 0, 0, 1, 'FUSIONDEV', 'Abhishekr')
+GO
+SET IDENTITY_INSERT dbo.Views OFF
+GO
+SET IDENTITY_INSERT dbo.Views ON
+GO
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (13, N'cv_GL_For_Account_Setup', N'', N'
+
+    SELECT 
+    convert(varchar,G.LookupID) [ID],
+    [GL Group]
+     FROM 
+    (
+        SELECT LookupID, Upper(Value) as [GL Group] 
+        FROM Lookup 
+        where class like ''JournalType'' 
+     
+        UNION ALL
+    
+        SELECT -1, ''ACCOUNTS RECEIVABLE''
+    
+        UNION ALL
+    
+        SELECT -2, ''OUTPUT VAT CONTROL'' 
+    
+    /*  UNION ALL
+    
+        SELECT -3, ''COST OF SALES'' */
+    
+        UNION ALL
+    
+        SELECT -4, ''INVENTORY'' 
+    
+        UNION ALL
+    
+        SELECT -5, ''INPUT VAT CONTROL'' 
+    
+        UNION ALL
+    
+        SELECT -6, ''BANK'' 
+    
+        UNION ALL
+    
+        SELECT -8, ''FOREIGN EXCHANGE'' 
+    
+        UNION ALL
+    
+        SELECT -9, ''ACCOUNTS PAYABLE'' 
+    
+        UNION ALL
+    
+        SELECT -10, ''UN-RECEIVED INVENTORY'' 
+    
+        UNION ALL
+    
+        SELECT -11, ''PREPAID EXPENSE'' 
+    
+        UNION ALL
+    
+        SELECT -12, ''CAPITAL'' 
+    
+        UNION ALL
+    
+        SELECT -13, ''INVENTORY ADJUSTMENT'' 
+    
+        UNION ALL
+    
+        SELECT -14, ''CAPITAL INPUT VAT CONTROL'' 
+    
+        UNION ALL
+    
+        SELECT -15, ''CAPITAL OUTPUT VAT CONTROL'' 
+    
+            UNION ALL
+
+
+            SELECT -16, ''DISCOUNT ALLOWED'' 
+
+            UNION ALL
+
+            SELECT -17, ''DISCOUNT RECEIVED'' 
+
+            UNION ALL
+
+            SELECT -18, ''OPENING BALANCE'' 
+    ) G 
+    
+
+ ', 0, '2022-03-08 05:05:47.180', NULL, 0, 1, 'FUSIONDEV', 'VishalS')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (18, N'cv_StockPriceSelectedField', N'cv_StockPriceSelectedField', N'Select
+	ASP.StockPriceId,
+	ASP.StockId,
+	ASP.DivisionId,
+	DIV.Value as [DivisionValue],
+	ASP.CostPriceEx,
+	ASP.SellingPriceEx,
+	ASP.MinSellingPriceEx,
+	ASP.Markup,
+	ASP.PriceCategoryID,
+	PRI.Value as [PriceCategoryValue],
+	ASP.ValidFrom,
+	ASP.ValidTo,
+	ASP.NeverExpire
+From AccStockPrice ASP
+Left Join AccStock AST
+ON ASP.StockID = AST.StockID
+Left join Lookup DIV
+On ASP.DivisionId = DIV.LookupID
+Left join Lookup PRI
+ON ASP.PriceCategoryID = PRI.LookupID
+{where} ', 0, '2022-03-10 17:52:24.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 GO
 SET IDENTITY_INSERT dbo.Views OFF
 GO
