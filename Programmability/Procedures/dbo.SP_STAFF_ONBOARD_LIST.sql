@@ -64,6 +64,8 @@ select @Count=COUNT(s.StaffDetailsID)
 	on s.StaffDetailsID=sopa.StaffDetailID
 	left join (select * from StaffOnboardAddress where AddressType = 'Postal Address') sopoa
 	on s.StaffDetailsID=sopoa.StaffDetailID
+	left join OnboardJobDeparment ojd
+	on ob.DepartmentID = ojd.OnboardJobDepID
 	where (s.InActive is null or s.InActive != 1)  
 	and (@CitizenshipList is null or @CitizenshipList = '' OR CharIndex(',' + convert(varchar,s.CitizenshipID ) +',' ,  ',' + @CitizenshipList + ',') > 0) 
 		and (@EmailAddress IS NULL OR s.EmailAddress like '%'+ @EmailAddress + '%')
@@ -76,7 +78,7 @@ select @Count=COUNT(s.StaffDetailsID)
 		 OR CharIndex(',' + convert(varchar,sopoa.Region) +',' ,  ',' + @RegionList + ',') > 0)
 		and (@InterviewBoardList is null or @InterviewBoardList = '' OR CharIndex(',' + convert(varchar,ob.InterviewBoardID ) +',' ,  ',' + @InterviewBoardList + ',') > 0)
 		and (@InterviewStatusList is null or @InterviewStatusList = '' OR CharIndex(',' + convert(varchar,ob.StatusID ) +',' ,  ',' + @InterviewStatusList + ',') > 0)
-		and (@DepartmentList is null or @DepartmentList = '' OR CharIndex(',' + convert(varchar,ob.DepartmentID ) +',' ,  ',' + @DepartmentList + ',') > 0)
+		and (@DepartmentList is null or @DepartmentList = '' OR ojd.DepartmentName LIKE '%' + @DepartmentList+ '%')
 		and (@IsAdmin = 1 OR ob.DepartmentID IN (select DepartmentID from @DepartmentIDs))
 		and (@StaffDetailIDList is null or @StaffDetailIDList = '' OR CharIndex(',' + (convert(varchar, s.StaffDetailsID) + (CASE WHEN ob.OnboardingID IS NULL THEN '' ELSE '~' + convert(varchar, ob.OnboardingID) END)) +',' ,  ',' + @StaffDetailIDList + ',') > 0)
 		and (@IsRecommandedSearch = 0 OR CharIndex(',' + convert(varchar, s.StaffDetailsID) +',' ,  ',' + @RecommendStaffDetailID + ',') > 0)
@@ -179,7 +181,7 @@ select @Count AS 'RowCount',s.StaffDetailsID,s.Firstname FirstName,s.Surname,s.I
 		 OR CharIndex(',' + convert(varchar,sopoa.Region) +',' ,  ',' + @RegionList + ',') > 0)
 		and (@InterviewBoardList is null or @InterviewBoardList = '' OR CharIndex(',' + convert(varchar,ob.InterviewBoardID ) +',' ,  ',' + @InterviewBoardList + ',') > 0)
 		and (@InterviewStatusList is null or @InterviewStatusList = '' OR CharIndex(',' + convert(varchar,ob.StatusID ) +',' ,  ',' + @InterviewStatusList + ',') > 0)
-		and (@DepartmentList is null or @DepartmentList = '' OR CharIndex(',' + convert(varchar,ob.DepartmentID ) +',' ,  ',' + @DepartmentList + ',') > 0)
+		and (@DepartmentList is null or @DepartmentList = '' OR ojd.DepartmentName LIKE '%' + @DepartmentList+ '%')
 		and (@IsAdmin = 1 OR ob.DepartmentID IN (select DepartmentID from @DepartmentIDs))
 		and (@StaffDetailIDList is null or @StaffDetailIDList = '' OR CharIndex(',' + (convert(varchar, s.StaffDetailsID) + (CASE WHEN ob.OnboardingID IS NULL THEN '' ELSE '~' + convert(varchar, ob.OnboardingID) END)) +',' ,  ',' + @StaffDetailIDList + ',') > 0)
 		and (@IsRecommandedSearch = 0 OR CharIndex(',' + convert(varchar, s.StaffDetailsID) +',' ,  ',' + @RecommendStaffDetailID + ',') > 0)
@@ -385,6 +387,8 @@ left join Onboarding ob
 	on s.StaffDetailsID=sopoa.StaffDetailID
 	left join (select LookupID,Value from Lookup where Class='OnboardStaffStatus') os
 	on s.OnboardStaffStatusID=os.LookupID
+	left join OnboardJobDeparment ojd
+	on ob.DepartmentID = ojd.OnboardJobDepID
 	where (s.InActive is null or s.InActive != 1)  
 	and (@CitizenshipList is null or @CitizenshipList = '' OR CharIndex(',' + convert(varchar,s.CitizenshipID ) +',' ,  ',' + @CitizenshipList + ',') > 0) 
 		and (@EmailAddress IS NULL OR s.EmailAddress like '%'+ @EmailAddress + '%')
@@ -397,7 +401,7 @@ left join Onboarding ob
 		 OR CharIndex(',' + convert(varchar,sopoa.Region) +',' ,  ',' + @RegionList + ',') > 0)
 		and (@InterviewBoardList is null or @InterviewBoardList = '' OR CharIndex(',' + convert(varchar,ob.InterviewBoardID ) +',' ,  ',' + @InterviewBoardList + ',') > 0)
 		and (@InterviewStatusList is null or @InterviewStatusList = '' OR CharIndex(',' + convert(varchar,ob.StatusID ) +',' ,  ',' + @InterviewStatusList + ',') > 0)
-		and (@DepartmentList is null or @DepartmentList = '' OR CharIndex(',' + convert(varchar,ob.DepartmentID ) +',' ,  ',' + @DepartmentList + ',') > 0)
+		and (@DepartmentList is null or @DepartmentList = '' OR ojd.DepartmentName LIKE '%' + @DepartmentList+ '%')
 		and (@IsAdmin = 1 OR ob.DepartmentID IN (select DepartmentID from @DepartmentIDs))
 		and (@StaffDetailIDList is null or @StaffDetailIDList = '' OR CharIndex(',' + (convert(varchar, s.StaffDetailsID) + (CASE WHEN ob.OnboardingID IS NULL THEN '' ELSE '~' + convert(varchar, ob.OnboardingID) END)) +',' ,  ',' + @StaffDetailIDList + ',') > 0)
 		and (@IsRecommandedSearch = 0 OR CharIndex(',' + convert(varchar, s.StaffDetailsID) +',' ,  ',' + @RecommendStaffDetailID + ',') > 0)
