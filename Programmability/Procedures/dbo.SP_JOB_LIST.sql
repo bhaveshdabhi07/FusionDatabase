@@ -333,7 +333,9 @@ CREATE TABLE #TEMP
 	   ReleaseDate Datetime,
 	   DateManufactured Datetime,
 	   TotalExcl money, 
-	   TotalCost money
+	   TotalCost money,
+	   ClientType VARCHAR(4000),
+       ClientSubType VARCHAR(4000),
 )
 
 Insert Into #TEMP
@@ -468,7 +470,9 @@ Select
 	P.ReleaseDate,
 	P.DateManufactured,
 	(select SUM(ced1.PriceEx * ced1.Qty* ((100 - (ced1.DiscPerc)) / 100)) from COST_ESTIMATE_DETAIL ced1 where ced1.DocID = P.CEDocID) as TotalExcl,
-	(select SUM(ced2.CostPriceEx * ced2.Qty) from COST_ESTIMATE_DETAIL ced2 where ced2.DocID = P.CEDocID) as TotalExcl
+	(select SUM(ced2.CostPriceEx * ced2.Qty) from COST_ESTIMATE_DETAIL ced2 where ced2.DocID = P.CEDocID) as TotalCost,
+	typ.Value as ClientType,
+	styp.Value as ClientSubType
 From Projects P
 Left Join Lookup LSTAT
 	ON P.ProjectStateID = LSTAT.LookupID
@@ -478,6 +482,8 @@ Left Join Staff JMAN
 	ON P.ProjectManagerID = JMAN.StaffID
 Left Join Entity E
 	ON P.EntityID = E.EntityID
+LEFT JOIN dbo.Lookup AS typ ON E.EntityTypeID = typ.LookupID
+LEFT JOIN dbo.LinkLookup AS styp ON E.EntitySubTypeID = styp.LinkLookupID
 Left Join Lookup JTYPE
 	ON P.ProjectTypeID = JTYPE.LookupID
 Left Join LinkLookup JSTYPE
