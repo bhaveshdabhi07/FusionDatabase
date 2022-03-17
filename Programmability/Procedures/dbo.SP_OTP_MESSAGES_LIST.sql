@@ -1,32 +1,49 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
- CREATE Procedure [dbo].[SP_OTP_MESSAGES_LIST](
+CREATE Procedure [dbo].[SP_OTP_MESSAGES_LIST](
 	@Start AS INT,
 	@Length AS INT,
 	@SortBy as int ,
-	@SortOrder as Nvarchar(max)
+	@SortOrder as Nvarchar(max),
+	@StaffName as Nvarchar(max),
+	@Module as Nvarchar(max),
+	@Status as Nvarchar(max),
+	@CellNumber as Nvarchar(max),
+	@FromDate as Datetime,
+	@ToDate as Datetime
  )
  AS
  BEGIN
 --Created by : BHAVESH DABHI
 --Created date : 2021/07/14
---Modified by : 
---Last modified : 
---Comments    : 
+--Modified by : Mubin Saiyed
+--Last modified : 2022/03/17
+--Comments    : Added Cell Number field and Search Paramerters
 
 	Declare @OTPCOUNT INT
 	--Count Query
-	select @OTPCOUNT=COUNT(OTPID) from OTP_Messages
+	select @OTPCOUNT=COUNT(p.OTPID) from OTP_Messages p
+	left join Staff s on p.DocID = s.StaffID
+	where (@StaffName IS NULL OR (ISNULL(s.Firstname+' ','')+ISNULL(s.Surname,'')) like '%'+ @StaffName + '%')
+	and (@FromDate IS NULL OR CAST(p.DateSent as date) >= CAST(@FromDate as date))
+	and (@ToDate IS NULL OR CAST(p.DateSent as date) <= CAST(@ToDate as date))
+	and (@Module is null or ISNULL(p.Module,'') like '%'+ @Module + '%') 
+	and (@Status is null or ISNULL(p.Status,'') like '%'+ @Status + '%')
+	and (@CellNumber is null or ISNULL(p.CellNumber,'') like '%'+ @CellNumber + '%')
 
 	--SP
 	select @OTPCOUNT [RowCount],p.OTPID,p.Module,p.DocID,s.Firstname + ' ' + s.Surname as DocName,
-	p.Status,p.OTP,p.OTPMessage,p.TempID,d.DocumentName as TempName,p.DateSent,p.DateValidated
+	p.Status,p.OTP,p.OTPMessage,p.TempID,d.DocumentName as TempName,p.DateSent,p.DateValidated,
+	p.CellNumber
 	from OTP_Messages p
 	left join Staff s on p.DocID = s.StaffID
 	left join Documents d on p.TempID=d.DocumentID
+	where (@StaffName IS NULL OR (ISNULL(s.Firstname+' ','')+ISNULL(s.Surname,'')) like '%'+ @StaffName + '%')
+	and (@FromDate IS NULL OR CAST(p.DateSent as date) >= CAST(@FromDate as date))
+	and (@ToDate IS NULL OR CAST(p.DateSent as date) <= CAST(@ToDate as date))
+	and (@Module is null or ISNULL(p.Module,'') like '%'+ @Module + '%') 
+	and (@Status is null or ISNULL(p.Status,'') like '%'+ @Status + '%')
+	and (@CellNumber is null or ISNULL(p.CellNumber,'') like '%'+ @CellNumber + '%')
 	order by
 	CASE WHEN @SortBy = 1 AND @SortOrder = 'ASC'
 				THEN p.Module END ASC,
@@ -56,6 +73,10 @@ GO
 				THEN p.DateValidated END ASC,
 		  CASE WHEN @SortBy = 7 AND @SortOrder = 'DESC'
 				THEN p.DateValidated END DESC,
+	CASE WHEN @SortBy = 8 AND @SortOrder = 'ASC'
+				THEN p.CellNumber END ASC,
+		  CASE WHEN @SortBy = 8 AND @SortOrder = 'DESC'
+				THEN p.CellNumber END DESC,
 	CASE WHEN @SortBy = 0
 				THEN p.OTPID END DESC
 	OFFSET     @Start ROWS       -- skip 10 rows
