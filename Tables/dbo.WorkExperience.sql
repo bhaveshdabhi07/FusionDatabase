@@ -9,6 +9,7 @@
   [ExperienceSummary] [nvarchar](max) NULL,
   [Experience] [nvarchar](max) NULL,
   [Outcome] [nvarchar](max) NULL,
+  [SkillSummary] [nvarchar](max) NULL,
   CONSTRAINT [PK_WorkExperience] PRIMARY KEY CLUSTERED ([WorkExperienceID])
 )
 ON [PRIMARY]

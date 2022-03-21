@@ -50,7 +50,10 @@ T.UnitCost,
 else T.UnitCost * T.Qty end) TotalCost,
 T.Description,
 bu.Value as BusinessUnit,
-d.Value as Division,
+[Division] = JSON_VALUE(
+								REPLACE(
+									(Select _ = CAST(dl.Value AS VARCHAR(max)) From EntityDivision ed Left Join Lookup dl ON ed.DivisionID = dl.LookupID Where ed.EntityID = e.EntityID FOR JSON PATH)
+									,'"},{"_":"',', '),'$[0]._'),
 p.ProjectNum + ' - ' +p.ProjectName as ProjectName,
 T.IsCompleted,
 T.BillingDate,
@@ -66,7 +69,6 @@ LEFT JOIN Entity e on T.EntityID = e.EntityID
 LEFT JOIN EntityContact ec on T.EntityContactID = ec.EntityContactID
 LEFT JOIN Lookup l on T.StatusID = l.LookupID
 LEFT JOIN Lookup bu on T.BusinessUnitID = bu.LookupID
-LEFT JOIN Lookup d on T.DivisionID = d.LookupID
 LEFT JOIN Projects p on T.ProjectID = p.ProjectID
 LEFT JOIN AccStock stk on T.StockID = stk.StockID
 WHERE 
