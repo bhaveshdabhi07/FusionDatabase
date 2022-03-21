@@ -192,6 +192,39 @@ BEGIN
 	WHERE dev.DevApptID  = @TriggerID 
 END
 
+--Task Billing
+IF lower(@TriggerArea) = 'taskbilling' 
+BEGIN
+	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes], [Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode])
+	SELECT DISTINCT  @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
+	UA.DefaultdivisionID ,tb.EntityID, tb.EntityContactID, null as [SupplierID], null as [SupplierContactID],
+	null as ForUserID,tb.CreatedBy as CreateUserID, UPM.UserID  as [ManagerUserID], U.UserID as [ClientManagerUserID], 
+	'frmtimesheetdetails' as [FormName], tb.TaskBillingID as [DocNo], 
+	ATT.Value as [Status],
+	null as [Type], tb.Description , A.[Address] as [Address],
+	0 as [RequiresDelivery], A.[DeliveryAddress], A.City, A.Region, A.Country, A.Code 
+	FROM TASK_BILLING_MASTER tb
+	LEFT JOIN (SELECT EntityID, SalesConsID FROM Entity) E
+		ON tb.EntityID = E.EntityID 
+	LEFT JOIN (SELECT UserID, StaffID FROM Users) U
+		ON E.SalesConsID = U.StaffID 
+	LEFT JOIN (SELECT * FROM ProjectManagers ) PM
+		ON tb.ProjectID = PM.ProjectID
+	LEFT JOIN (SELECT StaffID, UserID FROM Users) UPM
+		ON UPM.StaffID = PM.StaffID
+	LEFT JOIN (SELECT UserID, StaffID, DefaultdivisionID  FROM Users) UA
+		ON tb.CreatedBy = UA.UserID
+	LEFT JOIN Lookup ATT 
+		ON tb.StatusID = ATT.LookupID 
+	LEFT JOIN (SELECT EntityID, MAx(EntityAddressID) as [EntityAddressID] FROM EntityAddress where AddressType like '%Phys%' or AddressType like '%deliver%' OR AddressType like '%street%' Group By EntityID ) EA
+		ON E.EntityID = EA.EntityID 
+	LEFT JOIN (SELECT EntityAddressID,[EntityID], (isnull(Address1,'') + isnull(' ' + Address2,'') + isnull(' ' + Address3,'') + isnull(', ' + City,'') + isnull(', ' + Region,'')) as [Address] ,
+				isnull(Address1,'') + isnull(' ' + Address2,'') + isnull(' ' + Address3,'') as [DeliveryAddress], City, Region, Country, Code 
+				FROM EntityAddress ) A
+		ON  EA.EntityAddressID = A.EntityAddressID 
+	WHERE tb.TaskBillingID  = @TriggerID 
+END
+
 --TASK
 IF lower(@TriggerArea) = 'task'  
 BEGIN
