@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE PROCEDURE [dbo].[SP_GET_TICKET_BY_ID](@TicketID int)
 as 
 select 
@@ -28,7 +25,10 @@ ProblemType,
 ProblemSubType,
 TicketSourceID,
 TicketSourceName,
-ticketIDLink as LinkedTicketId,
+[LinkedTicketId] = JSON_VALUE(
+								REPLACE(
+									(Select _ = (convert(varchar(50),ltm.LinkedTicketID)) From LinkedTicketMapping ltm Where ltm.TicketID = @TicketID FOR JSON PATH)
+									,'"},{"_":"',','),'$[0]._'),
 UserID,
 (select top 1 [Path] from  EntityDocument where Name LIKE '%.eml%' and TicketID=@TicketID order by DateLinked) as EmailAttachmentPath,
 (select top 1 [Name] from  EntityDocument where Name LIKE '%.eml%' and TicketID=@TicketID order by DateLinked) as EmailAttachmentName,

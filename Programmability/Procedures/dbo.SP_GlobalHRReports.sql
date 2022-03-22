@@ -547,4 +547,59 @@ or (CAST(DATEADD(YEAR,Year(@EndDate) - YEAR(s.DateEmployed),s.DateEmployed) as D
 Select * From __AnniversaryReport
 Drop Table __AnniversaryReport
 END
+
+
+IF (@ReportName = 'TerminationReport')
+BEGIN
+Select
+S.Firstname + ' ' + S.Surname as [StaffName],
+S.StaffNum,
+S.StaffPicture,
+LD.Value as [Division],
+JD.Value as [BusinessUnit],
+S.DateEmployed,
+S.TerminationDate,
+S.Firstname + ' ' + S.Surname as [ReviewerName],
+P.Value as Position,
+S.CoreTech,
+Sn.Value as SeniorityLevel,
+R.Value as Race,
+g.Value as Gender,
+S.TerminationReason,
+S.NewEmployer,
+S.ReasonOfRegTermination,
+sr.Value as SalaryRelated,
+pc.Value as PermissionToContact,
+S.Email,
+S.Cell
+From Staff S
+Left Join Users U
+ON S.StaffID = U.StaffID
+Left Join Lookup LD
+ON S.Departmentid = LD.LookupID
+Left Join Lookup JD
+ON S.JobDepartment = JD.LookupID
+Left Join Lookup P
+ON S.position = P.LookupID
+Left Join Lookup Sn
+ON S.SeniorityLevel = Sn.LookupID
+Left Join Lookup R
+ON S.Ethnicity = R.LookupID
+Left Join Lookup g
+ON S.Gender = g.LookupID
+Left Join Lookup sr
+ON S.SalaryRelated = sr.LookupID
+Left Join Lookup pc
+ON S.PermissionToContact = pc.LookupID
+Left Join UserReportCategories UR
+ON U.UserID = UR.UserID
+Left Join Staff rv
+ON S.reviewerStaffID = rv.StaffID
+Where ISNULL(S.isActive,0) = 1 AND S.TerminationDate IS NOT NULL
+AND (@StaffID IS NULL OR CharIndex(',' + convert(varchar,S.StaffID) +',' ,  ',' + @StaffID + ',') > 0)
+AND (@BusinessUnitID is null OR CharIndex(',' + convert(varchar,S.JobDepartment) +',' ,  ',' + @BusinessUnitID + ',') > 0)
+AND (@DivisionID is null OR CharIndex(',' + convert(varchar,S.DepartmentID) +',' ,  ',' + @DivisionID + ',') > 0)
+AND (@ReportCategoryID is null OR CharIndex(',' + convert(varchar,UR.ReportCategoryID) +',' ,  ',' + @ReportCategoryID + ',') > 0)
+AND ((@StartDate IS NULL AND @EndDate IS NULL) OR (CAST(S.TerminationDate as date) >= CAST(@StartDate as date) AND CAST(S.TerminationDate as date) <= CAST(@EndDate as date)))
+END
 GO
