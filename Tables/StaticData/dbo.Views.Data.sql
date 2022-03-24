@@ -1249,6 +1249,7 @@ WHERE ([date] between ''<%datefrom%> 00:00:00'' AND ''<%dateto%> 23:59:59'') AND
 --ORDER BY 1,2,3', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (435400, N'cv_contactSearch_without_company1', N'', N'select 
 ec.EntityContactID, 
+'''' AS [ ],
 ec.AlternatecontactID, 
 ec.Company, 
 --ec.Title, 
@@ -1314,7 +1315,7 @@ LJT.Value, ec.jobtitle, ec.EntityContactID, ec.AlternatecontactID, ec.Company, e
 ec.HomePhone, ec.Cell, ec.Fax, ec.Email, ec.Birthdate, ec.Ext, ec.Department, ec.Spouse, ec.AsstTitle, ec.AsstName, ec.AsstPhone, ec.AsstExt,  
 ec.Address1, ec.Address2, ec.Address3, ec.City, ec.State, ec.Code, ec.Region, ec.Country, ec.Province, ec.SendEmail, ec.SendSMS, ec.AccountNum, ec.DateAdded, 
 ec.DateModified, ec.OutlookID, LT.Value, ec.InActive
-{orderby}', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
+{orderby}', 0, '2022-03-18 10:10:27.000', 0, 0, 1, 'FUSIONDEV', 'JohanB')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (435401, N'cv_entitysearch_cli1', N'', N'
 select {top}
     e.EntityID, 
@@ -39317,7 +39318,8 @@ S.Email as [<email>],
 '''' as [<coaddr1>],
 '''' as [<coaddr2>],
 '''' as [<coaddrregion>],
-IsNull(PB.FirstName, '''') + '' '' +  IsNull(PB.Surname,'''') AS [<approver>]
+IsNull(PB.FirstName, '''') + '' '' +  IsNull(PB.Surname,'''') AS [<approver>],
+A.[Total Weight (kg)]
 FROM EXPENDITURE_MASTER DM
 LEFT JOIN (Select userid, isnull(firstname,'''') +  '' ''+ isnull(surname,'''') as [Attention], StaffID FROM users) Att
 ON DM.ProcessedBy = Att.userid 
@@ -39350,9 +39352,33 @@ ON isnull(EH.Entityid, E.EntityID) = EAP.Entityid
 LEFT JOIN (SELECT * FROM AccTaxType) ACT
 ON DM.TaxTypeID = ACT.TaxTypeID
 LEFT JOIN Users PB ON PB.UserID = DM.ProcessedBy 
+Left JOIN (
+Select DocID, Sum([Total Weight (kg)]) As [Total Weight (kg)]
+From(
+select
+DM.DocID, (CAST((IsNUll(STK.Weight,0) * IsNUll(DM.Qty,0)) AS FLOAT)/1000) AS [Total Weight (kg)]
+FROM Expenditure_Master DM
+LEFT JOIN (SELECT StockID, StockCode,Weight,PurchasedBy FROM AccStock) STK ON DM.StockID = STK.StockID
+where DM.docid in ({docid})
+Union All
+SELECT
+DD.DocID, (CAST((IsNUll(AA.Weight,0) * IsNUll(DM.Qty,0)) AS FLOAT)/1000) AS [Total Weight (kg)]
+FROM Expenditure_Master DD
+		LEFT JOIN (SELECT DocID, DocType, Qty FROM Expenditure_Master ) DM
+	ON DD.DocID = DM.DocID 
+		LEFT JOIN (SELECT StockID, DocID, DocType, LineID, SerialNumber, ContainerID FROM AccStockControl WHERE isnull(SerialNumber,'''') <> '''') SC
+	ON DD.DocID = SC.DocID 
+		AND DD.Doctype = SC.DocType
+		AND DD.DocID = SC.LineID  
+		AND DD.FromContainerID = SC.ContainerID
+        LEFT JOIN AccStock AS AA ON AA.StockId = SC.StockID
+	where DD.DocID in ({docid})
+		AND SC.LineID is not null
+) X GROUP BY X.DocId
+) A On A.DocID=Dm.DocID
 WHERE DM.DocID = {docid}
 
-', 0, '2021-09-16 12:52:28.000', 0, 0, 1, 'FUSIONDEV', 'Arvindt')
+', 0, '2022-03-19 05:27:43.000', 0, 0, 1, 'FUSIONDEV', 'Arvindt')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436072, N'cv_Acc_Print_Expenditure_Requisition', N'', N'--cv_Acc_Print_Expenditure_Requisition
 
 {select}
@@ -104097,7 +104123,7 @@ LEFT JOIN AccAccountingPeriod AP
 WHERE Gl.glcodeID IS NOT NULL AND
 		(GL.GLType = ''INCOME'' OR GL.GLType = ''OTHER INCOME'' OR GL.GLType = ''EXPENSE'' OR GL.GLType = ''COST OF SALES'') AND
 		AP.AccPeriodID IS NOT NULL', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436897, N'cv_Acc_Print_Cost_Estimate_Consolidated', N'', N'--cv_Acc_Print_Cost_Estimate
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436897, N'cv_Acc_Print_Cost_Estimate_Consolidated', N'', N'--cv_Acc_Print_Cost_Estimate_Consolidated
 /* DO NOT EDIT THIS VIEW !!! */
 
 Declare @DocID as int
@@ -104146,7 +104172,7 @@ FROM
 	CED.GroupName as [Group],
 	ProjectName as [Project],
 	isnull(ESC.EntityStockCode,CED.StockCode) as [Stock Code],
-	LC.Value as [Container], STK.Additional1, 
+	LC.Value as [Container],
 	CASE WHEN isnull(CED.Comments,'''') <> '''' AND  @CommentsBelow = 1 THEN isnull(ESC.EntityStockDescription,CED.StockDescription) + '':'' + char(13) + CED.Comments ELSE isnull(ESC.EntityStockDescription,CED.StockDescription) END as [Description],
 	isnull(ESC.EntityStockDescription,CED.StockDescription) + isnull(char(10) + STK.Specifications,'''') as [Description+Spec],
 	Comments,
@@ -104241,7 +104267,7 @@ FROM
     (SELECT Top 1 GroupName From Cost_Estimate_Detail Where LineID = CED.ComponentOfLineID) as [Group],
     null as [Project], 
     ''-    '' + isnull(ESC.EntityStockCode,CED.StockCode) as [Stock Code], 
-    null as [Container], '''',
+    null as [Container],
     CASE WHEN @PrintComponentsDQ = 1 OR @PrintComponentsD = 1  OR @PrintComponentsDQP = 1 THEN 
 		''-    '' + isnull(ESC.EntityStockDescription,CED.StockDescription)
     ELSE
@@ -104385,7 +104411,7 @@ FROM
 
 	--Comments
     SELECT distinct DD.LineID, '''',
-    DD.GroupName, '''' as [Project],'''' as [Stock Code],'''' as [Container], '''', '''' as [Code],''-      '' + Comments as [Description],
+    DD.GroupName, '''' as [Project],'''' as [Stock Code],'''' as [Container], '''' as [Code],''-      '' + Comments as [Description],
     NULL,NULL,NULL, NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,null,NULL,NULL,NULL,NULL,NULL,NULL,null,
 	DD.Rank,
 	-1000 as [Rank2],
@@ -104531,11 +104557,11 @@ UPDATE #Temp SET
 [Description] =  ''<col-grey><B>'' + isnull([Description],'''')
 WHERE LineID =0 AND @ShowCosolidated = 0
 
-UPDATE #Temp SET [Group] = ''''
+UPDATE #Temp SET [Group] = '''' where Line > 0
 /************************************************************************************************************/
 IF @ShowCosolidated = 1 
 BEGIN
-	DELETE FROM #Temp WHERE LineID <>0
+	DELETE FROM #Temp WHERE LineID IS null --<>0
 END
 
 SET IDENTITY_INSERT #Temp OFF
@@ -104547,7 +104573,7 @@ SET IDENTITY_INSERT #Temp OFF
 ORDER BY [GroupRank],[Rank],[Rank2],[LineID]
 DROP TABLE #Temp
 
-SET NoCount OFF', 0, '2022-02-09 11:20:48.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+SET NoCount OFF', 0, '2022-03-23 13:21:00.000', 0, 0, 1, 'FUSIONDEV', 'Abhishekr')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436898, N'cv_Acc_Print_Consolidated_Grouped_Invoicebk', N'', N'DECLARE @DocID AS INT
 Declare @CommentsBelow AS BIT
 SET @DocID = {docid}
@@ -116186,6 +116212,8 @@ ACC.Additional1,
 		CONVERT(VARCHAR,DD.ETADate, 111) AS [ETA Date],
 		dbo.fnFormatNumber((ISNULL(ACC.[Weight],0))/ 1000.00) + '' Kg'' AS [Unit Weight (kg)],
 		dbo.fnFormatNumber((ISNULL(ACC.[Weight],0) * DD.Qty)/ 1000.00) + '' Kg'' AS [Weight (kg)],
+		dbo.fnFormatNumber((ISNULL(ACC.[Weight],0))/ 1000.00) + '' Kg'' AS [Unit Weight],
+		dbo.fnFormatNumber((ISNULL(ACC.[Weight],0) * DD.Qty)/ 1000.00) + '' Kg'' AS [Weight],
 		''  '' AS [Size],
 		''  '' AS [Checked],
 		'''' as [Blank]
@@ -116444,6 +116472,8 @@ ACC.Additional1,
 	'''' as [Report Category],
 	ISNULL(A.SerialNo,'''') AS [Asset],
 	'''' as [ETA Date],
+	'''' as [Unit Weight (kg)],
+	'''' AS [Weight (Kg)],
 	'''' as [Unit Weight],
 	'''' AS [Weight],
 	''  '' AS [Size],
@@ -116540,6 +116570,8 @@ ACC.Additional1,
 	'''' as [Report Category],
 	'''' AS [Asset],
 	'''' as [ETA Date],
+	'''' as [Unit Weight (Kg)],
+	'''' as [Weight (Kg)],
 	'''' as [Unit Weight],
 	'''' as [Weight],
 	''  '' AS [Size],
@@ -116622,6 +116654,8 @@ ACC.Additional1,
     '''' as [Report Category],
     '''' AS [Asset],
     '''' as [ETA Date],
+	'''' as [Unit Weight (kg)],
+	'''' AS [Weight (Kg)],
 	'''' as [Unit Weight],
     '''' as [Weight],
 	'''' AS [Size],
@@ -116709,7 +116743,7 @@ END
 
 
 DROP TABLE #Temp
-SET NoCount OFF', 0, '2022-02-09 10:55:20.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+SET NoCount OFF', 0, '2022-03-17 13:00:00.000', 0, 0, 1, 'FUSIONDEV', 'Arvindt')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436991, N'cv_Acc_RPT_JobReconExpenseClaims', N'', N'--cv_Acc_RPT_JobReconExpenseClaims
 SET ANSI_WARNINGS OFF
 SET NOCOUNT ON
