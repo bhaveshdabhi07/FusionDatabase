@@ -17,6 +17,7 @@ ISNULL(ea1.Address3,'') as  PostalAddress3,
 ISNULL(ea1.City,'') as PostalCity,
 ISNULL(ea1.Region,'') as PostalRegion,
 ISNULL(ea1.Country,'') as PostalCountry,
+ISNULL(ea1.Code,'') as PostalCode,
 ISNULL(ea2.Address5,'') as GPSDirection
 from (
 SELECT        

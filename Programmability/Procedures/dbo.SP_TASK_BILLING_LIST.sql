@@ -56,6 +56,7 @@ bu.Value as BusinessUnit,
 									,'"},{"_":"',', '),'$[0]._'),
 p.ProjectNum + ' - ' +p.ProjectName as ProjectName,
 T.IsCompleted,
+T.IsRejected,
 T.BillingDate,
 T.Currency,
 [ManagerWithImages] = JSON_VALUE(

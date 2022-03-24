@@ -22,6 +22,7 @@
   [StartDate] [datetime] NULL,
   [EndDate] [datetime] NULL,
   [BillingPeriodID] [int] NULL,
+  [IsRejected] [bit] NULL,
   CONSTRAINT [PK_TASK_BILLING_MASTER] PRIMARY KEY CLUSTERED ([TaskBillingID])
 )
 ON [PRIMARY]
