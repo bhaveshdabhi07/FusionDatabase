@@ -85,7 +85,9 @@ Isnull(Ap2.Firstname+' ','')+Isnull(Ap2.Surname,'') as Appr2Name,
 Isnull(Ap3.Firstname+' ','')+Isnull(Ap3.Surname,'') as Appr3Name,
 l.Value as ReferenceName,
 clm.ReferenceID,
-(select top 1 IPAddress + ' | ' + Convert(varchar,Date,120) from ExpenseStatusLog where DocID = clm.DocID order by date desc) as OnlineAuthorize
+(select top 1 IPAddress + ' | ' + Convert(varchar,Date,120) from ExpenseStatusLog where DocID = clm.DocID order by date desc) as OnlineAuthorize,
+clm.isRejected,
+clm.isAccepted
 from EXPENDITURE_MASTER clm
 left join Users crtby
  on clm.CreatedBy = crtby.UserID
