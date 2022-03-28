@@ -24,7 +24,7 @@ CREATE PROCEDURE [dbo].[SP_QUOTE_LIST](
 @CreatedBy as Int,    
 @CToDate as Datetime,    
 @AssetList as Nvarchar(max),    
-@isHideOldRivised as bit,    
+@ShowLatestRevised as bit,    
 @ContactName as Nvarchar(max),    
 @IsDeallink bit = null,    
 @JobNumber as Nvarchar(max),    
@@ -47,7 +47,7 @@ AS
 BEGIN    
     
 if @Length = -1 Set @Length = 9223372036854775807     
-    
+
 DECLARE @HideQuoteType int = null    
 DECLARE @QuoteApproveStatus varchar(50) = null    
 DECLARE @QuoteRejectedStatus varchar(50) = null    
@@ -115,6 +115,7 @@ RejectReason varchar(5000),
 EntityType varchar(5000),
 EntitySubType varchar(5000)
 )    
+
     
 DECLARE @QuoteView as TABLE    
 (    
@@ -357,9 +358,10 @@ and (@SalesConsultantList is null or @SalesConsultantList = '' OR CharIndex(',' 
 and (@DivisionList is null or @DivisionList = '' OR CharIndex(',' + convert(varchar,qtmaster.DivisionID ) +',' ,  ',' + @DivisionList + ',') > 0)     
 and (@AssetList is null or @AssetList = '' OR CharIndex(',' + convert(varchar,qtmaster.MasterAssetID ) +',' ,  ',' + @AssetList + ',') > 0)     
 and (@QuoteForList is null or @QuoteForList = '' OR CharIndex(',' + convert(varchar,qtmaster.QuoteForID ) +',' ,  ',' + @QuoteForList + ',') > 0)     
-and (@QuoteSourceList is null or @QuoteSourceList = '' OR CharIndex(',' + convert(varchar,qtmaster.QuoteSourceID ) +',' ,  ',' + @QuoteSourceList + ',') > 0)   AND ((@isHideOldRivised = 1 and (qtmaster.DocID in (select DOCID from COST_ESTIMATE_MASTER where Revision is null) OR    
+and (@QuoteSourceList is null or @QuoteSourceList = '' OR CharIndex(',' + convert(varchar,qtmaster.QuoteSourceID ) +',' ,  ',' + @QuoteSourceList + ',') > 0)  
+AND ((@ShowLatestRevised = 1 and (qtmaster.DocID in (select DOCID from COST_ESTIMATE_MASTER where Revision is null) OR    
 qtmaster.DocID IN (select MAX(DOCID) from COST_ESTIMATE_MASTER where RevisedToDoc is not null group by RevisedToDoc)))    
-OR ISNULL(@isHideOldRivised,0) = 0)    
+OR ISNULL(@ShowLatestRevised,0) = 0)    
 AND ((ISNULL(@IsDeallink, 0) = 0 AND (@DocID IS NULL OR qtmaster.DocID = @DocID OR qtmaster.RevisedToDoc = @DocID)) OR    
 (@IsDeallink = 1    
 AND    
