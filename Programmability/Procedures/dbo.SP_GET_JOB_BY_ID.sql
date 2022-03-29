@@ -65,7 +65,11 @@ p.DivID,
 p.CreatedFromProjectID,  
 p.ProjPriority as PriorityID,  
 (select TOP 1 ContainerID from ProjectContainers where ProjectID = p.ProjectID) as ProjectorContainerID,
-p.QuoteForID
+p.QuoteForID,
+p.ShippedWith as ShippedWithID,
+p.WarrentySupplierID,
+p.TechDroppedOff as TechnicianDroppedOffID,
+p.TechReceived as TechnicianReceivedID
 from Projects p   
 left join Entity e on p.EntityID = e.EntityID  
 left join Entity hc on e.AlternateCompanyID = hc.EntityID  
