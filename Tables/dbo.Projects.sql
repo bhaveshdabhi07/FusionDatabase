@@ -171,6 +171,10 @@
   [SignedID] [int] NULL,
   [QuoteForID] [int] NULL,
   [LeadID] [bigint] NULL,
+  [ShippedWith] [int] NULL,
+  [WarrentySupplierID] [int] NULL,
+  [TechDroppedOff] [int] NULL,
+  [TechReceived] [int] NULL,
   CONSTRAINT [PK_Projects_1] PRIMARY KEY CLUSTERED ([ProjectID])
 )
 ON [PRIMARY]
