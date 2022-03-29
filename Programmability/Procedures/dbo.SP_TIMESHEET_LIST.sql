@@ -359,7 +359,14 @@ LEFT JOIN @StatusViewColumn SVC
 ON ST.StatusID = SVC.StatusID        
         
 DELETE FROM @StatusTotals where Position = -10        
-SELECT * FROM @StatusTotals ORDER BY Position        
+SELECT 
+StatusID,        
+isnull(Value,0) Value,        
+Status,        
+isnull(Count,0) Count,        
+Color,        
+Position
+FROM @StatusTotals ORDER BY Position        
         
         
         
