@@ -216,54 +216,52 @@ SELECT TOP (@count)
   prby.Value as UOM
 FROM AccStock STK  
 LEFT JOIN Lookup LT  
- ON STK.StockType  = LT.LookupID   
+	ON STK.StockType  = LT.LookupID   
 LEFT JOIN LinkLookup LLST   
- ON STK.SubTypeID = LLST.LinkLookupID   
+	ON STK.SubTypeID = LLST.LinkLookupID   
 LEFT JOIN SubLinkLookup LLLST   
- ON STK.SubLinkLookupID = LLLST.SubLinkLookupID   
+	ON STK.SubLinkLookupID = LLLST.SubLinkLookupID   
 LEFT JOIN Lookup LAdd5  
- ON STK.Additional5   = LAdd5.LookupID   
+	ON STK.Additional5   = LAdd5.LookupID   
 LEFT JOIN Lookup LAdd6  
- ON STK.Additional6  =  LAdd6.LookupID   
+	ON STK.Additional6  =  LAdd6.LookupID   
 LEFT JOIN Lookup LAdd9  
- ON STK.Additional9  =  LAdd9.LookupID   
+	ON STK.Additional9  =  LAdd9.LookupID   
 LEFT JOIN Lookup LAdd10  
- ON STK.Additional10  =  LAdd10.LookupID   
- left join Lookup prby 
-on STK.PurchasedBy =prby.LookupID
+	ON STK.Additional10  =  LAdd10.LookupID   
+left join Lookup prby 
+	on STK.PurchasedBy =prby.LookupID
 LEFT JOIN (SELECT Top 1 EntityID, TaxTypeID,Currency, CreditLimit, PriceListID  FROM Entity WHERE EntityID = @EntityID ) E  
- ON E.EntityID = @EntityID   
+	ON E.EntityID = @EntityID   
 LEFT JOIN AccTaxType TT   
- ON E.TaxTypeID = TT.TaxTypeID   
+	ON E.TaxTypeID = TT.TaxTypeID   
 LEFT JOIN AccTaxType TTT   
- ON  TTT.IsDefault = 1   
+	ON  TTT.IsDefault = 1   
 LEFT JOIN ExchangeRates ER  
- ON E.Currency = ER.ExchangeRateID  
- LEFT JOIN ExchangeRates ERR  
- ON ERR.IsDefault = 1 AND 1 = 1
+	ON E.Currency = ER.ExchangeRateID  
+CROSS JOIN (SELECT TOP 1 * FROM ExchangeRates WHERE IsDefault = 1) ERR  
 --Get the B2B or B2C or Sales Rep info:  
 CROSS JOIN (SELECT top 1 UserID, Default_Customer, DefaultContainerID  FROM Users WHERE UserID = @UserID) U   
 --Get all containers that this user is allowed to see (based on division):  
 CROSS JOIN (SELECT Distinct LinklookupID, LinkedTo, Value, LinkedTo2 FROM LinkLookup where class = 'StockContainer' and LinkedTo in (SELECT divisionid from UserDivisions where userID  = @UserID)) LLC  
 --Get all containers that this user is allowed to see (based on user limitations):  
 LEFT JOIN (SELECT * FROM UserContainers Where (@ContainerIDs IS NULL OR CharIndex(',' + convert(varchar,ContainerID ) +',' ,  ',' + @ContainerIDs + ',') > 0) ) UC  
- ON U.UserID = UC.UserID AND LLC.LinkLookupID = UC.ContainerID   
+	ON U.UserID = UC.UserID AND LLC.LinkLookupID = UC.ContainerID   
 --Get a count to see if this user is actually limited to any containers:  
-LEFT JOIN (SELECT Count(UserContainerID) as [UserLimitedContainerCount] FROM UserContainers where UserID = @UserID) UCC  
- ON 1 = 1  
+CROSS JOIN (SELECT Count(UserContainerID) as [UserLimitedContainerCount] FROM UserContainers where UserID = @UserID) UCC  
 LEFT JOIN (SELECT StockID,ContainerID, Available,QtyInContainer  FROM #Stock ) SA  
- ON STK.StockID = SA.StockID  AND LLC.LinkLookupID = SA.ContainerID   
+	ON STK.StockID = SA.StockID  AND LLC.LinkLookupID = SA.ContainerID   
 --Get all price lists  
 LEFT JOIN ( SELECT  StockId, CostPriceEx as [CostPriceEx], (SellingPriceEx) as [SellingPriceEx], (MinSellingPriceEx ) as [MinSellingPriceEx], CostPriceExBuffer, DivisionID, PriceCategoryID,NoDiscountAllowed FROM AccStockPrice WHERE (ISNULL(NeverExpire,0) = 1 OR GETDATE() BETWEEN ValidFrom AND ValidTo)) SP  
- ON STK.StockID = SP.StockID AND LLC.LinkedTo = SP.DivisionId   
+	ON STK.StockID = SP.StockID AND LLC.LinkedTo = SP.DivisionId   
 LEFT JOIN (SELECT  LookupID, Value, CASE WHEN CharIndex( Lower(Ltrim(rtrim([Value]))),  isnull(@SpecialPriceCat,'')) > 0 THEN 1 ELSE 0 END as [IsSpecial] FROM Lookup WHERE Class ='PriceCategory') LPC  
- ON SP.PriceCategoryID = LPC.LookupID   
+	ON SP.PriceCategoryID = LPC.LookupID   
 LEFT JOIN (SELECT * FROM #EntityDiscounts) ED  
- ON STK.StockID = ED.StockID   
+	ON STK.StockID = ED.StockID   
 LEFT JOIN EntityStockRecommended ESR  
- ON STK.StockID = ESR.StockID AND ESR.EntityID = @EntityID AND ESR.ContainerID = UC.ContainerID  
- LEFT JOIN UserStockFavourite usf  
- ON STK.StockID = usf.StockID AND usf.UserID = @UserID
+	ON STK.StockID = ESR.StockID AND ESR.EntityID = @EntityID AND ESR.ContainerID = UC.ContainerID  
+LEFT JOIN UserStockFavourite usf  
+	ON STK.StockID = usf.StockID AND usf.UserID = @UserID
 LEFT JOIN AccStockContainer SCO
 	ON SCO.StockID = STK.StockID
 	AND SCO.ContainerID = LLC.LinkLookupID 
@@ -445,54 +443,52 @@ SELECT TOP (@count)
  prby.Value as UOM
 FROM AccStock STK  
 LEFT JOIN Lookup LT  
- ON STK.StockType  = LT.LookupID   
+	ON STK.StockType  = LT.LookupID   
 LEFT JOIN LinkLookup LLST   
- ON STK.SubTypeID = LLST.LinkLookupID   
+	ON STK.SubTypeID = LLST.LinkLookupID   
 LEFT JOIN SubLinkLookup LLLST   
- ON STK.SubLinkLookupID = LLLST.SubLinkLookupID   
+	ON STK.SubLinkLookupID = LLLST.SubLinkLookupID   
 LEFT JOIN Lookup LAdd5  
- ON STK.Additional5   = LAdd5.LookupID   
+	ON STK.Additional5   = LAdd5.LookupID   
 LEFT JOIN Lookup LAdd6  
- ON STK.Additional6  =  LAdd6.LookupID   
+	ON STK.Additional6  =  LAdd6.LookupID   
 LEFT JOIN Lookup LAdd9  
- ON STK.Additional9  =  LAdd9.LookupID   
+	ON STK.Additional9  =  LAdd9.LookupID   
 LEFT JOIN Lookup LAdd10  
- ON STK.Additional10  =  LAdd10.LookupID    
+	ON STK.Additional10  =  LAdd10.LookupID    
 left join Lookup prby 
-on STK.PurchasedBy =prby.LookupID
+	on STK.PurchasedBy =prby.LookupID
 LEFT JOIN (SELECT Top 1 EntityID, TaxTypeID,Currency, CreditLimit, PriceListID  FROM Entity WHERE EntityID = @EntityID ) E  
- ON E.EntityID = @EntityID   
+	ON E.EntityID = @EntityID   
 LEFT JOIN AccTaxType TT   
- ON E.TaxTypeID = TT.TaxTypeID   
+	ON E.TaxTypeID = TT.TaxTypeID   
 LEFT JOIN AccTaxType TTT   
- ON  TTT.IsDefault = 1   
+	ON  TTT.IsDefault = 1   
 LEFT JOIN ExchangeRates ER  
- ON E.Currency = ER.ExchangeRateID
-  LEFT JOIN ExchangeRates ERR  
- ON ERR.IsDefault = 1 AND 1 = 1
+	ON E.Currency = ER.ExchangeRateID
+CROSS JOIN (SELECT TOP 1 * FROM ExchangeRates WHERE IsDefault = 1) ERR  
 --Get the B2B or B2C or Sales Rep info:  
 CROSS JOIN (SELECT top 1 UserID, Default_Customer, DefaultContainerID  FROM Users WHERE UserID = @UserID) U   
 --Get all containers that this user is allowed to see (based on division):  
 CROSS JOIN (SELECT Distinct LinklookupID, LinkedTo, Value, LinkedTo2 FROM LinkLookup where class = 'StockContainer' and LinkedTo in (SELECT divisionid from UserDivisions where userID  = @UserID)) LLC  
 --Get all containers that this user is allowed to see (based on user limitations):  
 LEFT JOIN (SELECT * FROM UserContainers Where (@ContainerIDs IS NULL OR CharIndex(',' + convert(varchar,ContainerID ) +',' ,  ',' + @ContainerIDs + ',') > 0) ) UC  
- ON U.UserID = UC.UserID AND LLC.LinkLookupID = UC.ContainerID   
+	ON U.UserID = UC.UserID AND LLC.LinkLookupID = UC.ContainerID   
 --Get a count to see if this user is actually limited to any containers:  
-LEFT JOIN (SELECT Count(UserContainerID) as [UserLimitedContainerCount] FROM UserContainers where UserID = @UserID) UCC  
- ON 1 = 1   
+CROSS JOIN (SELECT Count(UserContainerID) as [UserLimitedContainerCount] FROM UserContainers where UserID = @UserID) UCC  
 LEFT JOIN (SELECT StockID,ContainerID, Available,QtyInContainer  FROM #Stock ) SA  
- ON STK.StockID = SA.StockID  AND LLC.LinkLookupID = SA.ContainerID   
+	ON STK.StockID = SA.StockID  AND LLC.LinkLookupID = SA.ContainerID   
 --Get all price lists  
 LEFT JOIN ( SELECT  StockId, CostPriceEx as [CostPriceEx], (SellingPriceEx) as [SellingPriceEx], (MinSellingPriceEx ) as [MinSellingPriceEx], CostPriceExBuffer, DivisionID, PriceCategoryID,NoDiscountAllowed FROM AccStockPrice WHERE (ISNULL(NeverExpire,0) = 1 OR GETDATE() BETWEEN ValidFrom AND ValidTo)) SP  
- ON STK.StockID = SP.StockID AND LLC.LinkedTo = SP.DivisionId   
+	ON STK.StockID = SP.StockID AND LLC.LinkedTo = SP.DivisionId   
 LEFT JOIN (SELECT  LookupID, Value, CASE WHEN CharIndex( Lower(Ltrim(rtrim([Value]))),  isnull(@SpecialPriceCat,'')) > 0 THEN 1 ELSE 0 END as [IsSpecial] FROM Lookup WHERE Class ='PriceCategory') LPC  
- ON SP.PriceCategoryID = LPC.LookupID   
+	ON SP.PriceCategoryID = LPC.LookupID   
 LEFT JOIN (SELECT * FROM #EntityDiscounts) ED  
- ON STK.StockID = ED.StockID   
+	ON STK.StockID = ED.StockID   
 LEFT JOIN EntityStockRecommended ESR  
- ON STK.StockID = ESR.StockID AND ESR.EntityID = @EntityID AND ESR.ContainerID = UC.ContainerID  
- LEFT JOIN UserStockFavourite usf  
- ON STK.StockID = usf.StockID AND usf.UserID = @UserID
+	ON STK.StockID = ESR.StockID AND ESR.EntityID = @EntityID AND ESR.ContainerID = UC.ContainerID  
+LEFT JOIN UserStockFavourite usf  
+	ON STK.StockID = usf.StockID AND usf.UserID = @UserID
 LEFT JOIN AccStockContainer SCO
 	ON SCO.StockID = STK.StockID
 	AND SCO.ContainerID = LLC.LinkLookupID 

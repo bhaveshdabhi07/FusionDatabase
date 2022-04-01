@@ -105,6 +105,7 @@
   [EmailBackUP] [varchar](100) NULL,
   [BusUnitID] [int] NULL,
   [InterestPerDivision] [bit] NULL,
+  [AllowCreditLimitZero] [bit] NULL,
   CONSTRAINT [PK_Entities] PRIMARY KEY CLUSTERED ([EntityID])
 )
 ON [PRIMARY]
