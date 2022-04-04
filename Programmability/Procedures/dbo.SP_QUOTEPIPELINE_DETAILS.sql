@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE PROCEDURE [dbo].[SP_QUOTEPIPELINE_DETAILS]
 (
 @start BIGINT = null,
@@ -62,7 +59,8 @@ FROM
 (
 SELECT qtmaster.docid, 
 qtmaster.entityid, 
-qtmaster.quotetype, 
+qtmaster.quotetype,
+CASE WHEN qtmaster.QuoteType =1 THEN IIF(qtmaster.B2BDealerClientID is not null,'B2C Quote','B2B Order') WHEN qtmaster.QuoteType = 3 THEN 'Roller Blinds' WHEN qtmaster.QuoteType = 4 THEN 'Pricing Calculation' ELSE 'Standard Quote' END QuoteTypeName,    
 ent.company, 
 QStatus.lookupid AS StatusID, 
 qtmaster.docstatus as Status, 
@@ -150,7 +148,8 @@ GROUP  BY qtmaster.docid,
 		qtmaster.tax, 
 		qtmaster.clientpo, 
 		ent.email,
-		qtmaster.expectedOrder
+		qtmaster.expectedOrder,
+		qtmaster.B2BDealerClientID
 )X
 ) outtbl
 
