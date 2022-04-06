@@ -19,7 +19,7 @@ ISNULL(lp.IsDisable,0) as isDisabled,
 ISNULL(lbl.isMandaory,0) as isMandatory,
 ISNULL(lp.IsRequired,0) as isRequired,
 ISNULL(lp.Color,'#ccc') as Color,
-lbl.Position,
+ISNULL(lc.Position,lbl.Position) as Position,
 (CASE WHEN ISNULL(lp.IsVisible,1) != 1 THEN 'Hidden' ELSE '' END) as VisibleClass,
 (CASE WHEN ISNULL(lp.IsDisable,0) = 1 THEN 'disabled' ELSE '' END) as DisabledClass,
 (CASE WHEN ISNULL(lp.IsRequired,0) = 1 OR ISNULL(lbl.isMandaory,0) = 1 THEN ' reqField' ELSE '' END) as RequiredClass,
@@ -28,5 +28,9 @@ from OnlineLabelSetup lbl
 left join (select * from OnlineLabelSetupPermission where UserLevelID = @UserLevelID AND 
 ((@TypeID is not null and TypeID = @TypeID) or (@TypeID is null and TypeID is null))) lp 
 on lbl.LabelID = lp.LabelID
+left join (select * from LabelControlPositionMapping where UserLevelID = @UserLevelID AND 
+((@TypeID is not null and TypeID = @TypeID) or (@TypeID is null and TypeID is null))) lc 
+on lbl.LabelID = lc.LabelID
 where lbl.Module = @Module AND (@Page IS NULL OR lbl.Page = @Page)
+order by ISNULL(lc.Position,lbl.Position)
 GO
