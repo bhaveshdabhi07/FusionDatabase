@@ -175,6 +175,9 @@
   [WarrentySupplierID] [int] NULL,
   [TechDroppedOff] [int] NULL,
   [TechReceived] [int] NULL,
+  [AdditionalDate1] [datetime] NULL,
+  [AdditionalDate2] [datetime] NULL,
+  [AdditionalDate3] [datetime] NULL,
   CONSTRAINT [PK_Projects_1] PRIMARY KEY CLUSTERED ([ProjectID])
 )
 ON [PRIMARY]

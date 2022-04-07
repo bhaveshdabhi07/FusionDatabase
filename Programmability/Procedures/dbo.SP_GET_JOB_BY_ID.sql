@@ -69,7 +69,10 @@ p.QuoteForID,
 p.ShippedWith as ShippedWithID,
 p.WarrentySupplierID,
 p.TechDroppedOff as TechnicianDroppedOffID,
-p.TechReceived as TechnicianReceivedID
+p.TechReceived as TechnicianReceivedID,
+p.AdditionalDate1,
+p.AdditionalDate2,
+p.AdditionalDate3
 from Projects p   
 left join Entity e on p.EntityID = e.EntityID  
 left join Entity hc on e.AlternateCompanyID = hc.EntityID  
