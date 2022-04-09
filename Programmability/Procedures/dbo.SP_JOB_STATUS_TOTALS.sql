@@ -96,10 +96,18 @@ Declare @UserJobTypeIDs Table
   JobTypeID int
 )
 
+Declare @UserJobStatusIDs Table
+(
+  JobStatusID int
+)
+
 IF(@EnableJobTypeConfig = 'TRUE')
 BEGIN
 	Insert into @UserJobTypeIDs(JobTypeID)
 	select LookupID from ClientUserConfig where Type = 'JobType' AND UserID = @UserID
+
+	Insert into @UserJobStatusIDs(JobStatusID)
+	select LookupID from ClientUserConfig where Type = 'ProjectState' AND UserID = @UserID
 END
 
 Declare @JobIDs Table
@@ -182,7 +190,7 @@ Position int
 
 insert into @StatusViewColumn
 select StatusID,StatusColor,Position from StatusViewColumn
-where UserID=@UserID and ClassType=@PageType and isListStatus=1 and isHidden !=1
+where UserID=@UserID and ClassType=@PageType and isListStatus=1 and isHidden !=1 and ((@EnableJobTypeConfig = 'TRUE' AND CharIndex(',' + convert(varchar,LinkTo) +',' ,  ',' + @JobTypeID + ',') > 0) OR (@EnableJobTypeConfig = 'FALSE' AND LinkTo IS NULL)) 
 
 Declare @UserCount int=0
 set @UserCount=(SELECT COUNT(*) FROM @StatusViewColumn)
@@ -190,7 +198,7 @@ if @UserCount = 0
 BEGIN
 insert into @StatusViewColumn
 select StatusID,StatusColor,Position from StatusViewColumn
-where RoleID=@RoleID and ClassType=@PageType and isListStatus=1 and isHidden !=1
+where RoleID=@RoleID and ClassType=@PageType and isListStatus=1 and isHidden !=1 and ((@EnableJobTypeConfig = 'TRUE' AND CharIndex(',' + convert(varchar,LinkTo) +',' ,  ',' + @JobTypeID + ',') > 0) OR (@EnableJobTypeConfig = 'FALSE' AND LinkTo IS NULL)) 
 END
 
 Declare @StatusViewColumn1 Table
@@ -222,8 +230,9 @@ Select
 From Projects P
 Left Join COST_ESTIMATE_MASTER CEM
 ON P.CEDocID = CEM.DocID
-Left Join Lookup LS
+Left Join (select * from Lookup where ((select COUNT(*) from @UserJobStatusIDs) = 0 OR LookupID IN (select JobStatusID from @UserJobStatusIDs))) LS
 ON P.ProjectStateID = LS.LookupID
+
 Left Join Entity E
 ON P.EntityID = E.EntityID
 Left Join Entity INVE
@@ -284,6 +293,7 @@ select l.LookupID,l.Value,COUNT(t.JobID)
 from Lookup l 
 left join #TEMP t on l.LookupID = t.JobStatusID
 where Class = 'ProjectState'
+AND ((select COUNT(*) from @UserJobStatusIDs) = 0 OR l.LookupID IN (select JobStatusID from @UserJobStatusIDs))
 group by l.LookupID,l.Value
 
 Insert into @StatusViewColumn1 
