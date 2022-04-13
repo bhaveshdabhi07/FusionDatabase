@@ -17,9 +17,10 @@ CREATE TABLE #Skill
 	Division varchar(100),
 	BusinessUnit varchar(100),
 	Province varchar(100),
-	[Description] varchar(max),
+	SkillName varchar(max),
 	SkillType varchar(200),
-	SkillClass varchar(200)
+	SkillClass varchar(200),
+	[Days] int
 )
 
 Insert Into #Skill
@@ -30,17 +31,10 @@ Select
 	ISNULL(DIV.Value,'') as [Division],
 	ISNULL(BUS.Value,'') as [BusinessUnit],
 	ISNULL(PROV.Value,'') as [Province],
-	CASE WHEN KSTL1.Value IS NULL THEN NULL ELSE 
-	(ISNULL(KSTL1.Value,'') + 
-	(CASE WHEN ISNULL(USK.Years,0) > 0 OR ISNULL(USK.Months,0) > 0 OR ISNULL(USK.Days,0) > 0 THEN 
-	'(' + 
-	(CASE WHEN ISNULL(USK.Years,0) > 0 THEN Convert(varchar,ISNULL(USK.Years,0)) + (CASE WHEN ISNULL(USK.Years,0) > 1 THEN ' years, ' ELSE ' year, ' END) ELSE '' END) + 
-	(CASE WHEN ISNULL(USK.Months,0) > 0 THEN Convert(varchar,ISNULL(USK.Months,0)) + (CASE WHEN ISNULL(USK.Months,0) > 1 THEN ' months, ' ELSE ' month, ' END) ELSE '' END) + 
-	(CASE WHEN ISNULL(USK.Days,0) > 0 THEN Convert(varchar,ISNULL(USK.Days,0)) + (CASE WHEN ISNULL(USK.Days,0) > 1 THEN ' days' ELSE ' day' END) ELSE '' END) + 
-	')' ELSE '' END))
-	END as [Description],
+	KSTL1.Value as [SkillName],
 	KSTL2.Value as [SkillType],
-	KSTL2.Class as [SkillClass]
+	KSTL2.Class as [SkillClass],
+	Sum(DATEDIFF(DAY, USK.FromDate, USK.ToDate)+1) Days
 From Staff S
 Left Join Lookup DIV
 ON S.Departmentid = DIV.LookupID
@@ -48,18 +42,16 @@ Left Join Lookup BUS
 ON S.JobDepartment = BUS.LookupID
 Left Join Lookup PROV
 ON S.location = PROV.LookupID
-LEFT JOIN (Select StaffID, SkillTypeID, Description, 
-DATEDIFF(yy, FromDate, ToDate) as [Years],
-ABS(DATEDIFF(mm, DATEADD(yy, DATEDIFF(yy, FromDate, ToDate), FromDate), ToDate)) as [Months],
-ABS(DATEDIFF(dd, DATEADD(mm, DATEDIFF(mm, DATEADD(yy, DATEDIFF(yy, FromDate, ToDate), FromDate), ToDate), DATEADD(yy, DATEDIFF(yy, FromDate, ToDate), FromDate)), ToDate)) as [Days] From UserSkill) USK
+LEFT JOIN UserSkill USK
 	ON USK.StaffID = S.StaffID 
 LEFT JOIN Lookup KSTL1
 	ON USK.SkillTypeID = KSTL1.LookupID
 LEFT JOIN Lookup KSTL2
 	ON KSTL1.TempID = KSTL2.LookupID 
 Where S.isActive = 1 AND S.FirstName IS NOT NULL
-AND ISNULL(KSTL1.Value,'') != '' AND ISNULL(USK.Description,'') != ''
+AND ISNULL(KSTL2.Value,'') != '' AND ISNULL(KSTL2.Class,'') != ''
 AND CharIndex(',' + convert(varchar,S.StaffID ) +',' ,  ',' + @StaffIDs + ',') > 0
+group by S.StaffID,S.StaffNum, S.FirstName,S.Surname,DIV.Value,BUS.Value,PROV.Value,KSTL1.TempID, USK.SkillTypeID,KSTL1.Value,KSTL2.Class,KSTL2.Value
 
 
 UPDATE #Skill
@@ -71,37 +63,9 @@ Set SkillClass = REPLACE(SkillClass,'VerticalBusiness','Business Skill')
 UPDATE #Skill
 Set SkillClass = REPLACE(SkillClass,'CertificationType','Qualification')
 
-
-Update #Skill
-Set SkillType = SkillClass + ' ~ ' + SkillType
-
-DECLARE @cols as nvarchar(max)
-DECLARE @colsMAX as nvarchar(max)
-DECLARE @Query as nvarchar(max)
+UPDATE #Skill
+Set SkillClass = REPLACE(SkillClass,'InternalTraining','Internal Training')
 
 
-SET @cols = STUFF((Select ',' + QUOTENAME(SkillType) From #Skill Group By SkillType FOR XML PATH(''), TYPE).value('.', 'NVARCHAR(MAX)'),1,1,'')
-set @colsMAX = STUFF((Select ', ISNULL(MAX(' + QUOTENAME(SkillType) + '),'''') as ' + QUOTENAME(SkillType)  From #Skill Group By SkillType FOR XML PATH(''), TYPE).value('.', 'NVARCHAR(MAX)'),1,1,'')
-
-
-SET @Query = 'Select 
-				StaffNo,
-				StaffName,
-				Division,
-				BusinessUnit,
-				Province,'
-				+ @colsMAX + '
-
-			From (
-			Select 
-				*
-			From #Skill ) as X
-			Pivot(
-			MAX([Description])
-			FOR [SkillType] IN (' + @cols + ')
-			) as P
-			Group By StaffNo, StaffName, Division, BusinessUnit, Province
-			ORDER BY [StaffName] ASC'
-
-execute(@Query)
+select * from #Skill
 GO
