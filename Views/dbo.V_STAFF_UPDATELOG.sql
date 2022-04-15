@@ -4,7 +4,7 @@ CREATE View [dbo].[V_STAFF_UPDATELOG]
 AS
 select stfpen.ID StaffApprovalPendingID,stf.JobDepartment,busunit.Value as BusinessUnit,stf.StaffNum, CONVERT(varchar(10),stf.StaffID) as EncryptedID,
 CONVERT(varchar(10),stfpen.ID) as EncryptedRejectedID,stfpen.StaffID,ISNULL(stf.Firstname,'')+' '+ISNULL(stf.Surname,'') as StaffName
-,usr.DefaultdivisionID as DivisionID,div.Value as DivisionName,stf.StaffPicture, ISNULL( stfpen.Status, 'Complete') as Status
+,usr.DefaultdivisionID as DivisionID,div.Value as DivisionName,stf.StaffPicture, ISNULL( stfpen.Status, 'New Requests') as Status
 
 from  Staff_PendingApproval stfpen
 join Staff  stf
