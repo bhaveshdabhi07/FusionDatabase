@@ -106,6 +106,10 @@
   [BusUnitID] [int] NULL,
   [InterestPerDivision] [bit] NULL,
   [AllowCreditLimitZero] [bit] NULL,
+  [NoOfDaysBeforeDeliveryDay] [int] NULL,
+  [StopTimeForOrderPlace] [time] NULL,
+  [CheckOnlineLevel] [bit] NULL,
+  [CheckDeliveryLoadTime] [bit] NULL,
   CONSTRAINT [PK_Entities] PRIMARY KEY CLUSTERED ([EntityID])
 )
 ON [PRIMARY]
