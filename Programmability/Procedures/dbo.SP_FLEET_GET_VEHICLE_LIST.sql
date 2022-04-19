@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_FLEET_GET_VEHICLE_LIST] --@RoleID = 1, @UserID =1,@Start = 0 ,@Length = 999999
 (
 @Start BIGINT = null,
@@ -15,7 +14,8 @@ CREATE PROCEDURE [dbo].[SP_FLEET_GET_VEHICLE_LIST] --@RoleID = 1, @UserID =1,@St
 @Category AS NVARCHAR(MAX) = null,
 @ObjectTypes AS NVARCHAR(MAX) = null,
 @EngineNumber AS NVARCHAR(MAX) = null,
-@StatusList AS NVARCHAR(MAX) = null
+@StatusList AS NVARCHAR(MAX) = null,
+@FullDescription AS NVARCHAR(MAX) = null
 )
 AS
 /***************************************************************************
@@ -48,14 +48,15 @@ ModifiedByPic varchar(max),
 ModifiedDate  datetime null,
 CategoryName varchar(5000),
 StatusID int null,
-StatusName varchar(5000)
+StatusName varchar(5000),
+FullDescription varchar(max)
 )
 
 insert into @List(FleetID,[RowCount],
 SegmentName,GroupName,RegistrationNo,
 EngineNumber,ObjectTypeName,
 CostCentreName,Manufacturer,BodyType,
-ManufactureDate,ModifiedByName,ModifiedByPic,ModifiedDate,CategoryName,StatusID,StatusName)
+ManufactureDate,ModifiedByName,ModifiedByPic,ModifiedDate,CategoryName,StatusID,StatusName,FullDescription)
 select 
 bd.fleetID,
 0,
@@ -73,7 +74,8 @@ stf.StaffPicture,
 bd.ModiifiedDate,
 c.Value as CategoryName,
 bd.StatusID,
-st.Value as StatusName
+st.Value as StatusName,
+bd.FullDescription
 from FleetDetails bd
 left join Users u on bd.ModifiedBy = u.UserID
 LEFT join Staff stf on u.StaffID = stf.StaffID
@@ -92,7 +94,8 @@ where
 (@ObjectTypes IS NULL OR CharIndex(',' + convert(varchar,bd.ObjectTypeID) +',' ,  ',' + @ObjectTypes + ',') > 0) AND
 (@RegNum IS NULL OR bd.RegNum LIKE '%'+@RegNum+'%') AND
 (@EngineNumber IS NULL OR bd.EngineNumber LIKE '%'+@EngineNumber+'%') AND
-(@StatusList IS NULL OR CharIndex(',' + convert(varchar,bd.StatusID) +',' ,  ',' + @StatusList + ',') > 0)
+(@StatusList IS NULL OR CharIndex(',' + convert(varchar,bd.StatusID) +',' ,  ',' + @StatusList + ',') > 0) AND
+(@FullDescription IS NULL OR bd.FullDescription LIKE '%'+@FullDescription+'%')
 
 
 set @Count = (select COUNT(FleetID) from @List)
@@ -128,6 +131,8 @@ CASE WHEN @SortOrder = 'asc' AND @SortBy = 11 THEN B.ModifiedByName END,
 CASE WHEN @SortOrder = 'desc' AND @SortBy = 11 THEN B.ModifiedByName END desc,
 CASE WHEN @SortOrder = 'asc' AND @SortBy = 12 THEN B.StatusName END,
 CASE WHEN @SortOrder = 'desc' AND @SortBy = 12 THEN B.StatusName END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 12 THEN B.FullDescription END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 12 THEN B.FullDescription END desc,
 CASE WHEN @SortOrder is null AND @SortBy = 0 THEN B.ModifiedDate END desc
 OFFSET     @Start ROWS       -- skip 10 rows
 FETCH NEXT @Length ROWS ONLY

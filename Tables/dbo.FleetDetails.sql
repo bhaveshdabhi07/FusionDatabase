@@ -60,9 +60,11 @@
   [Eurospec] [int] NULL,
   [FuelSaver] [bit] NULL,
   [StatusID] [int] NULL,
+  [FullDescription] [nvarchar](max) NULL,
   CONSTRAINT [PK_FleetDetails] PRIMARY KEY CLUSTERED ([fleetID])
 )
 ON [PRIMARY]
+TEXTIMAGE_ON [PRIMARY]
 GO
 
 ALTER TABLE [dbo].[FleetDetails]

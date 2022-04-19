@@ -158,7 +158,7 @@ BEGIN
 		  A.Comments as title, 
 		  0 as allDay,
            A.DateAction as StartDate,
-		   null as EnDate,
+		   A.DateNextAction as EnDate,
 		    STUFF((SELECT DISTINCT ', ' + u.FirstName + ' ' + u.Surname
                         FROM ActivityAssignee aa
                         left join Users u on aa.AssigneeID = u.UserID
@@ -194,4 +194,5 @@ BEGIN
 END
 
 select * FROM  @UDTAble
+
 GO

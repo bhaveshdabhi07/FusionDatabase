@@ -20,7 +20,8 @@ CREATE PROCEDURE [dbo].[SP_Timeline]
 @StaffDisciplinaryID Int = null,
 @MachineID Int = null,
 @OnboardingID Int = null,
-@TaskBillingID Int = null
+@TaskBillingID Int = null,
+@fleetID Int = null
 )
 AS
 /***************************************************************************
@@ -118,6 +119,7 @@ AND(@OnboardingID IS NULL OR @OnboardingID = -1)
 AND(@StaffDisciplinaryID Is NUll OR @StaffDisciplinaryID=-1)
 AND (@StaffID is NUll OR @StaffID=-1)
 AND(@MachineID Is NUll OR @MachineID=-1)
+AND(@fleetID is NUll OR @fleetID=-1)
   UNION ALL
                           
   SELECT  
@@ -239,6 +241,7 @@ AND (@OnboardingID IS NULL OR @OnboardingID = -1)
 AND (@StaffDisciplinaryID is NUll OR N.StaffDisciplinaryID = @StaffDisciplinaryID)
 AND (@StaffID is NUll OR @StaffID=-1)
 AND(@MachineID Is NUll OR @MachineID=-1)
+AND(@fleetID is NUll OR @fleetID=-1)
 
   --UNION ALL
 
@@ -828,6 +831,36 @@ Left Join Users u on sd.CreatedBy = u.UserID
 left join Staff s on u.StaffID = s.StaffID
 WHERE (sd.StaffDetailsID = @StaffDetailID)
 
+UNION ALL --Fleet STATUS LOG--
+
+select
+CONVERT(varchar, l.ID) + '##StatusLog' AS [key],
+l.UserID, null as EntityID, null as EntityContactID, '' AS EntityContactIDStr,
+Case when l.StatusType = 'FleetStatus'
+then 'FleetStatusLog'
+when l.StatusType = 'ODOHourNewLine'
+then 'ODOHourNewLineLog'
+end AS Expr1,
+null as Looup, 
+u.UserID as CreatedBy,
+Case when l.StatusType = 'FleetStatus'
+then isnull(l.sStatus,'-') +' => ' + l.CurrentStatus
+when l.StatusType = 'ODOHourNewLine'
+then l.CurrentStatus
+end AS Description, 
+'' AS Subject, l.Date as DateCreated, l.Date as Expr4
+,  isnull(l.sStatus,'-') + ' => ' + l.CurrentStatus AS Expr6, null as DivID, U.FirstName + ' ' + U.Surname AS  Created_By, l.UserID as AssignedTo, 0 AS Perc
+, CONVERT(int, l.ID) AS ID
+, l.Date AS StartDate
+, l.Date AS EndDate
+,'' as LeadName
+, '' as DealName,
+'' as Location,'' as Comments
+from FleetStatus_Log l
+Left Join Users u on l.UserID = u.UserID
+left join Staff s on u.StaffID = s.StaffID
+WHERE (l.fleetID = @fleetID)
+
 ) AS A_1
 LEFT OUTER JOIN dbo.Lookup AS LD ON A_1.DivID = LD.LookupID
 LEFT OUTER JOIN (SELECT  UserID, ISNULL(Users_1.FirstName, '') + ' ' + ISNULL(Users_1.Surname, '') AS Assignee,Users_1.Firstname, Users_1.Surname,Users_1.StaffID, Staffs_1.JobDepartment, Staffs_1.StaffPicture
@@ -841,4 +874,5 @@ Order by A_1.DateCreated Desc
 ) AS OuterQ
 
 End
+
 GO
