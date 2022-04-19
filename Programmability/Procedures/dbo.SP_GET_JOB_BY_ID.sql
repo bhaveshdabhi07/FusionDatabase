@@ -72,7 +72,10 @@ p.TechDroppedOff as TechnicianDroppedOffID,
 p.TechReceived as TechnicianReceivedID,
 p.AdditionalDate1,
 p.AdditionalDate2,
-p.AdditionalDate3
+p.AdditionalDate3,
+p.SalesRegionID,
+p.Additional1,
+p.Additional2
 from Projects p   
 left join Entity e on p.EntityID = e.EntityID  
 left join Entity hc on e.AlternateCompanyID = hc.EntityID  

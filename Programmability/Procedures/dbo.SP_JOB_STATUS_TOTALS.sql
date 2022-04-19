@@ -41,7 +41,8 @@ CREATE PROCEDURE [dbo].[SP_JOB_STATUS_TOTALS](
 @CreatedEndDate DateTime,
 @ShowCanceled as BIT,
 @IncludeCompleteCancelled as BIT = 0,
-@HoldingCompany nvarchar(max) = null
+@HoldingCompany nvarchar(max) = null,
+@SalesRegionID nvarchar(max) = null
 )
 
 AS
@@ -247,6 +248,7 @@ and (@ProjectName IS NULL OR Convert(varchar(50), p.ProjectID) LIKE '%'+@Project
 and (@AllEntityID is null or @AllEntityID = '' OR CharIndex(',' + convert(varchar,P.EntityID ) +',' ,  ',' + @AllEntityID + ',') > 0)
 and (@EntityID IS NULL OR P.EntityID = @EntityID)
 and (@JobManagerID is null or @JobManagerID = '' OR CharIndex(',' + convert(varchar,P.ProjectManagerID) +',' ,  ',' + @JobManagerID + ',') > 0)
+and (@SalesRegionID is null or @SalesRegionID = '' OR CharIndex(',' + convert(varchar,P.SalesRegionID) +',' ,  ',' + @SalesRegionID + ',') > 0)
 and (@JobEngineerID is null or @JobEngineerID = '' OR CharIndex(',' + convert(varchar,P.EngineerID) +',' ,  ',' + @JobEngineerID + ',') > 0)
 and (@JobTypeID is null or @JobTypeID = '' OR CharIndex(',' + convert(varchar,P.ProjectTypeID ) +',' ,  ',' + @JobTypeID + ',') > 0)
 and ((select COUNT(*) from @UserJobTypeIDs) = 0 OR P.ProjectTypeID IN (select JobTypeID from @UserJobTypeIDs))

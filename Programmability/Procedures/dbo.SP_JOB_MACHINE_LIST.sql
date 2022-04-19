@@ -75,7 +75,8 @@ WarrentySupplier nvarchar(max),
 WarrentySupplierImage nvarchar(max),
 SupplierDateSent datetime,
 SupplierDateReceived datetime,
-Scrapped bit
+Scrapped bit,
+Container nvarchar(max)
 )
 
 INSERT INTO @MachineList
@@ -129,7 +130,8 @@ ws.Firstname + ' ' + ws.Surname as WarrentySupplier,
 ws.StaffPicture as WarrentySupplierImage,
 MD.SupplierDateSent,
 MD.SupplierDateReceived,
-MD.Scrapped
+MD.Scrapped,
+LL.Value as Container
 From MachineDetails MD
 left JOIN JobMachine jm on MD.MachineConfigID = jm.MachineID AND jm.JOBID = @JobID
 Left Join Entity E
@@ -152,6 +154,8 @@ Left Join LinkLookup SST
 ON AST.SubTypeID = SST.LinkLookupID
 Left Join Lookup MM
 On MD.MachineMakeID = MM.LookupID
+Left Join LinkLookup LL
+On MD.ContainerID = LL.LinkLookupID
 where
 ((@JobID IS NULL AND @MachineIDs IS NULL) OR (jm.JOBID = @JobID OR (@MachineIDs IS NOT NULL AND CharIndex(',' + convert(varchar,MD.MachineConfigID) +',' ,  ',' + @MachineIDs + ',') > 0 )))
 AND (@BasicData IS NULL OR E.Company LIKE '%' + @BasicData + '%' OR EC.FirstName LIKE '%' + @BasicData + '%' OR EC.Surname LIKE '%' + @BasicData + '%'
@@ -328,7 +332,15 @@ THEN SupplierDateReceived END DESC,
 CASE WHEN @SortBy = 40 AND @SortOrder = 'asc'
 THEN Scrapped END ASC,
   CASE WHEN @SortBy = 40 AND @SortOrder = 'desc'
-THEN Scrapped END DESC
+THEN Scrapped END DESC,
+CASE WHEN @SortBy = 41 AND @SortOrder = 'asc'
+THEN CompanyName END ASC,
+  CASE WHEN @SortBy = 41 AND @SortOrder = 'desc'
+THEN CompanyName END DESC,
+CASE WHEN @SortBy = 42 AND @SortOrder = 'asc'
+THEN Container END ASC,
+  CASE WHEN @SortBy = 42 AND @SortOrder = 'desc'
+THEN Container END DESC
 OFFSET     @Start ROWS       -- skip 10 rows
 FETCH NEXT @Length ROWS ONLY
 
