@@ -178,6 +178,7 @@
   [AdditionalDate1] [datetime] NULL,
   [AdditionalDate2] [datetime] NULL,
   [AdditionalDate3] [datetime] NULL,
+  [SalesRegionID] [int] NULL,
   CONSTRAINT [PK_Projects_1] PRIMARY KEY CLUSTERED ([ProjectID])
 )
 ON [PRIMARY]
