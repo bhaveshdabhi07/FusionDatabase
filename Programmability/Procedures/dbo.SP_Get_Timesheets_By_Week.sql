@@ -51,12 +51,8 @@ insert into @TimesheetStatus
 select LookupID from ClientUserConfig where Type = 'TimesheetStatusFilter' AND UserID = @UserID
 
 
-
-IF OBJECT_ID('tempdb.dbo.#TEMP', 'U') IS NOT NULL
-  DROP TABLE #TEMP;
-
 --temp table to store pre filtered data
-CREATE TABLE #TEMP 
+DECLARE @TEMP TABLE  
 (
 	TimesheetID int,
 	UserID int,
@@ -84,7 +80,7 @@ CREATE TABLE #TEMP
 	BatchName varchar(500)
 )
 
-insert into #TEMP
+insert into @TEMP
 SELECT distinct
                                 T.TimesheetID,
                                 T.DeveloperID as [UserID],
@@ -161,7 +157,7 @@ AND
 
 
 delete from @CalDay
-where Calday IN (select Calday from @CalDay cd join #TEMP t on cd.UserID = t.UserID
+where Calday IN (select Calday from @CalDay cd join @TEMP t on cd.UserID = t.UserID
 AND CAST(cd.Calday as date) BETWEEN CAST(t.PeriodStart as date) AND CAST(t.PeriodEnd as date))
 
 --Actual results
@@ -211,7 +207,32 @@ isnull(CASE  WHEN sum([DeclinedStatusCount]) > 0 THEN 'Declined ' END,'')), ' ' 
 SUM(AA.DocCount) as [TSDocument],
 AA.BatchName
 FROM (
-                                select * from #TEMP
+                                select 
+								TimesheetID,
+								UserID,
+								UserName,
+								PeriodStart,
+								PeriodEnd,
+								EmployeeType ,
+								TotalTime,
+								Billable,
+								NonBillable,
+								AnnualLeave,
+								SickLeave,
+								PublicHolidayLeave,
+								OtherLeave,
+								OpenStatusCount,
+								AuthorisedStatusCount,
+								PostedStatusCount,
+								DeclinedStatusCount,
+								NotCapturedStatusCount,
+								NonWorkingDay,
+								StaffPicture ,
+								StaffNum ,
+								Position,
+								DocCount,
+								BatchName
+								from @TEMP
                                     
                                 UNION ALL
                                 
