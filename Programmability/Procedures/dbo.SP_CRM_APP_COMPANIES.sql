@@ -33,7 +33,7 @@ Select
 	EC.Phone1 as [Phone],
 	EC.Cell as [Mobile],
 	EA.Address1 + ',' + EA.City + ',' + EA.Region + ',' + EA.Country as [Address],
-	E.Notes as [Notes],
+	EC.Notes as [Notes],
 	CL.[Last Contact] as [LastContact],
 	E.DateAdded as [DateAdded],
 	EC.ContactPicture,

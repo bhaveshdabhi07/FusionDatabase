@@ -15,6 +15,20 @@
   [Address4] [nvarchar](255) NULL,
   [Address5] [nvarchar](255) NULL,
   [ZoneID] [int] NULL,
+  [IsAvailableMonday] [bit] NULL,
+  [IsAvailableTuesday] [bit] NULL,
+  [IsAvailableWednesday] [bit] NULL,
+  [IsAvailableThursday] [bit] NULL,
+  [IsAvailableFriday] [bit] NULL,
+  [IsAvailableSaturday] [bit] NULL,
+  [IsAvailableSunday] [bit] NULL,
+  [AvailableTimeMonday] [time] NULL,
+  [AvailableTimeTuesday] [time] NULL,
+  [AvailableTimeWednesday] [time] NULL,
+  [AvailableTimeThursday] [time] NULL,
+  [AvailableTimeFriday] [time] NULL,
+  [AvailableTimeSaturday] [time] NULL,
+  [AvailableTimeSunday] [time] NULL,
   CONSTRAINT [PK_EntityAddress] PRIMARY KEY CLUSTERED ([EntityAddressID])
 )
 ON [PRIMARY]

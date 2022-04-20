@@ -34,6 +34,53 @@ SET @FinYearStartDate = (SELECT top 1 isnull(custValue,'2000/03/01') FROM CRMSet
 SET @FinYearStartDate = (SELECT DateAdd(year,   DateDiff(month,@FinYearStartDate, @DateTo ) /12.00  , @FinYearStartDate) )
 SET @DateFrom = convert(varchar,year(@DateTo)) + '/' + convert(varchar,Month(@DateTo)) + '/01 00:00:00'
 
+
+DECLARE @ConcatenateDivisions AS VARCHAR(max)
+SELECT @ConcatenateDivisions = stuff((
+SELECT ',' + LD.Value
+FROM AccGL G
+LEFT JOIN ( SELECT DM.DocID,DM.DocNo ,DM.Period,DM.entityID,DM.ClientPO, DM.DocType FROM DEBTOR_MASTER DM) DM
+	ON G.DocID = DM.DocID and G.Doc = DM.DocType
+LEFT JOIN ( SELECT CM.DocID,CM.DocNo ,CM.Period,CM.EntityID,CM.ClientPO, CM.DocType FROM CREDITOR_MASTER CM) CM
+	ON G.DocID = CM.DocID and G.Doc  = CM.DocType
+LEFT JOIN (SELECT DocID,DocNo , ClientID as [entityID],ClientPO, DocType FROM EXPENDITURE_MASTER) EM
+	ON G.DocID = EM.DocID and G.Doc  = EM.DocType
+LEFT JOIN (SELECT EntityID, AccountNum, IsSupplier , Company  FROM  Entity) E 
+	ON G.EntityID = E.EntityID 
+LEFT JOIN (SELECT Stockid, Journalid FROM AccStock) STK
+	ON G.Stockid = Stk.Stockid
+LEFT JOIN (SELECT * FROM AccGLCode) GC
+	ON (g.DivisionID = GC.Divisionid OR GC.Divisionid = 0) and upper(G.Type) = upper(GC.gltype) and g.JournalID = GC.GLCategoryid
+LEFT JOIN (SELECT ProjectID, ProjectName, ProjectNum FROM Projects )P
+	ON G.ProjectID = P.ProjectID
+LEFT JOIN AccASSETLINK AL
+	ON G.AssetID = AL.SubAssetID  
+LEFT JOIN (SELECT AssetID, StockID, SerialNo FROM AccAsset) A
+	ON isnull(AL.MainAssetID , G.AssetID) = A.AssetID
+LEFT JOIN (SELECT StockID, StockDescription FROM AccStock) STKA
+	ON A.StockID = STKA.StockID
+LEFT JOIN (SELECT * FROM Lookup where Class like 'GLReportCategory' ) LRC
+	ON G.ReportCategoryID = LRC.LookupID 
+LEFT JOIN (SELECT * FROM Lookup where Class like 'JobDepartment' ) LBU
+	ON G.JobDepartmentID  = LBU.LookupID 
+LEFT JOIN [Lookup] LD
+	ON G.DivisionID = LD.LookupID
+WHERE isnull(G.Ignore,0) = 0
+AND (abs(isnull(G.DR,0)) + abs(isnull(CR,0)) <> 0  )
+AND G.Type in ('ASSET', 'LIABILITY',  'CAPITAL')
+AND G.DateCompleted <= @DateTo 
+AND Charindex( ',' + convert(varchar,isnull(G.DivisionID,0)) +',' , ',' + @FilterDivsionIDs + ','  ) > 0
+AND G.DivisionID IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserID)
+AND (Charindex(G.[Type],@FilterGLTypes) > 0 OR isnull(@FilterGLTypes,0) = '' )
+AND (Charindex(GC.ReportHeading ,@FilterReportHeading) > 0 OR @FilterReportHeading = '' )
+AND (Charindex( ',' + convert(varchar,isnull(G.ReportCategoryID,0)) +',' , ',' + @FilterReportCatgoryIDs + ','  ) > 0 OR @FilterReportCatgoryIDs ='')
+AND (Charindex( ',' + convert(varchar,isnull(G.JobDepartmentID,0)) +',' , ',' + @FilterBusinessUnitIDs + ','  ) > 0 OR @FilterBusinessUnitIDs ='')
+AND (isnull(P.ProjectNum + ' - ','') + isnull(P.ProjectName,'') like '%' + @FilterProject + '%' OR @FilterProject = '')
+AND (isnull(A.SerialNo,'') like '%' + @FilterAsset + '%' OR @FilterAsset = '')
+AND ((isnull(@FilterGLCodeFrom,0) = 0 AND isnull(@FilterGLCodeTo,0)= 0) OR (GC.GLCode BETWEEN @FilterGLCodeFrom AND @FilterGLCodeTo ) )
+GROUP BY LD.Value
+FOR XML path ('')),1,1,'')
+
 SELECT 
 [ID],
 convert(varchar(100), CASE A.[GL Type]  WHEN  'ASSET' THEN 'ASSETS' ELSE 'EQUITY AND LIABILITIES'  END) As [Section1],
@@ -41,6 +88,7 @@ CASE A.[GL Type]  WHEN  'ASSET' THEN 1 ELSE 2 END As [Section1Rank],
 convert(varchar(100), CASE A.[GL Type]  WHEN  'ASSET' THEN 'ASSETS' WHEN 'LIABILITY' THEN 'LIABILITIES' WHEN 'CAPITAL' THEN 'EQUITY'  END) as [Section2],
 CASE A.[GL Type]  WHEN  'ASSET' THEN 1 WHEN 'LIABILITY' THEN 2 WHEN 'CAPITAL' THEN 3  END As [Section2Rank],
 [DivisionID],
+(SELECT @ConcatenateDivisions) AS ConcatenateDivisions,
 [Date],
 [Doc. Type],
 [Doc. No.],

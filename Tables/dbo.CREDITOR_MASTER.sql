@@ -60,6 +60,7 @@
   [StockReturned] [bit] NULL,
   [DriverID] [int] NULL,
   [Archived] [bit] NULL,
+  [ReportCatID] [int] NULL,
   CONSTRAINT [PK_CREDITOR_MASTER] PRIMARY KEY CLUSTERED ([DocID])
 )
 ON [PRIMARY]

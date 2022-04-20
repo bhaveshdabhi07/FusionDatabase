@@ -254,6 +254,8 @@
   [CoreTech] [varchar](5000) NULL,
   [SeniorityLevel] [int] NULL,
   [Rehire] [int] NULL,
+  [StaffSiloID] [int] NULL,
+  [PositionTypeId] [int] NULL,
   CONSTRAINT [PK_Staff] PRIMARY KEY CLUSTERED ([StaffID])
 )
 ON [PRIMARY]

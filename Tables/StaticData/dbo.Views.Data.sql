@@ -7545,7 +7545,7 @@ SET @ShowComponents = isnull((SELECT top 1 Selected  FROM CRMSetup WHERE [Descri
 (
     SELECT 
     LineId, 
-    DD.GroupName,
+    DD.GroupName AS[Group Name],
     CASE WHEN isnull(ComponentOfLineID,0) <> 0 THEN ''-    '' ELSE '''' END + StockCode as [Code], 
     CASE WHEN isnull(ComponentOfLineID,0) <> 0 THEN ''-    '' ELSE '''' END + StockDescription  as [Description],
     comments,
@@ -7569,9 +7569,11 @@ SET @ShowComponents = isnull((SELECT top 1 Selected  FROM CRMSetup WHERE [Descri
     R.StartDate As [Rental Start Date],
     R.EndDate As [Rental End Date],
     ISNULL(A.SerialNo, '''') AS [Asset],
-	'''' as [Blank]
+	'''' as [Blank],	
+	RC.Value AS [Report Category],
+	GL.GLCode as [GL Code]
     FROM DEBTOR_DETAIL DD
-    LEFT JOIN (SELECT StockID , BarCode, SoldBy FROM AccStock ) ACC
+    LEFT JOIN (SELECT StockID , BarCode, SoldBy, ReportCategoryID, JournalID FROM AccStock ) ACC
 		ON DD.StockID = ACC.StockID
 	LEFT JOIN Lookup SB 
 		ON SB.LookupID = ACC.SoldBy 
@@ -7581,6 +7583,10 @@ SET @ShowComponents = isnull((SELECT top 1 Selected  FROM CRMSetup WHERE [Descri
 		on R.RentalID = DD.RentalLineID
     LEFT JOIN AccASSET A
 		ON A.AssetID = DD.AssetID
+	LEFT JOIN (select GLCategoryID, Max(GLCode) as GLCode from AccGLCode group by GLCategoryID) AS GL
+		ON ACC.JournalID = GL.GLCategoryID
+	LEFT JOIN (SELECT LookupID, Value from Lookup where class  like ''GLReportCategory'' ) AS RC
+		ON RC.LookupID = ACC.ReportCategoryID		
     WHERE DD.DocID = @docid
     AND (isnull(ComponentOfLineID,0) = @ShowComponents OR @ShowComponents = 1) 
     
@@ -7590,7 +7596,7 @@ SET @ShowComponents = isnull((SELECT top 1 Selected  FROM CRMSetup WHERE [Descri
 	
 	SELECT 
 	DD.LineId, 
-	'''' AS GroupName,
+	'''' AS [Group Name],
 	'''' as [Code],
 	''S/N: '' + SC.SerialNumber as [Description],  
     '''' as [Comments],  
@@ -7614,7 +7620,9 @@ SET @ShowComponents = isnull((SELECT top 1 Selected  FROM CRMSetup WHERE [Descri
 	'''' As [Rental Start Date],
     '''' As [Rental End Date],
     '''' AS [Asset],
-	'''' as [Blank]
+	'''' as [Blank],
+	'''' AS [Report Category],
+	'''' as [GL Code]
 	FROM DEBTOR_DETAIL DD
 	LEFT JOIN (SELECT DocID , DocType FROM DEBTOR_MASTER ) DM
 	ON DD.DocID = DM.DocID 
@@ -7627,7 +7635,7 @@ SET @ShowComponents = isnull((SELECT top 1 Selected  FROM CRMSetup WHERE [Descri
 	
     SELECT 
 	LineId, 
-	GroupName, 
+	GroupName AS [Group Name], 
     '''' as [Code],
     ''-  '' + Comments as [Description],
     ''''as [Comments],  
@@ -7651,7 +7659,9 @@ SET @ShowComponents = isnull((SELECT top 1 Selected  FROM CRMSetup WHERE [Descri
     '''' As [Rental Start Date],
     '''' As [Rental End Date],
     '''' AS [Asset],
-	'''' as [Blank]
+	'''' as [Blank],
+	'''' AS [Report Category],
+	'''' as [GL Code]
     FROM DEBTOR_DETAIL DD
     LEFT JOIN (SELECT DocID , ROE FROM DEBTOR_MASTER ) DM
     ON DD.DocID = DM.DocID 
@@ -7662,7 +7672,7 @@ SET @ShowComponents = isnull((SELECT top 1 Selected  FROM CRMSetup WHERE [Descri
     
     
     ) A
-ORDER By Lineid,Rank', 0, '2020-06-09 15:03:20.000', NULL, 0, 1, 'HAL-LAPTOP', 'half')
+ORDER By Lineid,Rank', 0, '2022-04-16 07:43:07.000', 0, 0, 1, 'FUSIONDEV', 'Abhishekr')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (435580, N'SMS_app_name', N'', N'C:\Program Files\FusionSMSExpress\FusionSMSExpress.exe', 0, NULL, NULL, NULL, 1, 'DYLAN-LAPTOP', 'dylana')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (435581, N'cv_Stock', N'', N'select ''StockID='' + rtrim(StockID) + ''#S;BranchID='' + rtrim(ST.BranchID) + ''#S;'' as [StockID], [Description] as [Stock Item], 
 Case isnull(IsStocking,1) When 1 then ''Stocking'' else ''Non-Stocking'' end as ''Item Type'', StockId as [Stock Code], 
@@ -14721,7 +14731,7 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 (
 	SELECT CD.GroupName as [Group], CD.StockCode as [Code],LST.Value as [Type], ISNULL(ESC.EntityStockCode,CD.StockCode) as [Supplier''s Code],
 	SP.SupplierStockCode As [Supplier''s Product  Code],
-	CD.StockDescription as [Description] ,CD.Comments,
+	CD.StockDescription as [Description] , CASE WHEN isnull(CD.Comments,'''') = '''' THEN CD.StockDescription ELSE CD.Comments END  as [Comments],
 		E.Company as [For Client],
 		STK.Specifications as [Specifications],
 		STK.Additional1,
@@ -14791,7 +14801,7 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 	LEFT JOIN AccASSET Ass
 	ON Ass.AssetID = CD.AssetID
 	WHERE CD.DocID = {docid} 
-) A', 0, '2021-05-04 12:30:18.000', NULL, 0, 1, 'FUSIONDEV', 'Arvindt')
+) A', 0, '2022-04-12 08:34:14.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (435668, N'cv_Acc_Print_DebtorDoc_Headerbackup', N'', N'
 SELECT Top 1
 isnull(EH.LegalName,E.Legalname) as [<legalname>],
@@ -116118,9 +116128,7 @@ DROP TABLE #TempDispatch
 
 SET NOCOUNT OFF
  ', 0, '2022-02-09 12:10:24.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436990, N'cv_Acc_Print_Detailed_Invoice', N'', N'
-
---cv_Acc_Print_Detailed_Invoice
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436990, N'cv_Acc_Print_Detailed_Invoice', N'', N'--cv_Acc_Print_Detailed_Invoice
 Declare @DocID  as BigInt
 Declare @CommentsBelow as bit
 Declare @ShowComponents as integer
@@ -116743,7 +116751,7 @@ END
 
 
 DROP TABLE #Temp
-SET NoCount OFF', 0, '2022-03-17 13:00:00.000', 0, 0, 1, 'FUSIONDEV', 'Arvindt')
+SET NoCount OFF', 0, '2022-04-16 07:28:05.000', 0, 0, 1, 'FUSIONDEV', 'Abhishekr')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436991, N'cv_Acc_RPT_JobReconExpenseClaims', N'', N'--cv_Acc_RPT_JobReconExpenseClaims
 SET ANSI_WARNINGS OFF
 SET NOCOUNT ON
@@ -121931,8 +121939,9 @@ where lineid in (SELECT LineID FROM [fn_Get_Manufactured_Materials] (@DocID,@Lin
 	AND isnull(Qty,0) <> 0
 	AND isnull(STK.RequiresScanning ,0) = 0
 	AND isnull(STK.RequiresBatchNo ,0) = 0
+        AND ISNULL(MM.isByproduct,0) = 0
 
-', 0, '2021-07-13 07:28:31.000', NULL, 0, 1, 'FUSIONDEV', 'FreddyS')
+', 0, '2022-04-06 14:50:48.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437030, N'cv_Mass_SO_Validate', N'', N'
 --cv_Mass_SO_Validate
 
@@ -138778,7 +138787,7 @@ QtyCaptured as [Qty Counted],
 QtyConfirmed as [Qty Confirmed],
 CASE WHEN isnull(QtyConfirmed,0) - isnull(SC.[QtyOnSystem],0) > 0 THEN isnull(QtyConfirmed,0) - isnull(SC.[QtyOnSystem],0) ELSE null END as [Variance Over],
 CASE WHEN isnull(QtyConfirmed,0) - isnull(SC.[QtyOnSystem],0) < 0 THEN isnull(QtyConfirmed,0) - isnull(SC.[QtyOnSystem],0) ELSE null END as [Variance Under],
-isnull(ST.UnitPurchasePriceEx ,SCCC.UnitPurchasePriceEx)   as [Unit Cost],
+isnull(SCCC.UnitPurchasePriceEx, ST.UnitPurchasePriceEx)   as [Unit Cost],
 CASE WHEN isnull(QtyConfirmed,0) - isnull(SC.[QtyOnSystem],0) > 0 THEN isnull(ST.UnitPurchasePriceEx ,SCCC.UnitPurchasePriceEx) * (isnull(QtyConfirmed,0) - isnull(SC.[QtyOnSystem],0) ) ELSE null END as [Variance Total Value Over],
 CASE WHEN isnull(QtyConfirmed,0) - isnull(SC.[QtyOnSystem],0) < 0 THEN isnull(ST.UnitPurchasePriceEx ,SCCC.UnitPurchasePriceEx) * (isnull(QtyConfirmed,0) - isnull(SC.[QtyOnSystem],0)   ) ELSE null END as [Variance Total Value Under],
 isnull(SC.[QtyOnSystem],0) * isnull(ST.UnitPurchasePriceEx ,SCCC.UnitPurchasePriceEx) AS [Total Stock Holding] ,
@@ -138854,7 +138863,7 @@ LEFT JOIN AccStockBatch SB
 WHERE ST.DocID = @DocID 
 AND isnull(QtyConfirmed,0) - isnull(SC.[QtyOnSystem],0) <> 0
 ) A 
-ORDER BY  Rank1, Rank2 Desc ,A.[Container], A.Bin, A.Code', 0, '2021-11-11 05:52:14.000', 0, 0, 1, 'FUSIONDEV', 'Arvindt')
+ORDER BY  Rank1, Rank2 Desc ,A.[Container], A.Bin, A.Code', 0, '2022-04-13 13:49:45.000', 0, 0, 1, 'FUSIONDEV', 'JineshA')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437153, N'cv_MultiBilling_Stock_Bom', N'', N'SELECT DISTINCT
        REPLACE(LEFT(Main.Stock,Len(Main.Stock)-1),''&#x0D;'','''') As "CONTAINS:"
 FROM
@@ -142618,7 +142627,7 @@ FROM
                CONVERT(VARCHAR, R.EndDate, 111) AS [Rental End Date],
                convert(varchar,R.Duration) as [Rental Duration],
                convert(varchar,cast((isnull(STK.Weight,0) /1000.00)   as money),1)  + '' Kg'' as [Unit Weight],
-               convert(varchar,cast((isnull(STK.Weight,0) /1000.00) * CED.Qty  as money),1)  + '' Kg'' as [Total Weight],
+               convert(varchar,cast((isnull(STK.Weight,0) /1000.00) * CED.Qty  as money),1)  + '' Kg'' as [Total Weight (KG)],
                dbo.fnFormatNumber(CED.Qty)  as [Qty],
                dbo.fnFormatNumber(CED.Qty) + '' '' + ISNULL(SPI.[Sold In],'''') as [Qty&UOM],
                dbo.fnFormatNumber(round((isnull(CED.SplitQty, CED.Qty)),4))  as [SplitQty], 
@@ -143024,7 +143033,7 @@ SET IDENTITY_INSERT #Temp OFF
 ORDER BY [GroupRank],[Rank],[Rank2],[LineID]
 DROP TABLE #Temp
 
-SET NoCount OFF', 0, '2022-02-09 11:29:53.000', 0, 0, 1, 'FUSIONDEV', 'VishalS');
+SET NoCount OFF', 0, '2022-02-09 11:29:53.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437187, N'cv_Project_Jobs', N'', N'--cv_Project_Jobs
 
 SELECT DISTINCT {top}

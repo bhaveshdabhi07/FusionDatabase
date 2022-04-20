@@ -139,7 +139,7 @@ LEFT JOIN (SELECT StockID, SoldByToPurchasedByRatio FROM AccStock) STK
 	ON isnull(DD.StockID,0) = isnull(STK.StockID,0)
 WHERE DM.DocType = 'Purchase Order'
 AND DM.DocStatus in ( 'Accepted', 'Completed')
-AND isnull(DM.DueDate, DM.DateCompleted ) >=  DateAdd(Month,-3,@Date)
+--AND isnull(DM.DueDate, DM.DateCompleted ) >=  DateAdd(Month,-3,@Date)
 AND DM.DateCompleted <= @Date
 AND isnull(DM.Archived,0) = 0
 

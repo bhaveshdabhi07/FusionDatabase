@@ -13,7 +13,8 @@ CREATE PROCEDURE [dbo].[SP_API_StockPicking]
 @FilterContainer varchar(1000) = '',
 @FilterPickerUserID int = 0,
 @FilterCheckerUserID int = 0,
-@FilterAvailableOnly bit = 1
+@FilterAvailableOnly bit = 1,
+@Zone varchar(1000) = ''
 )
 
 AS
@@ -22,20 +23,20 @@ AS
 --Created date : 2018/10/11 14:48
 --Last modified by : Freddy Schlechter
 --Last modified : 2020/06/18 11:35
-/*
-DECLARE @UserID int = 1
-DECLARE @DisplaySummary bit = 1
-DECLARE @FilterDocID bigint = 0
-DECLARE @FilterClientID int =0  
-DECLARE @FilterClientAccountNumber varchar(4000) =''
-DECLARE @FilterClientName varchar (4000) =''
-DECLARE @FilterDocumentNumber bigint =0
-DECLARE @FilterContainerID int = 0
-DECLARE @FilterContainer varchar(1000) = ''
-DECLARE @FilterPickerUserID int = 0
-DECLARE @FilterCheckerUserID int = 0
-DECLARE @FilterAvailableOnly bit = 1
-*/
+
+--DECLARE @UserID int = 1
+--DECLARE @DisplaySummary bit = 1
+--DECLARE @FilterDocID bigint = 0
+--DECLARE @FilterClientID int =0  
+--DECLARE @FilterClientAccountNumber varchar(4000) =''
+--DECLARE @FilterClientName varchar (4000) =''
+--DECLARE @FilterDocumentNumber bigint =0
+--DECLARE @FilterContainerID int = 0
+--DECLARE @FilterContainer varchar(1000) = ''
+--DECLARE @FilterPickerUserID int = 0
+--DECLARE @FilterCheckerUserID int = 0
+--DECLARE @FilterAvailableOnly bit = 1
+
 
 --cv_Acc_PickingSlip_Man
 SET ANSI_WARNINGS OFF
@@ -61,6 +62,7 @@ CREATE Table #OnSalesOrder
 [CollectDeliver] varchar(50),
 [DeliveryAddress] varchar(8000),
 [DeliveryDate] varchar(20),
+[Zone] varchar(1000),
 [SalesRepID] int,
 [DateCreated] varchar(20),
 [DueDate] varchar(20),
@@ -75,7 +77,7 @@ CREATE NONCLUSTERED INDEX [IX_PickingContainer] ON #OnSalesOrder ([ContainerID] 
 INSERT INTO #OnSalesOrder
 SELECT DocID, max(LineID),DivisionID, StockID,max(BatchID),  ContainerID, sum(isnull([SOQty],0) - isnull([DNQty],0))  as [SalesOrderQtyOutstanding],
 max([DocType]), EntityID,max([DocNo]), max([ClientOrder]),MAx([OrderDescription]),max([Notes]),max([CollectDeliver]),
-max([DeliveryAddress]),max([Delivery Date]),max([SalesRepID]),max([DateCreated]),max([DueDate]),max([TotalExVAT]), max([TotalInclVAT])
+max([DeliveryAddress]),max([Delivery Date]),max([Zone]),max([SalesRepID]),max([DateCreated]),max([DueDate]),max([TotalExVAT]), max([TotalInclVAT])
 FROM
 (
 SELECT DD.DocID,
@@ -94,6 +96,7 @@ DM.Descr as [OrderDescription],
 DM.Memo as [Notes],
 CASE WHEN ISNULL(DM.Delivery, 0) = 0 THEN 'Collection' ELSE 'Delivery'END AS [CollectDeliver],
 REPLACE(ISNULL(DM.[Address],'') + ', ' + ISNULL(DM.City,'') + ', ' + ISNULL(DM.Region,'') + ', ' + ISNULL(DM.Country,'') + ', ' + ISNULL(DM.Code,''), ', , ', '') AS [DeliveryAddress],
+ISNULL(EZ.ZoneName,'') as [Zone],
 CONVERT(VARCHAR, DM.ETA, 120) AS [Delivery Date],
 DM.SalesRepID,
 CONVERT(VARCHAR, ISNULL(DM.DateCreated, getdate()),111) AS [DateCreated],
@@ -105,13 +108,15 @@ LEFT JOIN DEBTOR_MASTER DM
 ON DD.DocID = DM.DocID
 LEFT JOIN (SELECT StockID, IsTangible FROM AccStock) STK
 ON DD.StockID = STK.StockID
+Left Join EntityAddressZone EZ
+ON DM.ZoneID = EZ.EntityAddressZoneID
 WHERE DM.DocType = 'Sales Order'
 AND DM.DocStatus in ('Accepted', 'Completed')
 AND isnull(DD.ComponentOfLineID ,0) = 0
 AND isnull(STK.IsTangible,0) = 1
 AND isnull(DM.Archived,0) = 0
 GROUP BY DD.DocID , isnull(DM.DueDate,DM.DateCreated),DD.StockID, DD.ContainerID,DM.DocNo, DM.DocType, DM.ClientPO,DM.Descr, DM.Memo, ISNULL(DM.Delivery, 0),
-DM.Address, DM.City, DM.Region, DM.Country, DM.Code,ISNULL(DM.DueDate, DM.DateCompleted), DM.ETA, DM.SalesRepID, DM.DateCreated, DM.EntityID,DM.DivisionID
+DM.Address, EZ.ZoneName, DM.City, DM.Region, DM.Country, DM.Code,ISNULL(DM.DueDate, DM.DateCompleted), DM.ETA, DM.SalesRepID, DM.DateCreated, DM.EntityID,DM.DivisionID
 
 UNION ALL
 
@@ -131,6 +136,7 @@ null as [OrderDescription],
 null as [Notes],
 null AS [CollectDeliver],
 null AS [DeliveryAddress],
+null as [Zone],
 null AS [Delivery Date],
 null as [SalesRepID],
 null AS [DateCreated],
@@ -176,6 +182,7 @@ CONVERT(VARCHAR,DD.[CollectDeliver]) AS [CollectDeliver],
 CONVERT(VARCHAR,E.accountnum) AS [ClientAcc],
 CONVERT(VARCHAR,E.Company) AS [Client],
 CONVERT(VARCHAR,DD.[DeliveryAddress]) AS [DeliveryAddress],
+CONVERT(VARCHAR,DD.[Zone]) as [Zone],
 CONVERT(VARCHAR,DD.[DeliveryDate]) AS [DeliveryDate],
 CONVERT(VARCHAR,U.[SalesRep]) AS [SalesRep],
 stf.[StaffPicture] as [SalesRepPic],
@@ -233,6 +240,7 @@ AND (isnull(@FilterContainerID,0) = 0 OR LL.LinkLookupID = @FilterContainerID)
 AND (isnull(@FilterContainer,'') = '' OR LL.Value like  '%' + @FilterClientName + '%')
 AND (isnull(@FilterPickerUserID,0) = 0 OR PSD.PickedBy  = @FilterPickerUserID OR  PSD.PickedBy is null)
 AND (isnull(@FilterCheckerUserID,0) = 0 OR PSD.CheckedBy = @FilterCheckerUserID OR PSD.CheckedBy is null)
+AND (ISNULL(@Zone,'') = '' OR DD.[Zone] LIKE @Zone)
 /********FILTERING****************/
 GROUP BY
 DD.SalesOrderDocID ,
@@ -250,6 +258,7 @@ stf.StaffPicture,
 DD.DueDate,
 DD.DateCreated,
 DD.[DeliveryAddress],
+DD.[Zone],
 DD.DeliveryDate,
 STK.RequiresBatchNo,
 STK.RequiresScanning
@@ -277,6 +286,7 @@ CONVERT(VARCHAR,DD.[CollectDeliver]) as [CollectDeiver],
 CONVERT(VARCHAR,E.accountnum) AS [ClientAcc],
 CONVERT(VARCHAR,E.Company) AS [Client],
 CONVERT(VARCHAR,DD.[DeliveryAddress]) as [DeliveryAddress],
+CONVERT(VARCHAR,DD.[Zone]) as [Zone],
 CONVERT(VARCHAR,DD.[DeliveryDate],103) as [DeliveryDate],
 CONVERT(VARCHAR,U.[SalesRep]) as [SalesRep],
 stf.[StaffPicture] as [SalesRepPic],
@@ -346,6 +356,7 @@ AND (isnull(@FilterContainerID,0) = 0 OR LL.LinkLookupID = @FilterContainerID)
 AND (isnull(@FilterContainer,'') = '' OR LL.Value like  '%' + @FilterContainer  + '%')
 AND (isnull(@FilterPickerUserID,0) = 0 OR PSD.PickedBy  = @FilterPickerUserID OR  PSD.PickedBy is null)
 AND (isnull(@FilterCheckerUserID,0) = 0 OR PSD.CheckedBy = @FilterCheckerUserID OR PSD.CheckedBy is null)
+AND (ISNULL(@Zone,'') = '' OR DD.[Zone] LIKE @Zone)
 /********FILTERING****************/
 GROUP BY
 DD.SalesOrderLineID ,
@@ -367,6 +378,7 @@ stf.StaffPicture,
 DD.DueDate,
 DD.DateCreated,
 DD.[DeliveryAddress],
+DD.[Zone],
 DD.DeliveryDate ,
 dd.TotalExVAT,
 DD.TotalInclVAT ,

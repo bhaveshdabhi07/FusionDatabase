@@ -76,6 +76,8 @@
   [PODSignature1] [varchar](max) NULL,
   [PODSignature2] [varchar](max) NULL,
   [QLinkExpired] [bit] NULL,
+  [ReportCatID] [int] NULL,
+  [ZoneID] [int] NULL,
   CONSTRAINT [PK_DEBTOR_MASTER] PRIMARY KEY CLUSTERED ([DocID])
 )
 ON [PRIMARY]
