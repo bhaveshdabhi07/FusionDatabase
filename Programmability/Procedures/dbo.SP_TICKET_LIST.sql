@@ -99,6 +99,9 @@ AS
 DECLARE @CompleteSettingValue varchar(10) = (Select Settingvalue From SystemSetting where SettingName = 'TICKET_COMPLETED_STATUS')
 DECLARE @CompleteSettingName varchar(max) = (Select Value From Lookup where LookupID = @CompleteSettingValue)
 
+DECLARE @CancelledSettingValue varchar(10) = (Select Settingvalue From SystemSetting where SettingName = 'TICKET_CANCELLED_STATUS')
+DECLARE @CancelledSettingName varchar(max) = (Select Value From Lookup where LookupID = @CancelledSettingValue)
+
 
 IF OBJECT_ID('tempdb.dbo.#TicketList', 'U') IS NOT NULL  
   DROP TABLE #TicketList;  
@@ -124,6 +127,7 @@ Reference nvarchar(max),
 tResults nvarchar(max),  
 BillingStatus int,  
 IsComplete bit,  
+IsCancelled bit,  
 TicketSourceID int,  
 TicketSourceName nvarchar(max),  
 ModifiedBy int,  
@@ -286,6 +290,7 @@ Select
 	T.tResults as tResults,
 	T.BillingStatus,
 	T.isComplete,
+	CASE WHEN ISNULL(@CancelledSettingName,'') != '' AND T.tStatus = CAST(@CancelledSettingName as int) THEN CAST(1 as bit) ELSE CAST(0 as bit) END as IsCancelled,
 	T.TicketSourceID,
 	ticksour.Value TicketSourceName,
 	T.LastModifiedBy as ModifiedBy,
