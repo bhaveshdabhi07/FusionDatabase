@@ -370,7 +370,7 @@ Select
 									,'"},{"_":"',', '),'$[0]._'),
 	E.Company as [Company],
 	E.Email as [Email],
-	E.Switchboard as [MobileNo],
+	(select ISNULL(EC.Cell,'') From ProjContacts PC Left Join EntityContact EC ON PC.EntityContactID = EC.EntityContactID Where PC.ProjectID = P.ProjectID) as [MobileNo],
 	JTYPE.Value as [JobType],
 	JSTYPE.Value as [JobSubType],
 	[EntityContacts] = JSON_VALUE(
