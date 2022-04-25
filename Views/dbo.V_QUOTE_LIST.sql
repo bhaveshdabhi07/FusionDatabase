@@ -19,6 +19,8 @@ qtmaster.DateCompleted,
 qtmaster.DateCreated, 
 salrep.FirstName,
 qtmaster.SalesRepID,
+SALCO.StaffID as [SalesConsID],
+SALCO.Firstname + ' ' + SALCO.Surname as [SalesCons],
 salrep.Surname,
 qtmaster.Descr,
 qtmaster.DivisionID,
@@ -84,6 +86,8 @@ OTT.Value as OrderType2
 from COST_ESTIMATE_MASTER qtmaster
 join  Entity ent
 on qtmaster.EntityID = ent.EntityID
+Left Join Staff SALCO
+ON ent.SalesConsID = SALCO.StaffID
 left join EntityContact ent_cont
 on qtmaster.AttentionOf = ent_cont.EntityContactID
 left join Users salrep
@@ -171,5 +175,8 @@ qtmaster.SolutionRepID,
 qtmaster.OrderTypeID,
 qtmaster.OrderTypeID2,
 OT.Value,
-OTT.Value
+OTT.Value,
+SALCO.StaffID,
+SALCO.Firstname,
+SALCO.Surname
 GO

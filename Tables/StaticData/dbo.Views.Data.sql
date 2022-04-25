@@ -11732,14 +11732,17 @@ LEFT JOIN (SELECT    DocID, Doc, TaxTypeId, isnull(IsOutputTax,0) as [IsOutputTa
 		   
 		   UNION ALL
 		   
-		   SELECT    DocID, Doc, TaxTypeId, isnull(IsOutputTax,0), DivisionID,Type,ProjectID, AssetID, Ref,  JournalID, EntityID, GL, DateCompleted, 
+		   SELECT    AccGL.DocID, AccGL.Doc, AccGL.TaxTypeId, isnull(IsOutputTax,0), DivisionID,Type,ProjectID, AssetID, Ref,  JournalID, EntityID, GL, DateCompleted, 
 		   sum(isnull(Dr,0) - isnull(Cr,0))  as [TotalIncl]
 		   FROM AccGL
+		   left join LEDGER_ADJUST_Master il
+           on AccGL.DocID = il.DocID 
 		   WHERE  isnull(istax,0) =0
+And ((isnull(il.IsInterLedgerTransfer,0)=0 OR (il.IsInterLedgerTransfer=1 AND AccGL.EntityID is not null) ))
 		   AND Doc = ''General Ledger Adjustment''
 		   AND DateCompleted BETWEEN @StartDate AND @EndDate
 		   AND isnull(Ignore,0) = 0
-		   GROUP BY DocID, Doc, TaxTypeId, isnull(IsOutputTax,0), DivisionID,Type,ProjectID, AssetID, Ref, JournalID, EntityID, GL, DateCompleted
+		   GROUP BY AccGL.DocID, AccGL.Doc, AccGL.TaxTypeId, isnull(IsOutputTax,0), DivisionID,Type,ProjectID, AssetID, Ref, JournalID, EntityID, GL, DateCompleted  
 		    ) GLM
 ON G.DocID = GLM.docID  
 	AND G.Doc = GLM.Doc 
@@ -11795,7 +11798,7 @@ ORDER BY convert(varchar,G.DateCompleted,111),G.Doc,G.DocID,Cr,Dr
 
 
 SET NOCOUNT OFF
-SET ANSI_WARNINGS ON', 0, '2019-08-14 18:35:33.000', NULL, 0, 1, 'HAL_LAPTOP', 'HalF')
+SET ANSI_WARNINGS ON', 0, '2022-04-20 13:37:10.000', 0, 0, 1, 'FUSIONDEV', 'YogeshA')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (435639, N'cv_ContractNotes', N'', N'select n.NoteID, n.Subject, n.Description, [Note Type], [Creator], [Modified By] 
 From contractnotes n
 Left Join (select lookupid, value as [Note Type] from lookup) l on l.lookupid = n.NoteTypeID
@@ -79749,6 +79752,8 @@ SELECT
   E.Company AS [Supplier],
   CONVERT(VARCHAR, CAST(ISNULL(CED.MarkupPerc, 0) AS MONEY), 1) AS [Markup],
   CED.Qty,
+  ISNULL(STK.Weight/1000, 0) as [Unit Weight],
+  ISNULL((STK.Weight/1000) * CED.Qty, 0) as [Total Weight],
   CAST(ISNULL(CED.DiscPerc, 0) AS MONEY) AS [Discount],
   CONVERT(VARCHAR, CAST(ISNULL(CED.HandlingFeePerc, 0) AS MONEY), 1) AS [Handling],
   cast(CAST(CED.CostPriceEx as decimal(18,8)) as float) AS [Cost Ex.],
@@ -79777,7 +79782,7 @@ LEFT JOIN LinkLookup LLC
 LEFT JOIN Lookup LR
 	ON LR.LookupID = CED.ReportCategoryID
 LEFT JOIN AccASSET A ON /* A.StockId = CED.StockID AND */ a.AssetID = CED.AssetID
-LEFT JOIN AccStock STK ON A.StockID = STK.StockID  
+LEFT JOIN AccStock STK ON CED.StockID = STK.StockID  
 WHERE ISNULL(CED.ComponentOfLineID, 0) = 0
 AND CED.DocID = @DocID UNION ALL
 
@@ -79795,6 +79800,8 @@ SELECT
   E.Company AS [Supplier],
   CONVERT(VARCHAR, CAST(ISNULL(CED.MarkupPerc, 0) AS MONEY), 1) AS [Markup],
   CED.Qty,
+  ISNULL(STK.Weight/1000, 0) as [Unit Weight],
+  ISNULL((STK.Weight/1000) * CED.Qty, 0) as [Total Weight],
   CAST(ISNULL(CED.DiscPerc, 0) AS MONEY)  AS [Discount],
   CONVERT(VARCHAR, CAST(ISNULL(CED.HandlingFeePerc, 0) AS MONEY), 1) AS [Handling],
   cast(cast(CED.CostPriceEx as decimal(18,8)) as float) AS [Cost Ex.],
@@ -79821,7 +79828,7 @@ LEFT JOIN LinkLookup LLC
 LEFT JOIN Lookup LR
 	ON LR.LookupID = CED.ReportCategoryID
 LEFT JOIN AccASSET A ON /* A.StockId = CED.StockID AND */ a.AssetID = CED.AssetID
-LEFT JOIN AccStock STK ON A.StockID = STK.StockID  
+LEFT JOIN AccStock STK ON CED.StockID = STK.StockID  
 WHERE ISNULL(CED.ComponentOfLineID, 0) > 0
 AND CED.DocID = @DocID )A
 {where}
@@ -79840,6 +79847,8 @@ IF @UseHandling = 1
         [A].[Asset],
 	[A].[Comments],
 	[A].[Qty],
+	[A].[Unit Weight],
+	[A].[Total Weight],
 	[A].[Discount] AS [Discount %],
 	[A].[Handling] AS [Handling %],
 	[A].[Price Ex.],
@@ -79859,6 +79868,8 @@ ELSE
         [A].[Asset],
 	[A].[Comments],
 	[A].[Qty],
+	[A].[Unit Weight],
+	[A].[Total Weight],
 	[A].[Discount] AS [Discount %],
 	[A].[Price Ex.],
 	[A].[Total Ex.],
@@ -79868,7 +79879,7 @@ ELSE
 	ORDER BY A.[Rank], A.Rank2, A.LineID
 
 DROP TABLE #TEMPTABLE
-SET NOCOUNT OFF', 0, '2021-06-02 08:22:47.000', NULL, 0, 1, 'FUSIONDEV', 'Abhishekr')
+SET NOCOUNT OFF', 0, '2022-04-21 12:57:49.000', 0, 0, 1, 'FUSIONDEV', 'JineshA')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436672, N'cv_Acc_Stock_Find_FG', N'', N'DECLARE @DivID as int
 SET @DivID = {divid}
 
@@ -113970,6 +113981,8 @@ SELECT
    ,SUM(A.[Qty To Pick]) AS [Qty To Pick]
    ,SUM(A.Available) AS [Available]
    ,SUM(A.[Qty In Container]) AS [Qty In Container]
+   ,A.[Resource Type]
+   ,A.[Sub Type]
 FROM (SELECT
 		DM.DocID
 	   ,DM.DocType [Doc. Type]
@@ -114001,6 +114014,8 @@ FROM (SELECT
 	   ,CAST((ISNULL(DDD.[OriginQty], 0.00)) - (ISNULL(DN.[QtyOnLinkedDN], 0.00)) AS MONEY) AS [Qty To Pick]
 	   ,CAST((ISNULL([Qty In Container], 0.00)) - ((ISNULL(SO.QtyOnSO, 0.00))) AS MONEY) AS [Available]
 	   ,CAST(ISNULL(SC.[Qty In Container], 0.00) AS MONEY) AS [Qty In Container]
+	   ,ST.Value [Resource Type]
+	   ,SST.Value as [Sub Type]
 	FROM DEBTOR_DETAIL DD
 	LEFT JOIN (SELECT
 			SUM(Qty) AS [OriginQty]
@@ -114240,6 +114255,8 @@ FROM (SELECT
 			,DM.ETA
 			,UCont.FirstName
 			,UCont.Surname
+			,ST.[Value]
+			,SST.[Value]
 	HAVING SUM(DDD.[OriginQty]) > (ISNULL(DN.[QtyOnLinkedDN], 0))
 {having}
 ) A
@@ -114258,7 +114275,9 @@ GROUP BY A.DocID
 		,A.[Delivery Address]
 		,A.[Delivery Date]
 		,A.[Transport Controller]
-ORDER BY A.[Due Date], A.[Doc. No.]', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
+		,A.[Resource Type]
+		,A.[Sub Type]
+ORDER BY A.[Due Date], A.[Doc. No.]', 0, '2022-04-22 14:48:07.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436972, N'DELETE_cv_Acc_Inventory_Shortfall_Picking', N'', N'--cv_Acc_Inventory_Shortfall_Picking
 DECLARE @DocID as int
 SET @DocID = {docid}
@@ -132372,7 +132391,9 @@ SB.BatchNumber AS [Batch],
 	SCS.QTY as [On PO],
 dbo.fnFormatNumber(DD.Qty) AS [Qty To Pick],
 dbo.fnFormatNumber((ISNULL([Qty In Container], 0)) - (sum(ISNULL(SO.[SalesOrderQtyOutstanding], 0)))) AS [Available],
-dbo.fnFormatNumber(isnull(SC.[Qty In Container],0)) AS [Qty In Container]
+dbo.fnFormatNumber(isnull(SC.[Qty In Container],0)) AS [Qty In Container],
+ST.[Value] AS [Resource Type],
+SST.[Value] as [Sub Type]
 FROM DEBTOR_DETAIL DD
 LEFT JOIN (SELECT DocID,DocStatus,DocType,DateCompleted,DocNo,EntityID,SalesRepID,DueDate,DivisionID,Delivery,ClientPO,[Address],City,Region,Country,Code,ETA,ControllerID FROM DEBTOR_MASTER) DM
 	ON DD.DocID = DM.DocID
@@ -132461,13 +132482,17 @@ DD.SplitQty,
 STk.Length,
 STK.Width,
 STK.Height,
-SCS.QTY
+SCS.QTY,
+ST.[Value],
+SST.[Value]
 HAVING SUM(ISNULL(DN.[SalesOrderQtyOutstanding], 0)) > 0
 {having}
 ORDER BY  CONVERT(VARCHAR, ISNULL(DM.DueDate, DM.DateCompleted), 111), DM.DocNo
 
 SET ANSI_WARNINGS ON
-SET NOCOUNT OFF', 0, '2021-07-02 11:33:48.000', NULL, 0, 1, 'FUSIONDEV', 'FreddyS')
+SET NOCOUNT OFF
+
+		', 0, '2022-04-22 14:56:29.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437112, N'cv_Acc_PickingSlip_Man_Dispatch', N'', N'--cv_Acc_PickingSlip_Man_Dispatch
 SELECT
   DD.LineID
@@ -132503,7 +132528,8 @@ SELECT
  ,dbo.fnFormatNumber(SUM(ISNULL(DN.Qty, 0))) AS [Qty on SO]
  ,dbo.fnFormatNumber(DD.Qty) AS [Qty Dispatched]
  ,CASE WHEN ISNULL(DM.PODSignature1,'''') <> '''' THEN ''Yes'' ELSE ''No'' END AS [Signed]
- 
+ ,ST.[Value] AS [Resource Type]
+ ,SST.[Value] as [Sub Type] 
 FROM DEBTOR_DETAIL DD
 LEFT JOIN (SELECT DocID, DocType, DateCompleted, DocNo, EntityID, SalesRepID, DueDate, DivisionID, PreviousDocID, DocStatus, Delivery, ClientPO, ControllerID, PODSignature1 FROM DEBTOR_MASTER) DM
   ON DD.DocID = DM.DocID
@@ -132582,7 +132608,10 @@ GROUP BY DD.LineId
 		,STK.Width
 		,STK.Height 
 		,DM.PODSignature1
-ORDER BY CONVERT(VARCHAR, ISNULL(DM.DueDate, DM.DateCompleted), 111) Desc, DM.DocNo', 0, '2020-06-17 11:49:05.000', NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
+		,ST.[Value]
+        ,SST.[Value]
+ORDER BY CONVERT(VARCHAR, ISNULL(DM.DueDate, DM.DateCompleted), 111) Desc, DM.DocNo
+', 0, '2022-04-22 15:32:46.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437113, N'cv_Acc_PickingSlip_Man_Picking', N'', N'--cv_Acc_PickingSlip_Man_Picking
 SELECT
 max(PSD.LineID) AS [LineID],
@@ -132623,8 +132652,9 @@ CONVERT(VARCHAR, CAST((DD.Qty) - sum(isnull(PSD.QtyPicked,0))  AS MONEY), 1) AS 
 CONVERT(VARCHAR, CAST((ISNULL([Qty In Container], 0)) AS MONEY), 1) AS [Qty In Container],
 MAX(SP.Picker) AS [Picker],
 MAX(SCH.Checker) AS [Checker],
-'''' AS [Qty Picked]
-
+'''' AS [Qty Picked],
+ST.[Value] AS [Resource Type],
+SST.[Value] as [Sub Type]
 FROM DEBTOR_DETAIL DD
 LEFT JOIN DEBTOR_MASTER DM
 	ON DD.DocID = DM.DocID
@@ -132720,11 +132750,15 @@ DD.SplitQty,
 STk.Length,
 STK.Width,
 STK.Height,
-DM.Memo 
+DM.Memo,
+ST.[Value],
+SST.[Value]
 HAVING  (DD.Qty) - sum(isnull(PSD.QtyPicked,0)) > 0
 {having}
-ORDER BY CONVERT(VARCHAR, ISNULL(DM.DueDate, DM.DateCompleted), 111), DM.DocNo, DD.Rank', 0, '2021-10-18 11:25:37.000', 0, 0, 1, 'FUSIONDEV', 'Arvindt')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437114, N'cv_Acc_PickingSlip_Man_CollectionDelivery', N'', N'--cv_Acc_PickingSlip_Man_CollectionDelivery
+ORDER BY CONVERT(VARCHAR, ISNULL(DM.DueDate, DM.DateCompleted), 111), DM.DocNo, DD.Rank
+', 0, '2022-04-22 15:11:50.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437114, N'cv_Acc_PickingSlip_Man_CollectionDelivery', N'', N'
+--cv_Acc_PickingSlip_Man_CollectionDelivery
 SET ANSI_WARNINGS OFF
 SET NOCOUNT ON
 
@@ -132840,7 +132874,10 @@ ISNULL(UCont.Firstname,'''') + '' '' + ISNULL(UCont.Surname,'''') AS [Transport 
 [Total Volume],
 
 CASE WHEN isnull(DD.SalesOrderQty,0) > isnull(DD.DispatchNoteQty,0)  THEN ''RED'' ELSE ''GREEN'' END  as [Colour],
-CASE WHEN ISNULL(DM.PODSignature1,'''') <> '''' THEN ''Yes'' ELSE ''No'' END AS [Signed]
+CASE WHEN ISNULL(DM.PODSignature1,'''') <> '''' THEN ''Yes'' ELSE ''No'' END AS [Signed],
+
+ST.[Value] AS [Resource Type],
+SST.[Value] as [Sub Type]
 
 FROM #OnDispatchNote DD
 LEFT JOIN (SELECT * FROM DEBTOR_MASTER) DM
@@ -132901,12 +132938,15 @@ CONVERT(VARCHAR, DD.ActualDeliveryDate, 111),
 [Total Weight],
 [Unit Volume],
 [Total Volume],
-DM.PODSignature1
+DM.PODSignature1,
+ST.[Value],
+SST.[Value]
 ORDER BY  CONVERT(VARCHAR, ISNULL(DM.DueDate, DM.DateCompleted), 111), 
 DM.DocNo
 
 SET ANSI_WARNINGS ON
-SET NOCOUNT OFF', 0, '2020-06-17 11:53:47.000', NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
+SET NOCOUNT OFF
+', 0, '2022-04-22 15:24:02.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437115, N'CV_BillingReport_BU_Backup_20180109', N'', N'--CV_BillingReport_BU
 SET ANSI_WARNINGS OFF
 SET NOCOUNT ON
@@ -144204,6 +144244,8 @@ SELECT
    ,SUM(A.[Qty To Pick]) AS [Qty To Pick]
    ,SUM(A.Available) AS [Available]
    ,SUM(A.[Qty In Container]) AS [Qty In Container]
+   ,A.[Resource Type]
+   ,A.[Sub Type]
 FROM (SELECT
 		DM.DocID
 	   ,DM.DocType [Doc. Type]
@@ -144235,6 +144277,8 @@ FROM (SELECT
 	   ,CAST((ISNULL(DDD.[OriginQty], 0.00)) - (ISNULL(DN.[QtyOnLinkedDN], 0.00)) AS MONEY) AS [Qty To Pick]
 	   ,CAST((ISNULL([Qty In Container], 0.00)) - ((ISNULL(SO.QtyOnSO, 0.00))) AS MONEY) AS [Available]
 	   ,CAST(ISNULL(SC.[Qty In Container], 0.00) AS MONEY) AS [Qty In Container]
+	   ,ST.[Value] AS [Resource Type]
+       ,SST.[Value] as [Sub Type]
 	FROM DEBTOR_DETAIL DD
 	LEFT JOIN (SELECT
 			SUM(Qty) AS [OriginQty]
@@ -144474,8 +144518,10 @@ FROM (SELECT
 			,DM.ETA
 			,UCont.FirstName
 			,UCont.Surname
+			,ST.[Value]
+            ,SST.[Value]
 	HAVING SUM(DDD.[OriginQty]) > (ISNULL(DN.[QtyOnLinkedDN], 0))
-{having}
+  {having}
 ) A
 GROUP BY A.DocID
 		,A.[Doc. Type]
@@ -144492,7 +144538,10 @@ GROUP BY A.DocID
 		,A.[Delivery Address]
 		,A.[Delivery Date]
 		,A.[Transport Controller]
-ORDER BY A.[Due Date], A.[Doc. No.]', 0, '2020-09-21 10:50:48.000', NULL, 0, 1, 'JOHAN-LAPTOP', 'JohanB')
+		,A.[Resource Type]
+        ,A.[Sub Type]
+ORDER BY A.[Due Date], A.[Doc. No.]
+', 0, '2022-04-22 15:21:52.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437207, N'cv_Acc_PickingSlip_Man_Dispatch_Consolidated', N'', N'--cv_Acc_PickingSlip_Man_BackOrder_Consolidated
 
 SELECT
@@ -144514,6 +144563,8 @@ SELECT
    ,SUM(A.[Qty To Pick]) AS [Qty To Pick]
    ,SUM(A.Available) AS [Available]
    ,SUM(A.[Qty In Container]) AS [Qty In Container]
+   ,A.[Resource Type]
+   ,A.[Sub Type]
 FROM (SELECT
 		DM.DocID
 	   ,DM.DocType [Doc. Type]
@@ -144545,6 +144596,8 @@ FROM (SELECT
 	   ,CAST((ISNULL(DDD.[OriginQty], 0.00)) - (ISNULL(DN.[QtyOnLinkedDN], 0.00)) AS MONEY) AS [Qty To Pick]
 	   ,CAST((ISNULL([Qty In Container], 0.00)) - ((ISNULL(SO.QtyOnSO, 0.00))) AS MONEY) AS [Available]
 	   ,CAST(ISNULL(SC.[Qty In Container], 0.00) AS MONEY) AS [Qty In Container]
+	   ,ST.[Value] AS [Resource Type]
+       ,SST.[Value] as [Sub Type]
 	FROM DEBTOR_DETAIL DD
 	LEFT JOIN (SELECT
 			SUM(Qty) AS [OriginQty]
@@ -144784,8 +144837,10 @@ FROM (SELECT
 			,DM.ETA
 			,UCont.FirstName
 			,UCont.Surname
+			,ST.[Value]
+            ,SST.[Value]
 	HAVING SUM(DDD.[OriginQty]) > (ISNULL(DN.[QtyOnLinkedDN], 0))
-{having}
+  {having}
 ) A
 GROUP BY A.DocID
 		,A.[Doc. Type]
@@ -144802,7 +144857,11 @@ GROUP BY A.DocID
 		,A.[Delivery Address]
 		,A.[Delivery Date]
 		,A.[Transport Controller]
-ORDER BY A.[Due Date], A.[Doc. No.]', 0, '2020-09-21 11:04:51.000', NULL, 0, 1, 'JOHAN-LAPTOP', 'JohanB')
+		,A.[Resource Type]
+		,A.[Sub Type]
+ORDER BY A.[Due Date], A.[Doc. No.]
+
+', 0, '2022-04-22 15:17:24.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437208, N'cv_Acc_Creditor_Doc_Details_Export', N'', N'declare @DocID as int
 set @DocID = {docid}
 	SELECT 
@@ -148331,7 +148390,7 @@ SELECT max(EntityID) as [ID], ''Entity'' as [Table], ''Customers'' as [Module], 
 UNION ALL
 SELECT EntityID as [ID], ''Entity'' as [Table], CASE WHEN isnull(issupplier,0) = 0 THEN ''Customers'' ELSE ''Suppliers'' END as [Module], Company as [Description], CASE WHEN isnull(issupplier,0) = 0 THEN ''Customer'' ELSE ''Supplier'' END+ '' does not have a valid Tax Type selected'' as [Problem] FROM Entity WHERE  isnull(TaxTypeID,0) not in (SELECT TaxTypeID FROM AccTaxType )
 UNION ALL
-SELECT EntityID as [ID], ''Entity'' as [Table], CASE WHEN isnull(issupplier,0) = 0 THEN ''Customers'' ELSE ''Suppliers'' END as [Module], Company as [Description], CASE WHEN isnull(issupplier,0) = 0 THEN ''Customer'' ELSE ''Supplier'' END+ '' does not have a valid Currency selected'' as [Problem] FROM Entity WHERE  isnull(Currency,0) not in (SELECT TaxTypeID FROM ExchangeRates  )
+SELECT EntityID as [ID], ''Entity'' as [Table], CASE WHEN isnull(issupplier,0) = 0 THEN ''Customers'' ELSE ''Suppliers'' END as [Module], Company as [Description], CASE WHEN isnull(issupplier,0) = 0 THEN ''Customer'' ELSE ''Supplier'' END+ '' does not have a valid Currency selected'' as [Problem] FROM Entity WHERE  isnull(Currency,0) not in (SELECT ExchangeRateID FROM ExchangeRates  )
 UNION ALL
 SELECT EntityID as [ID], ''Entity'' as [Table], CASE WHEN isnull(issupplier,0) = 0 THEN ''Customers'' ELSE ''Suppliers'' END as [Module], Company as [Description], CASE WHEN isnull(issupplier,0) = 0 THEN ''Customer'' ELSE ''Supplier'' END+ '' is not assigned to any Divisions'' as [Problem] FROM Entity WHERE  isnull(EntityID,0) not in (SELECT EntityID FROM EntityDivision  )
 UNION ALL
@@ -148471,7 +148530,7 @@ FROM (
 LEFT JOIN (SELECT DocType, Count(PrintOutColumnID) as [ColumnCount] FROM  AccPrintoutColumn GROUP BY DocType) D
 ON A.DocType = D.DocType
 WHERE isnull([ColumnCount],0) = 0
-', 0, '2021-07-12 08:06:49.000', NULL, 0, 1, 'FUSIONDEV', 'VishalS')
+', 0, '2022-04-22 12:27:08.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437236, N'cv_Sales_By_Rep_Commission', N'', N'DECLARE @STARTDATE datetime = ''{fromdate}''
 DECLARE @EndDate datetime = ''{enddate}''
 
@@ -148815,12 +148874,14 @@ LeavePublicHolidayHours decimal(18,4),
 TotalHours decimal(18,4),
 CasualLeaveHours decimal(18,4),
 OvertimeLeaveHours decimal(18,4),
+NonStatutoryLeaveHours decimal(18,4),
+StatutoryLeaveHours decimal(18,4),
 BonusLeaveHours decimal(18,4)
 )
 
 
 
-INSERT INTO @Temp (StaffID,IsContractor,Firstname,LastName,StaffNum, CountryID,DivisionID,DepartmentID,HoursPerDay,MinHours,AnnualLeaveHours, SickLeaveHours,FamilyLeaveHours,StudyLeaveHours, MAternityLeaveHours,UnpaidLEaveHours,DiscretionaryLeaveHours,CasualLeaveHours,OvertimeLeaveHours,BonusLeaveHours)
+INSERT INTO @Temp (StaffID,IsContractor,Firstname,LastName,StaffNum, CountryID,DivisionID,DepartmentID,HoursPerDay,MinHours,AnnualLeaveHours, SickLeaveHours,FamilyLeaveHours,StudyLeaveHours, MAternityLeaveHours,UnpaidLEaveHours,DiscretionaryLeaveHours,CasualLeaveHours,OvertimeLeaveHours,NonStatutoryLeaveHours,StatutoryLeaveHours,BonusLeaveHours)
 SELECT 
 	B.StaffID,
 	B.IsContractor ,
@@ -148841,6 +148902,8 @@ SELECT
 	sum(Discretionary), 
 	SUM(Casual),
 	sum(Overtime),
+	sum(NonStatutory),
+	sum(Statutory),
 	sum(Bonus)
 FROM ( 
 	SELECT 
@@ -148864,6 +148927,8 @@ FROM (
 		sum(Discretionary) as [Discretionary], 
 		sum(A.Casual) as [Casual],
 		sum(A.Overtime) as [Overtime],
+		sum(A.[NonStatutory]) As [NonStatutory],
+		sum(A.Statutory) As [Statutory],
 		sum(A.Bonus) as [Bonus]
 	FROM (
 		SELECT Calday, S.StaffID,isnull(S.IsContractor,S.isContract) as [IsContractor] ,S.DateEmployed, CASE WHEN isnull(S.isActive,1) = 0 Then S.TerminationDate ELSE ''9999/01/01'' END as [Terminated]  , S.Firstname, S.Surname, S.StaffNum, isnull(LPD.HoursPerDay,8) as [HoursPerDay], LPD.CountryID,S.DepartmentID, 
@@ -148880,6 +148945,9 @@ FROM (
 		CASE WHEN LeaveType like ''%discretionary%'' THEN isnull(L.TotalHours,0) ELSE 0 END  as [Discretionary],
 		CASE WHEN LeaveType like ''%casual%'' THEN isnull(L.TotalHours,0) ELSE 0 END  as [Casual],
 		CASE WHEN LeaveType like ''%overtime%'' THEN isnull(L.TotalHours,0) ELSE 0 END  as [Overtime],
+		CASE WHEN LeaveType like ''non-statutory'' THEN isnull(L.TotalHours,0) ELSE 0 END  as [NonStatutory],
+
+		CASE WHEN LeaveType like ''statutory'' THEN isnull(L.TotalHours,0) ELSE 0 END  as [Statutory],
 		
 		CASE WHEN LeaveType NOT like ''%annual%'' AND
 				  LeaveType NOT like ''%sick%'' AND
@@ -148890,6 +148958,8 @@ FROM (
 				  LeaveType NOT like ''%discretionary%'' AND
 				  LeaveType NOT like ''%casual%'' AND
 				  LeaveType NOT like ''%overtime%'' AND
+				  LeaveType NOT LIKE ''statutory''AND 
+				  LeaveType NOT LIKE ''non-statutory''AND 
 				  LeaveType NOT LIKE ''%Parental%''
 		THEN isnull(L.TotalHours,0) ELSE 0 END  as [Bonus]
 
@@ -148960,6 +149030,8 @@ SET
 	DiscretionaryLeaveHours = CASE WHEN  TT.DiscretionaryLeaveHours = 0 THEN null ELSE TT.DiscretionaryLeaveHours END,
 	CasualLeaveHours = CASE WHEN  TT.CasualLeaveHours = 0 THEN null ELSE TT.CasualLeaveHours END,
 	OvertimeLeaveHours = CASE WHEN  TT.OvertimeLeaveHours = 0 THEN null ELSE TT.OvertimeLeaveHours END,
+	NonStatutoryLeaveHours = CASE WHEN TT.NonStatutoryLeaveHours = 0 THEN  null ELSE TT.NonStatutoryLeaveHours END,
+	StatutoryLeaveHours = CASE WHEN TT.StatutoryLeaveHours = 0 THEN  null ELSE TT.StatutoryLeaveHours END,
 	BonusLeaveHours = CASE WHEN  TT.BonusLeaveHours = 0 THEN null ELSE TT.BonusLeaveHours END
 FROM @Temp T 
 LEFT JOIN (SELECT StaffID, 
@@ -148972,6 +149044,8 @@ LEFT JOIN (SELECT StaffID,
 			sum(isnull(DiscretionaryLeaveHours,0)) as [DiscretionaryLeaveHours],
 			sum(isnull(CasualLeaveHours,0)) as [CasualLeaveHours],
 			sum(isnull(OvertimeLeaveHours,0)) as [OvertimeLeaveHours],
+			sum(isnull(NonStatutoryLeaveHours,0)) as [NonStatutoryLeaveHours],
+			sum(isnull(StatutoryLeaveHours,0)) as [StatutoryLeaveHours],
 			sum(isnull(BonusLeaveHours,0)) as [BonusLeaveHours]
 			
 			FROM @Temp Group By StaffID ) TT
@@ -149101,7 +149175,7 @@ ON A.StaffID = TS.StaffID --AND A.DepartmentID = TS.TSJobDepartmentID     --beca
 
 -- STEP 8 : Get total hours worked
 UPDATE @Temp
-SET TotalHours = (ISNULL(HoursCaptured,0) ) + ISNULL(PollinationHours,0) + ISNULL(WeekendHours,0) + ISNULL(PublicHolidayHours,0) + ISNULL(LeavePublicHolidayHours,0) + ISNULL(AnnualLeaveHours,0) + ISNULL(DiscretionaryLeaveHours,0) + ISNULL(FamilyLeaveHours,0) + ISNULL(StudyLeaveHours,0) + ISNULL(MaternityLeaveHours,0) + ISNULL(UnpaidLeaveHours,0) + ISNULL(SickLeaveHours,0) + ISNULL(CasualLeaveHours,0) /*+ ISNULL(OvertimeLeaveHours,0) seems this should not be included as its not in the final report (i imagine its name offends one of the 3 letter acronym companies...)*/ + ISNULL(BonusLeaveHours,0)
+SET TotalHours = (ISNULL(HoursCaptured,0) ) + ISNULL(PollinationHours,0) + ISNULL(WeekendHours,0) + ISNULL(PublicHolidayHours,0) + ISNULL(LeavePublicHolidayHours,0) + ISNULL(AnnualLeaveHours,0) + ISNULL(DiscretionaryLeaveHours,0) + ISNULL(FamilyLeaveHours,0) + ISNULL(StudyLeaveHours,0) + ISNULL(MaternityLeaveHours,0) + ISNULL(UnpaidLeaveHours,0) + ISNULL(SickLeaveHours,0) + ISNULL(CasualLeaveHours,0) /*+ ISNULL(OvertimeLeaveHours,0) seems this should not be included as its not in the final report (i imagine its name offends one of the 3 letter acronym companies...)*/ + + ISNULL(NonStatutoryLeaveHours,0) + ISNULL(StatutoryLeaveHours,0) + ISNULL(BonusLeaveHours,0)
 
 UPDATE  @Temp
 --SET MinHours = HoursCaptured  ''new logic per genine
@@ -149128,6 +149202,8 @@ dbo.fnFormatNumber(CASE WHEN ISNULL(StudyLeaveHours,0) = 0 THEN null ELSE StudyL
 dbo.fnFormatNumber(CASE WHEN ISNULL(UnpaidLeaveHours,0) = 0 THEN null ELSE UnpaidLeaveHours END) as [Unpaid],
 dbo.fnFormatNumber(CASE WHEN ISNULL(MaternityLeaveHours,0) = 0 THEN null ELSE MaternityLeaveHours END) as [(Ma/Pa)ternity],
 dbo.fnFormatNumber(CASE WHEN ISNULL(T.CasualLeaveHours,0) = 0 THEN null ELSE CasualLeaveHours END) as [Casual],
+dbo.fnFormatNumber(CASE WHEN ISNULL(T.NonStatutoryLeaveHours,0) = 0 THEN null ELSE NonStatutoryLeaveHours END) as [Non Statutory],
+dbo.fnFormatNumber(CASE WHEN ISNULL(T.StatutoryLeaveHours,0) = 0 THEN null ELSE StatutoryLeaveHours END) as [Statutory],
 dbo.fnFormatNumber(CASE WHEN ISNULL(T.BonusLeaveHours,0) = 0 THEN null ELSE BonusLeaveHours END) as [Bonus],
 --dbo.fnFormatNumber(CASE WHEN ISNULL(T.TotalHours,0) > MinHours THEN ISNULL(T.TotalHours,0) - MinHours ELSE Null END) as [Overtime Hours],
 dbo.fnFormatNumber(ISNULL(T.TotalHours,0) - MinHours) as [Overtime Hours],
@@ -149158,6 +149234,8 @@ dbo.fnFormatNumber(SUM(ISNULL(StudyLeaveHours,0))) as [Study],
 dbo.fnFormatNumber(SUM(ISNULL(UnpaidLeaveHours,0))) as [Unpaid],
 dbo.fnFormatNumber(SUM(ISNULL(MaternityLeaveHours,0))) as [(Ma/Pa)ternity],
 dbo.fnFormatNumber(SUM(ISNULL(CasualLeaveHours,0))) as [Casual],
+dbo.fnFormatNumber(SUM(ISNULL(NonStatutoryLeaveHours,0))) as [Non Statutory],
+dbo.fnFormatNumber(SUM(ISNULL(StatutoryLeaveHours,0))) as [Statutory],
 dbo.fnFormatNumber(SUM(ISNULL(BonusLeaveHours,0))) as [Bonus],
 dbo.fnFormatNumber(SUM(ISNULL(T.TotalHours,0) - ISNULL(MinHours,0))) as [Overtime Hrs],
 dbo.fnFormatNumber(SUM(ISNULL(T.TotalHours,0))) AS [Total Time],
@@ -149166,7 +149244,7 @@ FROM @Temp T
 
 
 SET ANSI_WARNINGS ON
-SET NOCOUNT OFF', 0, '2022-03-01 08:34:42.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
+SET NOCOUNT OFF', 0, '2022-04-20 15:04:17.000', 0, 0, 1, 'FUSIONDEV', 'YogeshA')
 
 GO
 SET IDENTITY_INSERT dbo.Views OFF

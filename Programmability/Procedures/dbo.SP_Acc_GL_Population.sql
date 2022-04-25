@@ -5,8 +5,8 @@ AS
 
 --Created by		: Hal Fynn
 --Created date		: 2016/10/19 20:47
---Last modified by	: Hal Fynn
---Last modified		: 2020/07/24 14:07
+--Last modified by	: Freddy Schlechter
+--Last modified		: 2022/04/21 13:08
 
 /*
 DECLARE @StartDate as datetime
@@ -2766,10 +2766,10 @@ BEGIN
 		'Asset Depreciation: ' + isnull(A.SerialNo + ' - ','')  + Stk.StockDescription, null as [Dr], DepExpense  * (CASE WHEN DepType = 'Monetary Value Expenditure' THEN isnull(A.depRate,1) /100 ELSE 1 END) as [Cr],
 		null as [Dr], DepExpense * (CASE WHEN DepType = 'Monetary Value Expenditure' THEN isnull(A.depRate,1) /100 ELSE 1 END)  as [Cr],
 		(SELECT top 1 Currency from ExchangeRates where isdefault =1),1 as [ROE],
-		A.StockID as [StockID], null as [Ref], GLC.GLCategoryID as [JournalID],null, A.RefNo, A.Notes as [Comments],
+		A.StockID as [StockID], null as [Ref], GLC.GLCategoryID as [JournalID],A.ReportCategoryID, A.RefNo, A.Notes as [Comments],
 		null as [ProjectID], A.AssetID as [AssetID],0,0,GLC.IsTax,null, null
 		FROM AccAssetDetail AD
-		LEFT JOIN (SELECT Stockid,AssetID, DivisionID, RefNo, GLCodeID, AccumulationGLCodeID, Serialno, JobDepartmentID, DepType, depRate, Notes  FROM AccAsset) A
+		LEFT JOIN (SELECT Stockid,AssetID, DivisionID, RefNo, GLCodeID, AccumulationGLCodeID, Serialno, JobDepartmentID, DepType, depRate, Notes, ReportCategoryID  FROM AccAsset) A
 		ON AD.AssetID = A.AssetID
 		LEFT JOIN (SELECT StockID, JournalID,StockDescription FROM AccStock) STK
 		ON A.Stockid = STK.StockID
