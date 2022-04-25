@@ -37,7 +37,7 @@ WHILE @Date <= @PeriodEnd
 BEGIN
 INSERT INTO  @CalDay (UserID,Calday)
 SELECT UserID, Convert(varchar,@Date,111) FROM Users U
-WHERE  charindex( ',' + (convert(varchar,U.UserID) + ','), ',' + @UserIDArray + ',',0) > 0      
+WHERE @UserIDArray = '0' OR charindex( ',' + (convert(varchar,U.UserID) + ','), ',' + @UserIDArray + ',',0) > 0      
 
 SET @Date = DateAdd(Day,1,@Date)
 END
@@ -55,6 +55,7 @@ select LookupID from ClientUserConfig where Type = 'TimesheetStatusFilter' AND U
 DECLARE @TEMP TABLE  
 (
 	TimesheetID int,
+	TimesheetDate datetime,
 	UserID int,
 	UserName varchar(500),
 	PeriodStart datetime,
@@ -83,6 +84,7 @@ DECLARE @TEMP TABLE
 insert into @TEMP
 SELECT distinct
                                 T.TimesheetID,
+								T.TimesheetDate,
                                 T.DeveloperID as [UserID],
                                 isnull(U.Firstname,'') + ' ' + isnull(U.Surname,'') as [User Name],
                                 CASE WHEN datepart(dw,TimesheetDate) = 2 THEN  TimesheetDate ELSE  CASE WHEN datepart(dw,TimesheetDate) = 1 THEN DateAdd(d,-6,TimesheetDate) ELSE DateAdd(d,2-datepart(dw,TimesheetDate),TimesheetDate)  END END as [Period Start],
@@ -156,9 +158,10 @@ AND
 ((select COUNT(*) from @TimesheetStatus) = 0 OR DAS.LookupID IN (select StatusID from @TimesheetStatus))
 
 
-delete from @CalDay
-where Calday IN (select Calday from @CalDay cd join @TEMP t on cd.UserID = t.UserID
-AND CAST(cd.Calday as date) BETWEEN CAST(t.PeriodStart as date) AND CAST(t.PeriodEnd as date))
+delete cd from @CalDay cd
+join @TEMP t on cd.UserID = t.UserID
+where CAST(cd.Calday as date) >= DATEADD(DAY, 2 - DATEPART(WEEKDAY, t.TimesheetDate), CAST(t.TimesheetDate AS DATE))
+AND CAST(cd.Calday as date) <= DATEADD(DAY, 8 - DATEPART(WEEKDAY, t.TimesheetDate), CAST(t.TimesheetDate AS DATE))
 
 --Actual results
 SELECT * FROM
