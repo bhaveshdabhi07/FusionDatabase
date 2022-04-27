@@ -34,7 +34,7 @@ BEGIN
 
 if @Start IS NULL Set @Start = 0
 
-if @Length = 0 Set @Length = 2147483647
+if @Length = -1 Set @Length = 2147483647
 
 if @SortDir IS NULL Set @SortDir = 'desc'
 
