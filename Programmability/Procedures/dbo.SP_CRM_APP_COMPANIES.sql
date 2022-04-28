@@ -44,6 +44,10 @@ Select
 	EC.AnniversaryDate,
 	EC.Additional1 as [Skype],
 	EC.Additional2 as [Linkedin],
+	E.EntityTypeID as ClientTypeID,
+	ET.Value as ClientType,
+	E.entitysubtypeid as ClientSubTypeID,
+	EST.Value as ClientSubType,
 	MultiSelect1IDs = JSON_VALUE(
 							REPLACE(
 								(Select _ = CONVERT(varchar,JT.MultiselectID) From CRMEntityMultiselect JT Where JT.EntityContactID = EC.EntityContactID AND JT.[Type] = 1 FOR JSON PATH)
@@ -80,6 +84,10 @@ Left Join (SElect MIN(EntityID) as [EntityID],MIN(AddressType) as [Address Type]
 ON E.EntityID = EA.EntityID
 Left Join (Select MAX(EntityContactID) as [EntityContactID], MAX(CallDate) as [Last Contact] From CallLog Group By EntityContactID) CL
 ON EC.EntityContactID = CL.EntityContactID
+LEFT JOIN Lookup AS ET 
+	ON E.EntityTypeID = ET.LookupID 
+LEFT JOIN LinkLookup AS EST 
+	ON E.entitysubtypeid = EST.LinkLookupID 
 Where E.Company LIKE '%' + @TextSearch + '%' OR EC.FirstName LIKE '%' + @TextSearch + '%' OR EC.Surname LIKE '%' + @TextSearch + '%'
 Order By E.Company
 END

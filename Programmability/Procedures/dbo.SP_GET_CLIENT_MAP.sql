@@ -1,11 +1,12 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_GET_CLIENT_MAP](
 @EntityName as Nvarchar(max),
 @Province as nvarchar(max),
 @Country as nvarchar(max),
-@City as nvarchar(max)
+@City as nvarchar(max),
+@IsAdmin as bit,
+@StaffID as int
 )
 
 AS
@@ -43,6 +44,7 @@ where
 ea.AddressType = 'GPS' AND ea.Address5 is not null 
 and (@Country IS NULL OR Convert(varchar(500), ea.Country) LIKE '%'+@Country+'%')
 and (@EntityName IS NULL OR e.Company LIKE '%'+@EntityName+'%')
+AND (@IsAdmin = 1 OR e.SalesConsID = @StaffID)
 
 
 DECLARE @AddressNo int
@@ -73,6 +75,7 @@ and (@EntityName IS NULL OR e.Company LIKE '%'+@EntityName+'%')
 and (@Province IS NULL OR Convert(varchar(500), ea.Region) LIKE '%'+@Province+'%')
 and (@City IS NULL OR Convert(varchar(500), ea.City) LIKE '%'+@City+'%')
 and (@Country IS NULL OR Convert(varchar(500), ea.Country) LIKE '%'+@Country+'%')
+AND (@IsAdmin = 1 OR e.SalesConsID = @StaffID)
 
 
 SELECT * from #EntityAddress where RTRIM(LTRIM(ISNULL(Address,''))) <> ''
