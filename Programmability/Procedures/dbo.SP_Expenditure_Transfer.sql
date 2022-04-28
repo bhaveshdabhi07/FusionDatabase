@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE procedure [dbo].[SP_Expenditure_Transfer] (@DocID INT , @Action VARCHAR(50), @UserID INT)
 AS
 
@@ -16,7 +15,7 @@ Last modified     :     2019/02/07
 --DECLARE @Action VARCHAR(50)
 --DECLARE @UserID INT
 
---SET @DocID = 303
+--SET @DocID = 850
 --SET @Action = 'Transfer'
 ----SET @Action = 'Complete'
 --SET @UserID = 1
@@ -216,11 +215,11 @@ BEGIN
       
 END
 
-ELSE
+--ELSE
 
-BEGIN
+--BEGIN
 
       SELECT @Error
 
-END
+--END
 GO
