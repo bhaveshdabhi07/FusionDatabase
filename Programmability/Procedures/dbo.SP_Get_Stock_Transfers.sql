@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE procedure [dbo].[SP_Get_Stock_Transfers] (
 @CurrentUserID INT, 
 @CreatedByID INT, 
@@ -43,7 +42,8 @@ Last modified date  :     18/02/2019
 --SET @DateRequestedTo  = '2200-12-07 00:00:00.000'
 
 	SELECT
-	left('00000000', 8- len(DM.DocNo)) + convert(varchar,DM.DocNo) as [DocumentNo], 
+	ISNULL(left('00000000', 8- len(DM.DocNo)) + convert(varchar,DM.DocNo), Convert(varchar,DM.DocID)) as [DocumentNo], 
+	DM.DocID,
 	E.Company as [ClientName],
 	convert(varchar,DM.DateCompleted,111) as [DocumentDate],
 	DM.DocStatus as [DocumentStatus]

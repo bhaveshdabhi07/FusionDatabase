@@ -127379,6 +127379,8 @@ SELECT OPT.* FROM
 	SELECT ''Daily Sales Report'', NULL, 0, ''frmAccDebtorsMan'', 1 UNION ALL 
 	SELECT ''Export to Pastel CSV'', NULL, 0, ''frmAccDebtorsMan'', 1 UNION ALL 
 	SELECT ''Summary Export to Pastel CSV'', NULL, 0, ''frmAccDebtorsMan'', 1 UNION ALL 
+	SELECT ''Export Invoice CSV'', NULL, 0, ''frmAccDebtorsMan'', 1 UNION ALL 
+	SELECT ''Daily Invoice Export'', NULL, 0, ''frmAccDebtorsMan'', 1 UNION ALL 
 	SELECT ''New Sales Order'', NULL, 0, ''frmAccDebtorsManNew'', 1 UNION ALL 
 	SELECT ''New Invoice'', NULL, 0, ''frmAccDebtorsManNew'', 2 UNION ALL 
 	SELECT ''New Credit Note'', NULL, 0, ''frmAccDebtorsManNew'', 3 UNION ALL 
@@ -127883,7 +127885,7 @@ DELETE FROM CRMSetupOptionsAcc  WHERE FormName = ''frmAccReceiptStock''
 --Clear out any duplicates:
 DELETE FROM CRMSetupOptionsAcc WHERE AccOptionID in (SELECT MAX(AccOptionID)  FROM CRMSetupOptionsAcc Group By ltrim(rtrim(upper(OptionName))), ltrim(rtrim(Upper(FormName ))) HAVING Count(OptionName) > 1)
 
-UPDATE CRMSetupOptionsAcc SET isComplete = 0 WHERE OptionName like ''Inter-Division%''', 0, '2021-10-29 13:26:35.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+UPDATE CRMSetupOptionsAcc SET isComplete = 0 WHERE OptionName like ''Inter-Division%''', 0, '2022-04-26 12:29:11.000', 0, 0, 1, 'FUSIONDEV', 'JineshA')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437071, N'cv_Acc_Compare_Ordered_vs_Received', N'', N'DECLARE @DocID as BigInt
 SET @DocID  = {docid}
 
@@ -139702,8 +139704,8 @@ END
 SET ANSI_WARNINGS ON
 SET NOCOUNT OFF
 ', 0, '2021-08-19 10:01:56.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437156, N'cv_Data_Health_Report', N'', N'SELECT  
-newid() as [ID],
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437156, N'cv_Data_Health_Report', N'', N'SELECT 
+cast(newid() as varchar(50)) + ''#'' + cast(A.DocID as varchar(50)) + ''@'' + cast( IsNull(A.LineID, '''') as varchar(50))as [ID],
 convert(varchar,DateCreated,111) as [Date Created],
 U.Username,
 DocType as [Doc. Type],
@@ -139718,7 +139720,7 @@ FROM (
 
 		--Supplier Invoices without linked GRNs
 		SELECT distinct 
-		CM.CreatedBy ,  CM.DateCreated, CM.DocID, CM.DocType, CM.DocNo, CD.StockDescription,
+		CD.LineID, CM.CreatedBy,  CM.DateCreated, CM.DocID, CM.DocType, CM.DocNo, CD.StockDescription,
 		''Supplier invoice has stock line-items, but there is no linked Goods Received Note. UN-RECEIVED STOCK ACCOUNT could be over-valued'' as [Possible Problem], 
 		''Check if stock was actually received. Capture any missing GRNs, and ensure any exisitng ones are linked to the invoice.'' as [Recommended Action]
 		FROM CREDITOR_DETAIL CD
@@ -139738,7 +139740,7 @@ FROM (
 
 		--Supplier GRNs without linked Purchase Orders
 		SELECT distinct 
-		CM.CreatedBy ,CM.DateCreated, CM.DocID, CM.DocType, CM.DocNo, CD.StockDescription,
+		CD.LineId, CM.CreatedBy ,CM.DateCreated, CM.DocID, CM.DocType, CM.DocNo, CD.StockDescription,
 		''Goods Received Note item does not appear on a linked Purchase Order. The UN-RECEIVED STOCK REPORT could be inaccurate'' as [Possible Problem], 
 		''Check if GRN has a matching Purchase Order and create a new Purchase Order if one does not already exist. Ensure that GRN line items match PO line items.'' as [Recommended Action]
 		FROM CREDITOR_DETAIL CD
@@ -139758,7 +139760,7 @@ FROM (
 
 		--Goods received notes without stock movement
 		SELECT distinct 
-		CM.CreatedBy ,CM.DateCreated, CM.DocID, CM.DocType, CM.DocNo, CD.StockDescription,
+		null , CM.CreatedBy ,CM.DateCreated, CM.DocID, CM.DocType, CM.DocNo, CD.StockDescription,
 		''Goods Received Note does not appear to have moved stock correctly. The UN-RECEIVED STOCK REPORT could be inaccurate'' as [Possible Problem], 
 		''Check if stock quantities are correct, then audit and re-complete the document.'' as [Recommended Action]
 		FROM CREDITOR_MASTER CM 
@@ -139775,7 +139777,7 @@ FROM (
 
 		--Suppler credit notes without stock movement
 		SELECT distinct 
-		CM.CreatedBy ,CM.DateCreated, CM.DocID, CM.DocType, CM.DocNo, CD.StockDescription,
+		null,CM.CreatedBy ,CM.DateCreated, CM.DocID, CM.DocType, CM.DocNo, CD.StockDescription,
 		''Supplier Credit Note does not appear to have moved stock correctly. The UN-RECEIVED STOCK REPORT could be inaccurate'' as [Possible Problem], 
 		''Check if stock quantities are correct, then audit and re-complete the document.'' as [Recommended Action]
 		FROM CREDITOR_MASTER CM 
@@ -139794,7 +139796,7 @@ FROM (
 
 		--Customer Invoices without linked Dispatch Notes
 		SELECT distinct 
-		CM.CreatedBy ,CM.DateCreated, CM.DocID, CM.DocType, CM.DocNo, CD.StockDescription,
+		CD.LineId, CM.CreatedBy ,CM.DateCreated, CM.DocID, CM.DocType, CM.DocNo, CD.StockDescription,
 		''Customer invoice has stock line-items, but there is no linked Dispatch Note or dispatch from Job Stock. COST OF SALES ACCOUNT could be under-valued'' as [Possible Problem], 
 		''Check if stock was actually dispatched. Capture any missing Dispatch Notes, and ensure any exisitng ones are linked to the invoice.'' as [Recommended Action]
 		FROM DEBTOR_DETAIL CD
@@ -139819,7 +139821,7 @@ FROM (
 
 		--Dispatch notes without linked Customer Invoices
 		SELECT distinct 
-		CM.CreatedBy ,CM.DateCreated, CM.DocID, CM.DocType, CM.DocNo, CD.StockDescription,
+		CD.LineId, CM.CreatedBy ,CM.DateCreated, CM.DocID, CM.DocType, CM.DocNo, CD.StockDescription,
 		''Dispatch Note does not appear to be to be linked to an Invoice. SALES INCOME ACCOUNT could be under-valued'' as [Possible Problem], 
 		''Check if stock was actually dispatched, and if the customer was invoiced for it. Capture any missing Invoices, and ensure any exisitng ones are linked to the Dispatch Note.'' as [Recommended Action]
 		FROM DEBTOR_DETAIL CD
@@ -139836,7 +139838,7 @@ FROM (
 
 		--Dispatch notes without stock movement
 		SELECT distinct 
-		CM.CreatedBy ,CM.DateCreated, CM.DocID, CM.DocType, CM.DocNo, CD.StockDescription,
+		null, CM.CreatedBy ,CM.DateCreated, CM.DocID, CM.DocType, CM.DocNo, CD.StockDescription,
 		''Dispatch Note does not appear to have moved stock correctly. COST OF SALES ACCOUNT could be under-valued'' as [Possible Problem], 
 		''Check if stock quantities are correct, then audit and re-complete the document.'' as [Recommended Action]
 		FROM DEBTOR_MASTER CM 
@@ -139853,7 +139855,7 @@ FROM (
 
 		--Credit notes without stock movement
 		SELECT distinct 
-		CM.CreatedBy ,CM.DateCreated, CM.DocID, CM.DocType, CM.DocNo, CD.StockDescription,
+		NULL, CM.CreatedBy ,CM.DateCreated, CM.DocID, CM.DocType, CM.DocNo, CD.StockDescription,
 		''Credit Note does not appear to have moved stock correctly. COST OF SALES ACCOUNT could be over-valued'' as [Possible Problem], 
 		''Check if stock quantities are correct, then audit and re-complete the document.'' as [Recommended Action]
 		FROM DEBTOR_MASTER CM 
@@ -139871,7 +139873,7 @@ FROM (
 		UNION ALL
 
 		-- Items sold for far greater/less than average selling price
-		SELECT distinct DM.CreatedBy ,DM.DateCreated, DM.DocID , DM.DocType, DM.DocNo, DD.StockDescription,  
+		SELECT distinct DD.lineId, DM.CreatedBy ,DM.DateCreated, DM.DocID , DM.DocType, DM.DocNo, DD.StockDescription,  
 		''This line item was sold for ''+ convert(varchar,cast(DD.PriceEx as money),1) +'', which varies from the average price of ''+ convert(varchar,cast(DDAvg.[AvgPriceEx] as money) ,1) + '' by more than 50%.''  as [Possible Problem], 
 		''Check the unit selling price and confirm if it was captured correctly.'' as [Recommended Action]
 		FROM DEBTOR_DETAIL DD
@@ -139890,7 +139892,7 @@ FROM (
 		UNION ALL
 
 		-- Items purchased for far greater/less than average purchase price
-		SELECT distinct DM.CreatedBy ,DM.DateCreated, DM.DocID , DM.DocType, DM.DocNo, DD.StockDescription,  
+		SELECT distinct DD.LineId,DM.CreatedBy ,DM.DateCreated, DM.DocID , DM.DocType, DM.DocNo, DD.StockDescription,  
 		''This line item was purchased for ''+ convert(varchar,cast(DM.ROE * DD.PriceEx as money),1) +'', which varies from the average price of ''+ convert(varchar,cast(DDAvg.[AvgPriceEx] as money) ,1) + '' by more than 50%.''  as [Possible Problem], 
 		''Check the unit purchase price and confirm if it was captured correctly.'' as [Recommended Action]
 		FROM CREDITOR_DETAIL DD
@@ -139908,7 +139910,7 @@ FROM (
 
 		--Stock items adjusted 3 or more times in one month
 		SELECT 
-		STM.CreatedBy  , convert(varchar,ST.DateCaptured,111),STM.DocID as [DocID], ''Stock Take'', STM.DocID  as [DocNo], STK.StockDescription ,
+		null,STM.CreatedBy  , convert(varchar,ST.DateCaptured,111),STM.DocID as [DocID], ''Stock Take'', STM.DocID  as [DocNo], STK.StockDescription ,
 		''Stock item has been adjusted ''  + convert(varchar,[NoOfStockTakes]) +  '' times in the same month. INVENTORY ADJUSTMENT ACCOUNT may be over-valued.'' as [Possible Problem],
 		''Perform an audit of stock movement and determine why stock is not being properly received or dispatched.'' as [Recommended Action]
 		FROM AccStockTake ST
@@ -139923,7 +139925,7 @@ FROM (
 		UNION ALL 
 
 		--Cash transactions with VAT
-		SELECT CM.CreatedBy, CM.DateCreated,  CD.DocID, ''Cash Transaction'', CD.DocID, CD.RefNo, 
+		SELECT CD.LineID, CM.CreatedBy, CM.DateCreated,  CD.DocID, ''Cash Transaction'', CD.DocID, CD.RefNo, 
 		''Cash transaction allocated to ''+ CASE WHEN GLC.GLCategoryID = -1 THEN ''Accounts Receivable'' ELSE ''Accounts Payable'' END + '' has '' + convert(varchar,Cast(CD.VATPerc  as money),1) + ''% VAT  allocted to it. INPUT VAT CONTROL ACCOUNT, OUTPUT VAT CONTROL ACCOUNT and TRAIL BALANCE REPORT may be out of balance.'' as [Possible Problem], 
 		''Check if the GL Account selected is correct, and if the VAT percentage allocated is correct. Adjust if necessary.'' as [Possible Problem]
 		FROM CASH_TRANSACTION_DETAIL CD
@@ -139938,7 +139940,7 @@ FROM (
 		
 		--Old open docs
 		SELECT 
-		DM.CreatedBy , DM.DateCreated ,DM.DocID, DM.DocType, DM.DocNo, DM.DocStatus, 
+		NULL, DM.CreatedBy , DM.DateCreated ,DM.DocID, DM.DocType, DM.DocNo, DM.DocStatus, 
 		''Document has been left open for ''+ convert(varchar,DATEDIFF(day, DM.DateCreated, getdate()) ) + '' days. No stock or finacial effect will take effect until it is completed.'' as [Possible Problem],
 		''Inspect the document and either complete it or reject it as necessary.''
 		FROM 
@@ -139966,7 +139968,7 @@ FROM (
 		UNION ALL
 
 		--Duplicate GL Groups
-		SELECT null,getdate(), GLCategoryID, ''GL CODE SETUP'', null , L.Value , 
+		SELECT NULL, null,getdate(), GLCategoryID, ''GL CODE SETUP'', null , L.Value , 
 		''Duplicate GL Category detected. TRIAL BALANCE REPORT may be out of balance.'',
 		''Merge or delete the duplicate GL Category.''
 		FROM AccGLCode GLC
@@ -139978,11 +139980,11 @@ FROM (
 		UNION ALL 
 		
 		--VAT overrides
-		SELECT T.CreatedBy ,  T.DateCreated, T.DocID, T.DocType, T.DocNo, T.StockDescription,
+		SELECT T.LineId, T.CreatedBy ,  T.DateCreated, T.DocID, T.DocType, T.DocNo, T.StockDescription,
 		''Tax on this line item has been overridden from the defualt of '' + CONVERT(varchar,cast(TT.TaxPercentage AS money) )  +''% to '' +  convert(varchar,ROUND(isnull(T.Tax,0),2 )) + ''%. Tax reports may be inaccurate'' as [Possible Problem], 
 		''Check if the tax percentage and the tax type is correct, and adjust the document if necessary.'' as [Recommended Action]
 		 FROM (
-				SELECT DM.CreatedBy ,  DM.DateCreated, DM.DocID, DM.DocType, DM.DocNo, DD.StockDescription,DD.Tax, DD.TaxTypeID 
+				SELECT DD.LineId, DM.CreatedBy ,  DM.DateCreated, DM.DocID, DM.DocType, DM.DocNo, DD.StockDescription,DD.Tax, DD.TaxTypeID 
 				FROM DEBTOR_DETAIL DD
 				LEFT JOIN DEBTOR_MASTER DM
 				ON DD.DocID = DM.DocID
@@ -139991,7 +139993,7 @@ FROM (
 				
 				UNION ALL
 				
-				SELECT DM.CreatedBy ,  DM.DateCreated, DM.DocID, DM.DocType, DM.DocNo, DD.StockDescription,DD.Tax, DD.TaxTypeID 
+				SELECT DD.LineId, DM.CreatedBy ,  DM.DateCreated, DM.DocID, DM.DocType, DM.DocNo, DD.StockDescription,DD.Tax, DD.TaxTypeID 
 				FROM CREDITOR_DETAIL DD
 				LEFT JOIN CREDITOR_MASTER DM
 				ON DD.DocID = DM.DocID
@@ -140000,14 +140002,14 @@ FROM (
 
 				UNION ALL
 				
-				SELECT DM.CreatedBy ,  DM.DateCreated, DM.DocID, ''Bank Journal'', DM.DocID, DD.Notes ,DD.VATPerc , DD.TaxTypeID 
+				SELECT DD.LineID, DM.CreatedBy ,  DM.DateCreated, DM.DocID, ''Bank Journal'', DM.DocID, DD.Notes ,DD.VATPerc , DD.TaxTypeID 
 				FROM CASH_TRANSACTION_DETAIL DD
 				LEFT JOIN CASH_TRANSACTION_MASTER  DM
 				ON DD.DocID = DM.DocID
 				
 				UNION ALL
 				
-				SELECT Dd.CreatedBy ,  Dd.DateCreated, Dd.DocID, Dd.DocType, Dd.DocNo, DD.StockDescription,DD.Tax, DD.TaxTypeID 
+				SELECT null, Dd.CreatedBy ,  Dd.DateCreated, Dd.DocID, Dd.DocType, Dd.DocNo, DD.StockDescription,DD.Tax, DD.TaxTypeID 
 				FROM EXPENDITURE_MASTER DD
 				WHERE isnull(DD.StockID,0) <> 0	
 				AND DD.DocType in (''Purchase'', ''Stock Disbursement'')
@@ -140019,7 +140021,7 @@ FROM (
 		UNION ALL
 		
 		--Stock brought in at zero cost
-		SELECT CreatedBy, SC.AdjustDate  ,SC.DocID, SC.DocType, DM.DocNo, STK.StockDescription, 
+		SELECT NULL, CreatedBy, SC.AdjustDate  ,SC.DocID, SC.DocType, DM.DocNo, STK.StockDescription, 
 		''Stock Item '' + STK.StockDescription + '' has been brought into stock with a unit cost of '' + convert(varchar,isnull(SC.LastUnitPrice,0)) + ''. Stock Valuation Report and COST OF SALES account could be under-valued.'' as [Possible Problem],
 		''Ensure that there is a cost price captured for this resource, division, and date-range. Re-open the document and adjust the cost price if necessary.'' as [Possible Solution]
 		FROM AccStockControlValuation SC 
@@ -140045,7 +140047,7 @@ FROM (
 
 		UNION ALL
 
-		Select
+		Select NULL,
 			DM.CreatedBy,
 			SC.AdjustDate,
 			SC.DocID,
@@ -140079,7 +140081,14 @@ FROM (
 		
 	)A
 	LEFT JOIN (SELECT userID, username FROM  USERS) U ON A.CreatedBy = U.USerID 
-{where}', 0, '2021-11-05 11:25:11.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
+        LEFT JOIN (SELECT * from DataHealthAcceptedData) D ON 
+                D.DocID = A.DocID AND 
+		D.Doc_Type = A.[DocType] AND 
+		D.Doc_No = Isnull(A.[DocNo],0) AND 
+		isnull(D.LineID, '''') = isnull( A.LineID, '''') and
+		cast(D.Date_Created as Date) = cast(A.[DateCreated] as date) AND 
+                D.Possible_Problem = A.[Possible Problem] 
+{where}', 0, '2022-04-26 14:17:48.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437157, N'cv_Manufacturing_Stock_Print', N'', N'DECLARE @LineID AS INT
 DECLARE @DocID AS INT
 
@@ -150053,6 +150062,88 @@ On ASP.DivisionId = DIV.LookupID
 Left join Lookup PRI
 ON ASP.PriceCategoryID = PRI.LookupID
 {where} ', 0, '2022-03-10 17:52:24.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
+GO
+SET IDENTITY_INSERT dbo.Views OFF
+GO
+SET IDENTITY_INSERT dbo.Views ON
+GO
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (19, N'cv_Daily_Invoice_export', N'', N'SELECT 
+                [Company],
+                [Client PO],
+                [Doc. No.],
+                [Stock Code],
+                [Stock Description],
+		[Comment],
+		[Job Number],
+                Qty,
+		DBO.fnFormatNumber(PriceEx) as [Unit Price],
+                DBO.fnFormatNumber([Total Ex. VAT] / isnull(ROE,1)) as [Total Ex. VAT], 
+		 		DBO.fnFormatNumber(([Total Incl. VAT] - [Total Ex. VAT])  / isnull(ROE,1)) as [Total VAT], 
+				DBO.fnFormatNumber([Total Incl. VAT]  / isnull(ROE,1)) as [Total Incl. VAT],
+                [Group Name],
+				A.[New Registration],
+				A.[Asset Barcode]
+FROM
+(
+      SELECT 
+			DM.ROE,
+            DM.DocID,
+            E.Company AS [Company],
+            Dm.ClientPO AS [Client PO],
+            left(''00000000'', 8- len(DM.DocNo)) + convert(varchar,DM.DocNo) as [Doc. No.],
+            NULL As [Stock Code],
+            NULL As [Stock Description],
+			NULL AS [Comment],
+			NULL AS [Job Number],
+            NULL as Qty,
+	    NULL as PriceEx, 
+            SUM(PriceEx * Qty * ((100 - isnull(Discperc,0))/100) * (1+ isnull(HandlingFeePerc,0) /100 )) as [Total Ex. VAT],
+	        SUM(PriceEx * Qty * ((100 - isnull(Discperc,0))/100)  * (1+ isnull(HandlingFeePerc,0) /100 ) * (isnull(DD.Tax,0) /100 + 1) ) as [Total Incl. VAT],
+            NULL AS [Group Name],
+			NULL AS [New Registration],
+			NULL AS [Asset Barcode]
+      FROM DEBTOR_MASTER DM
+      LEFT JOIN DEBTOR_DETAIL DD
+            ON DD.DocID = DM.Docid
+      LEFT JOIN Entity E
+            ON E.EntityID = DM.EntityID
+      WHERE {WHERE}
+            AND 
+            DM.DocType = ''Invoice''
+      GROUP BY DM.ROE,DM.DocID,E.Company,DM.DocNo,Dm.ClientPO
+
+      UNION ALL
+
+      SELECT 
+			NULL,
+            DM.DocID,
+            E.Company AS [Company],
+            NULL,
+            NULL,
+            StockCode,
+            DD.StockDescription,
+			DD.Comments AS [Comment],
+			DM.ProjectID AS [Job Number],
+            Qty, 
+	    PriceEx,
+            (PriceEx * Qty * ((100 - isnull(Discperc,0))/100) * (1+ isnull(HandlingFeePerc,0) /100 )) as [Total Ex. VAT],
+	        (PriceEx * Qty * ((100 - isnull(Discperc,0))/100)  * (1+ isnull(HandlingFeePerc,0) /100 ) * (isnull(DD.Tax,0) /100 + 1) ) as [Total Incl. VAT],
+            DD.GroupName,
+			A.SerialNo AS [New Registration],
+			A.CompanyBarcode AS [Asset Barcode]
+      FROM DEBTOR_MASTER DM
+      LEFT JOIN DEBTOR_DETAIL DD
+            ON DD.DocID = DM.Docid
+      LEFT JOIN Entity E
+            ON E.EntityID = DM.EntityID
+	  LEFT JOIN AccASSET A
+			ON A.AssetID = DD.AssetID
+      WHERE {WHERE}
+            AND 
+            DM.DocType = ''Invoice''
+) A
+
+ORDER BY DocID, [Stock Code]', 0, '2022-04-26 12:23:49.000', 0, 0, 1, 'FUSIONDEV', 'JineshA')
 GO
 SET IDENTITY_INSERT dbo.Views OFF
 GO

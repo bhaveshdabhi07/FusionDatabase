@@ -26,12 +26,19 @@ Select
 	DM.DueDate as [DeliveryDate],
 	DM.DocNo,
 	DD.QTY,
-	DM.PODSignature1
+	MAX(AC.SignaturePath) as PODSignature1,
+	MAX(AC.PrintName) as [PrintName],
+	MAX(AC.SignatureDate) as [SignatureDate]
+
 From DEBTOR_MASTER DM
 Left Join (Select SUM(QTY) as QTY, DocID From DEBTOR_DETAIL Group By DocID) DD
 ON DM.DocID = DD.DocID
 Left Join Entity E
 ON DM.EntityID = E.EntityID
+Left Join AccSignature AC
+ON DM.DocID = AC.DocID
 Where DM.DocType = 'Dispatch Note' ANd DM.DocStatus = 'Completed'
 AND (@StartDate IS NULL OR DM.DateCompleted BETWEEN @StartDate AND @EndDate)
+AND AC.SignatureID IS NULL
+Group By DM.DocID, E.Company, DM.EntityID, DM.DateCompleted, DM.DueDate, DM.DocNo, DD.QTY
 GO
