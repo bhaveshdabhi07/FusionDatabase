@@ -1,9 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
-
 CREATE PROCEDURE [dbo].[SP_ACTION_LIST](
 @Start BIGINT = null,
 @Length BIGINT = null,
@@ -27,15 +23,18 @@ CREATE PROCEDURE [dbo].[SP_ACTION_LIST](
 @DateAddedTo as datetime,
 @LeadDealName as Nvarchar(max),
 @CompanyName as Nvarchar(max),
-@ShowCompleted as BIT = 0
+@ShowCompleted as BIT = 0,
+@ActionIDs  as varchar(max) = null,
+@IsExport as bit
 )
 AS 
 --Created by : BHAVESH DABHI
 --Created date : 2021/02/02
---Modified by : BHAVESH DABHI
+--Modified by : MUBIN SAIYED
 --Last modified : 2021/04/12
---Comments    : Added filter for only display completed actions. 
+--Comments    : Added export params 
 BEGIN
+if @Length = -1 Set @Length = 2147483647
 
 if @Start IS NULL Set @Start = 0
 
@@ -140,15 +139,16 @@ A.PriorityID,
 A.PriorityName,
 dbo.ActionHasActivity(A.ActivityID,@UserId,@IsAdmin) as ActionHasActivity
 FROM V_ACTION_LIST AS A
-WHERE ((ISNULL(@IsAdmin, 0) = 1) OR (A.DivisionID IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserID)))
+WHERE 
+((ISNULL(@IsAdmin, 0) = 1) OR (A.DivisionID IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserID)))
 AND (@DivisionID IS NULL OR A.DivisionID = @DivisionID)
 AND (@CompaniesContact IS NULL OR A.Contact like '%' + @CompaniesContact + '%' OR A.Company like '%' + @CompaniesContact + '%')
 AND (@Contact IS NULL OR A.EntityContactID = @Contact)
 AND (@AssignToList IS NULL OR A.ActivityID IN (select ActivityID from ActivityAssignee where CharIndex(',' + convert(varchar,AssigneeID ) +',' ,  ',' + @AssignToList + ',') > 0))
 AND (@AddedByList IS NULL OR CHARINDEX(','+convert(varchar,A.AddedByID)+',' , ',' +@AddedByList + ',')>0)
-AND ((@ShowCompleted = 1 AND ((A.isComplete = 1 AND ISNULL(A.ActivityOutcome,'') LIKE '%complete%')))  
+AND (@ShowCompleted is null OR ((@ShowCompleted = 1 AND ((A.isComplete = 1 AND ISNULL(A.ActivityOutcome,'') LIKE '%complete%')))  
 OR (@ShowCompleted = 0 AND @OutComeList IS NULL AND ISNULL(A.isComplete,0) = 0 AND ISNULL(A.ActivityOutcome,'') NOT LIKE '%complete%') 
-OR (@OutComeList is not null AND CharIndex(',' + convert(varchar,A.ActivityOutcomeID) +',' ,  ',' + @OutComeList + ',') > 0)) 
+OR (@OutComeList is not null AND CharIndex(',' + convert(varchar,A.ActivityOutcomeID) +',' ,  ',' + @OutComeList + ',') > 0))) 
 AND (@ActionSectionList IS NULL or CHARINDEX(','+ convert(varchar,A.ActionSectionID)+',',','+@ActionSectionList+',')>0)
 AND (@TypeList IS NULL or CHARINDEX(','+ convert(varchar,A.ActivityTypeID)+',',','+@TypeList+',')>0)
 AND (@Comments IS NULL OR A.Comments like '%' + @Comments + '%' OR Cast(A.ActivityID as varchar(50)) like '%' + @Comments + '%')
@@ -159,6 +159,7 @@ AND (@DateAddedTo IS NULL OR CAST(A.DateAdded as DATE) <= CAST(@DateAddedTo as D
 AND ((@LeadDealName IS NOT NULL AND (A.LeadName like '%' + @LeadDealName + '%' OR A.DealName like '%' + @Comments + '%'))
 OR (@LeadDealName IS NULL AND @CompanyName IS NOT NULL AND A.Company like '%' + @LeadDealName + '%')
 OR (@LeadDealName IS NULL AND @CompanyName IS NULL))
+AND (@ActionIDs is null or @ActionIDs = '' OR CharIndex(',' + convert(varchar,a.ActivityID) +',' ,  ',' + @ActionIDs + ',') > 0) 
 ) B
 ) outtbl
 
@@ -167,6 +168,8 @@ FROM #tmptbl C
 WHERE C.[Key] > @Start AND (C.[Key] <= (@length + @Start) OR @Length = -1)
 
 
+IF @IsExport='false'
+BEGIN
 Declare @StatusViewColumn Table
 (
 StatusID int,
@@ -209,6 +212,6 @@ from lookup l
 left join (select * from StatusViewColumn where ISNULL(isListStatus,0) = 1 AND RoleID = @RoleID AND ClassType = 'actiongroup') svc
 on svc.StatusID = l.LookupID
 where (@IsAdmin = 1 AND Class='actiongroup') OR (@IsAdmin = 0 AND LookupID IN (select ActionGroupID from @ActionGroupIDs))
-
+END
 END
 GO

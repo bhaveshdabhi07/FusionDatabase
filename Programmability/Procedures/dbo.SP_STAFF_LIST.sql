@@ -169,7 +169,11 @@ CREATE TABLE #TEMP
 	CAppr1Picture varchar(4000),
 	CAppr2Picture varchar(4000),
 	CAppr3Picture varchar(4000),
-	PaypointName varchar(4000)
+	PaypointName varchar(4000),
+	Accountname varchar(4000),
+	BranchName varchar(4000),
+	BranchCode varchar(4000),
+	AccountType varchar(4000)
 )
 
 Insert Into #TEMP
@@ -181,7 +185,7 @@ NKAddress1,NKAddress2,NKAddress3,NKCode,NKCityID,NKStateID,NKCountryID,CountryOf
 JobDepartment,OccCat,OccCatString,OccLevelString,OccLevel,PassportNum,DateEmployed,Departmentid,DepName,position,PositionName,AccountNum,MiSkillsLastUpdate,
 Citizenship,CitizenshipString, PhysicallyDisabledString,Ethnicity,EthnicityString,Gender,GenderString,isContract,ModifiedBy,NoOfChildren,Relationship,
 PhysicallyDisabled,SupplierID,TerminationDate,SName,SName2,Kin1Cell as SCell,Kin2Cell AS sCell2,Kin1Email as sEmail,Kin2Email as sEmail2,BirthDate,DateCreated,DateModified,isActive,StaffPicture StaffPic,
-StaffSilo,StaffType,Appr1Picture,Appr2Picture,Appr3Picture,CAppr1Picture,CAppr2Picture,CAppr3Picture,PaypointName
+StaffSilo,StaffType,Appr1Picture,Appr2Picture,Appr3Picture,CAppr1Picture,CAppr2Picture,CAppr3Picture,PaypointName,Accountname,BranchName,BranchCode,AccountType
 from V_GET_STAFF_LIST
 where (@DateEmployed IS NULL OR CAST(DateEmployed as DATE) >= @DateEmployed)
 and (@DateEmployedTo IS NULL OR CAST(DateEmployed as DATE) <= @DateEmployedTo)
@@ -213,7 +217,6 @@ and (@StaffIDs is null or @StaffIDs = '' OR CharIndex(',' + convert(varchar,Staf
 
 DECLARE @DynamicSQL AS NVARCHAR (1000)
 DECLARE @Colname AS VARCHAR(100)
-
 
 SET @Colname =
 CASE ISNULL(@SortBy,0)
@@ -305,6 +308,10 @@ CASE ISNULL(@SortBy,0)
 					 WHEN 86 THEN 'Surname'
 					 WHEN 87 THEN 'FullName'
 					 WHEN 88 THEN 'PaypointName'
+					 WHEN 89 THEN 'Accountname'
+					 WHEN 90 THEN 'BranchName'
+					 WHEN 91 THEN 'BranchCode'
+					 WHEN 92 THEN 'AccountType'
                      WHEN 0 THEN 'StaffID' END
 
 SET @DynamicSQL = 'UPDATE #Temp SET [RowNumber] = R FROM(SELECT StaffID, ROW_NUMBER() OVER (ORDER BY ' + @Colname + ' ' + ISNULL(@SortOrder,'desc') + ') AS R FROM #TEMP) AS A WHERE A.StaffID = #TEMP.StaffID'
