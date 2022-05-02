@@ -28,7 +28,6 @@
   [DateAuthorised] [datetime] NULL,
   [DatePosted] [datetime] NULL,
   [StockManufTypeID] [bigint] NULL,
-  [DocID] [bigint] NULL,
   CONSTRAINT [PK_Timesheet] PRIMARY KEY CLUSTERED ([TimesheetID])
 )
 ON [PRIMARY]

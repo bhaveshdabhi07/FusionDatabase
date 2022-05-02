@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_SITE_READING_LIST](
 @Start AS INT,
 @Length AS INT,
@@ -20,7 +19,17 @@ select @Count=COUNT(tr.TankActualReadingUsageID) from TankActualReadingUsage tr
 join Tank t on tr.TankID=t.TankID and tr.SiteID=t.SiteID
 where t.SiteID= @SiteID
 
-select @Count AS 'RowCount',tr.TankActualReadingUsageID,tr.UpdatedDate,lk.Value+'-'+sl.LineName Line,t.Name Tank,isnull(tr.Usage,0) Usage,isnull(tr.ActualReading,0) ActualReading from TankActualReadingUsage tr 
+select @Count AS 'RowCount',
+tr.TankActualReadingUsageID,
+tr.UpdatedDate,
+tr.SiteID,
+tr.TankID,
+t.LineID,
+lk.Value+'-'+sl.LineName Line,
+t.Name Tank,
+isnull(tr.Usage,0) Usage,
+isnull(tr.ActualReading,0) ActualReading
+from TankActualReadingUsage tr 
 join Tank t on tr.TankID=t.TankID and tr.SiteID=t.SiteID
 left join Lookup lk on t.LineID=lk.LookupID
 left join Siteline sl on t.LineID=sl.LineID and sl.SiteID=tr.SiteID

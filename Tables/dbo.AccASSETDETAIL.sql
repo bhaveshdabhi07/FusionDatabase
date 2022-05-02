@@ -8,7 +8,6 @@
   [CurrentReading] [float] NULL,
   [ChangeSinceLastReading] [float] NULL,
   [NoDepreciation] [bit] NULL,
-  [ReportCategoryID] [int] NULL,
   CONSTRAINT [PK_AccASSETDETAIL] PRIMARY KEY CLUSTERED ([AssetDetailID])
 )
 ON [PRIMARY]
