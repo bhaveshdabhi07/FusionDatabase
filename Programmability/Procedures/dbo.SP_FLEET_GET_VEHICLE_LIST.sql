@@ -9,13 +9,50 @@ CREATE PROCEDURE [dbo].[SP_FLEET_GET_VEHICLE_LIST] --@RoleID = 1, @UserID =1,@St
 @RoleID AS INT,
 @UserID AS INT,
 @RegNum AS NVARCHAR(MAX) = null,
+@EngineNumber AS NVARCHAR(MAX) = null,
+@FullDescription AS NVARCHAR(MAX) = null,
+@TagAxle AS NVARCHAR(MAX) = null,
+@TyreSize AS NVARCHAR(MAX) = null,
+@Tare AS NVARCHAR(MAX) = null,
+@FleetLength AS NVARCHAR(MAX) = null,
+@Width AS NVARCHAR(MAX) = null,
+@Height AS NVARCHAR(MAX) = null,
+@Volume AS NVARCHAR(MAX) = null,
+@GVM AS NVARCHAR(MAX) = null,
+@Payload AS NVARCHAR(MAX) = null,
+@Service AS NVARCHAR(MAX) = null,
+@BrakesServIntvls AS NVARCHAR(MAX) = null,
+@ShortRangeFuelTank AS NVARCHAR(MAX) = null,
+@LongRangeFuelTank AS NVARCHAR(MAX) = null,
+@ETag AS NVARCHAR(MAX) = null,
+@LeaseAccNo AS NVARCHAR(MAX) = null,
+@ChassisNo AS NVARCHAR(MAX) = null,
+@FuelSaver AS NVARCHAR(MAX) = null,
+@ODOHoursDescription AS NVARCHAR(MAX) = null,
+@ODOHoursInactiveClosingReadings AS NVARCHAR(MAX) = null,
+@PermitCountry AS NVARCHAR(MAX) = null,
+@BodyTypeID AS NVARCHAR(MAX) = null,
+@CarrierType AS NVARCHAR(MAX) = null,
+@CostCentreID AS NVARCHAR(MAX) = null,
+@ManufacturerID AS NVARCHAR(MAX) = null,
+@TrackingDeviceID AS NVARCHAR(MAX) = null,
+@LicenceType AS NVARCHAR(MAX) = null,
+@NrOfCameras AS NVARCHAR(MAX) = null,
+@Eurospec AS NVARCHAR(MAX) = null,
+@ODOHoursStatus AS NVARCHAR(MAX) = null,
 @Groups AS NVARCHAR(MAX) = null,
 @Segmets AS NVARCHAR(MAX) = null,
 @Category AS NVARCHAR(MAX) = null,
 @ObjectTypes AS NVARCHAR(MAX) = null,
-@EngineNumber AS NVARCHAR(MAX) = null,
 @StatusList AS NVARCHAR(MAX) = null,
-@FullDescription AS NVARCHAR(MAX) = null
+@ManufactureStartDate AS datetime,
+@ManufactureEndDate AS datetime,
+@LicenseExpStartDate AS datetime,
+@LicenseExpEndDate AS datetime,
+@ODOHoursStartDate AS datetime,
+@ODOHoursEndDate AS datetime,
+@PermitExpiryStartDate AS datetime,
+@PermitExpiryEndDate AS datetime
 )
 AS
 /***************************************************************************
@@ -29,6 +66,36 @@ BEGIN
 if @Length = -1 Set @Length = 9223372036854775807 
 
 Declare @Count int=0
+
+Declare @FleetIDs Table
+(
+  FleetID int
+)
+
+IF(ISNULL(@ODOHoursDescription,'') != '')
+BEGIN
+	insert into @FleetIDs
+	select FleetID from FleetODOAndHours where Description LIKE '%'+@ODOHoursDescription+'%'
+END
+
+IF(ISNULL(@ODOHoursInactiveClosingReadings,'') != '')
+BEGIN
+	insert into @FleetIDs
+	select FleetID from FleetODOAndHours where CloseReadingNum LIKE '%'+@ODOHoursInactiveClosingReadings+'%'
+END
+
+IF(ISNULL(@ODOHoursStatus,'') != '')
+BEGIN
+	insert into @FleetIDs
+	select FleetID from FleetODOAndHours where (@Eurospec IS NULL OR CharIndex(',' + convert(varchar,Status) +',' ,  ',' + @ODOHoursStatus + ',') > 0)
+END
+
+IF(@ODOHoursStartDate IS NOT NULL AND @ODOHoursEndDate IS NOT NULL)
+BEGIN
+	insert into @FleetIDs
+	select FleetID from FleetODOAndHours where CAST(@ODOHoursStartDate as date) >= CAST(StartDate as date) AND CAST(@ODOHoursEndDate as date) <= CAST(EndDate as date)
+END
+
 
 Declare @List Table
 (
@@ -49,14 +116,34 @@ ModifiedDate  datetime null,
 CategoryName varchar(5000),
 StatusID int null,
 StatusName varchar(5000),
-FullDescription varchar(max)
+FullDescription varchar(max),
+TagAxle bit,
+TyreSize varchar(5000),
+Tare decimal,
+Length decimal,
+Width decimal,
+Height decimal,
+Volume decimal,
+GVM decimal,
+Payload decimal,
+Service float,
+BrakesServIntvls decimal,
+ShortRangeFuelTank decimal,
+LongRangeFuelTank decimal,
+ETag decimal,
+LeaseAccNo varchar(5000),
+ChassisNo varchar(5000),
+FuelSaver bit,
+CarrierType varchar(5000),
+TrackingDevice varchar(5000),
+LicenceType varchar(5000),
+NrOfCameras int,
+Eurospec int,
+LicenseExp datetime
 )
 
-insert into @List(FleetID,[RowCount],
-SegmentName,GroupName,RegistrationNo,
-EngineNumber,ObjectTypeName,
-CostCentreName,Manufacturer,BodyType,
-ManufactureDate,ModifiedByName,ModifiedByPic,ModifiedDate,CategoryName,StatusID,StatusName,FullDescription)
+
+insert into @List
 select 
 bd.fleetID,
 0,
@@ -75,7 +162,30 @@ bd.ModiifiedDate,
 c.Value as CategoryName,
 bd.StatusID,
 st.Value as StatusName,
-bd.FullDescription
+bd.FullDescription,
+bd.TagAxle,
+bd.TyreSize,
+bd.Tare,
+bd.Length,
+bd.Width,
+bd.Height,
+bd.Volume,
+bd.GVM,
+bd.Payload,
+bd.Service,
+bd.BrakesServIntvls,
+bd.ShortRangeFuelTank,
+bd.LongRangeFuelTank,
+bd.ETag,
+bd.LeaseAccNo,
+bd.ChassisNo,
+bd.FuelSaver,
+bd.CarrierType,
+td.Value as TrackingDevice,
+bd.LicenceType,
+bd.NrOfCameras,
+bd.Eurospec,
+bd.LicenseExp
 from FleetDetails bd
 left join Users u on bd.ModifiedBy = u.UserID
 LEFT join Staff stf on u.StaffID = stf.StaffID
@@ -87,6 +197,7 @@ left join Lookup s on bd.SegmentID = s.LookupID
 left join Lookup st on bd.StatusID = st.LookupID
 left join Lookup m on bd.ManufacturerID = m.LookupID
 left join Lookup bt on bd.BodyTypeID = bt.LookupID
+left join Lookup td on bd.TrackingDeviceID = td.LookupID
 where 
 (@Category IS NULL OR CharIndex(',' + convert(varchar,bd.CategoryID) +',' ,  ',' + @Category + ',') > 0) AND
 (@Segmets IS NULL OR CharIndex(',' + convert(varchar,bd.SegmentID) +',' ,  ',' + @Segmets + ',') > 0) AND
@@ -95,8 +206,38 @@ where
 (@RegNum IS NULL OR bd.RegNum LIKE '%'+@RegNum+'%') AND
 (@EngineNumber IS NULL OR bd.EngineNumber LIKE '%'+@EngineNumber+'%') AND
 (@StatusList IS NULL OR CharIndex(',' + convert(varchar,bd.StatusID) +',' ,  ',' + @StatusList + ',') > 0) AND
-(@FullDescription IS NULL OR bd.FullDescription LIKE '%'+@FullDescription+'%')
-
+(@FullDescription IS NULL OR bd.FullDescription LIKE '%'+@FullDescription+'%') AND
+(@TagAxle IS NULL OR bd.TagAxle LIKE '%'+@TagAxle+'%') AND
+(@TyreSize IS NULL OR bd.TyreSize LIKE '%'+@TyreSize+'%') AND
+(@Tare IS NULL OR bd.Tare LIKE '%'+@Tare+'%') AND
+(@FleetLength IS NULL OR bd.Length LIKE '%'+@FleetLength+'%') AND
+(@Width IS NULL OR bd.Width LIKE '%'+@Width+'%') AND
+(@Height IS NULL OR bd.Height LIKE '%'+@Height+'%') AND
+(@Volume IS NULL OR bd.Volume LIKE '%'+@Volume+'%') AND
+(@GVM IS NULL OR bd.GVM LIKE '%'+@GVM+'%') AND
+(@Payload IS NULL OR bd.Payload LIKE '%'+@Payload+'%') AND
+(@Service IS NULL OR bd.Service LIKE '%'+@Service+'%') AND
+(@BrakesServIntvls IS NULL OR bd.BrakesServIntvls LIKE '%'+@BrakesServIntvls+'%') AND
+(@ShortRangeFuelTank IS NULL OR bd.ShortRangeFuelTank LIKE '%'+@ShortRangeFuelTank+'%') AND
+(@LongRangeFuelTank IS NULL OR bd.LongRangeFuelTank LIKE '%'+@LongRangeFuelTank+'%') AND
+(@ETag IS NULL OR bd.ETag LIKE '%'+@ETag+'%') AND
+(@LeaseAccNo IS NULL OR bd.LeaseAccNo LIKE '%'+@LeaseAccNo+'%') AND
+(@ChassisNo IS NULL OR bd.ChassisNo LIKE '%'+@ChassisNo+'%') AND
+(@FuelSaver IS NULL OR bd.FuelSaver LIKE '%'+@FuelSaver+'%') AND
+(@ODOHoursDescription IS NULL OR bd.fleetID IN (select FleetID from @FleetIDs)) AND
+(@ODOHoursInactiveClosingReadings IS NULL OR bd.fleetID IN (select FleetID from @FleetIDs)) AND
+(@ODOHoursStatus IS NULL OR bd.fleetID IN (select FleetID from @FleetIDs)) AND
+((@ODOHoursStartDate IS NULL AND @ODOHoursEndDate IS NULL) OR bd.fleetID IN (select FleetID from @FleetIDs)) AND
+(@BodyTypeID IS NULL OR CharIndex(',' + convert(varchar,bd.BodyTypeID) +',' ,  ',' + @BodyTypeID + ',') > 0) AND
+(@CarrierType IS NULL OR CharIndex(',' + convert(varchar,bd.CarrierType) +',' ,  ',' + @CarrierType + ',') > 0) AND
+(@CostCentreID IS NULL OR CharIndex(',' + convert(varchar,bd.CostCentreID) +',' ,  ',' + @CostCentreID + ',') > 0) AND
+(@ManufacturerID IS NULL OR CharIndex(',' + convert(varchar,bd.ManufactureDate) +',' ,  ',' + @ManufacturerID + ',') > 0) AND
+(@TrackingDeviceID IS NULL OR CharIndex(',' + convert(varchar,bd.TrackingDeviceID) +',' ,  ',' + @TrackingDeviceID + ',') > 0) AND
+(@LicenceType IS NULL OR CharIndex(',' + convert(varchar,bd.LicenceType) +',' ,  ',' + @LicenceType + ',') > 0) AND
+(@NrOfCameras IS NULL OR CharIndex(',' + convert(varchar,bd.NrOfCameras) +',' ,  ',' + @NrOfCameras + ',') > 0) AND
+(@Eurospec IS NULL OR CharIndex(',' + convert(varchar,bd.Eurospec) +',' ,  ',' + @Eurospec + ',') > 0) AND
+((@ManufactureStartDate IS NULL AND @ManufactureEndDate IS NULL) OR (CAST(bd.ManufactureDate as date) >= CAST(@ManufactureStartDate as date) AND CAST(bd.ManufactureDate as date) <= CAST(@ManufactureEndDate as date))) AND
+((@LicenseExpStartDate IS NULL AND @LicenseExpEndDate IS NULL) OR (CAST(bd.LicenseExp as date) >= CAST(@LicenseExpStartDate as date) AND CAST(bd.LicenseExp as date) <= CAST(@LicenseExpEndDate as date)))
 
 set @Count = (select COUNT(FleetID) from @List)
 
@@ -131,8 +272,56 @@ CASE WHEN @SortOrder = 'asc' AND @SortBy = 11 THEN B.ModifiedByName END,
 CASE WHEN @SortOrder = 'desc' AND @SortBy = 11 THEN B.ModifiedByName END desc,
 CASE WHEN @SortOrder = 'asc' AND @SortBy = 12 THEN B.StatusName END,
 CASE WHEN @SortOrder = 'desc' AND @SortBy = 12 THEN B.StatusName END desc,
-CASE WHEN @SortOrder = 'asc' AND @SortBy = 12 THEN B.FullDescription END,
-CASE WHEN @SortOrder = 'desc' AND @SortBy = 12 THEN B.FullDescription END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 13 THEN B.FullDescription END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 13 THEN B.FullDescription END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 14 THEN B.TagAxle END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 14 THEN B.TagAxle END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 15 THEN B.TyreSize END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 15 THEN B.TyreSize END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 16 THEN B.Tare END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 16 THEN B.Tare END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 17 THEN B.Length END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 17 THEN B.Length END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 18 THEN B.Width END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 18 THEN B.Width END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 19 THEN B.Height END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 19 THEN B.Height END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 20 THEN B.Volume END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 20 THEN B.Volume END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 21 THEN B.GVM END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 21 THEN B.GVM END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 22 THEN B.Payload END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 22 THEN B.Payload END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 23 THEN B.Service END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 23 THEN B.Service END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 24 THEN B.BrakesServIntvls END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 24 THEN B.BrakesServIntvls END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 25 THEN B.ShortRangeFuelTank END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 25 THEN B.ShortRangeFuelTank END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 26 THEN B.LongRangeFuelTank END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 26 THEN B.LongRangeFuelTank END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 27 THEN B.ETag END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 27 THEN B.ETag END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 28 THEN B.LeaseAccNo END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 28 THEN B.LeaseAccNo END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 29 THEN B.ChassisNo END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 29 THEN B.ChassisNo END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 30 THEN B.FuelSaver END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 30 THEN B.FuelSaver END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 31 THEN B.CarrierType END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 31 THEN B.CarrierType END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 32 THEN B.TrackingDevice END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 32 THEN B.TrackingDevice END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 33 THEN B.LicenceType END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 33 THEN B.LicenceType END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 34 THEN B.NrOfCameras END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 34 THEN B.NrOfCameras END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 35 THEN B.Eurospec END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 35 THEN B.Eurospec END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 36 THEN B.LicenseExp END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 36 THEN B.LicenseExp END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 37 THEN B.ManufactureDate END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 37 THEN B.ManufactureDate END desc,
 CASE WHEN @SortOrder is null AND @SortBy = 0 THEN B.ModifiedDate END desc
 OFFSET     @Start ROWS       -- skip 10 rows
 FETCH NEXT @Length ROWS ONLY
