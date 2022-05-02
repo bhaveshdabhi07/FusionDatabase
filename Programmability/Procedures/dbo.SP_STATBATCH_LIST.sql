@@ -11,7 +11,8 @@ CREATE Procedure [dbo].[SP_STATBATCH_LIST]
  @ReportCategoryIDs nvarchar(max),
  @FromDate nvarchar(max),
  @ToDate nvarchar(max),
- @StatBatchStatusIDs nvarchar(max)
+ @StatBatchStatusIDs nvarchar(max),
+ @AccStatBatchIDs nvarchar(max)
 )
 as
 BEGIN
@@ -40,7 +41,9 @@ left join AccStats astat on ab.AccStatBatchID=astat.AccStatBatchID
 where (@ReportCategoryIDs is null or 
 @ReportCategoryIDs = '' OR CharIndex(',' + convert(varchar,ab.ReportCategoryID ) +',' ,  ',' + @ReportCategoryIDs + ',') > 0) and
 (@StatBatchStatusIDs is null or 
-@StatBatchStatusIDs = '' OR CharIndex(',' + convert(varchar,ab.StatBatchStatusID ) +',' ,  ',' + @StatBatchStatusIDs + ',') > 0)
+@StatBatchStatusIDs = '' OR CharIndex(',' + convert(varchar,ab.StatBatchStatusID ) +',' ,  ',' + @StatBatchStatusIDs + ',') > 0) and
+(@AccStatBatchIDs is null or 
+@AccStatBatchIDs = '' OR CharIndex(',' + convert(varchar,ab.AccStatBatchID ) +',' ,  ',' + @AccStatBatchIDs + ',') > 0)
 Group By ab.AccStatBatchID,ab.ReportCategoryID,rcat.Value,ab.Month,ab.StatBatchType,ab.StatBatchStatusID,
 abst.Value
 
