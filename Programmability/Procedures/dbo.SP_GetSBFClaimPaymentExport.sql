@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_GetSBFClaimPaymentExport]
 (
 @ClaimIDs NVARCHAR(MAX)
@@ -18,6 +17,7 @@ BEGIN
 
 Select
 cm.ClaimID,
+m.MemberNo,
 (CASE WHEN cp.PaymentTo = 'Member' THEN ec.FirstName + ' ' + ec.Surname ELSE p.PracticeName END) as RecipientName,
 (CASE WHEN cp.PaymentTo = 'Member' THEN m.AccountNumber ELSE p.AccountNumber END) as RecipientAccount,
 (CASE WHEN cp.PaymentTo = 'Member' THEN mat.Value ELSE pat.Value END) as RecipientAccountType,

@@ -8,6 +8,7 @@
   [PrevRate] [float] NULL,
   [DateChanged] [datetime] NULL,
   [NHCDetails] [nvarchar](max) NULL,
+  [EffectiveDate] [datetime] NULL,
   CONSTRAINT [PK_NHCRate] PRIMARY KEY CLUSTERED ([NHCRateID])
 )
 ON [PRIMARY]
