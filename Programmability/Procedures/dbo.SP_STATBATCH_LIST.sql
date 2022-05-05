@@ -9,8 +9,10 @@ CREATE Procedure [dbo].[SP_STATBATCH_LIST]
  @UserID AS INT,
  @SortOrder as Nvarchar(max),
  @ReportCategoryIDs nvarchar(max),
- @FromDate nvarchar(max),
- @ToDate nvarchar(max),
+ @BatchTypeIDs nvarchar(max),
+ @FromDate datetime,
+ @ToDate datetime,
+ @Month datetime,
  @StatBatchStatusIDs nvarchar(max),
  @AccStatBatchIDs nvarchar(max)
 )
@@ -42,8 +44,9 @@ where (@ReportCategoryIDs is null or
 @ReportCategoryIDs = '' OR CharIndex(',' + convert(varchar,ab.ReportCategoryID ) +',' ,  ',' + @ReportCategoryIDs + ',') > 0) and
 (@StatBatchStatusIDs is null or 
 @StatBatchStatusIDs = '' OR CharIndex(',' + convert(varchar,ab.StatBatchStatusID ) +',' ,  ',' + @StatBatchStatusIDs + ',') > 0) and
-(@AccStatBatchIDs is null or 
-@AccStatBatchIDs = '' OR CharIndex(',' + convert(varchar,ab.AccStatBatchID ) +',' ,  ',' + @AccStatBatchIDs + ',') > 0)
+(@AccStatBatchIDs is null or @AccStatBatchIDs = '' OR CharIndex(',' + convert(varchar,ab.AccStatBatchID ) +',' ,  ',' + @AccStatBatchIDs + ',') > 0) and
+(@BatchTypeIDs is null or @BatchTypeIDs = '' OR CharIndex(',' + ab.StatBatchType +',' ,  ',' + @BatchTypeIDs + ',') > 0) AND
+(@Month IS NULL OR CAST(ab.Month as date) = CAST(@Month as date))
 Group By ab.AccStatBatchID,ab.ReportCategoryID,rcat.Value,ab.Month,ab.StatBatchType,ab.StatBatchStatusID,
 abst.Value
 

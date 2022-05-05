@@ -45,6 +45,7 @@ CREATE PROCEDURE [dbo].[SP_FLEET_GET_VEHICLE_LIST] --@RoleID = 1, @UserID =1,@St
 @Category AS NVARCHAR(MAX) = null,
 @ObjectTypes AS NVARCHAR(MAX) = null,
 @StatusList AS NVARCHAR(MAX) = null,
+@FleetIDList AS NVARCHAR(MAX) = null,
 @ManufactureStartDate AS datetime,
 @ManufactureEndDate AS datetime,
 @LicenseExpStartDate AS datetime,
@@ -235,6 +236,7 @@ where
 (@TrackingDeviceID IS NULL OR CharIndex(',' + convert(varchar,bd.TrackingDeviceID) +',' ,  ',' + @TrackingDeviceID + ',') > 0) AND
 (@LicenceType IS NULL OR CharIndex(',' + convert(varchar,bd.LicenceType) +',' ,  ',' + @LicenceType + ',') > 0) AND
 (@NrOfCameras IS NULL OR CharIndex(',' + convert(varchar,bd.NrOfCameras) +',' ,  ',' + @NrOfCameras + ',') > 0) AND
+(@FleetIDList IS NULL OR CharIndex(',' + convert(varchar,bd.fleetID) +',' ,  ',' + @FleetIDList + ',') > 0) AND
 (@Eurospec IS NULL OR CharIndex(',' + convert(varchar,bd.Eurospec) +',' ,  ',' + @Eurospec + ',') > 0) AND
 ((@ManufactureStartDate IS NULL AND @ManufactureEndDate IS NULL) OR (CAST(bd.ManufactureDate as date) >= CAST(@ManufactureStartDate as date) AND CAST(bd.ManufactureDate as date) <= CAST(@ManufactureEndDate as date))) AND
 ((@LicenseExpStartDate IS NULL AND @LicenseExpEndDate IS NULL) OR (CAST(bd.LicenseExp as date) >= CAST(@LicenseExpStartDate as date) AND CAST(bd.LicenseExp as date) <= CAST(@LicenseExpEndDate as date)))
