@@ -286,7 +286,7 @@ AND A.DivisionID IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserID
 	sum(isnull(ActualCost,0)) as [Act. Cost],
 	sum(isnull(Discount,0)) as [Discount],
 	sum(isnull(Handling,0)) as [Handling],
-	(sum(isnull(Handling,0)) + sum(isnull(Discount,0))) - sum(isnull(TotalExVat,0)) as [Total Ex. VAT],
+	(sum(isnull(TotalExVat,0) + (isnull(Handling,0)) + (isnull(Discount,0)))) as [Total Ex. VAT],
 	sum(isnull(TotalVat,0)) as [Total VAT],
 	sum(isnull(TotalInclVat,0)) as [Toal Incl. VAT],
 	sum(isnull(TotalExVat,0) - CASE WHEN T.IsTangible = 1 THEN isnull(ActualCost,0) ELSE isnull(EstCost,0) END ) as [Gross Profit],
