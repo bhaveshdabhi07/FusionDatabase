@@ -190,7 +190,7 @@ BEGIN
 		BEGIN
 			INSERT INTO #MasterTable (DocID,DocNo, DocType, DocStatus, CreatedBy, SalesRepID, DateCreated, LastUpdated, Notes, Ref, Other4, Other5, Other6, EntityID, EntityContactID,SupplierEntityID,SupplierEntityContactID, ProjectID, DivisionID, Currency, Roe, TaxTypeID, Tax, LineID, AddToExisting,BasedOnField ,FutureDated, [Delivery],[Courier],[Address],[City],[Region],[Country],[Code])
 			SELECT DM.DocID, DM.DocNo,DM.DocType, DM.DocStatus, @CreatedBy  as [CreatedBy], DM.SalesRepID  as [SalesRepiID], getdate()as [DateCreated],getdate() as [LastUpdated],
-			DM.Memo as [Notes], DM.ClientPo as [Ref], DM.other4, DM.other5, DM.other6,DM.EntityID, DM.AttentionOf as [EntityContactID],  ES.EntityID, ES.InvoiceTo,
+			DM.Memo as [Notes], ISNULL(DM.ClientPo,'') as [Ref], DM.other4, DM.other5, DM.other6,DM.EntityID, DM.AttentionOf as [EntityContactID],  ES.EntityID, ES.InvoiceTo,
 			DM.ProjectID, DM.DivisionID, DM.Currency, DM.ROE, DM.TaxTypeID, Dm.Tax,
 			DD.LineID, DF.[AddToExisting], DF.NamedFrom, DF.FutureDated, DM.[Delivery], DM.[Courier], DM.[Address],DM.[City],DM.[Region],DM.[Country], DM.[Code] 
 			FROM DEBTOR_MASTER DM
@@ -209,7 +209,7 @@ BEGIN
 		BEGIN
 			INSERT INTO #MasterTable (DocID,DocNo, DocType, DocStatus, CreatedBy, SalesRepID, DateCreated, LastUpdated, Notes, Ref, Other4, Other5, Other6, EntityID, EntityContactID, SupplierEntityID, SupplierEntityContactID, ProjectID, DivisionID, Currency, Roe, TaxTypeID, Tax, LineID, [AddToExisting],BasedOnField ,FutureDated, [Delivery],[Courier],[Address],[City],[Region],[Country],[Code])
 			SELECT DM.DocID,DM.DocID, 'Quote' as [DocType], DM.DocStatus, @CreatedBy  as [CreatedBy], @CreatedBy as [SalesRepiID], getdate()as [DateCreated],getdate() as [LastUpdated],
-			DM.Memo as [Notes], DM.ClientPo as [Ref], DM.accCostOther4 as [Other4], DM.accCostOther5 as [Other5], DM.accCostOther6 as [Other6],DM.EntityID, DM.AttentionOf as [EntityContactID],       ES.EntityID, ES.InvoiceTo,
+			DM.Memo as [Notes], ISNULL(DM.ClientPo,'') as [Ref], DM.accCostOther4 as [Other4], DM.accCostOther5 as [Other5], DM.accCostOther6 as [Other6],DM.EntityID, DM.AttentionOf as [EntityContactID],       ES.EntityID, ES.InvoiceTo,
 			DM.ProjectID, DM.DivisionID, DM.Currency, DM.ROE, DM.TaxTypeID, Dm.Tax,
 			DD.LineID, [AddToExisting], DF.NamedFrom, DF.FutureDated, DM.[Delivery],DM.[Courier],DM.[Address],DM.[City],DM.[Region],DM.[Country],DM.[Code]
 			FROM COST_ESTIMATE_MASTER DM
@@ -229,7 +229,7 @@ BEGIN
 		BEGIN
 			INSERT INTO #MasterTable (DocID,DocNo, DocType, DocStatus, CreatedBy, SalesRepID, DateCreated, LastUpdated, Notes, Ref, EntityID, EntityContactID,SupplierEntityID, SupplierEntityContactID, ProjectID, DivisionID, Currency, Roe, TaxTypeID, Tax, LineID, [AddToExisting],BasedOnField ,FutureDated)
 			SELECT DM.ProjectID,DM.ProjectID, @TriggerDocument as [DocType],LPS.Value as [DocStatus], @CreatedBy  as [CreatedBy], @CreatedBy as [SalesRepiID], getdate()as [DateCreated],getdate() as [LastUpdated],
-			DM.ProjectName as [Notes], DM.ClientPo as [Ref], isnull(DM.InvoiceEntityID, DM.EntityID), DM.EntityContactID as [EntityContactID],ES.EntityID, ES.InvoiceTo,
+			DM.ProjectName as [Notes], ISNULL(DM.ClientPo,'') as [Ref], isnull(DM.InvoiceEntityID, DM.EntityID), DM.EntityContactID as [EntityContactID],ES.EntityID, ES.InvoiceTo,
 			DM.ProjectID, DM.DivID, DM.Currency, DM.ROE, DM.TaxTypeID, Dm.Tax,
 			DD.LineID, [AddToExisting], DF.NamedFrom, DF.FutureDated 
 			FROM PROJECTS DM
@@ -249,7 +249,7 @@ BEGIN
 		IF @TriggerDocument in ('Ticket')
 		BEGIN
 			INSERT INTO #MasterTable (DocID,DocNo,DocType,DocStatus,CreatedBy,SalesRepID,DateCreated,LastUpdated,Notes,Ref,Other4,Other5,Other6,EntityID,EntityContactID,SupplierEntityID,SupplierEntityContactID,ProjectID,DivisionID,Currency,ROE,TaxTypeID,Tax,LineID,AddToExisting,BasedOnField,BasedOnValue,FutureDated,[Delivery],[Courier],[Address],[City],[Region],[Country],[Code])
-			SELECT T.TicketID, T.TicketID, 'Ticket', LS.Value as [Status], @CreatedBy, UserID as [SalesRep], getdate(), getdate(),T.tMessage, T.Reference, null, null,null, t.EntityID, TC.EntityContactID, T.SupplierID, 
+			SELECT T.TicketID, T.TicketID, 'Ticket', LS.Value as [Status], @CreatedBy, UserID as [SalesRep], getdate(), getdate(),T.tMessage, ISNULL(T.Reference,''), null, null,null, t.EntityID, TC.EntityContactID, T.SupplierID, 
 			null as [SupplierEntityContactID], T.projectID, T.DivID, ER.Currency, ER.Rate , TT.TaxTypeID, TT.TaxPercentage, null as [LineID], 
 			DF.AddToExisting, DF.NamedFrom, DF.FutureDated, null as [BasedOnValue],
 			0 as [Delivery], null as [Courier], isnull(TA.Address1,'')  + isnull(TA.Address2 +  char(13),'') + isnull(TA.Address3 +  char(13),'')  as  [Address], TA.City, TA.[Region], TA.[Country],TA.[Code]
@@ -279,7 +279,7 @@ BEGIN
 		BEGIN
 			INSERT INTO #MasterTable (DocID, DocNo, DocType, DocStatus, CreatedBy, SalesRepID, DateCreated, LastUpdated, Notes, Ref,EntityID, EntityContactID, Other4, Other5, Other6, SupplierEntityID, SupplierEntityContactID, ProjectID, DivisionID, Currency, Roe, TaxTypeID, Tax, LineID, [AddToExisting],BasedOnField ,FutureDated, [Delivery],[Courier],[Address],[City],[Region],[Country],[Code])
 			SELECT DM.DocID, DM.DocNo, DM.DocType, DM.DocStatus, @CreatedBy  as [CreatedBy], @CreatedBy as [SalesRepiID], getdate()as [DateCreated],getdate() as [LastUpdated],
-			DM.Memo as [Notes], DM.ClientPo as [Ref], E.EntityID, E.InvoiceTo, DM.CreditorOther4,DM.CreditorOther5,DM.CreditorOther6,DM.EntityID, DM.AttentionOf as [SupplierEntityContactID],    
+			DM.Memo as [Notes], ISNULL(DM.ClientPo,'') as [Ref], E.EntityID, E.InvoiceTo, DM.CreditorOther4,DM.CreditorOther5,DM.CreditorOther6,DM.EntityID, DM.AttentionOf as [SupplierEntityContactID],    
 			DM.ProjectID, DM.DivisionID, DM.Currency, DM.ROE, DM.TaxTypeID, Dm.Tax,
 			DD.LineID, [AddToExisting], DF.NamedFrom, FutureDated, DM.[Delivery],DM.[Courier],DM.[Address],DM.[City],DM.[Region],DM.[Country],DM.[Code]
 			FROM CREDITOR_MASTER DM
@@ -299,7 +299,7 @@ BEGIN
 		BEGIN
 		INSERT INTO #MasterTable (DocID,DocNo, DocType, DocStatus, CreatedBy, SalesRepID, DateCreated, LastUpdated, Notes, Ref, EntityID, EntityContactID, SupplierEntityID, SupplierEntityContactID, ProjectID, DivisionID, Currency, Roe, TaxTypeID, Tax, LineID, [AddToExisting],BasedOnField ,FutureDated )
 			SELECT DM.DocID,DM.DocNo, DM.DocType, DM.DocStatus, @CreatedBy  as [CreatedBy], @CreatedBy as [SalesRepiID], getdate()as [DateCreated],getdate() as [LastUpdated],
-			DM.Memo as [Notes], DM.ClientPo as [Ref], DM.ClientID, DM.EntityContactID as [EntityContactID],DM.SupplierID,null as [SupplierEntityContactID],   
+			DM.Memo as [Notes], ISNULL(DM.ClientPo,'') as [Ref], DM.ClientID, DM.EntityContactID as [EntityContactID],DM.SupplierID,null as [SupplierEntityContactID],   
 			DM.ProjectID, DM.DivisionID, DM.Currency, DM.ROE, DM.TaxTypeID, Dm.Tax,
 			DM.DocID as [LineID], [AddToExisting], DF.NamedFrom, DF.FutureDated
 			FROM EXPENDITURE_MASTER DM
@@ -314,7 +314,7 @@ BEGIN
 		BEGIN
 			INSERT INTO #MasterTable (DocID,DocNo, DocType, DocStatus, CreatedBy, SalesRepID, DateCreated, LastUpdated, Notes, Ref, EntityID, EntityContactID, SupplierEntityID, SupplierEntityContactID, ProjectID, DivisionID, Currency, Roe, TaxTypeID, Tax, LineID,[AddToExisting],BasedOnField ,FutureDated)
 			SELECT DM.AssetID, DM.AssetID, 'Asset' as [DocType], CASE WHEN isDisposed = 1 THEN 'Disposed' ELSE 'New' END as [DocStatus], @CreatedBy  as [CreatedBy], @CreatedBy as [SalesRepiID], getdate()as [DateCreated],getdate() as [LastUpdated],
-			DM.Notes as [Notes], DM.SerialNo as [Ref],PA.EntityID  as [EntityID], PA.EntityContactID  as [EntityContactID], DM.SupplierID  as [SupplierEntityID], ES.InvoiceTo as [SupplierEntityContactID], 
+			DM.Notes as [Notes], ISNULL(DM.SerialNo,'') as [Ref],PA.EntityID  as [EntityID], PA.EntityContactID  as [EntityContactID], DM.SupplierID  as [SupplierEntityID], ES.InvoiceTo as [SupplierEntityContactID], 
 			PA.ProjectID  as [ProjectID], DM.DivisionID, 'R' as [Currency], 1 as [ROE], null as [TaxTypeID], Dm.VatPerc,
 			DM.AssetID as [LineID], [AddToExisting], DF.NamedFrom, DF.FutureDated
 			FROM AccAsset DM

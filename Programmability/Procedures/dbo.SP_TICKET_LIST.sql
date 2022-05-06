@@ -40,8 +40,7 @@ CREATE PROCEDURE [dbo].[SP_TICKET_LIST](
 @PriorityList nvarchar(max) = '',
 @EntityID int=null,
 @PageType nvarchar(max),
-@ResolutionTypeList nvarchar(max) = NULL,
-@SelectedIDs  as varchar(max) = null
+@ResolutionTypeList nvarchar(max) = NULL
 )  
 
 AS 
@@ -93,6 +92,10 @@ AS
 --modified by  : dylan
 --date modified: 2021/11/10
 ------------------------------------------------
+
+
+
+
 DECLARE @CompleteSettingValue varchar(10) = (Select Settingvalue From SystemSetting where SettingName = 'TICKET_COMPLETED_STATUS')
 DECLARE @CompleteSettingName varchar(max) = (Select Value From Lookup where LookupID = @CompleteSettingValue)
 
@@ -459,8 +462,9 @@ and (ISNULL(@CompanyName,'') = '' OR CharIndex(LOWER(@CompanyName),LOWER(E.Compa
 and (ISNULL(@MachineID,'') = '' OR MACHDET.MachineConfigID = @MachineID)  
 and (@EntityID is Null OR E.EntityID = @EntityID) 
 and (@ResolutionTypeList is null or @ResolutionTypeList = '' OR CharIndex(',' + convert(varchar,T.ResolutionType) +',' ,  ',' + @ResolutionTypeList + ',') > 0)
-and (@SelectedIDs is null or @SelectedIDs = '' OR CharIndex(',' + convert(varchar,T.ticketID) +',' ,  ',' + @SelectedIDs + ',') > 0)
 END
+
+
 
 
 IF (ISNULL(@ShowCompleted,0) = 1 OR ISNULL(@ShowCancelled,0) = 1)
@@ -488,6 +492,7 @@ Select
 	T.tResults as tResults,
 	T.BillingStatus,
 	T.isComplete,
+	CASE WHEN ISNULL(@CancelledSettingName,'') != '' AND T.tStatus = CAST(@CancelledSettingName as int) THEN CAST(1 as bit) ELSE CAST(0 as bit) END as IsCancelled,
 	T.TicketSourceID,
 	ticksour.Value TicketSourceName,
 	T.LastModifiedBy as ModifiedBy,
@@ -654,7 +659,7 @@ and (ISNULL(@CompanyName,'') = '' OR CharIndex(LOWER(@CompanyName),LOWER(E.Compa
 and (ISNULL(@MachineID,'') = '' OR MACHDET.MachineConfigID = @MachineID)  
 and (@EntityID is Null OR E.EntityID = @EntityID) 
 and (@ResolutionTypeList is null or @ResolutionTypeList = '' OR CharIndex(',' + convert(varchar,T.ResolutionType) +',' ,  ',' + @ResolutionTypeList + ',') > 0)
-and (@SelectedIDs is null or @SelectedIDs = '' OR CharIndex(',' + convert(varchar,T.ticketID) +',' ,  ',' + @SelectedIDs + ',') > 0)
+
 END
 
 

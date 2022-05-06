@@ -1,5 +1,5 @@
 ﻿CREATE TABLE [dbo].[AccAssetReportCategory_Log] (
-  [AssRepCatLogID] [bigint] NOT NULL,
+  [AssRepCatLogID] [bigint] IDENTITY,
   [AssetID] [bigint] NOT NULL,
   [ChangedBy] [int] NULL,
   [ChangedFrom] [int] NULL,

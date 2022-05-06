@@ -672,7 +672,7 @@ BEGIN
 		ON isnull(DD.DocID,0) = DM.DocID
 		LEFT JOIN (SELECT EntityID, Company FROM Entity) E
 		ON isnull(DM.Entityid,0) = E.Entityid 
-		LEFT JOIN (SELECT StockID, JournalID,IsTangible,BalanceSheetOnly FROM AccStock  Where 1 = (case when @ReceiptIntangibleGoods = 1 then IsTangible else 1 end )) STK
+		LEFT JOIN (SELECT StockID, JournalID,IsTangible,BalanceSheetOnly FROM AccStock) STK
 		ON isnull(DD.Stockid,0) = STK.StockID
 		LEFT JOIN (SELECT * FROM Lookup WHERE Class ='GLReportCategory') RC
 		ON isnull(DD.ReportCategoryID,0) = RC.LookupID
@@ -712,7 +712,7 @@ BEGIN
 		ON isnull(DD.DocID,0) = DM.DocID
 		LEFT JOIN (SELECT EntityID, Company FROM Entity) E
 		ON isnull(DM.Entityid,0) = E.Entityid 
-		LEFT JOIN (SELECT StockID, JournalID,IsTangible,BalanceSheetOnly FROM AccStock  Where 1 = (case when @ReceiptIntangibleGoods = 1 then IsTangible else 1 end )) STK
+		LEFT JOIN (SELECT StockID, JournalID,IsTangible,BalanceSheetOnly FROM AccStock) STK
 		ON isnull(DD.Stockid,0) = STK.StockID
 		LEFT JOIN (SELECT * FROM Lookup WHERE Class ='GLReportCategory') RC
 		ON isnull(DD.ReportCategoryID,0) = RC.LookupID
@@ -799,7 +799,7 @@ BEGIN
 		ON isnull(DD.DocID,0) = DM.DocID
 		LEFT JOIN (SELECT EntityID, Company FROM Entity) E
 		ON isnull(DM.Entityid,0) = E.Entityid 
-		LEFT JOIN (SELECT StockID, JournalID,IsTangible FROM AccStock Where 1 = (case when @ReceiptIntangibleGoods = 1 then IsTangible else 1 end )) STK
+		LEFT JOIN (SELECT StockID, JournalID,IsTangible FROM AccStock) STK
 		ON isnull(DD.Stockid,0) = STK.StockID
 		LEFT JOIN @DivPeriod DivPer
 		ON isnull(DD.DivisionID,DM.DivisionID) = DivPer.DivisionID

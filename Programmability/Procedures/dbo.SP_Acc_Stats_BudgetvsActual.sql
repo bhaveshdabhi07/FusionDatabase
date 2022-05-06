@@ -116,7 +116,7 @@ SET @Vcols = STUFF((Select ',' + QUOTENAME(CalMonthV) From #Stats Group By CalMo
 
 
 
-SET @Query = 'Select 
+SET @Query = 'Select newID() AS ID,
 				[Group],
 				[Code],
 				[Description], '
@@ -141,5 +141,4 @@ SET @Query = 'Select
 			ORDER BY [Group], [Code]'
 
 execute  (@Query)
-
 GO
