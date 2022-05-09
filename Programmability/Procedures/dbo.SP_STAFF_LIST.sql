@@ -215,6 +215,9 @@ and (@LocationList is null or @LocationList = '' OR CharIndex(',' + convert(varc
 and (@PaypointList is null or @PaypointList = '' OR CharIndex(',' + convert(varchar,PaypointID ) +',' ,  ',' + @PaypointList + ',') > 0)
 and (@StaffIDs is null or @StaffIDs = '' OR CharIndex(',' + convert(varchar,StaffID ) +',' ,  ',' + @StaffIDs + ',') > 0)
 
+ORDER BY StaffID DESC
+OFFSET @Start ROWS FETCH NEXT @Length ROWS ONLY
+
 DECLARE @DynamicSQL AS NVARCHAR (1000)
 DECLARE @Colname AS VARCHAR(100)
 
@@ -337,8 +340,7 @@ Set [RowCount] = @Count
 
 SELECT t.*
 FROM #Temp t
-ORDER BY StaffID DESC
-OFFSET @Start ROWS FETCH NEXT @Length ROWS ONLY
+ORDER BY [RowNumber]
 
 Declare @StatusViewColumn Table
 (
