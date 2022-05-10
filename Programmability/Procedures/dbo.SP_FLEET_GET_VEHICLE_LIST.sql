@@ -94,7 +94,7 @@ END
 IF(@ODOHoursStartDate IS NOT NULL AND @ODOHoursEndDate IS NOT NULL)
 BEGIN
 	insert into @FleetIDs
-	select FleetID from FleetODOAndHours where CAST(@ODOHoursStartDate as date) >= CAST(StartDate as date) AND CAST(@ODOHoursEndDate as date) <= CAST(EndDate as date)
+	select FleetID from FleetODOAndHours where CAST(CaptureDate as date) >= CAST(@ODOHoursStartDate as date)  AND CAST(CaptureDate as date) <= CAST(@ODOHoursEndDate as date)
 END
 
 
@@ -335,7 +335,7 @@ StatusID int,
 Color nvarchar(max),
 Position int
 )
-
+ 
 insert into @StatusViewColumn
 select StatusID,StatusColor,Position from StatusViewColumn
 where UserID=@UserID and ClassType='FleetStatus' and isListStatus=1 AND ISNULL(isHidden,0) = 0
