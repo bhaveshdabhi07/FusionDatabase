@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[JOBPipelineList]
 (
 @start BIGINT = null,
@@ -59,6 +58,8 @@ Comments		  :
 SET ARITHABORT ON
 BEGIN
 
+Declare @IsJobManager bit
+set @IsJobManager = (select ISNULL(ss.isJobManager,0) from Users uu join Staff ss on uu.StaffID = ss.StaffID where uu.UserID = @UserID)
 
 Declare @EnableJobTypeConfig varchar(50)
 set @EnableJobTypeConfig = (select SettingValue from SystemSetting where SettingName = 'LOAD_JOBS_BASED_ON_JOB_TYPES')
@@ -89,14 +90,14 @@ Declare @DivEntityIDs Table
   EntityID int
 )
 
-if(@IsAdmin != 1 AND ISNULL(@IsClientUser,0) = 0)
+if(@IsAdmin != 1 AND ISNULL(@IsClientUser,0) = 0 AND @IsJobManager != 1)
 Begin
        Insert into @DivEntityIDs
        select ed.EntityID from UserDivisions ud join EntityDivision ed on ud.DivisionID = ed.DivisionID
 	   where ud.UserID = @UserID
 End
 
-if(@IsAdmin != 1 AND ISNULL(@IsClientUser,0) = 1 AND @Default_Customer IS NOT NULL)
+if(@IsAdmin != 1 AND ISNULL(@IsClientUser,0) = 1 AND @Default_Customer IS NOT NULL AND @IsJobManager != 1)
 Begin
        Insert into @DivEntityIDs
        values(@Default_Customer)
@@ -141,7 +142,7 @@ Declare @tblJobStatus Table
   JobStatusID int
 )
 
-if(@IsAdmin != 1)
+if(@IsAdmin != 1 AND @IsJobManager != 1)
 Begin
        Insert into @tblJobTypes
        select LookupID from ClientUserConfig where UserID = @UserID AND Type = 'JobType'
@@ -207,7 +208,7 @@ FROM
 	Left Join Entity INVE
 	ON P.InvoiceEntityID = INVE.EntityID
 	where P.IsJob = 1 AND P.ProjectStateID IS NOT NULL AND
-	(@IsAdmin = 1 OR P.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))
+	(@IsAdmin = 1 OR @IsJobManager = 1 OR P.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))
 	and (@JobNo IS NULL OR Convert(varchar(50), P.ProjectID) LIKE '%'+@JobNo+'%' OR Convert(varchar(50), P.JobCode) LIKE '%'+@JobNo+'%')
 	and (@QuoteDescription IS NULL OR Convert(varchar(50), ISNULL(cem.DocID,'')) LIKE '%'+@QuoteDescription+'%' OR Convert(varchar(50), cem.Descr) LIKE '%'+@QuoteDescription+'%')
 	and (@ProjectName IS NULL OR Convert(varchar(50), p.ProjectID) LIKE '%'+@ProjectName+'%' OR p.ProjectNum LIKE '%'+@ProjectName+'%')
@@ -224,8 +225,8 @@ FROM
 	OR ((@ShowCompleted = 0 AND @ShowCanceled = 1 AND ISNULL(LS.Value,'') LIKE '%cancel%'))
 	OR (@ShowCompleted = 0 AND @ShowCanceled = 0 AND (@JobStatusID IS NULL OR @JobStatusID = '')
 	OR (@JobStatusID is not null AND @JobStatusID != '' AND CharIndex(',' + convert(varchar,P.ProjectStateID) +',' ,  ',' + @JobStatusID + ',') > 0)))
-	AND (@IsAdmin = 1 OR (select COUNT(*) from @tblJobTypes) = 0 OR P.ProjectTypeID IN (select JobTypeID from @tblJobTypes))
-	AND (@IsAdmin = 1 OR (select COUNT(*) from @tblJobStatus) = 0 OR P.ProjectStateID IN (select JobStatusID from @tblJobStatus))
+	AND (@IsAdmin = 1 OR @IsJobManager = 1 OR (select COUNT(*) from @tblJobTypes) = 0 OR P.ProjectTypeID IN (select JobTypeID from @tblJobTypes))
+	AND (@IsAdmin = 1 OR @IsJobManager = 1 OR (select COUNT(*) from @tblJobStatus) = 0 OR P.ProjectStateID IN (select JobStatusID from @tblJobStatus))
 	and (@Description is null or @Description = '' OR P.ProjectNotes LIKE '%'+@Description+'%' OR P.ClientPO LIKE '%'+@Description+'%' OR P.ProjectName LIKE '%'+@Description+'%')
 	and (@JobTechnicians is null or @JobTechnicians = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))
 	and (@Divisions is null or @Divisions = '' OR CharIndex(',' + convert(varchar,P.ProjectID ) +',' ,  ',' + @Divisions + ',') > 0)
@@ -251,7 +252,7 @@ FROM
 ) outtbl
 
 
-SELECT C.*, dbo.JobHasActivity(C.ID,@UserId,@IsAdmin) as JobHasActivity
+SELECT C.*, dbo.JobHasActivity(C.ID,@UserId,(CASE WHEN @IsAdmin = 1 OR @IsJobManager = 1 THEN CAST(1 as bit) ELSE @IsAdmin END)) as JobHasActivity
 FROM #tmptbl C
 WHERE C.[Key] > @Start AND (C.[Key] <= (@end + @Start) OR @end = -1)
 

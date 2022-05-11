@@ -37,6 +37,9 @@ Last modified     :     2020/11/23
 Comments          :     Added job type and job status security
 ***************************************************************************/
 
+Declare @IsJobManager bit
+set @IsJobManager = (select ISNULL(ss.isJobManager,0) from Users uu join Staff ss on uu.StaffID = ss.StaffID where uu.UserID = @UserID)
+
 Declare @EnableJobTypeConfig varchar(50)
 set @EnableJobTypeConfig = (select SettingValue from SystemSetting where SettingName = 'LOAD_JOBS_BASED_ON_JOB_TYPES')
 
@@ -74,7 +77,7 @@ Declare @SecurityJobTechnician Table
 Declare @TechCount int
 select @TechCount=Count(LookupID) from ClientUserConfig where UserID=@UserID and Type='JobTechnician'
 
-if(@IsAdmin != 1)
+if(@IsAdmin != 1 AND @IsJobManager != 1)
 Begin
        Insert into @DivEntityIDs
        select ed.EntityID from UserDivisions ud join EntityDivision ed on ud.DivisionID = ed.DivisionID
@@ -122,7 +125,7 @@ Declare @tblJobStatus Table
   JobStatusID int
 )
 
-if(@IsAdmin != 1)
+if(@IsAdmin != 1 AND @IsJobManager != 1)
 Begin
        Insert into @tblJobTypes
        select LookupID from ClientUserConfig where UserID = @UserID AND Type = 'JobType'
@@ -180,7 +183,7 @@ SELECT
 	   (CASE WHEN V.JobAddress is not null AND RTRIM(LTRIM(V.JobAddress)) != '' THEN V.JobAddress ELSE V.Address END) as Address,
        V.DueDate as CustomerDueDate,
       (CASE WHEN @JobID is not null AND V.JobID = @JobID THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsDefault,
-	  dbo.JobHasActivity(V.JobID,@UserID,@IsAdmin) as JobHasActivity,
+	  dbo.JobHasActivity(V.JobID,@UserID,(CASE WHEN @IsAdmin = 1 OR @IsJobManager = 1 THEN CAST(1 as bit) ELSE @IsAdmin END)) as JobHasActivity,
 V.EntityID,
 (SELECT TOP 1 pc.EntityContactID FROM ProjContacts pc WHERE ProjectID = V.JobID) as EntityContactID
 from V_JOB_LIST V
@@ -194,7 +197,7 @@ where
 
 AND (@CancelID is null OR V.JobStatusID != @CancelID)
 
-AND (@IsAdmin = 1 OR V.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))
+AND (@IsAdmin = 1 OR @IsJobManager = 1 OR V.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))
 
 and (@DateFrom is null or @DateFrom = '' OR CAST(V.DateStart as Date) >= CAST(@DateFrom as Date))
 
@@ -210,8 +213,8 @@ and ((select COUNT(*) from @UserJobTypeIDs) = 0 OR V.JobTypeID IN (select JobTyp
 
 and (@JobStatusID is null or @JobStatusID = '' OR CharIndex(',' + convert(varchar,V.JobStatusID ) +',' ,  ',' + @JobStatusID + ',') > 0)
 
-AND (@IsAdmin = 1 OR (select COUNT(*) from @tblJobTypes) = 0 OR V.JobTypeID IN (select JobTypeID from @tblJobTypes))
-AND (@IsAdmin = 1 OR (select COUNT(*) from @tblJobStatus) = 0 OR V.JobStatusID IN (select JobStatusID from @tblJobStatus))
+AND (@IsAdmin = 1 OR @IsJobManager = 1 OR (select COUNT(*) from @tblJobTypes) = 0 OR V.JobTypeID IN (select JobTypeID from @tblJobTypes))
+AND (@IsAdmin = 1 OR @IsJobManager = 1 OR (select COUNT(*) from @tblJobStatus) = 0 OR V.JobStatusID IN (select JobStatusID from @tblJobStatus))
 
 and (@Technicians is null or @Technicians = '' OR V.JobID IN (select DISTINCT JobID from @JobIDs))
 
