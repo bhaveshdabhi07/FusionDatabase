@@ -43,7 +43,3 @@ CREATE INDEX [IX_EntityAddress_EntityID]
   ON [dbo].[EntityAddress] ([EntityID])
   ON [PRIMARY]
 GO
-
-ALTER TABLE [dbo].[EntityAddress]
-  ADD CONSTRAINT [FK_EntityAddress_EntityAddress_ZoneID] FOREIGN KEY ([ZoneID]) REFERENCES [dbo].[EntityAddressZone] ([EntityAddressZoneID])
-GO

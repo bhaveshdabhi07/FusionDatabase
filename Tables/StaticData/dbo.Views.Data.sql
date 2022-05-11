@@ -139093,7 +139093,7 @@ null as [CalculatedRatePerHour],
 ISNULL(RCC.[RateAmount],isnull(CTC.EstHourlyCost * isnull(CTCER.Rate,1),S.CostToCompany)) as [CostPerHour],
 null as [CalculatedCostPerHour],
 null as [CalculatedCostPerHourPayroll],
-CASE WHEN isnull(IsHourlyContractor,0) = 0 THEN CTC.EstMonthlyCost ELSE null  END as [CostPerMonth],
+CASE WHEN isnull(IsHourlyContractor,0) = 0 THEN CTC.EstMonthlyCost * isnull(CTCER.Rate,1) ELSE null  END as [CostPerMonth],
 CASE WHEN @UsePayrollCost = 1 THEN isnull(APE.[PurePayroll],0) ELSE 0 END as [CostPerMonthPayroll],
 ISNULL(LBusUnit.Value, '''') AS [BusinessUnit],
 CASE WHEN BillingStatusID = 0  AND isnull(WT.Value,'''') not like ''%No Cost%'' AND isnull(WT.Value,'''') not like ''%Leave%'' AND isnull(WT.Value,'''') NOT like ''%Holiday%'' THEN sum(DateDiff(n, DA.[Date], DA.EndDate) /60.00) ELSE 0 END as [BillableHours],
@@ -139756,7 +139756,7 @@ END
 
 SET ANSI_WARNINGS ON
 SET NOCOUNT OFF
-', 0, '2021-08-19 10:01:56.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
+', 0, '2022-05-10 20:42:19.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437156, N'cv_Data_Health_Report', N'', N'SELECT 
 cast(newid() as varchar(50)) + ''#'' + cast(A.DocID as varchar(50)) + ''@'' + cast( IsNull(A.LineID, '''') as varchar(50))as [ID],
 convert(varchar,DateCreated,111) as [Date Created],
@@ -150218,15 +150218,13 @@ inner Join (select lookupid, value from Lookup where class like ''GLReportCatego
 on ToCat.LookupID = l.ChangedTo
 inner join Users u on u.UserID = l.ChangedBy
  where l.AssetID = {assetid}', 0, '2022-05-02 04:54:59.000', 0, 0, 1, 'FUSIONDEV', 'YogeshA')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (21, N'cv_StateReportByMonth', N'', N'
-
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (21, N'cv_StateReportByMonth', N'', N'SET NOCOUNT ON
 
 DECLARE @StartDate datetime = ''{FromDate}''
 DECLARE @EndDate datetime = ''{ToDate}''
 DECLARE @ReportCatID int = {RepCatID}
 
 DECLARE @ReportCat varchar(max) = (Select Value From Lookup where LookupID = @ReportCatID)
-
 
 IF OBJECT_ID(N''tempdb..#Cal'', N''U'') IS NOT NULL 
 BEGIN
@@ -150236,16 +150234,15 @@ END
 
 CREATE table #Cal
 (
-	CalDay datetime
+	[CalDay] datetime
 )
 
 WHILE @StartDate <= @EndDate
 BEGIN 
-       Insert Into #Cal VALUES(@StartDate)
+       Insert Into #Cal([CalDay]) VALUES(@StartDate)
 
        SET @StartDate = DATEADD(MONTH,1,@StartDate)
 END
-
 
 IF OBJECT_ID(N''tempdb..#Stats'', N''U'') IS NOT NULL 
 BEGIN
@@ -150358,7 +150355,8 @@ SET @Query = ''Select newID() AS ID,
 			ORDER BY [Group], [Code]''
 
 execute  (@Query)
-', 0, '2022-05-06 07:59:17.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+SET NOCOUNT OFF', 0, '2022-05-06 08:44:10.000', 0, 0, 1, 'FUSIONDEV', 'JohanB')
+
 GO
 SET IDENTITY_INSERT dbo.Views OFF
 GO
