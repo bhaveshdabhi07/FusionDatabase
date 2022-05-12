@@ -368,10 +368,10 @@ END
 
 select SL.StatusID,
 (Case WHEN SL.StatusID=0 THEN CONVERT(decimal(18,2),SL.Value) ELSE CONVERT(decimal(18,2),ISNULL(SLCOUNT.Value,0)) END) as Value,
-SL.Status as Status,ISNULL(SLCOUNT.Count, 0) as Count,
+SL.Status as Status,ISNULL(SLCOUNT.Count, SL.Count) as Count,
 REPLACE(ISNULL(SVC.Color,''),'','#333') AS Color,ISNULL(SVC.Position, 0) as Position from
 (select LookupID as  StatusID,0 as Count, Value as Status,0 as Value from lookup where Class='OnboardStaffStatus'
-union select 0 as StatusID,0 as Count, 'Total Onboard' as Status,@Count as Value) SL
+union select 0 as StatusID,@Count as Count, 'Total Onboard' as Status,@Count as Value) SL
 JOIN @StatusViewColumn SVC
 ON SL.StatusID = SVC.StatusID
 lEFT JOIN (

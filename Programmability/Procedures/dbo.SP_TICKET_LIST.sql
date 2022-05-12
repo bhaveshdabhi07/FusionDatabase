@@ -40,7 +40,8 @@ CREATE PROCEDURE [dbo].[SP_TICKET_LIST](
 @PriorityList nvarchar(max) = '',
 @EntityID int=null,
 @PageType nvarchar(max),
-@ResolutionTypeList nvarchar(max) = NULL
+@ResolutionTypeList nvarchar(max) = NULL,
+@SelectedIDs nvarchar(max) = NULL
 )  
 
 AS 
@@ -444,6 +445,7 @@ and (ISNULL(@DivisionList,'') = '' OR CharIndex(',' + convert(varchar,T.DivID ) 
 and (ISNULL(@EmployeeList,'') = '' OR CharIndex(',' + convert(varchar,S.StaffID ) +',' ,  ',' + @EmployeeList + ',') > 0)  
 and (ISNULL(@ModifiedByList,'') = '' OR CharIndex(',' + convert(varchar,T.LastModifiedBy ) +',' ,  ',' + @ModifiedByList + ',') > 0)  
 and (ISNULL(@NotifyUsers,'') = '' OR T.TicketID IN (select TicketID from @TicketIDs))  
+and (ISNULL(@SelectedIDs,'') = '' OR CharIndex(',' + convert(varchar,T.ticketID ) +',' ,  ',' + @SelectedIDs + ',') > 0)  
 and (ISNULL(@TypeList,'') = '' OR CharIndex(',' + convert(varchar,T.EntityTypeID ) +',' ,  ',' + @TypeList + ',') > 0)  
 and (ISNULL(@TicketSource,'') = '' OR CharIndex(',' + convert(varchar,T.TicketSourceID ) +',' ,  ',' + @TicketSource + ',') > 0)  
 and (ISNULL(@SubTypeList,'') = '' OR CharIndex(',' + convert(varchar,T.EntitySubtypeID ) +',' ,  ',' + @SubTypeList + ',') > 0)  
@@ -642,6 +644,7 @@ and (ISNULL(@EmployeeList,'') = '' OR CharIndex(',' + convert(varchar,S.StaffID 
 and (ISNULL(@ModifiedByList,'') = '' OR CharIndex(',' + convert(varchar,T.LastModifiedBy ) +',' ,  ',' + @ModifiedByList + ',') > 0)  
 and (ISNULL(@NotifyUsers,'') = '' OR T.TicketID IN (select TicketID from @TicketIDs))  
 and (ISNULL(@TypeList,'') = '' OR CharIndex(',' + convert(varchar,T.EntityTypeID ) +',' ,  ',' + @TypeList + ',') > 0)  
+and (ISNULL(@SelectedIDs,'') = '' OR CharIndex(',' + convert(varchar,T.ticketID ) +',' ,  ',' + @SelectedIDs + ',') > 0) 
 and (ISNULL(@TicketSource,'') = '' OR CharIndex(',' + convert(varchar,T.TicketSourceID ) +',' ,  ',' + @TicketSource + ',') > 0)  
 and (ISNULL(@SubTypeList,'') = '' OR CharIndex(',' + convert(varchar,T.EntitySubtypeID ) +',' ,  ',' + @SubTypeList + ',') > 0)  
 and (ISNULL(@ProblemTypeListItems,'') = '' OR CharIndex(',' + convert(varchar,T.ProbType ) +',' ,  ',' + @ProblemTypeListItems + ',') > 0)  

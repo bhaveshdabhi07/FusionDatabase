@@ -142729,7 +142729,7 @@ FROM
                CONVERT(VARCHAR, R.EndDate, 111) AS [Rental End Date],
                convert(varchar,R.Duration) as [Rental Duration],
                convert(varchar,cast((isnull(STK.Weight,0) /1000.00)   as money),1)  + '' Kg'' as [Unit Weight],
-               convert(varchar,cast((isnull(STK.Weight,0) /1000.00) * CED.Qty  as money),1)  + '' Kg'' as [Total Weight (KG)],
+               convert(varchar,cast((isnull(STK.Weight,0) /1000.00) * CED.Qty  as money),1)  + '' Kg'' as [Total Weight],
                dbo.fnFormatNumber(CED.Qty)  as [Qty],
                dbo.fnFormatNumber(CED.Qty) + '' '' + ISNULL(SPI.[Sold In],'''') as [Qty&UOM],
                dbo.fnFormatNumber(round((isnull(CED.SplitQty, CED.Qty)),4))  as [SplitQty], 
@@ -143135,7 +143135,7 @@ SET IDENTITY_INSERT #Temp OFF
 ORDER BY [GroupRank],[Rank],[Rank2],[LineID]
 DROP TABLE #Temp
 
-SET NoCount OFF', 0, '2022-02-09 11:29:53.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+SET NoCount OFF', 0, '2022-02-09 11:29:53.000', 0, 0, 1, 'FUSIONDEV', 'VishalS');
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437187, N'cv_Project_Jobs', N'', N'--cv_Project_Jobs
 
 SELECT DISTINCT {top}

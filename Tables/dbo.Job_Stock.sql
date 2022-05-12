@@ -55,6 +55,8 @@
   [Occurence] [int] NULL,
   [PlusUDFFeild] [int] NULL,
   [HandlingFeePerc] [float] NULL,
+  [HideOnApp] [bit] NULL,
+  [HidePriceOnApp] [bit] NULL,
   CONSTRAINT [PK_Job_Stock] PRIMARY KEY CLUSTERED ([LineID])
 )
 ON [PRIMARY]
