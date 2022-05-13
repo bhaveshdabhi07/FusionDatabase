@@ -79835,7 +79835,7 @@ LEFT JOIN LinkLookup LLC
 LEFT JOIN Lookup LR
 	ON LR.LookupID = CED.ReportCategoryID
 LEFT JOIN AccASSET A ON /* A.StockId = CED.StockID AND */ a.AssetID = CED.AssetID
-LEFT JOIN AccStock STK ON CED.StockID = STK.StockID  
+LEFT JOIN AccStock STK ON A.StockID = STK.StockID  
 WHERE ISNULL(CED.ComponentOfLineID, 0) = 0
 AND CED.DocID = @DocID UNION ALL
 
@@ -79881,7 +79881,7 @@ LEFT JOIN LinkLookup LLC
 LEFT JOIN Lookup LR
 	ON LR.LookupID = CED.ReportCategoryID
 LEFT JOIN AccASSET A ON /* A.StockId = CED.StockID AND */ a.AssetID = CED.AssetID
-LEFT JOIN AccStock STK ON CED.StockID = STK.StockID  
+LEFT JOIN AccStock STK ON A.StockID = STK.StockID  
 WHERE ISNULL(CED.ComponentOfLineID, 0) > 0
 AND CED.DocID = @DocID )A
 {where}
@@ -79932,7 +79932,7 @@ ELSE
 	ORDER BY A.[Rank], A.Rank2, A.LineID
 
 DROP TABLE #TEMPTABLE
-SET NOCOUNT OFF', 0, '2022-04-21 12:57:49.000', 0, 0, 1, 'FUSIONDEV', 'JineshA')
+SET NOCOUNT OFF', 0, '2022-05-12 17:38:04.000', 0, 0, 1, 'FUSIONDEV', 'JohanB')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436672, N'cv_Acc_Stock_Find_FG', N'', N'DECLARE @DivID as int
 SET @DivID = {divid}
 
@@ -142729,7 +142729,7 @@ FROM
                CONVERT(VARCHAR, R.EndDate, 111) AS [Rental End Date],
                convert(varchar,R.Duration) as [Rental Duration],
                convert(varchar,cast((isnull(STK.Weight,0) /1000.00)   as money),1)  + '' Kg'' as [Unit Weight],
-               convert(varchar,cast((isnull(STK.Weight,0) /1000.00) * CED.Qty  as money),1)  + '' Kg'' as [Total Weight],
+               convert(varchar,cast((isnull(STK.Weight,0) /1000.00) * CED.Qty  as money),1)  + '' Kg'' as [Total Weight (KG)],
                dbo.fnFormatNumber(CED.Qty)  as [Qty],
                dbo.fnFormatNumber(CED.Qty) + '' '' + ISNULL(SPI.[Sold In],'''') as [Qty&UOM],
                dbo.fnFormatNumber(round((isnull(CED.SplitQty, CED.Qty)),4))  as [SplitQty], 
@@ -143135,7 +143135,7 @@ SET IDENTITY_INSERT #Temp OFF
 ORDER BY [GroupRank],[Rank],[Rank2],[LineID]
 DROP TABLE #Temp
 
-SET NoCount OFF', 0, '2022-02-09 11:29:53.000', 0, 0, 1, 'FUSIONDEV', 'VishalS');
+SET NoCount OFF', 0, '2022-02-09 11:29:53.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437187, N'cv_Project_Jobs', N'', N'--cv_Project_Jobs
 
 SELECT DISTINCT {top}
