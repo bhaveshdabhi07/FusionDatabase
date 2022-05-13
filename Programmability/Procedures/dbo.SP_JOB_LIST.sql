@@ -414,7 +414,7 @@ Select
 										,'"},{"_":"',', '),'$[0]._'),
 	DIV.Value as [Division],
 	P.DivID,
-	CEM.DocID as [QuoteNo],
+	ISNULL(CEM.DocID,CEMP.DocID)  as [QuoteNo],
 	CEM.Descr as [QuoteDescription],
 	CEM.DocStatus as QuoteStatus,
 	ISNULL(CRB.FirstName,'') + ISNULL(' ' + CRB.Surname,'') as [CreatedBy],
@@ -512,6 +512,8 @@ Left Join Lookup DIV
 	ON P.DivID = DIV.LookupID
 Left Join COST_ESTIMATE_MASTER CEM
 	ON P.CEDocID = CEM.DocID
+Left Join COST_ESTIMATE_MASTER CEMP
+	ON P.ProjectID = CEMP.ProjectID
 Left Join Users CRB
 	ON P.CreatedBy = CRB.UserID
 Left Join Staff CRBS
