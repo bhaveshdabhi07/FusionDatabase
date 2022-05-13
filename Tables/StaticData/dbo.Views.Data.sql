@@ -145412,7 +145412,7 @@ FROM (
 	LEFT JOIN (SELECT ProjectID, ProjectName FROM Projects) P
 	ON DM.ProjectID = P.ProjectID
 	LEFT JOIN (SELECT DateCreated,EntityID, DivisionID as [DivID], UseEC FROM AccOpeningBalance) AOB 
-	ON DM.Entityid = AOB.EntityID AND isnull(DM.UseEC,0) = isnull(AOB.UseEC,0) 
+	ON DM.Entityid = AOB.EntityID AND isnull(DM.UseEC,0) = isnull(AOB.UseEC,0) AND ISNULL(DM.DivisionID,0) = ISNULL(AOB.DivID,0)
 	WHERE isnull(DM.UseEC,0) = @UseEc
 	AND DM.DocType = ''Credit Note''
 	AND DM.DocStatus = ''Completed''
@@ -145443,7 +145443,7 @@ FROM (
 	LEFT JOIN (SELECT DivisionID, Prefix from AccDocumentSetup ) DS 
 	ON DM.DivisionID = DS.DivisionID
 	LEFT JOIN (SELECT DateCreated,EntityID, DivisionID as [DivID], UseEC FROM AccOpeningBalance) AOB 
-	ON DM.Entityid = AOB.EntityID AND isnull(DM.UseEC,0) = isnull(AOB.UseEC,0) 
+	ON DM.Entityid = AOB.EntityID AND isnull(DM.UseEC,0) = isnull(AOB.UseEC,0) AND ISNULL(DM.DivisionID,0) = ISNULL(AOB.DivID,0)
 	LEFT JOIN (SELECT sum(isnull(Debit,0)-isnull(Credit,0)) as [LedgerAllocation], InvoiceDocID,EntityID FROM LEDGER_ADJUST_DETAIL group by InvoiceDocID,EntityID ) LEDUA
 	ON DP.PaymentDocID = LEDUA.InvoiceDocID AND DM.Entityid = LEDUA.EntityID
 	WHERE DocType in (''Payment Receipt'')  AND DocStatus = ''Completed'' AND DateCompleted < @Date 
@@ -145496,7 +145496,7 @@ FROM (
 	LEFT JOIN (SELECT DivisionID, Prefix from AccDocumentSetup ) DS 
 	ON DM.DivisionID = DS.DivisionID
 	LEFT JOIN (SELECT DateCreated,EntityID, DivisionID as [DivID], UseEC FROM AccOpeningBalance) AOB 
-	ON DM.Entityid = AOB.EntityID AND isnull(DM.UseEC,0) = isnull(AOB.UseEC,0) 
+	ON DM.Entityid = AOB.EntityID AND isnull(DM.UseEC,0) = isnull(AOB.UseEC,0)  AND ISNULL(DM.DivisionID,0) = ISNULL(AOB.DivID,0)
 	WHERE DocType in (''Invoice'') AND DocStatus = ''Completed'' AND DateCompleted < @Date 
 	AND isnull(DM.UseEC,0) = @UseEc
 	AND (((isnull(DD.TotalIncl,0))   / isnull(DM.ROE,1) ) - (isnull(DP.Paid,0)) - isnull(CrdAllocated,0) -(isnull(TotalCredit,0))) <> 0.00
@@ -145524,8 +145524,8 @@ LEFT JOIN Lookup LRC
 	ON A.ReportCategoryID = LRC.LookupID
 {where}
 ORDER BY A.Client
-', 0, '2021-03-02 15:49:24.000', NULL, 0, 1, 'FUSIONDEV', 'Arvindt')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437217, N'cv_Acc_Creditors_Control_Drill_OutstandingAll', NULL, N'--cv_Acc_Creditors_Control_Drill_OutstandingAll
+', 0, '2022-05-13 14:40:50.000', 0, 0, 1, 'FUSIONDEV', 'JohanB')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437217, N'cv_Acc_Creditors_Control_Drill_OutstandingAll', N'', N'--cv_Acc_Creditors_Control_Drill_OutstandingAll
 DECLARE @Div as int
 DECLARE @Date as datetime
 DECLARE @UseEC as integer
@@ -145615,7 +145615,7 @@ FROM (
 	LEFT JOIN (SELECT ProjectID, ProjectName FROM Projects) P
 	ON DM.ProjectID = P.ProjectID
 	LEFT JOIN (SELECT DateCreated,EntityID, DivisionID as [DivID], UseEC FROM AccOpeningBalance) AOB 
-	ON DM.Entityid = AOB.EntityID AND isnull(DM.UseEC,0) = isnull(AOB.UseEC,0) 
+	ON DM.Entityid = AOB.EntityID AND isnull(DM.UseEC,0) = isnull(AOB.UseEC,0) AND ISNULL(DM.DivisionID,0) = ISNULL(AOB.DivID,0)
 	WHERE  isnull(DM.UseEC,0) = @UseEc
 	AND DM.DocType = ''Supplier Credit Note''
 	AND DM.DocStatus = ''Completed''
@@ -145646,7 +145646,7 @@ FROM (
 	LEFT JOIN (SELECT DivisionID, Prefix from AccDocumentSetup ) DS 
 	ON DM.DivisionID = DS.DivisionID
 	LEFT JOIN (SELECT DateCreated,EntityID, DivisionID as [DivID], UseEC FROM AccOpeningBalance) AOB 
-	ON DM.Entityid = AOB.EntityID AND isnull(DM.UseEC,0) = isnull(AOB.UseEC,0) 
+	ON DM.Entityid = AOB.EntityID AND isnull(DM.UseEC,0) = isnull(AOB.UseEC,0) AND ISNULL(DM.DivisionID,0) = ISNULL(AOB.DivID,0)
 	LEFT JOIN (SELECT sum(isnull(Credit,0)-isnull(Debit,0)) as [LedgerAllocation], InvoiceDocID,EntityID FROM LEDGER_ADJUST_DETAIL group by InvoiceDocID,EntityID ) LEDUA
 	ON DP.PaymentDocID = LEDUA.InvoiceDocID AND DM.Entityid = LEDUA.EntityID
 	WHERE DocType in (''Supplier Payment'')  AND DocStatus = ''Completed'' AND DateCompleted < @Date 
@@ -145699,7 +145699,7 @@ FROM (
 	LEFT JOIN (SELECT DivisionID, Prefix from AccDocumentSetup ) DS 
 	ON DM.DivisionID = DS.DivisionID
 	LEFT JOIN (SELECT DateCreated,EntityID, DivisionID as [DivID], UseEC FROM AccOpeningBalance) AOB 
-	ON DM.Entityid = AOB.EntityID AND isnull(DM.UseEC,0) = isnull(AOB.UseEC,0) 
+	ON DM.Entityid = AOB.EntityID AND isnull(DM.UseEC,0) = isnull(AOB.UseEC,0) AND ISNULL(DM.DivisionID,0) = ISNULL(AOB.DivID,0)
 	WHERE DocType in (''Supplier Invoice'') AND DocStatus = ''Completed'' AND DateCompleted < @Date 
 	AND isnull(DM.UseEC,0) = @UseEc
 	AND (((isnull(DD.TotalIncl,0))   / isnull(DM.ROE,1) ) - (isnull(DP.Paid,0)) - isnull(CrdAllocated,0) -(isnull(TotalCredit,0))) <> 0.00
@@ -145728,7 +145728,7 @@ LEFT JOIN Lookup LRC
 	ON A.ReportCategoryID = LRC.LookupID
 {where}
 ORDER BY A.Client
-', 0, '2021-03-03 08:56:56.000', NULL, 0, 1, 'FUSIONDEV', 'Arvindt')
+', 0, '2022-05-13 14:44:38.000', 0, 0, 1, 'FUSIONDEV', 'JohanB')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437218, N'cv_Custom_Content_WAD', N'', N'--This is a Custom view for WA Davidson and it pivots on Assets displaying the Stock Description in columns
 
 DECLARE @DocID bigint = {docid}
