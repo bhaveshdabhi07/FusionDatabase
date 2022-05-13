@@ -23,13 +23,7 @@ From
 	AND OL.Page = 'NEW') J
 Cross Join (Select 'EDIT JOB' as [NewPage]
 			UNION ALL 
-			Select 'JOB MANAGER' 
-			UNION ALL 
-			Select 'JOB PIPELINE' 
-			UNION ALL 
-			Select 'NEW JOB' 
-			UNION ALL 
-			Select 'SCHEDULE JOB') NP
+			Select 'NEW JOB' ) NP
 Left Join OnlineLabelSetup DUP
 	ON J.Description = DUP.Description 
 	AND NP.NewPage = DUP.Page 
@@ -58,7 +52,7 @@ Left Join (Select OL.* From OnlineLabelSetup OL
 			Left Join UserModule UM
 			ON OL.UserModuleID = UM.UserModuleId
 			Where UM.ModuleName = 'Jobs'
-			AND OL.Page IN ('EDIT JOB','JOB MANAGER','JOB PIPELINE','NEW JOB','SCHEDULE JOB')) NOL
+			AND OL.Page IN ('EDIT JOB','NEW JOB')) NOL
 ON OS.Description = NOL.Description AND OS.Module = NOL.Module
 Left Join OnlineLabelSetupPermission COL
 ON NOL.LabelID = COL.LabelID
