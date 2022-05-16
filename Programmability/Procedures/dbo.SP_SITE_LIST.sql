@@ -30,7 +30,8 @@ and (isnull(@Site,'') = '' OR (ISNULL(sd.SiteName+' ','')) like '%'+ @Site + '%'
 and ( isnull(@Lines,'') = '' or @Lines = '' OR sd.SiteID in (select SiteID from SiteLine where CharIndex(',' + convert(varchar,LineID ) +',' ,  ',' + @Lines + ',') > 0))
 and (isnull(@Statuses,'') = '' or  CharIndex(',' + convert(varchar,sd.StatusID ) +',' ,  ',' + @Statuses + ',') > 0)
 
-select @Count AS 'RowCount',sd.SiteID,e.Company,ec.FirstName+' '+ec.Surname Contact,sd.SiteName,sd.LastDateRecorded,ss.Value Status,sd.StatusID
+select @Count AS 'RowCount',sd.SiteID,e.Company,ec.FirstName+' '+ec.Surname Contact,sd.SiteName,sd.LastDateRecorded,ss.Value Status,sd.StatusID,
+ec.Email,ec.Cell as CellNo
  from SiteDetails sd
 left join Entity e on sd.EntityID=e.EntityID
 left join EntityContact ec on sd.EntityContactID=ec.EntityContactID
@@ -112,4 +113,5 @@ Group by ss.Value
 ON SL.Status=SLCOUNT.Status
 order by SVC.Position
 END
+
 GO
