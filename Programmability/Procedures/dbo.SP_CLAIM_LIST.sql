@@ -87,10 +87,10 @@ CREATE PROCEDURE [dbo].[SP_CLAIM_LIST](
 			OR clm.Appr1Name LIKE '%' + @Search + '%'
 			OR clm.Appr2Name LIKE '%' + @Search + '%'
 			OR clm.Appr3Name LIKE '%' + @Search + '%'
+			OR clm.StockCode LIKE '%' + @Search + '%'
+			OR clm.ApprComments LIKE '%' + @Search + '%'
 		)
 	 )
-
-
 	
 	select @Count as 'RowCount',* from V_CLAIM_LIST clm
 	where (@CreatedFromDate IS NULL OR CAST(clm.DateCreated as Date) >= CAST(@CreatedFromDate as Date))
@@ -131,7 +131,9 @@ CREATE PROCEDURE [dbo].[SP_CLAIM_LIST](
 			OR clm.DivisionName LIKE '%' + @Search + '%'	
 			OR clm.Appr1Name LIKE '%' + @Search + '%'
 			OR clm.Appr2Name LIKE '%' + @Search + '%'
-			OR clm.Appr3Name LIKE '%' + @Search + '%'			
+			OR clm.Appr3Name LIKE '%' + @Search + '%'	
+			OR clm.StockCode LIKE '%' + @Search + '%'
+			OR clm.ApprComments LIKE '%' + @Search + '%'
 		)	
 	 )
 	order by
@@ -313,6 +315,20 @@ CREATE PROCEDURE [dbo].[SP_CLAIM_LIST](
 	(select usr.UserID  from Users usr 
 	where usr.UserID IN (select UserID from OnlineClaimApproval where ForUserID = @UserID)
 	 or UserID = @UserID))))))
+	 and (
+		@Search is null 
+		OR ( 
+			clm.Firstname+' '+clm.Surname LIKE '%' + @Search + '%' 
+			OR clm.EmployeeNo LIKE '%' + @Search + '%' 
+			OR clm.DocNo LIKE '%' + @Search + '%'
+			OR clm.DivisionName LIKE '%' + @Search + '%'	
+			OR clm.Appr1Name LIKE '%' + @Search + '%'
+			OR clm.Appr2Name LIKE '%' + @Search + '%'
+			OR clm.Appr3Name LIKE '%' + @Search + '%'
+			OR clm.StockCode LIKE '%' + @Search + '%'
+			OR clm.ApprComments LIKE '%' + @Search + '%'
+		)	
+	 )
 	Group by DocStatus
 	) SLCOUNT
 	ON SL.Status=SLCOUNT.Status
