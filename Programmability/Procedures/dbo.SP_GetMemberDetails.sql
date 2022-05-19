@@ -9,11 +9,14 @@ CREATE PROCEDURE [dbo].[SP_GetMemberDetails]
 @RoleID AS INT,
 @UserID AS INT,
 @BasicData NVARCHAR(MAX),
+@EmployerNumber NVARCHAR(MAX),
 @MemberIDs NVARCHAR(MAX),
 @IsActive bit = 0,
 @MemberOfSickFund bit = 0,
 @MemberOfMedihelp bit = 0,
 @StandardMember bit = 0,
+@MembershipCardIssued bit = 0,
+@MembershipCardReIssued bit = 0,
 @JoinedStartDate datetime = null,
 @JoinedEndDate datetime = null,
 @TerminatedStartDate datetime = null,
@@ -98,11 +101,14 @@ From Member m
 Left Join EntityContact ec
 ON m.EntityContactID = ec.EntityContactID
 Where (@BasicData IS NULL OR m.MemberNo LIKE '%'+@BasicData+'%' OR ec.FirstName LIKE '%'+@BasicData+'%' OR ec.Surname LIKE '%'+@BasicData+'%' OR ec.IDNumber LIKE '%'+@BasicData+'%')
+AND (@EmployerNumber IS NULL OR m.EmployerNumber LIKE '%'+@EmployerNumber+'%')
 AND (@MemberIDs is null OR CharIndex(',' + convert(varchar,m.MemberID) +',' ,  ',' + @MemberIDs + ',') > 0)
 AND (@IsActive IS NULL OR ISNULL(ec.InActive,0) <> @IsActive)
 AND (@MemberOfSickFund = 0 OR m.MemberOfSickFund = @MemberOfSickFund)
 AND (@MemberOfMedihelp = 0 OR m.MemberOfMedihelp = @MemberOfMedihelp)
 AND (@StandardMember = 0 OR m.StandardMember = @StandardMember)
+AND (@MembershipCardIssued = 0 OR m.MCardFirstTimeIssued = @MembershipCardIssued)
+AND (@MembershipCardReIssued = 0 OR m.MCardReIssued = @MembershipCardReIssued)
 AND (@JoinedStartDate IS NULL OR CAST(m.DateJoined as date) >= CAST(@JoinedStartDate as date))
 AND (@JoinedEndDate IS NULL OR CAST(m.DateJoined as date) <= CAST(@JoinedEndDate as date))
 AND (@TerminatedStartDate IS NULL OR CAST(m.DateTerminated as date) >= CAST(@TerminatedStartDate as date))
