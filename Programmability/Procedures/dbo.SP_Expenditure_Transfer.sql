@@ -15,23 +15,23 @@ Last modified     :     2019/02/07
 --DECLARE @Action VARCHAR(50)
 --DECLARE @UserID INT
 
---SET @DocID = 850
---SET @Action = 'Transfer'
-----SET @Action = 'Complete'
+--SET @DocID = 880
+----SET @Action = 'Transfer'
+--SET @Action = 'Complete'
 --SET @UserID = 1
 
 DECLARE @Error as varchar(8000)
 
 
---status checks
-SET @Error = isnull(@Error,'') + char(13) + ISNULL(
-(
-      SELECT 
-            CASE WHEN (@Action = 'Transfer' AND EM.DocStatus <> 'Open') OR (@Action = 'Complete' AND EM.DocStatus <> 'In Transit') THEN 'Cannot ' + @Action + ' an item currently in ' + EM.DocStatus + ' status.' END
-      FROM EXPENDITURE_MASTER EM
-      where EM.DocID = @DocID
-            AND (@Action = 'Transfer' OR @Action = 'Complete')
-),'')
+----status checks
+--SET @Error = isnull(@Error,'') + char(13) + ISNULL(
+--(
+--      SELECT 
+--            CASE WHEN (@Action = 'Transfer' /*AND EM.DocStatus <> 'Open'*/)  OR (@Action = 'Complete' AND EM.DocStatus <> 'In Transit') THEN 'Cannot ' + @Action + ' an item currently in ' + EM.DocStatus + ' status.' END
+--      FROM EXPENDITURE_MASTER EM
+--      where EM.DocID = @DocID
+--            AND (@Action = 'Transfer' OR @Action = 'Complete')
+--),'')
 
 --stock availability
 SET @Error = isnull(@Error,'') + char(13) + ISNULL(
@@ -89,6 +89,7 @@ SET @Error = isnull(@Error,'') + char(13) + ISNULL(
                   AND DD.DocID = SC.DocID 
       Where DD.docID = @DocID
             AND isnull(Stk.RequiresScanning,0) = 1
+			AND ISNULL(DD.SerialNumber,'') = ''
             AND (@Action = 'Transfer' OR @Action = 'Complete')
       Group by SC.Scanned, DD.StockDescription
 ),'')
@@ -108,23 +109,23 @@ SET @Error = isnull(@Error,'') + char(13) + ISNULL(
       GROUP BY CD.StockDescription 
 ),'')
 
---Serial numbers INTO container
-SET @Error = isnull(@Error,'') + char(13) + ISNULL(
-(
-      SELECT 
-            CASE WHEN COUNT(SC.SerialNumber) > 0 THEN 'There are ' + CONVERT(VARCHAR,COUNT(SC.SerialNumber)) + ' item(s) that still require serial numbers to be verified.' END
-      FROM EXPENDITURE_MASTER EM 
-      LEFT JOIN AccStockControl SC 
-            ON SC.DocID = EM.DocID 
-      WHERE EM.DocID = @DocID
-            AND SC.DocType = 'Stock Transfer' 
-            AND SC.DocID = EM.DocID
-            AND SC.StockID = EM.StockID
-            AND SC.ContainerID = EM.ToContainerID
-            AND ISNULL(SC.IsVerified,0) = 0 
-            AND @Action = 'Complete'
-            AND (EM.CreatedBy <> EM.ProcessedBy AND EM.CreatedBy <> @USerID)
-),'')
+----Serial numbers INTO container
+--SET @Error = isnull(@Error,'') + char(13) + ISNULL(
+--(
+--      SELECT 
+--            CASE WHEN COUNT(SC.SerialNumber) > 0 THEN 'There are ' + CONVERT(VARCHAR,COUNT(SC.SerialNumber)) + ' item(s) that still require serial numbers to be verified.' END
+--      FROM EXPENDITURE_MASTER EM 
+--      LEFT JOIN AccStockControl SC 
+--            ON SC.DocID = EM.DocID 
+--      WHERE EM.DocID = @DocID
+--            AND SC.DocType = 'Stock Transfer' 
+--            AND SC.DocID = EM.DocID
+--            AND SC.StockID = EM.StockID
+--            AND SC.ContainerID = EM.ToContainerID
+--            AND ISNULL(SC.IsVerified,0) = 0 
+--            AND @Action = 'Complete'
+--            AND (EM.CreatedBy <> EM.ProcessedBy AND EM.CreatedBy <> @USerID)
+--),'')
 
 
 
@@ -157,7 +158,7 @@ BEGIN
       
       --OUT
       INSERT INTO AccStockControl(StockID,DocID,DocType,AdjustDate,QTY,PurchasedBy,SoldBy,Ratio,UnitPurchasePriceEx,UnitSellingPriceEx,DivisionID,ReportCategoryID,
-                                                ContainerID,LineID,StockBatchID,ShippingContainerID,PageNum,LineNum)
+                                                ContainerID,LineID,StockBatchID,ShippingContainerID,PageNum,LineNum, SerialNumber)
       SELECT
             EM.StockID,
             EM.DocID,
@@ -176,7 +177,8 @@ BEGIN
             EM.StockbatchID,
             EM.ShippingDocID,
             EM.PageNum,
-            EM.LineNum
+            EM.LineNum,
+			EM.SerialNumber
       FROM EXPENDITURE_MASTER EM
       LEFT JOIN AccStock S
             ON S.StockID = EM.StockID
@@ -186,7 +188,7 @@ BEGIN
       
       --IN
       INSERT INTO AccStockControl(StockID,DocID,DocType,AdjustDate,QTY,PurchasedBy,SoldBy,Ratio,UnitPurchasePriceEx,UnitSellingPriceEx,DivisionID,ReportCategoryID,
-                                                ContainerID,LineID,StockBatchID,ShippingContainerID,PageNum,LineNum)
+                                                ContainerID,LineID,StockBatchID,ShippingContainerID,PageNum,LineNum, SerialNumber)
       SELECT
             CASE WHEN ISNULL(EM.MigratedStockID,0) = 0  THEN EM.StockID ELSE MigratedStockID END,
             EM.DocID,
@@ -205,7 +207,8 @@ BEGIN
             EM.StockbatchID,
             EM.ShippingDocID,
             EM.PageNum,
-            EM.LineNum
+            EM.LineNum,
+			EM.SerialNumber
       FROM EXPENDITURE_MASTER EM
       LEFT JOIN AccStock S
             ON S.StockID = EM.StockID
