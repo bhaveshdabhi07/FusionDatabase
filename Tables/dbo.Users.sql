@@ -131,6 +131,7 @@
   [OTP] [nvarchar](max) NULL,
   [EmailSignature] [varchar](max) NULL,
   [DefaultSalesboardID] [int] NULL,
+  [isHRManager] [bit] NULL,
   CONSTRAINT [PK_Users] PRIMARY KEY CLUSTERED ([UserID])
 )
 ON [PRIMARY]
