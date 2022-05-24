@@ -482,7 +482,7 @@ BEGIN
 			INSERT INTO #DetailTable (LineID, DocID, StockID, StockCode,  StockDescription, Qty, CostPriceEx,       PriceEx,DiscPerc,
 			TaxTypeID, Tax, IsMarginBased, MarkupPerc, WastePerc, Comments, ContainerID, GroupName, ComponentOfLineID,   [Rank],       SupplierID,
 			AssetID, StockBatchId,ProjectID,StockType, StockSubType,PriceCategoryID,DivisionID,ReportCategoryID,HandlingFeePerc, WaybillNum)
-			SELECT DD.LineID, DD.DocID, DD.StockID, DD.StockCode, DD.StockDescription, DD.Qty, DD.CostPriceEx, DD.PriceEx, DD.DiscPerc,
+			SELECT DD.LineID, DD.DocID, DD.StockID, DD.StockCode, DD.StockDescription, IsNull(DD.ActQTY, DD.QTY), DD.CostPriceEx, DD.PriceEx, DD.DiscPerc,
 			DD.TaxTypeID, DD.Tax, DD.IsMarginBased, DD.MarkupPerc, DD.WastePerc, DD.Comments, DD.ContainerID, DD.GroupName, DD.ComponentOfLineID, DD.Rank, DD.SupplierID, 
 			DD.AssetID, DD.StockBatchID, DD.DocID, LST.Value, LSST.Value,DD.PriceCategoryID,DD.DivisionID,DD.ReportCategoryID,0 as [HandlingFeePerc], P.ClientPO
 			FROM Job_Stock DD

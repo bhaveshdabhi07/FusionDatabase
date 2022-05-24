@@ -138,7 +138,7 @@ BEGIN
 			AND (isnull(@FilterSupplierID,0) = 0 OR E.EntityID = @FilterSupplierID)
 			AND (isnull(@FilterSupplierAccountNumber,'') = '' OR E.accountnum  like '%'+ @FilterSupplierAccountNumber + '%' )
 			AND (isnull(@FilterSupplierName,'') = '' OR E.Company  like '%' + @FilterSupplierName + '%' OR DM.ClientPO LIKE '%' + @FilterSupplierName +'%')
-			AND (isnull(@FilterDocumentNumber,0) = 0 OR convert(varchar,DM.DocNo)  like '%' + Convert(varchar,@FilterDocumentNumber) + '%')
+			AND (isnull(@FilterDocumentNumber,0) = 0 OR convert(varchar,DM.DocNo)  like '%' + Convert(varchar,@FilterDocumentNumber) + '%' OR DM.ClientPO LIKE '%' + Convert(varchar,@FilterDocumentNumber) + '%')
 			AND (isnull(@FilterContainerID,0) = 0 OR LL.LinkLookupID = @FilterContainerID)
 			AND (isnull(@FilterContainer,'') = '' OR LL.Value like  '%' + @FilterContainer  + '%')
 			/********FILTERING****************/
@@ -289,7 +289,7 @@ BEGIN
 			AND (isnull(@FilterSupplierID,0) = 0 OR E.EntityID = @FilterSupplierID)
 			AND (isnull(@FilterSupplierAccountNumber,'') = '' OR E.accountnum  like '%'+ @FilterSupplierAccountNumber + '%')
 			AND (isnull(@FilterSupplierName,'') = '' OR E.Company  like '%' + @FilterSupplierName + '%' OR DM.ClientPO LIKE '%' + @FilterSupplierName +'%')
-			AND (isnull(@FilterDocumentNumber,0) = 0 OR convert(varchar,DM.DocNo)  like '%' + Convert(varchar,@FilterDocumentNumber) + '%')
+			AND (isnull(@FilterDocumentNumber,0) = 0 OR convert(varchar,DM.DocNo)  like '%' + Convert(varchar,@FilterDocumentNumber) + '%' OR DM.ClientPO LIKE '%' + Convert(varchar,@FilterDocumentNumber) + '%')
 			AND (isnull(@FilterContainerID,0) = 0 OR LL.LinkLookupID = @FilterContainerID)
 			AND (isnull(@FilterContainer,'') = '' OR LL.Value like  '%' + @FilterContainer  + '%')
 			/********FILTERING****************/
