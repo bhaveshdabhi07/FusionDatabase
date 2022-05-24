@@ -15,23 +15,23 @@ Last modified     :     2019/02/07
 --DECLARE @Action VARCHAR(50)
 --DECLARE @UserID INT
 
---SET @DocID = 880
-----SET @Action = 'Transfer'
+--SET @DocID = 890
 --SET @Action = 'Complete'
+----SET @Action = 'Complete'
 --SET @UserID = 1
 
 DECLARE @Error as varchar(8000)
 
 
-----status checks
---SET @Error = isnull(@Error,'') + char(13) + ISNULL(
---(
---      SELECT 
---            CASE WHEN (@Action = 'Transfer' /*AND EM.DocStatus <> 'Open'*/)  OR (@Action = 'Complete' AND EM.DocStatus <> 'In Transit') THEN 'Cannot ' + @Action + ' an item currently in ' + EM.DocStatus + ' status.' END
---      FROM EXPENDITURE_MASTER EM
---      where EM.DocID = @DocID
---            AND (@Action = 'Transfer' OR @Action = 'Complete')
---),'')
+--status checks
+SET @Error = isnull(@Error,'') + char(13) + ISNULL(
+(
+      SELECT 
+            CASE WHEN (@Action = 'Transfer' AND EM.DocStatus <> 'Open') /*OR (@Action = 'Complete' AND EM.DocStatus <> 'In Transit')*/ THEN 'Cannot ' + @Action + ' an item currently in ' + EM.DocStatus + ' status.' END
+      FROM EXPENDITURE_MASTER EM
+      where EM.DocID = @DocID
+            AND (@Action = 'Transfer' OR @Action = 'Complete')
+),'')
 
 --stock availability
 SET @Error = isnull(@Error,'') + char(13) + ISNULL(
@@ -75,24 +75,23 @@ SET @Error = isnull(@Error,'') + char(13) + ISNULL(
             AND (@Action = 'Transfer' OR @Action = 'Complete')
 ),'')
 
---serial numbers OUT of container
-SET @Error = isnull(@Error,'') + char(13) + ISNULL(
-(
-      SELECT 
-            CASE WHEN sum(DD.Qty) - isnull(Scanned,0) > 0 THEN 'The following item(s) still require serial numbers to be captured: ' + DD.StockDescription + '.' END
-      FROM EXPENDITURE_MASTER DD
-      LEFT JOIN AccStock STK 
-            ON DD.StockID = STK.StockID
-      LEFT JOIN (SELECT StockID, DocID, DocType, abs(sum(qty * ratio)) as [Scanned] FROM AccStockControl WHERE DocID = @DocID AND  Qty < 0 GROUP BY StockID, DocID, DocType ) SC
-            ON DD.StockID = SC.StockID 
-                  AND DD.DocType = Sc.DocType 
-                  AND DD.DocID = SC.DocID 
-      Where DD.docID = @DocID
-            AND isnull(Stk.RequiresScanning,0) = 1
-			AND ISNULL(DD.SerialNumber,'') = ''
-            AND (@Action = 'Transfer' OR @Action = 'Complete')
-      Group by SC.Scanned, DD.StockDescription
-),'')
+----serial numbers OUT of container
+--SET @Error = isnull(@Error,'') + char(13) + ISNULL(
+--(
+--      SELECT 
+--            CASE WHEN sum(DD.Qty) - isnull(Scanned,0) > 0 THEN 'The following item(s) still require serial numbers to be captured: ' + DD.StockDescription + '.' END
+--      FROM EXPENDITURE_MASTER DD
+--      LEFT JOIN AccStock STK 
+--            ON DD.StockID = STK.StockID
+--      LEFT JOIN (SELECT StockID, DocID, DocType, abs(sum(qty * ratio)) as [Scanned] FROM AccStockControl WHERE DocID = @DocID AND  Qty < 0 GROUP BY StockID, DocID, DocType ) SC
+--            ON DD.StockID = SC.StockID 
+--                  AND DD.DocType = Sc.DocType 
+--                  AND DD.DocID = SC.DocID 
+--      Where DD.docID = @DocID
+--            AND isnull(Stk.RequiresScanning,0) = 1
+--            AND (@Action = 'Transfer' OR @Action = 'Complete')
+--      Group by SC.Scanned, DD.StockDescription
+--),'')
 
 --Batch numbers
 SET @Error = isnull(@Error,'') + char(13) + ISNULL(
@@ -183,7 +182,7 @@ BEGIN
       LEFT JOIN AccStock S
             ON S.StockID = EM.StockID
       WHERE EM.DocID = @DocID
-            AND isnull(S.RequiresScanning,0) = 0 
+            --AND isnull(S.RequiresScanning,0) = 0 
             AND @Action = 'Complete'
       
       --IN
@@ -213,7 +212,7 @@ BEGIN
       LEFT JOIN AccStock S
             ON S.StockID = EM.StockID
       WHERE EM.DocID = @DocID
-            AND isnull(S.RequiresScanning,0) = 0 
+            --AND isnull(S.RequiresScanning,0) = 0 
             AND @Action = 'Complete'
       
 END

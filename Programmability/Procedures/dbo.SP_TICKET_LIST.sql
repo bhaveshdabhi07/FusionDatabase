@@ -47,13 +47,13 @@ CREATE PROCEDURE [dbo].[SP_TICKET_LIST](
 AS 
 
 --DECLARE @Start int =0  
---DECLARE @Length int =10
---DECLARE @UserID int =1366  
---DECLARE @RoleID int =3
+--DECLARE @Length int =999
+--DECLARE @UserID int =32  
+--DECLARE @RoleID int =61
 --DECLARE @IsAdmin bit =0  
 --DECLARE @IsClientUser bit =0  
 --DECLARE @DefaultCustomer nvarchar(max)=NULL  
---DECLARE @ShowCompleted bit =0
+--DECLARE @ShowCompleted bit =1
 --DECLARE @ShowCancelled bit =0  
 --DECLARE @TicketStatusList nvarchar(max) =''  
 --DECLARE @TicketID int =NULL  
@@ -66,17 +66,17 @@ AS
 --DECLARE @ProblemTypeListItems nvarchar(max) =''  
 --DECLARE @SerialNo nvarchar(max) =NULL  
 --DECLARE @Make nvarchar(max) =NULL  
---DECLARE @EmployeeList nvarchar(max) ='537'  
+--DECLARE @EmployeeList nvarchar(max) =''  
 --DECLARE @NotifyUsers nvarchar(max) =''  
 --DECLARE @CompanyName nvarchar(max) =''  
 --DECLARE @MachineID int =NULL  
---DECLARE @DateCaptured_StartDate DateTime ='2021-05-19 00:00:00'  
---DECLARE @DateCaptured_EndDate DateTime ='2021-06-18 00:00:00'  
+--DECLARE @DateCaptured_StartDate DateTime =NULL  
+--DECLARE @DateCaptured_EndDate DateTime =NULL 
 --DECLARE @DueDate_StartDate DateTime =NULL  
 --DECLARE @DueDate_EndDate DateTime =NULL  
---DECLARE @SortBy int =7 
---DECLARE @SortOrder Nvarchar(max) =N'desc'  
---DECLARE @IsTicketManager as BIT = 1  
+--DECLARE @SortBy int =0 
+--DECLARE @SortOrder Nvarchar(max) =NULL 
+--DECLARE @IsTicketManager as BIT = 0
 --DECLARE @PriorityList nvarchar(max) = ''  
 --DECLARE @ModifiedByList nvarchar(max) = ''  
 --DECLARE @search VARCHAR(1000) = NULL
@@ -85,15 +85,16 @@ AS
 --DECLARE @DateCompleted_EndDate datetime=NULL
 --DECLARE @EntityID int=null
 --DECLARE @PageType nvarchar(max) = 'TicketStatus'
+--DECLARE @ResolutionTypeList nvarchar(max) = ''
+--DECLARE @SelectedIDs nvarchar(max) = ''
 
 
 ------------------------------------------------
---created by   : an asshole
+--created by   : 
 --created date :
---modified by  : dylan
---date modified: 2021/11/10
+--modified by  : Freddy
+--date modified: 2022/05/20
 ------------------------------------------------
-
 
 
 
@@ -101,7 +102,7 @@ DECLARE @CompleteSettingValue varchar(10) = (Select Settingvalue From SystemSett
 DECLARE @CompleteSettingName varchar(max) = (Select Value From Lookup where LookupID = @CompleteSettingValue)
 
 DECLARE @CancelledSettingValue varchar(10) = (Select Settingvalue From SystemSetting where SettingName = 'TICKET_CANCELLED_STATUS')
-DECLARE @CancelledSettingName varchar(max) = (Select Value From Lookup where LookupID = @CancelledSettingValue)
+DECLARE @CancelledSettingName int = (Select LookupID From Lookup where LookupID = @CancelledSettingValue)
 
 
 IF OBJECT_ID('tempdb.dbo.#TicketList', 'U') IS NOT NULL  
@@ -196,14 +197,23 @@ Declare @RowCount int
   
 DECLARE @IsTechnician bit  
 DECLARE @StaffID int  
+
+DECLARE @FilterTicketsUser varchar(10) = (Select Top 1 SettingValue From SystemSetting where SettingName = 'TICKETS_DEFAULT_TO_LOGGED_IN_USER')
+DECLARE @FilterTicketsDivision varchar(10) = (Select Top 1 SettingValue From SystemSetting Where SettingName = 'TICKETS_DEFAULT_TO_LOGGED_IN_DIVISION')
   
 select @StaffID = s.StaffID, @IsTechnician = s.isTechnician from Users u join Staff s on u.StaffID = s.StaffID where u.UserID = @UserID  
 
-IF(@IsAdmin != 1 AND ISNULL(@EmployeeList,'') = '')
+IF (@FilterTicketsUser = 'FALSE' AND isnull(@EmployeeList,'') <> '')
+BEGIN
+Set @EmployeeList = ''
+END
+
+IF(@IsAdmin != 1 AND @FilterTicketsUser = 'TRUE' AND @IsTicketManager <> 1)
 BEGIN
 SET @EmployeeList = CONVERT(varchar,@StaffID)
 END
-  
+
+ 
 Declare @ExistingTicketIDs Table  
 (  
   TicketID int  
@@ -242,12 +252,12 @@ IF(@Length = -1)
 BEGIN  
 SET @Length = 999999  
 END  
-  
-if(@IsAdmin != 1 AND ISNULL(@IsClientUser,0) = 0 AND ISNULL(@IsTicketManager,0) = 0)  
+
+if(@IsAdmin != 1 AND ISNULL(@IsClientUser,0) = 0 AND ISNULL(@IsTicketManager,0) = 0)   
 Begin  
-       Insert into @DivEntityIDs  
+   Insert into @DivEntityIDs  
        select ed.EntityID from UserDivisions ud join EntityDivision ed on ud.DivisionID = ed.DivisionID  
-   where ud.UserID = @UserID  
+   where ud.UserID = @UserID
 End  
   
 if(@IsAdmin != 1 AND ISNULL(@IsClientUser,0) = 1)  
@@ -292,7 +302,7 @@ Select
 	T.tResults as tResults,
 	T.BillingStatus,
 	T.isComplete,
-	CASE WHEN ISNULL(@CancelledSettingValue,'') != '' AND T.tStatus = CAST(@CancelledSettingValue as int) THEN CAST(1 as bit) ELSE CAST(0 as bit) END as IsCancelled,
+	CASE WHEN ISNULL(@CancelledSettingName,'') != '' AND T.tStatus = CAST(@CancelledSettingName as int) THEN CAST(1 as bit) ELSE CAST(0 as bit) END as IsCancelled,
 	T.TicketSourceID,
 	ticksour.Value TicketSourceName,
 	T.LastModifiedBy as ModifiedBy,
@@ -369,7 +379,7 @@ Left Join Staff S
 ON U.StaffID = S.StaffID
 Left Join Lookup DIV
 ON T.DivID = DIV.LookupID
-left join Lookup ticksour  
+left join Lookup ticksour
 on T.TicketSourceID = ticksour.LookupID 
 Left Join Users MODI
 ON T.LastModifiedBy = MODI.UserID
@@ -424,11 +434,11 @@ ON E.EntityID = DIVENT.EntityID
 Left Join @ExistingTicketIDs EXTIC
 ON T.TicketID = EXTIC.TicketID
 Where ISNULL(T.IsComplete,0) = 0
-AND (@IsAdmin = 1 OR  
-(@IsAdmin = 0 AND ISNULL(@IsTechnician,0) = 1  AND (T.UserID = @UserID  )) OR  
-(@IsAdmin = 0 AND ISNULL(@IsTicketManager,0) = 1) OR  
-(@IsAdmin = 0 AND ISNULL(@IsTechnician,0) = 0 AND ISNULL(@IsTicketManager,0) = 0 AND DIVENT.EntityID IS NOT NULL)
-)  
+--AND (@IsAdmin = 1 OR  
+--(@IsAdmin = 0 AND ISNULL(@IsTechnician,0) = 1  AND (T.UserID = @UserID  )) OR  
+--(@IsAdmin = 0 AND ISNULL(@IsTicketManager,0) = 1) OR  
+--(@IsAdmin = 0 AND ISNULL(@IsTechnician,0) = 0 AND ISNULL(@IsTicketManager,0) = 0 AND DIVENT.EntityID IS NOT NULL)
+--)  
 AND (ISNULL(@search,'') = '' OR (CHARINDEX(@Search,E.Company + ' ' + CAST(T.TicketID AS VARCHAR) + ' ' + T.userID) > 0) )  
 AND EXTIC.TicketID IS NULL  
 AND ISNULL(T.IsMiTask,0) = 0  
@@ -464,8 +474,8 @@ and (ISNULL(@CompanyName,'') = '' OR CharIndex(LOWER(@CompanyName),LOWER(E.Compa
 and (ISNULL(@MachineID,'') = '' OR MACHDET.MachineConfigID = @MachineID)  
 and (@EntityID is Null OR E.EntityID = @EntityID) 
 and (@ResolutionTypeList is null or @ResolutionTypeList = '' OR CharIndex(',' + convert(varchar,T.ResolutionType) +',' ,  ',' + @ResolutionTypeList + ',') > 0)
+AND (@FilterTicketsDivision = 'FALSE' OR T.DivID IN (Select Distinct DivisionID From UserDivisions Where UserID = @UserID))
 END
-
 
 
 
@@ -494,7 +504,7 @@ Select
 	T.tResults as tResults,
 	T.BillingStatus,
 	T.isComplete,
-	CASE WHEN ISNULL(@CancelledSettingValue,'') != '' AND T.tStatus = CAST(@CancelledSettingValue as int) THEN CAST(1 as bit) ELSE CAST(0 as bit) END as IsCancelled,
+	CASE WHEN ISNULL(@CancelledSettingName,'') != '' AND T.tStatus = CAST(@CancelledSettingName as int) THEN CAST(1 as bit) ELSE CAST(0 as bit) END as IsCancelled,
 	T.TicketSourceID,
 	ticksour.Value TicketSourceName,
 	T.LastModifiedBy as ModifiedBy,
@@ -622,12 +632,12 @@ ON E.EntityID = DIVENT.EntityID
 Left Join @ExistingTicketIDs EXTIC
 ON T.TicketID = EXTIC.TicketID
 Where 
-(@IsAdmin = 1 OR  
-(@IsAdmin = 0 AND ISNULL(@IsTechnician,0) = 1  AND (T.UserID = @UserID  )) OR  
-(@IsAdmin = 0 AND ISNULL(@IsTicketManager,0) = 1) OR  
-(@IsAdmin = 0 AND ISNULL(@IsTechnician,0) = 0 AND ISNULL(@IsTicketManager,0) = 0 AND DIVENT.EntityID IS NOT NULL)
-)  
-AND (ISNULL(@search,'') = '' OR (CHARINDEX(@Search,E.Company + ' ' + CAST(T.TicketID AS VARCHAR) + ' ' + T.userID) > 0) )  
+--(@IsAdmin = 1 OR  
+--(@IsAdmin = 0 AND ISNULL(@IsTechnician,0) = 1  AND (T.UserID = @UserID  )) OR  
+--(@IsAdmin = 0 AND ISNULL(@IsTicketManager,0) = 1) OR  
+--(@IsAdmin = 0 AND ISNULL(@IsTechnician,0) = 0 AND ISNULL(@IsTicketManager,0) = 0 AND DIVENT.EntityID IS NOT NULL)
+--)  
+ (ISNULL(@search,'') = '' OR (CHARINDEX(@Search,E.Company + ' ' + CAST(T.TicketID AS VARCHAR) + ' ' + T.userID) > 0) )  
 AND EXTIC.TicketID IS NULL  
 AND ISNULL(T.IsMiTask,0) = 0  
 AND (@IsAdmin = 1 OR (select COUNT(*) from @tblTicketTypes) = 0 OR TT.LookupID IN (select TicketTypeID from @tblTicketTypes))  
@@ -662,6 +672,7 @@ and (ISNULL(@CompanyName,'') = '' OR CharIndex(LOWER(@CompanyName),LOWER(E.Compa
 and (ISNULL(@MachineID,'') = '' OR MACHDET.MachineConfigID = @MachineID)  
 and (@EntityID is Null OR E.EntityID = @EntityID) 
 and (@ResolutionTypeList is null or @ResolutionTypeList = '' OR CharIndex(',' + convert(varchar,T.ResolutionType) +',' ,  ',' + @ResolutionTypeList + ',') > 0)
+AND (@FilterTicketsDivision = 'FALSE' OR T.DivID IN (Select Distinct DivisionID From UserDivisions Where UserID = @UserID))
 
 END
 
