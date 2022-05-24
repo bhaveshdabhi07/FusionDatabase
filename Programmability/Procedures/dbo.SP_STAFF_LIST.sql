@@ -9,6 +9,7 @@ CREATE PROCEDURE [dbo].[SP_STAFF_LIST](
 @UserID AS INT,
 @IsAdmin AS BIT,
 @StaffMember as Nvarchar(max),
+@Wildcard as Nvarchar(max),
 @Approver as Nvarchar(max),
 @StaffNum as Nvarchar(max),
 @JobPositionList as Nvarchar(max),
@@ -58,8 +59,125 @@ End
 
 IF OBJECT_ID('tempdb.dbo.#TEMP', 'U') IS NOT NULL
   DROP TABLE #TEMP;
+IF OBJECT_ID('tempdb.dbo.#StaffView', 'U') IS NOT NULL
+  DROP TABLE #StaffView;
 
 CREATE TABLE #TEMP 
+(
+    StaffID INT,
+	Initials varchar(4000),
+	Firstname varchar(4000),
+	FullName varchar(4000),
+	StaffNum varchar(4000),
+	Active bit,
+	IDNum varchar(4000),
+	Tel varchar(4000),
+	Cell varchar(4000),
+	Email varchar(4000),
+	Address1 varchar(4000),
+	Address2 varchar(4000),
+	Address3 varchar(4000),
+	Code varchar(4000),
+	CityID varchar(4000),
+	StateID varchar(4000),
+	CountryID varchar(4000),
+	POAddress1 varchar(4000),
+	Surname varchar(4000),
+	POAddress2 varchar(4000),
+	POAddress3 varchar(4000),
+	POCode varchar(4000),
+	POCityID varchar(4000),
+	POStateID varchar(4000),
+	POCountryID varchar(4000),
+	JobDiscr varchar(4000),
+	SendEmail tinyint,
+	SendSMS tinyint,
+	title varchar(4000),
+	location  varchar(4000),
+	reviewername varchar(4000),
+	JobDepartmentString varchar(4000),
+	MaritalStatusString varchar(4000),
+	BusCell varchar(4000),
+	Dependants varchar(4000),
+	Appr1 int,
+	Appr1String varchar(4000),
+	Appr2 int,
+	Appr2String varchar(4000),
+	Appr3 int,
+	Appr3String varchar(4000),
+	Appr1ClaimsString varchar(4000),
+	Appr2ClaimsString varchar(4000),
+	Appr3ClaimsString varchar(4000),
+	NickName varchar(4000),
+	TaxOffice varchar(4000),
+	TaxRefNo varchar(4000),
+	NKAddress1 varchar(4000),
+	NKAddress2 varchar(4000),
+	NKAddress3 varchar(4000),
+	NKCode varchar(4000),
+	NKCityID varchar(4000),
+	NKStateID varchar(4000),
+	NKCountryID varchar(4000),
+	CountryOfIssue int,
+	CountryOfIssueString varchar(4000),
+	MaritalStatus int,
+	SpouseName varchar(4000),
+	BusinessEmail varchar(4000),
+	BusinessEmail2 varchar(4000),
+	JobDepartment int,
+	OccCat int,
+	OccCatString varchar(4000),
+	OccLevelString varchar(4000),
+	OccLevel int,
+	PassportNum varchar(4000),
+	DateEmployed datetime,
+	Departmentid int,
+	DepName varchar(4000),
+	position int,
+	PositionName varchar(4000),
+	AccountNum varchar(4000),
+	MiSkillsLastUpdate datetime,
+	Citizenship int,
+	CitizenshipString  varchar(4000), 
+	PhysicallyDisabledString  varchar(4000),
+	Ethnicity int,
+	EthnicityString  varchar(4000),
+	Gender int,
+	GenderString  varchar(4000),
+	isContract bit,
+	ModifiedBy varchar(4000),
+	NoOfChildren  varchar(4000),
+	Relationship varchar(4000),
+	PhysicallyDisabled int,
+	SupplierID int,
+	TerminationDate datetime,
+	SName varchar(4000),
+	SName2 varchar(4000),
+	SCell varchar(4000),
+	sCell2 varchar(4000),
+	sEmail varchar(4000),
+	sEmail2 varchar(4000),
+	BirthDate datetime,
+	DateCreated datetime,
+	DateModified datetime,
+	isActive bit,
+	StaffPic varchar(4000),
+	StaffSilo varchar(4000),
+	StaffType varchar(4000),
+	Appr1Picture varchar(4000),
+	Appr2Picture varchar(4000),
+	Appr3Picture varchar(4000),
+	CAppr1Picture varchar(4000),
+	CAppr2Picture varchar(4000),
+	CAppr3Picture varchar(4000),
+	PaypointName varchar(4000),
+	Accountname varchar(4000),
+	BranchName varchar(4000),
+	BranchCode varchar(4000),
+	AccountType varchar(4000)
+)
+
+CREATE TABLE #StaffView
 (
 	[RowNumber] INT,
     [RowCount] INT,
@@ -177,7 +295,7 @@ CREATE TABLE #TEMP
 )
 
 Insert Into #TEMP
-select null,null,StaffID, Initials,isNull(Firstname,'') as Firstname,FullName,
+select StaffID, Initials,isNull(Firstname,'') as Firstname,FullName,
 StaffNum,Active,IDNum,Tel,Cell,Email,Address1,Address2,Address3,Code,CityID,StateID,CountryID,POAddress1,isNull(Surname,'') as Surname,
 POAddress2,POAddress3,POCode,POCityID,POStateID,POCountryID,JobDiscr,SendEmail,SendSMS,title,location,reviewername,JobDepartmentString,MaritalStatusString,
 BusCell,DependantsNum as Dependants,Appr1,Appr1String,Appr2,Appr2String,Appr3,Appr3String,Appr1ClaimsString,Appr2ClaimsString,Appr3ClaimsString,NickName,TaxOffice,TaxRefNo,
@@ -192,7 +310,11 @@ and (@DateEmployedTo IS NULL OR CAST(DateEmployed as DATE) <= @DateEmployedTo)
 and (@DateTerminated IS NULL OR CAST(TerminationDate as DATE) >= @DateTerminated)
 and (@DateTerminatedTo IS NULL OR CAST(TerminationDate as DATE) <= @DateTerminatedTo)
 and (@StaffMember IS NULL OR (ISNULL(Firstname+' ','')+ISNULL(Surname,'')) like '%'+ @StaffMember + '%')
---and (@Approver IS NULL OR (ISNULL(Firstname+' ','')+ISNULL(Surname,'')) like '%'+ @StaffMember + '%')
+and (@Wildcard IS NULL OR (ISNULL(Firstname+' ','')+ISNULL(Surname,'')) like '%'+ @Wildcard + '%' OR StaffNum like '%'+ @Wildcard + '%'
+ OR DepName like '%'+ @Wildcard + '%' OR JobDepartmentString like '%'+ @Wildcard + '%' OR IDNum like '%'+ @Wildcard + '%'
+  OR JobDiscr like '%'+ @Wildcard + '%' OR PositionName like '%'+ @Wildcard + '%' OR ProjectReportCategory like '%'+ @Wildcard + '%'
+   OR EthnicityString like '%'+ @Wildcard + '%' OR PaypointName like '%'+ @Wildcard + '%' OR location like '%'+ @Wildcard + '%'
+    OR PositionType like '%'+ @Wildcard + '%' OR StaffSilo like '%'+ @Wildcard + '%')
 and (@StaffNum IS NULL OR StaffNum like '%'+ @StaffNum + '%')
 and (@JobPositionList is null or @JobPositionList = '' OR CharIndex(',' + convert(varchar,position ) +',' ,  ',' + @JobPositionList + ',') > 0)
 and (@DepartmentList is null or @DepartmentList = '' OR CharIndex(',' + convert(varchar,JobDepartment ) +',' ,  ',' + @DepartmentList + ',') > 0)
@@ -204,7 +326,6 @@ OR (CASE WHEN CharIndex(',' + '3' +',' ,  ',' + @StaffTypeList + ',') > 0 THEN I
 )
 and (@IsAdmin = 1 OR StaffID IN (select StaffID from @tblStaffIDs))
 and (@DivisionList is null or @DivisionList = '' OR CharIndex(',' + convert(varchar,Departmentid ) +',' ,  ',' + @DivisionList + ',') > 0)
-and (@isActive IS NULL OR ISNULL(isActive,0) = @isActive)
 and (@IDPassportNo IS NULL OR @IDPassportNo = '' OR (IDNum) like '%'+ @IDPassportNo + '%' OR (PassportNum) like '%'+ @IDPassportNo + '%' )
 and (@ContactNo IS NULL OR @ContactNo = '' OR (Tel) like '%'+ @ContactNo + '%' OR (Cell) like '%'+ @ContactNo + '%' OR (BusCell) like '%'+ @ContactNo + '%')
 and (@GenderList is null or @GenderList = '' OR CharIndex(',' + convert(varchar,Gender ) +',' ,  ',' + @GenderList + ',') > 0)
@@ -215,6 +336,26 @@ and (@LocationList is null or @LocationList = '' OR CharIndex(',' + convert(varc
 and (@PaypointList is null or @PaypointList = '' OR CharIndex(',' + convert(varchar,PaypointID ) +',' ,  ',' + @PaypointList + ',') > 0)
 and (@StaffIDs is null or @StaffIDs = '' OR CharIndex(',' + convert(varchar,StaffID ) +',' ,  ',' + @StaffIDs + ',') > 0)
 
+insert into #StaffView
+(StaffID,Initials,Firstname,FullName,StaffNum,Active,IDNum,Tel,Cell,Email,Address1,Address2,Address3,Code,CityID,StateID,CountryID,POAddress1,Surname,POAddress2,
+POAddress3,POCode,POCityID,POStateID,POCountryID,JobDiscr,SendEmail,SendSMS,title ,location ,reviewername,JobDepartmentString,MaritalStatusString,BusCell,Dependants,
+Appr1,Appr1String,Appr2,Appr2String,Appr3,Appr3String,Appr1ClaimsString,Appr2ClaimsString,Appr3ClaimsString,NickName,TaxOffice,TaxRefNo ,NKAddress1,NKAddress2,
+NKAddress3,NKCode,NKCityID,NKStateID,NKCountryID,CountryOfIssue,CountryOfIssueString,MaritalStatus,SpouseName,BusinessEmail,BusinessEmail2,JobDepartment,OccCat,
+OccCatString,OccLevelString,OccLevel,PassportNum,DateEmployed,Departmentid,DepName,position,PositionName,AccountNum,MiSkillsLastUpdate,Citizenship,
+CitizenshipString,PhysicallyDisabledString,Ethnicity,EthnicityString,Gender,GenderString,isContract,ModifiedBy,NoOfChildren,Relationship,PhysicallyDisabled,SupplierID,
+TerminationDate,SName,SName2,SCell,sCell2,sEmail,sEmail2,BirthDate,DateCreated,DateModified,isActive,StaffPic,StaffSilo,StaffType,Appr1Picture,Appr2Picture,Appr3Picture,
+CAppr1Picture,CAppr2Picture,CAppr3Picture,PaypointName,Accountname,BranchName,BranchCode,AccountType)
+select StaffID, Initials,isNull(Firstname,'') as Firstname,FullName,
+StaffNum,Active,IDNum,Tel,Cell,Email,Address1,Address2,Address3,Code,CityID,StateID,CountryID,POAddress1,isNull(Surname,'') as Surname,
+POAddress2,POAddress3,POCode,POCityID,POStateID,POCountryID,JobDiscr,SendEmail,SendSMS,title,location,reviewername,JobDepartmentString,MaritalStatusString,
+BusCell,Dependants,Appr1,Appr1String,Appr2,Appr2String,Appr3,Appr3String,Appr1ClaimsString,Appr2ClaimsString,Appr3ClaimsString,NickName,TaxOffice,TaxRefNo,
+NKAddress1,NKAddress2,NKAddress3,NKCode,NKCityID,NKStateID,NKCountryID,CountryOfIssue,CountryOfIssueString,MaritalStatus,SpouseName,BusinessEmail,BusinessEmail2,
+JobDepartment,OccCat,OccCatString,OccLevelString,OccLevel,PassportNum,DateEmployed,Departmentid,DepName,position,PositionName,AccountNum,MiSkillsLastUpdate,
+Citizenship,CitizenshipString, PhysicallyDisabledString,Ethnicity,EthnicityString,Gender,GenderString,isContract,ModifiedBy,NoOfChildren,Relationship,
+PhysicallyDisabled,SupplierID,TerminationDate,SName,SName2,SCell,sCell2,sEmail,sEmail2,BirthDate,DateCreated,DateModified,isActive,StaffPic,
+StaffSilo,StaffType,Appr1Picture,Appr2Picture,Appr3Picture,CAppr1Picture,CAppr2Picture,CAppr3Picture,PaypointName,Accountname,BranchName,BranchCode,AccountType
+FROM #TEMP
+where (@isActive IS NULL OR ISNULL(isActive,0) = @isActive)
 ORDER BY StaffID DESC
 OFFSET @Start ROWS FETCH NEXT @Length ROWS ONLY
 
@@ -317,14 +458,16 @@ CASE ISNULL(@SortBy,0)
 					 WHEN 92 THEN 'AccountType'
                      WHEN 0 THEN 'StaffID' END
 
-SET @DynamicSQL = 'UPDATE #Temp SET [RowNumber] = R FROM(SELECT StaffID, ROW_NUMBER() OVER (ORDER BY ' + @Colname + ' ' + ISNULL(@SortOrder,'desc') + ') AS R FROM #TEMP) AS A WHERE A.StaffID = #TEMP.StaffID'
+SET @DynamicSQL = 'UPDATE #StaffView SET [RowNumber] = R FROM(SELECT StaffID, ROW_NUMBER() OVER (ORDER BY ' + @Colname + ' ' + ISNULL(@SortOrder,'desc') + ') AS R FROM #StaffView) AS A WHERE A.StaffID = #StaffView.StaffID'
 
 EXEC sp_executesql @DynamicSQL
 
 Declare @Count int=0
---Staff Count
 select @Count=COUNT(StaffID) from #TEMP
 
+Declare @RCount int=0
+select @RCount=COUNT(StaffID) from #TEMP where
+(@isActive IS NULL OR ISNULL(isActive,0) = @isActive)
 
 --Division Count
 Declare @DivCount int=0
@@ -335,11 +478,11 @@ select @DivCount= COUNT(DISTINCT DepName) from #TEMP
 Declare @BusCount int=0
 select  @BusCount=COUNT(DISTINCT JobDepartmentString) from #TEMP
 
-Update #TEMP
-Set [RowCount] = @Count
+Update #StaffView
+Set [RowCount] = @RCount
 
 SELECT t.*
-FROM #Temp t
+FROM #StaffView t
 ORDER BY [RowNumber]
 
 Declare @StatusViewColumn Table
@@ -366,12 +509,12 @@ END
 
 select SL.StatusID,
 (Case WHEN SL.StatusID=0 or SL.StatusID=-1 or SL.StatusID=-2 THEN CAST(SL.Value AS decimal) ELSE ISNULL(SLCOUNT.Value,0) END) as Value,
-SL.Status as Status,ISNULL(SLCOUNT.Count, 0) as Count,
+SL.Status as Status,ISNULL(SLCOUNT.Count, SL.Count) as Count,
 REPLACE(ISNULL(SVC.Color,''),'','#333') AS Color,ISNULL(SVC.Position, 0) as Position from
 (select LookupID as  StatusID,0 as Count, Value as Status,0 as Value from lookup where Class='StaffStatus'
-union select 0 as StatusID,0 as Count, 'Total Staff' as Status,ISNULL(@Count,0) as Value
-union select -1 as StatusID,0 as Count, 'Total Division' as Status,ISNULL(@DivCount,0) as Value
-union select -2 as StatusID,0 as Count, 'Total Business Unit' as Status,ISNULL(@BusCount,0) as Value) SL
+union select 0 as StatusID,ISNULL(@Count,0) as Count, 'Total Staff' as Status,0 as Value
+union select -1 as StatusID,ISNULL(@DivCount,0) as Count, 'Total Division' as Status,0 as Value
+union select -2 as StatusID,ISNULL(@BusCount,0) as Count, 'Total Business Unit' as Status,0 as Value) SL
 JOIN @StatusViewColumn SVC
 ON SL.StatusID = SVC.StatusID
 lEFT JOIN (
@@ -382,6 +525,7 @@ Group by isnull(Active,0)
 ON SL.Status=SLCOUNT.Status
 
 DROP TABLE #TEMP
+DROP TABLE #StaffView
 
 END
 GO

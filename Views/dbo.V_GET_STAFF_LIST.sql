@@ -70,6 +70,9 @@ s.StaffTypeID,
 ST.Value as StaffSilo,
 s.HRLocation,
 s.ProjectReportCategoryID,
+rc.Value as ProjectReportCategory,
+s.PositionTypeId,
+pt.Value as PositionType,
 ISNULL(s.ispermanent,0) as ispermanent,
 ISNULL(s.IsContractor,0) as IsContractor,
 ISNULL(s.isOther,0) as isOther,
@@ -92,6 +95,8 @@ left join Lookup G on s.Gender = G.LookupID
 left join Lookup ACT on s.AccountTypeID = ACT.LookupID
 left join Lookup ST on s.StaffTypeID = ST.LookupID
 left join Lookup pp on s.PaypointID = pp.LookupID
+left join Lookup rc on s.ProjectReportCategoryID = rc.LookupID
+left join Lookup pt on s.PositionTypeId = pt.Value
 left join (select TOP 1 * from StaffAddress where AddressType = 'Physical Address')spha on s.StaffID = spha.StaffID
 left join (select TOP 1 * from StaffAddress where AddressType = 'Postal Address') spa on s.StaffID = spa.StaffID
 left join (select TOP 1 * from StaffAddress where AddressType = 'Next Of Kin Address1') sk1 on s.StaffID = sk1.StaffID
