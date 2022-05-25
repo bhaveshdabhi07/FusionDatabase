@@ -157,7 +157,7 @@ BEGIN
       
       --OUT
       INSERT INTO AccStockControl(StockID,DocID,DocType,AdjustDate,QTY,PurchasedBy,SoldBy,Ratio,UnitPurchasePriceEx,UnitSellingPriceEx,DivisionID,ReportCategoryID,
-                                                ContainerID,LineID,StockBatchID,ShippingContainerID,PageNum,LineNum, SerialNumber)
+                                                ContainerID,LineID,StockBatchID,ShippingContainerID,PageNum,LineNum, SerialNumber, ProjectID)
       SELECT
             EM.StockID,
             EM.DocID,
@@ -177,7 +177,8 @@ BEGIN
             EM.ShippingDocID,
             EM.PageNum,
             EM.LineNum,
-			EM.SerialNumber
+			EM.SerialNumber,
+			EM.ProjectID
       FROM EXPENDITURE_MASTER EM
       LEFT JOIN AccStock S
             ON S.StockID = EM.StockID
@@ -187,7 +188,7 @@ BEGIN
       
       --IN
       INSERT INTO AccStockControl(StockID,DocID,DocType,AdjustDate,QTY,PurchasedBy,SoldBy,Ratio,UnitPurchasePriceEx,UnitSellingPriceEx,DivisionID,ReportCategoryID,
-                                                ContainerID,LineID,StockBatchID,ShippingContainerID,PageNum,LineNum, SerialNumber)
+                                                ContainerID,LineID,StockBatchID,ShippingContainerID,PageNum,LineNum, SerialNumber, ProjectID)
       SELECT
             CASE WHEN ISNULL(EM.MigratedStockID,0) = 0  THEN EM.StockID ELSE MigratedStockID END,
             EM.DocID,
@@ -207,7 +208,8 @@ BEGIN
             EM.ShippingDocID,
             EM.PageNum,
             EM.LineNum,
-			EM.SerialNumber
+			EM.SerialNumber,
+			EM.ProjectID
       FROM EXPENDITURE_MASTER EM
       LEFT JOIN AccStock S
             ON S.StockID = EM.StockID
