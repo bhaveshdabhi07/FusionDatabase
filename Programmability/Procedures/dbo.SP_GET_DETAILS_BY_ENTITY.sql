@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE PROCEDURE [dbo].[SP_GET_DETAILS_BY_ENTITY] (@EntityID int)
 
 AS
@@ -17,10 +14,13 @@ e.SalesSolutionID,
 e.IsRequiredOrderNumber,
 e.MinimumGPPerc,
 l.Value as AccountStatus,
-ISNULL(l.Colour,'#000000') as AccountStatusColor
+ISNULL(l.Colour,'#000000') as AccountStatusColor,
+pt.Value as PaymentTerms,
+ISNULL(l.Colour,'#000000') as PaymentTermsColor
 from Entity e
 left join Users u on e.SalesConsID = u.StaffID
 left join Lookup l on e.AccStatID = l.LookupID
+left join Lookup pt on e.PaymentTerms = pt.LookupID
 where e.EntityID = @EntityID
 
 select STUFF((SELECT n.[Description] +'\r\n' from Notes n where n.EntityID = @EntityID and n.OrderComments = 1 FOR XML PATH ('')), 1, 1, '')

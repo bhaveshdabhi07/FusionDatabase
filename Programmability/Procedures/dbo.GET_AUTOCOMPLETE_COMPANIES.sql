@@ -25,7 +25,6 @@ DECLARE @countdiv int = (select count(ID) from @DivisionIDs);
 DECLARE @StaffID int
 DECLARE @FilterClientSettingVal varchar(50)
 set @StaffID = (select StaffID from Users where UserID = @UserID)
-set @FilterClientSettingVal = (select SettingValue from SystemSetting where SettingName = 'QUOTE_FILTER_CLIENTS_TO_LOGGED_IN_SALES_REP')
 
 IF(@IsAdmin = 1)
 BEGIN
@@ -47,7 +46,7 @@ BEGIN
 	OR e.accountnum LIKE '%'+@SearchTerm+'%')
 	OR @SearchTerm is null)
 	AND (@countdiv = 0 Or (e.EntityID IN (select EntityID from EntityDivision Where DivisionID in (select ID from @DivisionIDs))))
-	AND ((@FilterClientSettingVal = 'TRUE' AND e.SalesConsID = @StaffID) OR @FilterClientSettingVal != 'TRUE')
+	AND ((ISNULL(@FilterClientsForSR,0) = 1 AND e.SalesConsID = @StaffID) OR (ISNULL(@FilterClientsForSR,0) = 0))
 	ORDER BY e.Company
 END
 ELSE
@@ -73,7 +72,7 @@ BEGIN
 	OR e.accountnum LIKE '%'+@SearchTerm+'%')
 	OR @SearchTerm is null)
 	AND  (@countdiv = 0 Or (e.EntityID  IN (select EntityID from EntityDivision Where DivisionID = (select ID from @DivisionIDs))))
-	AND ((@FilterClientSettingVal = 'TRUE' AND e.SalesConsID = @StaffID) OR @FilterClientSettingVal != 'TRUE')
+	AND ((ISNULL(@FilterClientsForSR,0) = 1 AND e.SalesConsID = @StaffID) OR (ISNULL(@FilterClientsForSR,0) = 0))
 	ORDER BY e.Company
 END
 END

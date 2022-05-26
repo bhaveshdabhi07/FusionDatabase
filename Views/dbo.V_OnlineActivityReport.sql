@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE VIEW [dbo].[V_OnlineActivityReport] 
 as
 SELECT DISTINCT 
@@ -13,16 +10,20 @@ SELECT DISTINCT
 						 U_1.Firstname,
 						 U_1.Surname,
 						 A_1.ContIDStr,
-						 A_1.DateModified
+						 A_1.DateModified,
+						 A_1.Company as ClientName,
+						 A_1.EntityContactIDStr as ContactName
 
 FROM            (
 						SELECT        
-						CONVERT(varchar, A.ActivityID) + '##Action' AS [key], A.AddedByID AS CreatedBy, A.EntityID, A.EntityContactID, '' AS EntityContactIDStr, 'Action' AS Type, L.Value AS SubType, ISNULL(A.UserID,A.AddedByID) AS AssignedTo, 
+						CONVERT(varchar, A.ActivityID) + '##Action' AS [key], A.AddedByID AS CreatedBy, A.EntityID,E.Company, A.EntityContactID, EC.FirstName + ' ' + EC.Surname AS EntityContactIDStr, 'Action' AS Type, L.Value AS SubType, ISNULL(A.UserID,A.AddedByID) AS AssignedTo, 
                                                     A.Comments AS Description, '' AS Subject, A.DateAdded AS DateCreated, A.DateAction AS Date, LO.Value AS Status, A.DivID, U.FirstName + ' ' + U.Surname AS [Created By], A.AssessmentID, 
                                                     (CASE WHEN (select [Value] from Lookup where Class = 'ActOutcome' and LookupID = A.ActivityOutcomeID) like '%complete%' THEN '100' ELSE '0' END) AS Perc, A.ActivityID AS ID, A.DateAction AS StartDate, A.DateNextAction AS EndDate
 													,ISNULL(lead.LeadName,'') as LeadName,ISNULL(deal.LeadName,'') as DealName, Convert(varchar,A.EntityContactID) as ContIDStr,
 													 A.LastModifiedDate AS DateModified
                           FROM            dbo.Activity AS A LEFT OUTER JOIN
+							 dbo.Entity AS E ON A.EntityID = E.EntityID LEFT OUTER JOIN
+							  dbo.EntityContact AS EC ON A.EntityContactID = EC.EntityContactID LEFT OUTER JOIN
                                                     dbo.Lookup AS L ON A.ActivityTypeID = L.LookupID LEFT OUTER JOIN
                                                     dbo.Lookup AS LO ON A.ActivityOutcomeID = LO.LookupID LEFT OUTER JOIN
                                                         (SELECT        UserID, FirstName, Surname
@@ -32,7 +33,7 @@ FROM            (
                           
 						  UNION ALL
                           
-						  SELECT        CONVERT(varchar, CL.CallLogID) + '##' + CASE isnull(AdvCall, 0) WHEN 0 THEN 'Call' ELSE 'AdvancedCall' END AS [key], CL.CallCreatorID, EC.EntityID, CL.EntityContactID, '' AS EntityContactIDStr, CASE isnull(AdvCall, 0) 
+						  SELECT        CONVERT(varchar, CL.CallLogID) + '##' + CASE isnull(AdvCall, 0) WHEN 0 THEN 'Call' ELSE 'AdvancedCall' END AS [key], CL.CallCreatorID, EC.EntityID,E.Company, CL.EntityContactID, EC.FirstName + ' ' + EC.Surname AS EntityContactIDStr, CASE isnull(AdvCall, 0) 
                                                    WHEN 0 THEN 'Call' ELSE 'Advanced Call' END AS Expr1, L.Value, CL.UserID, CL.CallDescription, CL.CallSubject AS Subject, CL.CallDate as DateCreated, CL.CallDate, 
 												   (CASE WHEN CL.isComplete = 1 THEN 'COMPLETED' ELSE 'OPEN' END)
 												    AS Expr3, CL.DivID, 
@@ -40,8 +41,9 @@ FROM            (
 												   ,ISNULL(lead.LeadName,'') as LeadName,ISNULL(deal.LeadName,'') as DealName, Convert(varchar,CL.EntityContactID) as ContIDStr,
 												    null AS DateModified
                           FROM            dbo.CallLog AS CL 
-						  LEFT OUTER JOIN (SELECT        EntityContactID, EntityID
+						  LEFT OUTER JOIN (SELECT        EntityContactID, EntityID,FirstName,Surname
                                                          FROM            dbo.EntityContact) AS EC ON CL.EntityContactID = EC.EntityContactID 
+								LEFT OUTER JOIN	Entity AS E ON EC.EntityID = E.EntityID 
 						LEFT OUTER JOIN dbo.Lookup AS L ON CL.CallTypeID = L.LookupID 
 						LEFT OUTER JOIN dbo.Lookup AS LO ON CL.BusResID = LO.LookupID 
 						LEFT OUTER JOIN (SELECT        UserID, FirstName, Surname
@@ -52,10 +54,10 @@ FROM            (
 						  UNION ALL
                           
 						  SELECT        CONVERT(varchar, A.AppointmentID) + '##Appointment' AS [key], A.CreateUserID, ISNULL(A.EntityID, 0) AS Expr4 
-							-- ISNULL(apc.EntityContactID, 0) AS 'EntityContactID',
+							,E.Company
 							, null AS EntityContactID 
 							, STUFF((
-								SELECT DISTINCT ',' + enc.FirstName + ' ' + enc.Surname
+								SELECT DISTINCT ', ' + enc.FirstName + ' ' + enc.Surname
 								FROM dbo.AppointmentContacts md
 								left join dbo.EntityContact enc on enc.EntityContactID = md.EntityContactID
 								WHERE md.apptID = A.AppointmentID 
@@ -75,6 +77,7 @@ FROM            (
 								FOR XML PATH(''), TYPE).value('.', 'NVARCHAR(MAX)'), 1, 1, '') as ContIDStr,
 								 null AS DateModified
                           FROM            dbo.Appointment AS A 
+						  LEFT OUTER JOIN	Entity AS E ON A.EntityID = E.EntityID 
 						  LEFT OUTER JOIN dbo.Lookup AS L ON A.ClientRelID = L.LookupID 
 						  LEFT OUTER JOIN (SELECT        UserID, DefaultdivisionID
                                                          FROM            dbo.Users AS Users_7) AS U_5 ON A.ForUserID = U_5.UserID 
@@ -86,14 +89,15 @@ FROM            (
                           
 						  UNION ALL
                           
-						  SELECT        CONVERT(varchar, T.TaskReminderID) + '##Task' AS [key], T.createbyID, EC_2.EntityID, T.EntityContactID,'' AS EntityContactIDStr, 'Task' AS Expr1, '' AS Expr2, ISNULL(DT2.DeveloperID, - (1 * DT1.NoOfAssignees)) AS Expr3, 
+						  SELECT        CONVERT(varchar, T.TaskReminderID) + '##Task' AS [key], T.createbyID, EC_2.EntityID,E.Company, T.EntityContactID,EC_2.FirstName + ' ' + EC_2.Surname AS EntityContactIDStr, 'Task' AS Expr1, '' AS Expr2, ISNULL(DT2.DeveloperID, - (1 * DT1.NoOfAssignees)) AS Expr3, 
                                                    T.TaskName, '' AS Expr4, T.TaskDate as DateCreated, T.TaskDate, CONVERT(varchar, ISNULL(T.PercentageID, 0)) + '% completed' AS Perc, T.DivID, U_4.FirstName + ' ' + U_4.Surname AS [Created By], 
                                                    T.AssessmentID, '' AS Expr6, '' AS ID, T.TaskDate AS StartDate, T.DateCompleted AS EndDate
 												   ,'' as LeadName, '' as DealName, Convert(varchar, T.EntityContactID) as ContIDStr,
 												    null AS DateModified
                           FROM            dbo.TaskReminder AS T LEFT OUTER JOIN
-                                                       (SELECT        EntityContactID, EntityID
+                                                       (SELECT        EntityContactID, EntityID,FirstName,Surname
                                                          FROM            dbo.EntityContact AS EntityContact_2) AS EC_2 ON T.EntityContactID = EC_2.EntityContactID LEFT OUTER JOIN
+														 Entity AS E ON EC_2.EntityID = E.EntityID  LEFT OUTER JOIN
                                                        (SELECT        TaskReminderID, COUNT(DeveloperID) AS NoOfAssignees
                                                          FROM            dbo.DeveloperTasks
                                                          GROUP BY TaskReminderID
@@ -105,25 +109,34 @@ FROM            (
                           
 						  UNION ALL
                           
-						  SELECT        CONVERT(varchar, A.Actionid) + '##SubTask' AS [key], T.createbyID, EC_1.EntityID, T.EntityContactID, '' AS EntityContactIDStr, 'Sub Task' AS Expr1, L.Value, A.AssignedTo, A.comments, NULL AS Expr2, T.TaskDate as DateCreated, 
+						  SELECT        CONVERT(varchar, A.Actionid) + '##SubTask' AS [key], T.createbyID, EC_1.EntityID,E.Company, T.EntityContactID, EC_1.FirstName + ' ' + EC_1.Surname AS EntityContactIDStr, 'Sub Task' AS Expr1, L.Value, A.AssignedTo, A.comments, NULL AS Expr2, T.TaskDate as DateCreated, 
                                                    A.nextactiondate, CONVERT(varchar, ISNULL(A.PercentageID, 0)) + '% completed' AS Perc, T.DivID, '' AS [Created By], T.AssessmentID, '' AS Expr4, '' AS ID, T.TaskDate AS StartDate, 
                                                    T.DateCompleted AS EndDate
 												   ,'' as LeadName, '' as DealName, Convert(varchar,T.EntityContactID) as ContIDStr,
 												    null AS DateModified
                           FROM            dbo.Actions AS A LEFT OUTER JOIN
                                                    dbo.TaskReminder AS T ON A.taskreminderid = T.TaskReminderID LEFT OUTER JOIN
-                                                       (SELECT        EntityContactID, EntityID
+                                                       (SELECT        EntityContactID, EntityID,FirstName,Surname
                                                          FROM            dbo.EntityContact AS EntityContact_1) AS EC_1 ON T.EntityContactID = EC_1.EntityContactID LEFT OUTER JOIN
+														 Entity AS E ON EC_1.EntityID = E.EntityID  LEFT OUTER JOIN
                                                    dbo.Lookup AS L ON A.bittypeID = L.LookupID
                           
 						  UNION ALL
                           
-						  SELECT        CONVERT(varchar, T.ticketID) + '##Ticket' AS [key], T.LogByID, T.EntityID, TC.EntitycontactID, '' AS EntityContactIDStr, 'Ticket' AS Expr1, L.Value, ISNULL(T.userID,T.LogByID) as [UserID], T.tMessage, '' AS Expr2,T.DateCaptured as DateCreated, 
+						  SELECT        CONVERT(varchar, T.ticketID) + '##Ticket' AS [key], T.LogByID, T.EntityID,E.Company, TC.EntitycontactID,
+						   STUFF((
+								SELECT DISTINCT ', ' + enc.FirstName + ' ' + enc.Surname
+								FROM dbo.TicketContacts tc
+								left join dbo.EntityContact enc on enc.EntityContactID = tc.EntityContactID
+								WHERE tc.TicketID = T.ticketID 
+								FOR XML PATH(''), TYPE).value('.', 'NVARCHAR(MAX)'), 1, 1, '') AS EntityContactIDStr,
+						       'Ticket' AS Expr1, L.Value, ISNULL(T.userID,T.LogByID) as [UserID], T.tMessage, '' AS Expr2,T.DateCaptured as DateCreated, 
                                                    T.DateCaptured AS Expr3, L_1.TicketStatus, T.DivID, U_3.FirstName + ' ' + U_3.Surname AS [Created By], T.AssessmentID, ISNULL(T.percentageComplete, 0) AS Perc, T.ticketID AS ID, 
                                                    T.DateCaptured AS StartDate, T.ReminderDateTime AS EndDate
 												   ,'' as LeadName, '' as DealName,Convert(varchar,TC.EntityContactID) as ContIDStr,
 												    T.LastModifiedDate AS DateModified
                           FROM            dbo.Tickets AS T LEFT OUTER JOIN
+							 Entity AS E ON T.EntityID = E.EntityID  LEFT OUTER JOIN
                                                        (SELECT        MAX(EntityContactID) AS EntitycontactID, TicketID
                                                          FROM            dbo.TicketContacts
                                                          GROUP BY TicketID) AS TC ON T.ticketID = TC.TicketID LEFT OUTER JOIN
@@ -135,7 +148,7 @@ FROM            (
                           
 						  UNION ALL
                           
-						  SELECT        CONVERT(varchar, N.NoteID) + '##Note' AS [key], N.createbyid, N.EntityID, ISNULL(N.EntityContactID, 0) AS EntitiyContactID, '' AS EntityContactIDStr, 'Note' AS Expr1, L_1_1.Lookup, U_3_1.UserID, N.Description, 
+						  SELECT        CONVERT(varchar, N.NoteID) + '##Note' AS [key], N.createbyid, N.EntityID,E.Company, ISNULL(N.EntityContactID, 0) AS EntitiyContactID, EC.FirstName + ' ' + EC.Surname AS EntityContactIDStr, 'Note' AS Expr1, L_1_1.Lookup, U_3_1.UserID, N.Description, 
                                                    N.Subject AS Expr2,N.Date as DateCreated, N.Date AS Expr4, 
 												     (CASE WHEN N.isComplete = 1 THEN 'COMPLETED' ELSE 'OPEN' END)
 												    AS Expr5, N.DivID, U_3_1.FirstName + ' ' + U_3_1.Surname AS [Created By], ISNULL(N.AssessmentID, 0) 
@@ -143,6 +156,8 @@ FROM            (
 												   ,ISNULL(lead.LeadName,'') as LeadName,ISNULL(deal.LeadName,'') as DealName, Convert(varchar,N.EntityContactID) as ContIDStr,
 												    null AS DateModified
                           FROM            dbo.Notes AS N 
+						    LEFT OUTER JOIN Entity AS E ON N.EntityID = E.EntityID
+							LEFT OUTER JOIN EntityContact AS EC ON N.EntityContactID = EC.EntityContactID
 						  LEFT OUTER JOIN (SELECT        UserID, FirstName, Surname
                                                          FROM            dbo.Users AS Users_4) AS U_3_1 ON U_3_1.UserID = N.createbyid 
 						  LEFT OUTER JOIN (SELECT        LookupID, Value AS Lookup
@@ -151,12 +166,20 @@ FROM            (
 						  LEFt JOIn dbo.LeadDetails AS deal on N.DealID = deal.LeadID OR (N.LeadID = deal.LeadID AND deal.isDeal = 1)
                           
 						  UNION ALL
-                          SELECT        CONVERT(varchar, P.ProjectID) + '##Job' AS [key], P.ProjectManagerID, P.EntityID, P.EntityContactID, '' AS EntityContactIDStr, 'Job' AS Expr1, ISNULL(L.Value, '') AS Expr4,
+                          SELECT        CONVERT(varchar, P.ProjectID) + '##Job' AS [key], P.ProjectManagerID, P.EntityID,E.Company, P.EntityContactID, 
+						 						   STUFF((
+								SELECT DISTINCT ', ' + enc.FirstName + ' ' + enc.Surname
+								FROM dbo.ProjContacts pc
+								left join dbo.EntityContact enc on enc.EntityContactID = pc.EntityContactID
+								WHERE pc.ProjectID = P.ProjectID 
+								FOR XML PATH(''), TYPE).value('.', 'NVARCHAR(MAX)'), 1, 1, '') AS EntityContactIDStr,
+								 'Job' AS Expr1, ISNULL(L.Value, '') AS Expr4,
 						   (select TOP 1 UserID from JobTechnician where ProjectID = P.ProjectID),
 						    P.ProjectName, P.ProjectNotes, P.DateAdded as DateCreated, P.DateAdded AS Expr2, LS.Value AS Expr3, P.DivID, UD.FirstName +' '+UD.Surname AS [Created By], P.AssessmentID, '0' AS Perc, P.ProjectID AS ID, P.DateStart AS StartDate, P.DateEnd
 												   ,'' as LeadName, '' as DealName,Convert(varchar, P.EntityContactID) as ContIDStr,
 												    P.DateModified AS DateModified
                           FROM            dbo.Projects AS P 
+						   LEFT OUTER JOIN Entity AS E ON P.EntityID = E.EntityID
 						  LEFT OUTER JOIN dbo.Lookup AS L ON P.ProjectTypeID = L.LookupID  
 						  LEFT OUTER JOIN dbo.Lookup AS LS ON P.ProjectStateID = LS.LookupID 
 						  LEFT OUTER JOIN (SELECT      UserID, DefaultdivisionID,FirstName,Surname
@@ -165,7 +188,13 @@ FROM            (
 
 						UNION ALL
 
-						SELECT CONVERT(varchar, N.OpportunityID) + '##Oppertinute' AS [key], '' AS CreateDate, N.EntityID, ISNULL(oppc.ContactID, 0) AS EntitiyContactID, '' AS EntityContactIDStr, 'Oppertinute' AS Expr1, '' AS Lookup, U_3_1.UserID, N.Notes, 
+						SELECT CONVERT(varchar, N.OpportunityID) + '##Oppertinute' AS [key], '' AS CreateDate, N.EntityID,E.Company, ISNULL(oppc.ContactID, 0) AS EntitiyContactID, 
+										   STUFF((
+								SELECT DISTINCT ', ' + enc.FirstName + ' ' + enc.Surname
+								FROM dbo.OpportunitiesContacts oc
+								left join dbo.EntityContact enc on enc.EntityContactID = oc.ContactID
+								WHERE oc.OpportunityID = N.OpportunityID 
+								FOR XML PATH(''), TYPE).value('.', 'NVARCHAR(MAX)'), 1, 1, '') AS EntityContactIDStr, 'Oppertinute' AS Expr1, '' AS Lookup, U_3_1.UserID, N.Notes, 
                                                    N.Product AS Expr2, N.CreatedDate as DateCreated, '' AS Expr4, 
 												     '' AS Expr5, '' DivID, U_3_1.FirstName + ' ' + U_3_1.Surname AS [Created By], '' AS 'AssessmentID'
 													 , '' AS Perc, N.OpportunityID AS ID, N.CreatedDate AS StartDate, N.CreatedDate AS EndDate
@@ -177,6 +206,7 @@ FROM            (
 								FOR XML PATH(''), TYPE).value('.', 'NVARCHAR(MAX)'), 1, 1, '') as ContIDStr,
 								 null AS DateModified
                         FROM dbo.Opportunities AS N 
+						 LEFT OUTER JOIN Entity AS E ON N.EntityID = E.EntityID
 						LEFT JOIN dbo.OpportunitiesContacts as oppc on oppc.OpportunityID = N.OpportunityID
 						LEFT OUTER JOIN (SELECT UserID, FirstName, Surname FROM dbo.Users AS Users_4) AS U_3_1 ON U_3_1.UserID = N.CreatedBy
 					) AS A_1 
