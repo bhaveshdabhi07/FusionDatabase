@@ -251,6 +251,7 @@ typ.Value as EntityType,
 LD.EntitySubTypeID,
 styp.Value as EntitySubType,
 LD.ABCCatID,
+abc.Value as ABC,
 CEM.DocID,
 CEM.QuoteType,
 LD.LeadName,
@@ -295,8 +296,9 @@ LEFT OUTER JOIN dbo.Lookup AS REG ON LD.Sales_Region = REG.LookupID
 LEFT OUTER JOIN dbo.Lookup AS JD ON EC.JobTitle = JD.LookupID
 LEFT OUTER JOIN dbo.COST_ESTIMATE_MASTER AS CEM ON LD.LeadID = CEM.PipelineLeadFromId
 LEFT OUTER JOIN dbo.Lookup AS typ ON LD.EntityTypeID = typ.LookupID
-LEFT OUTER JOIN dbo.Lookup AS styp ON LD.EntitySubTypeID = styp.LookupID
+LEFT OUTER JOIN dbo.LinkLookup AS styp ON LD.EntitySubTypeID = styp.LinkLookupID
 LEFT OUTER JOIN dbo.Lookup AS sb ON LD.SalesboardID = sb.LookupID
+LEFT OUTER JOIN dbo.Lookup as abc on LD.ABCCatID = abc.LookupID
 
 LEFT OUTER JOIN dbo.Staff AS PRESALE ON LD.SalesPresalesID = PRESALE.StaffID
 LEFT OUTER JOIN dbo.Users AS PRESALE1 ON PRESALE.StaffID = PRESALE1.StaffID
@@ -527,6 +529,7 @@ typ.Value as EntityType,
 LD.EntitySubTypeID,
 styp.Value as EntitySubType,
 LD.ABCCatID,
+abc.Value as ABC,
 CEM.DocID,
 CEM.QuoteType,
 LD.LeadName,
@@ -573,6 +576,7 @@ LEFT OUTER JOIN dbo.COST_ESTIMATE_MASTER AS CEM ON LD.LeadID = CEM.PipelineLeadF
 LEFT OUTER JOIN dbo.Lookup AS typ ON LD.EntityTypeID = typ.LookupID
 LEFT OUTER JOIN dbo.Lookup AS styp ON LD.EntitySubTypeID = styp.LookupID
 LEFT OUTER JOIN dbo.Lookup AS sb ON LD.SalesboardID = sb.LookupID
+LEFT OUTER JOIN dbo.Lookup AS abc ON LD.ABCCatID = abc.LookupID
 
 LEFT OUTER JOIN dbo.Staff AS PRESALE ON LD.SalesPresalesID = PRESALE.StaffID
 LEFT OUTER JOIN dbo.Users AS PRESALE1 ON PRESALE.StaffID = PRESALE1.StaffID

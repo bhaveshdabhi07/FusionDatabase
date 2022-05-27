@@ -39,6 +39,18 @@ SET NOCOUNT ON
 DECLARE @Error as varchar(8000)
 DECLARE @GRNDocID as bigint
 DECLARE @BatchID as bigint
+DECLARE @StockID int = (Select StockID From Creditor_Detail Where LineID = @LineID)
+DECLARE @RequiresScanning bit = (Select RequiresScanning From AccStock Where StockID = @StockID)
+
+DECLARE @SerialCheck float
+Set @SerialCheck = (Select ISNULL(SUM(QTY),0) From AccStockControl Where StockID = @StockID AND SerialNumber = @SerialCheck)
+
+IF (@RequiresScanning = 1 AND @SerialCheck <> 0)
+BEGIN
+	SET @Error = 'This serial number for this item is already in Stock, please scan a unique Serial number'
+END
+
+
 
 --Check for stock still requiring serial numbers
 IF (SELECT Top 1 RequiresScanning FROM AccStock where StockID = (SELECT Top 1 StockID FROM CREDITOR_DETAIL where lineID = @LineID ) ) = 1 AND ISNULL(@SerialNumber,'') = ''
