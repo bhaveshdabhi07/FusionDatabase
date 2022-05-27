@@ -32,8 +32,8 @@ FROM (
 SELECT
 COUNT (*) OVER () AS ROW_COUNT,
 ROW_NUMBER() OVER (ORDER BY
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 0 THEN B.ChangedBy END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 0 THEN B.ChangedBy END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 0 THEN B.EffectiveDate END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 0 THEN B.EffectiveDate END desc,
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 1 THEN B.StaffMember END,
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 1 THEN B.StaffMember END desc,
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 2 THEN B.ChangeType END,

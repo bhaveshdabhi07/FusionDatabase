@@ -32,11 +32,13 @@ CREATE Procedure [dbo].[SP_OTP_MESSAGES_LIST](
 	and (@CellNumber is null or ISNULL(p.CellNumber,'') like '%'+ @CellNumber + '%')
 
 	--SP
-	select @OTPCOUNT [RowCount],p.OTPID,p.Module,p.DocID,s.Firstname + ' ' + s.Surname as DocName,
+	select @OTPCOUNT [RowCount],p.OTPID,p.Module,p.DocID,(CASE WHEN p.Module = 'OnboardDoc' THEN sd.Firstname + ' ' + sd.Surname ELSE s.Firstname + ' ' + s.Surname END) as DocName,
 	p.Status,p.OTP,p.OTPMessage,p.TempID,d.DocumentName as TempName,p.DateSent,p.DateValidated,
 	p.CellNumber
 	from OTP_Messages p
 	left join Staff s on p.DocID = s.StaffID
+	left join Onboarding ob on p.DocID = ob.OnboardingID
+	left join StaffDetails sd on ob.StaffDetailID = sd.StaffDetailsID
 	left join Documents d on p.TempID=d.DocumentID
 	where (@StaffName IS NULL OR (ISNULL(s.Firstname+' ','')+ISNULL(s.Surname,'')) like '%'+ @StaffName + '%')
 	and (@FromDate IS NULL OR CAST(p.DateSent as date) >= CAST(@FromDate as date))
