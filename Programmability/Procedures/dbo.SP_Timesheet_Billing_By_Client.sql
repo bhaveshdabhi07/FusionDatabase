@@ -462,55 +462,55 @@ IF @UsePayrollCost = 0
 BEGIN
 
 SELECT
-A.[Project Division],
-A.[Client Account Number],
+A.[Project Division] as ProjectDivision,
+A.[Client Account Number] as ClientAccountNumber,
 [Heading] as [Client],
 A.Industry as [Industry],
-[StaffNum] as [Staff No.],
+[StaffNum] as [StaffNo],
 CASE
 WHEN @GroupBy = 'User Name' THEN [StaffBusinessUnit]
 ELSE [UserName]
-END as [User Name],
+END as [UserName],
 CASE
 WHEN @GroupBy = 'Business Unit' THEN [Client Name]
 WHEN @GroupBy = 'Business Unit and Client' THEN [Client Name]
 WHEN @GroupBy = 'Client' THEN [Project Name]
 WHEN @GroupBy = 'Project' THEN [Client Name]
 WHEN @GroupBy = 'User Name' THEN [Client Name]
-END as [Project Name],
+END as [ProjectName],
 CASE
 WHEN @GroupBy = 'Business Unit' THEN [Project Name] collate database_default
 WHEN @GroupBy = 'Business Unit and Client' THEN [Project Name] collate database_default
 WHEN @GroupBy = 'Client' THEN [StaffBusinessUnit]
 WHEN @GroupBy = 'Project' THEN [StaffBusinessUnit]
 WHEN @GroupBy = 'User Name' THEN [Project Name] collate database_default
-END as [Business Unit],
-[Staff Type],
-[Order No.],
+END as [BusinessUnit],
+[Staff Type] as StaffType,
+[Order No.] as OrderNo,
 [Division] as [Region],
-A.[Project Service Category],
-A.[Project Service],
-A.[Delivery Manager],
-convert(money,[Hours],1) as [Total Hours],
-convert(money,[BillableHours],1) as [Billable Hours],
-convert(money,[NonBillableHours],1) as [Non-Billable Hours],
-convert(money,[TimeOffHours],1) as [Time Off Hours],
-convert(money,[NoCostHours],1) as [No Cost Hours],
-[BillingType] as [Billing Type],  
-RateValidFrom as [Rate Valid From],
-RateValidTo as [Rate Valid To],
+A.[Project Service Category] as ProjectServiceCategory,
+A.[Project Service] as ProjectService,
+A.[Delivery Manager] as DeliveryManager,
+convert(money,[Hours],1) as [TotalHours],
+convert(money,[BillableHours],1) as [BillableHours],
+convert(money,[NonBillableHours],1) as [NonBillableHours],
+convert(money,[TimeOffHours],1) as [TimeOffHours],
+convert(money,[NoCostHours],1) as [NoCostHours],
+[BillingType] as [BillingType],  
+RateValidFrom as [RateValidFrom],
+RateValidTo as [RateValidTo],
 Currency,ROE,
-convert(money,CostPerHour,1) as [Hourly Cost],
-convert(money,CalcCostPerHour,1) as [Calc. Hourly Cost],
-convert(money,CapturedCost,1) as [Captured Cost],
-convert(money,[Rate],1) as [Hourly Billing Rate],
-Currency + ' ' + convert(varchar,cast([A].[CapturedRate] as money),1) as [Captured Rate],
-convert(money,[CostToCompanyTotal],1) as [Total Cost],
+convert(money,CostPerHour,1) as [HourlyCost],
+convert(money,CalcCostPerHour,1) as [CalcHourlyCost],
+convert(money,CapturedCost,1) as [CapturedCost],
+convert(money,[Rate],1) as [HourlyBillingRate],
+Currency + ' ' + convert(varchar,cast([A].[CapturedRate] as money),1) as [CapturedRate],
+convert(money,[CostToCompanyTotal],1) as [TotalCost],
 convert(money,[GP],1) as [GP],
-convert(money,[Total Rate],1) as [Total Billing],
-convert(money,[GPPercent],1)  as [GP%],
-convert(money,[Utilisation] * 100,1)  as [Utilisation Incl. Time Off],
-convert(money,[UtilisationEx] * 100,1)  as [Utilisation Excl. Time Off],
+convert(money,[Total Rate],1) as [TotalBilling],
+convert(money,[GPPercent],1)  as [GPPerc],
+convert(money,[Utilisation] * 100,1)  as [UtilisationInclTimeOff],
+convert(money,[UtilisationEx] * 100,1)  as [UtilisationExclTimeOff],
 A.Notes,
 CASE WHEN IsDuplicate = 1 THEN 'Check duplicate rate' ELSE CASE WHEN [BillableHours] > 0 AND [BillingType] Not LIKE '%Internal%' AND ISNULL( [BillingType],'') <>'' AND ISNULL([Rate],0) = 0 THEN 'Check zero rate' ELSE '' END END as [Comments]
 FROM (

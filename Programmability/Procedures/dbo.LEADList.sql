@@ -260,7 +260,8 @@ LD.Notes,
 FROM Lookup pt
 WHERE LookupID IN (SELECT Split.a.value('.', 'VARCHAR(100)') AS CVS
 FROM (SELECT CAST('<M>' + REPLACE(LD.ProductTypes, ',', '</M><M>') + '</M>' AS XML) AS CVS) AS A CROSS APPLY CVS.nodes('/M') AS Split(a)) FOR XML PATH(''), TYPE ).value('.',
-'NVARCHAR(MAX)'), 1, 2, '')) ProductTypeList
+'NVARCHAR(MAX)'), 1, 2, '')) ProductTypeList,
+LD.LeadDocument
 FROM dbo.LeadDetails AS LD
 LEFT OUTER JOIN dbo.Entity AS EN ON LD.EntityID = EN.EntityID
 
@@ -484,7 +485,8 @@ LD.Notes,
 FROM Lookup pt
 WHERE LookupID IN (SELECT Split.a.value('.', 'VARCHAR(100)') AS CVS
 FROM (SELECT CAST('<M>' + REPLACE(LD.ProductTypes, ',', '</M><M>') + '</M>' AS XML) AS CVS) AS A CROSS APPLY CVS.nodes('/M') AS Split(a)) FOR XML PATH(''), TYPE ).value('.',
-'NVARCHAR(MAX)'), 1, 2, '')) ProductTypeList
+'NVARCHAR(MAX)'), 1, 2, '')) ProductTypeList,
+LD.LeadDocument
 FROM dbo.LeadDetails AS LD
 LEFT OUTER JOIN dbo.Entity AS EN ON LD.EntityID = EN.EntityID
 
