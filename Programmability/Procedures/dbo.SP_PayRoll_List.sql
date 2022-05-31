@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_PayRoll_List]
 (
 	@Start AS INT,
@@ -40,7 +39,11 @@ BEGIN
 										CASE WHEN @SortDir = 'asc' AND @SortColumn = 10 THEN [CompanyContribution] END,
 										CASE WHEN @SortDir = 'desc' AND @SortColumn = 10 THEN [CompanyContribution] END desc,
 										CASE WHEN @SortDir = 'asc' AND @SortColumn = 11 THEN [NetPay] END,
-										CASE WHEN @SortDir = 'desc' AND @SortColumn = 11 THEN [NetPay] END desc
+										CASE WHEN @SortDir = 'desc' AND @SortColumn = 11 THEN [NetPay] END desc,
+										CASE WHEN @SortDir = 'asc' AND @SortColumn = 12 THEN [StaffName] END,
+										CASE WHEN @SortDir = 'desc' AND @SortColumn = 12 THEN [StaffName] END desc,
+										CASE WHEN @SortDir = 'asc' AND @SortColumn = 13 THEN [StaffNum] END,
+										CASE WHEN @SortDir = 'desc' AND @SortColumn = 13 THEN [StaffNum] END desc
 									  ) AS 'RowNumber',  * 
 		FROM(
 			SELECT	
@@ -66,11 +69,11 @@ BEGIN
 			--							--CASE WHEN @SortDir = 'asc' AND @SortColumn = 9 THEN [NetPay] END,
 			--							--CASE WHEN @SortDir = 'desc' AND @SortColumn = 9 THEN [NetPay] END desc
 			--						  ) AS 'RowNumber', 
-									  A.DocID, A.[Division], A.[BusinessUnit], A.[StaffName], A.DocStatus, A.DateCreated, A.DatePaid, 
+									  A.DocID, A.[Division], A.[BusinessUnit], A.[StaffName],A.StaffNum, A.DocStatus, A.DateCreated, A.DatePaid, 
 					A.PeriodType, SUM(A.[GrossEarnings]) [GrossEarnings], SUM([EmployeeDeduction]) [EmployeeDeduction], SUM([CompanyContribution]) [CompanyContribution],
 					(SUM(A.[GrossEarnings]) - SUM([EmployeeDeduction])) [NetPay]
 			FROM(
-				Select	AP.DocID, DIV.Value [Division], BU.Value [BusinessUnit], S.Firstname + ' ' + S.Surname [StaffName], AP.DocStatus, AP.DateCreated, AP.DatePaid, PeriodType,
+				Select	AP.DocID, DIV.Value [Division], BU.Value [BusinessUnit], S.Firstname + ' ' + S.Surname [StaffName],S.StaffNum, AP.DocStatus, AP.DateCreated, AP.DatePaid, PeriodType,
 						SUM(ISNULL(PE.Amount,0)) [GrossEarnings], 0 [EmployeeDeduction], 0 [CompanyContribution]
 
 				FROM AccPayroll AP
@@ -84,11 +87,11 @@ BEGIN
 						(CONVERT(DATE,AP.DatePaid) <= @ToDate OR @ToDate IS NULL) AND
 						(@DocIdArray IS NULL OR  CharIndex(',' + convert(varchar, AP.DocID) +',' ,  ',' + @DocIdArray + ',') > 0)
 
-				GROUP BY AP.DocID, DIV.Value, BU.Value, S.Firstname + ' ' + S.Surname, AP.DocStatus, AP.DateCreated, AP.DatePaid, PeriodType
+				GROUP BY AP.DocID, DIV.Value, BU.Value, S.Firstname + ' ' + S.Surname,S.StaffNum, AP.DocStatus, AP.DateCreated, AP.DatePaid, PeriodType
 
 				UNION ALL
 
-				Select	AP.DocID, DIV.Value [Division], BU.Value [BusinessUnit], S.Firstname + ' ' + S.Surname [StaffName], AP.DocStatus, AP.DateCreated, AP.DatePaid, PeriodType,
+				Select	AP.DocID, DIV.Value [Division], BU.Value [BusinessUnit], S.Firstname + ' ' + S.Surname [StaffName],S.StaffNum, AP.DocStatus, AP.DateCreated, AP.DatePaid, PeriodType,
 						0 [GrossEarnings], SUM(ISNULL(PD.Amount,0)) [EmployeeDeduction], 0 [CompanyContribution]
 
 				FROM AccPayroll AP
@@ -102,11 +105,11 @@ BEGIN
 						(CONVERT(DATE,AP.DatePaid) <= @ToDate OR @ToDate IS NULL) AND
 						(@DocIdArray IS NULL OR  CharIndex(',' + convert(varchar, AP.DocID) +',' ,  ',' + @DocIdArray + ',') > 0)
 
-				GROUP BY AP.DocID, DIV.Value, BU.Value, S.Firstname + ' ' + S.Surname, AP.DocStatus, AP.DateCreated, AP.DatePaid, PeriodType
+				GROUP BY AP.DocID, DIV.Value, BU.Value, S.Firstname + ' ' + S.Surname,S.StaffNum, AP.DocStatus, AP.DateCreated, AP.DatePaid, PeriodType
 
 				UNION ALL
 
-				Select	AP.DocID, DIV.Value [Division], BU.Value [BusinessUnit], S.Firstname + ' ' + S.Surname [StaffName], AP.DocStatus, AP.DateCreated, AP.DatePaid, PeriodType,
+				Select	AP.DocID, DIV.Value [Division], BU.Value [BusinessUnit], S.Firstname + ' ' + S.Surname [StaffName],S.StaffNum, AP.DocStatus, AP.DateCreated, AP.DatePaid, PeriodType,
 						0 [GrossEarnings], 0 [EmployeeDeduction], SUM(ISNULL(PD.Amount,0)) [CompanyContribution]
 
 				FROM AccPayroll AP
@@ -120,10 +123,10 @@ BEGIN
 						(CONVERT(DATE,AP.DatePaid) <= @ToDate OR @ToDate IS NULL) AND
 						(@DocIdArray IS NULL OR  CharIndex(',' + convert(varchar, AP.DocID) +',' ,  ',' + @DocIdArray + ',') > 0)
 
-				GROUP BY AP.DocID, DIV.Value, BU.Value, S.Firstname + ' ' + S.Surname, AP.DocStatus, AP.DateCreated, AP.DatePaid, PeriodType
+				GROUP BY AP.DocID, DIV.Value, BU.Value, S.Firstname + ' ' + S.Surname,S.StaffNum, AP.DocStatus, AP.DateCreated, AP.DatePaid, PeriodType
 			) A
 
-			GROUP BY A.DocID, A.[Division], A.[BusinessUnit], A.[StaffName], A.DocStatus, A.DateCreated, A.DatePaid, A.PeriodType
+			GROUP BY A.DocID, A.[Division], A.[BusinessUnit], A.[StaffName],A.StaffNum, A.DocStatus, A.DateCreated, A.DatePaid, A.PeriodType
 		) B
 	)C
 	
@@ -135,7 +138,7 @@ BEGIN
 				A.PeriodType, SUM(A.[GrossEarnings]) [GrossEarnings], SUM([EmployeeDeduction]) [EmployeeDeduction], SUM([CompanyContribution]) [CompanyContribution],
 				(SUM(A.[GrossEarnings]) - SUM([EmployeeDeduction])) [NetPay]
 		FROM(
-			Select	AP.DocID, DIV.Value [Division], BU.Value [BusinessUnit], S.Firstname + ' ' + S.Surname [StaffName], AP.DocStatus, AP.DateCreated, AP.DatePaid, PeriodType,
+			Select	AP.DocID, DIV.Value [Division], BU.Value [BusinessUnit], S.Firstname + ' ' + S.Surname [StaffName],S.StaffNum, AP.DocStatus, AP.DateCreated, AP.DatePaid, PeriodType,
 					SUM(ISNULL(PE.Amount,0)) [GrossEarnings], 0 [EmployeeDeduction], 0 [CompanyContribution]
 
 			FROM AccPayroll AP
@@ -149,11 +152,11 @@ BEGIN
 					(CONVERT(DATE,AP.DatePaid) <= @ToDate OR @ToDate IS NULL) AND
 					(@DocIdArray IS NULL OR  CharIndex(',' + convert(varchar, AP.DocID) +',' ,  ',' + @DocIdArray + ',') > 0)
 
-			GROUP BY AP.DocID, DIV.Value, BU.Value, S.Firstname + ' ' + S.Surname, AP.DocStatus, AP.DateCreated, AP.DatePaid, PeriodType
+			GROUP BY AP.DocID, DIV.Value, BU.Value, S.Firstname + ' ' + S.Surname,S.StaffNum, AP.DocStatus, AP.DateCreated, AP.DatePaid, PeriodType
 
 			UNION ALL
 
-			Select	AP.DocID, DIV.Value [Division], BU.Value [BusinessUnit], S.Firstname + ' ' + S.Surname [StaffName], AP.DocStatus, AP.DateCreated, AP.DatePaid, PeriodType,
+			Select	AP.DocID, DIV.Value [Division], BU.Value [BusinessUnit], S.Firstname + ' ' + S.Surname [StaffName],S.StaffNum, AP.DocStatus, AP.DateCreated, AP.DatePaid, PeriodType,
 					0 [GrossEarnings], SUM(ISNULL(PD.Amount,0)) [EmployeeDeduction], 0 [CompanyContribution]
 
 			FROM AccPayroll AP
@@ -167,11 +170,11 @@ BEGIN
 					(CONVERT(DATE,AP.DatePaid) <= @ToDate OR @ToDate IS NULL) AND
 					(@DocIdArray IS NULL OR  CharIndex(',' + convert(varchar, AP.DocID) +',' ,  ',' + @DocIdArray + ',') > 0)
 
-			GROUP BY AP.DocID, DIV.Value, BU.Value, S.Firstname + ' ' + S.Surname, AP.DocStatus, AP.DateCreated, AP.DatePaid, PeriodType
+			GROUP BY AP.DocID, DIV.Value, BU.Value, S.Firstname + ' ' + S.Surname,S.StaffNum, AP.DocStatus, AP.DateCreated, AP.DatePaid, PeriodType
 
 			UNION ALL
 
-			Select	AP.DocID, DIV.Value [Division], BU.Value [BusinessUnit], S.Firstname + ' ' + S.Surname [StaffName], AP.DocStatus, AP.DateCreated, AP.DatePaid, PeriodType,
+			Select	AP.DocID, DIV.Value [Division], BU.Value [BusinessUnit], S.Firstname + ' ' + S.Surname [StaffName],S.StaffNum, AP.DocStatus, AP.DateCreated, AP.DatePaid, PeriodType,
 					0 [GrossEarnings], 0 [EmployeeDeduction], SUM(ISNULL(PD.Amount,0)) [CompanyContribution]
 
 			FROM AccPayroll AP
@@ -185,17 +188,17 @@ BEGIN
 					(CONVERT(DATE,AP.DatePaid) <= @ToDate OR @ToDate IS NULL) AND
 					(@DocIdArray IS NULL OR  CharIndex(',' + convert(varchar, AP.DocID) +',' ,  ',' + @DocIdArray + ',') > 0)
 
-			GROUP BY AP.DocID, DIV.Value, BU.Value, S.Firstname + ' ' + S.Surname, AP.DocStatus, AP.DateCreated, AP.DatePaid, PeriodType
+			GROUP BY AP.DocID, DIV.Value, BU.Value, S.Firstname + ' ' + S.Surname,S.StaffNum, AP.DocStatus, AP.DateCreated, AP.DatePaid, PeriodType
 		) A
 
-		GROUP BY A.DocID, A.[Division], A.[BusinessUnit], A.[StaffName], A.DocStatus, A.DateCreated, A.DatePaid, A.PeriodType
+		GROUP BY A.DocID, A.[Division], A.[BusinessUnit], A.[StaffName],A.StaffNum, A.DocStatus, A.DateCreated, A.DatePaid, A.PeriodType
 	) B
 
 	SELECT * 
 	FROM(
 		SELECT	SUM(A.[GrossEarnings]) [TOTAL_GROSS], SUM([EmployeeDeduction]) [TOTAL_DEDUCTIONS], (SUM(A.[GrossEarnings]) - SUM([EmployeeDeduction])) [TOTAL_NET]
 		FROM(
-			Select	AP.DocID, DIV.Value [Division], BU.Value [BusinessUnit], S.Firstname + ' ' + S.Surname [StaffName], AP.DocStatus, AP.DateCreated, AP.DatePaid, PeriodType,
+			Select	AP.DocID, DIV.Value [Division], BU.Value [BusinessUnit], S.Firstname + ' ' + S.Surname [StaffName],S.StaffNum, AP.DocStatus, AP.DateCreated, AP.DatePaid, PeriodType,
 					SUM(ISNULL(PE.Amount,0)) [GrossEarnings], 0 [EmployeeDeduction], 0 [CompanyContribution]
 
 			FROM AccPayroll AP
@@ -209,11 +212,11 @@ BEGIN
 					(CONVERT(DATE,AP.DatePaid) <= @ToDate OR @ToDate IS NULL) AND
 					(@DocIdArray IS NULL OR  CharIndex(',' + convert(varchar, AP.DocID) +',' ,  ',' + @DocIdArray + ',') > 0)
 
-			GROUP BY AP.DocID, DIV.Value, BU.Value, S.Firstname + ' ' + S.Surname, AP.DocStatus, AP.DateCreated, AP.DatePaid, PeriodType
+			GROUP BY AP.DocID, DIV.Value, BU.Value, S.Firstname + ' ' + S.Surname,S.StaffNum, AP.DocStatus, AP.DateCreated, AP.DatePaid, PeriodType
 
 			UNION ALL
 
-			Select	AP.DocID, DIV.Value [Division], BU.Value [BusinessUnit], S.Firstname + ' ' + S.Surname [StaffName], AP.DocStatus, AP.DateCreated, AP.DatePaid, PeriodType,
+			Select	AP.DocID, DIV.Value [Division], BU.Value [BusinessUnit], S.Firstname + ' ' + S.Surname [StaffName],S.StaffNum, AP.DocStatus, AP.DateCreated, AP.DatePaid, PeriodType,
 					0 [GrossEarnings], SUM(ISNULL(PD.Amount,0)) [EmployeeDeduction], 0 [CompanyContribution]
 
 			FROM AccPayroll AP
@@ -227,11 +230,11 @@ BEGIN
 					(CONVERT(DATE,AP.DatePaid) <= @ToDate OR @ToDate IS NULL) AND
 					(@DocIdArray IS NULL OR  CharIndex(',' + convert(varchar, AP.DocID) +',' ,  ',' + @DocIdArray + ',') > 0)
 
-			GROUP BY AP.DocID, DIV.Value, BU.Value, S.Firstname + ' ' + S.Surname, AP.DocStatus, AP.DateCreated, AP.DatePaid, PeriodType
+			GROUP BY AP.DocID, DIV.Value, BU.Value, S.Firstname + ' ' + S.Surname,S.StaffNum, AP.DocStatus, AP.DateCreated, AP.DatePaid, PeriodType
 
 			UNION ALL
 
-			Select	AP.DocID, DIV.Value [Division], BU.Value [BusinessUnit], S.Firstname + ' ' + S.Surname [StaffName], AP.DocStatus, AP.DateCreated, AP.DatePaid, PeriodType,
+			Select	AP.DocID, DIV.Value [Division], BU.Value [BusinessUnit], S.Firstname + ' ' + S.Surname [StaffName],S.StaffNum, AP.DocStatus, AP.DateCreated, AP.DatePaid, PeriodType,
 					0 [GrossEarnings], 0 [EmployeeDeduction], SUM(ISNULL(PD.Amount,0)) [CompanyContribution]
 
 			FROM AccPayroll AP
@@ -245,7 +248,7 @@ BEGIN
 					(CONVERT(DATE,AP.DatePaid) <= @ToDate OR @ToDate IS NULL) AND
 					(@DocIdArray IS NULL OR  CharIndex(',' + convert(varchar, AP.DocID) +',' ,  ',' + @DocIdArray + ',') > 0)
 
-			GROUP BY AP.DocID, DIV.Value, BU.Value, S.Firstname + ' ' + S.Surname, AP.DocStatus, AP.DateCreated, AP.DatePaid, PeriodType
+			GROUP BY AP.DocID, DIV.Value, BU.Value, S.Firstname + ' ' + S.Surname,S.StaffNum, AP.DocStatus, AP.DateCreated, AP.DatePaid, PeriodType
 		) A
 	) B
 

@@ -135,6 +135,7 @@ A.LastModifiedDate,
 A.ModifiedUser,
 A.ModifiedByPicture,
 A.AssignedToImages,
+A.AssignToIDs,
 A.PriorityID,
 A.PriorityName,
 dbo.ActionHasActivity(A.ActivityID,@UserId,@IsAdmin) as ActionHasActivity

@@ -14,6 +14,10 @@ a.DateAction as ReminderDate,
 a.DateAdded,
 a.DateNextAction,
 a.UserID,
+[AssignToIDs] = JSON_VALUE(
+							REPLACE(
+								(Select _ = CONVERT(varchar,act.AssigneeID) From ActivityAssignee act Where act.ActivityID = a.ActivityID FOR JSON PATH)
+								,'"},{"_":"',','),'$[0]._'),
 AssignedTo = STUFF((
     SELECT ', ' + ISNULL(usr.FirstName,'') +' '+ ISNULL(usr.Surname,'') FROM ActivityAssignee act join Users usr on act.AssigneeID = usr.UserID
     WHERE act.ActivityID = a.ActivityID

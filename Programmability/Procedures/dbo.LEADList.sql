@@ -236,6 +236,7 @@ typ.Value as EntityType,
 LD.EntitySubTypeID,
 styp.Value as EntitySubType,
 LD.ABCCatID,
+abc.Value as ABC,
 CEM.DocID,
 CEM.QuoteType,
 LD.LeadName,
@@ -277,6 +278,7 @@ LEFT JOIN dbo.Lookup AS LF ON LD.LeadFromID = LF.LookupID
 LEFT JOIN dbo.Lookup AS IND ON EC.IndustryID = IND.LookupID
 LEFT JOIN dbo.Lookup AS REG ON LD.Sales_Region = REG.LookupID
 LEFT JOIN dbo.Lookup AS JD ON EC.JobTitle = JD.LookupID
+LEFT JOIN dbo.Lookup AS abc ON LD.ABCCatID = abc.LookupID
 LEFT JOIN dbo.COST_ESTIMATE_MASTER AS CEM ON LD.LeadID = CEM.PipelineLeadFromId
 LEFT JOIN dbo.Lookup AS typ ON LD.EntityTypeID = typ.LookupID
 LEFT JOIN dbo.LinkLookup AS styp ON LD.EntitySubTypeID = styp.LinkLookupID
@@ -461,6 +463,7 @@ typ.Value as EntityType,
 LD.EntitySubTypeID,
 styp.Value as EntitySubType,
 LD.ABCCatID,
+abc.Value as ABC,
 CEM.DocID,
 CEM.QuoteType,
 LD.LeadName,
@@ -502,6 +505,7 @@ LEFT JOIN dbo.Lookup AS LF ON LD.LeadFromID = LF.LookupID
 LEFT JOIN dbo.Lookup AS IND ON EC.IndustryID = IND.LookupID
 LEFT JOIN dbo.Lookup AS REG ON LD.Sales_Region = REG.LookupID
 LEFT JOIN dbo.Lookup AS JD ON EC.JobTitle = JD.LookupID
+LEFT JOIN dbo.Lookup AS abc ON LD.ABCCatID = abc.LookupID
 LEFT JOIN dbo.COST_ESTIMATE_MASTER AS CEM ON LD.LeadID = CEM.PipelineLeadFromId
 LEFT JOIN dbo.Lookup AS typ ON LD.EntityTypeID = typ.LookupID
 LEFT JOIN dbo.LinkLookup AS styp ON LD.EntitySubTypeID = styp.LinkLookupID
