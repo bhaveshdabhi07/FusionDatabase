@@ -2,6 +2,10 @@
 GO
 CREATE PROCEDURE [dbo].[SP_Timesheet_Billing_By_Client]
 (
+@Start AS INT,
+@Length AS INT,        
+@SortBy as int ,        
+@SortOrder as  Varchar(8000),  
 @DateFrom datetime,
 @DateTo datetime
 )
@@ -15,6 +19,8 @@ AS
 --CV_BillingReport_BU
 SET ANSI_WARNINGS OFF
 SET NOCOUNT ON
+
+IF @Length = -1 Set @Length = 2147483647  
 
 --DECLARE @DateFrom datetime = '2021-12-01'
 --DECLARE @DateTo datetime = '2021-12-31'
@@ -460,7 +466,15 @@ DROP TABLE #TempData
 *******************************************************************************************************/
 IF @UsePayrollCost = 0
 BEGIN
-
+SELECT outtbl.* into #tmptbl
+FROM (
+SELECT
+COUNT (*) OVER () AS [RowCount],
+ROW_NUMBER() OVER (ORDER BY
+B.Rank3, B.Rank2,B.Rank1, B.[UserName]
+) AS [Key],*
+FROM
+(
 SELECT
 A.[Project Division] as ProjectDivision,
 A.[Client Account Number] as ClientAccountNumber,
@@ -511,6 +525,7 @@ convert(money,[Total Rate],1) as [TotalBilling],
 convert(money,[GPPercent],1)  as [GPPerc],
 convert(money,[Utilisation] * 100,1)  as [UtilisationInclTimeOff],
 convert(money,[UtilisationEx] * 100,1)  as [UtilisationExclTimeOff],
+Rank1,Rank2,Rank3,
 A.Notes,
 CASE WHEN IsDuplicate = 1 THEN 'Check duplicate rate' ELSE CASE WHEN [BillableHours] > 0 AND [BillingType] Not LIKE '%Internal%' AND ISNULL( [BillingType],'') <>'' AND ISNULL([Rate],0) = 0 THEN 'Check zero rate' ELSE '' END END as [Comments]
 FROM (
@@ -589,9 +604,13 @@ WHERE isnull(TS.[Hours],0) <> 0
 
 
 )A
+) B
+) outtbl
+SELECT C.*
+FROM #tmptbl C
+WHERE C.[Key] > @Start AND (C.[Key] <= (@length + @Start) OR @Length = -1)
 
-
-ORDER BY Rank3, Rank2,Rank1, A.[UserName]
+Drop Table #tmptbl    
 END
 
 /*******************************************************************************************************

@@ -2,6 +2,10 @@
 GO
 CREATE PROCEDURE [dbo].[SP_Timesheet_User_Summary_Util]
 (
+@Start AS INT,
+@Length AS INT,        
+@SortBy as int ,        
+@SortOrder as  Varchar(8000),  
 	@StartDate datetime,
 	@EndDate datetime
 )
@@ -16,10 +20,21 @@ AS
 --DECLARE @StartDate datetime = '2021-06-01'
 --DECLARE @EndDate datetime = '2021-06-30'
 
+
+IF @Length = -1 Set @Length = 2147483647  
+
 SET @EndDate = DATEADD(day,1,@EndDate)
 
---cv_UserSummaryReport
+SELECT outtbl.* into #tmptbl
+FROM (
 SELECT
+COUNT (*) OVER () AS [RowCount],
+ROW_NUMBER() OVER (ORDER BY
+B.Rank2,B.Rank
+) AS [Key],*
+FROM
+(
+Select
 	A.[ProjectDivision],
 	A.Client,
 	A.Industry,
@@ -40,8 +55,9 @@ SELECT
 	A.[TotalHours],
 	A.[BillableHours],
 	A.[NonBillableHours],
-	A.[CosttoCompany]
-	--A.[RateAmount] as [Project Billing Rate]
+	A.[CosttoCompany],
+	A.[Rank],
+	A.Rank2
 FROM (
 
 SELECT
@@ -243,6 +259,11 @@ GROUP BY A.[ProjectDivision], A.[StaffNumber],
 	A.[ProjectServiceCategory],
 	A.[DeliveryManager]
 ) A
-ORDER BY A.Rank2,
-	A.Rank
+) B
+) outtbl
+SELECT C.*
+FROM #tmptbl C
+WHERE C.[Key] > @Start AND (C.[Key] <= (@length + @Start) OR @Length = -1)
+
+Drop Table #tmptbl  
 GO
