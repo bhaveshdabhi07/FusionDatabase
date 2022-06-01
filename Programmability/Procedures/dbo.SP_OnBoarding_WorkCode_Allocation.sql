@@ -19,8 +19,8 @@ DECLARE @InterviewTemplateID int = 24
 
 Insert Into OnboardJobDeparment (DepartmentName, Description, IsActive, DivisionID, EntityId, ProjectID, ModuleID)
 Select
-	@Description, 
-	@Description,
+ISNULL(L.Value,'') + ' - ' + ISNULL(P.ProjectName,'') + ' - ' + ISNULL(M.ModuleName,''),
+ISNULL(L.Value,'') + ' - ' + ISNULL(P.ProjectName,'') + ' - ' + ISNULL(M.ModuleName,''),
 	1,
 	P.DivID,
 	P.EntityID,
@@ -29,16 +29,18 @@ Select
 From Projects P
 Left Join Modules M
 ON P.ProjectID = M.ProjectID
+Left Join Lookup L
+ON P.DivID = L.LookupID
 Left Join OnboardJobDeparment OD
-ON M.ModuleID = OD.ModuleID AND OD.DepartmentName = @Description
+ON M.ModuleID = OD.ModuleID AND OD.DepartmentName = ISNULL(L.Value,'') + ' - ' + ISNULL(P.ProjectName,'') + ' - ' + ISNULL(M.ModuleName,'')
 Where P.ProjectID = @ProjectID
 AND OD.OnboardJobDepID IS NULL
 
 
 Insert Into StaffOnboardPositions (PositionName, Description, ReviewTemplateID, IsActive, DepartmentID, InterviewTemplateID, JobCode)
 Select
-	@Description,
-	@Description,
+ISNULL(L.Value,'') + ' - ' + ISNULL(P.ProjectName,'') + ' - ' + ISNULL(M.ModuleName,''),
+ISNULL(L.Value,'') + ' - ' + ISNULL(P.ProjectName,'') + ' - ' + ISNULL(M.ModuleName,''),
 	@ReviewTemplateID,
 	1,
 	OD.OnboardJobDepID,
@@ -47,8 +49,12 @@ Select
 From OnboardJobDeparment OD
 Left Join Projects P
 ON OD.ProjectID = P.ProjectID
+Left Join MOdules M
+ON OD.ModuleID = M.ModuleID
+Left Join Lookup L
+ON P.DivID = L.LookupID
 Left Join StaffOnboardPositions OP
-ON OD.OnboardJobDepID = OP.DepartmentID AND OP.PositionName = @Description
+ON OD.OnboardJobDepID = OP.DepartmentID AND OP.PositionName = ISNULL(L.Value,'') + ' - ' + ISNULL(P.ProjectName,'') + ' - ' + ISNULL(M.ModuleName,'')
 Where OD.ProjectID = @ProjectID
 AND OP.OnboardPositionID IS NULL
 

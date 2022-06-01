@@ -42,17 +42,32 @@ Comments          :  Added Customer,Project,workcode and Site Manager
 
 ***************************************************************************/
 
+Declare @IsSSIPManager bit
+set @IsSSIPManager = (select ISNULL(IsSSIPManager,0) from Users where UserID = @UserID)
+
 Declare @DepartmentIDs Table
 (
   DepartmentID int
 )
 
-if(@IsAdmin != 1)
+Declare @DivisionIDs Table
+(
+  DivisionID int
+)
+
+if(@IsAdmin != 1 AND @IsSSIPManager != 1)
 Begin
        Insert into @DepartmentIDs
        select osm.DepartmentID from OnboardSiteManager osm 
 	   join Users u on osm.StaffID = u.StaffID
 	   where u.UserID = @UserID
+End
+
+if(@IsAdmin != 1 AND @IsSSIPManager = 1)
+Begin
+       Insert into @DivisionIDs
+       select ud.DivisionID from UserDivisions ud 
+	   where ud.UserID = @UserID
 End
 
 Declare @Count int=0
@@ -79,7 +94,8 @@ select @Count=COUNT(s.StaffDetailsID)
 		and (@InterviewBoardList is null or @InterviewBoardList = '' OR CharIndex(',' + convert(varchar,ob.InterviewBoardID ) +',' ,  ',' + @InterviewBoardList + ',') > 0)
 		and (@InterviewStatusList is null or @InterviewStatusList = '' OR CharIndex(',' + convert(varchar,ob.StatusID ) +',' ,  ',' + @InterviewStatusList + ',') > 0)
 		and (@DepartmentList is null or @DepartmentList = '' OR ojd.DepartmentName LIKE '%' + @DepartmentList+ '%')
-		and (@IsAdmin = 1 OR ob.DepartmentID IN (select DepartmentID from @DepartmentIDs))
+		and (@IsAdmin = 1 OR (@IsAdmin != 1 AND @IsSSIPManager != 1 AND ob.DepartmentID IN (select DepartmentID from @DepartmentIDs))
+		OR (@IsAdmin != 1 AND @IsSSIPManager = 1 AND ojd.DivisionID IN (select DivisionID from @DivisionIDs)))
 		and (@StaffDetailIDList is null or @StaffDetailIDList = '' OR CharIndex(',' + (convert(varchar, s.StaffDetailsID) + (CASE WHEN ob.OnboardingID IS NULL THEN '' ELSE '~' + convert(varchar, ob.OnboardingID) END)) +',' ,  ',' + @StaffDetailIDList + ',') > 0)
 		and (@IsRecommandedSearch = 0 OR CharIndex(',' + convert(varchar, s.StaffDetailsID) +',' ,  ',' + @RecommendStaffDetailID + ',') > 0)
 		AND ((@TimelineOnboardStatusList ='' AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL) OR
@@ -182,7 +198,8 @@ select @Count AS 'RowCount',s.StaffDetailsID,s.Firstname FirstName,s.Surname,s.I
 		and (@InterviewBoardList is null or @InterviewBoardList = '' OR CharIndex(',' + convert(varchar,ob.InterviewBoardID ) +',' ,  ',' + @InterviewBoardList + ',') > 0)
 		and (@InterviewStatusList is null or @InterviewStatusList = '' OR CharIndex(',' + convert(varchar,ob.StatusID ) +',' ,  ',' + @InterviewStatusList + ',') > 0)
 		and (@DepartmentList is null or @DepartmentList = '' OR ojd.DepartmentName LIKE '%' + @DepartmentList+ '%')
-		and (@IsAdmin = 1 OR ob.DepartmentID IN (select DepartmentID from @DepartmentIDs))
+		and (@IsAdmin = 1 OR (@IsAdmin != 1 AND @IsSSIPManager != 1 AND ob.DepartmentID IN (select DepartmentID from @DepartmentIDs))
+		OR (@IsAdmin != 1 AND @IsSSIPManager = 1 AND ojd.DivisionID IN (select DivisionID from @DivisionIDs)))
 		and (@StaffDetailIDList is null or @StaffDetailIDList = '' OR CharIndex(',' + (convert(varchar, s.StaffDetailsID) + (CASE WHEN ob.OnboardingID IS NULL THEN '' ELSE '~' + convert(varchar, ob.OnboardingID) END)) +',' ,  ',' + @StaffDetailIDList + ',') > 0)
 		and (@IsRecommandedSearch = 0 OR CharIndex(',' + convert(varchar, s.StaffDetailsID) +',' ,  ',' + @RecommendStaffDetailID + ',') > 0)
 		AND ((@TimelineOnboardStatusList ='' AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL) OR
@@ -402,7 +419,8 @@ left join Onboarding ob
 		and (@InterviewBoardList is null or @InterviewBoardList = '' OR CharIndex(',' + convert(varchar,ob.InterviewBoardID ) +',' ,  ',' + @InterviewBoardList + ',') > 0)
 		and (@InterviewStatusList is null or @InterviewStatusList = '' OR CharIndex(',' + convert(varchar,ob.StatusID ) +',' ,  ',' + @InterviewStatusList + ',') > 0)
 		and (@DepartmentList is null or @DepartmentList = '' OR ojd.DepartmentName LIKE '%' + @DepartmentList+ '%')
-		and (@IsAdmin = 1 OR ob.DepartmentID IN (select DepartmentID from @DepartmentIDs))
+		and (@IsAdmin = 1 OR (@IsAdmin != 1 AND @IsSSIPManager != 1 AND ob.DepartmentID IN (select DepartmentID from @DepartmentIDs))
+		OR (@IsAdmin != 1 AND @IsSSIPManager = 1 AND ojd.DivisionID IN (select DivisionID from @DivisionIDs)))
 		and (@StaffDetailIDList is null or @StaffDetailIDList = '' OR CharIndex(',' + (convert(varchar, s.StaffDetailsID) + (CASE WHEN ob.OnboardingID IS NULL THEN '' ELSE '~' + convert(varchar, ob.OnboardingID) END)) +',' ,  ',' + @StaffDetailIDList + ',') > 0)
 		and (@IsRecommandedSearch = 0 OR CharIndex(',' + convert(varchar, s.StaffDetailsID) +',' ,  ',' + @RecommendStaffDetailID + ',') > 0)
 		AND ((@TimelineOnboardStatusList ='' AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL) OR

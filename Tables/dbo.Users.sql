@@ -132,6 +132,7 @@
   [EmailSignature] [varchar](max) NULL,
   [DefaultSalesboardID] [int] NULL,
   [isHRManager] [bit] NULL,
+  [IsSSIPManager] [bit] NULL,
   CONSTRAINT [PK_Users] PRIMARY KEY CLUSTERED ([UserID])
 )
 ON [PRIMARY]
