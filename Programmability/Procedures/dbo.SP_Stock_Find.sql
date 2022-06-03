@@ -28,7 +28,8 @@ CREATE PROCEDURE [dbo].[SP_Stock_Find]
 @ShowUserFavourite as bit = 0,
 @IsEnterSearch as bit = 0,
 @ContainerIDs nvarchar(max) = NULL,
-@ShowTangible as bit = 0
+@ShowTangible as bit = 0,
+@ProjectID as int = NULL
 )  
   
 AS  
@@ -42,8 +43,27 @@ AS
 SET NOCOUNT ON  
 SET ANSI_WARNINGS OFF  
 
+DECLARE @SupplierVatSettingValue varchar(10) = (Select SettingValue From SystemSetting Where SettingName = 'GET_VAT_FROM_SUPPLIER_LINKED_TO_JOB')
+DECLARE @SupplierVatSetting bit = (Select CASE WHEN @SupplierVatSettingValue = 'FALSE' THEN 0 ELSE 1 END)
 
-  
+IF (@SupplierVatSetting = 1 AND @ProjectID IS NOT NULL)
+BEGIN
+DECLARE @SupplierID int = (Select SupplierID From Projects Where ProjectID = @ProjectID)
+END
+
+IF (@SupplierID IS NOT NULL)
+BEGIN
+DECLARE @SupplierTaxType int= (Select TaxTypeID From Entity Where EntityID = @SupplierID) 
+END
+
+IF (@SupplierTaxType IS NOT NULL)
+BEGIN
+DECLARE @SupplierTaxPerc decimal(18,2) = (Select Convert(decimal(18,2),TaxPercentage) From AccTaxType Where TaxTypeID = @SupplierTaxType)
+DECLARE @SupplierTaxName varchar(100) = (Select TaxTypeName From AccTaxType Where TaxTypeID = @SupplierTaxType)
+END
+
+
+ 
 DECLARE @Count bigint = CASE WHEN @IsSearch = 1 THEN 50 ELSE 9223372036854775807 END  
 DECLARE @SpecialPriceCat  varchar(8000) = (SELECT Top 1 isnull(SettingValue,'') FROM SystemSetting WHERE SettingName = 'B2B_SPECIALS_SELECTION' )  
   
@@ -161,9 +181,9 @@ STK.StockDescription,
 SA.Available as [QtyAvailable],  
 SA.QtyInContainer,  
 isnull(ER.Currency,ERR.Currency) as [Currency],    
-isnull(TT.TaxTypeID,TTT.TaxTypeID) as [TaxTypeID],  
-isnull(TT.TaxTypeName, TTT.TaxTypeName ) as [TaxTypeName] ,  
-isnull(TT.TaxPercentage ,TTT.TaxPercentage ) as [TaxPercent],  
+ISNULL(@SupplierTaxType,isnull(TT.TaxTypeID,TTT.TaxTypeID)) as [TaxTypeID],  
+ISNULL(@SupplierTaxName,isnull(TT.TaxTypeName, TTT.TaxTypeName )) as [TaxTypeName] ,  
+ISNULL(@SupplierTaxPerc,isnull(TT.TaxPercentage ,TTT.TaxPercentage )) as [TaxPercent],  
 ((CASE WHEN ISNULL(SP.CostPriceExBuffer,0) > 0 THEN SP.CostPriceEx * ((ISNULL(SP.CostPriceExBuffer,0) + 100) / 100 ) ELSE SP.CostPriceEx END) / ISNULL(ER.Rate,ERR.Rate)) as [UnitCostExVAT],  
 (SP.SellingPriceEx / ISNULL(ER.Rate,ERR.Rate)) as [UnitPriceExVAT],  
 ISNULL(ED.DiscountFixed, SP.SellingPriceEx / ISNULL(ER.Rate, ERR.Rate)) * ((100 - ISNULL(ED.DiscountPercent, 0)) /100 ) as [UnitPriceExVATAfterDiscount], 
@@ -390,9 +410,9 @@ STK.StockDescription,
 SA.Available as [QtyAvailable],  
 SA.QtyInContainer,  
 isnull(ER.Currency,ERR.Currency) as [Currency],    
-isnull(TT.TaxTypeID,TTT.TaxTypeID) as [TaxTypeID],  
-isnull(TT.TaxTypeName, TTT.TaxTypeName ) as [TaxTypeName] ,  
-isnull(TT.TaxPercentage ,TTT.TaxPercentage ) as [TaxPercent],  
+ISNULL(@SupplierTaxType,isnull(TT.TaxTypeID,TTT.TaxTypeID)) as [TaxTypeID],  
+ISNULL(@SupplierTaxName,isnull(TT.TaxTypeName, TTT.TaxTypeName )) as [TaxTypeName],  
+ISNULL(@SupplierTaxPerc,isnull(TT.TaxPercentage ,TTT.TaxPercentage )) as [TaxPercent],  
 ((CASE WHEN ISNULL(SP.CostPriceExBuffer,0) > 0 THEN SP.CostPriceEx * ((ISNULL(SP.CostPriceExBuffer,0) + 100) / 100 ) ELSE SP.CostPriceEx END) / ISNULL(ER.Rate,ERR.Rate)) as [UnitCostExVAT],  
 (SP.SellingPriceEx / ISNULL(ER.Rate,ERR.Rate)) as [UnitPriceExVAT],  
 (SP.SellingPriceEx / ISNULL(ER.Rate,ERR.Rate)) * ((100 - ISNULL(ED.DiscountPercent, 0)) /100 ) as [UnitPriceExVATAfterDiscount],  
