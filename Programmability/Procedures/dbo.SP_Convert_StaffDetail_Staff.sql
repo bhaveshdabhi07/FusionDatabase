@@ -32,19 +32,20 @@ begin try
 		NatureOfDisablity,MaritalStatus,SpouseName,SpouseSurname,SpouseTelNo1,
 		SpouseTelNo2,SpouseCellNo,StaffPicture,BankID,Accountname,AccountNum,
 		AccountTypeID,BranchName,BranchCode,Ethnicity,TrailerExpId,HazchemExpId,OtherTraining,PDPTypeID,
-		PDPExpiryDate,sTel,sTel2,Ext,TaxRefNo,Maidenname,StaffDetailID,isActive,BirthDate,StaffNum,Departmentid)
+		PDPExpiryDate,sTel,sTel2,Ext,TaxRefNo,Maidenname,StaffDetailID,isActive,BirthDate,StaffNum,Departmentid,JobDepartment)
 		select s.Intials,s.Firstname,s.Surname,isnull(s.Firstname,'')+' '+ISNULL(s.Surname,''),s.TitleID,s.GenderID,s.IDNumber,
 		s.PassportNo,s.WorkPermitNo,s.IssuedCountryID,s.ExpiryDate,s.CitizenshipID,s.TelNumber1,s.EmailAddress,s.Disability,
 		s.NatureOfDisablility,s.MaritialStatusId,s.SpouseRelativeFirstName,s.SpouseRelativeSurname,s.SpouseRelativeTelNo1,
 		s.SpouseRelativeTelNo2,s.SpouseRelativeCellNo,s.StaffPicture,sb.BankID,sb.AccountHolderName,sb.AccountNumber,
 		sb.AccountTypeID,sb.Branch,sb.BrandCode,s.RaceID,od.TrailerExpId,od.HazchemExpId,od.OtherTraining,od.PDPTypeID,
 		od.PDPExpiryDate,s.TelNumber2,s.TelNumber3,s.TelNumber4,SARSTaxNo,Maidenname,@StaffDetailID,CAST(1 as bit),s.BirthDate,
-		s.StaffNum,ojd.DivisionID
+		s.StaffNum,ojd.DivisionID,p.JobDepartmentID
 		from StaffDetails s
 		left join StaffBankDetails sb on s.StaffDetailsID=sb.StaffDetailID
 		left join OtherDetails od on s.StaffDetailsID=od.StaffDetailId
 		left join Onboarding o on s.StaffDetailsID = o.StaffDetailID
 		left join OnboardJobDeparment ojd on o.DepartmentID = ojd.OnboardJobDepID
+		left join Projects p on ojd.ProjectID = p.ProjectID
 		where s.StaffDetailsID=@StaffDetailID
 
 		set @StaffID=SCOPE_IDENTITY()
@@ -95,6 +96,7 @@ begin try
 		DECLARE @Maidenname as varchar(500)
 		DECLARE @StaffDetailID1 as int
 		DECLARE @DepartmentID as int
+		DECLARE @BusinessUnitID as int
 
 		select @Initials=s.Intials,@Firstname = s.Firstname,@Surname = s.Surname,@FullName = isnull(s.Firstname,'')+' '+ISNULL(s.Surname,''),
 		@title = s.TitleID,@Gender = s.GenderID,@IDNum = s.IDNumber,@StaffNum = s.StaffNum,
@@ -107,12 +109,14 @@ begin try
 		@AccountTypeID = sb.AccountTypeID,@BranchName = sb.Branch,@BranchCode = sb.BrandCode,@Ethnicity = s.RaceID,@TrailerExpId = od.TrailerExpId,
 		@HazchemExpId = od.HazchemExpId,@OtherTraining = od.OtherTraining,@PDPTypeID = od.PDPTypeID,
 		@PDPExpiryDate = od.PDPExpiryDate,@sTel = s.TelNumber2,@sTel2 = s.TelNumber3,@Ext = s.TelNumber4,@TaxRefNo = SARSTaxNo,
-		@Maidenname = Maidenname,@StaffDetailID1 = @StaffDetailID,@BirthDate = BirthDate,@DepartmentID = ojd.DivisionID
+		@Maidenname = Maidenname,@StaffDetailID1 = @StaffDetailID,@BirthDate = BirthDate,@DepartmentID = ojd.DivisionID,
+		@BusinessUnitID = p.JobDepartmentID
 		from StaffDetails s
 		left join StaffBankDetails sb on s.StaffDetailsID=sb.StaffDetailID
 		left join OtherDetails od on s.StaffDetailsID=od.StaffDetailId
 		left join Onboarding o on s.StaffDetailsID = o.StaffDetailID
 		left join OnboardJobDeparment ojd on o.DepartmentID = ojd.OnboardJobDepID
+		left join Projects p on ojd.ProjectID = p.ProjectID
 		where s.StaffDetailsID=@StaffDetailID
 
 		update Staff
@@ -121,7 +125,7 @@ begin try
 		Tel = @Tel,Email = @Email,PhysicallyDisabled = @PhysicallyDisabled,StaffNum = @StaffNum,
 		NatureOfDisablity = @NatureOfDisablity,MaritalStatus = @MaritalStatus,SpouseName = @SpouseName,SpouseSurname = @SpouseSurname,
 		SpouseTelNo1 = @SpouseTelNo1,SpouseTelNo2 = @SpouseTelNo2,SpouseCellNo = @SpouseCellNo,StaffPicture = @StaffPicture,BankID = @BankID,
-		Accountname = @Accountname,AccountNum = @AccountNum,Departmentid = @DepartmentID,
+		Accountname = @Accountname,AccountNum = @AccountNum,Departmentid = @DepartmentID,JobDepartment = @BusinessUnitID,
 		AccountTypeID = @AccountTypeID,BranchName = @BranchName,BranchCode = @BranchCode,Ethnicity = @Ethnicity,TrailerExpId = @TrailerExpId,
 		HazchemExpId = @HazchemExpId,OtherTraining = @OtherTraining,PDPTypeID = @PDPTypeID,BirthDate = @BirthDate,
 		PDPExpiryDate = @PDPExpiryDate,sTel = @sTel,sTel2 = @sTel2,Ext = @Ext,TaxRefNo = @TaxRefNo,Maidenname = @Maidenname,StaffDetailID = @StaffDetailID1

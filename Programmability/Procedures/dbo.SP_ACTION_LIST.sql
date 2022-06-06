@@ -138,7 +138,9 @@ A.AssignedToImages,
 A.AssignToIDs,
 A.PriorityID,
 A.PriorityName,
-dbo.ActionHasActivity(A.ActivityID,@UserId,@IsAdmin) as ActionHasActivity
+dbo.ActionHasActivity(A.ActivityID,@UserId,@IsAdmin) as ActionHasActivity,
+DateDiff(day,A.DateAdded,A.ReminderDate) as [ProgressLevel],
+CASE WHEN A.IsComplete = 1 THEN DateDiff(day,A.DateAdded,A.ReminderDate) ELSE DateDiff(day,GetDate(),A.ReminderDate) END as [CurrentProgress]
 FROM V_ACTION_LIST AS A
 WHERE 
 ((ISNULL(@IsAdmin, 0) = 1) OR (A.DivisionID IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserID)))
