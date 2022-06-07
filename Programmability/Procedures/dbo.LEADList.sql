@@ -230,13 +230,13 @@ LD.Sales_Region AS Region,
 LD.ProductTypes AS ProductType,
 LD.Products AS Products,
 REG.Value AS RegionName,
-CONVERT(bit,'false') as isNoteCaptured ,
+CONVERT(bit,'false') as isNoteCaptured,
 LD.EntityTypeID,
 typ.Value as EntityType,
 LD.EntitySubTypeID,
 styp.Value as EntitySubType,
 LD.ABCCatID,
-abc.Value as ABC,
+ABC.Value as [ABC],
 CEM.DocID,
 CEM.QuoteType,
 LD.LeadName,
@@ -262,7 +262,7 @@ FROM Lookup pt
 WHERE LookupID IN (SELECT Split.a.value('.', 'VARCHAR(100)') AS CVS
 FROM (SELECT CAST('<M>' + REPLACE(LD.ProductTypes, ',', '</M><M>') + '</M>' AS XML) AS CVS) AS A CROSS APPLY CVS.nodes('/M') AS Split(a)) FOR XML PATH(''), TYPE ).value('.',
 'NVARCHAR(MAX)'), 1, 2, '')) ProductTypeList,
-LD.LeadDocument
+ISNULL(EA.Address1,'') + ISNULL(', ' + EA.Address2,'') + ISNULL(', ' + EA.City,'') + ISNULL(', ' + EA.Province, '') + ISNULL(', ' + EA.Country,'') as [Address]
 FROM dbo.LeadDetails AS LD
 LEFT OUTER JOIN dbo.Entity AS EN ON LD.EntityID = EN.EntityID
 
@@ -278,10 +278,10 @@ LEFT JOIN dbo.Lookup AS LF ON LD.LeadFromID = LF.LookupID
 LEFT JOIN dbo.Lookup AS IND ON EC.IndustryID = IND.LookupID
 LEFT JOIN dbo.Lookup AS REG ON LD.Sales_Region = REG.LookupID
 LEFT JOIN dbo.Lookup AS JD ON EC.JobTitle = JD.LookupID
-LEFT JOIN dbo.Lookup AS abc ON LD.ABCCatID = abc.LookupID
 LEFT JOIN dbo.COST_ESTIMATE_MASTER AS CEM ON LD.LeadID = CEM.PipelineLeadFromId
 LEFT JOIN dbo.Lookup AS typ ON LD.EntityTypeID = typ.LookupID
 LEFT JOIN dbo.LinkLookup AS styp ON LD.EntitySubTypeID = styp.LinkLookupID
+LEFT JOIN Lookup ABC ON LD.ABCCatID = ABC.LookupID
 
 LEFT OUTER JOIN dbo.Staff AS PRESALE ON LD.SalesPresalesID = PRESALE.StaffID
 LEFT OUTER JOIN dbo.Users AS PRESALE1 ON PRESALE.StaffID = PRESALE1.StaffID
@@ -291,6 +291,8 @@ LEFT OUTER JOIN dbo.Users AS TELESALE1 ON TELESALE.StaffID = TELESALE1.StaffID
 
 LEFT OUTER JOIN dbo.Staff AS LEADGEN ON LD.SaleLeadID = LEADGEN.StaffID
 LEFT OUTER JOIN dbo.Users AS LEADGEN1 ON LEADGEN.StaffID = LEADGEN1.StaffID
+LEFT JOIN (Select EntityID, MAX(Address1) as [Address1], MAX(Address2) as Address2, MAX(City) as City, MAX(Region) as Province, MAX(Country) as Country From EntityAddress Where AddressType LIKE '%Physical%' Group By EntityID) EA
+ON LD.EntityID = EA.EntityID
 WHERE
 ISNULL(LD.isDeal,0) = 0
 AND (@CommonSearch IS NULL OR (
@@ -463,7 +465,7 @@ typ.Value as EntityType,
 LD.EntitySubTypeID,
 styp.Value as EntitySubType,
 LD.ABCCatID,
-abc.Value as ABC,
+ABC.Value as ABC,
 CEM.DocID,
 CEM.QuoteType,
 LD.LeadName,
@@ -489,7 +491,7 @@ FROM Lookup pt
 WHERE LookupID IN (SELECT Split.a.value('.', 'VARCHAR(100)') AS CVS
 FROM (SELECT CAST('<M>' + REPLACE(LD.ProductTypes, ',', '</M><M>') + '</M>' AS XML) AS CVS) AS A CROSS APPLY CVS.nodes('/M') AS Split(a)) FOR XML PATH(''), TYPE ).value('.',
 'NVARCHAR(MAX)'), 1, 2, '')) ProductTypeList,
-LD.LeadDocument
+ISNULL(EA.Address1,'') + ISNULL(', ' + EA.Address2,'') + ISNULL(', ' + EA.City,'') + ISNULL(', ' + EA.Province, '') + ISNULL(', ' + EA.Country,'') as [Address]
 FROM dbo.LeadDetails AS LD
 LEFT OUTER JOIN dbo.Entity AS EN ON LD.EntityID = EN.EntityID
 
@@ -505,10 +507,10 @@ LEFT JOIN dbo.Lookup AS LF ON LD.LeadFromID = LF.LookupID
 LEFT JOIN dbo.Lookup AS IND ON EC.IndustryID = IND.LookupID
 LEFT JOIN dbo.Lookup AS REG ON LD.Sales_Region = REG.LookupID
 LEFT JOIN dbo.Lookup AS JD ON EC.JobTitle = JD.LookupID
-LEFT JOIN dbo.Lookup AS abc ON LD.ABCCatID = abc.LookupID
 LEFT JOIN dbo.COST_ESTIMATE_MASTER AS CEM ON LD.LeadID = CEM.PipelineLeadFromId
 LEFT JOIN dbo.Lookup AS typ ON LD.EntityTypeID = typ.LookupID
 LEFT JOIN dbo.LinkLookup AS styp ON LD.EntitySubTypeID = styp.LinkLookupID
+LEFT JOIN dbo.Lookup ABC ON LD.ABCCatID = ABC.LookupID
 
 LEFT OUTER JOIN dbo.Staff AS PRESALE ON LD.SalesPresalesID = PRESALE.StaffID
 LEFT OUTER JOIN dbo.Users AS PRESALE1 ON PRESALE.StaffID = PRESALE1.StaffID
@@ -518,6 +520,8 @@ LEFT OUTER JOIN dbo.Users AS TELESALE1 ON TELESALE.StaffID = TELESALE1.StaffID
 
 LEFT OUTER JOIN dbo.Staff AS LEADGEN ON LD.SaleLeadID = LEADGEN.StaffID
 LEFT OUTER JOIN dbo.Users AS LEADGEN1 ON LEADGEN.StaffID = LEADGEN1.StaffID
+LEFT JOIN (Select EntityID, MAX(Address1) as [Address1], MAX(Address2) as Address2, MAX(City) as City, MAX(Region) as Province, MAX(Country) as Country From EntityAddress Where AddressType LIKE '%Physical%' Group By EntityID) EA
+ON LD.EntityID = EA.EntityID
 WHERE
 ISNULL(LD.isDeal,0) = 0
 AND (@CommonSearch IS NULL OR (

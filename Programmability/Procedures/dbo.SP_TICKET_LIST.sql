@@ -160,8 +160,10 @@ ProblemType nvarchar(max),
 ProblemSubType nvarchar(max),  
 ProblemSubTypeName nvarchar(max),  
 ProblemTypeName nvarchar(max),  
-Client nvarchar(max),  
+Client nvarchar(max),
+ClientTypeID int,
 SubClient nvarchar(max),  
+SubClientID int,
 DateR datetime,  
 Machine nvarchar(max),  
 MachineID int,  
@@ -190,7 +192,9 @@ isLinkedEmails bit,
 IsReply bit,  
 isNoteCaptured bit,
 isChecklistCaptured bit,
-DaysInStatus int
+DaysInStatus int,
+ProjectID int,
+ProjectName nvarchar(max)
 )  
   
 Declare @RowCount int  
@@ -338,7 +342,9 @@ where TicketID=T.ticketID
 	PST.Value as ProblemSubTypeName,
 	ISNULL(PROB.Value,T.ProbType) as ProblemTypeName,
 	ET.Value  as Client,
+	ET.LookupID as [ClientTypeID],
 	EST.Value as SubClient,
+	EST.LinkLookupID as SubClientTypID,
 	T.ReminderDateTime as DateR, 
 	MACHDET.MacDetails as Machine, 
 	MACHDET.MachineConfigID as MachineID,
@@ -367,7 +373,9 @@ where TicketID=T.ticketID
 	TEM.Reply as IsReply,
 	CASE WHEN N.[Notes] > 0 THEN 1 ELSE 0 END as isNoteCaptured,
 	CASE WHEN CHECKLIST.CheckList > 0 THEN 1 ELSE 0 END as isChecklistCaptured,
-	(CASE WHEN T.DateCompleted IS NULL THEN DATEDIFF(d,TLD.[DateChange],GETDATE()) ELSE DATEDIFF(d,T.DateCaptured,T.DateCompleted) END) as DaysInStatus
+	(CASE WHEN T.DateCompleted IS NULL THEN DATEDIFF(d,TLD.[DateChange],GETDATE()) ELSE DATEDIFF(d,T.DateCaptured,T.DateCompleted) END) as DaysInStatus,
+	T.projectID,
+	P.ProjectName
 From Tickets T WITH(NOLOCK)
 Left Join (Select MAX(EntityContactID) as EntityContactID, TicketID From TicketContacts Group By TicketID) TC
 ON T.TicketID = TC.TicketID
@@ -433,6 +441,8 @@ Left Join @DivEntityIDs DIVENT
 ON E.EntityID = DIVENT.EntityID
 Left Join @ExistingTicketIDs EXTIC
 ON T.TicketID = EXTIC.TicketID
+Left Join Projects P
+ON T.ProjectID = P.ProjectID
 Where ISNULL(T.IsComplete,0) = 0
 --AND (@IsAdmin = 1 OR  
 --(@IsAdmin = 0 AND ISNULL(@IsTechnician,0) = 1  AND (T.UserID = @UserID  )) OR  
@@ -536,7 +546,9 @@ Select
 	PST.Value as ProblemSubTypeName,
 	ISNULL(PROB.Value,T.ProbType) as ProblemTypeName,
 	ET.Value  as Client,
+	ET.LookupID as [ClientTypeID],
 	EST.Value as SubClient,
+	EST.LinkLookupID as SubClientTypID,
 	T.ReminderDateTime as DateR, 
 	MACHDET.MacDetails as Machine, 
 	MACHDET.MachineConfigID as MachineID,
@@ -565,7 +577,9 @@ Select
 	TEM.Reply as IsReply,
 	CASE WHEN N.[Notes] > 0 THEN 1 ELSE 0 END as isNoteCaptured,
 	CASE WHEN CHECKLIST.CheckList > 0 THEN 1 ELSE 0 END as isChecklistCaptured,
-	(CASE WHEN T.DateCompleted IS NULL THEN DATEDIFF(d,TLD.[DateChange],GETDATE()) ELSE DATEDIFF(d,T.DateCaptured,T.DateCompleted) END) as DaysInStatus
+	(CASE WHEN T.DateCompleted IS NULL THEN DATEDIFF(d,TLD.[DateChange],GETDATE()) ELSE DATEDIFF(d,T.DateCaptured,T.DateCompleted) END) as DaysInStatus,
+	T.projectID,
+	P.ProjectName
 From Tickets T WITH(NOLOCK)
 Left Join (Select MAX(EntityContactID) as EntityContactID, TicketID From TicketContacts Group By TicketID) TC
 ON T.TicketID = TC.TicketID
@@ -631,6 +645,8 @@ Left Join @DivEntityIDs DIVENT
 ON E.EntityID = DIVENT.EntityID
 Left Join @ExistingTicketIDs EXTIC
 ON T.TicketID = EXTIC.TicketID
+Left Join Projects P
+ON T.ProjectID = P.ProjectID
 Where 
 --(@IsAdmin = 1 OR  
 --(@IsAdmin = 0 AND ISNULL(@IsTechnician,0) = 1  AND (T.UserID = @UserID  )) OR  

@@ -4,10 +4,10 @@ CREATE PROCEDURE [dbo].[SP_CRM_APP_COMPANIES] (@IsAdmin bit,@UserID int,@TextSea
 AS
 
 ---------------------------------------------------------------------
---Created By	:	Freddy Schlecter
---Created Date	:	2020/06/08
---Modified By	:	Freddy Schlecter
---Modified Date	:	2020/09/24
+--Created By : Freddy Schlecter
+--Created Date : 2020/06/08
+--Modified By : Freddy Schlecter
+--Modified Date : 2020/09/24
 
 --DECLARE @IsAdmin bit = 0
 --DECLARE @UserID int = 23
@@ -20,61 +20,62 @@ END
 
 IF(@IsAdmin = 1)
 BEGIN
-Select 
-	E.EntityID as [EntityID],
-	EC.EntitycontactID as [EntityContactID],
-	E.Company as [CompanyName],
-	E.VendorNumber,
-	E.SalesConsID,
-	E.InActive,
-	LJ.Value as [JobTitle],
-	LJ.LookupID as [JobTitleID],
-	EC.FirstName as [FirstName],
-	EC.Surname as [Lastname],
-	EC.Email as [Email],
-	EC.Phone1 as [Phone],
-	EC.Cell as [Mobile],
-	EA.Address1 + ',' + EA.City + ',' + EA.Region + ',' + EA.Country as [Address],
-	EC.Notes as [Notes],
-	CL.[Last Contact] as [LastContact],
-	E.DateAdded as [DateAdded],
-	EC.ContactPicture,
-	S.Firstname + ' ' + S.Surname as [SalesCons],
-	S.StaffPicture as [SalesConsPic],
-	LEFT(S.FirstName,1) + LEFT(S.Surname,1) as [SalesConsInitials],
-	EC.BirthDate,
-	EC.AnniversaryDate,
-	EC.Additional1 as [Skype],
-	EC.Additional2 as [Linkedin],
-	E.EntityTypeID as ClientTypeID,
-	ET.Value as ClientType,
-	E.entitysubtypeid as ClientSubTypeID,
-	EST.Value as ClientSubType,
-	MultiSelect1IDs = JSON_VALUE(
-							REPLACE(
-								(Select _ = CONVERT(varchar,JT.MultiselectID) From CRMEntityMultiselect JT Where JT.EntityContactID = EC.EntityContactID AND JT.[Type] = 1 FOR JSON PATH)
-								,'"},{"_":"',', '),'$[0]._'),
-	MultiSelect1Names = JSON_VALUE(
-							REPLACE(
-								(Select _ = CONVERT(varchar,L.Value) From CRMEntityMultiselect JT Left Join Lookup L ON JT.MultiselectID = L.LookupID Where JT.EntityContactID = EC.EntityContactID AND JT.[Type] = 1 FOR JSON PATH)
-								,'"},{"_":"',', '),'$[0]._'),
-	MultiSelect2IDs = JSON_VALUE(
-							REPLACE(
-								(Select _ = CONVERT(varchar,JT.MultiselectID) From CRMEntityMultiselect JT Where JT.EntityContactID = EC.EntityContactID AND JT.[Type] = 2 FOR JSON PATH)
-								,'"},{"_":"',', '),'$[0]._'),
-	
-	MultiSelect2Names = JSON_VALUE(
-							REPLACE(
-								(Select _ = CONVERT(varchar,L.Value) From CRMEntityMultiselect JT Left Join Lookup L ON JT.MultiselectID = L.LookupID Where JT.EntityContactID = EC.EntityContactID AND JT.[Type] = 2 FOR JSON PATH)
-								,'"},{"_":"',', '),'$[0]._'),
-	GroupIDs = JSON_VALUE(
-							REPLACE(
-								(Select _ = CONVERT(varchar,L.LookupID) From EntityContactGroup JT Left Join Lookup L ON JT.GroupID = L.LookupID Where JT.EntityContactID = EC.EntityContactID FOR JSON PATH)
-								,'"},{"_":"',', '),'$[0]._'),
-	GroupNames = JSON_VALUE(
-							REPLACE(
-								(Select _ = CONVERT(varchar,L.Value) From EntityContactGroup JT Left Join Lookup L ON JT.GroupID = L.LookupID Where JT.EntityContactID = EC.EntityContactID FOR JSON PATH)
-								,'"},{"_":"',', '),'$[0]._')
+Select
+E.EntityID as [EntityID],
+EC.EntitycontactID as [EntityContactID],
+E.Company as [CompanyName],
+E.VendorNumber,
+E.AccountNum,
+E.SalesConsID,
+E.InActive,
+LJ.Value as [JobTitle],
+LJ.LookupID as [JobTitleID],
+EC.FirstName as [FirstName],
+EC.Surname as [Lastname],
+EC.Email as [Email],
+EC.Phone1 as [Phone],
+EC.Cell as [Mobile],
+EA.Address1 + ',' + EA.City + ',' + EA.Region + ',' + EA.Country as [Address],
+EC.Notes as [Notes],
+CL.[Last Contact] as [LastContact],
+E.DateAdded as [DateAdded],
+EC.ContactPicture,
+S.Firstname + ' ' + S.Surname as [SalesCons],
+S.StaffPicture as [SalesConsPic],
+LEFT(S.FirstName,1) + LEFT(S.Surname,1) as [SalesConsInitials],
+EC.BirthDate,
+EC.AnniversaryDate,
+EC.Additional1 as [Skype],
+EC.Additional2 as [Linkedin],
+E.EntityTypeID as ClientTypeID,
+ET.Value as ClientType,
+E.entitysubtypeid as ClientSubTypeID,
+EST.Value as ClientSubType,
+MultiSelect1IDs = JSON_VALUE(
+REPLACE(
+(Select _ = CONVERT(varchar,JT.MultiselectID) From CRMEntityMultiselect JT Where JT.EntityContactID = EC.EntityContactID AND JT.[Type] = 1 FOR JSON PATH)
+,'"},{"_":"',', '),'$[0]._'),
+MultiSelect1Names = JSON_VALUE(
+REPLACE(
+(Select _ = CONVERT(varchar,L.Value) From CRMEntityMultiselect JT Left Join Lookup L ON JT.MultiselectID = L.LookupID Where JT.EntityContactID = EC.EntityContactID AND JT.[Type] = 1 FOR JSON PATH)
+,'"},{"_":"',', '),'$[0]._'),
+MultiSelect2IDs = JSON_VALUE(
+REPLACE(
+(Select _ = CONVERT(varchar,JT.MultiselectID) From CRMEntityMultiselect JT Where JT.EntityContactID = EC.EntityContactID AND JT.[Type] = 2 FOR JSON PATH)
+,'"},{"_":"',', '),'$[0]._'),
+
+MultiSelect2Names = JSON_VALUE(
+REPLACE(
+(Select _ = CONVERT(varchar,L.Value) From CRMEntityMultiselect JT Left Join Lookup L ON JT.MultiselectID = L.LookupID Where JT.EntityContactID = EC.EntityContactID AND JT.[Type] = 2 FOR JSON PATH)
+,'"},{"_":"',', '),'$[0]._'),
+GroupIDs = JSON_VALUE(
+REPLACE(
+(Select _ = CONVERT(varchar,L.LookupID) From EntityContactGroup JT Left Join Lookup L ON JT.GroupID = L.LookupID Where JT.EntityContactID = EC.EntityContactID FOR JSON PATH)
+,'"},{"_":"',', '),'$[0]._'),
+GroupNames = JSON_VALUE(
+REPLACE(
+(Select _ = CONVERT(varchar,L.Value) From EntityContactGroup JT Left Join Lookup L ON JT.GroupID = L.LookupID Where JT.EntityContactID = EC.EntityContactID FOR JSON PATH)
+,'"},{"_":"',', '),'$[0]._')
 From Entity E
 Left Join EntityContact EC
 ON E.EntityID = EC.EntityId
@@ -86,65 +87,66 @@ Left Join (SElect MIN(EntityID) as [EntityID],MIN(AddressType) as [Address Type]
 ON E.EntityID = EA.EntityID
 Left Join (Select MAX(EntityContactID) as [EntityContactID], MAX(CallDate) as [Last Contact] From CallLog Group By EntityContactID) CL
 ON EC.EntityContactID = CL.EntityContactID
-LEFT JOIN Lookup AS ET 
-	ON E.EntityTypeID = ET.LookupID 
-LEFT JOIN LinkLookup AS EST 
-	ON E.entitysubtypeid = EST.LinkLookupID 
+LEFT JOIN Lookup AS ET
+ON E.EntityTypeID = ET.LookupID
+LEFT JOIN LinkLookup AS EST
+ON E.entitysubtypeid = EST.LinkLookupID
 Where E.Company LIKE '%' + @TextSearch + '%' OR EC.FirstName LIKE '%' + @TextSearch + '%' OR EC.Surname LIKE '%' + @TextSearch + '%'
 Order By E.Company
 END
 
 IF(@IsAdmin = 0)
 BEGIN
-Select 
-	E.EntityID as [EntityID],
-	EC.EntitycontactID as [EntityContactID],
-	E.Company as [CompanyName],
-	E.VendorNumber,
-	E.InActive,E.SalesConsID,
-	LJ.Value as [JobTitle],
-	EC.FirstName as [FirstName],
-	EC.Surname as [Lastname],
-	EC.Email as [Email],
-	EC.Phone1 as [Phone],
-	EC.Cell as [Mobile],
-	EA.Address1 + ',' + EA.City + ',' + EA.Region + ',' + EA.Country as [Address],
-	EC.Notes as [Notes],
-	CL.[Last Contact] as [LastContact],
-	E.DateAdded as [DateAdded],
-	EC.ContactPicture,
-	S.Firstname + ' ' + S.Surname as [SalesCons],
-	S.StaffPicture as [SalesConsPic],
-	LEFT(S.FirstName,1) + LEFT(S.Surname,1) as [SalesConsInitials],
-	EC.BirthDate,
-	EC.AnniversaryDate,
-	EC.Additional1 as [Skype],
-	EC.Additional2 as [Linkedin],
-	MultiSelect1IDs = JSON_VALUE(
-							REPLACE(
-								(Select _ = CONVERT(varchar,JT.MultiselectID) From CRMEntityMultiselect JT Where JT.EntityContactID = EC.EntityContactID AND JT.[Type] = 1 FOR JSON PATH)
-								,'"},{"_":"',', '),'$[0]._'),
-	MultiSelect1Names = JSON_VALUE(
-							REPLACE(
-								(Select _ = CONVERT(varchar,L.Value) From CRMEntityMultiselect JT Left Join Lookup L ON JT.MultiselectID = L.LookupID Where JT.EntityContactID = EC.EntityContactID AND JT.[Type] = 1 FOR JSON PATH)
-								,'"},{"_":"',', '),'$[0]._'),
-	MultiSelect2IDs = JSON_VALUE(
-							REPLACE(
-								(Select _ = CONVERT(varchar,JT.MultiselectID) From CRMEntityMultiselect JT Where JT.EntityContactID = EC.EntityContactID AND JT.[Type] = 2 FOR JSON PATH)
-								,'"},{"_":"',', '),'$[0]._'),
-	
-	MultiSelect2Names = JSON_VALUE(
-							REPLACE(
-								(Select _ = CONVERT(varchar,L.Value) From CRMEntityMultiselect JT Left Join Lookup L ON JT.MultiselectID = L.LookupID Where JT.EntityContactID = EC.EntityContactID AND JT.[Type] = 2 FOR JSON PATH)
-								,'"},{"_":"',', '),'$[0]._'),
-	GroupIDs = JSON_VALUE(
-							REPLACE(
-								(Select _ = CONVERT(varchar,L.LookupID) From EntityContactGroup JT Left Join Lookup L ON JT.GroupID = L.LookupID Where JT.EntityContactID = EC.EntityContactID FOR JSON PATH)
-								,'"},{"_":"',', '),'$[0]._'),
-	GroupNames = JSON_VALUE(
-							REPLACE(
-								(Select _ = CONVERT(varchar,L.Value) From EntityContactGroup JT Left Join Lookup L ON JT.GroupID = L.LookupID Where JT.EntityContactID = EC.EntityContactID FOR JSON PATH)
-								,'"},{"_":"',', '),'$[0]._')
+Select
+E.EntityID as [EntityID],
+EC.EntitycontactID as [EntityContactID],
+E.Company as [CompanyName],
+E.VendorNumber,
+E.AccountNum,
+E.InActive,E.SalesConsID,
+LJ.Value as [JobTitle],
+EC.FirstName as [FirstName],
+EC.Surname as [Lastname],
+EC.Email as [Email],
+EC.Phone1 as [Phone],
+EC.Cell as [Mobile],
+EA.Address1 + ',' + EA.City + ',' + EA.Region + ',' + EA.Country as [Address],
+EC.Notes as [Notes],
+CL.[Last Contact] as [LastContact],
+E.DateAdded as [DateAdded],
+EC.ContactPicture,
+S.Firstname + ' ' + S.Surname as [SalesCons],
+S.StaffPicture as [SalesConsPic],
+LEFT(S.FirstName,1) + LEFT(S.Surname,1) as [SalesConsInitials],
+EC.BirthDate,
+EC.AnniversaryDate,
+EC.Additional1 as [Skype],
+EC.Additional2 as [Linkedin],
+MultiSelect1IDs = JSON_VALUE(
+REPLACE(
+(Select _ = CONVERT(varchar,JT.MultiselectID) From CRMEntityMultiselect JT Where JT.EntityContactID = EC.EntityContactID AND JT.[Type] = 1 FOR JSON PATH)
+,'"},{"_":"',', '),'$[0]._'),
+MultiSelect1Names = JSON_VALUE(
+REPLACE(
+(Select _ = CONVERT(varchar,L.Value) From CRMEntityMultiselect JT Left Join Lookup L ON JT.MultiselectID = L.LookupID Where JT.EntityContactID = EC.EntityContactID AND JT.[Type] = 1 FOR JSON PATH)
+,'"},{"_":"',', '),'$[0]._'),
+MultiSelect2IDs = JSON_VALUE(
+REPLACE(
+(Select _ = CONVERT(varchar,JT.MultiselectID) From CRMEntityMultiselect JT Where JT.EntityContactID = EC.EntityContactID AND JT.[Type] = 2 FOR JSON PATH)
+,'"},{"_":"',', '),'$[0]._'),
+
+MultiSelect2Names = JSON_VALUE(
+REPLACE(
+(Select _ = CONVERT(varchar,L.Value) From CRMEntityMultiselect JT Left Join Lookup L ON JT.MultiselectID = L.LookupID Where JT.EntityContactID = EC.EntityContactID AND JT.[Type] = 2 FOR JSON PATH)
+,'"},{"_":"',', '),'$[0]._'),
+GroupIDs = JSON_VALUE(
+REPLACE(
+(Select _ = CONVERT(varchar,L.LookupID) From EntityContactGroup JT Left Join Lookup L ON JT.GroupID = L.LookupID Where JT.EntityContactID = EC.EntityContactID FOR JSON PATH)
+,'"},{"_":"',', '),'$[0]._'),
+GroupNames = JSON_VALUE(
+REPLACE(
+(Select _ = CONVERT(varchar,L.Value) From EntityContactGroup JT Left Join Lookup L ON JT.GroupID = L.LookupID Where JT.EntityContactID = EC.EntityContactID FOR JSON PATH)
+,'"},{"_":"',', '),'$[0]._')
 From Entity E
 Left Join EntityContact EC
 ON E.EntityID = EC.EntityId
