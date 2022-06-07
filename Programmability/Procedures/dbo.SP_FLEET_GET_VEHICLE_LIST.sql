@@ -20,10 +20,10 @@ CREATE PROCEDURE [dbo].[SP_FLEET_GET_VEHICLE_LIST] --@RoleID = 1, @UserID =1,@St
 @Volume AS NVARCHAR(MAX) = null,
 @GVM AS NVARCHAR(MAX) = null,
 @Payload AS NVARCHAR(MAX) = null,
-@Service AS NVARCHAR(MAX) = null,
-@BrakesServIntvls AS NVARCHAR(MAX) = null,
-@ShortRangeFuelTank AS NVARCHAR(MAX) = null,
-@LongRangeFuelTank AS NVARCHAR(MAX) = null,
+@ServiceIDs AS NVARCHAR(MAX) = null,
+@BrakesServIntvlIDs AS NVARCHAR(MAX) = null,
+@ShortRangeFuelTankIDs AS NVARCHAR(MAX) = null,
+@LongRangeFuelTankIDs AS NVARCHAR(MAX) = null,
 @ETag AS NVARCHAR(MAX) = null,
 @LeaseAccNo AS NVARCHAR(MAX) = null,
 @ChassisNo AS NVARCHAR(MAX) = null,
@@ -127,10 +127,10 @@ Height decimal,
 Volume decimal,
 GVM decimal,
 Payload decimal,
-Service float,
-BrakesServIntvls decimal,
-ShortRangeFuelTank decimal,
-LongRangeFuelTank decimal,
+Service varchar(5000),
+BrakesServIntvls varchar(5000),
+ShortRangeFuelTank varchar(5000),
+LongRangeFuelTank varchar(5000),
 ETag decimal,
 LeaseAccNo varchar(5000),
 ChassisNo varchar(5000),
@@ -173,10 +173,10 @@ bd.Height,
 bd.Volume,
 bd.GVM,
 bd.Payload,
-bd.Service,
-bd.BrakesServIntvls,
-bd.ShortRangeFuelTank,
-bd.LongRangeFuelTank,
+si.Value Service,
+bs.Value BrakesServIntvls,
+sr.Value ShortRangeFuelTank,
+lr.Value LongRangeFuelTank,
 bd.ETag,
 bd.LeaseAccNo,
 bd.ChassisNo,
@@ -199,6 +199,10 @@ left join Lookup st on bd.StatusID = st.LookupID
 left join Lookup m on bd.ManufacturerID = m.LookupID
 left join Lookup bt on bd.BodyTypeID = bt.LookupID
 left join Lookup td on bd.TrackingDeviceID = td.LookupID
+left join Lookup si on bd.ServiceID = si.LookupID
+left join Lookup bs on bd.BrakesServIntvlID = bs.LookupID
+left join Lookup sr on bd.ShortRangeFuelTankID = sr.LookupID
+left join Lookup lr on bd.LongRangeFuelTankID = lr.LookupID
 where 
 (@Category IS NULL OR CharIndex(',' + convert(varchar,bd.CategoryID) +',' ,  ',' + @Category + ',') > 0) AND
 (@Segmets IS NULL OR CharIndex(',' + convert(varchar,bd.SegmentID) +',' ,  ',' + @Segmets + ',') > 0) AND
@@ -217,10 +221,10 @@ where
 (@Volume IS NULL OR bd.Volume LIKE '%'+@Volume+'%') AND
 (@GVM IS NULL OR bd.GVM LIKE '%'+@GVM+'%') AND
 (@Payload IS NULL OR bd.Payload LIKE '%'+@Payload+'%') AND
-(@Service IS NULL OR bd.Service LIKE '%'+@Service+'%') AND
-(@BrakesServIntvls IS NULL OR bd.BrakesServIntvls LIKE '%'+@BrakesServIntvls+'%') AND
-(@ShortRangeFuelTank IS NULL OR bd.ShortRangeFuelTank LIKE '%'+@ShortRangeFuelTank+'%') AND
-(@LongRangeFuelTank IS NULL OR bd.LongRangeFuelTank LIKE '%'+@LongRangeFuelTank+'%') AND
+(@ServiceIDs IS NULL OR CharIndex(',' + convert(varchar,bd.ServiceID) +',' ,  ',' + @ServiceIDs + ',') > 0) AND
+(@BrakesServIntvlIDs IS NULL OR CharIndex(',' + convert(varchar,bd.BrakesServIntvlID) +',' ,  ',' + @BrakesServIntvlIDs + ',') > 0) AND
+(@ShortRangeFuelTankIDs IS NULL OR CharIndex(',' + convert(varchar,bd.ShortRangeFuelTankID) +',' ,  ',' + @ShortRangeFuelTankIDs + ',') > 0) AND
+(@LongRangeFuelTankIDs IS NULL OR CharIndex(',' + convert(varchar,bd.LongRangeFuelTankID) +',' ,  ',' + @LongRangeFuelTankIDs + ',') > 0) AND
 (@ETag IS NULL OR bd.ETag LIKE '%'+@ETag+'%') AND
 (@LeaseAccNo IS NULL OR bd.LeaseAccNo LIKE '%'+@LeaseAccNo+'%') AND
 (@ChassisNo IS NULL OR bd.ChassisNo LIKE '%'+@ChassisNo+'%') AND

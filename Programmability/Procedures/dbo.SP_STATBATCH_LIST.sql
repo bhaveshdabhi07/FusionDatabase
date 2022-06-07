@@ -30,15 +30,18 @@ Declare @StatBatchList Table
 	StatBatchStatusID int,
 	StatBatchStatusName nvarchar(max),
 	TotalValue decimal(18,2),
-	CreateDate datetime
+	CreateDate datetime,
+	DivisionID int,
+	DivisionName nvarchar(max)
 )
 
 Insert into @StatBatchList(AccStatBatchID,ReportCategoryID,ReportCategoryName,Month,StatBatchType,StatBatchStatusID,
-StatBatchStatusName,TotalValue)
+StatBatchStatusName,TotalValue,CreateDate,DivisionID,DivisionName)
 select ab.AccStatBatchID,ab.ReportCategoryID,rcat.Value,ab.Month,ab.StatBatchType,ab.StatBatchStatusID,
-abst.Value,SUM(astat.Value) from AccStatBatch ab
+abst.Value,SUM(astat.Value),ab.CreatedDate,dv.Value DivisionName,ab.DivisionID from AccStatBatch ab
 left join Lookup rcat on ab.ReportCategoryID=rcat.LookupID
 left join Lookup abst on ab.StatBatchStatusID=abst.LookupID
+left join Lookup dv on ab.DivisionID=dv.LookupID
 left join AccStats astat on ab.AccStatBatchID=astat.AccStatBatchID
 where (@ReportCategoryIDs is null or 
 @ReportCategoryIDs = '' OR CharIndex(',' + convert(varchar,ab.ReportCategoryID ) +',' ,  ',' + @ReportCategoryIDs + ',') > 0) and
@@ -48,7 +51,7 @@ where (@ReportCategoryIDs is null or
 (@BatchTypeIDs is null or @BatchTypeIDs = '' OR CharIndex(',' + ab.StatBatchType +',' ,  ',' + @BatchTypeIDs + ',') > 0) AND
 (@Month IS NULL OR CAST(ab.Month as date) = CAST(@Month as date))
 Group By ab.AccStatBatchID,ab.ReportCategoryID,rcat.Value,ab.Month,ab.StatBatchType,ab.StatBatchStatusID,
-abst.Value
+abst.Value,ab.CreatedDate,ab.DivisionID,dv.Value
 
 select @Count=COUNT(ab.AccStatBatchID) from @StatBatchList ab
 
@@ -75,6 +78,10 @@ CASE WHEN @SortBy = 4 AND @SortOrder = 'ASC'
             THEN ab.TotalValue END ASC,
       CASE WHEN @SortBy = 5 AND @SortOrder = 'DESC'
             THEN ab.TotalValue END DESC,
+	CASE WHEN @SortBy = 8 AND @SortOrder = 'ASC'
+            THEN ab.DivisionName END ASC,
+      CASE WHEN @SortBy = 8 AND @SortOrder = 'DESC'
+            THEN ab.DivisionName END DESC,
 	  CASE WHEN @SortBy = 0  
             THEN ab.CreateDate  END Desc
 	OFFSET     @Start ROWS       -- skip 10 rows

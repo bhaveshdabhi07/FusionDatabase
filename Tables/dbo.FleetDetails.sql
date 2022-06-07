@@ -2,7 +2,7 @@
   [fleetID] [int] IDENTITY,
   [RentalPrice] [money] NULL,
   [trackerCost] [money] NULL,
-  [Service] [money] NULL,
+  [ServiceID] [int] NULL,
   [LicenseExp] [datetime] NULL,
   [ModifiedBy] [int] NULL,
   [ModiifiedDate] [datetime] NULL,
@@ -49,9 +49,9 @@
   [GVM] [decimal] NULL,
   [Tare] [decimal] NULL,
   [Payload] [decimal] NULL,
-  [BrakesServIntvls] [decimal] NULL,
-  [ShortRangeFuelTank] [decimal] NULL,
-  [LongRangeFuelTank] [decimal] NULL,
+  [BrakesServIntvlID] [int] NULL,
+  [ShortRangeFuelTankID] [int] NULL,
+  [LongRangeFuelTankID] [int] NULL,
   [NrOfCameras] [int] NULL,
   [ETag] [decimal] NULL,
   [LeaseAccNo] [varchar](500) NULL,
@@ -61,6 +61,11 @@
   [FuelSaver] [bit] NULL,
   [StatusID] [int] NULL,
   [FullDescription] [nvarchar](max) NULL,
+  [TrackingID] [nvarchar](max) NULL,
+  [FridgeTypeID] [int] NULL,
+  [FridgeMakeID] [int] NULL,
+  [FridgeSizeID] [int] NULL,
+  [ObjectID] [nvarchar](max) NULL,
   CONSTRAINT [PK_FleetDetails] PRIMARY KEY CLUSTERED ([fleetID])
 )
 ON [PRIMARY]
