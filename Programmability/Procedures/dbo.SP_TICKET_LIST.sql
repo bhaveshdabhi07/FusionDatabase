@@ -11,8 +11,8 @@ CREATE PROCEDURE [dbo].[SP_TICKET_LIST](
 @IsClientUser as BIT,  
 @IsTicketManager as BIT,  
 @DefaultCustomer as INT,  
-@ShowCompleted as BIT,  
-@ShowCancelled as BIT,  
+@ShowCompleted as BIT = 0,  
+@ShowCancelled as BIT = 0, 
 @TicketStatusList nvarchar(max),  
 @TicketID AS INT,  
 @TicketTypeList nvarchar(max),  
@@ -41,7 +41,8 @@ CREATE PROCEDURE [dbo].[SP_TICKET_LIST](
 @EntityID int=null,
 @PageType nvarchar(max),
 @ResolutionTypeList nvarchar(max) = NULL,
-@SelectedIDs nvarchar(max) = NULL
+@SelectedIDs nvarchar(max) = NULL,
+@ProjectID AS INT
 )  
 
 AS 
@@ -156,6 +157,7 @@ TicketType nvarchar(max),
 TicketTypeColor nvarchar(max),  
 TicketTypeID int,  
 CurrentStatus nvarchar(max),  
+StatusColor nvarchar(max),
 ProblemType nvarchar(max),  
 ProblemSubType nvarchar(max),  
 ProblemSubTypeName nvarchar(max),  
@@ -337,6 +339,8 @@ where TicketID=T.ticketID
 	ISNULL(TT.Colour,'#000000') as TicketTypeColor,
 	TT.LookupID as TicketTypeID,
 	TS.Value as CurrentStatus,
+	ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = T.tStatus AND isListStatus = 1 and ClassType = 'TicketStatus'),
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleID AND StatusID = T.tStatus AND isListStatus = 1and ClassType = 'TicketStatus'),'#000000')) as StatusColor,
 	T.ProbType as ProblemType,  
 	T.ProbSubType as ProblemSubType,
 	PST.Value as ProblemSubTypeName,
@@ -483,6 +487,7 @@ and (ISNULL(@Subject,'') = '' OR CharIndex(LOWER(@Subject),LOWER(T.tSubj)) > 0)
 and (ISNULL(@CompanyName,'') = '' OR CharIndex(LOWER(@CompanyName),LOWER(E.Company)) > 0)  
 and (ISNULL(@MachineID,'') = '' OR MACHDET.MachineConfigID = @MachineID)  
 and (@EntityID is Null OR E.EntityID = @EntityID) 
+and (@ProjectID is Null OR T.projectID = @ProjectID) 
 and (@ResolutionTypeList is null or @ResolutionTypeList = '' OR CharIndex(',' + convert(varchar,T.ResolutionType) +',' ,  ',' + @ResolutionTypeList + ',') > 0)
 AND (@FilterTicketsDivision = 'FALSE' OR T.DivID IN (Select Distinct DivisionID From UserDivisions Where UserID = @UserID))
 END
@@ -541,6 +546,8 @@ Select
 	ISNULL(TT.Colour,'#000000') as TicketTypeColor,
 	TT.LookupID as TicketTypeID,
 	TS.Value as CurrentStatus,
+	ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = T.tStatus AND isListStatus = 1 and ClassType = 'TicketStatus'),
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleID AND StatusID = T.tStatus AND isListStatus = 1and ClassType = 'TicketStatus'),'#000000')) as StatusColor,
 	T.ProbType as ProblemType,  
 	T.ProbSubType as ProblemSubType,
 	PST.Value as ProblemSubTypeName,
@@ -687,6 +694,7 @@ and (ISNULL(@Subject,'') = '' OR CharIndex(LOWER(@Subject),LOWER(T.tSubj)) > 0)
 and (ISNULL(@CompanyName,'') = '' OR CharIndex(LOWER(@CompanyName),LOWER(E.Company)) > 0)  
 and (ISNULL(@MachineID,'') = '' OR MACHDET.MachineConfigID = @MachineID)  
 and (@EntityID is Null OR E.EntityID = @EntityID) 
+and (@ProjectID is Null OR T.projectID = @ProjectID) 
 and (@ResolutionTypeList is null or @ResolutionTypeList = '' OR CharIndex(',' + convert(varchar,T.ResolutionType) +',' ,  ',' + @ResolutionTypeList + ',') > 0)
 AND (@FilterTicketsDivision = 'FALSE' OR T.DivID IN (Select Distinct DivisionID From UserDivisions Where UserID = @UserID))
 
