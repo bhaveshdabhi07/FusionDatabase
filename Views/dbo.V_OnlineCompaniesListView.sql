@@ -73,7 +73,8 @@ SELECT
 	E.ReportCategoryID,
 	RC.Value as ReportCategory,
 	E.LastContactedDate,
-	EAD.GPSDirection
+	EAD.GPSDirection,
+	E.AccStatID
 FROM Entity AS E 
 LEFT JOIN Lookup AS ET 
 	ON E.EntityTypeID = ET.LookupID 
@@ -126,7 +127,6 @@ E.EntityID
 ,(select top 1 Address5 from EntityAddress a where (a.AddressType = 'GPS') and E.EntityID = a.EntityID) AS GPSDirection
 FROM dbo.Entity AS E) EAD on E.EntityID = EAD.EntityID
 WHERE (E.Company IS NOT NULL) AND (E.Company <> '')
-
 GO
 
 EXEC sys.sp_addextendedproperty N'MS_DiagramPane1', N'[0E232FF0-B466-11cf-A24F-00AA00A3EFFF, 1.00]
