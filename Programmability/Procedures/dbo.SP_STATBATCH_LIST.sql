@@ -38,7 +38,7 @@ Declare @StatBatchList Table
 Insert into @StatBatchList(AccStatBatchID,ReportCategoryID,ReportCategoryName,Month,StatBatchType,StatBatchStatusID,
 StatBatchStatusName,TotalValue,CreateDate,DivisionID,DivisionName)
 select ab.AccStatBatchID,ab.ReportCategoryID,rcat.Value,ab.Month,ab.StatBatchType,ab.StatBatchStatusID,
-abst.Value,SUM(astat.Value),ab.CreatedDate,dv.Value DivisionName,ab.DivisionID from AccStatBatch ab
+abst.Value,SUM(astat.Value),ab.CreatedDate,ab.DivisionID,dv.Value DivisionName from AccStatBatch ab
 left join Lookup rcat on ab.ReportCategoryID=rcat.LookupID
 left join Lookup abst on ab.StatBatchStatusID=abst.LookupID
 left join Lookup dv on ab.DivisionID=dv.LookupID
@@ -56,7 +56,7 @@ abst.Value,ab.CreatedDate,ab.DivisionID,dv.Value
 select @Count=COUNT(ab.AccStatBatchID) from @StatBatchList ab
 
 select @Count AS 'RowCount',ab.AccStatBatchID,ab.ReportCategoryID,ab.ReportCategoryName,ab.Month,ab.StatBatchType
-,ab.StatBatchStatusID,ab.StatBatchStatusName,ab.TotalValue from @StatBatchList ab
+,ab.StatBatchStatusID,ab.StatBatchStatusName,ab.TotalValue,ab.DivisionID,ab.DivisionName from @StatBatchList ab
 order by 
 CASE WHEN @SortBy = 1 AND @SortOrder = 'ASC'
             THEN ab.ReportCategoryName END ASC,
@@ -126,4 +126,5 @@ ON SL.Status=SLCOUNT.Status
 order by SVC.Position
 
 END
+
 GO
