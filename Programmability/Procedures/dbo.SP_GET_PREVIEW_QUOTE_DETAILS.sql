@@ -124,7 +124,9 @@ ISNULL(stk.Length,0) as StockLength,
 ps.FirstName + ' '+ ps.Surname as ValueAddRep,  
 lg.FirstName + ' '+ lg.Surname as SolutionRep,  
 ts.FirstName + ' '+ ts.Surname as TeleSalesRep,
-d.ExportedDoc
+d.ExportedDoc,
+rr.Value as RejectedReason,
+(select TOP 1 Description from Notes where QuoteID = d.DocID AND Subject = 'Quote Rejected') as RejectedComments
 from COST_ESTIMATE_MASTER d          
 join Entity cl on d.EntityID = cl.EntityID  
 left join Users ps on cl.SalesValueID = ps.StaffID  
@@ -141,7 +143,8 @@ left join Lookup payterm on cl.PaymentTerms = payterm.LookupID
 left join Lookup l on d.DivisionID = l.LookupID          
 left join Lookup ot1 on d.accCostOther1 = ot1.LookupID          
 left join Lookup ot2 on d.accCostOther2 = ot2.LookupID          
-left join Lookup ot3 on d.accCostOther3 = ot3.LookupID          
+left join Lookup ot3 on d.accCostOther3 = ot3.LookupID       
+left join Lookup rr on d.RejectReasonID = rr.LookupID  
 left join QuoteStationary qs on d.DocID = qs.QuoteID          
 left join Stationaries s on qs.StationaryID = s.ID          
 left join AccTaxType tt on cl.TaxTypeID = tt.TaxTypeID          
