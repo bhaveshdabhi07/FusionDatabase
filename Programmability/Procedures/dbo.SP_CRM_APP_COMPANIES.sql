@@ -28,6 +28,10 @@ E.VendorNumber,
 E.AccountNum,
 E.SalesConsID,
 E.InActive,
+TIT.Value as [Title],
+EC.Title as [TitleID],
+GEN.Value as [Gender],
+EC.Gender as [GenderID],
 LJ.Value as [JobTitle],
 LJ.LookupID as [JobTitleID],
 EC.FirstName as [FirstName],
@@ -51,6 +55,10 @@ E.EntityTypeID as ClientTypeID,
 ET.Value as ClientType,
 E.entitysubtypeid as ClientSubTypeID,
 EST.Value as ClientSubType,
+ABC.Value as [ABCRating],
+EC.ABCcatid as [ABCRatingID],
+BUSCAT.Value as [BusCat],
+EC.buscatid as [BusCatID],
 MultiSelect1IDs = JSON_VALUE(
 REPLACE(
 (Select _ = CONVERT(varchar,JT.MultiselectID) From CRMEntityMultiselect JT Where JT.EntityContactID = EC.EntityContactID AND JT.[Type] = 1 FOR JSON PATH)
@@ -91,6 +99,14 @@ LEFT JOIN Lookup AS ET
 ON E.EntityTypeID = ET.LookupID
 LEFT JOIN LinkLookup AS EST
 ON E.entitysubtypeid = EST.LinkLookupID
+Left Join Lookup TIT
+ON EC.Title = TIT.LookupID
+Left Join Lookup GEN
+ON EC.Gender = GEN.LookupID
+Left Join Lookup ABC
+ON EC.ABCcatid = ABC.LookupID
+Left Join Lookup BUSCAT
+ON EC.buscatid = BUSCAT.LookupID
 Where E.Company LIKE '%' + @TextSearch + '%' OR EC.FirstName LIKE '%' + @TextSearch + '%' OR EC.Surname LIKE '%' + @TextSearch + '%'
 Order By E.Company
 END
@@ -103,8 +119,14 @@ EC.EntitycontactID as [EntityContactID],
 E.Company as [CompanyName],
 E.VendorNumber,
 E.AccountNum,
-E.InActive,E.SalesConsID,
+E.SalesConsID,
+E.InActive,
+TIT.Value as [Title],
+EC.Title as [TitleID],
+GEN.Value as [Gender],
+EC.Gender as [GenderID],
 LJ.Value as [JobTitle],
+LJ.LookupID as [JobTitleID],
 EC.FirstName as [FirstName],
 EC.Surname as [Lastname],
 EC.Email as [Email],
@@ -122,6 +144,14 @@ EC.BirthDate,
 EC.AnniversaryDate,
 EC.Additional1 as [Skype],
 EC.Additional2 as [Linkedin],
+E.EntityTypeID as ClientTypeID,
+ET.Value as ClientType,
+E.entitysubtypeid as ClientSubTypeID,
+EST.Value as ClientSubType,
+ABC.Value as [ABCRating],
+EC.ABCcatid as [ABCRatingID],
+BUSCAT.Value as [BusCat],
+EC.buscatid as [BusCatID],
 MultiSelect1IDs = JSON_VALUE(
 REPLACE(
 (Select _ = CONVERT(varchar,JT.MultiselectID) From CRMEntityMultiselect JT Where JT.EntityContactID = EC.EntityContactID AND JT.[Type] = 1 FOR JSON PATH)
@@ -158,6 +188,18 @@ Left Join (SElect MIN(EntityID) as [EntityID],MIN(AddressType) as [Address Type]
 ON E.EntityID = EA.EntityID
 Left Join (Select MAX(EntityContactID) as [EntityContactID], MAX(CallDate) as [Last Contact] From CallLog Group By EntityContactID) CL
 ON EC.EntityContactID = CL.EntityContactID
+LEFT JOIN Lookup AS ET
+ON E.EntityTypeID = ET.LookupID
+LEFT JOIN LinkLookup AS EST
+ON E.entitysubtypeid = EST.LinkLookupID
+Left Join Lookup TIT
+ON EC.Title = TIT.LookupID
+Left Join Lookup GEN
+ON EC.Gender = GEN.LookupID
+Left Join Lookup ABC
+ON EC.ABCcatid = ABC.LookupID
+Left Join Lookup BUSCAT
+ON EC.buscatid = BUSCAT.LookupID
 Left Join (SElect MIN(DivisionID) as DivisionID,UserID From UserDivisions Group By USerID) U
 ON U.USerId = @UserID
 Left Join EntityDivision ED

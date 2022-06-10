@@ -42,7 +42,7 @@ CREATE PROCEDURE [dbo].[SP_TICKET_LIST](
 @PageType nvarchar(max),
 @ResolutionTypeList nvarchar(max) = NULL,
 @SelectedIDs nvarchar(max) = NULL,
-@ProjectID AS INT
+@ProjectID AS INT = NULL
 )  
 
 AS 
