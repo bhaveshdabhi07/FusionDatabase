@@ -138927,6 +138927,7 @@ SET @DocID =   {docid}
 SET @HideNotCounted =  {hidenotcounted}
 SET @ShowCost = {showcost} 
 
+SET @ShowCost = 1
 
 SELECT 
 Convert(varchar,isnull(max(A.LineID),0)) + ''#'' + 
@@ -139038,7 +139039,7 @@ HAVING (SUM(isnull([QtyOnSystem],0)) <> 0 OR SUM(isnull(A.[QtyCounted],0)) <> 0 
 AND 
 ((max(A.LineID) > 0 AND @HideNotCounted = 1 ) OR @HideNotCounted = 0)
 
-ORDER BY LLC.Value,LLB.Value, STK.StockCode, isnull(STKB.BatchNumber,''''), isnull(A.SerialNumber ,'''')', 0, '2022-02-03 10:16:00.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
+ORDER BY LLC.Value,LLB.Value, STK.StockCode, isnull(STKB.BatchNumber,''''), isnull(A.SerialNumber ,'''')', 0, '2022-06-09 15:49:46.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437141, N'cv_ProcessFlowMan', N'', N'--cv_ProcessFlowMan
 
 SELECT ProcessFlowID,isnull(LD.Value, ''All Divisions'') as [Division], TriggerArea AS [Trigger Area], TriggerField as [Trigger Field],Triggervalue as [Trigger Value],
