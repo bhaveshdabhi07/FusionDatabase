@@ -556,7 +556,7 @@ AND (@IsAdminParam = 1 OR @IsJobManager = 1 OR (select COUNT(*) from @tblJobType
 
 AND (@IsAdminParam = 1 OR @IsJobManager = 1 OR (select COUNT(*) from @tblJobStatus) = 0 OR P.ProjectStateID IN (select JobStatusID from @tblJobStatus))
 
-and (@JobNoParam IS NULL OR Convert(varchar(50), P.ProjectID) LIKE '%'+@JobNoParam+'%' OR Convert(varchar(50), P.ProjectNum) LIKE '%'+@JobNoParam+'%')
+and (@JobNoParam IS NULL OR Convert(varchar(50), P.ProjectID) LIKE '%'+@JobNoParam+'%' OR Convert(varchar(50), P.ProjectNum) LIKE '%'+@JobNoParam+'%' OR Convert(varchar(50), P.JobCode) LIKE '%'+@JobNoParam+'%')
 
 --and (@QuoteDescriptionParam IS NULL OR Convert(varchar(50), cem.DocID) LIKE '%'+@QuoteDescriptionParam+'%' OR Convert(varchar(50), cem.Descr) LIKE '%'+@QuoteDescriptionParam+'%')
 
@@ -730,7 +730,7 @@ AND (@IsAdminParam = 1 OR @IsJobManager = 1 OR (select COUNT(*) from @tblJobType
 
 AND (@IsAdminParam = 1 OR @IsJobManager = 1 OR (select COUNT(*) from @tblJobStatus) = 0 OR P.ProjectStateID IN (select JobStatusID from @tblJobStatus))
 
-and (@JobNoParam IS NULL OR Convert(varchar(50), P.ProjectID) LIKE '%'+@JobNoParam+'%' OR Convert(varchar(50), P.ProjectNum) LIKE '%'+@JobNoParam+'%')
+and (@JobNoParam IS NULL OR Convert(varchar(50), P.ProjectID) LIKE '%'+@JobNoParam+'%' OR Convert(varchar(50), P.ProjectNum) LIKE '%'+@JobNoParam+'%' OR Convert(varchar(50), P.JobCode) LIKE '%'+@JobNoParam+'%')
 
 --and (@QuoteDescriptionParam IS NULL OR Convert(varchar(50), cem.DocID) LIKE '%'+@QuoteDescriptionParam+'%' OR Convert(varchar(50), cem.Descr) LIKE '%'+@QuoteDescriptionParam+'%')
 

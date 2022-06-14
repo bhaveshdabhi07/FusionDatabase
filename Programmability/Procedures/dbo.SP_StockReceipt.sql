@@ -43,7 +43,7 @@ DECLARE @StockID int = (Select StockID From Creditor_Detail Where LineID = @Line
 DECLARE @RequiresScanning bit = (Select RequiresScanning From AccStock Where StockID = @StockID)
 
 DECLARE @SerialCheck float
-Set @SerialCheck = (Select ISNULL(SUM(QTY),0) From AccStockControl Where StockID = @StockID AND SerialNumber = @SerialCheck)
+Set @SerialCheck = (Select ISNULL(SUM(QTY),0) From AccStockControl Where StockID = @StockID AND SerialNumber = @SerialNumber)
 
 IF (@RequiresScanning = 1 AND @SerialCheck <> 0)
 BEGIN
