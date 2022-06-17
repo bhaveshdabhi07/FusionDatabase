@@ -15,8 +15,3 @@
 )
 ON [PRIMARY]
 GO
-
-CREATE INDEX [IX_ProjectRatesDateRange_ProjectID]
-  ON [dbo].[ProjectRatesDateRange] ([ProjectID])
-  ON [PRIMARY]
-GO

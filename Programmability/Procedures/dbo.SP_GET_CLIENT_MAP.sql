@@ -6,7 +6,9 @@ CREATE PROCEDURE [dbo].[SP_GET_CLIENT_MAP](
 @Country as nvarchar(max),
 @City as nvarchar(max),
 @IsAdmin as bit,
-@StaffID as int
+@StaffID as int,
+@IsLead as bit = 0,
+@IsDeal as bit = 0
 )
 
 AS
@@ -18,6 +20,15 @@ Last modified by  :
 Last modified     :    
 Comments          :     
 ***************************************************************************/
+
+--DECLARE @EntityName as Nvarchar(max) = NULL
+--DECLARE @Province as nvarchar(max) = NULL
+--DECLARE @Country as nvarchar(max) = NULL
+--DECLARE @City as nvarchar(max) = NULL
+--DECLARE @IsAdmin as bit = 1
+--DECLARE @StaffID as int = 1
+--DECLARE @IsLead as bit = 0
+--DECLARE @IsDeal as bit = 0
 
 Declare @EntityIDs Table
 (
@@ -35,7 +46,7 @@ Address nvarchar(max)
 )
 
 INSERT INTO #EntityAddress
-SELECT  e.EntityID, (e.Company + (CASE WHEN s.StaffID is not null THEN ' ( ' + ISNULL(s.Firstname,'') + ' ' + ISNULL(s.Surname,'') + ')' ELSE '' END)),
+SELECT Distinct e.EntityID, (e.Company + (CASE WHEN s.StaffID is not null THEN ' ( ' + ISNULL(s.Firstname,'') + ' ' + ISNULL(s.Surname,'') + ')' ELSE '' END)),
 ea.Address5, ''
 from Entity e
 JOIN EntityAddress ea on e.EntityID = ea.EntityID
@@ -57,7 +68,7 @@ END
 
 
 INSERT INTO #EntityAddress
-SELECT  e.EntityID,
+SELECT Distinct e.EntityID,
 (e.Company + (CASE WHEN s.StaffID is not null THEN ' ( ' + ISNULL(s.Firstname,'') + ' ' + ISNULL(s.Surname,'') + ')' ELSE '' END)),
 '', 
 ISNULL(ea.Address1,'') + (CASE WHEN ea.Address2 is not null THEN ', ' + ISNULL(ea.Address2,'') ELSE '' END) + ' ' +
@@ -69,6 +80,8 @@ ISNULL(ea.Address1,'') + (CASE WHEN ea.Address2 is not null THEN ', ' + ISNULL(e
 from Entity e
 JOIN EntityAddress ea on e.EntityID = ea.EntityID
 LEFT JOIN Staff s on e.SalesConsID = s.StaffID
+Left Join (Select EntityID, CASE WHEN ISNULL(IsDeal,0) = 0 AND ISNULL(Converted,0) = 0 THEN 1 ELSE 0 END as [IsLead] From LeadDetails) LD on E.EntityID = LD.EntityID
+Left Join (Select EntityID, CASE WHEN ISNULL(IsDeal,0) = 1 AND ISNULL(Converted,0) = 0 THEN 1 ELSE 0 END as [IsDeal] From LeadDetails) DD ON E.EntityID = DD.EntityID
 where e.EntityID NOT IN (select EntityID from @EntityIDs) AND
 ea.AddressType = 'Physical'
 and (@EntityName IS NULL OR e.Company LIKE '%'+@EntityName+'%')
@@ -76,6 +89,9 @@ and (@Province IS NULL OR Convert(varchar(500), ea.Region) LIKE '%'+@Province+'%
 and (@City IS NULL OR Convert(varchar(500), ea.City) LIKE '%'+@City+'%')
 and (@Country IS NULL OR Convert(varchar(500), ea.Country) LIKE '%'+@Country+'%')
 AND (@IsAdmin = 1 OR e.SalesConsID = @StaffID)
+AND (@IsLead = 0 OR LD.IsLead = 1)
+AND (@IsDeal = 0 OR DD.IsDeal = 1)
+
 
 
 SELECT * from #EntityAddress where RTRIM(LTRIM(ISNULL(Address,''))) <> ''

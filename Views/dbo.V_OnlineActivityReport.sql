@@ -12,7 +12,8 @@ SELECT DISTINCT
 						 A_1.ContIDStr,
 						 A_1.DateModified,
 						 A_1.Company as ClientName,
-						 A_1.EntityContactIDStr as ContactName
+						 A_1.EntityContactIDStr as ContactName,
+						 A_1.Date AS [DateNext]
 
 FROM            (
 						SELECT        

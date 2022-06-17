@@ -110,6 +110,8 @@
   [StopTimeForOrderPlace] [time] NULL,
   [CheckOnlineLevel] [bit] NULL,
   [CheckDeliveryLoadTime] [bit] NULL,
+  [ServiceCommissionPerc] [float] NULL,
+  [MaterialCommissionPerc] [float] NULL,
   CONSTRAINT [PK_Entities] PRIMARY KEY CLUSTERED ([EntityID])
 )
 ON [PRIMARY]
