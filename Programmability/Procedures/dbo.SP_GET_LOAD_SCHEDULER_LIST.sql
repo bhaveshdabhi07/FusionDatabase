@@ -1,7 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
 CREATE PROCEDURE [dbo].[SP_GET_LOAD_SCHEDULER_LIST](
 @Start BIGINT = null,
 @Length BIGINT = null,
@@ -20,14 +18,14 @@ CREATE PROCEDURE [dbo].[SP_GET_LOAD_SCHEDULER_LIST](
 @Status AS NVARCHAR(MAX) = null,
 @Manager AS NVARCHAR(MAX) = null,
 @Route AS NVARCHAR(MAX) = null,
-@PlanIDs AS NVARCHAR(MAX) = null,
 @PlanStartDate AS datetime,
 @PlanEndDate AS datetime,
 @CreatedStartDate AS datetime,
 @CreatedEndDate AS datetime,
 @CompletedStartDate AS datetime,
 @CompletedEndDate AS datetime,
-@ShowCompleted AS bit
+@ShowCompleted AS bit,
+@PlanIDs AS NVARCHAR(MAX) = null
 )
 AS
 /***************************************************************************

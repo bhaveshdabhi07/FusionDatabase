@@ -20,6 +20,7 @@ CREATE PROCEDURE [dbo].[SP_FLEET_GET_VEHICLE_LIST] --@RoleID = 1, @UserID =1,@St
 @Volume AS NVARCHAR(MAX) = null,
 @GVM AS NVARCHAR(MAX) = null,
 @Payload AS NVARCHAR(MAX) = null,
+@ObjectID AS NVARCHAR(MAX) = null,
 @ServiceIDs AS NVARCHAR(MAX) = null,
 @BrakesServIntvlIDs AS NVARCHAR(MAX) = null,
 @ShortRangeFuelTankIDs AS NVARCHAR(MAX) = null,
@@ -140,7 +141,8 @@ TrackingDevice varchar(5000),
 LicenceType varchar(5000),
 NrOfCameras int,
 Eurospec int,
-LicenseExp datetime
+LicenseExp datetime,
+ObjectID varchar(5000)
 )
 
 
@@ -186,7 +188,8 @@ td.Value as TrackingDevice,
 bd.LicenceType,
 bd.NrOfCameras,
 bd.Eurospec,
-bd.LicenseExp
+bd.LicenseExp,
+bd.ObjectID
 from FleetDetails bd
 left join Users u on bd.ModifiedBy = u.UserID
 LEFT join Staff stf on u.StaffID = stf.StaffID
@@ -221,6 +224,7 @@ where
 (@Volume IS NULL OR bd.Volume LIKE '%'+@Volume+'%') AND
 (@GVM IS NULL OR bd.GVM LIKE '%'+@GVM+'%') AND
 (@Payload IS NULL OR bd.Payload LIKE '%'+@Payload+'%') AND
+(@ObjectID IS NULL OR bd.ObjectID LIKE '%'+@ObjectID+'%') AND
 (@ServiceIDs IS NULL OR CharIndex(',' + convert(varchar,bd.ServiceID) +',' ,  ',' + @ServiceIDs + ',') > 0) AND
 (@BrakesServIntvlIDs IS NULL OR CharIndex(',' + convert(varchar,bd.BrakesServIntvlID) +',' ,  ',' + @BrakesServIntvlIDs + ',') > 0) AND
 (@ShortRangeFuelTankIDs IS NULL OR CharIndex(',' + convert(varchar,bd.ShortRangeFuelTankID) +',' ,  ',' + @ShortRangeFuelTankIDs + ',') > 0) AND
@@ -328,6 +332,8 @@ CASE WHEN @SortOrder = 'asc' AND @SortBy = 36 THEN B.LicenseExp END,
 CASE WHEN @SortOrder = 'desc' AND @SortBy = 36 THEN B.LicenseExp END desc,
 CASE WHEN @SortOrder = 'asc' AND @SortBy = 37 THEN B.ManufactureDate END,
 CASE WHEN @SortOrder = 'desc' AND @SortBy = 37 THEN B.ManufactureDate END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 43 THEN B.ObjectID END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 43 THEN B.ObjectID END desc,
 CASE WHEN @SortOrder is null AND @SortBy = 0 THEN B.ModifiedDate END desc
 OFFSET     @Start ROWS       -- skip 10 rows
 FETCH NEXT @Length ROWS ONLY
