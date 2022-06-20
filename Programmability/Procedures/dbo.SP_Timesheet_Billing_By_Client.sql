@@ -7,7 +7,10 @@ CREATE PROCEDURE [dbo].[SP_Timesheet_Billing_By_Client]
 @SortBy as int ,        
 @SortOrder as  Varchar(8000),  
 @DateFrom datetime,
-@DateTo datetime
+@DateTo datetime,
+@Wildcard nvarchar(max),
+@Division nvarchar(max),
+@BusinessUnit nvarchar(max)
 )
 AS
 
@@ -48,6 +51,7 @@ CREATE TABLE #TempData
 [Module] varchar(500),
 [Staff No] varchar(50),
 [Staff] varchar(1000),
+[StaffPicture] varchar(5000),
 [Hours] decimal(18,2),
 [Rate] decimal(18,2),
 [RateStartDate] date,
@@ -83,6 +87,7 @@ isnull(P.ProjectName,''),
 isnull(M.ModuleName,''),
 isnull(S.StaffNum,S.StaffID),
 S.Staff,
+S.StaffPicture,
 sum(DateDiff(n, DA.[Date], DA.EndDate) /60.00) as [Hours],
 sum(CASE WHEN  (RCA.ConsultantID) is not null THEN (RCA.[RateAmount])
 ELSE CASE WHEN PBT.[BillingTypeID]= 2 THEN [FixedProjectRate]
@@ -127,7 +132,7 @@ FROM TimesheetBilling
 ) DA
 LEFT JOIN (SELECT UserID, StaffID FROM Users) U
 ON DA.ForUserID = U.UserID
-LEFT JOIN (SELECT StaffID, CASE WHEN isnull(Nickname,'') = '' THEN Firstname ELSE NickName END + ' ' + isnull(surname,'') as [Staff], StaffNum, JobDepartment, CASE WHEN isContractor = 1 OR isOther = 1 THEN 0 ELSE 1 END as [IsPermanent], DoNotShowOnBillingReport, CostToCompany  FROM Staff) S
+LEFT JOIN (SELECT StaffID, CASE WHEN isnull(Nickname,'') = '' THEN Firstname ELSE NickName END + ' ' + isnull(surname,'') as [Staff],StaffPicture, StaffNum, JobDepartment,Departmentid, CASE WHEN isContractor = 1 OR isOther = 1 THEN 0 ELSE 1 END as [IsPermanent], DoNotShowOnBillingReport, CostToCompany  FROM Staff) S
 ON U.StaffID = S.StaffID
 LEFT JOIN (SELECT * FROM StaffCost) CTC
 ON S.StaffID = CTC.StaffID AND DA.[Date] between CTC.ValidFrom AND CTC.ValidTo
@@ -174,9 +179,13 @@ ON S.StaffID = AP.StaffID AND year(DA.[Date] ) = year(AP.DatePaid) AND month( DA
 LEFT JOIN (SELECT docid, sum(isnull(Amount,0)) as [PurePayroll]  FROM AccPayrollEarnings WHERE isnull(IsBenefit,0) = 0 GROUP BY docid ) APE
 ON AP.DocID = APE.DocID
 WHERE  /*(DA.ForUserID in (174)) AND*/ (DA.[Date] BETWEEN @DateFrom AND @DateTo) AND  (isnull(S.DoNotShowOnBillingReport,0) = 0 )  
+ AND (@Wildcard IS NULL OR S.Staff LIKE '%' + @Wildcard + '%' OR S.StaffNum LIKE '%' + @Wildcard + '%' OR E.Company LIKE '%' + @Wildcard + '%'
+	  OR E.AccountNum LIKE '%' + @Wildcard + '%' OR M.ModuleName LIKE '%' + @Wildcard + '%')
+	  AND (@Division IS NULL OR CharIndex(',' + convert(varchar,S.Departmentid) +',' ,  ',' + @Division + ',') > 0)
+	  AND (@BusinessUnit IS NULL OR CharIndex(',' + convert(varchar,S.JobDepartment) +',' ,  ',' + @BusinessUnit + ',') > 0)
 
 GROUP BY Da.TimesheetID, isnull(E.AccountNum, E.EntityID), isnull(E.Company,''),isnull(P.ProjectNum,convert(varchar,P.ProjectID)),isnull(P.ProjectName,''),
-isnull(S.StaffNum,S.StaffID),S.Staff,DA.OverrideRate,  M.ModuleName, LBusUnit.Value,LineStatusID,RCC.[RateAmount],CTCER.Rate,CTC.EstHourlyCost,
+isnull(S.StaffNum,S.StaffID),S.StaffPicture,S.Staff,DA.OverrideRate,  M.ModuleName, LBusUnit.Value,LineStatusID,RCC.[RateAmount],CTCER.Rate,CTC.EstHourlyCost,
 S.CostToCompany,DA.BillingStatusID, WT.Value, LSBusUnit.Value,P.EntityID,P.ProjectID,DA.ForUserID,CTC.IsHourlyContractor,CTC.EstMonthlyCost,DA.Date, S.IsPermanent,
 CASE WHEN @UsePayrollCost = 1 THEN isnull(APE.[PurePayroll],0) ELSE 0 END,
 isnull(RCR.ValidFrom, isnull(PFB.DateFrom, RCA.ValidFrom)),
@@ -341,6 +350,7 @@ DECLARE @TSReport TABLE
 [StaffBusinessUnit] varchar(1000) collate Database_Default,
 [ProjectBusinessUnit] varchar(1000) collate Database_Default,
 [StaffNum] varchar(50) collate Database_Default,
+[StaffPicture] varchar(5000) collate Database_Default,
 [Module] varchar(1000) collate Database_Default,
 [Date] datetime,
 [Hours] decimal(18,2),
@@ -382,12 +392,13 @@ DECLARE @TSReport TABLE
 
 
 --Details (Rank 3)
-INSERT INTO @TSReport ([UserName], [StaffNum], [StaffBusinessUnit], [ProjectBusinessUnit], [Module] , [Hours], [BillingType], [CostPerHour] ,[CalcCostPerHour],[CalcCostPerHourPayroll],
+INSERT INTO @TSReport ([UserName], [StaffNum], [StaffPicture],[StaffBusinessUnit], [ProjectBusinessUnit], [Module] , [Hours], [BillingType], [CostPerHour] ,[CalcCostPerHour],[CalcCostPerHourPayroll],
 [CapturedCost], [CapturedCostPayroll], [CostToCompanyTotal],[CostToCompanyTotalPayroll], [Rate], [CapturedRate], [RateValidFrom], [RateValidTo], [Total Rate],Rank3,Rank2,Rank1,
 [BillableHours],[NonBillableHours], TimeOffHours, [NoCostHours], EntityID, BillingTypeID,[ProjectID],UserID, Currency, ROE, [IsDuplicate],[IsPermanent] )
 SELECT
 Staff as [Description],
 [Staff No],
+T.StaffPicture,
 [StaffBusinessUnit],[BusinessUnit] , null /*Module*/ as [Module],
 sum([Hours]),
 CASE BillingTypeID
@@ -443,7 +454,7 @@ LEFT JOIN (SELECT EntityID, Currency FROM Entity) E
       ON T.EntityID = E.EntityID
 LEFT JOIN (SELECT ExchangeRateID, Currency, Rate As [ROE], IsDefault FROM ExchangeRates) ER
       ON (E.Currency = ER.ExchangeRateID) OR (isnull(E.Currency,0) = 0 AND ER.IsDefault =1)
-Group By  [CostPerHour],T.CostPerMonth ,T.CostPerMonthPayroll ,T.[Rate],Staff, [Staff No], /*Module,*/ Company,[Project No],Project, BusinessUnit,BillingTypeID,[StaffBusinessUnit], T.[EntityID], BillingTypeID,T.[ProjectID], T.UserID, ER.Currency, ER.ROE , T.IsPermanent, T.CalculatedCostPerHour, T.[CalculatedCostPerHourPayroll], T.CalculatedRatePerHour, T.RateStartDate, T.RateEndDate
+Group By  [CostPerHour],T.CostPerMonth ,T.CostPerMonthPayroll ,T.[Rate],Staff, [Staff No],StaffPicture, /*Module,*/ Company,[Project No],Project, BusinessUnit,BillingTypeID,[StaffBusinessUnit], T.[EntityID], BillingTypeID,T.[ProjectID], T.UserID, ER.Currency, ER.ROE , T.IsPermanent, T.CalculatedCostPerHour, T.[CalculatedCostPerHourPayroll], T.CalculatedRatePerHour, T.RateStartDate, T.RateEndDate
 
 
 UPDATE @TSReport
@@ -481,6 +492,7 @@ A.[Client Account Number] as ClientAccountNumber,
 [Heading] as [Client],
 A.Industry as [Industry],
 [StaffNum] as [StaffNo],
+[StaffPicture],
 CASE
 WHEN @GroupBy = 'User Name' THEN [StaffBusinessUnit]
 ELSE [UserName]
@@ -530,7 +542,7 @@ A.Notes,
 CASE WHEN IsDuplicate = 1 THEN 'Check duplicate rate' ELSE CASE WHEN [BillableHours] > 0 AND [BillingType] Not LIKE '%Internal%' AND ISNULL( [BillingType],'') <>'' AND ISNULL([Rate],0) = 0 THEN 'Check zero rate' ELSE '' END END as [Comments]
 FROM (
 --Details
-SELECT PD.Value as [Project Division], isnull(Rank2,'Unknown') as [Heading], TS.[StaffNum], [UserName], Company as [Client Name],  E.accountnum as [Client Account Number], ISNULL(PSC.Value,'') as [Project Service Category], ISNULL(PS.Value,'') as [Project Service], ISNULL(PMANS.FirstName,'') + ' ' + ISNULL(PMANS.Surname,'') as [Delivery Manager],   [ProjectBusinessUnit],[StaffBusinessUnit], P.ProjectName as [Project Name], P.PoNum as [Order No.],LD.Value as [Division],
+SELECT PD.Value as [Project Division], isnull(Rank2,'Unknown') as [Heading], TS.[StaffNum],TS.StaffPicture, [UserName], Company as [Client Name],  E.accountnum as [Client Account Number], ISNULL(PSC.Value,'') as [Project Service Category], ISNULL(PS.Value,'') as [Project Service], ISNULL(PMANS.FirstName,'') + ' ' + ISNULL(PMANS.Surname,'') as [Delivery Manager],   [ProjectBusinessUnit],[StaffBusinessUnit], P.ProjectName as [Project Name], P.PoNum as [Order No.],LD.Value as [Division],
 TS.[Hours], BillableHours, NonBillableHours, TimeOffHours, [NoCostHours], BillingType, Currency, CostPerHour,CalcCostPerHour,TS.CapturedCost,  TS.Rate, TS.CapturedRate, CostToCompanyTotal, GP, TS.[Total Rate],GPPercent,ROE,N.Note as [Notes],null as [Utilisation],null as [UtilisationEx],[IsDuplicate],
 Rank2,Rank1, TS.[Rank3],
 CASE isnull(Ts.IsPermanent ,0) WHEN 0 THEN 'Contractor' ELSE 'Permanent' END as [Staff Type],

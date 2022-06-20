@@ -6,8 +6,11 @@ CREATE PROCEDURE [dbo].[SP_Timesheet_User_Summary_Util]
 @Length AS INT,        
 @SortBy as int ,        
 @SortOrder as  Varchar(8000),  
-	@StartDate datetime,
-	@EndDate datetime
+@StartDate datetime,
+@EndDate datetime,
+@Wildcard nvarchar(max),
+@Division nvarchar(max),
+@BusinessUnit nvarchar(max)
 )
 
 AS
@@ -46,6 +49,7 @@ Select
 	A.[ClientAccountNumber],
 	A.[StaffNumber],
 	A.[StaffName],
+	A.StaffPicture,
 	A.[StaffBusinessUnit],
 	A.[DeliveryManager],
 	A.[WorkCode],
@@ -64,6 +68,7 @@ SELECT
 	A.[ProjectDivision],
 	A.[StaffNumber],
 	A.[StaffName],
+	A.StaffPicture,
 	A.[StaffBusinessUnit],
 	A.[ClientBusinessCategory],
 	A.Client,
@@ -98,6 +103,7 @@ FROM (
 		CASE WHEN ISNULL(PDIV.Value,'') = 'DVT INTERNAL' THEN 'INTERNAL' ELSE ISNULL(PDIV.Value,'') END as [ProjectDivision],
 		ISNULL(S.StaffNum,'') AS [StaffNumber],
 		ISNULL(S.Staff,'') AS [StaffName],
+		ISNULL(S.StaffPicture,'') AS [StaffPicture],
 		ISNULL(LSBU.Value,'') AS [StaffBusinessUnit],
 		ISNULL(LEBC.Value,'') AS [ClientBusinessCategory],
 		ISNULL(E.Company,'') AS [Client],
@@ -143,7 +149,7 @@ FROM (
 		) DA
 	LEFT JOIN (SELECT UserID, StaffID FROM Users) U
 		ON DA.ForUserID = U.UserID
-	LEFT JOIN (SELECT StaffID, isnull(firstname,'') + ' ' + isnull(surname,'') as [Staff], StaffNum, JobDepartment, IsPermanent, Jobdiscr, Departmentid, HRLocation,CosttoCompany FROM Staff) S
+	LEFT JOIN (SELECT StaffID, isnull(firstname,'') + ' ' + isnull(surname,'') as [Staff], StaffNum,StaffPicture, JobDepartment, IsPermanent, Jobdiscr, Departmentid, HRLocation,CosttoCompany FROM Staff) S
 		ON U.StaffID = S.StaffID
 	LEFT JOIN Lookup LHRL
 		ON LHRL.LookupID = S.HRLocation
@@ -203,7 +209,12 @@ FROM (
 	LEFT JOIN STAFF SPM
 		ON PMAN.StaffID = SPM.StaffID
 	 WHERE (DA.[Date] BETWEEN @StartDate AND @EndDate) AND  (isnull(SL.ChangedToDeptID , S.JobDepartment) in ( 0 ) OR '0' = convert(varchar,'0'))
+	 AND (@Wildcard IS NULL OR S.Staff LIKE '%' + @Wildcard + '%' OR S.StaffNum LIKE '%' + @Wildcard + '%' OR E.Company LIKE '%' + @Wildcard + '%'
+	  OR E.AccountNum LIKE '%' + @Wildcard + '%' OR LHRL.Value LIKE '%' + @Wildcard + '%' OR M.ModuleName LIKE '%' + @Wildcard + '%')
+	  AND (@Division IS NULL OR CharIndex(',' + convert(varchar,S.Departmentid) +',' ,  ',' + @Division + ',') > 0)
+	  AND (@BusinessUnit IS NULL OR CharIndex(',' + convert(varchar,S.JobDepartment) +',' ,  ',' + @BusinessUnit + ',') > 0)
 	GROUP BY S.StaffNum, 
+	S.StaffPicture,
 		LSBU.Value, 
 		LEBC.Value,
 		LHRL.Value,
@@ -239,6 +250,7 @@ FROM (
 ) A
 GROUP BY A.[ProjectDivision], A.[StaffNumber],
 	A.[StaffName],
+	A.StaffPicture,
 	A.[StaffBusinessUnit],
 	A.[ClientBusinessCategory],
 	A.Client,
