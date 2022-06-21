@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[LoadingTripList]
 (
 @start BIGINT = null,
@@ -47,6 +46,7 @@ AZ.ZoneName as Route,
 PT.LoadingDate,
 PT.StatusID,
 L.Value AS StatusName,
+L.Colour as StatusColor,
 PT.VehicleID,
 F.FullDescription AS Vehicle
 FROM LoadPlanTrips AS PT
