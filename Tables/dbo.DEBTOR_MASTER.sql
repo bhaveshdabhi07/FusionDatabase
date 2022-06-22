@@ -78,6 +78,7 @@
   [QLinkExpired] [bit] NULL,
   [ZoneID] [int] NULL,
   [ReportCatID] [int] NULL,
+  [TripID] [int] NULL,
   CONSTRAINT [PK_DEBTOR_MASTER] PRIMARY KEY CLUSTERED ([DocID])
 )
 ON [PRIMARY]

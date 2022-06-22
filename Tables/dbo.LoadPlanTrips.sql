@@ -8,6 +8,10 @@
   [VehicleID] [int] NULL,
   [TripName] [varchar](500) NULL,
   [TypeID] [int] NULL,
+  [DateCreated] [datetime] NULL,
+  [CreatedBy] [int] NULL,
+  [DateModified] [datetime] NULL,
+  [ModifiedBy] [int] NULL,
   CONSTRAINT [PK_LoadPlanTrips] PRIMARY KEY CLUSTERED ([TripID])
 )
 ON [PRIMARY]
