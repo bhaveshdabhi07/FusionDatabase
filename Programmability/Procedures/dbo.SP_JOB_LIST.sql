@@ -341,7 +341,8 @@ CREATE TABLE #TEMP
 	   TotalCost money,
 	   ClientType VARCHAR(4000),
        ClientSubType VARCHAR(4000),
-	   AccountNumber VARCHAR(4000)
+	   AccountNumber VARCHAR(4000),
+	   QuoteForName VARCHAR(4000)
 )
 
 Insert Into #TEMP
@@ -480,7 +481,8 @@ Select
 	(select SUM(ced2.CostPriceEx * ced2.Qty) from COST_ESTIMATE_DETAIL ced2 where ced2.DocID = P.CEDocID) as TotalCost,
 	typ.Value as ClientType,
 	styp.Value as ClientSubType,
-	E.accountnum
+	E.accountnum,
+	QF.Value
 From Projects P
 Left Join Lookup LSTAT
 	ON P.ProjectStateID = LSTAT.LookupID
@@ -510,6 +512,8 @@ Left Join Lookup LM
 	ON FD.VehicleMakeID = LM.LookupID
 Left Join Lookup DIV
 	ON P.DivID = DIV.LookupID
+Left Join Lookup QF
+	ON P.QuoteForID = QF.LookupID
 Left Join COST_ESTIMATE_MASTER CEM
 	ON P.CEDocID = CEM.DocID
 Left Join COST_ESTIMATE_MASTER CEMP
@@ -695,6 +699,7 @@ CASE ISNULL(@SortColumnParam,0)
 					   WHEN 51 THEN 'JobID'
 					   WHEN 52 THEN 'JobID'
 					   WHEN 53 THEN 'AccountNumber'
+					    WHEN 54 THEN 'QuoteForName'
                      WHEN 0 THEN 'JobID' END
 
 SET @DynamicSQL = 'UPDATE #Temp SET [RowNumber] = R FROM(SELECT JOBID, ROW_NUMBER() OVER (ORDER BY ' + @Colname + ' ' + ISNULL(@SortDirParam,'desc') + ') AS R FROM #TEMP) AS A WHERE A.JobID = #TEMP.JobID'

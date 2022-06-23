@@ -4,9 +4,12 @@ CREATE View [dbo].[V_SERIALNO_LIST]
 
 As
 
-SELECT SC.StockControlID, LDiv.Value as [Division],
+SELECT 
+ROW_NUMBER() OVER(ORDER BY STK.StockCode, SC.SerialNumber) AS ID,
+SC.StockControlID, LDiv.Value as [Division],
 STK.StockCode as [Code], STK.StockDescription as [Description],
-SC.SerialNumber as [SerialNo] ,AdjustDate as [Date Adjusted], LLC.Value as [Container],
+SC.SerialNumber as [SerialNo] ,AdjustDate as [Date Adjusted],
+SC.ContainerID,LLC.Value as [Container],
 Case WHEN SC.Qty < 0 THEN 'Out' ELSE 'In' END as [Direction],
 SC.DocType as [Adjusting Doc Type],
 Isnull(DM.DocNo, isnull(CM.DocNo, isnull(EM.DocNo, SC.DocID))) as [Adjusting Doc No],
