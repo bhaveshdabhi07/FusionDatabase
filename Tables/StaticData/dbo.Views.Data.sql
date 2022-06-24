@@ -3455,10 +3455,17 @@ ec.Address1, ec.Address2, ec.Address3, ec.City, ec.State, ec.Code, ec.Region, ec
 ec.DateModified, ec.OutlookID, LT.Value, ec.InActive
 {orderby}', 0, '2022-03-18 10:10:27.000', 0, 0, 1, 'FUSIONDEV', 'JohanB')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (435401, N'cv_entitysearch_cli1', N'', N'
-select {top}
+select 
+{top}
     e.EntityID, 
     '''' as [ ],
     e.EntityID As [ID],
+	STUFF((
+		select  '',''+ Div.Value from EntityDivision ta
+		left join Entity stf on ta.EntityID=stf.EntityID
+		Left Join Lookup Div ON ta.DivisionID = Div.LookupID
+		where ta.EntityID=E.EntityID
+		for xml path('''')),1,1,'''') as Divisions,
     e.Company, 
     LegalName as [Legal Name],
 	EC.Contact,
@@ -3576,7 +3583,7 @@ LEFT JOIN (	select lookupid as ReportCategoryId, value as ReportCategory from lo
 {matrixjoin}
 {where}
 
-ORDER BY E.Company', 0, '2021-04-12 14:34:08.000', NULL, 0, 1, 'FUSIONDEV', 'Arvindt')
+ORDER BY E.Company', 0, '2022-06-17 08:45:16.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (435402, N'cv_entitysearch_sup1_OLD', N'', N'select 	e.EntityID,
         '''' as [ ], 
 	Company, 
@@ -9280,17 +9287,20 @@ ORDER BY DocNo Desc', 0, NULL, NULL, NULL, 1, 'DYLAN-LAPTOP', 'dylana')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (435560, N'cv_Acc_AssetSchedule', N'', N'SELECT AssetDetailID, convert(varchar,AD.SchedDate,111) as [Date],Units, convert( varchar, cast(DepRate * 100 as money))  as [Rate], 
 convert(varchar,cast(AD.DepExpense as money),1) as [Dep. Expense],
 convert(varchar,cast(sum(AD2.DepExpense) as money),1) as [Accumulated Dep.],
-convert(varchar,cast(A.Cost - sum(AD2.DepExpense) as money),1) as [Book Value]
+convert(varchar,cast(A.Cost - sum(AD2.DepExpense) as money),1) as [Book Value],
+Case when ISNULL(cast(AD.ReportCategoryID as varchar(1)),''0'')=''0'' then '' '' else RC.Value end  as [Report Category]
 FROM AccAssetDetail AD
 LEFT JOIN (SELECT DepExpense, AssetID, SchedDate FROM AccAssetDetail) AD2
 ON AD.AssetID = AD2.AssetID  AND AD2.SchedDate <=  AD.SchedDate
 LEFT JOIN (SELECT AssetID, Cost FROM AccASSET) A
 ON AD.AssetID = A.AssetID
+Left Join (Select Value, LookupID from Lookup ) RC
+ON AD.ReportCategoryID = RC.LookupID
 WHERE 
 isnull(AD.NoDepreciation,0) = 0
 AND AD.AssetID = {assetid}
-GROUP BY AD.AssetDetailID, AD.SchedDate, AD.Units, AD.DepRate, AD.DepExpense, A.Cost
-ORDER BY AD.SchedDate', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
+GROUP BY AD.AssetDetailID, AD.SchedDate, AD.Units, AD.DepRate, AD.DepExpense, A.Cost, RC.Value, AD.ReportCategoryID
+ORDER BY AD.SchedDate', 0, '2022-06-23 15:47:55.000', 0, 0, 1, 'FUSIONDEV', 'ParthoB')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (435561, N'cv_leaveDetails', N'', N'select 
 	LeavedefaultID, 
 	leavename as [Profile Name], 
@@ -17202,7 +17212,8 @@ SELECT Top 1
 	ISNULL(DM.Descr,'''') AS [<description>],
 	CASE WHEN DM.DocStatus = ''Open'' THEN ''PENDING APPROVAL'' ELSE '''' END as [<approval>],
 ''{username}'' as [<printuser>],
-format(GetDate(),''dd/MM/yyyy HH:mm'')  as [<printdate>]
+format(GetDate(),''dd/MM/yyyy HH:mm'')  as [<printdate>],
+	Ass.SerialNo AS [<AssetSN>]
 
 FROM CREDITOR_MASTER DM
 LEFT JOIN (SELECT Sum(PriceEx * qty) as [TotalEx], sum(PriceEx * Qty * (isnull(discperc,0))/100) as [Discount] , sum(PriceEx * Qty * (1 - (isnull(Discperc,0) / 100)) * (isnull(Tax,0) /100 + 1) ) as [TotalIncl],
@@ -17315,7 +17326,9 @@ LEFT JOIN (Select EntityContactid, EntityID, Cell FROM EntityContact) ENC
                 ON DM.DivisionID = DA.DivisionID 
                 
    Left Join Users ULS on ULS.UserID=DM.LastModifiedBy 
-WHERE DM.DocID = {docid}', 0, '2021-07-09 09:11:06.000', NULL, 0, 1, 'FUSIONDEV', 'Arvindt')
+LEFT JOIN AccASSET Ass
+	ON Ass.AssetID = DM.AssetID
+WHERE DM.DocID = {docid}', 0, '2022-06-23 15:40:31.000', 0, 0, 1, 'FUSIONDEV', 'JohanB')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (435670, N'cv_Acc_Print_CashbookDoc_Header', N'', N'SELECT Top 1
 DM.Company as [<client>],
 u.[Consultant] as [<consultant>],
@@ -25046,6 +25059,7 @@ SELECT
 A.AssetID,
 StockCode AS [Code],
 StockDescription AS [Asset Code],
+A.AssetID AS [AssetID],
 A.SerialNo AS [Asset Serial No.],
 ISNULL(AM.MAinAssetSN, A.SerialNo) AS [Main Asset Serial No.],
 A.CompanyBarcode as [Company Barcode],
@@ -25136,7 +25150,7 @@ LEFT JOIN (SELECT LookupID, Value from Lookup where Class like ''CompLocation'')
 {where}
 ORDER BY StockDescription
 
-', 0, '2021-10-11 09:37:24.000', 0, 0, 1, 'FUSIONDEV', 'Arvindt')
+', 0, '2022-06-17 14:12:21.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (435808, N'cv_GetLinkedTables', N'', N'SELECT SO.Name FROM SysObjects SO
 LEFT JOIN (SELECT * FROM SysColumns) SC ON SC.ID = SO.ID
 WHERE SC.Name = ''{TablePK}'' AND SO.Name <> ''{TableName}''', 0, NULL, NULL, NULL, 1, 'DYLAN-LAPTOP', 'dylana')
@@ -62051,6 +62065,12 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 
   E.EntityID,
   '''' AS [ ],
+  	STUFF((
+		select  '',''+ Div.Value from EntityDivision ta
+		left join Entity stf on ta.EntityID=stf.EntityID
+		Left Join Lookup Div ON ta.DivisionID = Div.LookupID
+		where ta.EntityID=E.EntityID
+		for xml path('''')),1,1,'''') as Divisions,
   E.Company,
   E.LegalName AS [Legal Name],
    Case isnull(E.InActive, 0) When 0 then ''False''
@@ -62234,7 +62254,7 @@ GROUP BY E.EntityID,
 	 E.CreditCardNumber, 
 	 E.BankBranchName, 
 	 E.BankBranchcode,
-         RC.ReportCategory', 0, '2021-03-22 14:17:22.000', NULL, 0, 1, 'FUSIONDEV', 'Arvindt')
+         RC.ReportCategory', 0, '2022-06-17 08:48:41.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436383, N'cv_Leave_Report', N'', N'SET NOCOUNT ON
 DECLARE @CycStart DATETIME
 DECLARE @CycEnd DATETIME
@@ -127184,17 +127204,20 @@ SET ANSI_WARNINGS ON', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437048, N'cv_Acc_AssetUsage', N'', N'SELECT AssetDetailID, convert(varchar,AD.SchedDate,111) as [Date],Units, convert( varchar, cast(DepRate * 100 as money))  as [Rate], 
 convert(varchar,cast(AD.DepExpense as money),1) as [Dep. Expense],
 convert(varchar,cast(sum(AD2.DepExpense) as money),1) as [Accumulated Dep.],
-convert(varchar,cast(A.Cost - sum(AD2.DepExpense) as money),1) as [Book Value]
+convert(varchar,cast(A.Cost - sum(AD2.DepExpense) as money),1) as [Book Value],
+Case when ISNULL(cast(AD.ReportCategoryID as varchar(1)),''0'')=''0'' then '' '' else RC.Value end  as [Report Category]
 FROM AccAssetDetail AD
 LEFT JOIN (SELECT DepExpense, AssetID, SchedDate FROM AccAssetDetail) AD2
 ON AD.AssetID = AD2.AssetID  AND AD2.SchedDate <=  AD.SchedDate
 LEFT JOIN (SELECT AssetID, Cost FROM AccASSET) A
 ON AD.AssetID = A.AssetID
+Left Join (Select Value, LookupID from Lookup ) RC
+ON AD.ReportCategoryID = RC.LookupID
 WHERE 
 isnull(AD.NoDepreciation,0) = 1
 AND AD.AssetID = {assetid}
-GROUP BY AD.AssetDetailID, AD.SchedDate, AD.Units, AD.DepRate, AD.DepExpense, A.Cost
-ORDER BY AD.SchedDate', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
+GROUP BY AD.AssetDetailID, AD.SchedDate, AD.Units, AD.DepRate, AD.DepExpense, A.Cost, RC.Value, AD.ReportCategoryID
+ORDER BY AD.SchedDate', 0, '2022-06-23 15:54:29.000', 0, 0, 1, 'FUSIONDEV', 'ParthoB')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437049, N'cv_Acc_Shipping_Taxes_Liability_Invoice', N'', N'DECLARE @ManifestID as int
 DECLARE @InvDocID as int
 SET @ManifestID = {maifestid}

@@ -69,7 +69,7 @@ SET @Error = isnull(@Error,'') + char(13) + ISNULL(
       LEFT JOIN EXPENDITURE_MASTER EM
             ON EM.DocID = @DocID
       WHERE isnull(AP.isClosed, 0) = 0 
-            AND EM.DateCompleted between AP.StartDate AND AP.EndDate 
+            AND ISNULL(EM.DateCompleted,GetDate()) between AP.StartDate AND AP.EndDate 
             AND AP.DivisionID = Em.DivisionID
             --AND (SELECT ISNULL(Selected,0) FROM CRMSetup WHERE Description = 'AccValid' AND Variable = 'ValidatePeriod') = 1
             AND (@Action = 'Transfer' OR @Action = 'Complete')

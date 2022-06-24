@@ -8,14 +8,14 @@ CREATE PROCEDURE [dbo].[SP_GET_DASHBOARD_MESSAGES](
 @EnableClientBirthAnniversary bit,
 @FilterSalesConsultant bit
 )
-as 
+as
 
 /***************************************************************************
 Created by        :     Bhavesh Dabhi
 Created date      :     2020/12/15
-Last modified by  :   Mubin Saiyed  
-Last modified     :    2021/06/24
-Comments		  :		Added Client Birthday and Anniversary
+Last modified by  :   Dylan auton
+Last modified     :    2002/06/23
+Comments		  : reordered birthdays
 ***************************************************************************/
 
 Declare @NoticeTypeID int
@@ -29,7 +29,7 @@ set @EndDatelv = DATEADD(DAY, 8 - DATEPART(WEEKDAY, GETDATE()), CAST(GETDATE() A
 set @UserDepartment = (select stf.JobDepartment from Staff stf join Users uu on stf.StaffID = uu.StaffID where uu.UserID = @UserID)
 
 
-select 
+select
 n.Details,
 n.Summary,
 n.StartDate,
@@ -49,7 +49,7 @@ OR (n.MessageType = 'Business Unit' AND s.StaffID = @StaffID)
 )
 AND n.NoticeType = @NoticeTypeID
 
-select * from ((select 
+select * from ((select
 DATENAME(month, GETDATE()) + ' Client Birthdays & Anniversaries' as Summary,
 '#000000' as HeaderTextColor,
 EC.Firstname + ' ' + EC.Surname + ' (' + e.Company + ')' as [StaffName],
@@ -62,12 +62,12 @@ DATENAME(year, GETDATE()) as [Year],
 'BirthDay' Type
 from EntityContact EC
 join Entity e on EC.EntityID = e.EntityID
-where @EnableClientBirthAnniversary=1 
-and (@FilterSalesConsultant=0 or(@FilterSalesConsultant=1 and EC.SalesConsID=@StaffID)) 
+where @EnableClientBirthAnniversary=1
+and (@FilterSalesConsultant=0 or(@FilterSalesConsultant=1 and EC.SalesConsID=@StaffID))
 and (EC.BirthDate IS NOT NULL
 AND MONTH(EC.BirthDate) = MONTH(GETDATE())))
 Union all
-(select 
+(select
 DATENAME(month, GETDATE()) + ' Client Anniversaries' as Summary,
 '#000000' as HeaderTextColor,
 EC.Firstname + ' ' + EC.Surname  + ' (' + e.Company + ')' as [StaffName],
@@ -80,7 +80,7 @@ DATENAME(year, GETDATE()) as [Year],
 'Anniversary' Type
 from EntityContact EC
 join Entity e on EC.EntityID = e.EntityID
-where @EnableClientBirthAnniversary=1 
+where @EnableClientBirthAnniversary=1
 and (@FilterSalesConsultant=0 or(@FilterSalesConsultant=1 and EC.SalesConsID=@StaffID))
 and (EC.AnniversaryDate IS NOT NULL
 AND MONTH(EC.AnniversaryDate) = MONTH(GETDATE())))) as CBA
@@ -93,41 +93,42 @@ DECLARE @FilterByDivision varchar(50)
 set @FilterByDivision = (select SettingValue from SystemSetting where SettingName = 'FILTER_BIRTHDAYS_BY_DIVISION')
 
 DECLARE @Today datetime = GetDate()
-DECLARE @WeekNum as int = DATEPART(week,GetDate())
 
-Select 
-	A.Summary,
-	A.HeaderTextColor,
-	A.StaffName,
-	A.BirthDate,
-	A.AgeThisYear,
-	A.[Day],
-	A.[Month],
-	A.[Year],
-	A.BusinessUnit
+Select
+A.Summary,
+A.HeaderTextColor,
+A.StaffName,
+A.BirthDate,
+A.AgeThisYear,
+A.[Day],
+A.[Month],
+A.[Year],
+A.BusinessUnit
 From (
 Select  
-DATENAME(month, GETDATE()) + ' Birthdays' as Summary,  
-'#000000' as HeaderTextColor,  
-S.Firstname + ' ' + S.Surname as [StaffName],  
-S.StaffPicture,  
-S.BirthDate,  
-DATEDIFF(year,S.Birthdate,GetDate()) as [AgeThisYear],
-DATEPART(week,S.Birthdate) as [WeekNum],  
-DAY(S.BirthDate) as [Day],  
-DATENAME(month, GETDATE()) as [Month],  
-DATENAME(year, GETDATE()) as [Year],  
-ISNULL(l.Value,'') as BusinessUnit,
-CASE WHEN DATEPART(week,S.Birthdate) = @WeekNum THEN 1
-	WHEN DATEPART(Week,S.Birthdate) > @WeekNum THEN 2
-	ELSE 3 END as [RANK]
+	DATENAME(month, GETDATE()) + ' Birthdays' as Summary,  
+	'#000000' as HeaderTextColor,  
+	S.Firstname + ' ' + S.Surname as [StaffName],  
+	S.StaffPicture,  
+	S.BirthDate,  
+	DATEDIFF(year,S.Birthdate,GetDate()) as [AgeThisYear],
+	DATEPART(week,S.Birthdate) as [WeekNum],  
+	DAY(S.BirthDate) as [Day],  
+	DATENAME(month, GETDATE()) as [Month],  
+	DATENAME(year, GETDATE()) as [Year],  
+	ISNULL(l.Value,'') as BusinessUnit,
+
+	CASE WHEN DATEPART(DAY,S.Birthdate) = DATEPART(DAY,GETDATE()) THEN 1
+		WHEN DATEPART(DAY,S.Birthdate) > DATEPART(DAY,GETDATE()) THEN 2
+		ELSE 3 
+	END as [RANK]
 From Staff S  
 left join Lookup l on S.JobDepartment = l.LookupID  
 where ISNULL(S.isActive,0) = 1 AND ISNULL(S.DoNotShowBDMsgBoard,0) = 0  
 AND S.BirthDate IS NOT NULL  
 AND DATEPART(month,S.BirthDate) = DATEPART(month,GETDATE())  
 AND ((@FilterByDivision = 'TRUE' AND (S.Departmentid IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserID))) OR @FilterByDivision != 'TRUE')  ) A
-Order By A.RANK, A.[Day], A.StaffName 
+Order By A.RANK, A.[Day], A.StaffName
 END
 
 IF(@IsClient = 0)
@@ -174,8 +175,8 @@ where ISNULL(S.isActive,0) = 1 AND ISNULL(S.DoNotShowBDMsgBoard,0) = 0
 AND ((ISNULL(@IsAdmin, 0) = 1) OR (S.Departmentid IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserID)))
 
 AND lv.StartDate IS NOT NULL AND lv.EndDate IS NOT NULL
-AND ((CAST(lv.StartDate as date) >= @StartDatelv AND CAST(lv.StartDate as date) <= @EndDatelv) OR 
-(CAST(lv.EndDate as date) >= @StartDatelv AND CAST(lv.EndDate as date) <= @EndDatelv) OR 
+AND ((CAST(lv.StartDate as date) >= @StartDatelv AND CAST(lv.StartDate as date) <= @EndDatelv) OR
+(CAST(lv.EndDate as date) >= @StartDatelv AND CAST(lv.EndDate as date) <= @EndDatelv) OR
 (CAST(GETDATE() as date) >= CAST(lv.StartDate as date) AND CAST(GETDATE() as date) <= CAST(lv.EndDate as date)))
 AND lv.isGranted = 1 and (lv.IsRejected is null or lv.IsRejected = 0)
 AND ((@EnableBusinessLeaves = 'TRUE' AND S.JobDepartment = @UserDepartment) OR @EnableBusinessLeaves != 'TRUE')
@@ -208,7 +209,7 @@ where ISNULL(S.isActive,0) = 1 AND ISNULL(S.DoNotShowBDMsgBoard,0) = 0
 AND ((ISNULL(@IsAdmin, 0) = 1) OR (S.Departmentid IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserID)))
 
 AND lv.StartDate IS NOT NULL AND lv.EndDate IS NOT NULL
-AND ((CAST(lv.StartDate as date) > @EndDatelv AND CAST(lv.StartDate as date) <= @EndOfMonth) OR 
+AND ((CAST(lv.StartDate as date) > @EndDatelv AND CAST(lv.StartDate as date) <= @EndOfMonth) OR
 (CAST(lv.EndDate as date) > @EndDatelv AND CAST(lv.EndDate as date) <= @EndOfMonth))
 AND lv.isGranted = 1 and (lv.IsRejected is null or lv.IsRejected = 0)
 AND ((@EnableBusinessLeavesMonth = 'TRUE' AND S.JobDepartment = @UserDepartment) OR @EnableBusinessLeavesMonth != 'TRUE')
@@ -222,7 +223,7 @@ Declare @EndDate Datetime
 set @StartDate = DATEADD(yy, DATEDIFF(yy, 0, GETDATE()), 0)
 set @EndDate = DATEADD (dd, -1, DATEADD(yy, DATEDIFF(yy, 0, GETDATE()) +1, 0))
 
-select 
+select
 'Holidays' as Summary,
 '#000000' as HeaderTextColor,
 p.PublicHolidayID,

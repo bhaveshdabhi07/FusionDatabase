@@ -40,12 +40,12 @@ Select
 	FS.QTY,
 	FS.Price,
 	'Customer does not exist'
-From FusionSQLTempTable FS
+From VitalInvoiceImport FS
 Left Join (Select * From Entity Where ISNULL(IsSupplier,0) = 0) E
 ON FS.AccountNum = E.accountnum
 Where E.EntityID IS NULL
 
-Delete FS From FusionSQLTempTable FS
+Delete FS From VitalInvoiceImport FS
 Left Join (Select * From Entity Where ISNULL(IsSupplier,0) = 0) E
 ON FS.AccountNum = E.accountnum
 Where E.EntityID IS NULL
@@ -63,12 +63,12 @@ Select
 	FS.QTY,
 	FS.Price,
 	'Division does not exist'
-From FusionSQLTempTable FS
+From VitalInvoiceImport FS
 Left Join (Select * From Lookup where Class = 'Divisions') E
 ON FS.Divisions = E.Value
 Where E.LookupID IS NULL
 
-Delete FS From FusionSQLTempTable FS
+Delete FS From VitalInvoiceImport FS
 Left Join (Select * From Lookup where Class = 'Divisions') E
 ON FS.Divisions = E.Value
 Where E.LookupID IS NULL
@@ -87,12 +87,12 @@ Select
 	FS.QTY,
 	FS.Price,
 	'Report Cat does not exist'
-From FusionSQLTempTable FS
+From VitalInvoiceImport FS
 Left Join (Select * From Lookup where Class = 'GLReportCategory') E
 ON FS.Divisions = E.Value
 Where E.LookupID IS NULL
 
-Delete FS From FusionSQLTempTable FS
+Delete FS From VitalInvoiceImport FS
 Left Join (Select * From Lookup where Class = 'GLReportCategory') E
 ON FS.ReportCat = E.Value
 Where E.LookupID IS NULL
@@ -110,13 +110,13 @@ Select
 	FS.QTY,
 	FS.Price,
 	'Code does not exist'
-From FusionSQLTempTable FS
+From VitalInvoiceImport FS
 Left Join (Select StockID, StockCode, StockDescription From AccStock UNION ALL Select GL.GLCodeID, Convert(varchar,GL.GLCode), L.VAlue From AccGLCode GL Left Join Lookup L ON GL.GLCategoryID = L.LookupID) E
 ON FS.Code = E.StockCode
 Where E.StockID IS NULL
 
-Delete FS From FusionSQLTempTable FS
-Left Join (Select StockID, StockCode, StockDescription From AccStock UNION ALL Select GL.GLCodeID, GL.GLCode, L.VAlue From AccGLCode GL Left Join Lookup L ON GL.GLCategoryID = L.LookupID) E
+Delete FS From VitalInvoiceImport FS
+Left Join (Select StockID, StockCode, StockDescription From AccStock UNION ALL Select GL.GLCodeID, Convert(varchar,GL.GLCode), L.VAlue From AccGLCode GL Left Join Lookup L ON GL.GLCategoryID = L.LookupID) E
 ON FS.Code = E.StockCode
 Where E.StockID IS NULL
 
@@ -134,19 +134,19 @@ Select
 	FS.QTY,
 	FS.Price,
 	'PayRun does not exist'
-From FusionSQLTempTable FS
+From VitalInvoiceImport FS
 Left Join (Select ProjectID, PRojectNum, ProjectName From Projects) P
 ON FS.Payrun = P.ProjectNum
 Where p.ProjectID IS NULL
 
-Delete FS From FusionSQLTempTable FS
+Delete FS From VitalInvoiceImport FS
 Left Join (Select ProjectID, PRojectNum, ProjectName From Projects) P
 ON FS.Payrun = P.ProjectNum
 Where p.ProjectID IS NULL
 
 
 Select 
-	ID, 
+	Convert(Nvarchar(max),ID) as [ID], 
 	Division,
 	AccountNum, 
 	ReportCat,

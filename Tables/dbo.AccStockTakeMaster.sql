@@ -15,6 +15,8 @@
   [StockTakeName] [varchar](500) NULL,
   [isLinePerItem] [bit] NULL,
   [isVariantDoc] [bit] NULL,
+  [Exported] [bit] NULL,
+  [ExportedDocNo] [varchar](100) NULL,
   CONSTRAINT [PK_AccStockTakeMaster] PRIMARY KEY CLUSTERED ([DocID])
 )
 ON [PRIMARY]
