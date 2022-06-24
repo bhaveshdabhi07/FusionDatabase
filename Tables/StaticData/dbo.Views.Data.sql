@@ -41488,7 +41488,7 @@ S.Email as [<email>],
 '''' as [<coaddr2>],
 '''' as [<coaddrregion>],
 IsNull(PB.FirstName, '''') + '' '' +  IsNull(PB.Surname,'''') AS [<approver>],
-A.[Total Weight (kg)]
+A.[Total Weight (kg)] AS [<totalweight>]
 FROM EXPENDITURE_MASTER DM
 LEFT JOIN (Select userid, isnull(firstname,'''') +  '' ''+ isnull(surname,'''') as [Attention], StaffID FROM users) Att
 ON DM.ProcessedBy = Att.userid 
@@ -41547,7 +41547,7 @@ FROM Expenditure_Master DD
 ) A On A.DocID=Dm.DocID
 WHERE DM.DocID = {docid}
 
-', 0, '2022-03-19 05:27:43.000', 0, 0, 1, 'FUSIONDEV', 'Arvindt')
+', 0, '2022-06-24 13:42:41.000', 0, 0, 1, 'FUSIONDEV', 'JohanB')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436072, N'cv_Acc_Print_Expenditure_Requisition', N'', N'--cv_Acc_Print_Expenditure_Requisition
 
 {select}
@@ -134696,9 +134696,10 @@ dbo.fnFormatNumber(DD.Qty) AS [Qty To Pick],
 dbo.fnFormatNumber((ISNULL([Qty In Container], 0)) - (sum(ISNULL(SO.[SalesOrderQtyOutstanding], 0)))) AS [Available],
 dbo.fnFormatNumber(isnull(SC.[Qty In Container],0)) AS [Qty In Container],
 ST.[Value] AS [Resource Type],
-SST.[Value] as [Sub Type]
+SST.[Value] as [Sub Type], 
+Case when isnull(LPI.Value,'''')='''' then '''' else LPI.Value end as [Payment Terms]
 FROM DEBTOR_DETAIL DD
-LEFT JOIN (SELECT DocID,DocStatus,DocType,DateCompleted,DocNo,EntityID,SalesRepID,DueDate,DivisionID,Delivery,ClientPO,[Address],City,Region,Country,Code,ETA,ControllerID FROM DEBTOR_MASTER) DM
+LEFT JOIN (SELECT DocID,DocStatus,DocType,DateCompleted,DocNo,EntityID,SalesRepID,DueDate,DivisionID,Delivery,ClientPO,[Address],City,Region,Country,Code,ETA,ControllerID, PaymentTypeID FROM DEBTOR_MASTER) DM
 	ON DD.DocID = DM.DocID
 LEFT JOIN (SELECT StockID,StockCode,StockDescription,SoldBy,StockType,SubTypeID,IsTangible,IsHidden, Weight,IsSplittable, Length,Width,height FROM AccStock) STK
 	ON DD.StockID = STK.StockID
@@ -134741,7 +134742,8 @@ LEFT JOIN (SELECT UserID,ISNULL(Firstname, '''') + '' '' + ISNULL(SurName, '''')
 	ON DM.SalesRepID = U.UserID
 LEFT JOIN (Select SUM(isnull(QtyOnPurchaseOrder,0)) - Sum(isnull(QtyOnGRN,0)) as QTY, StockID From #StockCount Group By StockID) SCS
         ON DD.StockID = SCS.StockID
-
+LEFT JOIN (Select LookupID, Value from Lookup where class=''paymenterms'') LPI
+      ON DM.PaymentTypeID = LPI.LookupID
 WHERE DM.DocType = ''Sales Order''
 AND ISNULL(DD.ComponentOfLineID, 0) = 0
 AND ISNULL(STK.IsTangible, 0) = 1
@@ -134787,7 +134789,8 @@ STK.Width,
 STK.Height,
 SCS.QTY,
 ST.[Value],
-SST.[Value]
+SST.[Value],
+LPI.[Value]
 HAVING SUM(ISNULL(DN.[SalesOrderQtyOutstanding], 0)) > 0
 {having}
 ORDER BY  CONVERT(VARCHAR, ISNULL(DM.DueDate, DM.DateCompleted), 111), DM.DocNo
@@ -134795,7 +134798,7 @@ ORDER BY  CONVERT(VARCHAR, ISNULL(DM.DueDate, DM.DateCompleted), 111), DM.DocNo
 SET ANSI_WARNINGS ON
 SET NOCOUNT OFF
 
-		', 0, '2022-04-22 14:56:29.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+		', 0, '2022-06-24 13:49:59.000', 0, 0, 1, 'FUSIONDEV', 'ParthoB')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437112, N'cv_Acc_PickingSlip_Man_Dispatch', N'', N'--cv_Acc_PickingSlip_Man_Dispatch
 SELECT
   DD.LineID
@@ -151986,6 +151989,51 @@ Group By SB.StockBatchID, SC.StockID, SC.StockBatchID,SB.BatchNumber,SB.MAnufact
 Having sum(Qty * ratio) > 0) B
 ON A.StockBatchID = B.StockBatchID
 Where A.Remaining > 0 AND B.Remaining > 0', 0, '2022-06-17 04:26:27.000', 0, 0, 1, 'FUSIONDEV', 'YogeshA')
+GO
+SET IDENTITY_INSERT dbo.Views OFF
+GO
+SET IDENTITY_INSERT dbo.Views ON
+GO
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (29, N'cv_Available_Batches_For_Stock', N'', N'--cv_Available_Batches_For_Stock
+Select 
+	A.[Batch No.] As BatchNumber	
+From (
+	SELECT 
+		SB.StockBatchID, 
+		SB.BatchNumber as [Batch No.],   		
+		cast(sum(Qty * ratio) as money) as [Remaining], 		
+		convert(varchar,SB.ExpiryDate,111) as [Expires] 
+	FROM AccStockControl SC
+		LEFT JOIN AccStockBatch SB
+			ON SC.StockBatchID = SB.StockBatchID
+		
+	where SC.stockid = {StockID}
+		
+		AND isnull(SC.StockBatchID,0) > 0
+		AND SC.AdjustDate <= ''{Today}''
+		AND Isnull(SB.ExpiryDate, GetDate()) >=  ''{Today}''
+		
+	Group By SB.StockBatchID, SC.StockID,SB.BatchNumber,SB.ExpiryDate
+	Having sum(Qty * ratio) > 0) A
+Left Join (SELECT 
+		SB.StockBatchID, 
+		SB.BatchNumber as [Batch No.],   		
+		cast(sum(Qty * ratio) as money) as [Remaining], 		
+		convert(varchar,SB.ExpiryDate,111) as [Expires] 
+	FROM AccStockControl SC
+		LEFT JOIN AccStockBatch SB
+			ON SC.StockBatchID = SB.StockBatchID
+		
+	where SC.stockid ={StockID}
+		
+		AND isnull(SC.StockBatchID,0) > 0
+		AND SC.AdjustDate <= ''{Today}''
+		AND Isnull(SB.ExpiryDate, GetDate()) >=  ''{Today}''
+	Group By SB.StockBatchID, SC.StockID,SB.BatchNumber,SB.ExpiryDate
+	Having sum(Qty * ratio) > 0) B
+ON A.StockBatchID = B.StockBatchID
+Where A.[Remaining] > 0 AND B.Remaining > 0
+ORDER BY A.Expires', 0, '2022-06-24 12:12:09.000', 0, 0, 1, 'FUSIONDEV', 'YogeshA')
 GO
 SET IDENTITY_INSERT dbo.Views OFF
 GO

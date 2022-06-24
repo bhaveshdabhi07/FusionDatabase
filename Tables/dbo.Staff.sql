@@ -256,6 +256,7 @@
   [Rehire] [int] NULL,
   [StaffSiloID] [int] NULL,
   [PositionTypeId] [int] NULL,
+  [ExportTimesheetReportsToCSV] [bit] NULL DEFAULT (1),
   CONSTRAINT [PK_Staff] PRIMARY KEY CLUSTERED ([StaffID])
 )
 ON [PRIMARY]
