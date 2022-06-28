@@ -27,6 +27,8 @@
   [ApprComments] [varchar](8000) NULL,
   [ChangeDetail] [nvarchar](max) NULL,
   [StaffPicture] [nvarchar](max) NULL,
+  [MaidenName] [varchar](5000) NULL,
+  [StaffNum] [varchar](1000) NULL,
   CONSTRAINT [PK_StaffDetailPendingApproval] PRIMARY KEY CLUSTERED ([DetailApprovalID])
 )
 ON [PRIMARY]

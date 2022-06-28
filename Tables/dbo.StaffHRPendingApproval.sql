@@ -1,7 +1,6 @@
 ﻿CREATE TABLE [dbo].[StaffHRPendingApproval] (
   [HRApprovalID] [int] IDENTITY,
   [StaffApprovalPendingID] [int] NULL,
-  [StaffNum] [varchar](50) NULL,
   [Position] [int] NULL,
   [DateEmployed] [datetime] NULL,
   [Ethnicity] [int] NULL,
