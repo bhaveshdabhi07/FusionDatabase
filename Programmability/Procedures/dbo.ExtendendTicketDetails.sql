@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE procedure [dbo].[ExtendendTicketDetails](@TicketID int)
 as
 
@@ -132,7 +131,7 @@ CostPriceEx,
 Memo
 from 
 EXPENDITURE_MASTER  
-where SerialNumber = @TicketID
+where ISNUMERIC(SerialNumber) = 1 AND SerialNumber = @TicketID
 
 DECLARE @AssignedData Table(
 TicketReportAssigneeID int, TicketID int,AssigneeID int)
