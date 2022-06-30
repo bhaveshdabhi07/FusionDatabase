@@ -246,7 +246,7 @@
   [ProcessBoardID] [int] NULL,
   [ProcessStatusID] [int] NULL,
   [PaypointID] [int] NULL,
-  [TerminationReason] [varchar](5000) NULL,
+  [TerminationReason] [int] NULL,
   [ReasonOfRegTermination] [nvarchar](max) NULL,
   [NewEmployer] [varchar](5000) NULL,
   [SalaryRelated] [int] NULL,
