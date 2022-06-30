@@ -12,6 +12,7 @@
   [ClaimDate] [datetime] NULL,
   [AttachmentURL] [nvarchar](max) NULL,
   [ClaimedThroughHospitalPlan] [bit] NULL,
+  [DeclineComments] [nvarchar](max) NULL,
   CONSTRAINT [PK_SBF_CLAIM_MASTER] PRIMARY KEY CLUSTERED ([ClaimID])
 )
 ON [PRIMARY]

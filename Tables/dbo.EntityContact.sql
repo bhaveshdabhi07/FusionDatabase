@@ -132,6 +132,8 @@
   [isDefaultContact] [bit] NULL,
   [ContactPicture] [varchar](200) NULL,
   [LastContactedDate] [datetime] NULL,
+  [PassportNo] [varchar](100) NULL,
+  [AlternateNo] [varchar](100) NULL,
   CONSTRAINT [PK_EntityContact] PRIMARY KEY CLUSTERED ([EntityContactID])
 )
 ON [PRIMARY]
