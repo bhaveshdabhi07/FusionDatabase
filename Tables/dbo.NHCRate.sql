@@ -6,7 +6,6 @@
   [NHCDesc] [varchar](5000) NULL,
   [CurrentRate] [float] NULL,
   [PrevRate] [float] NULL,
-  [DateChanged] [datetime] NULL,
   [NHCDetails] [nvarchar](max) NULL,
   [EffectiveDate] [datetime] NULL,
   [Rate2009] [float] NULL,
