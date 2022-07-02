@@ -7,6 +7,7 @@
   [Password] [nvarchar](max) NULL,
   [CreatedDate] [datetime] NULL,
   [DepartmentID] [int] NULL,
-  [RegionID] [int] NULL
+  [RegionID] [int] NULL,
+  [HowDidYouHereAboutUs] [int] NULL
 )
 GO

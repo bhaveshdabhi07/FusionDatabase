@@ -29,7 +29,8 @@ CREATE PROCEDURE [dbo].[SP_STAFF_ONBOARD_LIST](
 @TimelineDateTo datetime = null,
 @TimelineInterviewDateFrom datetime = null,
 @TimelineInterviewDateTo datetime = null,
-@ProjectIDList as Nvarchar(max)
+@ProjectIDList as Nvarchar(max),
+@HowHereAboutUs nvarchar(max) = null
 )
 as
 BEGIN
@@ -75,6 +76,8 @@ select @Count=COUNT(s.StaffDetailsID)
 	from StaffDetails s 
 	left join Onboarding ob
 	on s.StaffDetailsID=ob.StaffDetailID 
+	left join Register r
+	on s.CreatedBy=r.ID 
 	left join (select * from StaffOnboardAddress where AddressType = 'Physical Address') sopa
 	on s.StaffDetailsID=sopa.StaffDetailID
 	left join (select * from StaffOnboardAddress where AddressType = 'Postal Address') sopoa
@@ -86,8 +89,9 @@ select @Count=COUNT(s.StaffDetailsID)
 		and (@EmailAddress IS NULL OR s.EmailAddress like '%'+ @EmailAddress + '%')
 		and (@Name IS NULL OR (ISNULL(s.Firstname+' ','')+ISNULL(s.Surname,'')) like '%'+ @Name + '%')
 		and (@RefNo IS NULL OR Cast(s.StaffDetailsID as nvarchar(max)) like '%'+ @RefNo + '%')
-		and (@PassportNo IS NULL OR s.PassportNo like '%'+ @PassportNo + '%')
+		and (@PassportNo IS NULL OR s.PassportNo like '%'+ @PassportNo + '%' OR s.IDNumber like '%'+ @PassportNo + '%')
 		and (@RaceList is null or @RaceList = '' OR CharIndex(',' + convert(varchar,s.RaceID ) +',' ,  ',' + @RaceList + ',') > 0)
+		and (@HowHereAboutUs is null or @HowHereAboutUs = '' OR CharIndex(',' + convert(varchar,r.HowDidYouHereAboutUs ) +',' ,  ',' + @HowHereAboutUs + ',') > 0)
 		and (@OnboardStatusList is null or @OnboardStatusList = '' OR CharIndex(',' + convert(varchar,s.OnboardStaffStatusID ) +',' ,  ',' + @OnboardStatusList + ',') > 0)
 		and (@RegionList is null or @RegionList = '' OR CharIndex(',' + convert(varchar,sopa.Region) +',' ,  ',' + @RegionList + ',') > 0
 		 OR CharIndex(',' + convert(varchar,sopoa.Region) +',' ,  ',' + @RegionList + ',') > 0)
@@ -135,7 +139,8 @@ select @Count AS 'RowCount',s.StaffDetailsID,s.Firstname FirstName,s.Surname,s.I
 	(select TOP 1 Date from OnboardStatus_Log where StaffDetailID = s.StaffDetailsID AND (OnboardingID IS NULL OR OnboardingID = ob.OnboardingID) AND StatusType = 'Onboard' order by Date desc) as OnboardStatusDateChange,
 	ISNULL(sopa.Region,sopoa.Region) as Region,ob.OnboardingID,
 	(select COUNT(*) from Lookup where Class = 'StaffDoc' AND value2 LIKE '%Onboard%') as TotalDoc,
-	(select COUNT(*) from StaffDoc where StaffDetailId = s.StaffDetailsID AND OnboardingID = ob.OnboardingID) as UploadedDoc
+	(select COUNT(*) from StaffDoc where StaffDetailId = s.StaffDetailsID AND OnboardingID = ob.OnboardingID) as UploadedDoc,
+	hh.Value as HowDidYouHereAboutUsString
 	from StaffDetails s 
 	left join (select LookupID,Value from Lookup where Class='title') ttl
 	on s.TitleID=ttl.LookupID
@@ -169,6 +174,10 @@ select @Count AS 'RowCount',s.StaffDetailsID,s.Firstname FirstName,s.Surname,s.I
 	on ob.InterviewLocationID=il.LookupID
 	left join (select LookupID,Value from Lookup where Class='InterviewBoard') ib
 	on ob.InterviewBoardID=ib.LookupID
+	left join Register r
+	on s.CreatedBy=r.ID 
+	left join (select LookupID,Value from Lookup where Class='HowDidYouHereAboutUs') hh
+	on r.HowDidYouHereAboutUs=hh.LookupID 
 	left join Users iv
 	on ob.InterviewerID=iv.UserID
 	left join Staff stf
@@ -181,6 +190,7 @@ select @Count AS 'RowCount',s.StaffDetailsID,s.Firstname FirstName,s.Surname,s.I
 	on ojd.ProjectID=pr.ProjectID
 	left join Modules md
 	on ojd.ModuleID=md.ModuleID
+
 	left join (select * from StaffOnboardAddress where AddressType = 'Physical Address') sopa
 	on s.StaffDetailsID=sopa.StaffDetailID
 	left join (select * from StaffOnboardAddress where AddressType = 'Postal Address') sopoa
@@ -190,8 +200,9 @@ select @Count AS 'RowCount',s.StaffDetailsID,s.Firstname FirstName,s.Surname,s.I
 		and (@EmailAddress IS NULL OR s.EmailAddress like '%'+ @EmailAddress + '%')
 		and (@Name IS NULL OR (ISNULL(s.Firstname+' ','')+ISNULL(s.Surname,'')) like '%'+ @Name + '%')
 		and (@RefNo IS NULL OR Cast(s.StaffDetailsID as nvarchar(max)) like '%'+ @RefNo + '%')
-		and (@PassportNo IS NULL OR s.PassportNo like '%'+ @PassportNo + '%')
+		and (@PassportNo IS NULL OR s.PassportNo like '%'+ @PassportNo + '%' OR s.IDNumber like '%'+ @PassportNo + '%')
 		and (@RaceList is null or @RaceList = '' OR CharIndex(',' + convert(varchar,s.RaceID ) +',' ,  ',' + @RaceList + ',') > 0) 
+		and (@HowHereAboutUs is null or @HowHereAboutUs = '' OR CharIndex(',' + convert(varchar,r.HowDidYouHereAboutUs ) +',' ,  ',' + @HowHereAboutUs + ',') > 0)
 		and (@OnboardStatusList is null or @OnboardStatusList = '' OR CharIndex(',' + convert(varchar,s.OnboardStaffStatusID ) +',' ,  ',' + @OnboardStatusList + ',') > 0)
 		and (@RegionList is null or @RegionList = '' OR CharIndex(',' + convert(varchar,sopa.Region) +',' ,  ',' + @RegionList + ',') > 0
 		 OR CharIndex(',' + convert(varchar,sopoa.Region) +',' ,  ',' + @RegionList + ',') > 0)
@@ -358,6 +369,10 @@ CASE WHEN @SortBy = 23 AND @SortOrder = 'ASC'
             THEN ISNULL(sopa.Region,sopoa.Region) END ASC,
       CASE WHEN @SortBy = 41 AND @SortOrder = 'DESC'
 		THEN ISNULL(sopa.Region,sopoa.Region) END DESC,
+	CASE WHEN @SortBy = 43 AND @SortOrder = 'ASC'
+            THEN hh.Value END ASC,
+      CASE WHEN @SortBy = 43 AND @SortOrder = 'DESC'
+		THEN hh.Value END DESC,
 	  CASE WHEN @SortBy = 0  
             THEN s.Firstname+' '+s.Surname  END 
 	OFFSET     @Start ROWS       -- skip 10 rows
@@ -398,6 +413,8 @@ null as Value
 from StaffDetails s 
 left join Onboarding ob
 	on s.StaffDetailsID=ob.StaffDetailID 
+	left join Register r
+	on s.CreatedBy=r.ID 
 	left join (select * from StaffOnboardAddress where AddressType = 'Physical Address') sopa
 	on s.StaffDetailsID=sopa.StaffDetailID
 	left join (select * from StaffOnboardAddress where AddressType = 'Postal Address') sopoa
@@ -411,8 +428,9 @@ left join Onboarding ob
 		and (@EmailAddress IS NULL OR s.EmailAddress like '%'+ @EmailAddress + '%')
 		and (@Name IS NULL OR (ISNULL(s.Firstname+' ','')+ISNULL(s.Surname,'')) like '%'+ @Name + '%')
 		and (@RefNo IS NULL OR Cast(s.StaffDetailsID as nvarchar(max)) like '%'+ @RefNo + '%')
-		and (@PassportNo IS NULL OR s.PassportNo like '%'+ @PassportNo + '%')
+		and (@PassportNo IS NULL OR s.PassportNo like '%'+ @PassportNo + '%' OR s.IDNumber like '%'+ @PassportNo + '%')
 		and (@RaceList is null or @RaceList = '' OR CharIndex(',' + convert(varchar,s.RaceID ) +',' ,  ',' + @RaceList + ',') > 0) 
+		and (@HowHereAboutUs is null or @HowHereAboutUs = '' OR CharIndex(',' + convert(varchar,r.HowDidYouHereAboutUs ) +',' ,  ',' + @HowHereAboutUs + ',') > 0)
 		and (@OnboardStatusList is null or @OnboardStatusList = '' OR CharIndex(',' + convert(varchar,s.OnboardStaffStatusID ) +',' ,  ',' + @OnboardStatusList + ',') > 0)
 		and (@RegionList is null or @RegionList = '' OR CharIndex(',' + convert(varchar,sopa.Region) +',' ,  ',' + @RegionList + ',') > 0
 		 OR CharIndex(',' + convert(varchar,sopoa.Region) +',' ,  ',' + @RegionList + ',') > 0)

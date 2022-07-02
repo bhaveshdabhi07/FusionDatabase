@@ -8,6 +8,7 @@
   [TextBGTransparency] [float] NULL,
   [HeaderTextColor] [varchar](50) NULL,
   [BodyTextColor] [varchar](50) NULL,
+  [Content2] [nvarchar](max) NULL,
   CONSTRAINT [PK_TermCondition] PRIMARY KEY CLUSTERED ([TermConditionID])
 )
 ON [PRIMARY]

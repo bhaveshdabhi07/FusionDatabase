@@ -137,7 +137,7 @@ Position int
 
 insert into @StatusViewColumn
 select StatusID,StatusColor,Position from StatusViewColumn
-where UserID=@UserID and ClassType='StockDocStatus' and isListStatus=1
+where UserID=@UserID and ClassType='StockDocStatus' and isListStatus=1 AND ISNULL(isHidden,0) = 0  
 
 Declare @UserCount int=0
 set @UserCount=(SELECT COUNT(*) FROM @StatusViewColumn)
@@ -145,13 +145,13 @@ if @UserCount = 0
 BEGIN
 insert into @StatusViewColumn
 select StatusID,StatusColor,Position from StatusViewColumn
-where RoleID=@RoleID and ClassType='StockDocStatus' and isListStatus=1
+where RoleID=@RoleID and ClassType='StockDocStatus' and isListStatus=1 AND ISNULL(isHidden,0) = 0  
 END
 
 select SL.LookupID as StatusID,CAST(ISNULL(SLCOUNT.Value,0)as decimal(18,2)) as Value,SL.Value as Status,
 ISNULL(SLCOUNT.Count, 0) as Count,
 REPLACE(ISNULL(SVC.Color,''),'','#333') AS Color,ISNULL(SVC.Position, 0) as Position from Lookup SL
-LEFT JOIN @StatusViewColumn SVC
+JOIN @StatusViewColumn SVC
 ON SL.LookupID = SVC.StatusID
 lEFT JOIN (
 Select Count(DocID) as Count,

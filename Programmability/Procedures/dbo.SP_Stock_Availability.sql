@@ -8,7 +8,8 @@ CREATE PROCEDURE [dbo].[SP_Stock_Availability]
 @HideBatchNumbers bit,
 @HideDimensions bit,
 @DocID bigint,
-@DocType varchar(500)
+@DocType varchar(500),
+@StockID bigint = null
 )
 
 AS
@@ -359,6 +360,7 @@ LEFT JOIN (SELECT * FROM AccStockBatch) SB
 LEFT JOIN Lookup LUOM
 	ON isnull(STK.SoldBy,0) = isnull(LUOM.LookupID,0)
 WHERE STK.IsTangible = 1
+AND (@StockID IS NULL OR S.StockID = @StockID)
 
 GROUP BY S.StockID,S.StockBatchID, LC.Value, LT.Value, LST.Value,STK.StockCode, STK.StockDescription, STK.Barcode,LUOM.Value,STK.LeadTime,S.ContainerID,
 isnull(S.SerialNumber,'All'), isnull(SB.BatchNumber,'All'),

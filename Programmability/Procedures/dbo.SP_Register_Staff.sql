@@ -7,7 +7,7 @@ CREATE Procedure [dbo].[SP_Register_Staff]
 as
 BEGIN
 	Declare @userlevelID int=(select top 1 UserLevelID from UserLevel where UserLevel='Staff Onboarding')
-	insert into Register(Firstname,Surname,Email,MobileNo,Password,CreatedDate,UserLevelID,DepartmentID,RegionID)
-	select  Firstname,Surname,Email,MobileNo,Password,CreatedDate,@userlevelID,DepartmentID,RegionID from @RegisterType
+	insert into Register(Firstname,Surname,Email,MobileNo,Password,CreatedDate,UserLevelID,DepartmentID,RegionID,HowDidYouHereAboutUs)
+	select  Firstname,Surname,Email,MobileNo,Password,CreatedDate,@userlevelID,DepartmentID,RegionID,HowDidYouHereAboutUs from @RegisterType
 END
 GO
