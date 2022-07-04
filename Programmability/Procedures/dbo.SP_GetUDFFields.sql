@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE PROCEDURE [dbo].[SP_GetUDFFields]
 @Start AS INT,
 @Length AS INT,
@@ -12,6 +9,8 @@ CREATE PROCEDURE [dbo].[SP_GetUDFFields]
 @FormID AS INT,
 @Company AS NVARCHAR(MAX),
 @CompanyName AS NVARCHAR(MAX),
+@SearchAll AS NVARCHAR(MAX),
+@FieldValue AS NVARCHAR(MAX),
 @GroupIdArray AS VARCHAR(MAX),
 @Ids AS VARCHAR(MAX)
 
@@ -77,6 +76,9 @@ OPEN udfFields
 				and (@GroupIdArray IS NULL OR  CharIndex(',' + convert(varchar, cf.GroupID) +',' ,  ',' + @GroupIdArray + ',') > 0)
 			    and (@Company IS NULL OR  CharIndex(',' + convert(varchar, cfv.EntityID) +',' ,  ',' + @Company + ',') > 0)
 				and (@CompanyName IS NULL OR e.Company LIKE '%'+@CompanyName+'%')
+				and (@SearchAll IS NULL OR e.Company LIKE '%'+@SearchAll+'%' OR l.Value LIKE '%'+@SearchAll+'%' OR ll.Value LIKE '%'+@SearchAll+'%'
+				 OR cf.Fieldname LIKE '%'+@SearchAll+'%' OR cfv.Value LIKE '%'+@SearchAll+'%')
+				and (@FieldValue IS NULL OR cfv.Value LIKE '%'+@FieldValue+'%')
 				--and (cfv.EntityID = @Company OR @Company IS NULL)
 			   and cfv.CapturedType = @FormID and (cfv.Value is not null AND cfv.Value != ''))
 			END
@@ -96,6 +98,9 @@ OPEN udfFields
 				--and (cfv.EntityID = @Company OR @Company IS NULL)
 				  and (@Company IS NULL OR  CharIndex(',' + convert(varchar, cfv.EntityID) +',' ,  ',' + @Company + ',') > 0)
 				  and (@CompanyName IS NULL OR e.Company LIKE '%'+@CompanyName+'%')
+				  and (@SearchAll IS NULL OR e.Company LIKE '%'+@SearchAll+'%' OR l.Value LIKE '%'+@SearchAll+'%' OR ll.Value LIKE '%'+@SearchAll+'%'
+				 OR cf.Fieldname LIKE '%'+@SearchAll+'%' OR cfv.Value LIKE '%'+@SearchAll+'%')
+				and (@FieldValue IS NULL OR cfv.Value LIKE '%'+@FieldValue+'%')
 			     and cfv.CapturedType = @FormID and (cfv.Value is not null AND cfv.Value != ''))
 			END
 		END
@@ -119,6 +124,9 @@ OPEN udfFields
 				--and (cfv.EntityID = @Company OR @Company IS NULL)
 				and (@Company IS NULL OR  CharIndex(',' + convert(varchar, cfv.EntityID) +',' ,  ',' + @Company + ',') > 0)
 				and (@CompanyName IS NULL OR e.Company LIKE '%'+@CompanyName+'%')
+				and (@SearchAll IS NULL OR e.Company LIKE '%'+@SearchAll+'%' OR l.Value LIKE '%'+@SearchAll+'%' OR ll.Value LIKE '%'+@SearchAll+'%'
+				 OR cf.Fieldname LIKE '%'+@SearchAll+'%' OR cfv.Value LIKE '%'+@SearchAll+'%')
+				and (@FieldValue IS NULL OR cfv.Value LIKE '%'+@FieldValue+'%')
 			    and cfv.CapturedType = @FormID and (cfv.Value is not null AND cfv.Value != ''))
 			END
 			ELSE
@@ -136,6 +144,9 @@ OPEN udfFields
 				--and (cfv.EntityID = @Company OR @Company IS NULL)
 				and (@Company IS NULL OR  CharIndex(',' + convert(varchar, cfv.EntityID) +',' ,  ',' + @Company + ',') > 0)
 				and (@CompanyName IS NULL OR e.Company LIKE '%'+@CompanyName+'%')
+				and (@SearchAll IS NULL OR e.Company LIKE '%'+@SearchAll+'%' OR l.Value LIKE '%'+@SearchAll+'%' OR ll.Value LIKE '%'+@SearchAll+'%'
+				 OR cf.Fieldname LIKE '%'+@SearchAll+'%' OR cfv.Value LIKE '%'+@SearchAll+'%')
+				and (@FieldValue IS NULL OR cfv.Value LIKE '%'+@FieldValue+'%')
 			    and cfv.CapturedType = @FormID and (cfv.Value is not null AND cfv.Value != ''))
 			END
 		END
@@ -160,6 +171,9 @@ OPEN udfFields
 				--and (cfv.EntityID = @Company OR @Company IS NULL) 
 				and (@Company IS NULL OR  CharIndex(',' + convert(varchar, cfv.EntityID) +',' ,  ',' + @Company + ',') > 0)
 				and (@CompanyName IS NULL OR e.Company LIKE '%'+@CompanyName+'%')
+				and (@SearchAll IS NULL OR e.Company LIKE '%'+@SearchAll+'%' OR l.Value LIKE '%'+@SearchAll+'%' OR ll.Value LIKE '%'+@SearchAll+'%'
+				 OR cf.Fieldname LIKE '%'+@SearchAll+'%' OR cfv.Value LIKE '%'+@SearchAll+'%')
+				and (@FieldValue IS NULL OR cfv.Value LIKE '%'+@FieldValue+'%')
 				and cfv.CapturedType = @FormID and (cfv.Value is not null AND cfv.Value != ''))
 			END
 			ELSE
@@ -178,6 +192,9 @@ OPEN udfFields
 				--and (cfv.EntityID = @Company OR @Company IS NULL)
 				and (@Company IS NULL OR  CharIndex(',' + convert(varchar, cfv.EntityID) +',' ,  ',' + @Company + ',') > 0)
 				and (@CompanyName IS NULL OR e.Company LIKE '%'+@CompanyName+'%')
+				and (@SearchAll IS NULL OR e.Company LIKE '%'+@SearchAll+'%' OR l.Value LIKE '%'+@SearchAll+'%' OR ll.Value LIKE '%'+@SearchAll+'%'
+				 OR cf.Fieldname LIKE '%'+@SearchAll+'%' OR cfv.Value LIKE '%'+@SearchAll+'%')
+				and (@FieldValue IS NULL OR cfv.Value LIKE '%'+@FieldValue+'%')
 				 and cfv.CapturedType = @FormID and (cfv.Value is not null AND cfv.Value != ''))
 			END
 		END
@@ -200,6 +217,9 @@ OPEN udfFields
 				--and (cfv.EntityID = @Company OR @Company IS NULL)
 				and (@Company IS NULL OR  CharIndex(',' + convert(varchar, cfv.EntityID) +',' ,  ',' + @Company + ',') > 0)
 				and (@CompanyName IS NULL OR e.Company LIKE '%'+@CompanyName+'%')
+				and (@SearchAll IS NULL OR e.Company LIKE '%'+@SearchAll+'%' OR l.Value LIKE '%'+@SearchAll+'%' OR ll.Value LIKE '%'+@SearchAll+'%'
+				 OR cf.Fieldname LIKE '%'+@SearchAll+'%' OR cfv.Value LIKE '%'+@SearchAll+'%')
+				and (@FieldValue IS NULL OR cfv.Value LIKE '%'+@FieldValue+'%')
 				 and cfv.CapturedType = @FormID and (cfv.Value is not null AND cfv.Value != ''))
 			END
 			ELSE
@@ -216,6 +236,9 @@ OPEN udfFields
 				--and (cfv.EntityID = @Company OR @Company IS NULL)
 				and (@Company IS NULL OR  CharIndex(',' + convert(varchar, cfv.EntityID) +',' ,  ',' + @Company + ',') > 0)
 				and (@CompanyName IS NULL OR e.Company LIKE '%'+@CompanyName+'%')
+				and (@SearchAll IS NULL OR e.Company LIKE '%'+@SearchAll+'%' OR l.Value LIKE '%'+@SearchAll+'%' OR ll.Value LIKE '%'+@SearchAll+'%'
+				 OR cf.Fieldname LIKE '%'+@SearchAll+'%' OR cfv.Value LIKE '%'+@SearchAll+'%')
+				and (@FieldValue IS NULL OR cfv.Value LIKE '%'+@FieldValue+'%')
 				 and cfv.CapturedType = @FormID and (cfv.Value is not null AND cfv.Value != ''))
 			END
 		END
@@ -237,6 +260,9 @@ OPEN udfFields
 		--and (cfv.EntityID = @Company OR @Company IS NULL)
 		and (@Company IS NULL OR  CharIndex(',' + convert(varchar, cfv.EntityID) +',' ,  ',' + @Company + ',') > 0)
 		and (@CompanyName IS NULL OR e.Company LIKE '%'+@CompanyName+'%')
+		and (@SearchAll IS NULL OR e.Company LIKE '%'+@SearchAll+'%' OR l.Value LIKE '%'+@SearchAll+'%' OR ll.Value LIKE '%'+@SearchAll+'%'
+				 OR cf.Fieldname LIKE '%'+@SearchAll+'%' OR cfv.Value LIKE '%'+@SearchAll+'%')
+				and (@FieldValue IS NULL OR cfv.Value LIKE '%'+@FieldValue+'%')
 		 and cfv.CapturedType = @FormID and (cfv.Value is not null AND cfv.Value != ''))
 	END
 	ELSE IF(@FormID = 2)
@@ -253,6 +279,9 @@ OPEN udfFields
 		--and (cfv.EntityID = @Company OR @Company IS NULL)
 		and (@Company IS NULL OR  CharIndex(',' + convert(varchar, cfv.EntityID) +',' ,  ',' + @Company + ',') > 0)
 		and (@CompanyName IS NULL OR e.Company LIKE '%'+@CompanyName+'%')
+		and (@SearchAll IS NULL OR e.Company LIKE '%'+@SearchAll+'%' OR l.Value LIKE '%'+@SearchAll+'%' OR ll.Value LIKE '%'+@SearchAll+'%'
+				 OR cf.Fieldname LIKE '%'+@SearchAll+'%' OR cfv.Value LIKE '%'+@SearchAll+'%')
+				and (@FieldValue IS NULL OR cfv.Value LIKE '%'+@FieldValue+'%')
 		 and cfv.CapturedType = @FormID and (cfv.Value is not null AND cfv.Value != ''))
 	END
 	ELSE IF(@FormID = 3 OR @FormID = 4)
@@ -270,6 +299,9 @@ OPEN udfFields
 		--and (cfv.EntityID = @Company OR @Company IS NULL)
 		and (@Company IS NULL OR  CharIndex(',' + convert(varchar, cfv.EntityID) +',' ,  ',' + @Company + ',') > 0)
 		and (@CompanyName IS NULL OR e.Company LIKE '%'+@CompanyName+'%')
+		and (@SearchAll IS NULL OR e.Company LIKE '%'+@SearchAll+'%' OR l.Value LIKE '%'+@SearchAll+'%' OR ll.Value LIKE '%'+@SearchAll+'%'
+				 OR cf.Fieldname LIKE '%'+@SearchAll+'%' OR cfv.Value LIKE '%'+@SearchAll+'%')
+				and (@FieldValue IS NULL OR cfv.Value LIKE '%'+@FieldValue+'%')
 		 and cfv.CapturedType = @FormID and (cfv.Value is not null AND cfv.Value != ''))
 	END
 	ELSE
@@ -285,6 +317,9 @@ OPEN udfFields
 		--and (cfv.EntityID = @Company OR @Company IS NULL)
 		and (@Company IS NULL OR  CharIndex(',' + convert(varchar, cfv.EntityID) +',' ,  ',' + @Company + ',') > 0)
 		and (@CompanyName IS NULL OR e.Company LIKE '%'+@CompanyName+'%')
+		and (@SearchAll IS NULL OR e.Company LIKE '%'+@SearchAll+'%' OR l.Value LIKE '%'+@SearchAll+'%' OR ll.Value LIKE '%'+@SearchAll+'%'
+				 OR cf.Fieldname LIKE '%'+@SearchAll+'%' OR cfv.Value LIKE '%'+@SearchAll+'%')
+				and (@FieldValue IS NULL OR cfv.Value LIKE '%'+@FieldValue+'%')
 		 and cfv.CapturedType = @FormID and (cfv.Value is not null AND cfv.Value != ''))
 	END
  END
