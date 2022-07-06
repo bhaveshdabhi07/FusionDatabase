@@ -40,6 +40,7 @@ EC.Email as [Email],
 EC.Phone1 as [Phone],
 EC.Cell as [Mobile],
 EA.Address1 + ',' + EA.City + ',' + EA.Region + ',' + EA.Country as [Address],
+Z.ZoneName,
 EC.Notes as [Notes],
 CL.[Last Contact] as [LastContact],
 E.DateAdded as [DateAdded],
@@ -91,8 +92,10 @@ Left Join Staff S
 ON E.SalesConsID = S.StaffID
 Left Join Lookup LJ
 ON EC.JobTitle = LJ.LookupID
-Left Join (SElect MIN(EntityID) as [EntityID],MIN(AddressType) as [Address Type],MIN(Address1) as [Address1], MIN(Address2) as [Address2], MIN(City) as [City], MIN(Region) as [Region],MIN(Country) as [Country], MIN(Address4) as [Directions], MIN(Address5) as [GPS] From EntityAddress Where AddressType LIKE '%Physical%' Group By EntityID) EA
+Left Join (SElect MIN(EntityID) as [EntityID],MIN(AddressType) as [Address Type],MIN(Address1) as [Address1], MIN(Address2) as [Address2], MIN(City) as [City], MIN(Region) as [Region],MIN(Country) as [Country], MIN(Address4) as [Directions], MIN(Address5) as [GPS], MIN(ZoneID) as ZoneID From EntityAddress Where AddressType LIKE '%Physical%' Group By EntityID) EA
 ON E.EntityID = EA.EntityID
+Left Join EntityAddressZone Z
+ON EA.ZoneID = Z.EntityAddressZoneID
 Left Join (Select MAX(EntityContactID) as [EntityContactID], MAX(CallDate) as [Last Contact] From CallLog Group By EntityContactID) CL
 ON EC.EntityContactID = CL.EntityContactID
 LEFT JOIN Lookup AS ET
@@ -133,6 +136,7 @@ EC.Email as [Email],
 EC.Phone1 as [Phone],
 EC.Cell as [Mobile],
 EA.Address1 + ',' + EA.City + ',' + EA.Region + ',' + EA.Country as [Address],
+Z.ZoneName,
 EC.Notes as [Notes],
 CL.[Last Contact] as [LastContact],
 E.DateAdded as [DateAdded],
@@ -184,8 +188,10 @@ Left Join Staff S
 ON E.SalesConsID = S.StaffID
 Left Join Lookup LJ
 ON EC.JobTitle = LJ.LookupID
-Left Join (SElect MIN(EntityID) as [EntityID],MIN(AddressType) as [Address Type],MIN(Address1) as [Address1], MIN(Address2) as [Address2], MIN(City) as [City], MIN(Region) as [Region],MIN(Country) as [Country], MIN(Address4) as [Directions], MIN(Address5) as [GPS] From EntityAddress Where AddressType LIKE '%Physical%' Group By EntityID) EA
+Left Join (SElect MIN(EntityID) as [EntityID],MIN(AddressType) as [Address Type],MIN(Address1) as [Address1], MIN(Address2) as [Address2], MIN(City) as [City], MIN(Region) as [Region],MIN(Country) as [Country], MIN(Address4) as [Directions], MIN(Address5) as [GPS], MIN(ZoneID) as ZoneID From EntityAddress Where AddressType LIKE '%Physical%' Group By EntityID) EA
 ON E.EntityID = EA.EntityID
+Left Join EntityAddressZone Z
+ON EA.ZoneID = Z.EntityAddressZoneID
 Left Join (Select MAX(EntityContactID) as [EntityContactID], MAX(CallDate) as [Last Contact] From CallLog Group By EntityContactID) CL
 ON EC.EntityContactID = CL.EntityContactID
 LEFT JOIN Lookup AS ET
