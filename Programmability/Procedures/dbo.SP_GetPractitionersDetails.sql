@@ -13,7 +13,8 @@ CREATE PROCEDURE [dbo].[SP_GetPractitionersDetails]
 @Type NVARCHAR(MAX),  
 @Region NVARCHAR(MAX),  
 @SpecialityCode NVARCHAR(MAX),  
-@Status NVARCHAR(MAX)  
+@Status NVARCHAR(MAX),
+@IsNetworkProvider bit
 )  
 AS  
 ----------------------------------------------------------  
@@ -77,7 +78,8 @@ AND (@Type is null OR CharIndex(',' + convert(varchar,p.MedicalTypeID) +',' ,  '
 AND (@Region is null OR CharIndex(',' + convert(varchar,ISNULL(p.Region,p.PORegion)) +',' ,  ',' + @Region + ',') > 0)  
 AND (@SpecialityCode is null OR CharIndex(',' + convert(varchar,p.MedicalSpecialityID) +',' ,  ',' + @SpecialityCode + ',') > 0)  
 AND (@Status is null OR p.Status = @Status)  
-    End
+AND (@IsNetworkProvider = 0 OR (@IsNetworkProvider = 1 AND ISNULL(p.IsNetworkProvider,0) = 1)) 
+End
 Else
     Begin
             INSERT INTO @PractList  
@@ -105,6 +107,7 @@ AND (@Type is null OR CharIndex(',' + convert(varchar,p.MedicalTypeID) +',' ,  '
 AND (@Region is null OR CharIndex(',' + convert(varchar,ISNULL(p.Region,p.PORegion)) +',' ,  ',' + @Region + ',') > 0)  
 AND (@SpecialityCode is null OR CharIndex(',' + convert(varchar,p.MedicalSpecialityID) +',' ,  ',' + @SpecialityCode + ',') > 0)  
 AND (@Status is null OR p.Status = @Status)  
+AND (@IsNetworkProvider = 0 OR (@IsNetworkProvider = 1 AND ISNULL(p.IsNetworkProvider,0) = 1)) 
     End  
 
 
