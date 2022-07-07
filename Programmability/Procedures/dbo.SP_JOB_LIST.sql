@@ -473,8 +473,8 @@ Select
 		where pc.ProjectID = P.ProjectID
 	FOR XML PATH(''), TYPE) 
       .value('.','NVARCHAR(MAX)'),1,2,' ') as ClientAvailableDays,
-	ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserIdParam AND StatusID = P.ProjectStateID AND isListStatus = 1 and ((@EnableJobTypeConfig = 'TRUE' AND CharIndex(',' + convert(varchar,LinkTo) +',' ,  ',' + @JobTypeID + ',') > 0) OR (@EnableJobTypeConfig = 'FALSE' AND LinkTo IS NULL)) ),
-			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleIdParam AND StatusID = P.ProjectStateID AND isListStatus = 1 and ((@EnableJobTypeConfig = 'TRUE' AND CharIndex(',' + convert(varchar,LinkTo) +',' ,  ',' + @JobTypeID + ',') > 0) OR (@EnableJobTypeConfig = 'FALSE' AND LinkTo IS NULL)) ),'#000000')) as StatusColor,
+	ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserIdParam AND StatusID = P.ProjectStateID AND isListStatus = 1 AND ClassType = 'ProjectState' and ((@EnableJobTypeConfig = 'TRUE' AND CharIndex(',' + convert(varchar,LinkTo) +',' ,  ',' + @JobTypeID + ',') > 0) OR (@EnableJobTypeConfig = 'FALSE' AND LinkTo IS NULL)) ),
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleIdParam AND StatusID = P.ProjectStateID AND isListStatus = 1 AND ClassType = 'ProjectState' and ((@EnableJobTypeConfig = 'TRUE' AND CharIndex(',' + convert(varchar,LinkTo) +',' ,  ',' + @JobTypeID + ',') > 0) OR (@EnableJobTypeConfig = 'FALSE' AND LinkTo IS NULL)) ),'#000000')) as StatusColor,
 	P.ReleaseDate,
 	P.DateManufactured,
 	(select SUM(ced1.PriceEx * ced1.Qty* ((100 - (ced1.DiscPerc)) / 100)) from COST_ESTIMATE_DETAIL ced1 where ced1.DocID = P.CEDocID) as TotalExcl,

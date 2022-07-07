@@ -263,8 +263,8 @@ WHERE LookupID IN (SELECT Split.a.value('.', 'VARCHAR(100)') AS CVS
 FROM (SELECT CAST('<M>' + REPLACE(LD.ProductTypes, ',', '</M><M>') + '</M>' AS XML) AS CVS) AS A CROSS APPLY CVS.nodes('/M') AS Split(a)) FOR XML PATH(''), TYPE ).value('.',
 'NVARCHAR(MAX)'), 1, 2, '')) ProductTypeList,
 ISNULL(EA.Address1,'') + ISNULL(', ' + EA.Address2,'') + ISNULL(', ' + EA.City,'') + ISNULL(', ' + EA.Province, '') + ISNULL(', ' + EA.Country,'') as [Address],
-ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserId AND StatusID = LD.StatusID AND isListStatus = 1),
-			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLevel AND StatusID = LD.StatusID AND isListStatus = 1),'#000000')) as StatusColor
+ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserId AND StatusID = LD.StatusID AND isListStatus = 1 AND ClassType = 'leadstatus'),
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLevel AND StatusID = LD.StatusID AND isListStatus = 1 AND ClassType = 'leadstatus'),'#000000')) as StatusColor
 FROM dbo.LeadDetails AS LD
 LEFT OUTER JOIN dbo.Entity AS EN ON LD.EntityID = EN.EntityID
 

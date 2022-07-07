@@ -92,7 +92,11 @@ CREATE PROCEDURE [dbo].[SP_CLAIM_LIST](
 		)
 	 )
 	
-	select @Count as 'RowCount',* from V_CLAIM_LIST clm
+	select @Count as 'RowCount',
+	*,
+	ISNULL((select TOP 1 svc.StatusColor from StatusViewColumn svc join Lookup cs on svc.StatusID = cs.LookupID where svc.UserID = @UserId AND cs.Value = clm.DocStatus AND svc.isListStatus = 1 AND svc.ClassType = 'ClaimStatus'),
+			ISNULL((select TOP 1 svc.StatusColor from StatusViewColumn svc join Lookup cs on svc.StatusID = cs.LookupID where svc.RoleID = @RoleID AND cs.Value = clm.DocStatus AND svc.isListStatus = 1 AND svc.ClassType = 'ClaimStatus'),'#000000')) as StatusColor
+	from V_CLAIM_LIST clm
 	where (@CreatedFromDate IS NULL OR CAST(clm.DateCreated as Date) >= CAST(@CreatedFromDate as Date))
 	and (@CreatedToDate IS NULL OR cast(clm.DateCreated as date) <= CAST(@CreatedToDate as date))
 	and (@ActualFromDate IS NULL OR CAST(clm.ActualClaimDate as date) >= CAST(@ActualFromDate as date))

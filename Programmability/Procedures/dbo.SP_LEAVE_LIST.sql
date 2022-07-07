@@ -71,7 +71,9 @@ Isnull(STUFF((case when (l.isAppr1 = 1 or l.Appr1 is null) then '' else ','+Isnu
 Isnull(STUFF((case when Isnull(Ap1.Firstname+' ','') + Isnull(Ap1.Surname, '') = '' then '' else ','+Isnull(Ap1.Firstname+' ','')+Isnull(Ap1.Surname,'') end )+
 (case when Isnull(Ap2.Firstname+' ','') + Isnull(Ap2.Surname, '') = '' then '' else ','+Isnull(Ap2.Firstname+' ','')+Isnull(Ap2.Surname,'') end)+
 (case when Isnull(Ap3.Firstname+' ','') + Isnull(Ap3.Surname, '') = '' then '' else  ','+Isnull(Ap3.Firstname+' ','')+Isnull(Ap3.Surname,'') end),1,1,''),'') as Approvers,
-l.StaffPictureAppr1,l.StaffPictureAppr2,l.StaffPictureAppr3,l.Appr1Name,l.Appr2Name,l.Appr3Name,l.BusinessUnitName,l.LeaveHours
+l.StaffPictureAppr1,l.StaffPictureAppr2,l.StaffPictureAppr3,l.Appr1Name,l.Appr2Name,l.Appr3Name,l.BusinessUnitName,l.LeaveHours,
+ISNULL((select TOP 1 svc.StatusColor from StatusViewColumn svc join Lookup cs on svc.StatusID = cs.LookupID where svc.UserID = @UserId AND cs.Value = l.LeaveStatus AND svc.isListStatus = 1 AND svc.ClassType = 'LeaveStatus'),
+			ISNULL((select TOP 1 svc.StatusColor from StatusViewColumn svc join Lookup cs on svc.StatusID = cs.LookupID where svc.RoleID = @RoleID AND cs.Value = l.LeaveStatus AND svc.isListStatus = 1 AND svc.ClassType = 'LeaveStatus'),'#000000')) as StatusColor
 from V_LEAVE_LIST l
 left join Staff Ap1
 on l.Appr1 = ap1.StaffID
