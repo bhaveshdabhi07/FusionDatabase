@@ -8,7 +8,9 @@
   [Divisions] [nvarchar](4000) NULL,
   [PayRun] [nvarchar](4000) NULL,
   [Qty] [nvarchar](4000) NULL,
-  [Price] [nvarchar](4000) NULL
+  [Price] [nvarchar](4000) NULL,
+  [PONum] [nvarchar](4000) NULL,
+  [Date] [datetime] NULL
 )
 ON [PRIMARY]
 GO

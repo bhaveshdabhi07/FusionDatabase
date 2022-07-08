@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_API_GET_DEBTORMASTERDOCS]
 (
 	@DateFrom datetime = NULL,
@@ -69,7 +68,8 @@ Select
 	DM.Tax as [DocTaxPerc],
 	DM.Exported as [IsIntegrated],
 	DM.ExportedDoc as [IntegrationDocIdentifier],
-	DM.Descr as [Description]
+	DM.Descr as [Description],
+	AL.DeviceName
 From Debtor_Master DM
 Left Join Entity E
 ON DM.EntityID = E.EntityID
@@ -77,6 +77,8 @@ Left Join Lookup L
 ON DM.DivisionID = L.LookupID
 Left Join AccTaxType TT
 ON DM.TaxTypeID = TT.TaxTypeID
+Left Join (Select MAX(LogDate) as LogDate, MAX(DeviceName) as DeviceName, RecordID From AuditTrail where FormName IN ('frmAccDebtorQuote','frmAccDebtorInvoice','frmAccDebtorCreditNote','frmAccDispatchStock') AND FieldName = 'cmdComplete' Group By RecordID) AL
+ON DM.DocID = AL.RecordID
 Where (@DocType IS NULL OR DM.DocType = @DocType)
 AND (@DocID IS NULL OR DM.DocID = @DocID)
 AND (@DocNo IS NULL OR DM.DocNo = @DocNo)
