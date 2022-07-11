@@ -71,7 +71,8 @@ Select
 	DM.ExportedDoc as [IntegrationDocIdentifier],
 	DM.Descr as [Description],
 	AL.DeviceName,
-	DM.StockReturned
+	DM.StockReturned,
+	SM.Cost as [ShippingCost]
 From CREDITOR_MASTER DM
 Left Join Entity E
 ON DM.EntityID = E.EntityID
@@ -81,6 +82,8 @@ Left Join AccTaxType TT
 ON DM.TaxTypeID = TT.TaxTypeID
 Left Join (Select MAX(LogDate) as LogDate, MAX(DeviceName) as DeviceName, RecordID From AuditTrail where FormName IN ('frmAccCreditorOrder','frmAccCreditorPurchaseOrder','frmAccCreditorCreditNote','frmAccReceiptStock') AND FieldName = 'cmdComplete' Group By RecordID) AL
 ON DM.DocID = AL.RecordID
+Left Join (Select SUM(Convert(float,C.TotalEstimatedCost)) as Cost, C.ShippingManifestID, CD.DocID From SHIPPING_COST_ESTIMATE_LINE C Left Join (Select MAX(ShippingDocID) as ShippingDocID, DocID From CREDITOR_DETAIL CD Where ShippingDocID IS NOT NULL Group By DocID) CD ON C.ShippingManifestID = CD.ShippingDocID Group By C.ShippingManifestID, CD.DocID) SM
+ON DM.DocID = SM.DocID
 Where (@DocType IS NULL OR DM.DocType = @DocType)
 AND (@DocID IS NULL OR DM.DocID = @DocID)
 AND (@DocNo IS NULL OR DM.DocNo = @DocNo)
