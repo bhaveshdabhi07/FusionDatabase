@@ -30,7 +30,7 @@
   [ClientRelID] [int] NULL,
   [Held] [bit] NULL,
   [NotHeld] [bit] NULL,
-  [Actions] [varchar](4000) NULL,
+  [Actions] [varchar](max) NULL,
   [Overtime] [bit] NULL,
   [ProjectID] [int] NULL,
   [Location] [varchar](255) NULL,
