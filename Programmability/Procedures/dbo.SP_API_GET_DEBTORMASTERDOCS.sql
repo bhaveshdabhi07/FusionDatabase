@@ -69,7 +69,8 @@ Select
 	DM.Exported as [IsIntegrated],
 	DM.ExportedDoc as [IntegrationDocIdentifier],
 	DM.Descr as [Description],
-	AL.DeviceName
+	AL.DeviceName,
+	DM.StockReturned
 From Debtor_Master DM
 Left Join Entity E
 ON DM.EntityID = E.EntityID
@@ -86,5 +87,5 @@ AND (ISNULL(@Exported,0) = 0 OR DM.Exported = @Exported)
 AND (@ExportedDocNo IS NULL OR DM.ExportedDoc = @ExportedDocNo)
 AND ((@DateFrom IS NULL OR @DateTo IS NULL) OR DM.DateCompleted BETWEEN @DateFrom AND @DateTo)
 AND DM.DocStatus IN ('Accepted', 'Completed')
-AND DM.DocType <> 'Payment Receipt'
+--AND DM.DocType <> 'Payment Receipt'
 GO

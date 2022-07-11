@@ -70,7 +70,8 @@ Select
 	DM.Exported as [IsIntegrated],
 	DM.ExportedDoc as [IntegrationDocIdentifier],
 	DM.Descr as [Description],
-	AL.DeviceName
+	AL.DeviceName,
+	DM.StockReturned
 From CREDITOR_MASTER DM
 Left Join Entity E
 ON DM.EntityID = E.EntityID
