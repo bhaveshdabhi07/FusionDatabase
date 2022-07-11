@@ -112,6 +112,7 @@
   [CheckDeliveryLoadTime] [bit] NULL,
   [ServiceCommissionPerc] [float] NULL,
   [MaterialCommissionPerc] [float] NULL,
+  [CreditLimitOverridePerc] [decimal] NULL,
   CONSTRAINT [PK_Entities] PRIMARY KEY CLUSTERED ([EntityID])
 )
 ON [PRIMARY]

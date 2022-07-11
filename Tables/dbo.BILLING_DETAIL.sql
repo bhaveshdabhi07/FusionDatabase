@@ -54,6 +54,7 @@
   [LineOther1] [int] NULL,
   [LineOther2] [int] NULL,
   [LineOther3] [int] NULL,
+  [BillingViewID] [int] NULL,
   CONSTRAINT [PK_BILLING_DETAIL] PRIMARY KEY CLUSTERED ([LineID])
 )
 ON [PRIMARY]
