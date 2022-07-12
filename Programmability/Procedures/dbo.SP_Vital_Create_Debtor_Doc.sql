@@ -40,6 +40,7 @@ Left Join AccTaxType TT
 ON E.TaxTypeID = TT.TaxTypeID
 
 
+
 Insert Into Debtor_Detail (DocID, StockID, StockCode, StockDescription, Qty, PriceCategoryID, CostPriceEx, PriceEx, TaxTypeID, Tax, DivisionID, ReportCategoryID, ProjectID, Comments, ContainerID)
 Select
 DM.DocID,
@@ -48,13 +49,13 @@ CASE WHEN V.Code = 'Comment' THEN NULL ELSE ISNULL(AST.StockCode, Convert(varcha
 ISNULL(AST.StockDescription, ISNULL(GL.[GL Name],V.[Description])),
 CASE WHEN V.Code = 'Comment' THEN 0 ELSE V.QTY END,
 CASE WHEN V.Code = 'Comment' THEN NULL ELSE (Select Top 1 LookupID From Lookup where Class = 'PriceCategory' AND Value LIKE '%Standard%') END,
-CASE WHEN V.Code = 'Comment' THEN 0 ELSE V.Price END,
-CASE WHEN V.Code = 'Comment' THEN 0 ELSE V.Price END,
+CASE WHEN V.Code = 'Comment' THEN 0 ELSE Convert(float,V.Price) END,
+CASE WHEN V.Code = 'Comment' THEN 0 ELSE Convert(float,V.Price) END,
 CASE WHEN V.Code = 'Comment' THEN NULL ELSE DM.TaxTypeID END,
 CASE WHEN V.Code = 'Comment' THEN NULL ELSE DM.Tax END,
 CASE WHEN V.Code = 'Comment' THEN NULL ELSE DM.DivisionID END,
 CASE WHEN V.Code = 'Comment' THEN NULL ELSE RC.LookupID END,
-CASE WHEN V.Code = 'Comment' THEN NULL ELSE DM.ProjectID END,
+CASE WHEN V.Code = 'Comment' THEN NULL ELSE ISNULL(DM.ProjectID,P.ProjectID) END,
 V.Comments,
 CASE WHEN V.Code = 'Comment' THEN NULL ELSE (Select Top 1 LinkLookupID From LinkLookup where Class = 'StockContainer' AND LinkedTo = DM.DivisionID) END
 From VitalInvoiceImport V
