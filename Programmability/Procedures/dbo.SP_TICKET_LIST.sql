@@ -329,7 +329,7 @@ left join Staff stf on ta.AssigneeID=stf.StaffID
 where TicketID=T.ticketID
     for xml path('')),1,1,'') as AssigntoNamesWithImage,
 	E.Company,
-	(EC.FirstName + ' ' + EC.Surname) as Contact,
+	(ISNULL(EC.FirstName,'') + ' ' + ISNULL(EC.Surname,'')) as Contact,
 	E.accountnum as CompanyAccountNo,  
 	EC.Email as ContactEmail,  
 	EC.Phone1 as ContactTel,  

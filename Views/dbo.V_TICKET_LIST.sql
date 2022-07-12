@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE View [dbo].[V_TICKET_LIST]
+CREATE   View [dbo].[V_TICKET_LIST]
 as
 select 
 a.ticketID as TicketID ,
@@ -67,7 +67,7 @@ where t1.TicketID = a.ticketID
 order by t2.Firstname,t2.Surname
 FOR XML PATH ('')), 1, 1, '') as AssigntoNamesWithImage,
   ent.Company as Company,
-  (ec.FirstName + ' ' + ec.Surname) as Contact,
+  (ISNULL(ec.FirstName,'') + ' ' + ISNULL(ec.Surname,'')) as Contact,
   ent.accountnum as CompanyAccountNo,
   ec.Email as ContactEmail,
   ec.Phone1 as ContactTel,
@@ -156,5 +156,4 @@ left join Lookup ticksour
 on a.TicketSourceID = ticksour.LookupID
 left join Lookup pr
 on a.PriorityID = pr.LookupID
-
 GO
