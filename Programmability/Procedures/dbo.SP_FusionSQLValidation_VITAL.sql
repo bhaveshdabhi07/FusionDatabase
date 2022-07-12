@@ -152,12 +152,12 @@ FS.Price,
 'PayRun does not exist'
 From VitalInvoiceImport FS
 Left Join (Select ProjectID, PRojectNum, ProjectName From Projects) P
-ON FS.Payrun = P.ProjectNum
+ON FS.Payrun = P.ProjectName
 Where p.ProjectID IS NULL
 
 Delete FS From VitalInvoiceImport FS
 Left Join (Select ProjectID, PRojectNum, ProjectName From Projects) P
-ON FS.Payrun = P.ProjectNum
+ON FS.Payrun = P.ProjectName
 Where p.ProjectID IS NULL
 
 SET @ErrorCount = (Select Count(*) From FusionSQLValidation)

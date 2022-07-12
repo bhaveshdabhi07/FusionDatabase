@@ -48,8 +48,8 @@ CASE WHEN V.Code = 'Comment' THEN NULL ELSE ISNULL(AST.StockCode, Convert(varcha
 ISNULL(AST.StockDescription, ISNULL(GL.[GL Name],V.[Description])),
 CASE WHEN V.Code = 'Comment' THEN 0 ELSE V.QTY END,
 CASE WHEN V.Code = 'Comment' THEN NULL ELSE (Select Top 1 LookupID From Lookup where Class = 'PriceCategory' AND Value LIKE '%Standard%') END,
-CASE WHEN V.Code = 'Comment' THEN 0 ELSE Convert(float,V.Price) END,
-CASE WHEN V.Code = 'Comment' THEN 0 ELSE Convert(float,V.Price) END,
+CASE WHEN V.Code = 'Comment' THEN 0 ELSE V.Price END,
+CASE WHEN V.Code = 'Comment' THEN 0 ELSE V.Price END,
 CASE WHEN V.Code = 'Comment' THEN NULL ELSE DM.TaxTypeID END,
 CASE WHEN V.Code = 'Comment' THEN NULL ELSE DM.Tax END,
 CASE WHEN V.Code = 'Comment' THEN NULL ELSE DM.DivisionID END,
@@ -59,20 +59,20 @@ V.Comments,
 CASE WHEN V.Code = 'Comment' THEN NULL ELSE (Select Top 1 LinkLookupID From LinkLookup where Class = 'StockContainer' AND LinkedTo = DM.DivisionID) END
 From VitalInvoiceImport V
 Left Join (Select
-				MAX(DocID) as [DocID],
-				E.accountnum,
-				P.ProjectID,
-				P.ProjectNum,
-				L.Value as [Division],
-				DM.DivisionID,
-				DM.TaxTypeID,
-				DM.Tax
-			From DEBTOR_MASTER DM
-			Left Join Lookup L ON DM.DivisionID = L.LookupID
-			Left Join Projects P ON DM.ProjectID = P.ProjectID
-			Left Join Entity E ON DM.EntityID = E.EntityID
-			Where DocType = @DocType AND DocStatus = @DocStatus AND DM.Memo = 'Invoice Import'
-			Group By E.accountnum, P.ProjectID,P.ProjectNum, L.Value, DM.TaxTypeID, DM.Tax, DM.DivisionID) DM
+MAX(DocID) as [DocID],
+E.accountnum,
+P.ProjectID,
+P.ProjectName,
+L.Value as [Division],
+DM.DivisionID,
+DM.TaxTypeID,
+DM.Tax
+From DEBTOR_MASTER DM
+Left Join Lookup L ON DM.DivisionID = L.LookupID
+Left Join Projects P ON DM.ProjectID = P.ProjectID
+Left Join Entity E ON DM.EntityID = E.EntityID
+Where DocType = @DocType AND DocStatus = @DocStatus AND DM.Memo = 'Invoice Import'
+Group By E.accountnum, P.ProjectID,P.ProjectName, L.Value, DM.TaxTypeID, DM.Tax, DM.DivisionID) DM
 ON V.AccountNum = DM.accountnum
 AND V.Divisions = DM.Division
 Left Join AccStock AST
@@ -81,8 +81,8 @@ Left Join (Select GLCodeID, GLCode, GLCategoryID, L.VAlue as [GL Name] From AccG
 ON V.Code = Convert(varchar,GL.GLCode)
 Left Join (Select Distinct MAX(LookupID) as LookupID, Value From Lookup where Class = 'GLReportCategory' Group By Value) RC
 ON V.ReportCat = RC.Value
-Left Join (Select ProjectNum, MAX(ProjectID) as ProjectID From Projects Where ProjectNum IS NOT NULL Group By ProjectNum) P
-ON V.PayRun = P.ProjectNum
+Left Join (Select ProjectName, MAX(ProjectID) as ProjectID From Projects Where ProjectName IS NOT NULL Group By ProjectName) P
+ON V.PayRun = P.ProjectName
 Where V.Qty > 0 OR V.Code = 'Comment'
 
 Delete From VitalInvoiceImport
