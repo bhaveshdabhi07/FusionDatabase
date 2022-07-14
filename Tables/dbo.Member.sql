@@ -28,6 +28,7 @@
   [MCardReIssued] [bit] NULL,
   [DateOfMCardFirstTimeIssued] [datetime] NULL,
   [DateOfMCardReIssued] [datetime] NULL,
+  [BankingDetailsChecked] [bit] NULL,
   CONSTRAINT [PK_Member] PRIMARY KEY CLUSTERED ([MemberID])
 )
 ON [PRIMARY]
