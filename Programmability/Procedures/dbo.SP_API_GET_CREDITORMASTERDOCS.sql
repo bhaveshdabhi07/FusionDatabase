@@ -55,6 +55,7 @@ Select
 	DM.DateCompleted as [DocDate],
 	DM.EntityID as [EntityID],
 	E.Company,
+	E.accountnum,
 	DM.DocStatus,
 	DM.ClientPO,
 	DM.DivisionID,
@@ -72,7 +73,8 @@ Select
 	DM.Descr as [Description],
 	AL.DeviceName,
 	DM.StockReturned,
-	SM.Cost as [ShippingCost]
+	SM.Cost as [ShippingCost],
+	SUP.accountnum as [ShippingSupplier]
 From CREDITOR_MASTER DM
 Left Join Entity E
 ON DM.EntityID = E.EntityID
@@ -82,12 +84,26 @@ Left Join AccTaxType TT
 ON DM.TaxTypeID = TT.TaxTypeID
 Left Join (Select MAX(LogDate) as LogDate, MAX(DeviceName) as DeviceName, RecordID From AuditTrail where FormName IN ('frmAccCreditorOrder','frmAccCreditorPurchaseOrder','frmAccCreditorCreditNote','frmAccReceiptStock') AND FieldName = 'cmdComplete' Group By RecordID) AL
 ON DM.DocID = AL.RecordID
-Left Join (Select SUM(Convert(float,C.TotalEstimatedCost)) as Cost, C.ShippingManifestID, CD.DocID From SHIPPING_COST_ESTIMATE_LINE C Left Join (Select MAX(ShippingDocID) as ShippingDocID, DocID From CREDITOR_DETAIL CD Where ShippingDocID IS NOT NULL Group By DocID) CD ON C.ShippingManifestID = CD.ShippingDocID Group By C.ShippingManifestID, CD.DocID) SM
+Left Join (Select 
+			SUM(Convert(float,C.TotalEstimatedCost)) as Cost, 
+			C.ShippingManifestID, 
+			CD.DocID,
+			E.EntityID
+		From SHIPPING_COST_ESTIMATE_LINE C 
+		Left Join (Select MAX(ShippingDocID) as ShippingDocID, DocID From CREDITOR_DETAIL CD Where ShippingDocID IS NOT NULL Group By DocID) CD 
+		ON C.ShippingManifestID = CD.ShippingDocID 
+		Left Join SHIPPING_MANIFEST SM
+		ON C.ShippingManifestID = SM.ShippingManifestID
+		Left Join Entity E
+		ON SM.ClearingAgentID = E.EntityID
+		Group By C.ShippingManifestID, CD.DocID, E.EntityID) SM
 ON DM.DocID = SM.DocID
+Left Join Entity SUP
+ON SM.EntityID = SUP.EntityID
 Where (@DocType IS NULL OR DM.DocType = @DocType)
 AND (@DocID IS NULL OR DM.DocID = @DocID)
 AND (@DocNo IS NULL OR DM.DocNo = @DocNo)
-AND (ISNULL(@Exported,0) = 0 OR DM.Exported = @Exported)
+AND (@Exported IS NULL OR ISNULL(DM.Exported,0) = @Exported)
 AND (@ExportedDocNo IS NULL OR DM.ExportedDoc = @ExportedDocNo)
 AND ((@DateFrom IS NULL OR @DateTo IS NULL) OR DM.DateCompleted BETWEEN @DateFrom AND @DateTo)
 AND DM.DocStatus = 'Completed'

@@ -2,19 +2,19 @@
 GO
 CREATE PROCEDURE [dbo].[SP_API_GET_DEBTORMASTERDOCS]
 (
-	@DateFrom datetime = NULL,
-	@DateTo datetime = NULL,
-	@DocNo bigint = NULL,
-	@DocID bigint = NULL,
-	@DocType varchar(100) = NULL,
-	@Exported bit = NULL,
-	@ExportedDocNo varchar(100) = NULL
+@DateFrom datetime = NULL,
+@DateTo datetime = NULL,
+@DocNo bigint = NULL,
+@DocID bigint = NULL,
+@DocType varchar(100) = NULL,
+@Exported bit = NULL,
+@ExportedDocNo varchar(100) = NULL
 )
 
 AS
 
---Created By	:	Freddy
---Created Date	:	2022-06-23
+--Created By : Freddy
+--Created Date : 2022-06-23
 
 /*
 DECLARE @DateFrom datetime = NULL
@@ -47,30 +47,30 @@ Set @ExportedDocNo = NULL
 END
 
 Select
-	DM.DocID as [DocID],
-	DM.DocNo as [DocNo],
-	DM.DocType as [DocType],
-	DM.DateCreated,
-	DM.DateCompleted as [DocDate],
-	DM.EntityID as [EntityID],
-	E.Company,
-	DM.DocStatus,
-	DM.ClientPO,
-	DM.DivisionID,
-	L.Value as [Division],
-	DM.Address as [DeliveryAddress],
-	DM.City as [DeliveryCity],
-	DM.Region as [DeliveryRegion],
-	DM.Country as [DeliveryCountry],
-	DM.Code as [DeliveryCode],
-	DM.Currency,
-	DM.ROE as [RateOfExchange],
-	DM.Tax as [DocTaxPerc],
-	DM.Exported as [IsIntegrated],
-	DM.ExportedDoc as [IntegrationDocIdentifier],
-	DM.Descr as [Description],
-	AL.DeviceName,
-	DM.StockReturned
+DM.DocID as [DocID],
+DM.DocNo as [DocNo],
+DM.DocType as [DocType],
+DM.DateCreated,
+DM.DateCompleted as [DocDate],
+DM.EntityID as [EntityID],
+E.Company,
+DM.DocStatus,
+DM.ClientPO,
+DM.DivisionID,
+L.Value as [Division],
+DM.Address as [DeliveryAddress],
+DM.City as [DeliveryCity],
+DM.Region as [DeliveryRegion],
+DM.Country as [DeliveryCountry],
+DM.Code as [DeliveryCode],
+DM.Currency,
+DM.ROE as [RateOfExchange],
+DM.Tax as [DocTaxPerc],
+DM.Exported as [IsIntegrated],
+DM.ExportedDoc as [IntegrationDocIdentifier],
+DM.Descr as [Description],
+AL.DeviceName,
+DM.StockReturned
 From Debtor_Master DM
 Left Join Entity E
 ON DM.EntityID = E.EntityID
@@ -83,7 +83,7 @@ ON DM.DocID = AL.RecordID
 Where (@DocType IS NULL OR DM.DocType = @DocType)
 AND (@DocID IS NULL OR DM.DocID = @DocID)
 AND (@DocNo IS NULL OR DM.DocNo = @DocNo)
-AND (ISNULL(@Exported,0) = 0 OR DM.Exported = @Exported)
+AND (@Exported IS NULL OR ISNULL(DM.Exported,0) = @Exported)
 AND (@ExportedDocNo IS NULL OR DM.ExportedDoc = @ExportedDocNo)
 AND ((@DateFrom IS NULL OR @DateTo IS NULL) OR DM.DateCompleted BETWEEN @DateFrom AND @DateTo)
 AND DM.DocStatus IN ('Accepted', 'Completed')
