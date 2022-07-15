@@ -1067,6 +1067,7 @@ BEGIN
 	WHERE O.OnboardingID = @TriggerID 
 END
 
+
 /*************************************************************************************************************************************************************************
 --Filter based on whether or not there is a matching Process Flow rule for the passed record (also get message templates at the same time:
 *************************************************************************************************************************************************************************/
@@ -1108,7 +1109,7 @@ isnull(PF.AttachDocument ,0),
 DT.Bcc,ISNULL(DT.ModuleID,ST.ModuleID) as ModuleID
 FROM @Trigger T
 JOIN (SELECT * FROM ProcessFlow) PF
-	ON T.TriggerArea like PF.TriggerArea and T.TriggerField like PF.Triggerfield AND T.TriggerValue like PF.TriggerValue AND (T.DivisionID = PF.DivisionID  OR PF.DivisionID = 0)
+	ON T.TriggerArea like PF.TriggerArea and T.TriggerField like PF.Triggerfield AND (T.TriggerValue like PF.TriggerValue OR ISNULL(PF.TriggerValue,'') = '') AND (T.DivisionID = PF.DivisionID  OR PF.DivisionID = 0)
 LEFT JOIN (SELECT * FROM DocumentTemplate where TemplateType = 6) DT
 	ON PF.EmailTemplateID = DT.ID AND isnull(PF.SendEmail,0) = 1
 LEFT JOIN (SELECT * FROM DocumentTemplate where TemplateType = 5) ST
