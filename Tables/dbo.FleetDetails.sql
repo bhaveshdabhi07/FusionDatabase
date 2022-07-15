@@ -68,6 +68,9 @@
   [ObjectID] [nvarchar](max) NULL,
   [TowTypeID] [int] NULL,
   [FridgeServiceInterval] [varchar](8000) NULL,
+  [TrackingDeviceID2] [int] NULL,
+  [BankFinAccNo] [varchar](5000) NULL,
+  [TrailerType] [varchar](5000) NULL,
   CONSTRAINT [PK_FleetDetails] PRIMARY KEY CLUSTERED ([fleetID])
 )
 ON [PRIMARY]

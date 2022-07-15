@@ -533,6 +533,28 @@ BEGIN
 	AND isnull(isSupplier,0) = 0
 END
 
+--CLIENT
+IF lower(@TriggerArea) = 'contact'  
+BEGIN
+	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes], [Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode])
+	SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
+	ED.DivisionID, EC.EntityContactID, null, null as [SupplierID], null as [SupplierContactID],
+	USR.UserID  as [AssigneeID],null, null  as [ManagerUserID], null  as [ClientManagerUserID],
+	'frmContactDetails', EC.EntityContactID, null as [Status], null as [Type], EC.FirstName + ' ' + EC.Surname as [Notes], A.[Address],
+	0 as [RequiresDelivery], A.[DeliveryAddress], A.City, A.Region, A.Country, A.Code
+	FROM EntityContact EC
+	LEFT JOIN (SELECT Max(DivisionID) as [DivisionID], EntitycontactID FROM EntityContactDivision GROUP BY EntitycontactID ) ED
+		ON EC.EntitycontactID = ED.EntitycontactID 
+	LEFT JOIN (SELECT StaffID, UserID FROM USers) USR
+		ON EC.SalesConsID = USR.StaffID 
+	LEFT JOIN (SELECT EntityID, MAx(EntityAddressID) as [EntityAddressID] FROM EntityAddress where AddressType like '%Phys%' or AddressType like '%deliver%' OR AddressType like '%street%' Group By EntityID ) EA
+		ON EC.EntityID = EA.EntityID 
+	LEFT JOIN (SELECT EntityAddressID,[EntityID], (isnull(Address1,'') + isnull(' ' + Address2,'') + isnull(' ' + Address3,'') + isnull(', ' + City,'') + isnull(', ' + Region,'')) as [Address] ,
+				isnull(Address1,'') + isnull(' ' + Address2,'') + isnull(' ' + Address3,'') as [DeliveryAddress], City, Region, Country, Code 
+				FROM EntityAddress ) A
+		ON  EA.EntityAddressID = A.EntityAddressID 
+	WHERE EC.EntityContactID  = @TriggerID 
+END
 --SUPPLIER
 IF lower(@TriggerArea) = 'supplier'  
 BEGIN
