@@ -8,7 +8,8 @@ CREATE PROCEDURE [dbo].[GET_AUTOCOMPLETE_COMPANIES]
 @UserID INT,
 @SearchTerm VARCHAR(500),
 @DivisionIDs IntArray readonly,
-@FilterClientsForSR BIT
+@FilterClientsForSR BIT,
+@ApplyHoldingCompanyFilter BIT
 AS
 
 /***************************************************************************
@@ -25,6 +26,22 @@ DECLARE @countdiv int = (select count(ID) from @DivisionIDs);
 DECLARE @StaffID int
 DECLARE @FilterClientSettingVal varchar(50)
 set @StaffID = (select StaffID from Users where UserID = @UserID)
+
+Declare @EntityIDs Table
+(
+  EntityID int
+)
+
+IF(@ApplyHoldingCompanyFilter = 1)
+BEGIN
+	insert into @EntityIDs 
+	select e.EntityID from Entity e join Entity hc on e.AlternateCompanyID = hc.EntityID
+	where hc.Company LIKE '%'+@SearchTerm+'%' 
+	OR hc.Email LIKE '%'+@SearchTerm+'%' 
+	OR hc.Switchboard LIKE '%'+@SearchTerm+'%'
+	OR hc.comptel LIKE '%'+@SearchTerm+'%'
+	OR hc.accountnum LIKE '%'+@SearchTerm+'%'
+END
 
 IF(@IsAdmin = 1)
 BEGIN
@@ -44,6 +61,7 @@ BEGIN
 	OR e.Switchboard LIKE '%'+@SearchTerm+'%'
 	OR e.comptel LIKE '%'+@SearchTerm+'%'
 	OR e.accountnum LIKE '%'+@SearchTerm+'%')
+	OR (e.EntityID IN (select EntityID from @EntityIDs))
 	OR @SearchTerm is null)
 	AND (@countdiv = 0 Or (e.EntityID IN (select EntityID from EntityDivision Where DivisionID in (select ID from @DivisionIDs))))
 	AND ((ISNULL(@FilterClientsForSR,0) = 1 AND e.SalesConsID = @StaffID) OR (ISNULL(@FilterClientsForSR,0) = 0))
@@ -70,6 +88,7 @@ BEGIN
 	OR e.Switchboard LIKE '%'+@SearchTerm+'%'
 	OR e.comptel LIKE '%'+@SearchTerm+'%'
 	OR e.accountnum LIKE '%'+@SearchTerm+'%')
+	OR (e.EntityID IN (select EntityID from @EntityIDs))
 	OR @SearchTerm is null)
 	AND  (@countdiv = 0 Or (e.EntityID  IN (select EntityID from EntityDivision Where DivisionID = (select ID from @DivisionIDs))))
 	AND ((ISNULL(@FilterClientsForSR,0) = 1 AND e.SalesConsID = @StaffID) OR (ISNULL(@FilterClientsForSR,0) = 0))
