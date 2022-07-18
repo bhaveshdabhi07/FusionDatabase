@@ -210,6 +210,8 @@ Select
 --Convert(Nvarchar(max),ID) as [ID],
 AccountNum,
 ReportCat,
+PONum,
+[Date],
 Code,
 Description,
 Comments,
