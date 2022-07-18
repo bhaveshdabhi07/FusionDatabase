@@ -45,16 +45,24 @@ FS.Comments,
 FS.PayRun,
 FS.QTY,
 FS.Price,
-'Customer does not exist'
+'Customer does not exist, or Customer is not linked to Division'
 From VitalInvoiceImport FS
 Left Join (Select * From Entity Where ISNULL(IsSupplier,0) = 0) E
 ON FS.AccountNum = E.accountnum
-Where E.EntityID IS NULL
+Left Join (Select * From Lookup where Class = 'Divisions') ED
+ON FS.Divisions = ED.Value
+Left Join EntityDivision EDD
+ON E.EntityID = EDD.EntityID AND ED.LookupID = EDD.DivisionID
+Where EDD.DivisionID IS NULL
 
 Delete FS From VitalInvoiceImport FS
 Left Join (Select * From Entity Where ISNULL(IsSupplier,0) = 0) E
 ON FS.AccountNum = E.accountnum
-Where E.EntityID IS NULL
+Left Join (Select * From Lookup where Class = 'Divisions') ED
+ON FS.Divisions = ED.Value
+Left Join EntityDivision EDD
+ON E.EntityID = EDD.EntityID AND ED.LookupID = EDD.DivisionID
+Where EDD.DivisionID IS NULL
 
 --Validate Division
 Insert Into FusionSQLValidation (Divisions,AccountNum, ReportCat, PONUm, [Date], Code, Description, Comments, PayRun, QTY, Price, ErrorComment)

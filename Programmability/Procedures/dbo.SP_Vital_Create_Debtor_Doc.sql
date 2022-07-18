@@ -32,12 +32,17 @@ V.PONum
 From VitalInvoiceImport V
 LEft Join Entity E
 ON V.AccountNum = E.accountnum
+Left Join (Select * From Lookup where Class = 'Divisions') ED
+ON V.Divisions = ED.Value
+Left Join EntityDivision EDD
+ON E.EntityID = EDD.EntityID AND ED.LookupID = EDD.DivisionID
 --Left Join (Select ProjectNum, MAX(ProjectID) as ProjectID From Projects Where ProjectNum IS NOT NULL Group By ProjectNum) P
 --ON V.PayRun = P.ProjectNum
 Left Join (Select * From Lookup Where Class = 'Divisions') L
 ON V.Divisions = L.Value
 Left Join AccTaxType TT
 ON E.TaxTypeID = TT.TaxTypeID
+Where EDD.EntityDivisionID IS NOT NULL
 
 
 
@@ -47,7 +52,7 @@ DM.DocID,
 CASE WHEN V.Code = 'Comment' THEN NULL ELSE ISNULL(AST.StockID, '-1' + GL.GLCodeID) END,
 CASE WHEN V.Code = 'Comment' THEN NULL ELSE ISNULL(AST.StockCode, Convert(varchar,GL.GLCode)) END,
 ISNULL(AST.StockDescription, ISNULL(GL.[GL Name],V.[Description])),
-CASE WHEN V.Code = 'Comment' THEN 0 ELSE V.QTY END,
+CASE WHEN V.Code = 'Comment' THEN 0 ELSE Convert(float,V.QTY) END,
 CASE WHEN V.Code = 'Comment' THEN NULL ELSE (Select Top 1 LookupID From Lookup where Class = 'PriceCategory' AND Value LIKE '%Standard%') END,
 CASE WHEN V.Code = 'Comment' THEN 0 ELSE Convert(float,V.Price) END,
 CASE WHEN V.Code = 'Comment' THEN 0 ELSE Convert(float,V.Price) END,
@@ -84,7 +89,7 @@ Left Join (Select Distinct MAX(LookupID) as LookupID, Value From Lookup where Cl
 ON V.ReportCat = RC.Value
 Left Join (Select ProjectName, MAX(ProjectID) as ProjectID From Projects Where ProjectName IS NOT NULL Group By ProjectName) P
 ON V.PayRun = P.ProjectName
-Where V.Qty > 0 OR V.Code = 'Comment'
+Where Convert(float,V.Qty) > 0 OR V.Code = 'Comment'
 
 Delete From VitalInvoiceImport
 GO
