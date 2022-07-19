@@ -6,6 +6,10 @@
   [StaffCalendarTypeID] [int] NULL,
   [StaffCalendarStatusID] [int] NULL,
   [Description] [nvarchar](max) NULL,
+  [EntityID] [int] NULL,
+  [EntityContactID] [int] NULL,
+  [JobID] [int] NULL,
+  [ShiftTypeID] [int] NULL,
   CONSTRAINT [PK_StaffCalendar] PRIMARY KEY CLUSTERED ([StaffCalendarID])
 )
 ON [PRIMARY]

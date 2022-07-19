@@ -117,8 +117,8 @@ set @IsSalesManager = (Select ISNULL(IsSalesManager,0) From Users U Left Join St
 
 IF (ISNULL(@IsAdmin,0) = 0)
 BEGIN
-DECLARE @UserLevel int = (Select UL.UserLevelID From USers U Left Join UserLevel UL ON U.UserLevelID = UL.UserLevelID Where U.USerID = @UserId)
-SET @IsAdmin = CASE WHEN @UserLevel = 1 THEN 1 ELSE 0 END
+DECLARE @UserLevel Varchar(500) = (Select UL.Userlevel From USers U Left Join UserLevel UL ON U.UserLevelID = UL.UserLevelID Where U.USerID = @UserId)
+SET @IsAdmin = CASE WHEN @UserLevel LIKE '%Administrator%' THEN 1 ELSE 0 END
 END
 
 IF @IsSalesManager = 1 AND ISNULL(@IsAdmin,0) = 0
