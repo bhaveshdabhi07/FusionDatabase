@@ -4,7 +4,12 @@ CREATE procedure [dbo].[SP_Staff_Calendar]
 (
 @StartDate datetime,
 @EndDate datetime,
-@StaffIDs nvarchar(max)
+@StaffIDs nvarchar(max),
+@Types nvarchar(max),
+@Status nvarchar(max),
+@ShiftTypes nvarchar(max),
+@CompanyName nvarchar(max),
+@JobName nvarchar(max)
 )
 AS
 /***************************************************************************
@@ -38,20 +43,42 @@ SC.StaffCalendarID AS id,
 '<b>Calendar Type:</b> '+isnull(SCT.Value,'')+'<br/>  <b>Assignees:</b>'+isnull(Assignees,'') as title, 
 sc.StartDate as StartDate,
 sc.EndDate as EnDate,
-(USR.FirstName +' '+USR.Surname) as StaffName,
-STF.StaffPicture as StafPicture,
-SCT.Colour as backgroundColor,
+(STF.FirstName +' '+STF.Surname) as StaffName,
+STF.StaffPicture as StaffPicture,
+SCT.Value as CalenderType,
+ISNULL(SCT.Colour,'#000000') as backgroundColor,
 '#fffff' as textColor,
 SCST.Value AS [Status], 
-SC.Description Notes,
-'' Subject
+SC.Description,
+'' Subject,
+ISNULL(SCST.Colour,'#000000') as StatusColor,
+ST.Value as ShiftType,
+e.Company,
+ec.FirstName + ' ' + ec.Surname as Contact,
+p.JobCode + (CASE WHEN p.ProjectName IS NULL THEN '' ELSE ' - ' + p.ProjectName END) as JobName,
+[AssigneeWithImages] = JSON_VALUE(
+								REPLACE(
+									(Select _ = CAST(u.Firstname +' '+ u.Surname +'~'+ ISNULL(s.StaffPicture,'') AS VARCHAR(max)) From StaffCalendarAssignee SCA 
+									Left Join Users u ON SCA.StaffID = u.UserID
+									Left Join Staff s ON u.StaffID = s.StaffID
+									Where SCA.StaffCalendarID = SC.StaffCalendarID FOR JSON PATH)
+									,'"},{"_":"',', '),'$[0]._')
  FROM StaffCalendar AS SC
  LEFT JOIN Lookup SCT ON SC.StaffCalendarTypeID =SCT.LookupID
  LEFT JOIN Staff STF ON SC.StaffID = STF.StaffID
  LEFT JOIN Users USR ON STF.StaffID = USR.UserID
  LEFT JOIN Lookup SCST ON SC.StaffCalendarStatusID =SCST.LookupID
+ LEFT JOIN Lookup ST ON SC.ShiftTypeID =ST.LookupID
+ LEFT JOIN Entity e on SC.EntityID = e.EntityID
+ LEFT JOIN EntityContact ec on SC.EntityContactID = ec.EntityContactID
+ LEFT JoiN Projects p on SC.JobID = p.ProjectID
  LEFT JOIN @StaffCalendarAssgineed SCA ON SC.StaffCalendarID=SCA.StaffCalendarID
- WHERE  ((isnull(@StaffIDs,'') ='') or (CharIndex(',' + convert(nvarchar(max),SC.StaffID) +',' ,  ',' + @StaffIDs + ',') > 0))
+ WHERE ((isnull(@StaffIDs,'') ='') or (CharIndex(',' + convert(nvarchar(max),SC.StaffID) +',' ,  ',' + @StaffIDs + ',') > 0))
+ AND ((isnull(@Types,'') ='') or (CharIndex(',' + convert(nvarchar(max),SC.StaffCalendarTypeID) +',' ,  ',' + @Types + ',') > 0))
+ AND ((isnull(@Status,'') ='') or (CharIndex(',' + convert(nvarchar(max),SC.StaffCalendarStatusID) +',' ,  ',' + @Status + ',') > 0))
+ AND ((isnull(@ShiftTypes,'') ='') or (CharIndex(',' + convert(nvarchar(max),SC.ShiftTypeID) +',' ,  ',' + @ShiftTypes + ',') > 0))
+ AND ((isnull(@CompanyName,'') ='') or (e.Company LIKE '%'+@CompanyName+'%'))
+ AND ((isnull(@JobName,'') ='') or (p.JobCode LIKE '%'+@JobName+'%' OR p.ProjectName LIKE '%'+@JobName+'%'))
  AND CAST(SC.StartDate as date) >= CAST(@StartDate as date) 
  AND CAST(SC.EndDate as date) <= CAST(@EndDate as date)
 
