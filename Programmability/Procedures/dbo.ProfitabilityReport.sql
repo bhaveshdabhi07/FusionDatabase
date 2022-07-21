@@ -66,6 +66,7 @@ CREATE TABLE #TempData
 [Project] varchar(500),    
 [Module] varchar(500),    
 [Staff No] varchar(50),    
+[StaffID] int,
 [Staff] varchar(1000),    
 [StaffName] varchar(1000),    
 [Hours] decimal(18,2),    
@@ -101,7 +102,8 @@ SELECT
  isnull(P.ProjectNum,convert(varchar,P.ProjectID)),    
  isnull(P.ProjectName,''),    
  isnull(M.ModuleName,''),    
- isnull(S.StaffNum,S.StaffID),    
+ isnull(S.StaffNum,S.StaffID),  
+ S.StaffID,
  S.Staff, 
   S.StaffName,    
  sum(DateDiff(n, DA.[Date], DA.EndDate) /60.00) as [Hours],    
@@ -209,7 +211,7 @@ AND ((@ProjectStartDate IS NULL AND @ProjectEndDate IS NULL) OR (CAST(P.DateStar
     
     
 GROUP BY Da.TimesheetID, isnull(E.AccountNum, E.EntityID), isnull(E.Company,''),isnull(P.ProjectNum,convert(varchar,P.ProjectID)),isnull(P.ProjectName,''),    
-isnull(S.StaffNum,S.StaffID),S.Staff,S.StaffName,DA.OverrideRate,  M.ModuleName, LBusUnit.Value,LineStatusID,RCC.[RateAmount],CTCER.Rate,CTC.EstHourlyCost,     
+isnull(S.StaffNum,S.StaffID),S.StaffID,S.Staff,S.StaffName,DA.OverrideRate,  M.ModuleName, LBusUnit.Value,LineStatusID,RCC.[RateAmount],CTCER.Rate,CTC.EstHourlyCost,     
 S.CostToCompany,DA.BillingStatusID, WT.Value, LSBusUnit.Value,P.EntityID,P.ProjectID,DA.ForUserID,CTC.IsHourlyContractor,CTC.EstMonthlyCost,DA.Date, S.IsPermanent,    
 CASE WHEN @UsePayrollCost = 1 THEN isnull(APE.[PurePayroll],0) ELSE 0 END,    
 isnull(RCR.ValidFrom, isnull(PFB.DateFrom, RCA.ValidFrom)),    
@@ -418,7 +420,8 @@ DECLARE @TSReport TABLE
 [UserName] varchar(1000),    
 [StaffBusinessUnit] varchar(1000) collate Database_Default,    
 [ProjectBusinessUnit] varchar(1000) collate Database_Default,    
-[StaffNum] varchar(50) collate Database_Default,    
+[StaffNum] varchar(50) collate Database_Default,  
+[StaffID] int,
 [Module] varchar(1000) collate Database_Default,    
 [Date] datetime,    
 [Hours] decimal(18,2),    
@@ -460,12 +463,13 @@ DECLARE @TSReport TABLE
     
     
 --Details (Rank 3)    
-INSERT INTO @TSReport ([UserName], [StaffNum], [StaffBusinessUnit], [ProjectBusinessUnit], [Module] , [Hours], [BillingType], [CostPerHour] ,[CalcCostPerHour],[CalcCostPerHourPayroll],    
+INSERT INTO @TSReport ([UserName], [StaffNum],[StaffID], [StaffBusinessUnit], [ProjectBusinessUnit], [Module] , [Hours], [BillingType], [CostPerHour] ,[CalcCostPerHour],[CalcCostPerHourPayroll],    
 [CapturedCost], [CapturedCostPayroll], [CostToCompanyTotal],[CostToCompanyTotalPayroll], [Rate], [CapturedRate], [RateValidFrom], [RateValidTo], [Total Rate],Rank3,Rank2,Rank1,    
 [BillableHours],[NonBillableHours], TimeOffHours, [NoCostHours], EntityID, BillingTypeID,[ProjectID],UserID, Currency, ROE, [IsDuplicate],[IsPermanent] )    
 SELECT     
 Staff as [Description],     
-[Staff No],    
+[Staff No],  
+[StaffID],
 [StaffBusinessUnit],[BusinessUnit] , null /*Module*/ as [Module],     
 sum([Hours]),    
 CASE BillingTypeID     
@@ -523,7 +527,7 @@ LEFT JOIN (SELECT EntityID, Currency FROM Entity) E
       ON T.EntityID = E.EntityID    
 LEFT JOIN (SELECT ExchangeRateID, Currency, Rate As [ROE], IsDefault FROM ExchangeRates) ER    
       ON (E.Currency = ER.ExchangeRateID) OR (isnull(E.Currency,0) = 0 AND ER.IsDefault =1)    
-Group By  [CostPerHour],T.CostPerMonth ,T.CostPerMonthPayroll ,T.[Rate],Staff,StaffName, [Staff No], /*Module,*/ Company,[Project No],Project, BusinessUnit,BillingTypeID,[StaffBusinessUnit], T.[EntityID], BillingTypeID,T.[ProjectID], T.UserID, ER.Currency, ER.ROE ,
+Group By  [CostPerHour],T.CostPerMonth ,T.CostPerMonthPayroll ,T.[Rate],Staff,StaffName, [Staff No],StaffID, /*Module,*/ Company,[Project No],Project, BusinessUnit,BillingTypeID,[StaffBusinessUnit], T.[EntityID], BillingTypeID,T.[ProjectID], T.UserID, ER.Currency, ER.ROE ,
   
  T.IsPermanent, T.CalculatedCostPerHour, T.[CalculatedCostPerHourPayroll], T.CalculatedRatePerHour, T.RateStartDate, T.RateEndDate     
     
@@ -548,7 +552,7 @@ DROP TABLE #TempData
 *******************************************************************************************************/    
 SELECT    
 [Heading] as [GroupBy],      
-[StaffNum] as [StaffNo],    
+[StaffNum] as [StaffNo],
 CASE    
       WHEN @GroupBy = 'User Name' THEN [StaffBusinessUnit]    
       ELSE [UserName]    
@@ -574,11 +578,10 @@ CASE
       WHEN @GroupBy = 'Project' THEN CONVERT(varchar,[DateStart],111) + ' - ' + CONVERT(varchar,[DateEnd],111)    
       WHEN @GroupBy = 'User Name' THEN CONVERT(varchar,[DateStart],111) + ' - ' + CONVERT(varchar,[DateEnd],111) collate database_default    
 END as [ProjectDates],    
---[Client Name], [Project Name],    
---[ProjectBusinessUnit] as [Project Business Unit],    
+AccountNum,   
 [Staff Type] as [StaffType],    
 [Order No.] as [OrderNo],    
-[Division] as [Region],    
+[Division] as [ProjectDivision],    
 convert(money,[Hours],1) as [TotalHours],    
 convert(money,[BillableHours],1) as [BillableHours],    
 convert(money,[NonBillableHours],1) as [NonBillableHours],    
@@ -598,25 +601,47 @@ convert(money,[GPPercent],1)  as [GPPer],
 convert(money,[Utilisation] * 100,1)  as [UtilisationInclTimeOff],    
 convert(money,[UtilisationEx] * 100,1)  as [UtilisationExclTimeOff],    
 A.Notes,    
-CASE WHEN IsDuplicate = 1 THEN 'Check duplicate rate' ELSE CASE WHEN [BillableHours] > 0 AND [BillingType] Not LIKE '%Internal%' AND ISNULL( [BillingType],'') <>'' AND ISNULL([Rate],0) = 0 THEN 'Check zero rate' ELSE '' END END as [Comments]    
+CASE WHEN IsDuplicate = 1 THEN 'Check duplicate rate' ELSE CASE WHEN [BillableHours] > 0 AND [BillingType] Not LIKE '%Internal%' AND ISNULL( [BillingType],'') <>'' AND ISNULL([Rate],0) = 0 THEN 'Check zero rate' ELSE '' END END as [Comments],
+A.Industry,
+A.RateValidFrom,
+A.RateValidTo,
+A.Region,
+A.ServiceType,
+A.ProjectServiceCategory,
+A.DeliveryManager
 FROM (    
   --Details    
   SELECT CASE WHEN @GroupBy = 'Business Unit' OR @GroupBy = 'Business Unit and Client'  THEN isnull(Rank2,'Unknown') ELSE '' END as [Heading], [Staffnum], [UserName], Company as [Client Name], [ProjectBusinessUnit],[StaffBusinessUnit], P.ProjectName as [Project Name], P.PoNum as [Order No.],LD.Value as [Division],    
   TS.[Hours], BillableHours, NonBillableHours, TimeOffHours, [NoCostHours], BillingType, Currency, CostPerHour,CalcCostPerHour,TS.CapturedCost,  TS.Rate, TS.CapturedRate, CostToCompanyTotal, GP, TS.[Total Rate],GPPercent,ROE,N.Note as [Notes],null as [Utilisation],null as [UtilisationEx],[IsDuplicate],   
   Rank2,Rank1, TS.[Rank3],    
   CASE isnull(Ts.IsPermanent ,0) WHEN 0 THEN 'Contractor' ELSE 'Permanent' END as [Staff Type],    
-  P.DateStart,P.DateEnd    
+  P.DateStart,P.DateEnd,E.accountnum as AccountNum,I.Value as Industry,TS.RateValidFrom,TS.RateValidTo,SD.Value as Region,
+  ISNULL(Pprio.Value,'') as [ServiceType],ISNULL(PRC.Value,'') as [ProjectServiceCategory],ISNULL(SPM.FirstName,'') + ' ' + ISNULL(SPM.Surname,'') as [DeliveryManager]
   FROM @TSReport TS    
-  LEFT JOIN (SELECT EntityID, Company, AccountNum FROM Entity) E    
+  LEFT JOIN (SELECT EntityID, Company, AccountNum,IndustryID,SalesRegionID FROM Entity) E    
   ON TS.EntityID = E.EntityID    
-  LEFT JOIN (SELECT ProjectID, ProjectNum, ProjectName, DivID, PoNum, DateStart, DateEnd FROM Projects) P    
+  LEFT JOIN (SELECT ProjectID, ProjectNum, ProjectName, DivID, PoNum, DateStart, DateEnd,ProjPriority,ProjectReportCategoryID FROM Projects) P    
   ON TS.ProjectID = P.ProjectID    
   LEFT JOIN Lookup LD    
   ON P.DivId = LD.Lookupid    
+   LEFT JOIN (select StaffID,Departmentid from Staff) STF   
+  ON TS.StaffID = STF.StaffID   
+    LEFT JOIN Lookup SD    
+  ON STF.Departmentid = SD.Lookupid    
+    LEFT JOIN Lookup I    
+  ON E.IndustryID = I.LookupID   
   LEFT JOIN (SELECT max(NoteID) as [NoteID], EntityID, ProjectID FROM Notes N LEFT JOIN Lookup LNT ON N.NoteTypeID = LNT.LookupID WHERE LNT.Value like '%billing%' group by EntityID, ProjectID ) NM    
   ON TS.EntityID = NM.EntityID AND TS.ProjectID = NM.ProjectID    
   LEFT JOIN (SELECT NoteID, isnull([Description], [Subject]) as [Note] FROM Notes) N    
-  ON NM.NoteID = N.NoteID    
+  ON NM.NoteID = N.NoteID
+  Left Join Lookup Pprio
+		ON P.ProjPriority = Pprio.LookupID
+	LEFT JOIN Lookup PRC
+		ON P.ProjectReportCategoryID = PRC.LookupID
+	LEFt JOIN (Select MAX(StaffID) as [StaffID], ProjectID From ProjectManagers Group By ProjectID) PMAN
+		ON P.ProjectID = PMAN.ProjectID
+	LEFT JOIN (select StaffID,Firstname,Surname from STAFF) SPM
+		ON PMAN.StaffID = SPM.StaffID
   WHERE isnull(TS.[Hours],0) <> 0     
     
   UNION ALL    
@@ -625,7 +650,7 @@ FROM (
   SELECT distinct '<B>' + CASE WHEN isnull(Rank2,'') = '' THEN 'Unknown' ELSE Rank2 End,null,null, null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null as [Utilisation],null as [Utili
   
 sationEx],null,    
-  Rank2, 2 as [Rank1],[Rank3],null, null, null    
+  Rank2, 2 as [Rank1],[Rank3],null, null, null,null,null,null,null,null,null,null,null
   FROM @TSReport TS    
   WHERE isnull([Hours],0) <> 0     
   AND @GroupBy <> 'Business Unit and Client'     
@@ -638,7 +663,7 @@ sationEx],null,
   CASE WHEN sum(isnull([Total Rate],0)) = 0  THEN 0 ELSE  (sum(isnull([GP],0)) / sum(isnull([Total Rate],0))) *100 END as [GP%],null, null as [Notes],    
   sum(isnull([BillableHours],0)) / CASE WHEN sum(isnull([Hours],0)) <> 0 THEN sum(isnull([Hours],0)) ELSE sum(isnull([BillableHours],1))  END as [Utilisation],    
   sum(isnull([BillableHours],0)) / CASE WHEN sum(isnull([Hours],0)) -sum(isnull([TimeOffHours],0)) <> 0 THEN sum(isnull([Hours],0)) - sum(isnull([TimeOffHours],0)) ELSE sum(isnull([Hours],0)) END   as [UtilisationEx],null,    
-  TSR.Rank2, 4 as [Rank1], TSR.[Rank3],null,null, null    
+  TSR.Rank2, 4 as [Rank1], TSR.[Rank3],null,null, null,null,null,null,null,null ,null,null,null  
   FROM @TSReport TSR    
   LEFT JOIN (SELECT Count(Username) as [Usercount], Rank2 FROM (SELECT distinct UserName, Rank2 FROM @TSReport) A GROUP BY Rank2) TSRC    
   ON TSR.Rank2 = TSRC.Rank2    
@@ -655,7 +680,7 @@ sationEx],null,
   CASE WHEN sum(isnull([Total Rate],0)) = 0  THEN 0 ELSE  (sum(isnull([GP],0)) / sum(isnull([Total Rate],0))) *100 END as [GP%],null, null as [Notes],    
   sum(isnull([BillableHours],0)) / CASE WHEN sum(isnull([Hours],0)) <> 0 THEN sum(isnull([Hours],0)) ELSE sum(isnull([BillableHours],0))  END as [Utilisation],    
   sum(isnull([BillableHours],0)) / CASE WHEN sum(isnull([Hours],0)) -sum(isnull([TimeOffHours],0)) <> 0 THEN sum(isnull([Hours],0)) - sum(isnull([TimeOffHours],0)) ELSE sum(isnull([BillableHours],0))  END as [UtilisationEx],null,    
-  'ZZZZZZZZZZZZZ', 5 as [Rank1], 'ZZZZZZZZZZZZZ' as [Rank3],null, null, null    
+  'ZZZZZZZZZZZZZ', 5 as [Rank1], 'ZZZZZZZZZZZZZ' as [Rank3],null, null, null,null,null,null,null,null,null,null,null  
   FROM @TSReport TSR    
   LEFT JOIN (SELECT Count(Username) as [Usercount] FROM (SELECT distinct UserName FROM @TSReport) A) TSRC    
   ON 1=1    

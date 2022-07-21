@@ -45,9 +45,10 @@ CREATE PROCEDURE [dbo].[SP_JOB_LIST](
 @CreatedStartDate DateTime = NULL,
 @CreatedEndDate DateTime = NULL,
 @ShowCanceled as BIT = 0,
-@IncludeCompleteCancelled as BIT = 0,
 @HoldingCompany nvarchar(max) = null,
-@SalesRegionID nvarchar(max) = null
+@SalesRegionID nvarchar(max) = null,
+@IncludeCompleted as BIT = 0,
+@IncludeCancelled as BIT = 0
 )
 
 AS
@@ -105,7 +106,6 @@ Comments					:	Added Release Notes
 --DECLARE @CreatedStartDate DateTime = NULL
 --DECLARE @CreatedEndDate DateTime = NULL
 --DECLARE @ShowCanceled BIT = 0
---DECLARE @IncludeCompleteCancelled BIT = 0
 
 if @Length = -1 Set @Length = 2147483647
 
@@ -156,7 +156,8 @@ DECLARE @SearchParam nvarchar(max) = @Search
 DECLARE @CreatedStartDateParam DateTime = @CreatedStartDate
 DECLARE @CreatedEndDateParam DateTime = @CreatedEndDate
 DECLARE @ShowCanceledParam BIT = @ShowCanceled
-DECLARE @IncludeCompleteCancelledParam bit = @IncludeCompleteCancelled
+DECLARE @IncludeCompletedParam bit = @IncludeCompleted
+DECLARE @IncludeCancelledParam bit = @IncludeCancelled
 
 
 --Declare @IsJobManager bit
@@ -550,8 +551,10 @@ OR ((@ShowCompletedParam = 1 AND @ShowCanceledParam = 0 AND ISNULL(LSTAT.Value,'
 OR ((@ShowCompletedParam = 0 AND @ShowCanceledParam = 1 AND ISNULL(LSTAT.Value,'') LIKE '%cancel%'))
 
 OR (@ShowCompletedParam = 0 AND @ShowCanceledParam = 0 AND (@JobStatusIDParam IS NULL OR @JobStatusIDParam = '') AND 
-((@IncludeCompleteCancelledParam = 0 AND ISNULL(LSTAT.Value,'') NOT LIKE '%complete%' AND ISNULL(LSTAT.Value,'') NOT LIKE '%cancel%')
-OR @IncludeCompleteCancelledParam = 1))
+((@IncludeCompletedParam = 0 AND @IncludeCancelledParam = 1 AND ISNULL(LSTAT.Value,'') NOT LIKE '%complete%')
+OR (@IncludeCancelledParam = 0 AND @IncludeCompletedParam = 1 AND ISNULL(LSTAT.Value,'') NOT LIKE '%cancel%')
+OR (@IncludeCancelledParam = 0 AND @IncludeCompletedParam = 0 AND ISNULL(LSTAT.Value,'') NOT LIKE '%complete%' AND ISNULL(LSTAT.Value,'') NOT LIKE '%cancel%')
+OR (@IncludeCompletedParam = 1 AND @IncludeCancelledParam = 1)))
 
 OR (@JobStatusIDParam is not null AND @JobStatusIDParam != '' AND CharIndex(',' + convert(varchar,P.ProjectStateID) +',' ,  ',' + @JobStatusIDParam + ',') > 0))
 
@@ -725,8 +728,10 @@ OR ((@ShowCompletedParam = 1 AND @ShowCanceledParam = 0 AND ISNULL(LSTAT.Value,'
 OR ((@ShowCompletedParam = 0 AND @ShowCanceledParam = 1 AND ISNULL(LSTAT.Value,'') LIKE '%cancel%'))
 
 OR (@ShowCompletedParam = 0 AND @ShowCanceledParam = 0 AND (@JobStatusIDParam IS NULL OR @JobStatusIDParam = '') AND 
-((@IncludeCompleteCancelledParam = 0 AND ISNULL(LSTAT.Value,'') NOT LIKE '%complete%' AND ISNULL(LSTAT.Value,'') NOT LIKE '%cancel%')
-OR @IncludeCompleteCancelledParam = 1))
+((@IncludeCompletedParam = 0 AND @IncludeCancelledParam = 1 AND ISNULL(LSTAT.Value,'') NOT LIKE '%complete%')
+OR (@IncludeCancelledParam = 0 AND @IncludeCompletedParam = 1 AND ISNULL(LSTAT.Value,'') NOT LIKE '%cancel%')
+OR (@IncludeCancelledParam = 0 AND @IncludeCompletedParam = 0 AND ISNULL(LSTAT.Value,'') NOT LIKE '%complete%' AND ISNULL(LSTAT.Value,'') NOT LIKE '%cancel%')
+OR (@IncludeCompletedParam = 1 AND @IncludeCancelledParam = 1)))
 
 OR (@JobStatusIDParam is not null AND @JobStatusIDParam != '' AND CharIndex(',' + convert(varchar,P.ProjectStateID) +',' ,  ',' + @JobStatusIDParam + ',') > 0))
 

@@ -42,7 +42,9 @@ CREATE PROCEDURE [dbo].[SP_TICKET_LIST](
 @PageType nvarchar(max),
 @ResolutionTypeList nvarchar(max) = NULL,
 @SelectedIDs nvarchar(max) = NULL,
-@ProjectID AS INT = NULL
+@ProjectID AS INT = NULL,
+@IncludeCompleted as BIT = 0,
+@IncludeCancelled as BIT = 0
 )  
 
 AS 
@@ -458,9 +460,14 @@ AND EXTIC.TicketID IS NULL
 AND ISNULL(T.IsMiTask,0) = 0  
 AND (@IsAdmin = 1 OR (select COUNT(*) from @tblTicketTypes) = 0 OR TT.LookupID IN (select TicketTypeID from @tblTicketTypes))  
 AND (@IsAdmin = 1 OR (select COUNT(*) from @tblTicketStatus) = 0 OR T.tStatus IN (select TicketStatusID from @tblTicketStatus))  
+
 AND ((@ShowCompleted = 1 AND ((T.isComplete = 1 AND ISNULL(ts.Value,'') LIKE '%complete%') OR ISNULL(ts.Value,'') LIKE '%close%'))  
 OR (@ShowCancelled = 1 AND ISNULL(ts.Value,'') LIKE '%cancel%')  
-OR (@ShowCancelled = 0 AND @ShowCompleted = 0 AND (@TicketStatusList IS NULL OR @TicketStatusList = '') AND ISNULL(T.isComplete,0) = 0 AND ISNULL(ts.Value,'') NOT LIKE '%complete%' AND ISNULL(ts.Value,'') NOT LIKE '%close%'  AND ISNULL(ts.Value,'') NOT LIKE '%cancel%')  
+OR (@ShowCancelled = 0 AND @ShowCompleted = 0 AND (@TicketStatusList IS NULL OR @TicketStatusList = '') AND 
+((@IncludeCompleted = 0 AND @IncludeCancelled = 1 AND ISNULL(T.isComplete,0) = 0 AND ISNULL(ts.Value,'') NOT LIKE '%complete%' AND ISNULL(ts.Value,'') NOT LIKE '%close%')
+OR (@IncludeCompleted = 1 AND @IncludeCancelled = 0 AND ISNULL(ts.Value,'') NOT LIKE '%cancel%')
+OR (@IncludeCompleted = 0 AND @IncludeCancelled = 0 AND ISNULL(T.isComplete,0) = 0 AND ISNULL(ts.Value,'') NOT LIKE '%complete%' AND ISNULL(ts.Value,'') NOT LIKE '%close%'  AND ISNULL(ts.Value,'') NOT LIKE '%cancel%')
+OR (@IncludeCompleted = 1 AND @IncludeCancelled = 1)))
 OR (@TicketStatusList is not null AND @TicketStatusList != '' AND CharIndex(',' + convert(varchar,TS.Value) +',' ,  ',' + @TicketStatusList + ',') > 0))
 and (@TicketID IS NULL OR T.TicketID = @TicketID)  
 and (ISNULL(@TicketTypeList,'') = '' OR CharIndex(',' + convert(varchar,TT.LookupID) +',' ,  ',' + @TicketTypeList + ',') > 0)   

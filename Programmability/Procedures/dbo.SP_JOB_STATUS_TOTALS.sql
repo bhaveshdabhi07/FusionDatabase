@@ -40,9 +40,10 @@ CREATE PROCEDURE [dbo].[SP_JOB_STATUS_TOTALS](
 @CreatedStartDate DateTime,
 @CreatedEndDate DateTime,
 @ShowCanceled as BIT,
-@IncludeCompleteCancelled as BIT = 0,
 @HoldingCompany nvarchar(max) = null,
-@SalesRegionID nvarchar(max) = null
+@SalesRegionID nvarchar(max) = null,
+@IncludeCompleted as BIT = 0,
+@IncludeCancelled as BIT = 0
 )
 
 AS
@@ -259,8 +260,10 @@ AND ((@ShowCompleted = 1 AND @ShowCanceled = 1 AND (ISNULL(LS.Value,'') LIKE '%c
 OR ((@ShowCompleted = 1 AND @ShowCanceled = 0 AND ISNULL(LS.Value,'') LIKE '%complete%'))
 OR ((@ShowCompleted = 0 AND @ShowCanceled = 1 AND ISNULL(LS.Value,'') LIKE '%cancel%'))
 OR (@ShowCompleted = 0 AND @ShowCanceled = 0 AND (@JobStatusID IS NULL OR @JobStatusID = '') AND 
-((@IncludeCompleteCancelled = 0 AND ISNULL(LS.Value,'') NOT LIKE '%complete%' AND ISNULL(LS.Value,'') NOT LIKE '%cancel%')
-OR @IncludeCompleteCancelled = 1))
+((@IncludeCompleted = 0 AND @IncludeCancelled = 1 AND ISNULL(LS.Value,'') NOT LIKE '%complete%')
+OR (@IncludeCancelled = 0 AND @IncludeCompleted = 1 AND ISNULL(LS.Value,'') NOT LIKE '%cancel%')
+OR (@IncludeCancelled = 0 AND @IncludeCompleted = 0 AND ISNULL(LS.Value,'') NOT LIKE '%complete%' AND ISNULL(LS.Value,'') NOT LIKE '%cancel%')
+OR (@IncludeCompleted = 1 AND @IncludeCancelled = 1)))
 OR (@JobStatusID is not null AND @JobStatusID != '' AND CharIndex(',' + convert(varchar,P.ProjectStateID) +',' ,  ',' + @JobStatusID + ',') > 0))
 AND (@IsAdmin = 1 OR @IsJobManager = 1 OR (select COUNT(*) from @tblJobTypes) = 0 OR P.ProjectTypeID IN (select JobTypeID from @tblJobTypes))
 AND (@IsAdmin = 1 OR @IsJobManager = 1 OR (select COUNT(*) from @tblJobStatus) = 0 OR P.ProjectStateID IN (select JobStatusID from @tblJobStatus))

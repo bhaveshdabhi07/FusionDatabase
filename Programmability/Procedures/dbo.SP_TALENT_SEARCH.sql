@@ -18,7 +18,9 @@ CREATE Procedure [dbo].[SP_TALENT_SEARCH](
 	@EducationDetails as Nvarchar(max),
 	@OtherSkills as Nvarchar(max),
 	@Company as Nvarchar(max),
-	@Position as Nvarchar(max)
+	@Position as Nvarchar(max),
+	@FromDate as datetime,
+	@ToDate as datetime
  )
  AS
  BEGIN
@@ -82,6 +84,19 @@ CREATE Procedure [dbo].[SP_TALENT_SEARCH](
 		or (ISNULL(NameOfInstitutions,'') like '%'+ @OtherSkills + '%'))))
 	End
 
+	Declare @BookingStaffIDs table
+	(
+	 StaffID int
+	)
+
+	IF (@FromDate IS NOT NULL AND @ToDate IS NOT NULL)
+	Begin
+		insert into @BookingStaffIDs
+		select StaffID from StaffCalendar 
+		where (CAST(@FromDate as date) <= CAST(StartDate as date) AND CAST(@ToDate as date) >= CAST(StartDate as date))
+		OR (CAST(@FromDate as date) <= CAST(EndDate as date) AND CAST(@ToDate as date) >= CAST(EndDate as date))
+	End
+
 	Declare @StaffCount int
 	Declare @OnboardCount int
 
@@ -97,15 +112,17 @@ CREATE Procedure [dbo].[SP_TALENT_SEARCH](
 		Region nvarchar(max),
 		City nvarchar(max),
 		Country nvarchar(max),
-		Type nvarchar(max)
+		Type nvarchar(max),
+		IsBooked bit
 	)
 
 	Insert into @TalentSearch
 	select sf.StaffID,sf.StaffPicture,ISNULL(sf.Firstname,'')+' '+ISNULL(sf.Surname,'') StaffName,sf.Firstname,sf.Surname,
-	sf.Email,sf.Cell,sa.Region,sa.City,sa.Country,'Staff' from Staff sf
+	sf.Email,sf.Cell,sa.Region,sa.City,sa.Country,'Staff',(CASE WHEN bs.StaffID IS NOT NULL THEN 1 ELSE 0 END) from Staff sf
 	left join StaffAddress sa on sf.StaffID= sa.StaffID
-	left join @EduStaffIDs esf on esf.StaffID=sf.StaffID
-	left join @HisStaffIDs hsf on hsf.StaffID=sf.StaffID
+	left join (select DISTINCT StaffID from @BookingStaffIDs) bs on sf.StaffID= bs.StaffID
+	left join (select DISTINCT StaffID from @EduStaffIDs) esf on esf.StaffID=sf.StaffID
+	left join (select DISTINCT StaffID from @HisStaffIDs) hsf on hsf.StaffID=sf.StaffID
 	where sf.isActive=1 and (sa.AddressType='Physical Address' or sa.StaffAddressID is null)
 	and ((@StaffName is null or ISNULL(sf.Firstname,'') like '%'+ @StaffName + '%')
 	or (@StaffName is null or ISNULL(sf.Surname,'') like '%'+ @StaffName + '%')
@@ -125,10 +142,10 @@ CREATE Procedure [dbo].[SP_TALENT_SEARCH](
 
 	Insert into @TalentSearch
 	select sf.StaffDetailsID,sf.StaffPicture,ISNULL(sf.Firstname,'')+' '+ISNULL(sf.Surname,'') StaffName,sf.Firstname,sf.Surname,sf.EmailAddress,
-	sf.TelNumber1,sa.Region,sa.City,sa.Country,'Onboarding' from StaffDetails sf left join StaffOnboardAddress sa on sf.StaffDetailsID= sa.StaffDetailID
+	sf.TelNumber1,sa.Region,sa.City,sa.Country,'Onboarding',0 from StaffDetails sf left join StaffOnboardAddress sa on sf.StaffDetailsID= sa.StaffDetailID
 	left join Onboarding ob on sf.StaffDetailsID= ob.StaffDetailID
-	left join @EduStaffDetailIDs esf on esf.StaffDetailID=sf.StaffDetailsID
-	left join @HisStaffDetailIDs hsf on hsf.StaffDetailID=sf.StaffDetailsID
+	left join (select DISTINCT StaffDetailID from @EduStaffDetailIDs) esf on esf.StaffDetailID=sf.StaffDetailsID
+	left join (select DISTINCT StaffDetailID from @HisStaffDetailIDs) hsf on hsf.StaffDetailID=sf.StaffDetailsID
 	where (ob.IsConverted is null or ob.IsConverted!='true') and (sa.AddressType='Physical Address' or sa.StaffOnboardAddressID is null)
 	and ((@StaffName is null or ISNULL(sf.Firstname,'') like '%'+ @StaffName + '%')
 	or (@StaffName is null or ISNULL(sf.Surname,'') like '%'+ @StaffName + '%')
@@ -151,7 +168,7 @@ CREATE Procedure [dbo].[SP_TALENT_SEARCH](
 
 	--SP
 	select @TALENTCOUNT [RowCount],ts.StaffID,ts.StaffPicture,ts.StaffName,ts.Firstname,ts.Surname,
-	ts.Email,ts.Cell,ts.Region,ts.City,ts.Country,ts.Type
+	ts.Email,ts.Cell,ts.Region,ts.City,ts.Country,ts.Type,ts.IsBooked
 	from @TalentSearch ts
 	order by
 	CASE WHEN @SortBy = 1 AND @SortOrder = 'ASC'
