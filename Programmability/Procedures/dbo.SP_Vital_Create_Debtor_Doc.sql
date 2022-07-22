@@ -49,12 +49,12 @@ Where EDD.EntityDivisionID IS NOT NULL
 Insert Into Debtor_Detail (DocID, StockID, StockCode, StockDescription, Qty, PriceCategoryID, CostPriceEx, PriceEx, TaxTypeID, Tax, DivisionID, ReportCategoryID, ProjectID, Comments, ContainerID)
 Select
 DM.DocID,
-CASE WHEN V.Code = 'Comment' THEN NULL ELSE ISNULL(AST.StockID, '-1' + GL.GLCodeID) END,
-CASE WHEN V.Code = 'Comment' THEN NULL ELSE ISNULL(AST.StockCode, Convert(varchar,GL.GLCode)) END,
-ISNULL(AST.StockDescription, ISNULL(GL.[GL Name],V.[Description])),
+CASE WHEN V.Code = 'Comment' THEN NULL ELSE ISNULL('-1' + GL.GLCodeID,AST.StockID) END,
+CASE WHEN V.Code = 'Comment' THEN NULL ELSE ISNULL( Convert(varchar,GL.GLCode),AST.StockCode) END,
+ISNULL(GL.[GL Name], ISNULL(AST.StockDescription,V.[Description])),
 CASE WHEN V.Code = 'Comment' THEN 0 ELSE Convert(float,V.QTY) END,
 CASE WHEN V.Code = 'Comment' THEN NULL ELSE (Select Top 1 LookupID From Lookup where Class = 'PriceCategory' AND Value LIKE '%Standard%') END,
-CASE WHEN V.Code = 'Comment' THEN 0 ELSE Convert(float,V.Price) END,
+CASE WHEN V.Code = 'Comment' THEN 0 ELSE CASE WHEN Convert(float,V.Price) < 0 THEN 0 ELSE Convert(float,V.Price) END END,
 CASE WHEN V.Code = 'Comment' THEN 0 ELSE Convert(float,V.Price) END,
 CASE WHEN V.Code = 'Comment' THEN NULL ELSE DM.TaxTypeID END,
 CASE WHEN V.Code = 'Comment' THEN NULL ELSE DM.Tax END,
