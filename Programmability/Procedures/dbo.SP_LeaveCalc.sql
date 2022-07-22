@@ -7,22 +7,18 @@ AS
 Created by		:	Hal Fynn
 Created date	:	2015/01/01 00:00
 Last modified by:	Dylan Auton
-Last modified	:	2022/02/02 19:00
+Last modified	:	2022/07/18 12:00
 
 DO NOT MAKE A SINGLE CHANGE TO THIS VIEW!!! EVER!!!!
 ***************************************************************************/
 
-/*
-Declare @Date Datetime = '2021-08-03 00:00:00.000'
-Declare @StaffID varchar(8000) = '1'
-Declare @BusinessUnitID varchar(8000) = '0'
-Declare @DivisionID as integer = 
-*/
+--Declare @Date Datetime = '2022-07-15 00:00:00.000'
+--Declare @StaffID varchar(8000) = '1'
+--Declare @BusinessUnitID varchar(8000) = '0'
+--Declare @DivisionID as integer = 0
 
-
-SET ANSI_WARNINGS OFF
 SET NOCOUNT ON
- 
+
 DECLARE @CalDay as datetime
 DECLARE @Counter as int
 DECLARE @CurrentID int
@@ -228,6 +224,14 @@ CREATE TABLE  #Staff
 	SickCycleNo int,
 	SickCycleStart datetime,
 	SickCycleEnd datetime,
+	---------------------------------
+	StatCycleNo int,
+	StatCycleStart datetime,
+	StatCycleEnd datetime,
+	NonStatCycleNo int,
+	NonStatCycleStart datetime,
+	NonStatCycleEnd datetime,
+	---------------------------------
 	[LeaveApprover1] bigint,
 	[LeaveApprover2] bigint,
 	[LeaveApprover3] bigint,
@@ -293,6 +297,7 @@ CREATE TABLE  #Staff
 	NonStatLeaveDayPending float,
 	--Roll-Overs
 	AnnualCarryOverLeave float,
+	StatCarryOverLeave float,
 	NextProfileID int,
 	NextProfileYears float,
 	HoursWorkedPerDay float,
@@ -419,7 +424,6 @@ WHERE LP.LeaveProfileID is not null
 	AND  (isnull(@DivisionID,0) = 0 OR S.DepartmentID = @DivisionID)
 	AND  (@BusinessUnitID = '0' OR CHARINDEX(','+ convert(varchar,S.JobDepartment) +',',  ','+ @BusinessUnitID +',')>0)
  
-
 UPDATE #Staff SET isWorkday = 0 where IsMandatoryHoliday = 1
 
 -- STEP 3.1 : Mark off the roll over leave profile IDs...
@@ -709,6 +713,61 @@ SET SickCycleStart = DateAdd(month,(SickCycleNo - 1) * SickLeaveCycleMonths, Sic
 	SickCycleEnd = DateAdd(month,(SickCycleNo) * SickLeaveCycleMonths, SickCycleStart)
 WHERE CalDay <= @Date
 
+--stat leave counters
+--------------------------------------------------------------------------------------------------------------------
+--cheating and assuming that all stat cycles will be in whole years, so we can use the annual cycles and apply ratio
+UPDATE #Staff
+SET StatCycleStart = CASE WHEN 
+						cast(convert(varchar,Year(S.CalDay)) + '/01/01' as datetime) > S.CalDay
+					THEN
+						cast(convert(varchar,Year(S.CalDay) -1) + '/01/01' as datetime)
+					ELSE
+						cast(convert(varchar,Year(S.CalDay)) + '/01/01' as datetime)
+					END
+FROM #Staff S
+LEFT JOIN Staff SS 
+	ON S.StaffID = SS.StaffID
+--WHERE Calday <= @Date
+
+UPDATE #Staff
+SET StatCycleEnd = dateAdd(M,StatLeaveCycleMonths,StatCycleStart )
+--WHERE Calday <= @Date
+
+UPDATE #Staff
+SET 
+	StatCycleNo =  DateDiff(yyyy,[FirstStart],StatCycleStart) + 1
+FROM #Staff S
+LEFT JOIN (SELECT min(isnull(cast(convert(varchar,Year(DateEmployed)) + '/01/01' as datetime),cast(convert(varchar,Year(CalDay)) + '/01/01' as datetime))) as [FirstStart], StaffID FROM #Staff Group By StaffID) SM
+	ON S.StaffID = SM.StaffID
+--WHERE Calday <= @Date
+
+
+--non stat, 
+UPDATE #Staff
+SET NonStatCycleStart = CASE WHEN 
+						(StatCycleNo- 1) % 5 = 0
+					THEN
+						cast(convert(varchar,Year(S.CalDay)) + '/01/01' as datetime)
+					ELSE
+						cast(convert(varchar,Year(S.CalDay) - (StatCycleNo-1) % 5) + '/01/01' as datetime)
+					END
+FROM #Staff S
+LEFT JOIN Staff SS 
+	ON S.StaffID = SS.StaffID
+--WHERE Calday <= @Date
+
+UPDATE #Staff
+SET NonStatCycleEnd = dateAdd(M,NonStatLeaveCycleMonths,NonStatCycleStart )
+--WHERE Calday <= @Date
+
+UPDATE #Staff
+SET 
+	NonStatCycleNo =  ((DateDiff(yyyy,[FirstStart],NonStatCycleStart)) / 5 ) + 1
+FROM #Staff S
+LEFT JOIN (SELECT min(isnull(cast(convert(varchar,Year(DateEmployed)) + '/01/01' as datetime),cast(convert(varchar,Year(CalDay)) + '/01/01' as datetime))) as [FirstStart], StaffID FROM #Staff Group By StaffID) SM
+	ON S.StaffID = SM.StaffID
+--WHERE Calday <= @Date
+--------------------------------------------------------------------------------------------------------------------
 -- STEP 6 : Calculate the leave accrued
 
 --Annual leave accrued:
@@ -824,52 +883,44 @@ WHERE Calday <= @Date
 	AND S.StudyLeaveAccrueTerms = 2
 	AND S.CalDay = convert(varchar, Year(S.DateEmployed) +1 ) + '/01/01' --< Accrue to New Year
 
-
---stat leave accrues for first x months, then deposit all leave days on start of cycle thereafter (exactly like sick)
+-----------------------------------------------------------------------------------------------------------------------------
+--initial intake, where start date is not jan 1
 UPDATE #Staff 
-SET 
-	StatLeaveAccrued = StatLeavePerYear / 365.00
+SET StatLeaveAccrued =  ((StatLeavePerYear / 365.00) * datediff(day,S.DateEmployed,DateAdd(M,S.StatLeaveAccrueMonths,convert(varchar,year(S.DateEmployed)+1) +'/01/01 00:00:00')))
 FROM #Staff S
-WHERE 
-((S.StatLeaveAccrueTerms in (0,1) AND S.CalDay < DateAdd(M,S.StatLeaveAccrueMonths,S.DateEmployed)) OR (S.StatLeaveAccrueTerms in (2) AND S.CalDay < convert(varchar,year(S.DateEmployed)+1) +'/01/01 00:00:00'))
-	AND Calday <= @Date
-
-UPDATE #Staff 
-SET
-	StatLeaveAccrued = (isnull(StatLeaveAccrued,0) + isnull(StatLeavePerYear,0) * (StatLeaveCycleMonths /12.0 )) -  ((StatLeavePerYear / 365.00) * datediff(day,S.DateEmployed,DateAdd(M,S.StatLeaveAccrueMonths,S.DateEmployed)))
-FROM #Staff S
-WHERE S.CalDay = DateAdd(M,S.StatLeaveAccrueMonths,S.DateEmployed)
+WHERE S.CalDay = DateEmployed
+	AND StatCycleNo = 1
 	AND S.StatLeaveAccrueTerms in (0,1)
 	AND Calday <= @Date
 
-UPDATE  #Staff
-SET StatLeaveAccrued =  isnull(StatLeaveAccrued,0) +  isnull(StatLeavePerYear,0) * (StatLeaveCycleMonths /12.0 ) 
-FROM #Staff S
-WHERE AnnualCycleStart = Calday --not sure about this bit
-	and Calday <> DateEmployed
-
-
+-- all following years, dumped on jan 1
 UPDATE #Staff 
-SET 
-	NonStatLeaveAccrued = NonStatLeavePerYear / 365.00
+SET	StatLeaveAccrued = StatLeavePerYear
 FROM #Staff S
-WHERE 
-((S.NonStatLeaveAccrueTerms in (0,1) AND S.CalDay < DateAdd(M,S.NonStatLeaveAccrueMonths,S.DateEmployed)) OR (S.NonStatLeaveAccrueTerms in (2) AND S.CalDay < convert(varchar,year(S.DateEmployed)+1) +'/01/01 00:00:00'))
+WHERE Calday = StatCycleStart
+	AND StatCycleNo <> 1
+	AND S.StatLeaveAccrueTerms in (0,1)
 	AND Calday <= @Date
 
+--nonstat
+--initial intake, where start date is not jan 1
 UPDATE #Staff 
-SET
-	NonStatLeaveAccrued = (isnull(NonStatLeaveAccrued,0) + isnull(NonStatLeavePerYear,0) * (NonStatLeaveCycleMonths /12.0 )) -  ((NonStatLeavePerYear / 365.00) * datediff(day,S.DateEmployed,DateAdd(M,S.NonStatLeaveAccrueMonths,S.DateEmployed)))
+SET NonStatLeaveAccrued =  ((NonStatLeavePerYear / 365.00 ) * datediff(day,S.DateEmployed,DateAdd(M,S.NonStatLeaveAccrueMonths,convert(varchar,year(S.DateEmployed)+ (NonStatLeaveCycleMonths/12)) +'/01/01 00:00:00')))
 FROM #Staff S
-WHERE S.CalDay = DateAdd(M,S.NonStatLeaveAccrueMonths,S.DateEmployed)
+WHERE S.CalDay = DateEmployed
+	AND NonStatCycleNo = 1
 	AND S.NonStatLeaveAccrueTerms in (0,1)
 	AND Calday <= @Date
 
-UPDATE  #Staff
-SET NonStatLeaveAccrued =  isnull(NonStatLeaveAccrued,0) +  isnull(NonStatLeavePerYear,0) * (NonStatLeaveCycleMonths /12.0 ) 
+-- all following years, dumped on jan 1
+UPDATE #Staff 
+SET	NonStatLeaveAccrued = NonStatLeavePerYear
 FROM #Staff S
-WHERE AnnualCycleStart = Calday --not sure about this bit
-	and Calday <> DateEmployed
+WHERE Calday = NonStatCycleStart
+	AND NonStatCycleNo <> 1
+	AND S.NonStatLeaveAccrueTerms in (0,1)
+	AND Calday <= @Date
+------------------------------------------------------------------------------------------------------------------------------
 
 -- STEP 6.1 : Subtract any leave pay-outs/pay-ins made
 UPDATE #Staff
@@ -1022,6 +1073,15 @@ AND (
 	)
 WHERE PrevCycle.AnnualCycleno is not null
 
+--Family Leave taken reset
+UPDATE #Staff
+SET FamilyLeaveDayTaken =  - isnull(SS.[DaysTaken],0) + isnull(FamilyLeaveDayTaken,0),
+	FamilyLEaveDayReset = isnull(FamilyLeaveDayTaken,0)
+FROM #Staff S
+LEFT JOIN (SELECT StaffID, AnnualCycleNo, Max(AnnualCycleEnd) as [AnnualCycleEnd], sum(isnull(FamilyLeaveDayTaken,0)) As [DaysTaken] FROM #Staff where Calday <= @Date Group By StaffID,AnnualCycleNo) SS
+	ON S.StaffID  = SS.StaffID AND S.Calday = SS.AnnualCycleEnd
+WHERE SS.StaffID is not null
+	AND S.Calday <= @Date 
 
 --Study Leave accrual reset (forced to reset on 1st January regardles of cycle, employment date, or  OB date.
 UPDATE #Staff SET 
@@ -1068,57 +1128,143 @@ AND S.Calday = SS.StudyCycleEnd
 WHERE SS.StaffID is not null
 	AND S.Calday <= @Date 
 
---Family Leave taken reset
+
+--------------------------------------------------------------------------------------------------------------------------------------
+--stat leave to reset like annual leave, even though they said it didnt have to, it actaully does, so fuck me....
+
+--stat Leave Carry Over (This works out how much leave was used in a previous cycle's expiry window...)
+IF OBJECT_ID('tempdb..#StatCarryOver') IS NOT NULL DROP TABLE #StatCarryOver
+CREATE TABLE #StatCarryOver 
+(
+	ID Int Identity (1,1) Primary Key,
+	StaffID Int,
+	StatCycleNo Int,
+	StatCycleStart datetime,
+	StatCycleEnd datetime,
+	OriginalStatCycleStart datetime,
+	OriginalStatCycleEnd datetime,
+	ExpiryDate datetime,
+	AccruedLeave decimal(18,8),
+	LeaveTaken decimal(18,8),
+	LeaveTakenInExpiryWindow decimal(18,8),
+	LeaveCarriedOver decimal(18,8),
+	LeaveCarriedOverToExpire decimal(18,8)
+)
+
+
+INSERT INTO #StatCarryOver (StaffID,
+						StatCycleNo,
+						StatCycleStart,
+						StatCycleEnd,
+						ExpiryDate,
+						AccruedLeave,
+						LeaveTaken )
+SELECT 
+	StaffID, 
+	StatCycleNo,
+	StatCycleStart,
+	StatCycleEnd,
+	DateAdd(m, 6,StatCycleEnd) as [ExpiryDate], --yes im hard coding this for now
+	Sum(isnull(StatLeaveAccrued,0)) ,
+	sum(isnull(StatLeaveDayTaken ,0))  as [LeaveTaken]
+FROM #Staff 
+where Calday <= @Date 
+GROUP BY StaffID,StatCycleNo,StatCycleStart,StatCycleEnd
+
+
+SET @CurrentID = 0
+WHILE @CurrentID < (SELECT Max(ID) FROM #StatCarryOver)
+BEGIN
+	SET @CurrentID = @CurrentID + 1
+	UPDATE #StatCarryOver
+	SET LeaveTakenInExpiryWindow = S.LeaveTakenInExpiryWindow
+	FROM #StatCarryOver CO
+	LEFT JOIN (SELECT S.StaffID, sum( isnull(StatLeaveDayTaken,0 )) as [LeaveTakenInExpiryWindow]
+			   FROM #Staff S
+			   LEFT JOIN #StatCarryOver CO
+			   ON S.Staffid = co.StaffID AND S.CalDay between Co.StatCycleEnd and CO.ExpiryDate   
+			   where s.StatLeaveDayTaken is not null
+			   and Co.ID = @CurrentID
+			   Group by S.StaffID 
+			   ) S
+		ON S.StaffID = CO.StaffID 
+	where Co.ID = @CurrentID
+
+
+	UPDATE #StatCarryOver
+	SET LeaveCarriedOver = isnull(AccruedLeave,0) - isnull(LeaveTaken,0) +
+		CASE WHEN isnull(COOO.LeaveCarriedOver,0) >= isnull(COOO.LeaveTakenInExpiryWindow,0) THEN isnull(COOO.LeaveTakenInExpiryWindow,0)  ELSE isnull(COOO.LeaveCarriedOver,0) END
+	FROM #StatCarryOver CO
+	LEFT JOIN (SELECT MAx(ID) as [ID], StaffID FROM #StatCarryOver  WHERE ID < @CurrentID GROUP BY StaffID) COO
+		ON CO.StaffID = COO.StaffID
+	LEFT JOIN (SELECT ID,StaffID, LeaveTakenInExpiryWindow, LeaveCarriedOver  FROM #StatCarryOver ) COOO
+		ON COO.ID = COOO.ID
+	WHERE CO.ID = @CurrentID
+	
+END
+
+UPDATE #StatCarryOver 
+SET LeaveCarriedOverToExpire = CASE WHEN isnull(LeaveCarriedOver,0) >= isnull(LeaveTakenInExpiryWindow,0) THEN -isnull(LeaveCarriedOver,0) +  isnull(LeaveTakenInExpiryWindow,0)  ELSE isnull(LeaveTakenInExpiryWindow,0) END
+
+UPDATE #StatCarryOver 
+SET LeaveCarriedOverToExpire = 0 WHERE isnull(LeaveCarriedOver,0) <0
+
+
+
+--Carry over stat Leave remainging from previous cycle
 UPDATE #Staff
-SET FamilyLeaveDayTaken =  - isnull(SS.[DaysTaken],0) + isnull(FamilyLeaveDayTaken,0),
-	FamilyLEaveDayReset = isnull(FamilyLeaveDayTaken,0)
+SET StatCarryOverLeave = LeaveCarriedOverToExpire
 FROM #Staff S
-LEFT JOIN (SELECT StaffID, AnnualCycleNo, Max(AnnualCycleEnd) as [AnnualCycleEnd], sum(isnull(FamilyLeaveDayTaken,0)) As [DaysTaken] FROM #Staff where Calday <= @Date Group By StaffID,AnnualCycleNo) SS
-	ON S.StaffID  = SS.StaffID AND S.Calday = SS.AnnualCycleEnd
-WHERE SS.StaffID is not null
-	AND S.Calday <= @Date 
+LEFT JOIN (SELECT * FROM  #StatCarryOver where LeaveTaken is not null) CO
+	ON S.StaffID = CO.StaffID AND S.CalDay = dateadd(month,isnull(MaxAccumMonths,0),CO.StatCycleEnd)
+WHERE CO.ID is not null 
+	and Calday <= @Date 
+	AND LeaveCarriedOverToExpire < 0
 
-
---stat Leave accrual reset
-UPDATE  #Staff 
-SET  StatLeaveAccrued = [PreviousStatLeavePerCycle]- [PreviousAccrued] --fuckin cursed as shit
-FROM #Staff S
-LEFT JOIN (SELECT StaffID, AnnualCycleNo, sum(isnull(StatLeaveAccrued,0))  as [PreviousAccrued], (StatLeavePerYear * (isnull(StatLeaveCycleMonths,0) /12)) as [PreviousStatLeavePerCycle]  FROM #Staff GROUP BY  AnnualCycleNo, StaffID,(StatLeavePerYear * (isnull(StatLeaveCycleMonths,0) /12)) ) SR
-	ON S.StaffID = SR.StaffID  AND S.AnnualCycleNo -1 = SR.AnnualCycleNo 
-WHERE SR.StaffID is not null 
-	AND S.Calday = S.AnnualCycleStart 
-
---stat Leave taken reset
+--Expire stat Leave Taken (Zeros out leave taken at the end of the leave cycle so that next leave cycle doesn't show any leave taken)
 UPDATE #Staff 
 SET StatLeaveDayTaken =  - isnull(SS.[DaysTaken],0) + isnull(StatLeaveDayTaken,0),
-	StatLeaveDayReset =  isnull(StatLeaveDayTaken,0)
+	StatLeaveDayReset = isnull([DaysAccrued],0)
 FROM #Staff S
-LEFT JOIN (SELECT StaffID, AnnualCycleNo, Max(AnnualCycleEnd) as [annualCycleEnd], sum(isnull(StatLeaveDayTaken,0)) As [DaysTaken] FROM #Staff where Calday <= @Date  Group By StaffID,annualCycleNo) SS
-	ON S.StaffID  = SS.StaffID 
-	AND S.Calday =SS.annualCycleEnd
-	AND S.annualCycleEnd is not null
+LEFT JOIN (SELECT StaffID, StatCycleNo, Max(StatCycleEnd) as StatCycleEnd, sum(isnull(StatLeaveDayTaken,0)) As [DaysTaken], sum(isnull(StatLeaveAccrued ,0) - isnull(StatLeaveDayTaken,0)) as [DaysAccrued] FROM #Staff where Calday <= @Date Group By StaffID,StatCycleNo) SS
+	ON S.StaffID  = SS.StaffID AND S.Calday = SS.StatCycleEnd
 WHERE SS.StaffID is not null
+	and Calday <= @Date 
+
+--Expire stat Leave Accrued (subtracts the sum of all accrued leave at the end of every leave cycle)
+UPDATE #Staff 
+SET StatLeaveAccrued =  - isnull(SS.[StatLeaveAccrued],0) + isnull(S.StatLeaveAccrued,0)
+FROM #Staff S
+LEFT JOIN (SELECT StaffID, StatCycleNo, Max(StatCycleEnd) as StatCycleEnd, sum(isnull(StatLeaveAccrued,0)) As [StatLeaveAccrued] FROM #Staff where Calday <= @Date  Group By StaffID,StatCycleNo) SS
+	ON S.StaffID  = SS.StaffID AND S.Calday = DATEADD(Day,-1,SS.StatCycleEnd)
+WHERE SS.StaffID is not null
+	and Calday <= @Date 
+
+--not adding stat leave expiry data to report, no need for it yet
+
 
 --Nonstat Leave accrual reset
 UPDATE  #Staff 
 SET  NonStatLeaveAccrued = [PreviousNonStatLeavePerCycle]- [PreviousAccrued]
 FROM #Staff S
-LEFT JOIN (SELECT StaffID, AnnualCycleNo, sum(isnull(NonStatLeaveAccrued,0))  as [PreviousAccrued], (NonStatLeavePerYear * (isnull(NonStatLeaveCycleMonths,0) /12)) as [PreviousNonStatLeavePerCycle]  FROM #Staff GROUP BY  AnnualCycleNo, StaffID,(NonStatLeavePerYear * (isnull(NonStatLeaveCycleMonths,0) /12)) ) SR
-	ON S.StaffID = SR.StaffID  AND S.AnnualCycleNo -1 = SR.AnnualCycleNo 
+LEFT JOIN (SELECT StaffID, NonStatCycleNo, sum(isnull(NonStatLeaveAccrued,0))  as [PreviousAccrued], (NonStatLeavePerYear * (isnull(NonStatLeaveCycleMonths,0) /NonStatLeaveCycleMonths)) as [PreviousNonStatLeavePerCycle]  FROM #Staff WHERE NonStatLeaveCycleMonths > 0 GROUP BY  NonStatCycleNo, StaffID,(NonStatLeavePerYear * (isnull(NonStatLeaveCycleMonths,0) /NonStatLeaveCycleMonths)) ) SR
+	ON S.StaffID = SR.StaffID  
+		AND S.nonstatCycleNo -1 = SR.NonStatCycleNo 
 WHERE SR.StaffID is not null 
-	AND S.Calday = S.AnnualCycleStart 
+	AND S.Calday = S.NonStatCycleStart 
+	AND NonStatLeaveCycleMonths <> 0
 
 --Nonstat Leave taken reset
 UPDATE #Staff 
 SET NonStatLeaveDayTaken =  - isnull(SS.[DaysTaken],0) + isnull(NonStatLeaveDayTaken,0),
 	NonStatLeaveDayReset =  isnull(NonStatLeaveDayTaken,0)
 FROM #Staff S
-LEFT JOIN (SELECT StaffID, AnnualCycleNo, Max(AnnualCycleEnd) as [annualCycleEnd], sum(isnull(NonStatLeaveDayTaken,0)) As [DaysTaken] FROM #Staff where Calday <= @Date  Group By StaffID,annualCycleNo) SS
+LEFT JOIN (SELECT StaffID, NonStatCycleNo, Max(NonStatCycleEnd) as [NonStatCycleEnd], sum(isnull(NonStatLeaveDayTaken,0)) As [DaysTaken] FROM #Staff where Calday <= @Date  Group By StaffID,NonStatCycleNo) SS
 	ON S.StaffID  = SS.StaffID 
-	AND S.Calday =SS.annualCycleEnd
-	AND S.annualCycleEnd is not null
+	AND S.Calday =SS.NonStatCycleEnd
+	AND S.NonStatCycleEnd is not null
 WHERE SS.StaffID is not null
-
+--------------------------------------------------------------------------------------------------------------------------------------
 
 
 
@@ -1332,8 +1478,8 @@ SELECT
 	LP.FamilyLeave as [FamilyLeavePerYear],
 	LP.StudyLeave as [StudyLeavePerYear], 
 	LP.OverTimeLeave as [OvertimeLeavePerYear], 
-	LP.StatLeave / (LP.StatLeaveCycleMonths  / CAST(12 AS float))  as [StatLeavePerYear],
-	LP.NonStatLeave / (LP.NonStatLeaveCycleMonths  / CAST(12 AS float))  as [NonStatLeavePerYear],
+	CASE WHEN LP.StatLeaveCycleMonths = 0 THEn 0 ELSE LP.StatLeave / (LP.StatLeaveCycleMonths / CAST(12 AS float)) END as [StatLeavePerYear],
+	CASE WHEN LP.NonStatLeaveCycleMonths= 0 THEN 0 ELSE LP.NonStatLeave / (LP.NonStatLeaveCycleMonths / CAST(12 AS float)) END as [NonStatLeavePerYear],
 	--Accrued
 	Sum(isnull(CommissioningLeaveAccrued,0)) as [CommissioningLeaveAccrued],
 	Sum(isnull(AdoptionLeaveAccrued,0)) as [AdoptionLeaveAccrued],
@@ -1383,7 +1529,7 @@ SELECT
 	Sum(isnull(OvertimeLeaveAccrued,0)) - Sum(isnull(OvertimeLeaveDayTaken,0)) as [OvertimeLeaveRemaining],
 	Sum(isnull(UnpaidLeaveAccrued,0)) - Sum(isnull(UnpaidLeaveDayTaken,0)) as [UnpaidLeaveRemaining],
 	Sum(isnull(BonusLeaveAccrued,0)) - Sum(isnull(BonusLeaveDayTaken,0)) as [BonusLeaveRemaining],
-	Sum(isnull(StatLeaveAccrued,0)) - Sum(isnull(StatLeaveDayTaken,0)) as [StatLeaveRemaining],
+	Sum(isnull(StatLeaveAccrued,0)) - Sum(isnull(StatLeaveDayTaken,0)) + sum(isnull(StatCarryOverLeave,0)) + Sum(isnull(S.StatLeaveDayReset,0)) as [StatLeaveRemaining],
 	Sum(isnull(NonStatLeaveAccrued,0)) - Sum(isnull(NonStatLeaveDayTaken,0)) as [NonStatLeaveRemaining],
 	--Pending
 	Sum(isnull(CommissioningLeaveDayPending,0)) as [CommissioningLeaveDayPending],
@@ -1434,6 +1580,5 @@ GROUP BY S.StaffID,
 		LP.StatLeaveCycleMonths,
 		LP.NonStatLeaveCycleMonths
 
-SET ANSI_WARNINGS ON
 SET NOCOUNT OFF
 GO

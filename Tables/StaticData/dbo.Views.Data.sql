@@ -982,13 +982,13 @@ Group by GroupName,[Currency]
 
 
 UNION ALL 
-SELECT GroupName, StockDescription, '''', '''', '''', '''', '''', '''' FROM DEBTOR_DETAIL WHERE DocID = 42147 AND StockCode IS NULL
+SELECT GroupName, StockDescription, '''', '''', '''', '''', '''', '''' FROM DEBTOR_DETAIL WHERE DocID = @DocID AND StockCode IS NULL
 
 
 ) tas
 ORDER BY [Group], StockDescription
 
-', 0, '2021-10-04 12:03:10.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+', 0, '2022-07-21 21:30:34.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 
 GO
 SET IDENTITY_INSERT dbo.Views OFF
@@ -9252,9 +9252,10 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 			P.ProjectName,
 			P.ProjectNum,
 			DD.PriceEx,
-                        CreMas.DocNo as [Invoice. No.]
+                        CreMas.DocNo as [Invoice. No.],
+                        DM.DocStatus
 		FROM CREDITOR_DETAIL DD
-		LEFT JOIN (SELECT DocID, DocType, DocNo, EntityID, DateCompleted, DeliveryDate, DivisionID, PreviousDocID, ClientPO,Archived FROM CREDITOR_MASTER )DM
+		LEFT JOIN (SELECT DocID, DocType, DocNo, EntityID, DateCompleted, DeliveryDate, DivisionID, PreviousDocID, ClientPO,Archived,DocStatus FROM CREDITOR_MASTER )DM
 			ON DD.DocID = DM.DocID
 		LEFT JOIN (SELECT LineID, DocID, DocType, Qty, Ratio, StockID FROM AccStockControl) SC
 			ON DD.LineID = SC.LineID AND DD.DocID = SC.DocID AND DM.DocType = SC.DocType AND DD.StockID = SC.StockID
@@ -9284,7 +9285,7 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
   {where}
 
 GROUP BY A.StockCode, A.StockDescription, A.Company, A.Unit, A.DocNo, A.[Into Container], A.[Barcode], A.Location
-HAVING ROUND(SUM([A].[Qty Expected]), 2) - ROUND(SUM([A].[Received]), 2) <> 0', 0, '2022-06-15 18:16:56.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+HAVING ROUND(SUM([A].[Qty Expected]), 2) - ROUND(SUM([A].[Received]), 2) <> 0', 0, '2022-07-11 17:54:16.000', 0, 0, 1, 'FUSIONDEV', 'YogeshA')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (435559, N'cv_Acc_AssetInvoice', N'', N'select distinct top 50 CM.docID,DocType as [Document], E.Company as [Supplier], Prefix, DocNo as [Doc. No.], convert(varchar, DateCompleted, 111) as [Date]
 FROM CREDITOR_MASTER CM
 LEFT JOIN ACCDocumentSetup DS
@@ -40795,6 +40796,8 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 	DD.Comments,
 	isnull(U.firstname,'''') + '' '' + isnull(U.Surname,'''') AS  [Sales Consultant],
 	EZ.ZoneName AS [Zone],
+	Dm.ClientPO As [Order Number],
+	EZ.Company AS [Customer Name],
 	dbo.fnFormatNumber(DD.Qty * isnull(DDC.Qty,1)) as [Qty], 
 	LSB.Value as [UOM],
 	dbo.fnFormatNumber(SC.[Qty In Container]) as [Qty In Container],
@@ -40811,11 +40814,11 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 	FROM DEBTOR_DETAIL DD
 	LEFT JOIN (SELECT StockID , IsTangible, SoldBy, DefaultBinName, Barcode,ExpiryNoOfDays, [Weight] FROM AccStock) STK
 		ON DD.StockID = STK.StockID
-	LEFT JOIN (SELECT DocID, DocType, EntityID, SalesRepID FROM DEBTOR_MASTER) DM
+	LEFT JOIN (SELECT DocID, DocType, EntityID, SalesRepID, ClientPO FROM DEBTOR_MASTER) DM
 		ON DD.DocID = DM.DocID
 	LEFT JOIN Users U 
 		ON U.UserID =  DM.SalesRepID
-	LEFT JOIN (Select EAZ.ZoneName, E.EntityID, EA.ZoneID From EntityAddressZone AS EAZ 
+	LEFT JOIN (Select EAZ.ZoneName, E.EntityID, EA.ZoneID, E.Company From EntityAddressZone AS EAZ 
 				LEFT JOIN EntityAddress AS EA on EAZ.EntityAddressZoneID = EA.ZoneId 
 				LEFT JOIN Entity AS E ON E.EntityID = EA.EntityID )AS EZ
 		ON EZ.EntityID = DM.EntityID
@@ -40834,7 +40837,7 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 	where  
 	Isnull(STK.IsTangible,0) = 1
 	AND isnull(DD.DocID,0) IN ({docid})
-) A', 0, '2022-07-06 08:49:49.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+) A', 0, '2022-07-18 10:13:23.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436069, N'cv_Acc_Expenditure_Man', N'', N'SELECT 
   Convert(Varchar,DM.DocID) + ''#'' + DM.DocType as [DocID], DM.DocType as [Document Type], 
   left(''00000000'', 8- len(DM.DocNo)) + convert(varchar,DM.DocNo) as [Document No.], 
@@ -60094,6 +60097,11 @@ DECLARE @StartDate as date
 SET @DocID = {docid}
 SET @StartDate = ''{startdate}''
 
+IF @StartDate = ''1900-01-01'' 
+BEGIN 
+	SET @StartDate = (SELECT TOP 1 Cast(StartDate as date) FROM Rental WHERE DocID = @DocId ORDER BY RentalID)
+END
+
 SELECT TOP 1
 	ISNULL(EH.LegalName, E.Legalname) AS [<legalname>],
    CASE
@@ -60263,7 +60271,8 @@ SELECT TOP 1
    DM.ClientPO AS [<ordernum>],
    ISNULL(DM.ProjectNotes, '''') AS [<ProjectNotes>],
    ISNULL(LPType.Value, '''') AS [<ContractType>],
-   isnull(P1.ProjectNum + '' - '','''') + P1.ProjectName AS [<projectnamewithnum>] 
+   isnull(P1.ProjectNum + '' - '','''') + P1.ProjectName AS [<projectnamewithnum>],
+	ConW.dateout as [<dateout>]   
 FROM Projects DM
 LEFT JOIN (SELECT CD.DocID , sum(CD.Qty *  isnull(stk.[Weight],0)) as [Weight],
 				SUM((ISNULL((CASE RentalPeriodType	WHEN 6 THEN 1 ELSE CAST(Duration AS FLOAT)	END - ([OffHireDays] *
@@ -60344,14 +60353,14 @@ LEFT JOIN AccTaxType ACT
 	ON ACT.TaxTypeID = DM.TaxTypeID
 LEFT JOIN Lookup LPType
 	ON LPType.LookupID = DM.ProjectTypeID
-LEFT JOIN (SELECT CD.DocID , sum(CD.Qty *  isnull(stk.[Weight],0)) as [ConWeight]
+LEFT JOIN (SELECT CD.DocID , sum(CD.Qty *  isnull(stk.[Weight],0)) as [ConWeight], Convert(varchar,Max(R.StartDate),111) as [dateout]
 			FROM CONTRACT_DETAIL CD
 			LEFT JOIN Rental R
 				ON CD.RentalLineID = R.RentalID AND R.DocType = ''Contract''
 			LEFT JOIN (SELECT StockID, weight / 1000.00 as [Weight] FROM AccStock) STK
 				ON CD.StockID = STK.StockID
-			WHERE cast(R.StartDate as date) = @StartDate
-			GROUP BY CD.Docid, R.StartDate) ConW
+			WHERE CAST(R.StartDate as date) = @StartDate 
+			GROUP BY CD.Docid) ConW
 	ON DM.ProjectID = ConW.DocID
 LEFT JOIN (SELECT DM.ProjectID,ISNULL(DM.Currency, ''R'') AS [Currency] ,
 			SUM(CASE	WHEN DM.Memo = ''Deposit'' THEN ISNULL(DP.PaymentPortion, 0) ELSE 0 END * ROE) AS [Deposit],
@@ -60365,7 +60374,7 @@ LEFT JOIN (SELECT DM.ProjectID,ISNULL(DM.Currency, ''R'') AS [Currency] ,
 		) PAY
 	ON DM.ProjectID = PAY.ProjectID
 
-WHERE DM.ProjectID =  @DocID', 0, '2021-07-13 17:35:47.000', NULL, 0, 1, 'FUSIONDEV', 'VishalS')
+WHERE DM.ProjectID =  @DocID', 0, '2022-07-21 12:39:43.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436360, N'DELETE_cv_Acc_Inventory_Shortfall_Manuf', N'', N'--cv_Acc_Inventory_Shortfall
 DECLARE @DocID as int
 SET @DocID =  {docid}
@@ -66670,7 +66679,7 @@ SELECT
 
 	Round(Sum(isnull(StatLeaveAccrued,0)),2) as [Statutory Leave Accrued],
 	Round(Sum(isnull(S.StatLeaveDayTaken,0)),2) as [Statutory Leave Days Taken],
-	Round(Sum(isnull(StatLeaveAccrued,0)) - Sum(isnull(StatLeaveDayTaken,0)),2) as [Statutory Leave Remaining],
+	Round(Sum(isnull(StatLeaveAccrued,0)) - Sum(isnull(StatLeaveDayTaken,0)) + sum(isnull(StatCarryOverLeave,0)) + Sum(isnull(S.StatLeaveDayReset,0)),2) as [Statutory Leave Remaining],
 	Round(Sum(isnull(NonStatLeaveAccrued,0)),2) as [Non-Statutory Leave Accrued],
 	Round(Sum(isnull(S.NonStatLeaveDayTaken,0)),2) as [Non-Statutory Leave Days Taken],
 	Round(Sum(isnull(NonStatLeaveAccrued,0)) - Sum(isnull(NonStatLeaveDayTaken,0)),2) as [Non-Statutory Leave Remaining]
@@ -66714,7 +66723,7 @@ GROUP BY
 	LP.StudyLeave , 
 	LP.OverTimeLeave 
 {having}
-', 0, '2022-05-04 08:26:49.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
+', 0, '2022-07-15 15:44:13.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436471, N'cv_JobAddressDefault', N'', N'SELECT TOP 1
   JA.ProjectID,
   JA.AddressType,
@@ -74048,7 +74057,7 @@ FROM
 		Sum(isnull(S.OvertimeLeaveAccrued,0))  as [Overtime Leave Accrued],
 		Sum(isnull(S.InjuryLeaveAccrued,0))  as [Injury Leave Accrued],
 		Sum(isnull(S.BonusLeaveAccrued,0))  as [Bonus Leave Accrued],
-		Sum(isnull(S.StatLeaveAccrued,0))  as [Statutory Leave Accrued],
+		Sum(isnull(S.StatLeaveAccrued,0)  + CASE WHEN isnull(S.StatLeaveDayReset ,0) <> 0 THEN - isnull(S.StatLeavedayTaken,0) + isnull(S.StatLeaveDayReset ,0) ELSE 0 END)   as [Statutory Leave Accrued],
 		Sum(isnull(S.NonStatLeaveAccrued,0))  as [Non-Statutory Leave Accrued]
 		FROM #Staff S
 		WHERE S.StaffID IN ({staffid})
@@ -74226,7 +74235,7 @@ ORDER BY convert(varchar,[Date],111),[Rank2]
 
 SET ANSI_WARNINGS ON
 SET NOCOUNT OFF
-', 0, '2022-05-03 15:07:48.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
+', 0, '2022-07-15 15:41:15.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436576, N'cv_ClientStatusLog', N'', N'SELECT 
   CL.ID, 
   ISNULL(U.FirstName,'''') + '' '' + ISNULL(U.Surname,'''') AS [Assigned From],
@@ -77149,11 +77158,12 @@ ON G.LookupID = GCI.GLCategoryID
 LEFT JOIN (SELECT * FROM AccGLCode where GLType IN (''COST OF SALES'', ''EXPENSE'')) GCE
 ON G.LookupID = GCE.GLCategoryID
 WHERE 
-[GL Group] like ''%<%replace%>%'' OR
+([GL Group] like ''%<%replace%>%'' OR
 convert(varchar,GCA.GLCode) like ''%<%replace%>%'' OR
 convert(varchar,GCL.GLCode) like ''%<%replace%>%'' OR
 convert(varchar,GCI.GLCode) like ''%<%replace%>%'' OR
-convert(varchar,GCE.GLCode) like ''%<%replace%>%'' AND
+convert(varchar,GCE.GLCode) like ''%<%replace%>%'' )
+AND
 (
 IsNull(GCA.IsInActive,0)=0
 AND IsNull(GCL.IsInActive,0)=0
@@ -77161,7 +77171,7 @@ AND IsNull(GCI.IsInActive,0)=0
 AND IsNull(GCE.IsInActive,0)=0
 )
 GROUP BY G.LookupID, G.[GL Group] 
-', 0, '2021-10-27 15:31:27.000', 0, 0, 1, 'FUSIONDEV', 'Arvindt')
+', 0, '2022-07-21 18:51:06.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436625, N'cv_CrossPollinationReport_BACKUP', N'', N'DECLARE @StartDate as datetime
 DECLARE @EndDate as datetime
 SET @StartDate = ''{startDate}''
@@ -77867,6 +77877,7 @@ SELECT
 	Round(Sum(isnull(StatLeaveAccrued,0)),2) as [Statutory Leave Accrued],
 	Round(Sum(isnull(S.StatLeaveDayTaken,0) + isnull(S.StatLeaveDayPending,0)),2) as [Statutory Leave Days Taken],
 	Round(Sum(isnull(StatLeaveAccrued,0)) - Sum(isnull(StatLeaveDayTaken,0) + isnull(S.StatLeaveDayPending,0)),2) as [Statutory Leave Remaining],
+	Round(Sum(isnull(StatLeaveAccrued,0)) - Sum(isnull(StatLeaveDayTaken,0)) + sum(isnull(StatCarryOverLeave,0)) + Sum(isnull(S.StatLeaveDayReset,0)) + isnull(S.StatLeaveDayPending,0),2) as [Statutory Leave Remaining],
 	Round(Sum(isnull(NonStatLeaveAccrued,0)),2) as [Non-Statutory Leave Accrued],
 	Round(Sum(isnull(S.NonStatLeaveDayTaken,0) + isnull(S.StatLeaveDayPending,0)),2) as [Non-Statutory Leave Days Taken],
 	Round(Sum(isnull(NonStatLeaveAccrued,0)) - Sum(isnull(NonStatLeaveDayTaken,0) + isnull(S.StatLeaveDayPending,0)),2) as [Non-Statutory Leave Remaining]
@@ -77909,7 +77920,7 @@ GROUP BY
 	LP.SickLeaveCycleDuration,
 	LP.StudyLeave,
 	LP.OverTimeLeave
-{having}', 0, '2022-05-04 09:25:34.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
+{having}', 0, '2022-07-15 15:45:50.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436634, N'cv_Leave_Calculation_Leave_RPT2', N'', N'
 --cv_Leave_Calculation_Leave_RPT2
 SELECT S.StaffID,
@@ -90829,6 +90840,10 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 	DD.StockCode as [Code],
 	DD.StockDescription as [Description], 
 	DD.Comments,
+	isnull(U.firstname,'''') + '' '' + isnull(U.Surname,'''') AS  [Sales Consultant],
+	EZ.ZoneName AS [Zone],
+	DM.DocNo AS [Order Number],
+	E.Company As [Customer Name],
 	dbo.fnFormatNumber(DD.Qty * isnull(DDC.Qty,1)) as [Qty], 
 	LSB.Value as [UOM],
 	dbo.fnFormatNumber(SC.[Qty In Container]) as [Qty In Container],
@@ -90843,8 +90858,12 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 	FROM DEBTOR_DETAIL DD
 	LEFT JOIN (SELECT StockID , IsTangible, SoldBy, DefaultBinName, Barcode, [Weight] FROM AccStock) STK
 		ON DD.StockID = STK.StockID
-	LEFT JOIN (SELECT DocID, DocType, EntityID FROM DEBTOR_MASTER) DM
+	LEFT JOIN (SELECT DocID, DocType, EntityID, SalesRepID, DocNo, ZoneID FROM DEBTOR_MASTER) DM
 		ON DD.DocID = DM.DocID
+	LEFT JOIN Users U 
+		ON U.UserID =  DM.SalesRepID
+	LEFT JOIN (Select ZoneName, EntityAddressZoneID From EntityAddressZone )AS EZ
+		ON EZ.EntityAddressZoneID = DM.ZoneID
 	LEFT JOIN (SELECT EntityID, Company FROM Entity) E
 		ON DM.EntityID = E.EntityID
 	LEFT JOIN (SELECT Distinct PD.DocID, PD.OriginDocID, PD.OriginDocType, PD.OriginLineID, PD.PickedBy, PM.DocStatus FROM PICKING_SLIP_DETAIL PD
@@ -90864,7 +90883,7 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 	Isnull(STK.IsTangible,0) = 1
 	AND ISNULL(DD.ComponentOfLineID,0) = 0
 	AND isnull(PSD.DocID,0) IN ({docid})
-) A', 0, '2021-04-27 06:21:55.000', NULL, 0, 1, 'FUSIONDEV', 'FreddyS')
+) A', 0, '2022-07-18 11:32:04.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436753, N'cv_JobStockReport', N'', N'
 --cv_JobStockReport
 SELECT [Group],Project, Technician, [Stock Code], [Description], [Comments], [Supplier], Qty, Discount, [Cost Ex.], [Price Ex.], [Price Incl.],[Total Incl.],[Total Profit], [Margin %]
@@ -111046,7 +111065,6 @@ FROM	(
 	) A
 ORDER BY  Rank,Rank2', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436929, N'CV_Managed_picking_Slip_Consolidated', N'', N'--CV_Managed_picking_Slip_Consolidated
-
 {select} 
 (
 	SELECT  
@@ -111056,6 +111074,8 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 	DD.Comments,
 	isnull(U.firstname,'''') + '' '' + isnull(U.Surname,'''') AS  [Sales Consultant],
 	EZ.ZoneName AS [Zone],
+	DM.DocNo AS [Order Number],
+	ENT.Company As [Customer Name],
 	dbo.fnFormatNumber(SUM(DD.Qty * isnull(DDC.Qty,1))) as [Qty], 
 	LSB.Value as [UOM],
 	dbo.fnFormatNumber(SUM(SC.[Qty In Container])) as [Qty In Container],
@@ -111070,14 +111090,13 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 	FROM DEBTOR_DETAIL DD
 	LEFT JOIN (SELECT StockID , IsTangible, SoldBy, DefaultBinName, Barcode, [Weight] FROM AccStock) STK
 		ON DD.StockID = STK.StockID
-	LEFT JOIN (SELECT DocID, DocType, EntityID, SalesRepID FROM DEBTOR_MASTER) DM
+	LEFT JOIN (SELECT DocID, DocType, EntityID, SalesRepID, DocNo, ZoneID FROM DEBTOR_MASTER) DM
 		ON DD.DocID = DM.DocID
 	LEFT JOIN Users U 
 		ON U.UserID =  DM.SalesRepID
-	LEFT JOIN (Select EAZ.ZoneName, E.EntityID, EA.ZoneID From EntityAddressZone AS EAZ 
-				LEFT JOIN EntityAddress AS EA on EAZ.EntityAddressZoneID = EA.ZoneId 
-				LEFT JOIN Entity AS E ON E.EntityID = EA.EntityID )AS EZ
-		ON EZ.EntityID = DM.EntityID
+	LEFT JOIN ( Select ZoneName, EntityAddressZoneID From EntityAddressZone )AS EZ
+		ON EZ.EntityAddressZoneID = DM.ZoneID
+        LEFT JOIN (select EntityId, Company from Entity) ENT ON ENT.EntityID = DM.EntityID
 	LEFT JOIN (SELECT Distinct DocID, OriginDocID, OriginDocType, OriginLineID, PickedBy FROM PICKING_SLIP_DETAIL) PSD
 		ON DM.DocID = PSD.OriginDocID AND DM.DocType = PSD.OriginDocType AND DD.LineID = PSD.OriginLineID
 	LEFT JOIN Lookup LSB
@@ -111099,16 +111118,16 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 		DD.StockCode,
 		DD.StockDescription, 
 		DD.Comments,
-
+        	DM.DocNo,
+  	        ENT.Company,
 		LSB.Value,
-
 		LL.Value ,
 		STK.DefaultBinName,
 		STK.Barcode,
 		SP.Picker,
 		isnull(U.firstname,'''') + '' '' + isnull(U.Surname,''''),
 		EZ.ZoneName
-) A', 0, '2022-07-06 10:37:48.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+) A', 0, '2022-07-18 11:29:01.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436930, N'CV_BillingReport_BU_Backup_20170605', N'', N'SET ANSI_WARNINGS OFF
 SET NOCOUNT ON
 
@@ -116281,18 +116300,19 @@ LEFT JOIN (SELECT UserID, isnull(Firstname,'''') + '' '' + ISNULL(Surname,'''') 
 	ON AT.UserID = U.UserID
 {where}
 ORDER BY AT.AuditTrailID Desc', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436971, N'cv_Acc_PickingSlip_Man_BackOrder_Consolidated', N'', N'--cv_Acc_PickingSlip_Man_BackOrder_Consolidated
-
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436971, N'cv_Acc_PickingSlip_Man_BackOrder_Consolidated', N'', N'
+--cv_Acc_PickingSlip_Man_BackOrder_Consolidated
+SET NOCOUNT ON 
 SELECT
 	A.DocID
    ,A.[Doc. Type]
    ,A.[Doc. No.]
    ,A.[Status]
+   ,A.ZoneName AS [Zone]
    ,A.[Client Order]
    ,A.[Collect/Deliver]
    ,A.[Client Acc.]
    ,A.[Client]
-   ,Max(A.ZoneId) AS [ZoneID]
    ,A.[Delivery Address]
    ,A.[Delivery Date]
    ,A.[Sales Rep]
@@ -116315,7 +116335,7 @@ FROM (SELECT
 			WHEN ISNULL(DM.Delivery, 0) = 0 THEN ''Collection''
 			ELSE ''Delivery''
 		END AS [Collect/Deliver]
-	   ,E.ZoneId
+	   ,EAZ.ZoneName
 	   ,E.accountnum AS [Client Acc.]
 	   ,E.Company AS [Client]
 	   ,REPLACE(ISNULL(DM.[Address], '''') + '', '' + ISNULL(DM.City, '''') + '', '' + ISNULL(DM.Region, '''') + '', '' + ISNULL(DM.Country, '''') + '', '' + ISNULL(DM.Code, ''''), '', , '', '''') AS [Delivery Address]
@@ -116337,8 +116357,8 @@ FROM (SELECT
 	   ,CAST((ISNULL(DDD.[OriginQty], 0.00)) - (ISNULL(DN.[QtyOnLinkedDN], 0.00)) AS MONEY) AS [Qty To Pick]
 	   ,CAST((ISNULL([Qty In Container], 0.00)) - ((ISNULL(SO.QtyOnSO, 0.00))) AS MONEY) AS [Available]
 	   ,CAST(ISNULL(SC.[Qty In Container], 0.00) AS MONEY) AS [Qty In Container]
-	   ,ST.Value [Resource Type]
-	   ,SST.Value as [Sub Type]
+	   ,ST.[Value] AS [Resource Type]
+       ,SST.[Value] as [Sub Type]
 	FROM DEBTOR_DETAIL DD
 	LEFT JOIN (SELECT
 			SUM(Qty) AS [OriginQty]
@@ -116373,6 +116393,7 @@ FROM (SELECT
 		   ,Code
 		   ,ETA
 		   ,ControllerID
+		   ,ZoneID
 		FROM DEBTOR_MASTER) DM
 		ON DD.DocID = DM.DocID
 	LEFT JOIN Staff UCont
@@ -116381,12 +116402,10 @@ FROM (SELECT
 			*
 		FROM AccStock) STK
 		ON DD.StockID = STK.StockID
-	LEFT JOIN (SELECT 
-			EA.ZoneId,
-			E.accountnum
-		   ,E.EntityID
-		   ,E.Company FROM Entity AS E LEFT JOIN EntityAddress AS EA on E.EntityID = EA.EntityID {Zone}) E
+	LEFT JOIN (Select accountnum, EntityID, Company From Entity ) E
 		ON DM.EntityID = E.EntityID
+	LEFT JOIN EntityAddressZone AS EAZ 
+		ON EAZ.EntityAddressZoneID = DM.ZoneId 
 	LEFT JOIN (SELECT
 			*
 		FROM LinkLookup
@@ -116546,7 +116565,7 @@ FROM (SELECT
 		   ,ISNULL(Firstname, '''') + '' '' + ISNULL(SurName, '''') AS [Sales Rep]
 		FROM Users) U
 		ON DM.SalesRepID = U.UserID
-	WHERE DM.DocType = ''Sales Order''
+	WHERE DM.DocType = ''Dispatch Note''
 	AND ISNULL(STK.IsTangible, 0) = 1
 	AND ISNULL(DD.ComponentOfLineID, 0) = 0
 	AND ISNULL(STK.IsHidden, 0) = 0
@@ -116579,9 +116598,10 @@ FROM (SELECT
 			,UCont.FirstName
 			,UCont.Surname
 			,ST.[Value]
-			,SST.[Value]
+                        ,EAZ.ZoneName
+            ,SST.[Value]
 	HAVING SUM(DDD.[OriginQty]) > (ISNULL(DN.[QtyOnLinkedDN], 0))
-{having}
+  {having}
 ) A
 GROUP BY A.DocID
 		,A.[Doc. Type]
@@ -116600,7 +116620,11 @@ GROUP BY A.DocID
 		,A.[Transport Controller]
 		,A.[Resource Type]
 		,A.[Sub Type]
-ORDER BY A.[Due Date], A.[Doc. No.]', 0, '2022-07-08 12:04:48.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+                ,A.ZoneName
+ORDER BY A.[Due Date], A.[Doc. No.]
+
+SET NOCOUNT OFF
+', 0, '2022-07-13 12:34:48.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436972, N'DELETE_cv_Acc_Inventory_Shortfall_Picking', N'', N'--cv_Acc_Inventory_Shortfall_Picking
 DECLARE @DocID as int
 SET @DocID = {docid}
@@ -118154,7 +118178,7 @@ SET NOCOUNT OFF
 ', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436989, N'cv_Acc_Print_DeliveryNote', N'', N'--cv_Acc_Print_DeliveryNote
 Declare @docID  as integer
-SET @DocID =  {docid}
+SET @DocID = {docid}
 
 SET NOCOUNT ON
 SET ANSI_WARNINGS OFF
@@ -118204,7 +118228,8 @@ SELECT
 		dbo.fnFormatNumber((ISNULL(ACC.[Weight],0))/ 1000.00) + '' Kg'' AS [Unit Weight],
 		dbo.fnFormatNumber((ISNULL(ACC.[Weight],0) * DD.Qty)/ 1000.00) + '' Kg'' AS [Weight],
 		''  '' AS [Size],
-		''  '' AS [Checked]
+		''  '' AS [Checked],
+		convert(varchar,(round((DD.Qty),4))) + isnull('' '' + SB.Value,'''')   as [Qty&UOM]
 	FROM DEBTOR_DETAIL DD
 	LEFT JOIN (SELECT DocID,ROE,EntityID,DivisionID,PreviousDocID,DocType FROM DEBTOR_MASTER) DM
 		ON DD.DocID = DM.DocID
@@ -118304,7 +118329,8 @@ SELECT
 	   dbo.fnFormatNumber((ISNULL(ACC.[Weight],0))/ 1000.00) + '' Kg'' AS [Unit Weight],
 	   dbo.fnFormatNumber((ISNULL(ACC.[Weight],0) * DDSO.Qty)/ 1000.00) + '' Kg'' AS [Weight],
 	   ''  '' AS [Size],
-	   ''  '' AS [Checked]
+	   ''  '' AS [Checked],
+	   convert(varchar,(round((DDSO.Qty),4))) + isnull('' '' + SB.Value,'''') as [Qty&UOM]
 	FROM DEBTOR_MASTER DMSO
 	LEFT JOIN DEBTOR_DETAIL DDSO
 		ON DDSO.DocID = DMSO.DocID			
@@ -118392,9 +118418,12 @@ SELECT
 	   ,''  '' AS [Weight]
 	   ,''  '' AS [Size]
 	   ,''  '' AS [Checked]
+	   ,convert(varchar,(round((DD.Qty),4))) + isnull('' '' + SB.Value,'''') as [Qty&UOM]
 	FROM DEBTOR_DETAIL DD
 	LEFT JOIN (SELECT DocID,DocType	FROM DEBTOR_MASTER) DM
 		ON DD.DocID = DM.DocID
+	LEFT JOIN AccStock AS ACC ON DD.StockID = ACC.StockID
+	LEFT JOIN Lookup SB ON ACC.SoldBy = SB.LookupID
 	LEFT JOIN (SELECT StockID ,DocID ,DocType ,LineID  ,SerialNumber FROM AccStockControl WHERE ISNULL(SerialNumber, '''') <> '''') SC
 		ON DD.DocID = SC.DocID
 		AND DD.LineID = SC.LineID
@@ -118448,12 +118477,15 @@ SELECT
 	   ,''  '' AS [Weight]
 	   ,''  '' AS [Size]
 	   ,''  '' AS [Checked]
+	   ,convert(varchar,(round((DD.Qty),4))) + isnull('' '' + SB.Value,'''') as [Qty&UOM]
 	FROM DEBTOR_DETAIL DD
 	LEFT JOIN (SELECT
 			DocID
 		   ,ROE
 		FROM DEBTOR_MASTER) DM
 		ON DD.DocID = DM.DocID
+	LEFT JOIN AccStock AS ACC ON DD.StockID = ACC.StockID
+	LEFT JOIN Lookup SB ON ACC.SoldBy = SB.LookupID
 	WHERE DD.DocID = @docid
 	AND LTRIM(RTRIM(ISNULL(DD.Comments, ''''))) <> ''''
 	AND 1 = (SELECT TOP 1
@@ -118463,13 +118495,13 @@ SELECT
 		AND Variable = ''CommentsBelow'')) A
 ORDER BY Rank, LineID, SubRank
 
- {select}  #TempDispatch
+ {select} #TempDispatch
  
 
 DROP TABLE #TempDispatch
 
 SET NOCOUNT OFF
- ', 0, '2022-02-09 12:10:24.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+ ', 0, '2022-07-22 09:58:12.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (436990, N'cv_Acc_Print_Detailed_Invoice', N'', N'--cv_Acc_Print_Detailed_Invoice
 Declare @DocID  as BigInt
 Declare @CommentsBelow as bit
@@ -121467,7 +121499,8 @@ SELECT
 			DM.DocType,
 			DM.PreviousDocID,
 			STK.Barcode,
-			UD.Cancelled
+			UD.Cancelled,
+			DM.DocStatus
 		FROM CREDITOR_DETAIL DD
 		LEFT JOIN CREDITOR_MASTER DM
 			ON DD.DocID = DM.DocID
@@ -121495,7 +121528,7 @@ SELECT
 
 
 
-', 0, '2019-01-22 15:31:54.000', NULL, 0, 1, 'JOHAN-LAPTOP', 'JohanB')
+', 0, '2022-07-11 17:58:55.000', 0, 0, 1, 'FUSIONDEV', 'YogeshA')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437005, N'cv_Acc_RPT_Tangible_Summary', N'', N'--cv_Acc_RPT_Tangible_Summary
 
 SET ANSI_WARNINGS OFF
@@ -133080,7 +133113,7 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 Created by		:	Hal Fynn
 Created date	:	2015/01/01 00:00
 Last modified by:	dylan	
-Last modified	:	2022/02/07 11:01
+Last modified	:	2022/07/15 12:00
 
 DO NOT MAKE A SINGLE CHANGE TO THIS VIEW!!! EVER!!!!
 ***************************************************************************/
@@ -133284,6 +133317,12 @@ CREATE TABLE  #Staff
 	SickCycleNo int,
 	SickCycleStart datetime,
 	SickCycleEnd datetime,
+	StatCycleNo int,
+	StatCycleStart datetime,
+	StatCycleEnd datetime,
+	NonStatCycleNo int,
+	NonStatCycleStart datetime,
+	NonStatCycleEnd datetime,
 	[LeaveApprover1] bigint,
 	[LeaveApprover2] bigint,
 	[LeaveApprover3] bigint,
@@ -133349,6 +133388,7 @@ CREATE TABLE  #Staff
 	NonStatLeaveDayPending float,
 	--Roll-Overs
 	AnnualCarryOverLeave float,
+	StatCarryOverLeave float,
 	NextProfileID int,
 	NextProfileYears float,
 	HoursWorkedPerDay float,
@@ -133743,6 +133783,61 @@ SET SickCycleStart = DateAdd(month,(SickCycleNo - 1) * SickLeaveCycleMonths, Sic
 SickCycleEnd = DateAdd(month,(SickCycleNo) * SickLeaveCycleMonths, SickCycleStart)
 WHERE CalDay <= @Date
 
+--stat leave counters
+--------------------------------------------------------------------------------------------------------------------
+--cheating and assuming that all stat cycles will be in whole years, so we can use the annual cycles and apply ratio
+UPDATE #Staff
+SET StatCycleStart = CASE WHEN 
+						cast(convert(varchar,Year(S.CalDay)) + ''/01/01'' as datetime) > S.CalDay
+					THEN
+						cast(convert(varchar,Year(S.CalDay) -1) + ''/01/01'' as datetime)
+					ELSE
+						cast(convert(varchar,Year(S.CalDay)) + ''/01/01'' as datetime)
+					END
+FROM #Staff S
+LEFT JOIN Staff SS 
+	ON S.StaffID = SS.StaffID
+--WHERE Calday <= @Date
+
+UPDATE #Staff
+SET StatCycleEnd = dateAdd(M,StatLeaveCycleMonths,StatCycleStart )
+--WHERE Calday <= @Date
+
+UPDATE #Staff
+SET 
+	StatCycleNo =  DateDiff(yyyy,[FirstStart],StatCycleStart) + 1
+FROM #Staff S
+LEFT JOIN (SELECT min(isnull(cast(convert(varchar,Year(DateEmployed)) + ''/01/01'' as datetime),cast(convert(varchar,Year(CalDay)) + ''/01/01'' as datetime))) as [FirstStart], StaffID FROM #Staff Group By StaffID) SM
+	ON S.StaffID = SM.StaffID
+--WHERE Calday <= @Date
+
+
+--non stat, 
+UPDATE #Staff
+SET NonStatCycleStart = CASE WHEN 
+						(StatCycleNo- 1) % 5 = 0
+					THEN
+						cast(convert(varchar,Year(S.CalDay)) + ''/01/01'' as datetime)
+					ELSE
+						cast(convert(varchar,Year(S.CalDay) - (StatCycleNo-1) % 5) + ''/01/01'' as datetime)
+					END
+FROM #Staff S
+LEFT JOIN Staff SS 
+	ON S.StaffID = SS.StaffID
+--WHERE Calday <= @Date
+
+UPDATE #Staff
+SET NonStatCycleEnd = dateAdd(M,NonStatLeaveCycleMonths,NonStatCycleStart )
+--WHERE Calday <= @Date
+
+UPDATE #Staff
+SET 
+	NonStatCycleNo =  ((DateDiff(yyyy,[FirstStart],NonStatCycleStart)) / 5 ) + 1
+FROM #Staff S
+LEFT JOIN (SELECT min(isnull(cast(convert(varchar,Year(DateEmployed)) + ''/01/01'' as datetime),cast(convert(varchar,Year(CalDay)) + ''/01/01'' as datetime))) as [FirstStart], StaffID FROM #Staff Group By StaffID) SM
+	ON S.StaffID = SM.StaffID
+--WHERE Calday <= @Date
+--------------------------------------------------------------------------------------------------------------------
 -- STEP 6 : Calculate the leave accrued
 
 --Annual leave accrued:
@@ -133858,51 +133953,44 @@ AND S.StudyLeaveAccrueTerms = 2
 AND S.CalDay = convert(varchar, Year(S.DateEmployed) +1 ) + ''/01/01'' --< Accrue to New Year
 
 
---stat leave accrues for first x months, then deposit all leave days on start of cycle thereafter (exactly like sick)
+-----------------------------------------------------------------------------------------------------------------------------
+--initial intake, where start date is not jan 1
 UPDATE #Staff 
-SET 
-	StatLeaveAccrued = StatLeavePerYear / 365.00
+SET StatLeaveAccrued =  ((StatLeavePerYear / 365.00) * datediff(day,S.DateEmployed,DateAdd(M,S.StatLeaveAccrueMonths,convert(varchar,year(S.DateEmployed)+1) +''/01/01 00:00:00'')))
 FROM #Staff S
-WHERE 
-((S.StatLeaveAccrueTerms in (0,1) AND S.CalDay < DateAdd(M,S.StatLeaveAccrueMonths,S.DateEmployed)) OR (S.StatLeaveAccrueTerms in (2) AND S.CalDay < convert(varchar,year(S.DateEmployed)+1) +''/01/01 00:00:00''))
-	AND Calday <= @Date
-
-UPDATE #Staff 
-SET
-	StatLeaveAccrued = (isnull(StatLeaveAccrued,0) + isnull(StatLeavePerYear,0) * (StatLeaveCycleMonths /12.0 )) -  ((StatLeavePerYear / 365.00) * datediff(day,S.DateEmployed,DateAdd(M,S.StatLeaveAccrueMonths,S.DateEmployed)))
-FROM #Staff S
-WHERE S.CalDay = DateAdd(M,S.StatLeaveAccrueMonths,S.DateEmployed)
+WHERE S.CalDay = DateEmployed
+	AND StatCycleNo = 1
 	AND S.StatLeaveAccrueTerms in (0,1)
 	AND Calday <= @Date
 
-UPDATE  #Staff
-SET StatLeaveAccrued =  isnull(StatLeaveAccrued,0) +  isnull(StatLeavePerYear,0) * (StatLeaveCycleMonths /12.0 ) 
-FROM #Staff S
-WHERE AnnualCycleStart = Calday --not sure about this bit
-	and Calday <> DateEmployed
-
-
+-- all following years, dumped on jan 1
 UPDATE #Staff 
-SET 
-	NonStatLeaveAccrued = NonStatLeavePerYear / 365.00
+SET	StatLeaveAccrued = StatLeavePerYear
 FROM #Staff S
-WHERE 
-((S.NonStatLeaveAccrueTerms in (0,1) AND S.CalDay < DateAdd(M,S.NonStatLeaveAccrueMonths,S.DateEmployed)) OR (S.NonStatLeaveAccrueTerms in (2) AND S.CalDay < convert(varchar,year(S.DateEmployed)+1) +''/01/01 00:00:00''))
+WHERE Calday = StatCycleStart
+	AND StatCycleNo <> 1
+	AND S.StatLeaveAccrueTerms in (0,1)
 	AND Calday <= @Date
 
+--nonstat
+--initial intake, where start date is not jan 1
 UPDATE #Staff 
-SET
-	NonStatLeaveAccrued = (isnull(NonStatLeaveAccrued,0) + isnull(NonStatLeavePerYear,0) * (NonStatLeaveCycleMonths /12.0 )) -  ((NonStatLeavePerYear / 365.00) * datediff(day,S.DateEmployed,DateAdd(M,S.NonStatLeaveAccrueMonths,S.DateEmployed)))
+SET NonStatLeaveAccrued =  ((NonStatLeavePerYear / 365.00 ) * datediff(day,S.DateEmployed,DateAdd(M,S.NonStatLeaveAccrueMonths,convert(varchar,year(S.DateEmployed)+ (NonStatLeaveCycleMonths/12)) +''/01/01 00:00:00'')))
 FROM #Staff S
-WHERE S.CalDay = DateAdd(M,S.NonStatLeaveAccrueMonths,S.DateEmployed)
+WHERE S.CalDay = DateEmployed
+	AND NonStatCycleNo = 1
 	AND S.NonStatLeaveAccrueTerms in (0,1)
 	AND Calday <= @Date
 
-UPDATE  #Staff
-SET NonStatLeaveAccrued =  isnull(NonStatLeaveAccrued,0) +  isnull(NonStatLeavePerYear,0) * (NonStatLeaveCycleMonths /12.0 ) 
+-- all following years, dumped on jan 1
+UPDATE #Staff 
+SET	NonStatLeaveAccrued = NonStatLeavePerYear
 FROM #Staff S
-WHERE AnnualCycleStart = Calday --not sure about this bit
-	and Calday <> DateEmployed
+WHERE Calday = NonStatCycleStart
+	AND NonStatCycleNo <> 1
+	AND S.NonStatLeaveAccrueTerms in (0,1)
+	AND Calday <= @Date
+------------------------------------------------------------------------------------------------------------------------------
 
 
 -- STEP 6.1 : Subtract any leave pay-outs/pay-ins made
@@ -134054,6 +134142,15 @@ AND (
 	)
 WHERE PrevCycle.AnnualCycleno is not null
 
+--Family Leave taken reset
+UPDATE #Staff
+SET FamilyLeaveDayTaken =  - isnull(SS.[DaysTaken],0) + isnull(FamilyLeaveDayTaken,0),
+	FamilyLEaveDayReset = isnull(FamilyLeaveDayTaken,0)
+FROM #Staff S
+LEFT JOIN (SELECT StaffID, AnnualCycleNo, Max(AnnualCycleEnd) as [AnnualCycleEnd], sum(isnull(FamilyLeaveDayTaken,0)) As [DaysTaken] FROM #Staff where Calday <= @Date Group By StaffID,AnnualCycleNo) SS
+	ON S.StaffID  = SS.StaffID AND S.Calday = SS.AnnualCycleEnd
+WHERE SS.StaffID is not null
+	AND S.Calday <= @Date 
 
 --Study Leave accrual reset (forced to reset on 1st January regardles of cycle, employment date, or  OB date.
 UPDATE #Staff SET 
@@ -134100,56 +134197,145 @@ AND S.Calday = SS.StudyCycleEnd
 WHERE SS.StaffID is not null
 AND S.Calday <= @Date 
 
---Family Leave taken reset
+
+
+--------------------------------------------------------------------------------------------------------------------------------------
+--stat leave to reset like annual leave, even though they said it didnt have to, it actaully does, so fuck me....
+
+--stat Leave Carry Over (This works out how much leave was used in a previous cycle''s expiry window...)
+IF OBJECT_ID(''tempdb..#StatCarryOver'') IS NOT NULL DROP TABLE #StatCarryOver
+CREATE TABLE #StatCarryOver 
+(
+	ID Int Identity (1,1) Primary Key,
+	StaffID Int,
+	StatCycleNo Int,
+	StatCycleStart datetime,
+	StatCycleEnd datetime,
+	OriginalStatCycleStart datetime,
+	OriginalStatCycleEnd datetime,
+	ExpiryDate datetime,
+	AccruedLeave decimal(18,8),
+	LeaveTaken decimal(18,8),
+	LeaveTakenInExpiryWindow decimal(18,8),
+	LeaveCarriedOver decimal(18,8),
+	LeaveCarriedOverToExpire decimal(18,8)
+)
+
+
+INSERT INTO #StatCarryOver (StaffID,
+						StatCycleNo,
+						StatCycleStart,
+						StatCycleEnd,
+						ExpiryDate,
+						AccruedLeave,
+						LeaveTaken )
+SELECT 
+	StaffID, 
+	StatCycleNo,
+	StatCycleStart,
+	StatCycleEnd,
+	DateAdd(m, 6,StatCycleEnd) as [ExpiryDate], --yes im hard coding this for now
+	Sum(isnull(StatLeaveAccrued,0)) ,
+	sum(isnull(StatLeaveDayTaken ,0))  as [LeaveTaken]
+FROM #Staff 
+where Calday <= @Date 
+GROUP BY StaffID,StatCycleNo,StatCycleStart,StatCycleEnd
+
+
+SET @CurrentID = 0
+WHILE @CurrentID < (SELECT Max(ID) FROM #StatCarryOver)
+BEGIN
+	SET @CurrentID = @CurrentID + 1
+	UPDATE #StatCarryOver
+	SET LeaveTakenInExpiryWindow = S.LeaveTakenInExpiryWindow
+	FROM #StatCarryOver CO
+	LEFT JOIN (SELECT S.StaffID, sum( isnull(StatLeaveDayTaken,0 )) as [LeaveTakenInExpiryWindow]
+			   FROM #Staff S
+			   LEFT JOIN #StatCarryOver CO
+			   ON S.Staffid = co.StaffID AND S.CalDay between Co.StatCycleEnd and CO.ExpiryDate   
+			   where s.StatLeaveDayTaken is not null
+			   and Co.ID = @CurrentID
+			   Group by S.StaffID 
+			   ) S
+		ON S.StaffID = CO.StaffID 
+	where Co.ID = @CurrentID
+
+
+	UPDATE #StatCarryOver
+	SET LeaveCarriedOver = isnull(AccruedLeave,0) - isnull(LeaveTaken,0) +
+		CASE WHEN isnull(COOO.LeaveCarriedOver,0) >= isnull(COOO.LeaveTakenInExpiryWindow,0) THEN isnull(COOO.LeaveTakenInExpiryWindow,0)  ELSE isnull(COOO.LeaveCarriedOver,0) END
+	FROM #StatCarryOver CO
+	LEFT JOIN (SELECT MAx(ID) as [ID], StaffID FROM #StatCarryOver  WHERE ID < @CurrentID GROUP BY StaffID) COO
+		ON CO.StaffID = COO.StaffID
+	LEFT JOIN (SELECT ID,StaffID, LeaveTakenInExpiryWindow, LeaveCarriedOver  FROM #StatCarryOver ) COOO
+		ON COO.ID = COOO.ID
+	WHERE CO.ID = @CurrentID
+	
+END
+
+UPDATE #StatCarryOver 
+SET LeaveCarriedOverToExpire = CASE WHEN isnull(LeaveCarriedOver,0) >= isnull(LeaveTakenInExpiryWindow,0) THEN -isnull(LeaveCarriedOver,0) +  isnull(LeaveTakenInExpiryWindow,0)  ELSE isnull(LeaveTakenInExpiryWindow,0) END
+
+UPDATE #StatCarryOver 
+SET LeaveCarriedOverToExpire = 0 WHERE isnull(LeaveCarriedOver,0) <0
+
+
+
+--Carry over stat Leave remainging from previous cycle
 UPDATE #Staff
-SET FamilyLeaveDayTaken =  - isnull(SS.[DaysTaken],0) + isnull(FamilyLeaveDayTaken,0),
-FamilyLEaveDayReset = isnull(FamilyLeaveDayTaken,0)
+SET StatCarryOverLeave = LeaveCarriedOverToExpire
 FROM #Staff S
-LEFT JOIN (SELECT StaffID, AnnualCycleNo, Max(AnnualCycleEnd) as [AnnualCycleEnd], sum(isnull(FamilyLeaveDayTaken,0)) As [DaysTaken] FROM #Staff where Calday <= @Date Group By StaffID,AnnualCycleNo) SS
-ON S.StaffID  = SS.StaffID AND S.Calday = SS.AnnualCycleEnd
-WHERE SS.StaffID is not null
-AND S.Calday <= @Date 
+LEFT JOIN (SELECT * FROM  #StatCarryOver where LeaveTaken is not null) CO
+	ON S.StaffID = CO.StaffID AND S.CalDay = dateadd(month,isnull(MaxAccumMonths,0),CO.StatCycleEnd)
+WHERE CO.ID is not null 
+	and Calday <= @Date 
+	AND LeaveCarriedOverToExpire < 0
 
-
---stat Leave accrual reset
-UPDATE  #Staff 
-SET  StatLeaveAccrued = [PreviousStatLeavePerCycle]- [PreviousAccrued] --fuckin cursed as shit
-FROM #Staff S
-LEFT JOIN (SELECT StaffID, AnnualCycleNo, sum(isnull(StatLeaveAccrued,0))  as [PreviousAccrued], (StatLeavePerYear * (isnull(StatLeaveCycleMonths,0) /12)) as [PreviousStatLeavePerCycle]  FROM #Staff GROUP BY  AnnualCycleNo, StaffID,(StatLeavePerYear * (isnull(StatLeaveCycleMonths,0) /12)) ) SR
-	ON S.StaffID = SR.StaffID  AND S.AnnualCycleNo -1 = SR.AnnualCycleNo 
-WHERE SR.StaffID is not null 
-	AND S.Calday = S.AnnualCycleStart 
-
---stat Leave taken reset
+--Expire stat Leave Taken (Zeros out leave taken at the end of the leave cycle so that next leave cycle doesn''t show any leave taken)
 UPDATE #Staff 
 SET StatLeaveDayTaken =  - isnull(SS.[DaysTaken],0) + isnull(StatLeaveDayTaken,0),
-	StatLeaveDayReset =  isnull(StatLeaveDayTaken,0)
+	StatLeaveDayReset = isnull([DaysAccrued],0)
 FROM #Staff S
-LEFT JOIN (SELECT StaffID, AnnualCycleNo, Max(AnnualCycleEnd) as [annualCycleEnd], sum(isnull(StatLeaveDayTaken,0)) As [DaysTaken] FROM #Staff where Calday <= @Date  Group By StaffID,annualCycleNo) SS
-	ON S.StaffID  = SS.StaffID 
-	AND S.Calday =SS.annualCycleEnd
-	AND S.annualCycleEnd is not null
+LEFT JOIN (SELECT StaffID, StatCycleNo, Max(StatCycleEnd) as StatCycleEnd, sum(isnull(StatLeaveDayTaken,0)) As [DaysTaken], sum(isnull(StatLeaveAccrued ,0) - isnull(StatLeaveDayTaken,0)) as [DaysAccrued] FROM #Staff where Calday <= @Date Group By StaffID,StatCycleNo) SS
+	ON S.StaffID  = SS.StaffID AND S.Calday = SS.StatCycleEnd
 WHERE SS.StaffID is not null
+	and Calday <= @Date 
+
+--Expire stat Leave Accrued (subtracts the sum of all accrued leave at the end of every leave cycle)
+UPDATE #Staff 
+SET StatLeaveAccrued =  - isnull(SS.[StatLeaveAccrued],0) + isnull(S.StatLeaveAccrued,0)
+FROM #Staff S
+LEFT JOIN (SELECT StaffID, StatCycleNo, Max(StatCycleEnd) as StatCycleEnd, sum(isnull(StatLeaveAccrued,0)) As [StatLeaveAccrued] FROM #Staff where Calday <= @Date  Group By StaffID,StatCycleNo) SS
+	ON S.StaffID  = SS.StaffID AND S.Calday = DATEADD(Day,-1,SS.StatCycleEnd)
+WHERE SS.StaffID is not null
+	and Calday <= @Date 
+
+--not adding stat leave expiry data to report, no need for it yet
+
 
 --Nonstat Leave accrual reset
 UPDATE  #Staff 
 SET  NonStatLeaveAccrued = [PreviousNonStatLeavePerCycle]- [PreviousAccrued]
 FROM #Staff S
-LEFT JOIN (SELECT StaffID, AnnualCycleNo, sum(isnull(NonStatLeaveAccrued,0))  as [PreviousAccrued], (NonStatLeavePerYear * (isnull(NonStatLeaveCycleMonths,0) /12)) as [PreviousNonStatLeavePerCycle]  FROM #Staff GROUP BY  AnnualCycleNo, StaffID,(NonStatLeavePerYear * (isnull(NonStatLeaveCycleMonths,0) /12)) ) SR
-	ON S.StaffID = SR.StaffID  AND S.AnnualCycleNo -1 = SR.AnnualCycleNo 
+LEFT JOIN (SELECT StaffID, NonStatCycleNo, sum(isnull(NonStatLeaveAccrued,0))  as [PreviousAccrued], (NonStatLeavePerYear * (isnull(NonStatLeaveCycleMonths,0) /NonStatLeaveCycleMonths)) as [PreviousNonStatLeavePerCycle]  FROM #Staff WHERE NonStatLeaveCycleMonths <> 0 GROUP BY  NonStatCycleNo, StaffID,(NonStatLeavePerYear * (isnull(NonStatLeaveCycleMonths,0) /NonStatLeaveCycleMonths)) ) SR
+	ON S.StaffID = SR.StaffID  
+		AND S.nonstatCycleNo -1 = SR.NonStatCycleNo 
 WHERE SR.StaffID is not null 
-	AND S.Calday = S.AnnualCycleStart 
+	AND S.Calday = S.NonStatCycleStart 
+	AND NonStatLeaveCycleMonths <> 0
+
 
 --Nonstat Leave taken reset
 UPDATE #Staff 
 SET NonStatLeaveDayTaken =  - isnull(SS.[DaysTaken],0) + isnull(NonStatLeaveDayTaken,0),
 	NonStatLeaveDayReset =  isnull(NonStatLeaveDayTaken,0)
 FROM #Staff S
-LEFT JOIN (SELECT StaffID, AnnualCycleNo, Max(AnnualCycleEnd) as [annualCycleEnd], sum(isnull(NonStatLeaveDayTaken,0)) As [DaysTaken] FROM #Staff where Calday <= @Date  Group By StaffID,annualCycleNo) SS
+LEFT JOIN (SELECT StaffID, NonStatCycleNo, Max(NonStatCycleEnd) as [NonStatCycleEnd], sum(isnull(NonStatLeaveDayTaken,0)) As [DaysTaken] FROM #Staff where Calday <= @Date  Group By StaffID,NonStatCycleNo) SS
 	ON S.StaffID  = SS.StaffID 
-	AND S.Calday =SS.annualCycleEnd
-	AND S.annualCycleEnd is not null
+	AND S.Calday =SS.NonStatCycleEnd
+	AND S.NonStatCycleEnd is not null
 WHERE SS.StaffID is not null
+--------------------------------------------------------------------------------------------------------------------------------------
 
 -- STEP 9 : Annual Leave Carry Over (This works out how much leave was used in a previous cycle''s expiry window...)
 IF OBJECT_ID(''tempdb..#CarryOver'') IS NOT NULL DROP TABLE #CarryOver
@@ -134315,7 +134501,7 @@ WHERE SS.StaffID is not null
 
 SET ANSI_WARNINGS ON
 SET NOCOUNT OFF
-', 0, '2022-02-07 13:06:44.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
+', 0, '2022-07-15 17:42:49.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437102, N'cv_CertBatchStatusLogReport', N'', N'SET ANSI_WARNINGS OFF
 SET NOCOUNT ON
 
@@ -134602,7 +134788,8 @@ GROUP BY  StockID, StockCode, StockDescription
 HAVING  round(sum( [QtyRequiringBatchNo]),0)  <> 0 OR round(sum([QtyRequiringSerialNo]) ,0) <> 0
 
 ORDER BY A.StockCode', 0, '2021-08-11 10:17:07.000', NULL, 0, 1, 'FUSIONDEV', 'FreddyS')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437111, N'cv_Acc_PickingSlip_Man', N'', N'--cv_Acc_PickingSlip_Man
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437111, N'cv_Acc_PickingSlip_Man', N'', N'
+--cv_Acc_PickingSlip_Man
 SET ANSI_WARNINGS OFF
 SET NOCOUNT ON
 
@@ -134736,6 +134923,7 @@ DD.LineID AS [LineID],
 DM.DocType [Doc. Type],
 DM.DocNo AS [Doc. No.],
 ISNULL(PSM.DocStatus, ''New'') AS [Status],
+EAZ.ZoneName AS Zone,
 DM.ClientPO AS [Client Order],
 CASE WHEN ISNULL(DM.Delivery, 0) = 0 THEN ''Collection'' ELSE ''Delivery''END AS [Collect/Deliver],
 E.accountnum AS [Client Acc.],
@@ -134745,7 +134933,6 @@ CONVERT(VARCHAR, DM.ETA, 120) AS [Delivery Date],U.[Sales Rep] ,ISNULL(UCont.Fir
 CONVERT(VARCHAR, ISNULL(DM.DueDate, DM.DateCompleted), 111) AS [Due Date],
 STK.StockCode AS [Code],
 STK.StockDescription AS [Description],
-Max(E.ZoneId) as [ZoneId],
 DD.Comments AS [Comments],
 LL.value AS [Container],
 SB.BatchNumber AS [Batch],
@@ -134768,12 +134955,14 @@ SST.[Value] as [Sub Type],
 Case when isnull(LPI.Value,'''')='''' then '''' else LPI.Value end as [Payment Terms],
 Case when isnull(LPS.Value,'''')='''' then '''' else LPS.Value end as [Account Status]
 FROM DEBTOR_DETAIL DD
-LEFT JOIN (SELECT DocID,DocStatus,DocType,DateCompleted,DocNo,EntityID,SalesRepID,DueDate,DivisionID,Delivery,ClientPO,[Address],City,Region,Country,Code,ETA,ControllerID, PaymentTypeID FROM DEBTOR_MASTER) DM
+LEFT JOIN (SELECT DocID,DocStatus,DocType,DateCompleted,DocNo,EntityID,SalesRepID,DueDate,DivisionID,Delivery,ClientPO,[Address],City,Region,Country,Code,ETA,ControllerID, PaymentTypeID, ZoneID FROM DEBTOR_MASTER) DM
 	ON DD.DocID = DM.DocID
 LEFT JOIN (SELECT StockID,StockCode,StockDescription,SoldBy,StockType,SubTypeID,IsTangible,IsHidden, Weight,IsSplittable, Length,Width,height FROM AccStock) STK
 	ON DD.StockID = STK.StockID
-LEFT JOIN (SELECT EA.ZoneId, E.EntityID, E.accountnum, E.Company, E.AccStatID FROM Entity AS E LEFT JOIN EntityAddress AS EA on E.EntityID = EA.EntityID {Zone}) E
+LEFT JOIN (Select E.accountnum, E.EntityID, E.Company, E.AccStatID From Entity AS E ) E
 	ON DM.EntityID = E.EntityID
+LEFT JOIN EntityAddressZone AS EAZ 
+	ON EAZ.EntityAddressZoneID = DM.ZoneId 
 LEFT JOIN (SELECT * FROM LinkLookup	WHERE class LIKE ''StockContainer'') LL
 	ON DD.ContainerID = LL.LinkLookupID
 LEFT JOIN Staff UCont
@@ -134862,7 +135051,8 @@ SCS.QTY,
 ST.[Value],
 SST.[Value],
 LPI.[Value],
-LPS.[Value]
+LPS.[Value],
+EAZ.ZoneName
 HAVING SUM(ISNULL(DN.[SalesOrderQtyOutstanding], 0)) > 0
 {having}
 ORDER BY  CONVERT(VARCHAR, ISNULL(DM.DueDate, DM.DateCompleted), 111), DM.DocNo
@@ -134870,7 +135060,7 @@ ORDER BY  CONVERT(VARCHAR, ISNULL(DM.DueDate, DM.DateCompleted), 111), DM.DocNo
 SET ANSI_WARNINGS ON
 SET NOCOUNT OFF
 
-		', 0, '2022-07-08 12:05:54.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+		', 0, '2022-07-13 12:30:38.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437112, N'cv_Acc_PickingSlip_Man_Dispatch', N'', N'--cv_Acc_PickingSlip_Man_Dispatch
 SELECT
   DD.LineID
@@ -134878,6 +135068,7 @@ SELECT
  ,DM.DocNo AS [Doc. No.]
  ,DN.DocNo AS [Sales Order Doc. No.]
  ,DM.DocStatus AS [Status]
+ ,EAZ.ZoneName
  ,DM.ClientPO AS [Client Order]
  ,CASE
     WHEN ISNULL(DM.Delivery, 0) = 0 THEN ''Collection''
@@ -134885,7 +135076,6 @@ SELECT
   END AS [Collect/Deliver]
  ,E.AccountNum AS [Client Acc.]
  ,E.Company AS [Client]
- ,Max(E.ZoneID) as [ZoneID]
  ,U.[Sales Rep]
  ,ISNULL(UCont.FirstName,'''') + '' '' + ISNULL(UCont.Surname,'''') AS [Transport Controller]
  ,CONVERT(VARCHAR, ISNULL(DM.DueDate, DM.DateCompleted), 111) AS [Due Date]
@@ -134910,14 +135100,16 @@ SELECT
  ,ST.[Value] AS [Resource Type]
  ,SST.[Value] as [Sub Type] 
 FROM DEBTOR_DETAIL DD
-LEFT JOIN (SELECT DocID, DocType, DateCompleted, DocNo, EntityID, SalesRepID, DueDate, DivisionID, PreviousDocID, DocStatus, Delivery, ClientPO, ControllerID, PODSignature1 FROM DEBTOR_MASTER) DM
+LEFT JOIN (SELECT DocID, DocType, DateCompleted, DocNo, EntityID, SalesRepID, DueDate, DivisionID, PreviousDocID, DocStatus, Delivery, ClientPO, ControllerID, PODSignature1, ZoneID FROM DEBTOR_MASTER) DM
   ON DD.DocID = DM.DocID
 LEFT JOIN (SELECT * FROM AccStock) STK
   ON DD.StockID = STK.StockID
 LEFT JOIN Staff UCont
 	ON UCont.StaffID = DM.ControllerID
-LEFT JOIN (SELECT EA.ZoneId, E.EntityID, E.accountnum, E.Company FROM Entity AS E LEFT JOIN EntityAddress AS EA on E.EntityID = EA.EntityID {Zone} ) E
+LEFT JOIN (Select accountnum, EntityID, Company From Entity ) E
   ON DM.EntityID = E.EntityID
+LEFT JOIN EntityAddressZone AS EAZ 
+  ON EAZ.EntityAddressZoneID = DM.ZoneId 
 LEFT JOIN (SELECT * FROM LinkLookup WHERE class LIKE ''StockContainer'') LL
   ON DD.ContainerID = LL.LinkLookupID
 LEFT JOIN (SELECT * FROM Lookup) LU
@@ -134988,9 +135180,10 @@ GROUP BY DD.LineId
 		,STK.Height 
 		,DM.PODSignature1
 		,ST.[Value]
-        ,SST.[Value]
+                ,SST.[Value]
+                ,EAZ.ZoneName
 ORDER BY CONVERT(VARCHAR, ISNULL(DM.DueDate, DM.DateCompleted), 111) Desc, DM.DocNo
-', 0, '2022-07-08 12:01:45.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+', 0, '2022-07-13 12:37:18.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437113, N'cv_Acc_PickingSlip_Man_Picking', N'', N'--cv_Acc_PickingSlip_Man_Picking
 SELECT
 max(PSD.LineID) AS [LineID],
@@ -134999,6 +135192,7 @@ DM.DocType [Doc. Type],
 DM.DocNo AS [Doc. No.],
 ISNULL(DM.ClientPO, '''') AS [Client Order],
 ISNULL(PSM.DocStatus, ''New'') AS [Status],
+EAZ.ZoneName AS Zone,
 CASE WHEN ISNULL(DM.Delivery, 0) = 0 THEN ''Collection''	ELSE ''Delivery''	END AS [Collect/Deliver],
 E.AccountNum AS [Client Acc.],
 E.Company AS [Client],
@@ -135041,6 +135235,8 @@ LEFT JOIN AccStock STK
 	ON DD.StockID = STK.StockID
 LEFT JOIN Entity E
 	ON DM.EntityID = E.EntityID
+LEFT JOIN EntityAddressZone AS EAZ 
+	ON EAZ.EntityAddressZoneID = DM.ZoneId
 LEFT JOIN LinkLookup LL
 	ON DD.ContainerID = LL.LinkLookupID
 LEFT JOIN Lookup LU
@@ -135131,11 +135327,12 @@ STK.Width,
 STK.Height,
 DM.Memo,
 ST.[Value],
-SST.[Value]
+SST.[Value],
+EAZ.ZoneName
 HAVING  (DD.Qty) - sum(isnull(PSD.QtyPicked,0)) > 0
 {having}
 ORDER BY CONVERT(VARCHAR, ISNULL(DM.DueDate, DM.DateCompleted), 111), DM.DocNo, DD.Rank
-', 0, '2022-04-22 15:11:50.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+', 0, '2022-07-13 12:32:12.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437114, N'cv_Acc_PickingSlip_Man_CollectionDelivery', N'', N'
 --cv_Acc_PickingSlip_Man_CollectionDelivery
 SET ANSI_WARNINGS OFF
@@ -135234,11 +135431,11 @@ SELECT
 convert(varchar,DM.DocID) + ''#'' + convert(varchar,DD.ContainerID) + ''#'' + convert(varchar(50),NewID()) as [ID],
 E.Accountnum as [Client Acc.],
 E.Company as [Client],
+EAZ.ZoneName AS [Zone],
 REPLACE(ISNULL(DM.[Address], '''') + '', '' + ISNULL(DM.City, '''') + '', '' + ISNULL(DM.Region, '''') + '', '' + ISNULL(DM.Country, '''') + '', '' + ISNULL(DM.Code, ''''), '', , '', '''') AS [Delivery Address],
 CONVERT(VARCHAR, DM.ETA, 120) AS [Delivery Date],
 DM.DocType as [Doc. Type],
 CONVERT(VARCHAR(50),DM.DocNo) AS [Doc. No.],
-Max(E.ZoneID) as [ZoneID],
 isnull(DM.ClientPO,'''') as [Ref.],
 CASE WHEN isnull(LL.Comments,'''') = '''' THEN LL.Value ELSE LL.Comments END as [Container],
 convert(varchar, Cast(isnull(DD.DispatchNoteQty,0) as money),1) + '' of '' + convert(varchar, Cast(isnull(DD.SalesOrderQty,0) as money),1)  as [Qty Picked] ,
@@ -135262,8 +135459,10 @@ SST.[Value] as [Sub Type]
 FROM #OnDispatchNote DD
 LEFT JOIN (SELECT * FROM DEBTOR_MASTER) DM
 	ON isnull(DD.[LastDispatchNoteDocID], DD.SalesOrderDocID)  = DM.DocID
-LEFT JOIN (SELECT EA.ZoneId, E.EntityID, E.accountnum, E.Company FROM Entity AS E LEFT JOIN EntityAddress AS EA on E.EntityID = EA.EntityID {Zone} ) E
+LEFT JOIN (Select accountnum, EntityID, Company From Entity ) E
 	ON DM.EntityID = E.EntityID
+LEFT JOIN EntityAddressZone AS EAZ 
+	ON EAZ.EntityAddressZoneID = DM.ZoneId 
 LEFT JOIN (SELECT * FROM LinkLookup	WHERE class LIKE ''StockContainer'') LL
 	ON DD.ContainerID = LL.LinkLookupID
 LEFT JOIN (SELECT * FROM Lookup) LU
@@ -135283,7 +135482,7 @@ LEFT JOIN Staff UCont
 LEFT JOIN Staff SDriver
 	ON SDriver.StaffID = DM.DriverID
 WHERE DM.DocType = ''Dispatch Note''
-
+{where}
 
 
 GROUP BY 
@@ -135320,13 +135519,14 @@ CONVERT(VARCHAR, DD.ActualDeliveryDate, 111),
 [Total Volume],
 DM.PODSignature1,
 ST.[Value],
-SST.[Value]
+SST.[Value],
+EAZ.ZoneName
 ORDER BY  CONVERT(VARCHAR, ISNULL(DM.DueDate, DM.DateCompleted), 111), 
 DM.DocNo
 
 SET ANSI_WARNINGS ON
 SET NOCOUNT OFF
-', 0, '2022-07-08 11:58:46.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+', 0, '2022-07-13 12:40:23.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437115, N'CV_BillingReport_BU_Backup_20180109', N'', N'--CV_BillingReport_BU
 SET ANSI_WARNINGS OFF
 SET NOCOUNT ON
@@ -143109,7 +143309,7 @@ DELETE FROM [Log] WHERE Exception = ''GL Population''
 --IF @LastID  > 1000
 --	BEGIN
 		--More than 1000 missing doc transactions, so run broad-spectrum GL re-population:
-		SET @SSQL = (SELECT '' EXEC SP_Acc_GL_Population '''''' + convert(varchar,@FromDate,111 ) + '''''', '''''' + convert(varchar,Getdate(),111) + '''''', '''''''',0'' ) 
+		SET @SSQL = (SELECT '' EXEC SP_Acc_GL_Population '''''' + convert(varchar,@FromDate,111 ) + '''''', '''''' + convert(varchar,DateAdd(day,1,Getdate()),111) + '''''', '''''''',0'' ) 
 		EXEC (@SSQL )
 		INSERT INTO [LOG] (Exception, InnerException, LogDate, LoggedBy)
 		SELECT ''GL Population'', ''Found missing ''+ DocType + '' with DocID ''+ convert(varchar,DocID) + '' completed on ''+ convert(varchar,DateCompleted,111)  +''. Check document completion function.'', getdate(), ''Fusion ERP'' FROM #GLCheck  
@@ -143128,7 +143328,7 @@ DELETE FROM [Log] WHERE Exception = ''GL Population''
 --    END
     
 DROP TABLE #GLCheck
-SET NOCOUNT  OFF', 0, '2022-05-18 14:28:43.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
+SET NOCOUNT  OFF', 0, '2022-07-12 15:43:42.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437164, N'cv_Project_Rate_Assign', N'', N' 
 SET NOCOUNT ON
 
@@ -146608,18 +146808,18 @@ LEFT JOIN ProjectState Stat ON Stat.ProjectStateID = P.ProjectStateID
 WHERE /*(isnull(P.iscontract,0) = 1 ) AND */ (isnull(P.isComplete,0) = 0 ) AND (P.ProjectNum LIKE ''%<%replace%>%'' OR P.ProjectName LIKE ''%<%replace%>%'' OR E.Client LIKE ''%<%replace%>%'')
 {where}
 ORDER BY P.ProjectNum, P.ProjectName', 0, '2021-07-15 09:10:18.000', NULL, 0, 1, 'FUSIONDEV', 'FreddyS')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437206, N'cv_Acc_PickingSlip_Man_CollectDelivery_Consolidated', N'', N'--cv_Acc_PickingSlip_Man_BackOrder_Consolidated
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437206, N'cv_Acc_PickingSlip_Man_CollectDelivery_Consolidated', N'', N'--cv_Acc_PickingSlip_Man_CollectDelivery_Consolidated
 
 SELECT
 	A.DocID
    ,A.[Doc. Type]
    ,A.[Doc. No.]
    ,A.[Status]
+   ,A.[ZoneName] AS [Zone]
    ,A.[Client Order]
    ,A.[Collect/Deliver]
    ,A.[Client Acc.]
    ,A.[Client]
-   ,A.[ZoneID]
    ,A.[Delivery Address]
    ,A.[Delivery Date]
    ,A.[Sales Rep]
@@ -146637,8 +146837,8 @@ FROM (SELECT
 	   ,DM.DocType [Doc. Type]
 	   ,DM.DocNo AS [Doc. No.]
 	   ,ISNULL(PSM.DocStatus, ''New'') AS [Status]
+	   ,EAZ.ZoneName
 	   ,DM.ClientPO AS [Client Order]
-	   ,Max(E.ZoneID) as [ZoneID]
 	   ,CASE
 			WHEN ISNULL(DM.Delivery, 0) = 0 THEN ''Collection''
 			ELSE ''Delivery''
@@ -146700,6 +146900,7 @@ FROM (SELECT
 		   ,Code
 		   ,ETA
 		   ,ControllerID
+		   ,ZoneID
 		FROM DEBTOR_MASTER) DM
 		ON DD.DocID = DM.DocID
 	LEFT JOIN Staff UCont
@@ -146708,8 +146909,10 @@ FROM (SELECT
 			*
 		FROM AccStock) STK
 		ON DD.StockID = STK.StockID
-	LEFT JOIN (SELECT EA.ZoneId, E.EntityID, E.accountnum, E.Company FROM Entity AS E LEFT JOIN EntityAddress AS EA on E.EntityID = EA.EntityID {Zone}) E
+	LEFT JOIN (Select accountnum, EntityID, Company From Entity ) E
 		ON DM.EntityID = E.EntityID
+	LEFT JOIN EntityAddressZone AS EAZ 
+		ON EAZ.EntityAddressZoneID = DM.ZoneId 
 	LEFT JOIN (SELECT
 			*
 		FROM LinkLookup
@@ -146902,7 +147105,7 @@ FROM (SELECT
 			,UCont.FirstName
 			,UCont.Surname
 			,ST.[Value]
-            ,SST.[Value]
+            ,SST.[Value],EAZ.ZoneName
 	HAVING SUM(DDD.[OriginQty]) > (ISNULL(DN.[QtyOnLinkedDN], 0))
   {having}
 ) A
@@ -146922,21 +147125,22 @@ GROUP BY A.DocID
 		,A.[Delivery Date]
 		,A.[Transport Controller]
 		,A.[Resource Type]
-        ,A.[Sub Type]
+        ,A.[Sub Type],A.[ZoneName]
 ORDER BY A.[Due Date], A.[Doc. No.]
-', 0, '2022-07-08 12:00:39.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437207, N'cv_Acc_PickingSlip_Man_Dispatch_Consolidated', N'', N'--cv_Acc_PickingSlip_Man_BackOrder_Consolidated
+', 0, '2022-07-13 12:38:42.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437207, N'cv_Acc_PickingSlip_Man_Dispatch_Consolidated', N'', N'
+--cv_Acc_PickingSlip_Man_Dispatch_Consolidated
 
 SELECT
 	A.DocID
    ,A.[Doc. Type]
    ,A.[Doc. No.]
    ,A.[Status]
+   ,A.ZoneName AS [Zone]
    ,A.[Client Order]
    ,A.[Collect/Deliver]
    ,A.[Client Acc.]
    ,A.[Client]
-   ,Max(A.ZoneID) as [ZoneID]
    ,A.[Delivery Address]
    ,A.[Delivery Date]
    ,A.[Sales Rep]
@@ -146954,12 +147158,12 @@ FROM (SELECT
 	   ,DM.DocType [Doc. Type]
 	   ,DM.DocNo AS [Doc. No.]
 	   ,ISNULL(PSM.DocStatus, ''New'') AS [Status]
+	   ,EAZ.ZoneName
 	   ,DM.ClientPO AS [Client Order]
 	   ,CASE
 			WHEN ISNULL(DM.Delivery, 0) = 0 THEN ''Collection''
 			ELSE ''Delivery''
 		END AS [Collect/Deliver]
-	   ,E.ZoneId
 	   ,E.accountnum AS [Client Acc.]
 	   ,E.Company AS [Client]
 	   ,REPLACE(ISNULL(DM.[Address], '''') + '', '' + ISNULL(DM.City, '''') + '', '' + ISNULL(DM.Region, '''') + '', '' + ISNULL(DM.Country, '''') + '', '' + ISNULL(DM.Code, ''''), '', , '', '''') AS [Delivery Address]
@@ -147017,6 +147221,7 @@ FROM (SELECT
 		   ,Code
 		   ,ETA
 		   ,ControllerID
+		   ,ZoneID
 		FROM DEBTOR_MASTER) DM
 		ON DD.DocID = DM.DocID
 	LEFT JOIN Staff UCont
@@ -147025,8 +147230,10 @@ FROM (SELECT
 			*
 		FROM AccStock) STK
 		ON DD.StockID = STK.StockID
-	LEFT JOIN (SELECT EA.ZoneId, E.EntityID, E.accountnum, E.Company FROM Entity AS E LEFT JOIN EntityAddress AS EA on E.EntityID = EA.EntityID {Zone} ) E
+	LEFT JOIN (Select accountnum, EntityID, Company From Entity ) E
 		ON DM.EntityID = E.EntityID
+	LEFT JOIN EntityAddressZone AS EAZ 
+		ON EAZ.EntityAddressZoneID = DM.ZoneId 
 	LEFT JOIN (SELECT
 			*
 		FROM LinkLookup
@@ -147219,6 +147426,7 @@ FROM (SELECT
 			,UCont.FirstName
 			,UCont.Surname
 			,ST.[Value]
+                        ,EAZ.ZoneName
             ,SST.[Value]
 	HAVING SUM(DDD.[OriginQty]) > (ISNULL(DN.[QtyOnLinkedDN], 0))
   {having}
@@ -147240,9 +147448,10 @@ GROUP BY A.DocID
 		,A.[Transport Controller]
 		,A.[Resource Type]
 		,A.[Sub Type]
+                ,A.ZoneName
 ORDER BY A.[Due Date], A.[Doc. No.]
 
-', 0, '2022-07-08 12:03:10.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+', 0, '2022-07-13 12:36:34.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (437208, N'cv_Acc_Creditor_Doc_Details_Export', N'', N'declare @DocID as int
 set @DocID = {docid}
 	SELECT 
@@ -152232,6 +152441,33 @@ ORDER BY L.[Value]', 0, '2022-06-27 16:24:17.000', 0, 0, 1, 'FUSIONDEV', 'Vishal
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (32, N'cv_Custom_Multi_Billing_test', N'Multi Billing Test Script', N'Update Debtor_Detail
 Set QTY = 20
 Where LineID = {debtorlineid}', 0, '2022-07-06 11:29:14.000', 0, 0, 1, 'FUSIONDEV', 'YogeshA')
+GO
+SET IDENTITY_INSERT dbo.Views OFF
+GO
+SET IDENTITY_INSERT dbo.Views ON
+GO
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (33, N'cv_ReportCategoryAndDivisionCheckForLineItem', N'', N'Declare @ReportCategoryID int = {ReportCategory} 
+Declare @DivisionID int = {Division}
+Select TOP 1 LookupDivisionID From LookupDivision where ISNULL(LookupID,0) = ISNULL(@ReportCategoryID,0) AND ISNULL(DivisionID,0) = ISNULL(@DivisionID,0) ', 0, '2022-07-13 08:32:25.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (34, N'cv_Export_SaleOrder_With_LineItem_ImportTemplate', N'', N'DECLARE @DocID AS VARCHAR(max) = ''{DocID}''
+
+
+SELECT [Stock Code] , [Qty],0 as [IsRental], 0 as [Duration], [ReportCat], [Container], [GroupName],[PriceCategory]
+ FROM (
+SELECT 0 AS [ID], RC.Value as [ReportCat], CC.Value as [Container]
+  ,DD.GroupName as [GroupName], PC.Value as [PriceCategory], S.StockCode AS [Stock Code],
+   convert(varchar,DD.Qty) as [Qty]
+FROM DEBTOR_MASTER AS DM LEFT JOIN DEBTOR_DETAIL AS DD ON DD.DocID = DM.DocID
+left Join (Select LookupID, Value from Lookup where Class=''GLReportCategory'') RC on RC.LookupID = DM.ReportCatID
+left join (SELECT LinkLookupID, value FROM LinkLookup WHERE Class LIKE ''%StockContainer%'')  CC on CC.LinkLookupID = DD.ContainerID
+left join (Select value, LookupID from Lookup where Class = ''pricecategory'') PC on PC.LookupID=DD.PriceCategoryID
+LEFT JOIN AccStock AS S ON S.StockID = DD.StockID
+
+WHERE {DocType} AND CHARINDEX(isnull(CAST(DM.DocID AS VARCHAR(50)), 0), @DocID) > 0
+
+
+) TK 
+', 0, '2022-07-22 12:51:49.000', 0, 0, 1, 'FUSIONDEV', 'ParthoB')
 GO
 SET IDENTITY_INSERT dbo.Views OFF
 GO
