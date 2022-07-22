@@ -83,7 +83,8 @@ EntityID int,
 EntityContactID int,
 ContactName varchar(5000),
 POQty float,
-MachineCount int
+MachineCount int,
+RequiresScaning bit
 )
 
 INSERT INTO @StockList
@@ -122,7 +123,8 @@ SELECT
 	A.EntityContactID,
 	A.ContactName,
 	Cast(SUM([A].[Qty Expected]) as float) as POQty,
-	(select COUNT(*) from MachineDetails where POLineID = MAX(A.LineID)) as MachineCount
+	(select COUNT(*) from MachineDetails where POLineID = MAX(A.LineID)) as MachineCount,
+	A.RequiresScanning
 	FROM 
 		(
 		SELECT 
@@ -132,6 +134,7 @@ SELECT
 			DD.StockCode,
 			STK.StockType,
 			STK.IsMachine,
+			STK.RequiresScanning,
 			SHPC.ContainerNo as [ShipContainer],
 			SHPC.IndentNumber as [ShipIndentNo],
 			SHPC.SealNumber as [SealNo],
@@ -169,7 +172,7 @@ SELECT
 			ON DM.PreviousDocID = CM.DocID OR CM.PreviousDocID = DM.DocID OR CM.DocID IN (SELECT PreviousDocID FROM CREDITOR_MASTER WHERE DocID = DM.PreviousDocID) OR CM.DocID IN (SELECT PreviousDocID FROM CREDITOR_MASTER WHERE DocID IN (SELECT PreviousDocID FROM CREDITOR_MASTER WHERE DocID = DM.PreviousDocID))
 		LEFT JOIN (SELECT  DocID, StockID, sum(Qty) as [Qty] FROM CREDITOR_DETAIL GROUP BY DocID, StockID) CD
 			ON CM.DocID = CD.DocID AND  DD.StockID = CD.StockID
-		LEFT JOIN (SELECT StockID, IsTangible,IsMachine, PurchasedBy, Barcode,StockType FROM AccStock) STK
+		LEFT JOIN (SELECT StockID, IsTangible,IsMachine, PurchasedBy, Barcode,StockType,RequiresScanning FROM AccStock) STK
 			ON DD.StockID = STK.StockID 
 		LEFT JOIN (SELECT DocID, EntityID,AttentionOf FROM COST_ESTIMATE_MASTER) CEM
 			ON DM.CEDocID = CEM.DocID 
@@ -208,7 +211,7 @@ AND
 (@Containers IS NULL OR CharIndex(',' + convert(varchar,A.ContainerID) +',' ,  ',' + @Containers + ',') > 0)
 AND
 (@StockTypeID IS NULL OR A.StockType = @StockTypeID)
-GROUP BY A.StockId, A.StockCode, A.StockDescription,A.IsMachine, A.Company, A.Unit,A.IntoContainerID, A.[IntoContainer],A.StockType, A.[Barcode],	[ShipContainer],[ShipIndentNo],	[SealNo],A.QuoteCompany,A.QuoteNo,A.JobNo,A.JobStatus,A.JobStatusColor,A.EntityID,A.EntityContactID, A.ContactName
+GROUP BY A.StockId, A.StockCode, A.StockDescription,A.IsMachine,A.RequiresScanning, A.Company, A.Unit,A.IntoContainerID, A.[IntoContainer],A.StockType, A.[Barcode],	[ShipContainer],[ShipIndentNo],	[SealNo],A.QuoteCompany,A.QuoteNo,A.JobNo,A.JobStatus,A.JobStatusColor,A.EntityID,A.EntityContactID, A.ContactName
 HAVING ROUND(SUM([A].[Qty Expected]), 2) - ROUND(SUM([A].[Received]), 2) > 0
 
 set @Count = (select COUNT(LineID) from @StockList)
