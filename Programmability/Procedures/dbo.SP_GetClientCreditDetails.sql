@@ -1,8 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-CREATE Proc [dbo].[SP_GetClientCreditDetails] (@EntityID as INT)
+CREATE Proc [dbo].[SP_GetClientCreditDetails] (@EntityID as INT,@UserID as INT)
 as
 
 
@@ -12,54 +10,54 @@ as
 --Last modified		: 2018/02/12 10:37
 
 
-SELECT 
-isnull(max(Z.CreditLimit),0) as [CreditLimit],
-SUM(isnull(Z.[TotalInclVAT],0)) as [Balance],
-isnull(max(Z.PaymentTerms),'C.O.D.') as [PaymentTerms]
-FROM 
-(
-    SELECT 
-    DM.EntityID, 
-    CASE WHEN Doctype in ( 'Credit Note', 'Payment Receipt') then -1 ELSE 1 END * ([Total Incl. VAT]  / isnull(DM.ROE,1))  as [TotalInclVAT],
-    null as  [CreditLimit], null as [PaymentTerms]
-    FROM DEBTOR_MASTER DM
-    LEFT JOIN (SELECT DocID, Sum(PriceEx * Qty * ((100 - isnull(Discperc,0))/100) * (1+ isnull(HandlingFeePerc,0) /100 )) as [Total Ex. VAT],
-                 Sum(PriceEx * Qty * ((100 - isnull(Discperc,0))/100)  * (1+ isnull(HandlingFeePerc,0) /100 ) * (isnull(Tax,0) /100 + 1) ) as [Total Incl. VAT], 
-                 Cast(sum(isnull(CostPriceEx,0) * qty) as money) as [Est. Cost], 
-                 Sum(PriceEx * Qty * (( isnull(Discperc,0) )/100)) as [Total Discount]
-                 FROM DEBTOR_DETAIL WHERE isnull(ComponentOfLineID,0) = 0 Group by Docid) DD
-    ON DM.DocID = DD.Docid
-    WHERE DM.EntityID = @Entityid
-    AND DocStatus in ('Open', 'Completed', 'Accepted')
-    AND DocType in ( 'Invoice', 'Credit Note', 'Payment Receipt')
-    
-        
-    UNION ALL
+DECLARE @TodayDate varchar(50)
+set @TodayDate = convert(varchar, getdate(), 23)
 
-    SELECT   DD.EntityID,
-    (isnull(DD.Debit,0) - isnull(DD.Credit,0)) / isnull(DM.ROE,1)  as [Total Incl. VAT],
-    null as  [CreditLimit], null as [PaymentTerms]
-    FROM LEDGER_ADJUST_MASTER DM
-    LEFT JOIN LEDGER_ADJUST_DETAIL DD 
-    ON DM.DocID = DD.DocID
-    WHERE (isnull(DM.IsInterAccountTransfer,0) = 1 OR isnull(DM.IsInterLedgerTransfer,0) = 1 )
-    AND isnull(DD.EntityID,0) = @EntityID 
-    
-    UNION ALL
-    
-    SELECT Entityid, 
-	-1 * (ISNULL(AmtCurrent,0) + ISNULL(Amt30,0) + ISNULL(Amt60,0) + ISNULL(Amt90,0) + ISNULL(Amt120,0)),
-	null as  [CreditLimit], null as [PaymentTerms]
-    FROM AccOPENINGBALANCE 
-    WHERE EntityID = @EntityID 
-    
-    UNION ALL
-    
-    SELECT EntityID,  0  as [TotalInclVAT], CreditLimit, LPT.Value as [PaymentTerms] FROM 
-    Entity E
-    LEFT JOIN  (SELECT * FROM Lookup ) LPT
-		ON E.PaymentTerms = LPT.LookupID 
-    where EntityID = @entityid
-    
-) Z
+
+IF OBJECT_ID('tempdb..#CreditLimitData') IS NOT NULL DROP TABLE #CreditLimitData  
+  
+CREATE TABLE #CreditLimitData  
+(  
+EntityID int,  
+AccountNumber varchar(4000),  
+AccountName varchar(4000),  
+Currency varchar(4000),  
+CreditLimit money,  
+PaymentTerms varchar(max),  
+Invoiced money,  
+[Paid] money,  
+[Credited] money,  
+[Balance] money,  
+[AvailableCredit] money
+) 
+
+INSERT INTO #CreditLimitData  
+EXEC [SP_API_AccountBalance] @TodayDate, @EntityID , 0, ''
+
+DECLARE @IgnoreMinSellingPrice bit
+DECLARE @CreditLimitOverrideBy decimal(18,2)
+DECLARE @CreditLimit decimal(18,2)
+DECLARE @Balance decimal(18,2)
+DECLARE @PaymentTerms nvarchar(max)
+SELECT Top 1 @IgnoreMinSellingPrice = isnull(IgnoreMinSellingPrice,0),@CreditLimitOverrideBy = ISNULL(s.CreditLimitOverrideBy,0) FROM Users u join
+Staff s on u.StaffID = s.StaffID where userid = @UserID
+
+DECLARE @CreditLimitOverridePerc decimal(18,2)
+set @CreditLimitOverridePerc = (SELECT Top 1 isnull(CreditLimitOverridePerc,0) FROM Entity where EntityID = @EntityID)
+
+select top 1 @CreditLimit = CreditLimit,@Balance = Balance,@PaymentTerms = PaymentTerms from #CreditLimitData
+
+IF(@IgnoreMinSellingPrice != 1)
+BEGIN
+	IF(@CreditLimitOverridePerc > 0)
+	BEGIN
+		set @CreditLimit = (select (@CreditLimit + ((@CreditLimit * @CreditLimitOverridePerc) / 100)))
+	END
+	ELSE IF(@CreditLimitOverrideBy > 0)
+	BEGIN
+		set @CreditLimit = (select (@CreditLimit + ((@CreditLimit * @CreditLimitOverrideBy) / 100)))
+	END
+END
+
+select @CreditLimit as CreditLimit,@Balance as Balance,@PaymentTerms as PaymentTerms
 GO
