@@ -1,6 +1,6 @@
 ﻿CREATE TABLE [dbo].[IsotopMovementLog] (
   [IsotopLogID] [int] IDENTITY,
-  [LineID] [int] NULL,
+  [LineID] [bigint] NULL,
   [OldLocationID] [int] NULL,
   [LocationID] [int] NULL,
   [Date] [datetime] NULL,
