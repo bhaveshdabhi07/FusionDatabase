@@ -131,7 +131,7 @@ DD.LineNum
 FROM CREDITOR_DETAIL DD
 LEFT JOIN CREDITOR_MASTER DM
 ON DD.DocID = DM.DocID
-LEFT JOIN (SELECT StockID, SoldByToPurchasedByRatio, SoldBy, PurchasedBy, IsTangible,RequiresScanning FROM AccStock) STK
+LEFT JOIN (SELECT StockID, SoldByToPurchasedByRatio, SoldBy, PurchasedBy, IsTangible,RequiresScanning,IsMachine FROM AccStock) STK
 ON DD.StockID = STK.StockID
 LEFT JOIN (SELECT StockControlID, DocID, DocType, LineID FROM AccStockControl ) SC
 ON DD.LineID = SC.LineID AND DD.DocID = SC.DocID AND DM.DocType = SC.DocType

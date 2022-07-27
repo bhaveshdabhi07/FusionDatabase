@@ -10,7 +10,8 @@ CREATE PROCEDURE [dbo].[SP_Timesheet_User_Summary_Util]
 @EndDate datetime,
 @Wildcard nvarchar(max),
 @Division nvarchar(max),
-@BusinessUnit nvarchar(max)
+@BusinessUnit nvarchar(max),
+@KeyIDs nvarchar(max) = null
 )
 
 AS
@@ -275,7 +276,9 @@ GROUP BY A.[ProjectDivision], A.[StaffNumber],
 ) outtbl
 SELECT C.*
 FROM #tmptbl C
-WHERE C.[Key] > @Start AND (C.[Key] <= (@length + @Start) OR @Length = -1)
+WHERE
+(@KeyIDs IS NULL OR CharIndex(',' + convert(varchar,C.[Key]) +',' ,  ',' + @KeyIDs + ',') > 0)
+AND (C.[Key] > @Start AND (C.[Key] <= (@length + @Start) OR @Length = -1))
 
 Drop Table #tmptbl  
 GO
