@@ -205,6 +205,7 @@ AND (@AreaCountry IS NULL OR A.EntityID IN (select EntityID from EntityAddress w
 AND (@StatusList IS NULL OR CharIndex(',' + convert(varchar,A.Status ) +',' ,  ',' + @StatusList + ',') > 0)
 AND (@SubTypeList IS NULL OR CharIndex(',' + convert(varchar,A.SubTypeID ) +',' ,  ',' + @SubTypeList + ',') > 0)
 AND (@ReportCategoryIDs IS NULL OR CharIndex(',' + convert(varchar,e.ReportCategoryID) +',' ,  ',' + @ReportCategoryIDs + ',') > 0)
+Order By A.[Next Date] desc
 END
 
 IF (@IsAdmin = 0)
@@ -278,5 +279,6 @@ AND (@StatusList IS NULL OR CharIndex(',' + convert(varchar,A.Status ) +',' ,  '
 AND (@SubTypeList IS NULL OR CharIndex(',' + convert(varchar,A.SubTypeID ) +',' ,  ',' + @SubTypeList + ',') > 0)
 AND (@ReportCategoryIDs IS NULL OR CharIndex(',' + convert(varchar,e.ReportCategoryID) +',' ,  ',' + @ReportCategoryIDs + ',') > 0)
 AND (A.AssignedTo = @UserID OR S_1.UserID = @USerID)
+Order By A.[Next Date] DESC
 END
 GO
