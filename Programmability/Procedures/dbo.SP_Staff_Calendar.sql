@@ -40,7 +40,7 @@ from StaffCalendarAssignee sca1
 
 SELECT
 SC.StaffCalendarID AS id, 
-'<b>Calendar Type:</b> '+isnull(SCT.Value,'')+'<br/>  <b>Assignees:</b>'+isnull(Assignees,'') as title, 
+'<b>'+(STF.FirstName +' '+STF.Surname)+'</b><br/><b>'+(CONVERT(VARCHAR(10), CAST(SC.StartDate AS TIME), 0) + ' - ' +CONVERT(VARCHAR(10), CAST(SC.EndDate AS TIME), 0))+'</b>' as title, 
 sc.StartDate as StartDate,
 sc.EndDate as EnDate,
 (STF.FirstName +' '+STF.Surname) as StaffName,
