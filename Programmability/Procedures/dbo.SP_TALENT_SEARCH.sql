@@ -48,12 +48,23 @@ CREATE Procedure [dbo].[SP_TALENT_SEARCH](
 	)
 	IF isnull(@EducationDetails,'') != '' or isnull(@OtherSkills,'') != ''
 	Begin
-	insert into @EduStaffDetailIDs
+		insert into @EduStaffDetailIDs
 		select StaffDetailsId from StaffEducation 
 		where (@EducationDetails is null or (Type='Education' and ((ISNULL(Qualification,'') like '%'+ @EducationDetails + '%')
 		or (ISNULL(NameOfInstitutions,'') like '%'+ @EducationDetails + '%'))))
 		and (@OtherSkills is null or (Type='OtherSkills' and ((ISNULL(Qualification,'') like '%'+ @OtherSkills + '%')
 		or (ISNULL(NameOfInstitutions,'') like '%'+ @OtherSkills + '%'))))
+	End
+
+	IF isnull(@OtherSkills,'') != ''
+	Begin
+		insert into @EduStaffDetailIDs
+		select StaffDetailID from StaffSkill ss
+		left join Lookup l on ss.SkillTypeID = l.LookupID
+		left join Lookup inst on ss.InstitutionID = inst.LookupID
+		where ISNULL(ss.Description,'') like '%'+ @OtherSkills + '%'
+		OR ISNULL(l.Value,'') like '%'+ @OtherSkills + '%'
+		OR ISNULL(inst.Value,'') like '%'+ @OtherSkills + '%'
 	End
 	
 
@@ -76,12 +87,22 @@ CREATE Procedure [dbo].[SP_TALENT_SEARCH](
 	)
 	IF isnull(@EducationDetails,'') != '' or isnull(@OtherSkills,'') != ''
 	Begin
-	insert into @EduStaffIDs
+		insert into @EduStaffIDs
 		select StaffID from Education 
 		where (@EducationDetails is null or (Type='Education' and ((ISNULL(Qualification,'') like '%'+ @EducationDetails + '%')
 		or (ISNULL(NameOfInstitutions,'') like '%'+ @EducationDetails + '%'))))
 		and (@OtherSkills is null or (Type='OtherSkills' and ((ISNULL(Qualification,'') like '%'+ @OtherSkills + '%')
 		or (ISNULL(NameOfInstitutions,'') like '%'+ @OtherSkills + '%'))))
+	End
+	IF isnull(@OtherSkills,'') != ''
+	Begin
+		insert into @EduStaffIDs
+		select StaffID from UserSkill us 
+		left join Lookup l on us.SkillTypeID = l.LookupID
+		left join Lookup inst on us.InstitutionID = inst.LookupID
+		where ISNULL(us.Description,'') like '%'+ @OtherSkills + '%'
+		OR ISNULL(l.Value,'') like '%'+ @OtherSkills + '%'
+		OR ISNULL(inst.Value,'') like '%'+ @OtherSkills + '%'
 	End
 
 	Declare @BookingStaffIDs table
