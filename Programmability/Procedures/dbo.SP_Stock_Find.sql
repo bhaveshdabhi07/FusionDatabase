@@ -368,7 +368,7 @@ BEGIN
 INSERT INTO #EntityDiscounts  
 SELECT STK.StockID, min(DiscountPercent) as [DiscountPercent], min(DiscountFixed) as [DiscountFixed]  
 FROM AccEntityDiscount ED  
-LEFT JOIN (SELECT * FROM AccEntityDiscountPriceCategory WHERE (CharIndex(',' + convert(varchar, PriceCategoryID) + ',' ,  ',' + N'0,22016' + ',') > 0)) EDPC  
+LEFT JOIN (SELECT * FROM AccEntityDiscountPriceCategory WHERE (CharIndex(',' + convert(varchar, PriceCategoryID) + ',' ,  ',' + @PriceCategoryID + ',') > 0)) EDPC  
   ON ED.EntityDiscountID = EDPC.EntityDiscountID  
 LEFT JOIN (SELECT * FROM AccEntityDiscountStockType) EDST  
   ON ED.EntityDiscountID = EDST.EntityDiscountID  
