@@ -36,7 +36,9 @@ SELECT ROW_NUMBER() OVER (ORDER BY P.ProjectID) AS [Key],
 		ON jt.StaffID = s.StaffID
          WHERE ProjectID = P.ProjectID
          FOR XML PATH(''), TYPE)
-        .value('.','NVARCHAR(MAX)'),1,2,' ') as ManagerWithImages
+        .value('.','NVARCHAR(MAX)'),1,2,' ') as ManagerWithImages,
+		P.ProjectReportCategoryID,
+		prc.Value as ProjectReportCategory
 FROM Projects P
 	LEFT JOIN Entity EN ON P.EntityID = EN.EntityID
 	LEFT JOIN EntityContact EC ON P.EntityContactID = EC.EntityContactID 
@@ -45,5 +47,6 @@ FROM Projects P
 	LEFT JOIN Lookup l ON P.JobDepartmentID = l.LookupID
 	LEFT JOIN Lookup ld ON P.DivID = ld.LookupID
 	LEFT JOIN Lookup lpty on P.ProjectTypeID = lpty.LookupID
+	LEFT JOIN Lookup prc on P.ProjectReportCategoryID = prc.LookupID
 where ISNULL(P.isJob,0) = 0
 GO

@@ -211,11 +211,6 @@ DECLARE @FilterTicketsDivision varchar(10) = (Select Top 1 SettingValue From Sys
   
 select @StaffID = s.StaffID, @IsTechnician = s.isTechnician from Users u join Staff s on u.StaffID = s.StaffID where u.UserID = @UserID  
 
-IF (@FilterTicketsUser = 'FALSE' AND isnull(@EmployeeList,'') <> '')
-BEGIN
-Set @EmployeeList = ''
-END
-
 IF(@IsAdmin != 1 AND @FilterTicketsUser = 'TRUE' AND @IsTicketManager <> 1)
 BEGIN
 SET @EmployeeList = CONVERT(varchar,@StaffID)
