@@ -74,7 +74,9 @@ Select
 	AL.DeviceName,
 	DM.StockReturned,
 	SM.Cost as [ShippingCost],
-	SUP.accountnum as [ShippingSupplier]
+	SUP.accountnum as [ShippingSupplier],
+	U.FirstName as [CreatedUserName],
+	U.Surname as [CreatedUserSurname]
 From CREDITOR_MASTER DM
 Left Join Entity E
 ON DM.EntityID = E.EntityID
@@ -100,6 +102,8 @@ Left Join (Select
 ON DM.DocID = SM.DocID
 Left Join Entity SUP
 ON SM.EntityID = SUP.EntityID
+Left Join Users U
+ON DM.CreatedBy = U.UserID
 Where (@DocType IS NULL OR DM.DocType = @DocType)
 AND (@DocID IS NULL OR DM.DocID = @DocID)
 AND (@DocNo IS NULL OR DM.DocNo = @DocNo)

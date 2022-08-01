@@ -54,6 +54,7 @@ DM.DateCreated,
 DM.DateCompleted as [DocDate],
 DM.EntityID as [EntityID],
 E.Company,
+E.accountnum,
 DM.DocStatus,
 DM.ClientPO,
 DM.DivisionID,
@@ -70,7 +71,9 @@ DM.Exported as [IsIntegrated],
 DM.ExportedDoc as [IntegrationDocIdentifier],
 DM.Descr as [Description],
 AL.DeviceName,
-DM.StockReturned
+DM.StockReturned,
+U.FirstName as [CreatedUserName],
+U.Surname as [CreatedUserSurname]
 From Debtor_Master DM
 Left Join Entity E
 ON DM.EntityID = E.EntityID
@@ -80,6 +83,8 @@ Left Join AccTaxType TT
 ON DM.TaxTypeID = TT.TaxTypeID
 Left Join (Select MAX(LogDate) as LogDate, MAX(DeviceName) as DeviceName, RecordID From AuditTrail where FormName IN ('frmAccDebtorQuote','frmAccDebtorInvoice','frmAccDebtorCreditNote','frmAccDispatchStock') AND FieldName = 'cmdComplete' Group By RecordID) AL
 ON DM.DocID = AL.RecordID
+Left Join Users U
+ON DM.CreatedBy = U.UserID
 Where (@DocType IS NULL OR DM.DocType = @DocType)
 AND (@DocID IS NULL OR DM.DocID = @DocID)
 AND (@DocNo IS NULL OR DM.DocNo = @DocNo)
