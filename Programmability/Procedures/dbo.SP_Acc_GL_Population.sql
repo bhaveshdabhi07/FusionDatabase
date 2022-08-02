@@ -781,6 +781,7 @@ BEGIN
 		AND isnull(DD.StockID,0) < 0
 		AND DM.DateCompleted between DivPer.FromDate and @EndDate
 		AND @DocID in ( DD.DocID, 0)
+		AND ISNULL(@ReceiptIntangibleGoods,0) = 0
 
 		UNION ALL
 
@@ -812,6 +813,43 @@ BEGIN
 		AND DM.DateCompleted between DivPer.FromDate and @EndDate
 		AND @DocID in ( DD.DocID, 0)
 
+				UNION ALL
+
+		--Receipt Intagible Setting turned On : Credit Intangible Receipt GL Diret GL
+		SELECT DM.DateCompleted,DD.DocID, DD.LineID,
+		CASE WHEN isnull(DD.DivisionID,0) = 0 THEN DM.DivisionID ELSE DD.DivisionID END as [DivisionID],
+		'Supplier Invoice' as [Doc],upper(L.Value)  as [GL],
+		GL.GLType as [Type],
+		'Purchases from: ' + Upper(E.Company) as [Description] ,
+		PriceEx * Qty * ((100 - isnull(discperc,0)) /100) * isnull(ROE,1) as [Dr],NULL as [Cr],
+		PriceEx * Qty * ((100 - isnull(discperc,0)) /100)  as [ForeignDr],NULL as [ForeignCr],
+		DM.Currency, DM.ROE,
+		DD.StockID,DM.ClientPO as [Ref], GL.GLCategoryID as [JournalID],
+		DD.ReportCategoryID,
+		DM.Memo, DD.Comments, isnull(DD.ProjectID,DM.ProjectID), DD.AssetID,
+		0 as [TaxTypeID], 0 as [isOutputTax], 0 as [IsTax], DM.EntityID, DD.JobDepartmentID
+		FROM CREDITOR_DETAIL DD
+		LEFT JOIN (SELECT DocID, DocType, DocStatus, DateCompleted, UseEC,Entityid,DivisionID,ROE,Clientpo,Memo, Currency, ProjectID FROM CREDITOR_MASTER) DM
+		ON isnull(DD.DocID,0) = DM.DocID
+		LEFT JOIN (SELECT EntityID, Company FROM Entity) E
+		ON isnull(DM.Entityid,0) = E.Entityid 
+		LEFT JOIN (SELECT * FROM AccGLCode) STK
+		ON isnull(DD.Stockid,0) = - STK.GLCodeID
+		LEFT JOIN (SELECT * FROM Lookup WHERE Class ='GLReportCategory') RC
+		ON isnull(DD.ReportCategoryID,0) = RC.LookupID
+		LEFT JOIN (	SELECT  GLCategoryID,DivisionID, GLType
+					FROM AccGLCode
+					Where GLCodeID = @NonStockReceivingGL) GL
+		ON (isnull(DD.DivisionID, DM.DivisionID) = GL.DivisionID OR GL.DivisionID = 0)
+				LEFT JOIN @Journal L  
+		On isnull(GL.GLCategoryID,0) = L.LookupID
+		LEFT JOIN @DivPeriod DivPer
+		ON isnull(DD.DivisionID,DM.DivisionID) = DivPer.DivisionID
+		WHERE DM.DocType = 'Supplier Invoice' AND DocStatus = 'Completed'
+		AND isnull(DD.StockID,0) < 0
+		AND DM.DateCompleted between DivPer.FromDate and @EndDate
+		AND @DocID in ( DD.DocID, 0)
+		AND ISNULL(@ReceiptIntangibleGoods,0) = 1
 
 		) SupplierInvoices
 END
@@ -2633,6 +2671,79 @@ BEGIN
 		WHERE DM.DocType = 'Goods Received Note' AND DocStatus = 'Completed'
 		AND STK.IsTangible = 0
 		AND isnull(DD.StockID,0) > 0
+		AND DM.DateCompleted between DivPer.FromDate and @EndDate
+		AND @DocID in ( DD.DocID, 0)
+		AND ISNULL(@ReceiptIntangibleGoods,0) = 1
+
+		UNION ALL
+
+		--Receipt Intagible Setting turned On : Debit Direct GL
+		SELECT DM.DateCompleted,DD.DocID, DD.LineID,
+		CASE WHEN isnull(DD.DivisionID,0) = 0 THEN DM.DivisionID ELSE DD.DivisionID END as [DivisionID],
+		'Goods Received Note' as [Doc],
+		upper(L.Value)  as [GL],
+		GLType as [Type],
+		'Purchases from: ' + Upper(E.Company) as [Description] ,
+		PriceEx * Qty * ((100 - isnull(discperc,0)) /100) * isnull(ROE,1) as [Dr],Null as [Cr],
+		PriceEx * Qty * ((100 - isnull(discperc,0)) /100)  as [ForeignDr],Null as [ForeignCr],
+		DM.Currency, DM.ROE,
+		DD.StockID,DM.ClientPO as [Ref], STK.GLCategoryID as [JournalID],
+		DD.ReportCategoryID,
+		DM.Memo, DD.Comments, isnull(DD.ProjectID,DM.ProjectID), DD.AssetID,
+		0 as [TaxTypeID], 0 as [isOutputTax], 0 as [IsTax], DM.EntityID, DD.JobDepartmentID
+		FROM CREDITOR_DETAIL DD
+		LEFT JOIN (SELECT DocID, DocType, DocStatus, DateCompleted, UseEC,Entityid,DivisionID,ROE,Clientpo,Memo, Currency, ProjectID FROM CREDITOR_MASTER) DM
+		ON isnull(DD.DocID,0) = DM.DocID
+		LEFT JOIN (SELECT EntityID, Company FROM Entity) E
+		ON isnull(DM.Entityid,0) = E.Entityid 
+		LEFT JOIN (SELECT * FROM AccGLCode) STK
+		ON isnull(DD.Stockid,0) = - STK.GLCodeID
+		LEFT JOIN (SELECT * FROM Lookup WHERE Class ='GLReportCategory') RC
+		ON isnull(DD.ReportCategoryID,0) = RC.LookupID
+		LEFT JOIN @Journal L
+		ON STK.GLCategoryID = L.LookupID
+		LEFT JOIN @DivPeriod DivPer
+		ON isnull(DD.DivisionID,DM.DivisionID) = DivPer.DivisionID
+		WHERE DM.DocType = 'Goods Received Note' AND DocStatus = 'Completed'
+		AND isnull(DD.StockID,0) < 0
+		AND DM.DateCompleted between DivPer.FromDate and @EndDate
+		AND @DocID in ( DD.DocID, 0)
+		AND ISNULL(@ReceiptIntangibleGoods,0) = 1
+
+		UNION ALL
+
+		--Receipt Intagible Setting turned On : Credit Intangible Receipt GL Diret GL
+		SELECT DM.DateCompleted,DD.DocID, DD.LineID,
+		CASE WHEN isnull(DD.DivisionID,0) = 0 THEN DM.DivisionID ELSE DD.DivisionID END as [DivisionID],
+		'Goods Received Note' as [Doc],upper(L.Value)  as [GL],
+		GL.GLType as [Type],
+		'Purchases from: ' + Upper(E.Company) as [Description] ,
+		NULL as [Dr],PriceEx * Qty * ((100 - isnull(discperc,0)) /100) * isnull(ROE,1) as [Cr],
+		NULL  as [ForeignDr],PriceEx * Qty * ((100 - isnull(discperc,0)) /100) as [ForeignCr],
+		DM.Currency, DM.ROE,
+		DD.StockID,DM.ClientPO as [Ref], GL.GLCategoryID as [JournalID],
+		DD.ReportCategoryID,
+		DM.Memo, DD.Comments, isnull(DD.ProjectID,DM.ProjectID), DD.AssetID,
+		0 as [TaxTypeID], 0 as [isOutputTax], 0 as [IsTax], DM.EntityID, DD.JobDepartmentID
+		FROM CREDITOR_DETAIL DD
+		LEFT JOIN (SELECT DocID, DocType, DocStatus, DateCompleted, UseEC,Entityid,DivisionID,ROE,Clientpo,Memo, Currency, ProjectID FROM CREDITOR_MASTER) DM
+		ON isnull(DD.DocID,0) = DM.DocID
+		LEFT JOIN (SELECT EntityID, Company FROM Entity) E
+		ON isnull(DM.Entityid,0) = E.Entityid 
+		LEFT JOIN (SELECT * FROM AccGLCode) STK
+		ON isnull(DD.Stockid,0) = - STK.GLCodeID
+		LEFT JOIN (SELECT * FROM Lookup WHERE Class ='GLReportCategory') RC
+		ON isnull(DD.ReportCategoryID,0) = RC.LookupID
+		LEFT JOIN (	SELECT  GLCategoryID,DivisionID, GLType
+					FROM AccGLCode
+					Where GLCodeID = @NonStockReceivingGL) GL
+		ON (isnull(DD.DivisionID, DM.DivisionID) = GL.DivisionID OR GL.DivisionID = 0)
+				LEFT JOIN @Journal L  
+		On isnull(GL.GLCategoryID,0) = L.LookupID
+		LEFT JOIN @DivPeriod DivPer
+		ON isnull(DD.DivisionID,DM.DivisionID) = DivPer.DivisionID
+		WHERE DM.DocType = 'Goods Received Note' AND DocStatus = 'Completed'
+		AND isnull(DD.StockID,0) < 0
 		AND DM.DateCompleted between DivPer.FromDate and @EndDate
 		AND @DocID in ( DD.DocID, 0)
 		AND ISNULL(@ReceiptIntangibleGoods,0) = 1
