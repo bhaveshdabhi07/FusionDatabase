@@ -42,6 +42,10 @@ WHERE @UserIDArray = '0' OR charindex( ',' + (convert(varchar,U.UserID) + ','), 
 SET @Date = DateAdd(Day,1,@Date)
 END
 
+DECLARE @AuthorizeStatus varchar(5000)
+DECLARE @OpenStatus varchar(5000)
+DECLARE @DeclineStatus varchar(5000)
+
 DECLARE @TimesheetStatus  TABLE
 (
 StatusID int
@@ -49,6 +53,10 @@ StatusID int
 
 insert into @TimesheetStatus
 select LookupID from ClientUserConfig where Type = 'TimesheetStatusFilter' AND UserID = @UserID
+
+set @AuthorizeStatus = (select l.Value from ClientUserConfig cuc join Lookup l on cuc.LookupID = l.LookupID where cuc.Type = 'TimesheetAuthoriseStatus' AND cuc.UserID = @UserID)
+set @OpenStatus = (select l.Value from ClientUserConfig cuc join Lookup l on cuc.LookupID = l.LookupID where cuc.Type = 'TimesheetOpenStatus' AND cuc.UserID = @UserID)
+set @DeclineStatus = (select l.Value from ClientUserConfig cuc join Lookup l on cuc.LookupID = l.LookupID where cuc.Type = 'TimesheetDeclineStatus' AND cuc.UserID = @UserID)
 
 
 --temp table to store pre filtered data
@@ -169,13 +177,13 @@ SELECT * FROM
 	SELECT
 ROW_NUMBER() OVER(order by [UserName]) as [Key],
 CASE WHEN sum([AuthorisedStatusCount]) > 0 AND sum([OpenStatusCount]) =0 AND sum([PostedStatusCount]) = 0 AND sum([DeclinedStatusCount]) = 0
-THEN 'Authorised'
+THEN ISNULL(@AuthorizeStatus,'Authorised')
 ELSE CASE WHEN sum([AuthorisedStatusCount]) = 0 AND sum([OpenStatusCount]) > 0 AND sum([PostedStatusCount]) = 0 AND sum([DeclinedStatusCount]) = 0
-THEN 'Open'
+THEN ISNULL(@OpenStatus,'Open')
 ELSE CASE WHEN sum([AuthorisedStatusCount]) = 0 AND sum([OpenStatusCount]) = 0 AND sum([PostedStatusCount]) > 0 AND sum([DeclinedStatusCount]) = 0
 THEN 'Posted'
 ELSE CASE WHEN sum([AuthorisedStatusCount]) = 0 AND sum([OpenStatusCount]) = 0 AND sum([PostedStatusCount]) = 0 AND sum([DeclinedStatusCount]) > 0
-THEN 'Declined'
+THEN ISNULL(@DeclineStatus,'Declined')
 ELSE CASE WHEN sum([AuthorisedStatusCount]) = 0 AND sum([OpenStatusCount]) = 0 AND sum([PostedStatusCount]) = 0 AND sum([NotCapturedStatusCount]) = 0 AND sum([NonWorkingDay]) > 0
 THEN 'No Work Days'
 ELSE CASE WHEN sum([AuthorisedStatusCount]) = 0 AND sum([OpenStatusCount]) = 0 AND sum([PostedStatusCount]) = 0 AND sum([DeclinedStatusCount]) = 0

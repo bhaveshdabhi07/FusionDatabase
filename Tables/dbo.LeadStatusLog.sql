@@ -10,6 +10,7 @@
   [DaysInStatus] [int] NULL,
   [SalesBoardFrom] [varchar](5000) NULL,
   [SalesBoardTo] [varchar](5000) NULL,
+  [Type] [varchar](50) NULL,
   CONSTRAINT [PK_LeadStatusLog] PRIMARY KEY CLUSTERED ([LeadStatusLogID])
 )
 ON [PRIMARY]

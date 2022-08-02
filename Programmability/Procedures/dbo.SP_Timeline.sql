@@ -272,7 +272,7 @@ AND(@fleetID is NUll OR @fleetID=-1)
 
 UNION ALL
 
-select CONVERT(varchar, l.LeadStatusLogID) + '##StatusLog' AS [key], l.UserID, l.EntityID,E.Company as Company, null as EntityContactID, '' AS EntityContactIDStr, 'StatusLog' AS Expr1,
+select CONVERT(varchar, l.LeadStatusLogID) + '##StatusLog' AS [key], l.UserID, l.EntityID,E.Company as Company, null as EntityContactID, '' AS EntityContactIDStr, ISNULL(l.[Type],(CASE WHEN ll.Value != CurrentStatus THEN 'UserChange' ELSE 'StatusLog' END)) AS Expr1,
 null as Looup, u.UserID as CreatedBy, isnull(l.StatusDescription,'-') + (CASE WHEN l.SalesBoardFrom IS NULL THEN '' ELSE ' (' + l.SalesBoardFrom + ')' END) + ' => ' + l.CurrentStatus  + (CASE WHEN l.SalesBoardTo IS NULL THEN '' ELSE ' (' + l.SalesBoardTo + ')' END) AS Description, '' AS Subject, l.Date as DateCreated, l.Date as Expr4
 ,  isnull(l.StatusDescription,'-') + ' => ' + l.CurrentStatus AS Expr6, null as DivID, U.FirstName + ' ' + U.Surname AS  Created_By, l.UserID as AssignedTo, 0 AS Perc
 , CONVERT(int, l.LeadStatusLogID) AS ID
@@ -285,6 +285,7 @@ from LeadStatusLog l
 left join Entity AS E ON l.EntityID = E.EntityID
 Left Join Users u on l.UserID = u.UserID
 left join Staff s on u.StaffID = s.StaffID
+left join (select * from Lookup where Class = 'LeadStatus' OR Class= 'DealStatus') ll on l.StatusID = ll.LookupID
 WHERE ISNULL(@IsJob,0) != 1 and ( @EntityId IS NULL OR ISNULL(l.EntityID, 0) = @EntityId)
 AND ((@IsDeal = 0 AND l.LeadID = @LeadId) OR (@IsDeal = 1 AND l.LeadID = @LeadId))
 
