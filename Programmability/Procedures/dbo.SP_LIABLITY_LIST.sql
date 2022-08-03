@@ -61,13 +61,25 @@ THEN EntityContactName END ASC,
   CASE WHEN @SortBy = 4 AND @SortOrder = 'desc'    
 THEN EntityContactName END DESC,
 CASE WHEN @SortBy = 5 AND @SortOrder = 'asc'    
-THEN DivisionName END ASC,    
+THEN Memo END ASC,    
   CASE WHEN @SortBy = 5 AND @SortOrder = 'desc'    
-THEN DivisionName END DESC,
+THEN Memo END DESC,
 CASE WHEN @SortBy = 6 AND @SortOrder = 'asc'    
-THEN DivisionName END ASC,    
+THEN OriginalStartDate END ASC,    
   CASE WHEN @SortBy = 6 AND @SortOrder = 'desc'    
-THEN DivisionName END DESC
+THEN OriginalStartDate END DESC,
+CASE WHEN @SortBy = 7 AND @SortOrder = 'asc'    
+THEN OriginalEndDate END ASC,    
+  CASE WHEN @SortBy = 7 AND @SortOrder = 'desc'    
+THEN OriginalEndDate END DESC,
+CASE WHEN @SortBy = 8 AND @SortOrder = 'asc'    
+THEN OriginalCapitalBalance END ASC,    
+  CASE WHEN @SortBy = 8 AND @SortOrder = 'desc'    
+THEN OriginalCapitalBalance END DESC,
+CASE WHEN @SortBy = 9 AND @SortOrder = 'asc'    
+THEN DocStatus END ASC,    
+  CASE WHEN @SortBy = 9 AND @SortOrder = 'desc'    
+THEN DocStatus END DESC
 OFFSET     @Start ROWS       -- skip 10 rows    
 FETCH NEXT @Length ROWS ONLY    
     
