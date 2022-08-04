@@ -126,7 +126,11 @@ lg.FirstName + ' '+ lg.Surname as SolutionRep,
 ts.FirstName + ' '+ ts.Surname as TeleSalesRep,
 d.ExportedDoc,
 rr.Value as RejectedReason,
-(select TOP 1 Description from Notes where QuoteID = d.DocID AND Subject = 'Quote Rejected') as RejectedComments
+(select TOP 1 Description from Notes where QuoteID = d.DocID AND Subject = 'Quote Rejected') as RejectedComments,
+ISNULL(p.SupplierID,pp.SupplierID) as SupplierID,
+ISNULL(p.SupplierContactID,pp.SupplierContactID) as SupplierContactID,
+ISNULL(p.ProjectID,pp.ProjectID) as JobID,
+cb.FirstName + ' ' + cb.Surname as CreatedByName
 from COST_ESTIMATE_MASTER d          
 join Entity cl on d.EntityID = cl.EntityID  
 left join Users ps on cl.SalesValueID = ps.StaffID  
@@ -135,7 +139,8 @@ left join Users ts on cl.SalesTeleID = ts.StaffID
 LEFT join (select * from COST_ESTIMATE_DETAIL where ComponentOfLineID IS NULL) qi on d.DocID = qi.DocID          
 LEFT join AccStock stk on qi.StockID = stk.StockID          
 left join Users salrep on d.SalesRepID = salrep.UserID          
-left join Staff salrepstaff on salrep.StaffID = salrepstaff.StaffID          
+left join Staff salrepstaff on salrep.StaffID = salrepstaff.StaffID    
+left join Users cb on d.CreatedBy = cb.UserID  
 left join EntityContact entcont on d.AttentionOf = entcont.EntityContactID          
 left join AccDocumentSetup bankdet on d.DivisionID = bankdet.DivisionID          
 left join DivisionAddress [add] on d.DivisionID = [add].DivisionID          
@@ -148,6 +153,8 @@ left join Lookup rr on d.RejectReasonID = rr.LookupID
 left join QuoteStationary qs on d.DocID = qs.QuoteID          
 left join Stationaries s on qs.StationaryID = s.ID          
 left join AccTaxType tt on cl.TaxTypeID = tt.TaxTypeID          
-left join AccTaxType ttt on ttt.IsDefault = 1          
+left join AccTaxType ttt on ttt.IsDefault = 1     
+left join (select * from Projects where ISNULL(isJob,0) = 1) p on d.DocID = p.CEDocID
+left join (select * from Projects where ISNULL(isJob,0) = 1) pp on d.ProjectID = pp.ProjectID
 where d.DocID = @DocID
 GO

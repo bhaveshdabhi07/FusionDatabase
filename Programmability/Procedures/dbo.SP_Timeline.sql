@@ -375,7 +375,7 @@ select ',' + u.FirstName+' '+u.Surname
 from Users u
 join Staff s
 on u.StaffID= s.StaffID
-where u.UserID in (SELECT s FROM [dbo].[Split] (
+where s.StaffID in (SELECT s FROM [dbo].[Split] (
    ','
   ,l.OldValue))
 for xml path('')
@@ -393,7 +393,7 @@ select ',' + u.FirstName+' '+u.Surname
 from Users u
 join Staff s
 on u.StaffID= s.StaffID
-where u.UserID in (SELECT s FROM [dbo].[Split] (
+where s.StaffID in (SELECT s FROM [dbo].[Split] (
    ','
   ,l.NewValue))
 for xml path('')

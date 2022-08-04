@@ -41,7 +41,9 @@ LD.LeadName,
 FROM AccStock
 WHERE StockID IN (SELECT Split.a.value('.', 'VARCHAR(100)') AS CVS
 FROM (SELECT CAST('<M>' + REPLACE(LD.Products, ',', '</M><M>') + '</M>' AS XML) AS CVS) AS A CROSS APPLY CVS.nodes('/M') AS Split(a)) FOR XML PATH(''), TYPE ).value('.',
-'NVARCHAR(MAX)'), 1, 2, '')) ProductList
+'NVARCHAR(MAX)'), 1, 2, '')) ProductList,
+D.Value as Division,
+LD.Notes
 FROM dbo.LeadDetails AS LD
 LEFT OUTER JOIN dbo.Entity AS EN ON LD.EntityID = EN.EntityID
 LEFT OUTER JOIN dbo.Staff AS SALREP ON LD.SalesConsID = SALREP.StaffID
@@ -49,6 +51,7 @@ LEFT OUTER JOIN dbo.EntityContact AS EC ON LD.EntityContactID = EC.EntityContact
 LEFT OUTER JOIN dbo.Lookup AS L ON LD.StatusID = L.LookupID
 LEFT OUTER JOIN dbo.Lookup AS LF ON LD.LeadFromID = LF.LookupID
 LEFT OUTER JOIN dbo.Lookup AS JD ON EC.JobTitle = JD.LookupID
+LEFT OUTER JOIN dbo.Lookup AS D ON LD.DivisionID = D.LookupID
 where Ld.LeadID = @LeadId
 END
 GO
