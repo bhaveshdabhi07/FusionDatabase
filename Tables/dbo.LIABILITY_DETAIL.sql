@@ -21,8 +21,7 @@
   [ComponentOfLineID] [bigint] NULL,
   [JobDepartmentID] [int] NULL,
   [DueDate] [datetime] NULL,
-  [IntrestRate] [float] NULL,
-  CONSTRAINT [PK_LIABILITY_DETAIL] PRIMARY KEY CLUSTERED ([LineID])
+  [IntrestRate] [float] NULL
 )
 ON [PRIMARY]
 GO

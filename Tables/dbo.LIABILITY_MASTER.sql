@@ -1,5 +1,5 @@
 ﻿CREATE TABLE [dbo].[LIABILITY_MASTER] (
-  [DocID] [bigint] IDENTITY,
+  [DocID] [bigint] IDENTITY NOT FOR REPLICATION,
   [CreatedBy] [int] NULL,
   [LastModifiedby] [int] NULL,
   [DateCreated] [datetime] NULL,
@@ -33,8 +33,7 @@
   [OriginalTerm] [int] NULL,
   [OriginalCapitalBalance] [float] NULL,
   [OriginalInstallmentAmount] [float] NULL,
-  [OriginalIntrestRate] [float] NULL,
-  CONSTRAINT [PK_LIABILITY_MASTER] PRIMARY KEY CLUSTERED ([DocID])
+  [OriginalIntrestRate] [float] NULL
 )
 ON [PRIMARY]
 GO
