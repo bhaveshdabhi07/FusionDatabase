@@ -27,7 +27,7 @@ DECLARE @UserID as int = 1
 --Last modified : 2020/12/03 08:02
 --Comments		:	Removed Comment and DebtorDetail Join as this was causing Duplicates.
 
-
+Set @DateFrom = DateAdd(second,-1,@DateFrom)
 
 DECLARE @ConcatenateDivisions AS VARCHAR(max)
 SELECT @ConcatenateDivisions = stuff((

@@ -13,11 +13,11 @@ CREATE PROCEDURE [dbo].[SP_Stock_Availability]
 )
 
 AS
- 
+
 --Created by    : Hal Fynn
 --Created date  : 2017/10/07 19:15
---Modified by	: Dylan 
---Last modified : 2021/11/11 15:13
+--Modified by : Freddy
+--Last modified : 2022/08/03 15:13
 
 /*
 DECLARE @Date as datetime
@@ -32,7 +32,7 @@ SET @HideContainers =1
 SET @HideSerialNumbers =1
 SET @HideBatchNumbers = 1
 SET @HideDimensions = 1
-SET @DocID =0 
+SET @DocID =0
 SET @DocType = ''
 */
 
@@ -72,13 +72,13 @@ SplitHeight float
 INSERT INTO #StockCount (Docid, DocType, StockID,ContainerID,QtyOnSalesOrder,ProjectID,StockBatchID, SplitQty,SplitLength, SplitWidth, SplitHeight )
 SELECT DM.DocID, DM.DocType, StockID, ContainerID, Qty, isnull(DD.ProjectID,DM.ProjectID), DD.StockBatchID, SplitQty,SplitLength, SplitWidth, SplitHeight
 FROM DEBTOR_MASTER DM
-LEFT JOIN DEBTOR_DETAIL DD 
-	ON DM.DocID = DD.DocID
+LEFT JOIN DEBTOR_DETAIL DD
+ON DM.DocID = DD.DocID
 WHERE DM.DocType = 'Sales Order'
-	AND DM.DocStatus in ( 'Accepted', 'Completed')
-	AND DM.DateCompleted <= @Date
-	AND isnull(DM.Archived,0) = 0
-	AND ISNULL(DD.ComponentOfLineID,0) = 0
+AND DM.DocStatus in ( 'Accepted', 'Completed')
+AND DM.DateCompleted <= @Date
+AND isnull(DM.Archived,0) = 0
+AND ISNULL(DD.ComponentOfLineID,0) = 0
 
 --Get Dispatch Note quantities (Only want linked dispatch notes, not ad-hoc ones, since this is used to determine oustanding sales order quantities)
 INSERT INTO #StockCount (DocID, DocType,StockID,ContainerID,QtyOnDispatchNote,ProjectID,StockBatchID, SplitQty,SplitLength, SplitWidth, SplitHeight)
@@ -86,20 +86,20 @@ SELECT DM.DocID, DM.DocType, StockID, ContainerID, Qty, isnull(DD.ProjectID,DM.P
 FROM DEBTOR_MASTER DM
 LEFT JOIN DEBTOR_DETAIL DD ON DM.DocID = DD.DocID
 LEFT JOIN (SELECT DocID,DocType, PreviousDocID FROM DEBTOR_MASTER ) DMP1
-	ON ISNULL(DM.PreviousDocID,0) = ISNULL(DMP1.DocID,-1)
+ON ISNULL(DM.PreviousDocID,0) = ISNULL(DMP1.DocID,-1)
 LEFT JOIN (SELECT DocID,DocType, PreviousDocID FROM DEBTOR_MASTER ) DMP2
-	ON ISNULL(DMP1.PreviousDocID,0) = ISNULL(DMP2.DocID,-1)
+ON ISNULL(DMP1.PreviousDocID,0) = ISNULL(DMP2.DocID,-1)
 LEFT JOIN (SELECT DocID,DocType, PreviousDocID FROM DEBTOR_MASTER ) DMP3
-	ON ISNULL(DMP2.PreviousDocID,0) = ISNULL(DMP3.DocID,-1)
+ON ISNULL(DMP2.PreviousDocID,0) = ISNULL(DMP3.DocID,-1)
 WHERE DM.DocType = 'Dispatch Note'
 AND DM.DocStatus in ('Accepted', 'Completed')
 AND DM.DateCompleted <= @Date
 AND DM.PreviousDocID is not null
-AND isnull(CASE 
-		WHEN DMP3.DocType ='Sales Order' THEN DMP3.DocID 
-		WHEN DMP2.DocType = 'Sales Order' THEN DMP2.DocID
-		WHEN DMP1.DocType = 'Sales Order' THEN DMP1.DocID
-	END,-1) IN (SELECT DocID FROM #StockCount WHERE DocType = 'Sales Order')
+AND isnull(CASE
+WHEN DMP3.DocType ='Sales Order' THEN DMP3.DocID
+WHEN DMP2.DocType = 'Sales Order' THEN DMP2.DocID
+WHEN DMP1.DocType = 'Sales Order' THEN DMP1.DocID
+END,-1) IN (SELECT DocID FROM #StockCount WHERE DocType = 'Sales Order')
 AND isnull(DM.Archived,0) = 0
 
 
@@ -107,12 +107,12 @@ AND isnull(DM.Archived,0) = 0
 INSERT INTO #StockCount (DocID, DocType, StockID,ContainerID,QtyOnDispatchNote,ProjectID,StockBatchID, SplitQty,SplitLength, SplitWidth, SplitHeight)
 SELECT DM.DocID, DM.DocType, DM.StockID, DM.ContainerID, - DM.Qty * DM.Ratio , isnull(DD.ProjectID,DM.ProjectID), DM.StockBatchID, DM.SplitQty ,SplitLength, SplitWidth, SplitHeight  
 FROM AccStockControl  DM
-LEFT JOIN Job_Stock DD 
-	ON isnull(DM.DocID,0) = isnull(DD.DocID,0)  AND isnull(DM.LineID,0) = isnull(DD.LineID,0)
-LEFT JOIN (SELECT ProjectID, FromDocID, Archived FROM Projects  WHERE FromDoc = 'Sales Order') P 
-	ON isnull(DD.DocID,0) = isnull(P.ProjectID,0)
-LEFT JOIN (SELECT distinct DocID FROM #StockCount WHERE DocType = 'Sales Order') S 
-	ON  isnull(P.FromDocID,0) = isnull(S.DocID,0)
+LEFT JOIN Job_Stock DD
+ON isnull(DM.DocID,0) = isnull(DD.DocID,0)  AND isnull(DM.LineID,0) = isnull(DD.LineID,0)
+LEFT JOIN (SELECT ProjectID, FromDocID, Archived FROM Projects  WHERE FromDoc = 'Sales Order') P
+ON isnull(DD.DocID,0) = isnull(P.ProjectID,0)
+LEFT JOIN (SELECT distinct DocID FROM #StockCount WHERE DocType = 'Sales Order') S
+ON  isnull(P.FromDocID,0) = isnull(S.DocID,0)
 WHERE DM.DocType = 'Job'
 AND DM.AdjustDate  <= @Date
 AND P.FromDocID is not null
@@ -128,46 +128,51 @@ LEFT JOIN Contract_Detail DD ON DM.ProjectID = DD.DocID
 WHERE DM.IsContract = 1
 AND DM.DateCompleted <= @Date
 AND isnull(DM.Archived,0) = 0
---------------------------------------------------------------------------
+----------------------------------------------------------------------------
 
 --Get Purchase Order quantities
 INSERT INTO #StockCount (DocID, DocType, StockID,ContainerID,QtyOnPurchaseOrder,ProjectID,StockBatchID, SplitQty,SplitLength, SplitWidth, SplitHeight)
 SELECT DM.DocID, DM.DocType, DD.StockID, ContainerID, Qty, isnull(DD.ProjectID,DM.ProjectID), null as [StockBatchID], SplitQty,SplitLength, SplitWidth, SplitHeight
 FROM CREDITOR_MASTER DM
-LEFT JOIN CREDITOR_DETAIL DD 
-	ON isnull(DM.DocID,0) = isnull(DD.DocID,0)
+LEFT JOIN CREDITOR_DETAIL DD
+ON isnull(DM.DocID,0) = isnull(DD.DocID,0)
 LEFT JOIN (SELECT StockID, SoldByToPurchasedByRatio FROM AccStock) STK
-	ON isnull(DD.StockID,0) = isnull(STK.StockID,0)
+ON isnull(DD.StockID,0) = isnull(STK.StockID,0)
+Left Join UNRECEIVED_DETAIL UD
+ON DD.LineID = UD.OriginLineID
+AND DM.DocType = UD.OriginDocType
+AND DD.DocID = UD.OriginDocID
 WHERE DM.DocType = 'Purchase Order'
 AND DM.DocStatus in ( 'Accepted', 'Completed')
 --AND isnull(DM.DueDate, DM.DateCompleted ) >=  DateAdd(Month,-3,@Date)
 AND DM.DateCompleted <= @Date
 AND isnull(DM.Archived,0) = 0
+AND ISNULL(UD.Cancelled,0) = 0
 
 
 --Get Goods Received Note quantities (Only want linked Goods Received Notes, not ad-hoc ones, since this is used to determine oustanding purchase order quantities)
 INSERT INTO #StockCount (DocID, DocType, StockID,ContainerID,QtyOnGRN,ProjectID,StockBatchID, SplitQty,SplitLength, SplitWidth, SplitHeight)
 SELECT DM.DocID, DM.DocType, DD.StockID, ContainerID, Qty, isnull(DD.ProjectID,DM.ProjectID), null as [StockBatchID], SplitQty,SplitLength, SplitWidth, SplitHeight  
 FROM CREDITOR_MASTER DM
-LEFT JOIN CREDITOR_DETAIL DD 
-	ON isnull(DM.DocID,0) = isnull(DD.DocID,0)
+LEFT JOIN CREDITOR_DETAIL DD
+ON isnull(DM.DocID,0) = isnull(DD.DocID,0)
 LEFT JOIN (SELECT DocID,DocType, PreviousDocID FROM CREDITOR_MASTER ) DMP1
-	ON ISNULL(DM.PreviousDocID,0) = ISNULL(DMP1.DocID,-1)
+ON ISNULL(DM.PreviousDocID,0) = ISNULL(DMP1.DocID,-1)
 LEFT JOIN (SELECT DocID,DocType, PreviousDocID FROM CREDITOR_MASTER ) DMP2
-	ON ISNULL(DMP1.PreviousDocID,0) = ISNULL(DMP2.DocID,-1)
+ON ISNULL(DMP1.PreviousDocID,0) = ISNULL(DMP2.DocID,-1)
 LEFT JOIN (SELECT DocID,DocType, PreviousDocID FROM CREDITOR_MASTER ) DMP3
-	ON ISNULL(DMP2.PreviousDocID,0) = ISNULL(DMP3.DocID,-1)
+ON ISNULL(DMP2.PreviousDocID,0) = ISNULL(DMP3.DocID,-1)
 LEFT JOIN (SELECT StockID, SoldByToPurchasedByRatio FROM AccStock) STK
-	ON isnull(DD.StockID,0) = isnull(STK.StockID,0)
+ON isnull(DD.StockID,0) = isnull(STK.StockID,0)
 WHERE DM.DocType = 'Goods Received Note'
 AND DM.DocStatus in ('Accepted', 'Completed')
 AND DM.DateCompleted <= @Date
 AND DM.PreviousDocID is not null
-AND isnull(CASE 
-		WHEN DMP3.DocType ='Purchase Order' THEN DMP3.DocID 
-		WHEN DMP2.DocType = 'Purchase Order' THEN DMP2.DocID
-		WHEN DMP1.DocType = 'Purchase Order' THEN DMP1.DocID
-	END,-1) IN (SELECT DocID FROM #StockCount WHERE DocType = 'Purchase Order')
+AND isnull(CASE
+WHEN DMP3.DocType ='Purchase Order' THEN DMP3.DocID
+WHEN DMP2.DocType = 'Purchase Order' THEN DMP2.DocID
+WHEN DMP1.DocType = 'Purchase Order' THEN DMP1.DocID
+END,-1) IN (SELECT DocID FROM #StockCount WHERE DocType = 'Purchase Order')
 AND isnull(DM.Archived,0) = 0
 
 
@@ -180,7 +185,7 @@ CASE WHEN isnull(MM.ComponentOfLineID,0) <> 0  THEN MM.Qty ELSE 0 END As [QtyNee
 M.ProjectID, null, SplitQty,SplitLength, SplitWidth, SplitHeight
 FROM AccMANUFACTURE M
 LEFT JOIN AccMANUFACTURE_MATERIALS MM
-	ON isnull(M.DocID,0) = isnull(MM.DocID,0)
+ON isnull(M.DocID,0) = isnull(MM.DocID,0)
 WHERE M.DateCreated  <= @Date
 AND isnull(M.DateCompleted,getdate()) >=  DateAdd(Month,-12, getdate())
 AND isnull(M.IsSplitManufacturing,0) = 0
@@ -196,7 +201,7 @@ CASE WHEN isnull(MM.ComponentOfLineID,0) = 0  THEN - MM.Qty ELSE 0 END As [QtyNe
 M.ProjectID, null, -SplitQty,SplitLength, SplitWidth, SplitHeight
 FROM AccMANUFACTURE M
 LEFT JOIN AccMANUFACTURE_MATERIALS MM
-	ON isnull(M.DocID,0) = isnull(MM.DocID,0)
+ON isnull(M.DocID,0) = isnull(MM.DocID,0)
 WHERE M.DateCreated <= @Date
 AND isnull(M.DateCompleted,getdate()) >=  DateAdd(Month,-12, getdate())
 AND isnull(M.IsSplitManufacturing,0) = 1
@@ -208,7 +213,7 @@ INSERT INTO #StockCount (StockID,ContainerID, QtyInContainer ,ProjectID,StockBat
 SELECT SC.StockID,ContainerID,sum(SC.Qty * SC.Ratio),SC.ProjectID, SC.StockBatchID, SC.SerialNumber
 FROM AccStockControl SC
 LEFT JOIN (SELECT StockID, IsSplittable, SplitType  FROM AccStock) STK
-	ON isnull(SC.StockID,0) = isnull(STK.StockID ,0)
+ON isnull(SC.StockID,0) = isnull(STK.StockID ,0)
 WHERE SC.AdjustDate  <= @Date
 AND isnull(STK.IsSplittable,0) = 0
 GROUP BY SC.StockID,ContainerID,SC.ProjectID, SC.StockBatchID, SC.SerialNumber
@@ -221,7 +226,7 @@ sum(CASE WHEN SC.Qty > 0 THEN SC.SplitQty  ELSE 0 END) as [Pieces],
 sum(CASE WHEN SC.Qty < 0 THEN -1 ELSE 1 END * [Length]) as [Length],[Width], [Height]
 FROM AccStockControl SC
 LEFT JOIN (SELECT StockID, IsSplittable, SplitType  FROM AccStock) STK
-	ON isnull(SC.StockID,0) = isnull(STK.StockID ,0)
+ON isnull(SC.StockID,0) = isnull(STK.StockID ,0)
 WHERE SC.AdjustDate  <= @Date
 AND isnull(STK.IsSplittable,0) <> 0
 GROUP BY SC.StockID,ContainerID,SC.ProjectID, SC.StockBatchID, SC.SerialNumber,
@@ -255,7 +260,7 @@ MM.FromContainerID as [ContainerID],
 M.ProjectID, null, SplitQty,SplitLength, SplitWidth, SplitHeight, MM.LineID, null as [PriceCategoryID]
 FROM AccMANUFACTURE M
 LEFT JOIN AccMANUFACTURE_MATERIALS MM
-	ON isnull(M.DocID,0) = isnull(MM.DocID,0)
+ON isnull(M.DocID,0) = isnull(MM.DocID,0)
 WHERE isnull(MM.ComponentOfLineID,0) <> 0
 END
 IF  isnull(@DocID,0) <> 0 AND isnull(@DocType,'') in ('Project', 'Job')
@@ -348,17 +353,17 @@ LEFT JOIN (SELECT StockID,StockCode,StockDescription,StockType,SubTypeID,Journal
 PurchasedBy, SoldBy, IsTangible, IsSplittable, SplitType, Barcode, LeadTime,
 [Length]/1000 as [Length], [Width]/1000 as [Width], [Height] /1000 as [Height]
 FROM AccStock) STK
-	ON isnull(S.StockID,0) = isnull(STK.StockID,0)
+ON isnull(S.StockID,0) = isnull(STK.StockID,0)
 LEFT JOIN LinkLookup LC
-	ON isnull(S.ContainerID,0) = isnull(LC.LinkLookupID,0)
+ON isnull(S.ContainerID,0) = isnull(LC.LinkLookupID,0)
 LEFT JOIN Lookup LT
-	ON isnull(STK.StockType,0) = isnull(LT.LookupID,0)
+ON isnull(STK.StockType,0) = isnull(LT.LookupID,0)
 LEFT JOIN LinkLookup LST
-	ON isnull(STK.SubTypeID,0)  = isnull(LST.LinkLookupID,0)
+ON isnull(STK.SubTypeID,0)  = isnull(LST.LinkLookupID,0)
 LEFT JOIN (SELECT * FROM AccStockBatch) SB
-	ON isnull(S.StockBatchID,0) = isnull(SB.StockBatchID,0)
+ON isnull(S.StockBatchID,0) = isnull(SB.StockBatchID,0)
 LEFT JOIN Lookup LUOM
-	ON isnull(STK.SoldBy,0) = isnull(LUOM.LookupID,0)
+ON isnull(STK.SoldBy,0) = isnull(LUOM.LookupID,0)
 WHERE STK.IsTangible = 1
 AND (@StockID IS NULL OR S.StockID = @StockID)
 

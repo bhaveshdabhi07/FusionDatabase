@@ -242,5 +242,5 @@ GROUP BY
 [Asset No.],
 [Asset Name]
 
-ORDER BY [Date], [ID]
+ORDER BY [GL Code], [Date], [ID]
 GO

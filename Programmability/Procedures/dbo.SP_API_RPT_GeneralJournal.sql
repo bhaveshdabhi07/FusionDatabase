@@ -21,6 +21,8 @@ AS
 --Last modified by	:	Hal Fynn
 --Last modified		:	2020/07/24 13:42
 
+Set @DateFrom = DateAdd(second,-1,@DateFrom)
+
 DECLARE @ConcatenateDivisions AS VARCHAR(max)
 SELECT @ConcatenateDivisions = stuff((
 
@@ -86,7 +88,7 @@ Convert(varchar,0) + '#' + Convert(Varchar,(G.DocID)) + '#' + (G.Doc) as [ID],
 G.DivisionID, 
 isnull(LD.Value,'') as [Division], 
 (SELECT @ConcatenateDivisions) AS ConcatenateDivisions,
-convert(varchar,DateCompleted,111) as [Date],
+convert(varchar,Convert(date,DateCompleted),111) as [Date],
 isnull(G.Doc,'') as [Doc. Type],
 left('00000000', 8- len((ISNULL(DM.DocNo, ISNULL(CM.DocNo, ISNULL(EM.DocNo, ISNULL(G.DocID,0)))) ))) + convert(varchar,(ISNULL(DM.DocNo, ISNULL(CM.DocNo, ISNULL(EM.DocNo, ISNULL(G.DocID,0)))) ))  AS [Doc. No.],
 convert(varchar,(G.DateCompleted),111) + ' - ' + G.Doc + ' ' + left('00000000', 8- len((ISNULL(DM.DocNo, ISNULL(CM.DocNo, ISNULL(EM.DocNo, ISNULL(G.DocID,0)))) ))) + convert(varchar,(ISNULL(DM.DocNo, ISNULL(CM.DocNo, ISNULL(EM.DocNo, ISNULL(G.DocID,0)))) ))   as [Doc. Full Description],
@@ -172,5 +174,5 @@ DM.DocNo, CM.DocNo, EM.DocNo , E.accountnum , E.Company , GC.ReportHeading , GC.
 G.JobDepartmentID , G.Description , G.Ref, G.ProjectID , P.ProjectNum , P.ProjectName , G.AssetID , A.SerialNo , STKA.StockDescription ,
 G.Comments , G.Notes 
 
-ORDER BY [Date], [Doc. Full Description]
+ORDER BY [GL Code], [Date], [Doc. Full Description]
 GO
