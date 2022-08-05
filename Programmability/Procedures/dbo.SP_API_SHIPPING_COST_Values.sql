@@ -13,7 +13,7 @@ Select
 	E.accountnum as [AccountNum],
 	E.Company as [Supplier],
 	CE.StockID as [CostID],
-	AST.StockCode as [CostCost],
+	AST.StockCode as [CostCode],
 	AST.StockDescription as [CostDescription],
 	CE.IncludeInLandedCost,
 	CE.CalculatedOn,
