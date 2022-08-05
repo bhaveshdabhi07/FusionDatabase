@@ -8,6 +8,7 @@
   [ROE] [float] NULL,
   [UnitRate] [float] NULL,
   [TotalEstimatedCost] [float] NULL,
+  [SupplierID] [int] NULL,
   CONSTRAINT [PK_SHIPPING_COST_ESTIMATE_LINE] PRIMARY KEY CLUSTERED ([ShippingCostEstimateLineID])
 )
 ON [PRIMARY]

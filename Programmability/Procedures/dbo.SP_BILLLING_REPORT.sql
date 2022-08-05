@@ -72,7 +72,7 @@ SELECT
 	ISNULL(RCC.[RateAmount],isnull(CTC.EstHourlyCost * isnull(CTCER.Rate,1),S.CostToCompany)) as [CostPerHour],
 	null as [CalculatedCostPerHour],
 	null as [CalculatedCostPerHourPayroll],
-	CASE WHEN isnull(IsHourlyContractor,0) = 0 THEN CTC.EstMonthlyCost ELSE null  END as [CostPerMonth],
+	CASE WHEN isnull(IsHourlyContractor,0) = 0 THEN CTC.EstMonthlyCost * isnull(CTCER.Rate,1) ELSE null  END as [CostPerMonth],
 	CASE WHEN @UsePayrollCost = 1 THEN isnull(APE.[PurePayroll],0) ELSE 0 END as [CostPerMonthPayroll],
 	ISNULL(LBusUnit.Value, '') AS [BusinessUnit],
 	CASE WHEN BillingStatusID = 0  AND isnull(WT.Value,'') not like '%No Cost%' AND isnull(WT.Value,'') not like '%Leave%' AND isnull(WT.Value,'') NOT like '%Holiday%' THEN sum(DateDiff(n, DA.[Date], DA.EndDate) /60.00) ELSE 0 END as [BillableHours],

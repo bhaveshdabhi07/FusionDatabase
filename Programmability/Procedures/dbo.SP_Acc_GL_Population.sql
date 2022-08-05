@@ -1143,7 +1143,7 @@ BEGIN
 		CASE WHEN GLC.GLCategoryID in (-1,-2) THEN 1 ELSE 0 END  as [isOutputTax], 
 		GLC.IsTax, 
 		LAD.EntityID,
-		CASE WHEN  upper(GLC.GLType) in ('ASSET', 'LIABILITY','CAPITAL') THEN Null ELSE LAD.JobDepartmentID END as [JobDepartmentID]
+		LAD.JobDepartmentID as [JobDepartmentID]
 		FROM LEDGER_ADJUST_DETAIL LAD
 		LEFT JOIN LEDGER_ADJUST_MASTER LAM ON LAD.DocID = LAM.DocID
 		LEFT JOIN ACCGLCode GLC ON LAD.GLCodeID = GLC.GLCodeID
