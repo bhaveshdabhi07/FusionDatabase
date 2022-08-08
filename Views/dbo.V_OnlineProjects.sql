@@ -2,6 +2,12 @@
 GO
 CREATE VIEW [dbo].[V_OnlineProjects]
 AS
+
+WITH SetVal
+AS
+(SELECT SettingValue FROM SystemSetting where SettingName = 'EXCLUDE_BILLING_STATUS_FROM_TIME_CALC')
+
+
 SELECT ROW_NUMBER() OVER (ORDER BY P.ProjectID) AS [Key], 
 	P.ProjectID AS ProjectNo,
 	Convert(varchar(100),p.ProjectID) as ProjectNumber, 
@@ -30,6 +36,14 @@ SELECT ROW_NUMBER() OVER (ORDER BY P.ProjectID) AS [Key],
 	(SELECT SUM(ISNULL(HoursDone, 0)) FROM Timesheet tm inner join DevAppointment da on tm.DevApptID = da.DevApptID
 	inner join Lookup lp on da.DevApptStatus = lp.LookupID where lp.Class='DevApptStatus' and lp.Value!='Authorised'
 	and tm.ProjectID = P.ProjectID) as ExceptAuthCaptured,
+	(SELECT SUM(ISNULL(HoursDone, 0)) FROM Timesheet tm inner join DevAppointment da on tm.DevApptID = da.DevApptID
+	inner join Lookup lp on da.DevApptStatus = lp.LookupID
+	where lp.Class='DevApptStatus' and lp.Value!='Authorised' AND (CharIndex(','+convert(varchar,tm.NeedInvoice)+',',','+(select SettingValue from SetVal)+',')=0)
+	and tm.ProjectID = P.ProjectID) as ExceptBillingAuthCaptured,
+	(SELECT SUM(ISNULL(HoursDone, 0)) FROM Timesheet tm where CharIndex(','+convert(varchar,tm.NeedInvoice)+',',','+(select SettingValue from SetVal)+',')=0
+	and tm.ProjectID = P.ProjectID) as ExceptBillCaptured,
+	(SELECT SUM(ISNULL(HoursDone, 0)) FROM Timesheet tm where tm.NeedInvoice = 1 OR tm.NeedInvoice = 4
+	and tm.ProjectID = P.ProjectID) as NonBillableHours,
 	STUFF((SELECT Distinct ', ' + CAST(s.Firstname +' '+ s.Surname +'~'+ ISNULL(s.StaffPicture,'') AS VARCHAR(max)) [text()]
          FROM ProjectManagers jt
 		join Staff s

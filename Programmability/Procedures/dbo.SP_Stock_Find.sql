@@ -190,7 +190,7 @@ ISNULL(ED.DiscountFixed, SP.SellingPriceEx / ISNULL(ER.Rate, ERR.Rate)) * ((100 
 (SP.MinSellingPriceEx / ISNULL(ER.Rate,ERR.Rate)) as [MinUnitPriceExVAT],  
 SP.NoDiscountAllowed,
 ED.DiscountFixed,  
-(CASE WHEN ISNULL(ED.DiscountFixed,0) != 0 AND ISNULL(ED.DiscountPercent,0) = 0 AND (ISNULL(SP.SellingPriceEx,0) / ISNULL(ER.Rate,ERR.Rate)) != 0  
+(CASE WHEN ISNULL(ED.DiscountFixed,0) != 0 AND (ISNULL(SP.SellingPriceEx,0) / ISNULL(ER.Rate,ERR.Rate)) != 0  
 THEN ((((ISNULL(ED.DiscountFixed,0) / (ISNULL(SP.SellingPriceEx,0) / ISNULL(ER.Rate,ERR.Rate))) * 100) - 100) * -1) ELSE ED.DiscountPercent END) as DiscountPercent,  
 STK.StockType as [StockTypeID],  
 LT.Value as [StockType],  
@@ -419,7 +419,7 @@ ISNULL(@SupplierTaxPerc,isnull(TT.TaxPercentage ,TTT.TaxPercentage )) as [TaxPer
 (SP.MinSellingPriceEx / ISNULL(ER.Rate,ERR.Rate)) as [MinUnitPriceExVAT],  
 SP.NoDiscountAllowed,
 ED.DiscountFixed,  
-(CASE WHEN ISNULL(ED.DiscountFixed,0) != 0 AND ISNULL(ED.DiscountPercent,0) = 0 AND (ISNULL(SP.SellingPriceEx,0) / ISNULL(ER.Rate,ERR.Rate)) != 0  
+(CASE WHEN ISNULL(ED.DiscountFixed,0) != 0 AND(ISNULL(SP.SellingPriceEx,0) / ISNULL(ER.Rate,ERR.Rate)) != 0  
 THEN ((((ISNULL(ED.DiscountFixed,0) / (ISNULL(SP.SellingPriceEx,0) / ISNULL(ER.Rate,ERR.Rate))) * 100) - 100) * -1) ELSE ED.DiscountPercent END) as DiscountPercent,  
 STK.StockType as [StockTypeID],  
 LT.Value as [StockType],  

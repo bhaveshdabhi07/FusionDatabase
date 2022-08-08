@@ -33,7 +33,9 @@ PaypointName nvarchar(max),
 StartDate datetime,
 EndDate datetime,
 ModuleID int,
-Hours decimal(18,2)
+Hours decimal(18,2),
+IDNum varchar(max),
+PassportNum varchar(max)
 )
 
 Insert into @TimesheetIDs
@@ -72,19 +74,22 @@ AND
 Insert into @TimesheetStaff
 select distinct stf.StaffID,stf.StaffNum,stf.Firstname+' '+stf.Surname,
 tm.ProjectID,prj.ProjectName,prj.ProjectNum,pp.Value,@PeriodStart,@PeriodEnd,
-tm.ModuleID,sum(isnull(tm.HoursDone,0)) TotalHours from Timesheet tm
+tm.ModuleID,sum(isnull(tm.HoursDone,0)) TotalHours,
+stf.IDNum,stf.PassportNum from Timesheet tm
 join @TimesheetIDs tm1 on tm.TimesheetID=tm1.TimesheetID
 join Users usr on tm.DeveloperID=usr.UserID
 join Staff stf on usr.StaffID=stf.StaffID
 join Projects prj on prj.ProjectID=tm.ProjectID
 left join Lookup pp on stf.PaypointID=pp.LookupID
-group by stf.StaffID,stf.StaffNum,stf.Firstname,stf.Surname,tm.ProjectID,prj.ProjectName,prj.ProjectNum,pp.Value,tm.ModuleID
+group by stf.StaffID,stf.StaffNum,stf.Firstname,stf.Surname,stf.IDNum,stf.PassportNum,tm.ProjectID,prj.ProjectName,prj.ProjectNum,pp.Value,tm.ModuleID
 
-select ts.StaffID,ts.StaffName,ts.StaffNumber,ts.ProjectID,ts.ProjectName,ts.ProjectCode,ts.PaypointName,ts.StartDate,ts.EndDate,SUM(isnull(ts.Hours,0)) TotalHours,isnull(rca.RateAmount,0) TotalRate from @TimesheetStaff ts
+select ts.StaffID,ts.StaffName,ts.StaffNumber,ts.ProjectID,ts.ProjectName,ts.ProjectCode,ts.PaypointName,ts.StartDate,ts.EndDate,
+SUM(isnull(ts.Hours,0)) TotalHours,isnull(rca.RateAmount,0) TotalRate,
+IDNum,PassportNum from @TimesheetStaff ts
 left join (select * from RateCardAmount where IsCostToCompany !=1)  rca on ts.ModuleID=rca.ModuleID and ts.StaffID=rca.ConsultantID
 AND ts.ProjectID = rca.ProjectID AND
 ((CAST(@PeriodStart as date) >= CAST(ValidFrom as date) AND CAST(@PeriodStart as date) <= CAST(ValidTo as date)) OR 
 (CAST(@PeriodEnd as date) >= CAST(ValidFrom as date) AND CAST(@PeriodEnd as date) <= CAST(ValidTo as date)))
-group By ts.StaffID,ts.StaffNumber,ts.StaffName,ts.ProjectID,ts.ProjectName,ts.ProjectCode,ts.PaypointName,ts.StartDate,ts.EndDate,rca.RateAmount
+group By ts.StaffID,ts.StaffNumber,ts.StaffName,ts.IDNum,ts.PassportNum,ts.ProjectID,ts.ProjectName,ts.ProjectCode,ts.PaypointName,ts.StartDate,ts.EndDate,rca.RateAmount
 End
 GO

@@ -22,22 +22,6 @@ Declare @TimesheetIDs Table
 )
 
 
-DECLARE @TimesheetStaff TABLE (
-StaffID int,
-StaffNumber varchar(max),
-StaffName varchar(max),
-Position varchar(max),
-Notes varchar(max),
-ModuleName nvarchar(max),
-ProjectName nvarchar(max),
-ProjectCode nvarchar(max),
-PaypointName nvarchar(max),
-StartDate datetime,
-EndDate datetime,
-ModuleID int,
-Hours decimal(18,2)
-)
-
 Insert into @TimesheetIDs
 select distinct tm.TimesheetID from Timesheet tm
 join Users usr on tm.DeveloperID=usr.UserID
@@ -71,9 +55,10 @@ AND
 AND
 (@Statuses = '0' OR  charindex( ',' + (convert(varchar,DA.DevApptStatus) + ','), ',' + @Statuses + ',',0) > 0)
 
-select distinct stf.StaffID,stf.StaffNum StaffNumber,stf.Firstname+' '+stf.Surname StaffName,usr.Position,dv.Notes,
+select distinct stf.StaffID,stf.StaffNum StaffNumber,stf.Firstname+' '+stf.Surname StaffName,p.Value as Position,dv.Notes,
 md.ModuleName,prj.ProjectName,tm.TimesheetDate,isnull(tm.HoursDone,0) HoursDone,
-cast(isnull(rca.RateAmount,0) as decimal(18,2)) EmployeeRate from Timesheet tm
+cast(isnull(rca.RateAmount,0) as decimal(18,2)) EmployeeRate,
+stf.IDNum,stf.PassportNum from Timesheet tm
 join @TimesheetIDs tm1 on tm.TimesheetID=tm1.TimesheetID
 join DevAppointment dv on tm.DevApptID=dv.DevApptID
 join Users usr on tm.DeveloperID=usr.UserID
@@ -84,5 +69,6 @@ left join RateCardAmount rca on IsCostToCompany!=1 and  tm.ModuleID=rca.ModuleID
 ((CAST(@PeriodStart as date) >= CAST(ValidFrom as date) AND CAST(@PeriodStart as date) <= CAST(ValidTo as date)) OR 
 (CAST(@PeriodEnd as date) >= CAST(ValidFrom as date) AND CAST(@PeriodEnd as date) <= CAST(ValidTo as date)))
 left join Lookup pp on stf.PaypointID=pp.LookupID
+left join Lookup p on stf.Position=p.LookupID
 End
 GO
