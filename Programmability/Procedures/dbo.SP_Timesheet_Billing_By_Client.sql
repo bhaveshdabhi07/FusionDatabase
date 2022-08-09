@@ -10,7 +10,8 @@ CREATE PROCEDURE [dbo].[SP_Timesheet_Billing_By_Client]
 @DateTo datetime,
 @Wildcard nvarchar(max),
 @Division nvarchar(max),
-@BusinessUnit nvarchar(max)
+@BusinessUnit nvarchar(max),
+@KeyIDs nvarchar(max) = null
 )
 AS
 
@@ -620,7 +621,8 @@ WHERE isnull(TS.[Hours],0) <> 0
 ) outtbl
 SELECT C.*
 FROM #tmptbl C
-WHERE C.[Key] > @Start AND (C.[Key] <= (@length + @Start) OR @Length = -1)
+WHERE (@KeyIDs IS NULL OR CharIndex(',' + convert(varchar,C.[Key]) +',' ,  ',' + @KeyIDs + ',') > 0)
+AND C.[Key] > @Start AND (C.[Key] <= (@length + @Start) OR @Length = -1)
 
 Drop Table #tmptbl    
 END
