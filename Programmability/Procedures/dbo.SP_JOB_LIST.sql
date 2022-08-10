@@ -425,11 +425,9 @@ Select
 	JENGS.StaffPicture as [JobEngineerPicture],
 	(select top 1 ISNULL(Address1,'')+' '+ISNULL(Address2,'')+' '+ISNULL(Address3,'')+' '+ISNULL(City,'')
 		+' '+ISNULL(Region,'')+' ' +ISNULL(Code,'')+' '+ISNULL(Country,'')+' '+ISNULL(Address4,'')
-		from EntityAddress 
-		where EntityID=P.EntityID
-		order by Case when IsDefault=1 then 1   
-		when AddressType='Physical' then 2 
-		else 3 end) as [Address],
+		from JobAddress ja
+		where ja.ProjectID=P.ProjectID AND
+		AddressType !='Delivery') as [Address],
 	(CASE WHEN LOWER(@PROJECT_DISPLAY) = 'project_name' THEN ISNULL(p.ProjectName,'')
 		WHEN LOWER(@PROJECT_DISPLAY) = 'project_code' THEN ISNULL(p.ProjectNum,'')
 		WHEN LOWER(@PROJECT_DISPLAY) = 'project_code_project_name' THEN ISNULL(p.ProjectNum,'') + ' - ' + (CASE WHEN p.ProjectName IS NULL THEN '' ELSE p.ProjectName END)
