@@ -1,7 +1,6 @@
 ﻿CREATE TABLE [dbo].[LMS_COURSE_TICKET_COST] (
   [CourseTicketID] [int] IDENTITY,
   [CourseID] [int] NULL,
-  [MaxEventSize] [int] NULL,
   [TicketName] [varchar](800) NULL,
   [TicketDetails] [nvarchar](max) NULL,
   [TicketCostType] [varchar](50) NULL,
