@@ -47,22 +47,23 @@ FS.QTY,
 FS.Price,
 'Customer does not exist, or Customer is not linked to Division'
 From VitalInvoiceImport FS
-Left Join (Select * From Entity Where ISNULL(IsSupplier,0) = 0) E
-ON FS.AccountNum = E.accountnum
-Left Join (Select * From Lookup where Class = 'Divisions') ED
-ON FS.Divisions = ED.Value
-Left Join EntityDivision EDD
-ON E.EntityID = EDD.EntityID AND ED.LookupID = EDD.DivisionID
-Where EDD.DivisionID IS NULL
+Left Join (Select E.accountnum, E.EntityID, L.Value as [Division] From Entity E Left Join EntityDivision ED ON E.EntityID = ED.EntityID Left Join Lookup L ON ED.DivisionID = L.LookupID Where ISNULL(IsSupplier,0) = 0) E
+ON FS.AccountNum = E.accountnum AND E.Division = FS.Divisions
+--Left Join (Select * From Lookup where Class = 'Divisions') ED
+--ON FS.Divisions = ED.Value
+--Left Join EntityDivision EDD
+--ON E.EntityID = EDD.EntityID AND ED.LookupID = EDD.DivisionID
+Where E.EntityID IS NULL
+
 
 Delete FS From VitalInvoiceImport FS
-Left Join (Select * From Entity Where ISNULL(IsSupplier,0) = 0) E
-ON FS.AccountNum = E.accountnum
-Left Join (Select * From Lookup where Class = 'Divisions') ED
-ON FS.Divisions = ED.Value
-Left Join EntityDivision EDD
-ON E.EntityID = EDD.EntityID AND ED.LookupID = EDD.DivisionID
-Where EDD.DivisionID IS NULL
+Left Join (Select E.accountnum, E.EntityID, L.Value as [Division] From Entity E Left Join EntityDivision ED ON E.EntityID = ED.EntityID Left Join Lookup L ON ED.DivisionID = L.LookupID Where ISNULL(IsSupplier,0) = 0) E
+ON FS.AccountNum = E.accountnum AND E.Division = FS.Divisions
+--Left Join (Select * From Lookup where Class = 'Divisions') ED
+--ON FS.Divisions = ED.Value
+--Left Join EntityDivision EDD
+--ON E.EntityID = EDD.EntityID AND ED.LookupID = EDD.DivisionID
+Where E.EntityID IS NULL
 
 --Validate Division
 Insert Into FusionSQLValidation (Divisions,AccountNum, ReportCat, PONUm, [Date], Code, Description, Comments, PayRun, QTY, Price, ErrorComment)
@@ -195,7 +196,7 @@ Insert Into Messaging (SendEmail, SendSMS, SendTo, SentFrom, MessageSubject, Mes
 Select
 1,
 0,
-'antoinette@stafflog.co.za;opsadmin@stafflog.co.za en avril@stafflog.co.za',
+'antoinette@stafflog.co.za;opsadmin@stafflog.co.za;avril@stafflog.co.za',
 '',
 'EDI Import File failed',
 'Certain Validation failed on the EDI, please navigate to the EDI file location and open the File in the ErrorFiles folder',
