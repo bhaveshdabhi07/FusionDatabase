@@ -7,6 +7,11 @@ CREATE PROCEDURE [dbo].[SP_API_GET_LATEST_VALID_PRICES]
 
 AS
 
+If (ISNULL(@Date,'') = '')
+BEGIN
+	Set @Date = GetDate()
+END
+
 --Created By	:	Freddy Schlechter
 --Created Date	:	15/08/2022
 
