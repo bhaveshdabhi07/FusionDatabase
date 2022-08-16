@@ -668,7 +668,7 @@ BEGIN
 		DM.Memo, DD.Comments, isnull(DD.ProjectID,DM.ProjectID), DD.AssetID,
 		0 as [TaxTypeID], 0 as [isOutputTax], 0 as [IsTax], DM.EntityID, DD.JobDepartmentID
 		FROM CREDITOR_DETAIL DD
-		LEFT JOIN (SELECT DocID, DocType, DocStatus, DateCompleted, UseEC,Entityid,DivisionID,ROE,Clientpo,Memo, Currency, ProjectID FROM CREDITOR_MASTER) DM
+		LEFT JOIN (SELECT DocID, DocType, DocStatus, DateCompleted, UseEC,Entityid,DivisionID,ROE,Clientpo,Memo, Currency, ProjectID, PreviousDocID FROM CREDITOR_MASTER) DM
 		ON isnull(DD.DocID,0) = DM.DocID
 		LEFT JOIN (SELECT EntityID, Company FROM Entity) E
 		ON isnull(DM.Entityid,0) = E.Entityid 
@@ -690,7 +690,7 @@ BEGIN
 		AND isnull(DD.StockID,0) > 0
 		AND DM.DateCompleted between DivPer.FromDate and @EndDate
 		AND @DocID in ( DD.DocID, 0)
-		AND ISNULL(@ReceiptIntangibleGoods,0) = 0
+		AND (ISNULL(@ReceiptIntangibleGoods,0) = 0 OR DM.PreviousDocId IS NULL)
 
 		UNION ALL
 
@@ -708,7 +708,7 @@ BEGIN
 		DM.Memo, DD.Comments, isnull(DD.ProjectID,DM.ProjectID), DD.AssetID,
 		0 as [TaxTypeID], 0 as [isOutputTax], 0 as [IsTax], DM.EntityID, DD.JobDepartmentID
 		FROM CREDITOR_DETAIL DD
-		LEFT JOIN (SELECT DocID, DocType, DocStatus, DateCompleted, UseEC,Entityid,DivisionID,ROE,Clientpo,Memo, Currency, ProjectID FROM CREDITOR_MASTER) DM
+		LEFT JOIN (SELECT DocID, DocType, DocStatus, DateCompleted, UseEC,Entityid,DivisionID,ROE,Clientpo,Memo, Currency, ProjectID, PreviousDocID FROM CREDITOR_MASTER) DM
 		ON isnull(DD.DocID,0) = DM.DocID
 		LEFT JOIN (SELECT EntityID, Company FROM Entity) E
 		ON isnull(DM.Entityid,0) = E.Entityid 
@@ -729,7 +729,7 @@ BEGIN
 		AND isnull(DD.StockID,0) > 0
 		AND DM.DateCompleted between DivPer.FromDate and @EndDate
 		AND @DocID in ( DD.DocID, 0)
-		AND ISNULL(@ReceiptIntangibleGoods,0) = 1
+		AND (ISNULL(@ReceiptIntangibleGoods,0) = 1 AND ISNULL(DM.PreviousDocID,0) <> 0)
 
 		UNION ALL
 
@@ -766,7 +766,7 @@ BEGIN
 		CASE WHEN STK.ISTax = 1 THEN DD.TaxTypeID ELSE 0 END as [TaxTypeID], 0 as [isOutputTax], STK.IsTax, DM.EntityID,
 		CASE WHEN STK.GLType NOT IN ('CAPITAL','LIABILITY', 'ASSET') THEN  DD.JobDepartmentID ELSE null END
 		FROM CREDITOR_DETAIL DD
-		LEFT JOIN (SELECT DocID, DocType, DocStatus, DateCompleted, UseEC,Entityid,DivisionID,ROE,Clientpo,Memo, Currency, ProjectID FROM CREDITOR_MASTER) DM
+		LEFT JOIN (SELECT DocID, DocType, DocStatus, DateCompleted, UseEC,Entityid,DivisionID,ROE,Clientpo,Memo, Currency, ProjectID, PreviousDocID FROM CREDITOR_MASTER) DM
 		ON isnull(DD.DocID,0) = DM.DocID
 		LEFT JOIN (SELECT EntityID, Company FROM Entity) E
 		ON isnull(DM.Entityid,0) = E.Entityid 
@@ -781,7 +781,7 @@ BEGIN
 		AND isnull(DD.StockID,0) < 0
 		AND DM.DateCompleted between DivPer.FromDate and @EndDate
 		AND @DocID in ( DD.DocID, 0)
-		AND ISNULL(@ReceiptIntangibleGoods,0) = 0
+		AND (ISNULL(@ReceiptIntangibleGoods,0) = 0 OR DM.PreviousDocID IS NULL)
 
 		UNION ALL
 
@@ -796,7 +796,7 @@ BEGIN
 		DD.StockID,DM.ClientPO as [Ref], GLC.GLCategoryID  as [JournalID],null,DM.Memo, DD.Comments, isnull(DD.ProjectID,DM.ProjectID) as [ProjectID], null as [AssetID],
 		0 as [TaxTypeID], 0 as [isOutputTax],0, DM.EntityID, Null
 		FROM CREDITOR_DETAIL DD
-		LEFT JOIN (SELECT DocID,DocNo, DocType, DocStatus, DateCompleted, UseEC,Entityid,DivisionID,ROE,ClientPO, Memo, Currency, ProjectID FROM CREDITOR_MASTER) DM
+		LEFT JOIN (SELECT DocID,DocNo, DocType, DocStatus, DateCompleted, UseEC,Entityid,DivisionID,ROE,ClientPO, Memo, Currency, ProjectID, PreviousDocID FROM CREDITOR_MASTER) DM
 		ON isnull(DD.DocID,0) = DM.DocID
 		LEFT JOIN (SELECT EntityID, Company FROM Entity) E
 		ON isnull(DM.Entityid,0) = E.Entityid 
@@ -829,7 +829,7 @@ BEGIN
 		DM.Memo, DD.Comments, isnull(DD.ProjectID,DM.ProjectID), DD.AssetID,
 		0 as [TaxTypeID], 0 as [isOutputTax], 0 as [IsTax], DM.EntityID, DD.JobDepartmentID
 		FROM CREDITOR_DETAIL DD
-		LEFT JOIN (SELECT DocID, DocType, DocStatus, DateCompleted, UseEC,Entityid,DivisionID,ROE,Clientpo,Memo, Currency, ProjectID FROM CREDITOR_MASTER) DM
+		LEFT JOIN (SELECT DocID, DocType, DocStatus, DateCompleted, UseEC,Entityid,DivisionID,ROE,Clientpo,Memo, Currency, ProjectID, PreviousDocID FROM CREDITOR_MASTER) DM
 		ON isnull(DD.DocID,0) = DM.DocID
 		LEFT JOIN (SELECT EntityID, Company FROM Entity) E
 		ON isnull(DM.Entityid,0) = E.Entityid 
@@ -849,7 +849,7 @@ BEGIN
 		AND isnull(DD.StockID,0) < 0
 		AND DM.DateCompleted between DivPer.FromDate and @EndDate
 		AND @DocID in ( DD.DocID, 0)
-		AND ISNULL(@ReceiptIntangibleGoods,0) = 1
+		AND (ISNULL(@ReceiptIntangibleGoods,0) = 1 AND ISNULL(DM.PreviousDocID,0) <> 0)
 
 		) SupplierInvoices
 END
@@ -1136,7 +1136,7 @@ BEGIN
 		isnull(Debit,0)* isnull(LAM.ROE,1) as [ForeignDr], isnull(Credit,0)* isnull(LAM.ROE,1) as [ForeignCr],
 		LAM.Currency, LAM.ROE,
 		null as [StockID], LAD.Notes as [Ref], GLC.GLCategoryID as [JournalId],
-		CASE WHEN  upper(GLC.GLType) in ('ASSET', 'LIABILITY','CAPITAL') THEN Null ELSE LAD.ReportCategoryID END as [ReportCategoryID],
+		LAD.ReportCategoryID as [ReportCategoryID],
 		LAM.TransNotes, LAD.Notes, 
 		LAD.ProjectID, LAD.AssetID,  
 		LAM.TaxTypeID  as [TaxTypeID], 
@@ -2764,7 +2764,7 @@ BEGIN
 
 
 		--Asset : Debit Depreciation Expense
-		SELECT AD.SchedDate as [DateCompleted],  AssetDetailID, AD.AssetDetailID as [LineID], A.DivisionID, 'Asset Depreciation' as [Doc],upper( L.value) as [GL], 'EXPENSE' as [Type],
+		SELECT AD.SchedDate as [DateCompleted],  AssetDetailID, AD.AssetDetailID as [LineID], A.DivisionID, 'Asset Depreciation' as [Doc],upper( L.value) as [GL], ISNULL(GLC.GLType,'EXPENSE') as [Type],
 		'Asset Depreciation: ' + isnull(A.SerialNo + ' - ','')   + Stk.StockDescription as [Decription],
 		DepExpense * (CASE WHEN DepType = 'Monetary Value Expenditure' THEN isnull(A.depRate,1) /100 ELSE 1 END) as [Dr],
 		null as [Cr],
@@ -3336,7 +3336,7 @@ BEGIN
 		)  AssemblyDisassembly 
 END
  
-
+ 
 
 SET NOCOUNT OFF
 SET ANSI_WARNINGS ON

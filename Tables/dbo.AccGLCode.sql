@@ -11,6 +11,7 @@
   [IsOverhead] [bit] NULL,
   [GLCodeReportHeadingID] [int] NULL,
   [IsInActive] [bit] NULL DEFAULT (0),
+  [DisableInCCManagement] [bit] NULL,
   CONSTRAINT [PK_AccGLCode] PRIMARY KEY CLUSTERED ([GLCodeID])
 )
 ON [PRIMARY]
