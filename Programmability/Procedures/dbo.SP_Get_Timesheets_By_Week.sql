@@ -13,7 +13,12 @@ CREATE PROCEDURE [dbo].[SP_Get_Timesheets_By_Week]
 @ApproverID int,
 @Statuses AS Nvarchar(max),
 @UserID int,
-@Keys AS Nvarchar(max) = '0'
+@Keys AS Nvarchar(max) = '0',
+@StaffID AS INT,        
+@IsAdmin AS bit,        
+@IsClient AS bit,        
+@EntityID AS INT,        
+@IsRestrict AS bit
 )
 AS
 
@@ -165,6 +170,15 @@ AND
 AND
 ((select COUNT(*) from @TimesheetStatus) = 0 OR DAS.LookupID IN (select StatusID from @TimesheetStatus))
 
+AND (CASE WHEN @IsAdmin = 1 THEN 1 ELSE              
+		CASE WHEN @IsClient = 1 AND isnull(@EntityID,0) = isnull(T.EntityID,0) THEN 1 ELSE      
+			CASE WHEN @IsRestrict = 1 AND  (@UserID = isnull(T.DeveloperID,0) or T.ProjectID in (select ProjectID from ProjectManagers where StaffID=@StaffID)) THEN 1 ELSE
+				CASE WHEN t.DeveloperID IN (select UserID from OnlineTimesheetApproval where ForUserID = @UserID) or @UserID = isnull(T.DeveloperID,0) THEN 1 ELSE 0    
+END        
+END        
+END        
+END = 1) 
+
 
 delete cd from @CalDay cd
 join @TEMP t on cd.UserID = t.UserID
@@ -284,6 +298,14 @@ FROM (
                                 (@UserIDArray = '0' OR charindex( ',' + (convert(varchar,CD.UserID) + ','), ',' + @UserIDArray + ',',0) > 0)
 								AND
                                 (@PositionList = '0' OR  charindex( ',' + (convert(varchar, S.position) + ','), ',' + @PositionList + ',',0) > 0)
+								AND (CASE WHEN @IsAdmin = 1 THEN 1 ELSE              
+		CASE WHEN @IsClient = 1 THEN 1 ELSE      
+			CASE WHEN @IsRestrict = 1 AND  @UserID = isnull(CD.UserID,0) THEN 1 ELSE
+				CASE WHEN CD.UserID IN (select UserID from OnlineTimesheetApproval where ForUserID = @UserID) or @UserID = isnull(CD.UserID,0) THEN 1 ELSE 0    
+END        
+END        
+END        
+END = 1) 
                               
                           
 ) AA

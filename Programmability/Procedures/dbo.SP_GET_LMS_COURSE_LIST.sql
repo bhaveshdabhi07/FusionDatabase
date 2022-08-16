@@ -10,7 +10,7 @@ CREATE PROCEDURE [dbo].[SP_GET_LMS_COURSE_LIST](
 @Description AS NVARCHAR(MAX) = null,
 @StartDate AS datetime,
 @EndDate AS datetime,
-@CourseDateIDs AS NVARCHAR(MAX) = null
+@KeyIDs AS NVARCHAR(MAX) = null
 )
 AS
 /***************************************************************************
@@ -33,6 +33,7 @@ Declare @PlanIDList Table
 
 Declare @List Table
 (
+[Key] varchar(50),
 CourseDateID int,
 CourseID int,
 [RowCount] int,
@@ -51,6 +52,7 @@ StatusID int
 
 insert into @List
 select 
+Convert(varchar,lms.CourseID) + '_' + Convert(varchar,ISNULL(lcd.CourseDateID,0)) as [Key],
 lcd.CourseDateID,
 lms.CourseID,
 0,
@@ -65,11 +67,12 @@ lms.MaxEventSize,
 ISNULL(lms.Address1,'')+' '+ISNULL(lms.Address2,'')+' '+ISNULL(lms.Address3,'')+' '+ISNULL(lms.City,'')
 		+' '+ISNULL(lms.State,'')+' ' +ISNULL(lms.Code,'')+' '+ISNULL(lms.Country,'') as Address,
 		Null as StatusID
-from LMS_COURSE_DATES lcd
-join LMS_COURSE_MASTER lms on lcd.CourseID = lms.CourseID
+from LMS_COURSE_MASTER lms 
+left join LMS_COURSE_DATES lcd on lms.CourseID = lcd.CourseID
 where 
 (@Description IS NULL OR lms.CourseName LIKE '%'+@Description+'%' OR lms.Description LIKE '%'+@Description+'%') AND
-((@StartDate IS NULL AND @EndDate IS NULL) OR (CAST(lcd.StartDate as date) >= CAST(@StartDate as date) AND CAST(lcd.StartDate as date) <= CAST(@EndDate as date)))
+((@StartDate IS NULL AND @EndDate IS NULL) OR (CAST(lcd.StartDate as date) >= CAST(@StartDate as date) AND CAST(lcd.StartDate as date) <= CAST(@EndDate as date))) AND
+(@KeyIDs IS NULL OR CharIndex(',' + (Convert(varchar,lms.CourseID) + '_' + Convert(varchar,ISNULL(lcd.CourseDateID,0))) +',' ,  ',' + @KeyIDs + ',') > 0)
 
 set @Count = (select COUNT(CourseDateID) from @List)
 
