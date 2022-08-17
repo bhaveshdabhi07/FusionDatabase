@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_GET_PUBLIC_LMS_COURSE](
 @Description AS NVARCHAR(MAX) = null,
 @StartDate AS datetime,
@@ -15,6 +14,10 @@ Last modified     :
 Comments		  :		
 ***************************************************************************/
 BEGIN
+
+Declare @CourseStatus nvarchar(max)
+set @CourseStatus = (select SettingValue from SystemSetting where SettingName = 'LMS_COURSE_STATUS_NOT_DISPLAY_ONLINE')
+
 select 
 lcd.CourseDateID,
 lms.CourseID,
@@ -40,6 +43,7 @@ left join LMS_COURSE_DATES lcd on lms.CourseID = lcd.CourseID
 left join (select * from LMS_COURSE_TICKET_COST where ISNULL(ShowThisTicket,0) = 1) lct on lms.CourseID = lct.CourseID
 where 
 (@Description IS NULL OR lms.CourseName LIKE '%'+@Description+'%' OR lms.Description LIKE '%'+@Description+'%') AND
-((@StartDate IS NULL AND @EndDate IS NULL) OR (CAST(lcd.StartDate as date) >= CAST(@StartDate as date) AND CAST(lcd.StartDate as date) <= CAST(@EndDate as date))) 
+((@StartDate IS NULL AND @EndDate IS NULL) OR (CAST(lcd.StartDate as date) >= CAST(@StartDate as date) AND CAST(lcd.StartDate as date) <= CAST(@EndDate as date))) AND
+(RTRIM(LTRIM(ISNULL(@CourseStatus,''))) = '' OR CharIndex(',' + Convert(varchar,lms.StatusID) +',' ,  ',' + @CourseStatus + ',') = 0)
 END
 GO

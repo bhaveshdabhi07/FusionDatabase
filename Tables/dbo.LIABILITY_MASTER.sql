@@ -33,7 +33,8 @@
   [OriginalTerm] [int] NULL,
   [OriginalCapitalBalance] [float] NULL,
   [OriginalInstallmentAmount] [float] NULL,
-  [OriginalIntrestRate] [float] NULL
+  [OriginalIntrestRate] [float] NULL,
+  CONSTRAINT [PK_LIABILITY_MASTER] PRIMARY KEY CLUSTERED ([DocID])
 )
 ON [PRIMARY]
 GO

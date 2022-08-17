@@ -13,6 +13,7 @@
   [State] [varchar](500) NULL,
   [Country] [varchar](500) NULL,
   [MaxEventSize] [int] NULL,
+  [StatusID] [int] NULL,
   CONSTRAINT [PK_EMS_COURSE_MASTER] PRIMARY KEY CLUSTERED ([CourseID])
 )
 ON [PRIMARY]
