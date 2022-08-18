@@ -31,6 +31,7 @@
   [Position] [int] NULL,
   [MachineID] [int] NULL,
   [ModuleTypeID] [int] NULL,
+  [CourseID] [int] NULL,
   CONSTRAINT [PK_JobChecklist] PRIMARY KEY CLUSTERED ([JobChecklistID])
 )
 ON [PRIMARY]
