@@ -9,7 +9,7 @@ GO
 ((@Outcome is null) OR (CEM.DocStatus IN (select [value] from fn_list_to_column(@Outcome,',')) )) AND 
 ((@MonthCreated is null) OR ((month(CEM.DateCreated) in (select [value] from fn_list_to_column(@MonthCreated,',')) )*/
 
-create procedure [dbo].[sp_API_RPT_SalesPipeLine_Excel]
+CREATE procedure [dbo].[sp_API_RPT_SalesPipeLine_Excel]
 (
  @Client varchar(MAX) = null
 ,@QuoteNo varchar(100) = null
@@ -18,12 +18,12 @@ create procedure [dbo].[sp_API_RPT_SalesPipeLine_Excel]
 ,@LastContacted datetime = null
 ,@MonthCreated varchar(max) = null -- Comma Separated
 ,@ExpectedOrder varchar(max) = null
-,@SalesConsultant bigint = null
+,@SalesConsultantname varchar(max) = null
 ,@Other1 bigint = null
 ,@LeadFrom varchar(max) = null -- Comma Separated
 ,@Probability varchar(max) = null -- Comma Seaparated
-,@DivisionID bigint =0
-,@AccountSalesRep bigint =null
+,@DivisionName varchar(max) = null
+,@AccountSalesRepName varchar(max) =null
 ,@Outcome varchar(Max) = null --Comma Separated
 )
 as
@@ -45,6 +45,25 @@ SET ANSI_WARNINGS OFF
 --declare @DivisionID bigint =0
 --declare @AccountSalesRep bigint =0
 --declare @Outcome varchar(Max)
+
+DECLARE @DivisionID bigint = 0
+DECLARE @SalesConsultant bigint
+DECLARE @AccountSalesRep bigint
+
+if (ISNULL(@DivisionName,'') <> '')
+BEGIN
+Set @DivisionID = (Select Top 1 LookupID From Lookup where Class = 'Divisions' AND Value LIKE '%' + @DivisionName + '%')
+END
+
+if (ISNULL(@SalesConsultantName,'') <> '')
+BEGIN
+Set @SalesConsultant = (Select Top 1 StaffID From Staff Where Firstname LIKE '%' + @SalesConsultantname + '%' OR Surname LIKE '%' + @SalesConsultantname + '%')
+END
+
+IF (ISNULL(@AccountSalesRepName,'') <> '')
+BEGIN
+Set @AccountSalesRep =  (Select Top 1 StaffID From Staff Where Firstname LIKE '%' + @AccountSalesRepName + '%' OR Surname LIKE '%' + @AccountSalesRepName + '%')
+END
 
 declare @ClientName varchar(MAX)
 if(@Client is not null) 
@@ -195,17 +214,17 @@ where
 
 (isnull(CEM.RevisedtoDoc,0) = 0) AND 
 ((@DivisionID=0) OR (CEM.DivisionID = @DivisionID)) AND
-((@Client is null) OR ((E.[Company] like @ClientName OR Att.[Attn.] Like @ClientName OR E.[AccountNum] Like @ClientName ) ) ) AND
-((@SalesConsultant is null) OR (ls2.StaffID = @SalesConsultant)) AND
-((@QuoteNo is null) OR (((CASE WHEN isnull(CEM.Revision,0) > 0 then isnull(CEM.PreviousDocID,CEM.DocID) ELSE  CEM.DocID END) like CONCAT('%',@QuoteNo,'%') ))) AND 
-((@Probability is null) OR (CEM.PipelineProbability IN (select [value] from fn_list_to_column(@Probability,',')) )) AND
-((@LeadFrom is null) OR (CEM.PipelineLeadFromId IN (select [value] from fn_list_to_column(@LeadFrom,','))  )) AND
-((@QuoteStatus is null) OR (CEM.PipelineReasonID IN (select [value] from fn_list_to_column(@QuoteStatus,',')) ) ) AND
-((@Outcome is null) OR (CEM.DocStatus IN (select [value] from fn_list_to_column(@Outcome,',')) )) AND 
-((@MonthCreated is null) OR ((month(CEM.DateCreated) in (select [value] from fn_list_to_column(@MonthCreated,',')) ) AND (year(CEM.DateCreated) = year(getDate())) )) AND
-((@LastContacted is null) OR (datediff(DAY,CEM.PipelineLastDate,@LastContacted) = 0 ))  AND
-((@Other1 is null) OR (Other1.LookupID = @Other1)) AND 
-((@ExpectedOrder is null) OR ( (month(CEM.expectedOrder) = @ExpectedOrder ) AND (year(CEM.expectedOrder) = year(getDate())) ) )
+((ISNULL(@Client,'') = '') OR ((E.[Company] like @ClientName OR Att.[Attn.] Like @ClientName OR E.[AccountNum] Like @ClientName ) ) ) AND
+((ISNULL(@SalesConsultant,0) = 0) OR (ls2.StaffID = @SalesConsultant)) AND
+((ISNULL(@QuoteNo,'') = '') OR (((CASE WHEN isnull(CEM.Revision,0) > 0 then isnull(CEM.PreviousDocID,CEM.DocID) ELSE  CEM.DocID END) like CONCAT('%',@QuoteNo,'%') ))) AND 
+((ISNULL(@Probability,'') = '') OR (CEM.PipelineProbability IN (select [value] from fn_list_to_column(@Probability,',')) )) AND
+((ISNULL(@LeadFrom,'') = '') OR (CEM.PipelineLeadFromId IN (select [value] from fn_list_to_column(@LeadFrom,','))  )) AND
+((ISNULL(@QuoteStatus,'') = '') OR (CEM.PipelineReasonID IN (select [value] from fn_list_to_column(@QuoteStatus,',')) ) ) AND
+((ISNULL(@Outcome,'') = '') OR (CEM.DocStatus IN (select [value] from fn_list_to_column(@Outcome,',')) )) AND 
+((ISNULL(@MonthCreated,'') = '') OR ((month(CEM.DateCreated) in (select [value] from fn_list_to_column(@MonthCreated,',')) ) AND (year(CEM.DateCreated) = year(getDate())) )) AND
+((ISNULL(@LastContacted,'') = '') OR (datediff(DAY,CEM.PipelineLastDate,@LastContacted) = 0 ))  AND
+((ISNULL(@Other1,0) = 0) OR (Other1.LookupID = @Other1)) AND 
+((ISNULL(@ExpectedOrder,'') = '') OR ( (month(CEM.expectedOrder) = @ExpectedOrder ) AND (year(CEM.expectedOrder) = year(getDate())) ) )
 --{order}
 
 

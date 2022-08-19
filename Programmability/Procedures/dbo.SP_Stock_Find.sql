@@ -37,8 +37,8 @@ AS
 --Created by  : Hal Fynn  
 --Created date  : 2017/12/04 16:45  
 --Last modified by : Dylan auton
---Last modified date: 2021/08/19
---Comments   : added filtering for container restrictions
+--Last modified date: 2022/08/10
+--Comments   : fixed discount override
   
 SET NOCOUNT ON  
 SET ANSI_WARNINGS OFF  
@@ -175,65 +175,81 @@ CASE WHEN @SortType = 4 THEN B.StockDescription END
 ) as 'RowNumber', * FROM  
 (  
 SELECT TOP (@count)  
-STK.StockID,  
-STK.StockCode,  
-STK.StockDescription,  
-SA.Available as [QtyAvailable],  
-SA.QtyInContainer,  
-isnull(ER.Currency,ERR.Currency) as [Currency],    
-ISNULL(@SupplierTaxType,isnull(TT.TaxTypeID,TTT.TaxTypeID)) as [TaxTypeID],  
-ISNULL(@SupplierTaxName,isnull(TT.TaxTypeName, TTT.TaxTypeName )) as [TaxTypeName] ,  
-ISNULL(@SupplierTaxPerc,isnull(TT.TaxPercentage ,TTT.TaxPercentage )) as [TaxPercent],  
-((CASE WHEN ISNULL(SP.CostPriceExBuffer,0) > 0 THEN SP.CostPriceEx * ((ISNULL(SP.CostPriceExBuffer,0) + 100) / 100 ) ELSE SP.CostPriceEx END) / ISNULL(ER.Rate,ERR.Rate)) as [UnitCostExVAT],  
-(SP.SellingPriceEx / ISNULL(ER.Rate,ERR.Rate)) as [UnitPriceExVAT],  
-ISNULL(ED.DiscountFixed, SP.SellingPriceEx / ISNULL(ER.Rate, ERR.Rate)) * ((100 - ISNULL(ED.DiscountPercent, 0)) /100 ) as [UnitPriceExVATAfterDiscount], 
-(SP.MinSellingPriceEx / ISNULL(ER.Rate,ERR.Rate)) as [MinUnitPriceExVAT],  
-SP.NoDiscountAllowed,
-ED.DiscountFixed,  
-(CASE WHEN ISNULL(ED.DiscountFixed,0) != 0 AND (ISNULL(SP.SellingPriceEx,0) / ISNULL(ER.Rate,ERR.Rate)) != 0  
-THEN ((((ISNULL(ED.DiscountFixed,0) / (ISNULL(SP.SellingPriceEx,0) / ISNULL(ER.Rate,ERR.Rate))) * 100) - 100) * -1) ELSE ED.DiscountPercent END) as DiscountPercent,  
-STK.StockType as [StockTypeID],  
-LT.Value as [StockType],  
-STK.SubTypeID as [StockSubTypeID],  
-LLST.Value as [StockSubType],  
-STK.SubLinkLookupID as [StockSubSubTypeID],  
-LLLST.Value as [StockSubSubType],  
-STK.Specifications,  
-isnull(STK.[Length],0)/1000 as [Length(m)],  
-isnull(STK.[Width],0) /1000 as [Width(m)],  
-isnull(STK.[Height],0) /1000 as [Height(m)],  
-isnull(STK.[Weight],0) /1000 as [Weight(kg)],  
-STK.Additional1,  
-STK.Additional2,  
-STK.Additional3,  
-STK.Additional4,  
-STK.Additional5,  
-STK.Additional6,  
-LAdd5.value as [Additional5Name],  
-LAdd6.value as [Additional6Name] ,  
-STK.Additional7,  
-STK.Additional8,  
-STK.Additional9,  
-STK.Additional10,  
-LAdd9.value as [Additional9Name],  
-LAdd10.value as [Additional10Name],  
-STK.Additionaldate,  
-STK.StockImage,  
-LLC.LinkLookupID as [ContainerID],  
-LLC.Value as [Container],  
-LLC.LinkedTo as [DivisionID],  
-isnull(LPC.Value, 'No price') as [PriceCategory],  
-LPC.LookupID AS [PriceCategoryID],  
-LLC.LinkedTo2 as [ReportCategoryID],  
-(CASE WHEN ISNULL(STK.RequiresScanning,0) = 1 THEN 'True' ELSE 'False' END) as [RequiresScanning],  
-ISNULL(STK.IsManufactured,0) as [IsManufactured],  
-ISNULL(STK.IsTangible,0) as [IsTangible],  
-(CASE WHEN ESR.EntityStockRecommendID is null THEN CAST(0 as bit) ELSE CAST(1 as bit) END) as [isRecommended],  
-ISNULL(STK.IsRentable,0) as [IsRentable],  
-STK.quoteGroupID,
-ISNULL(STK.IsHidden,0) as IsHidden,
-(CASE WHEN usf.UserStockFavouriteID IS NULL THEN CAST(0 as bit) ELSE CAST(1 as bit) END) as isFavourite,
-  prby.Value as UOM
+	STK.StockID,  
+	STK.StockCode,  
+	STK.StockDescription,  
+	SA.Available as [QtyAvailable],  
+	SA.QtyInContainer,  
+	isnull(ER.Currency,ERR.Currency) as [Currency],    
+	ISNULL(@SupplierTaxType,isnull(TT.TaxTypeID,TTT.TaxTypeID)) as [TaxTypeID],  
+	ISNULL(@SupplierTaxName,isnull(TT.TaxTypeName, TTT.TaxTypeName )) as [TaxTypeName] ,  
+	ISNULL(@SupplierTaxPerc,isnull(TT.TaxPercentage ,TTT.TaxPercentage )) as [TaxPercent],  
+	((CASE WHEN ISNULL(SP.CostPriceExBuffer,0) > 0 THEN SP.CostPriceEx * ((ISNULL(SP.CostPriceExBuffer,0) + 100) / 100 ) ELSE SP.CostPriceEx END) / ISNULL(ER.Rate,ERR.Rate))  as [UnitCostExVAT],  
+
+	CASE WHEN ISNULL(ED.DiscountFixed,0) <> 0 THEN
+		ED.DiscountFixed / ISNULL(ER.Rate,ERR.Rate)
+	ELSE
+		(SP.SellingPriceEx / ISNULL(ER.Rate,ERR.Rate)) 
+	END as [UnitPriceExVAT],  
+	CASE WHEN ISNULL(ED.DiscountFixed,0) <> 0 THEN
+		ED.DiscountFixed / ISNULL(ER.Rate, ERR.Rate)
+	ELSE
+		ISNULL(ED.DiscountFixed, SP.SellingPriceEx / ISNULL(ER.Rate, ERR.Rate)) * ((100 - ISNULL(ED.DiscountPercent, 0)) /100 ) 
+	END as [UnitPriceExVATAfterDiscount], 
+
+	(SP.MinSellingPriceEx / ISNULL(ER.Rate,ERR.Rate)) as [MinUnitPriceExVAT],  
+	SP.NoDiscountAllowed,
+	ED.DiscountFixed,  
+
+	CASE WHEN ISNULL(ED.DiscountFixed,0) <> 0 THEN
+		0.00
+	ELSE
+		(CASE WHEN ISNULL(ED.DiscountFixed,0) != 0 AND ISNULL(ED.DiscountPercent,0) = 0 AND (ISNULL(SP.SellingPriceEx,0) / ISNULL(ER.Rate,ERR.Rate)) != 0  
+		THEN ((((ISNULL(ED.DiscountFixed,0) / (ISNULL(SP.SellingPriceEx,0) / ISNULL(ER.Rate,ERR.Rate))) * 100) - 100) * -1) ELSE ED.DiscountPercent END) 
+	END as DiscountPercent,
+	
+	STK.StockType as [StockTypeID],  
+	LT.Value as [StockType],  
+	STK.SubTypeID as [StockSubTypeID],  
+	LLST.Value as [StockSubType],  
+	STK.SubLinkLookupID as [StockSubSubTypeID],  
+	LLLST.Value as [StockSubSubType],  
+	STK.Specifications,  
+	isnull(STK.[Length],0)/1000 as [Length(m)],  
+	isnull(STK.[Width],0) /1000 as [Width(m)],  
+	isnull(STK.[Height],0) /1000 as [Height(m)],  
+	isnull(STK.[Weight],0) /1000 as [Weight(kg)],  
+	STK.Additional1,  
+	STK.Additional2,  
+	STK.Additional3,  
+	STK.Additional4,  
+	STK.Additional5,  
+	STK.Additional6,  
+	LAdd5.value as [Additional5Name],  
+	LAdd6.value as [Additional6Name] ,  
+	STK.Additional7,  
+	STK.Additional8,  
+	STK.Additional9,  
+	STK.Additional10,  
+	LAdd9.value as [Additional9Name],  
+	LAdd10.value as [Additional10Name],  
+	STK.Additionaldate,  
+	STK.StockImage,  
+	LLC.LinkLookupID as [ContainerID],  
+	LLC.Value as [Container],  
+	LLC.LinkedTo as [DivisionID],  
+	isnull(LPC.Value, 'No price') as [PriceCategory],  
+	LPC.LookupID AS [PriceCategoryID],  
+	LLC.LinkedTo2 as [ReportCategoryID],  
+	(CASE WHEN ISNULL(STK.RequiresScanning,0) = 1 THEN 'True' ELSE 'False' END) as [RequiresScanning],  
+	ISNULL(STK.IsManufactured,0) as [IsManufactured],  
+	ISNULL(STK.IsTangible,0) as [IsTangible],  
+	(CASE WHEN ESR.EntityStockRecommendID is null THEN CAST(0 as bit) ELSE CAST(1 as bit) END) as [isRecommended],  
+	ISNULL(STK.IsRentable,0) as [IsRentable],  
+	STK.quoteGroupID,
+	ISNULL(STK.IsHidden,0) as IsHidden,
+	(CASE WHEN usf.UserStockFavouriteID IS NULL THEN CAST(0 as bit) ELSE CAST(1 as bit) END) as isFavourite,
+	prby.Value as UOM
 FROM AccStock STK  
 LEFT JOIN Lookup LT  
 ON STK.StockType  = LT.LookupID  
@@ -368,7 +384,7 @@ BEGIN
 INSERT INTO #EntityDiscounts  
 SELECT STK.StockID, min(DiscountPercent) as [DiscountPercent], min(DiscountFixed) as [DiscountFixed]  
 FROM AccEntityDiscount ED  
-LEFT JOIN (SELECT * FROM AccEntityDiscountPriceCategory WHERE (CharIndex(',' + convert(varchar, PriceCategoryID) + ',' ,  ',' + @PriceCategoryID + ',') > 0)) EDPC  
+LEFT JOIN (SELECT * FROM AccEntityDiscountPriceCategory WHERE (CharIndex(',' + convert(varchar, PriceCategoryID) + ',' ,  ',' + N'0,22016' + ',') > 0)) EDPC  
   ON ED.EntityDiscountID = EDPC.EntityDiscountID  
 LEFT JOIN (SELECT * FROM AccEntityDiscountStockType) EDST  
   ON ED.EntityDiscountID = EDST.EntityDiscountID  
@@ -419,7 +435,7 @@ ISNULL(@SupplierTaxPerc,isnull(TT.TaxPercentage ,TTT.TaxPercentage )) as [TaxPer
 (SP.MinSellingPriceEx / ISNULL(ER.Rate,ERR.Rate)) as [MinUnitPriceExVAT],  
 SP.NoDiscountAllowed,
 ED.DiscountFixed,  
-(CASE WHEN ISNULL(ED.DiscountFixed,0) != 0 AND(ISNULL(SP.SellingPriceEx,0) / ISNULL(ER.Rate,ERR.Rate)) != 0  
+(CASE WHEN ISNULL(ED.DiscountFixed,0) != 0 AND ISNULL(ED.DiscountPercent,0) = 0 AND (ISNULL(SP.SellingPriceEx,0) / ISNULL(ER.Rate,ERR.Rate)) != 0  
 THEN ((((ISNULL(ED.DiscountFixed,0) / (ISNULL(SP.SellingPriceEx,0) / ISNULL(ER.Rate,ERR.Rate))) * 100) - 100) * -1) ELSE ED.DiscountPercent END) as DiscountPercent,  
 STK.StockType as [StockTypeID],  
 LT.Value as [StockType],  
