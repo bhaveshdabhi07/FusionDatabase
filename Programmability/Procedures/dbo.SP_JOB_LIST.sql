@@ -160,8 +160,11 @@ DECLARE @IncludeCompletedParam bit = @IncludeCompleted
 DECLARE @IncludeCancelledParam bit = @IncludeCancelled
 
 
---Declare @IsJobManager bit
---set @IsJobManager = (select ISNULL(ss.isJobManager,0) from Users uu join Staff ss on uu.StaffID = ss.StaffID where uu.UserID = @UserID)
+Declare @IsJobManager bit
+set @IsJobManager = (select ISNULL(ss.isJobManager,0) from Users uu join Staff ss on uu.StaffID = ss.StaffID where uu.UserID = @UserID)
+
+Declare @StaffID int
+set @StaffID = (select StaffID from Users where UserID = @UserID)
 
 Declare @EnableJobTypeConfig varchar(50)
 set @EnableJobTypeConfig = (select SettingValue from SystemSetting where SettingName = 'LOAD_JOBS_BASED_ON_JOB_TYPES')
@@ -542,6 +545,8 @@ Left Join Entity INVENT
 where P.isJob = 1 
 AND (@IsAdminParam = 1 OR E.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))
 
+AND (@IsAdminParam = 1 OR ISNULL(@IsJobManager,0) = 0 OR (ISNULL(@IsJobManager,1) = 1 AND P.ProjectManagerID = @StaffID))
+
 AND ((@ShowCompletedParam = 1 AND @ShowCanceledParam = 1 AND (ISNULL(LSTAT.Value,'') LIKE '%complete%' OR ISNULL(LSTAT.Value,'') LIKE '%cancel%'))
 
 OR ((@ShowCompletedParam = 1 AND @ShowCanceledParam = 0 AND ISNULL(LSTAT.Value,'') LIKE '%complete%'))
@@ -719,6 +724,8 @@ Left Join Entity HOLENT
 where P.isJob = 1 
 AND (@IsAdminParam = 1 OR E.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))
 
+AND (@IsAdminParam = 1 OR ISNULL(@IsJobManager,0) = 0 OR (ISNULL(@IsJobManager,1) = 1 AND P.ProjectManagerID = @StaffID))
+
 AND ((@ShowCompletedParam = 1 AND @ShowCanceledParam = 1 AND (ISNULL(LSTAT.Value,'') LIKE '%complete%' OR ISNULL(LSTAT.Value,'') LIKE '%cancel%'))
 
 OR ((@ShowCompletedParam = 1 AND @ShowCanceledParam = 0 AND ISNULL(LSTAT.Value,'') LIKE '%complete%'))
@@ -815,7 +822,7 @@ AND(ISNULL(@SearchParam,'') = '' OR (CHARINDEX(@SearchParam,E.Company + ' ' + CA
 AND (@QuoteDescriptionParam IS NULL OR Convert(varchar(50), cem.DocID) LIKE '%'+@QuoteDescriptionParam+'%' OR Convert(varchar(50), cem.Descr) LIKE '%'+@QuoteDescriptionParam+'%')
 
 and (@ProjectNameParam IS NULL OR Convert(varchar(50), p.ProjectID) LIKE '%'+@ProjectNameParam+'%' OR p.ProjectNum LIKE '%'+@ProjectNameParam+'%'))
-
+ 
 Update #TEMP
 Set [RowCount] = @RowCount
 

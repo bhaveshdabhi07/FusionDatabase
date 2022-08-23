@@ -2,6 +2,9 @@
   [QuickAddNewModulePerId] [int] IDENTITY,
   [QuickAddNewModuleId] [int] NULL,
   [UserLevelId] [int] NULL,
+  [DisplayName] [varchar](500) NULL,
+  [IsHidden] [bit] NULL,
+  [Position] [int] NULL,
   CONSTRAINT [PK_QuickAddNewModulePermission] PRIMARY KEY CLUSTERED ([QuickAddNewModulePerId])
 )
 ON [PRIMARY]
