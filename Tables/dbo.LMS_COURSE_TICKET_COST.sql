@@ -8,6 +8,7 @@
   [NoOfTicketsAvailable] [int] NULL,
   [ShowThisTicket] [bit] NULL,
   [GroupTicket] [bit] NULL,
+  [SellTo] [varchar](5000) NULL,
   CONSTRAINT [PK_LMS_COURSE_TICKET_COST] PRIMARY KEY CLUSTERED ([CourseTicketID])
 )
 ON [PRIMARY]

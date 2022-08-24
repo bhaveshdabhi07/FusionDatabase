@@ -39,7 +39,8 @@ ISNULL(lms.Address1,'')+' '+ISNULL(lms.Address2,'')+' '+ISNULL(lms.Address3,'')+
 		lct.TicketCost,
 		lct.TicketCostType,
 		lct.TicketDetails,
-		lct.NoOfTicketsAvailable
+		lct.NoOfTicketsAvailable,
+		lct.SellTo
 from LMS_COURSE_MASTER lms 
 left join LMS_COURSE_DATES lcd on lms.CourseID = lcd.CourseID
 left join (select * from LMS_COURSE_TICKET_COST where ISNULL(ShowThisTicket,0) = 1) lct on lms.CourseID = lct.CourseID
