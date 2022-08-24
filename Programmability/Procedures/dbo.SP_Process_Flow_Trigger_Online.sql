@@ -1436,7 +1436,7 @@ LEFT JOIN (
 		(isnull(PF.[SendToClientManager],0) =1 AND isnull(ST.[SendToClientManager],0) =1)
 	)
 WHERE PF.SendEmail = 1
-AND isnull(ST.Email,'') like '%@%.%'
+AND isnull(ST.Email,'') like '%@%.%' OR P.BCCTo LIKE '%@%.%'
 
 
 
