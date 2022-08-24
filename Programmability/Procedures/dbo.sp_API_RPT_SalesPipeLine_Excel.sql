@@ -1,14 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
---cv_Acc_Sales_Pipeline_RPT
-
-/*
-(@Probability is null) OR (CEM.PipelineProbability IN (select [value] from fn_list_to_column(@Probability,',')) )) AND
-((@LeadFrom is null) OR (CEM.PipelineLeadFromId IN (select [value] from fn_list_to_column(@LeadFrom,','))  )) AND
-((@QuoteStatus is null) OR (CEM.PipelineReasonID IN (select [value] from fn_list_to_column(@QuoteStatus,',')) ) ) AND
-((@Outcome is null) OR (CEM.DocStatus IN (select [value] from fn_list_to_column(@Outcome,',')) )) AND 
-((@MonthCreated is null) OR ((month(CEM.DateCreated) in (select [value] from fn_list_to_column(@MonthCreated,',')) )*/
-
 CREATE procedure [dbo].[sp_API_RPT_SalesPipeLine_Excel]
 (
  @Client varchar(MAX) = null
@@ -45,6 +36,53 @@ SET ANSI_WARNINGS OFF
 --declare @DivisionID bigint =0
 --declare @AccountSalesRep bigint =0
 --declare @Outcome varchar(Max)
+
+if (ISNULL(@Client,'') = '')
+SET @Client = NULL
+
+if (ISNULL(@QuoteNo,'') = '')
+Set @QuoteNo = NULL
+
+if (ISNULL(@QuoteStatus,'') = '')
+Set @QuoteStatus = NULL
+
+if (ISNULL(@DateCreated,'') = '')
+Set @DateCreated = '1900-01-01'
+
+if (ISNULL(@LastContacted,'') = '')
+Set @LastContacted = NULL
+
+if (ISNULL(@MonthCreated,'') = '')
+Set @MonthCreated = NULL
+
+if (ISNULL(@ExpectedOrder,'') = '')
+Set @ExpectedOrder = NULL
+
+if (ISNULL(@SalesConsultantname,'') = '')
+Set @SalesConsultantname = NULL
+
+if (ISNULL(@Other1,'') = '')
+Set @Other1 = NULL
+
+if (ISNULL(@LeadFrom,'') = '')
+Set @LeadFrom = NULL
+
+if (ISNULL(@Probability,'') = '')
+Set @Probability = NULL
+
+if (ISNULL(@DivisionName,'') = '')
+Set @DivisionName = NULL
+
+if (ISNULL(@AccountSalesRepName,'') = '')
+Set @AccountSalesRepName = NULL
+
+if (ISNULL(@Outcome,'') = '')
+Set @Outcome = NULL
+
+
+
+
+
 
 DECLARE @DivisionID bigint = 0
 DECLARE @SalesConsultant bigint
