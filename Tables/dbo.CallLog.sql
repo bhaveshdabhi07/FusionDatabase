@@ -37,6 +37,7 @@
   [DocumentName] [varchar](100) NULL,
   [CallLogEntityID] [int] NULL,
   [DateCompleted] [datetime] NULL,
+  [PhoneNo] [varchar](50) NULL,
   CONSTRAINT [PK_CallLog] PRIMARY KEY CLUSTERED ([CallLogID])
 )
 ON [PRIMARY]
