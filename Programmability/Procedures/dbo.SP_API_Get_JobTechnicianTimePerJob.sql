@@ -18,13 +18,14 @@ Select
 	LEFT(S.FirstName,1) + LEFT(S.Surname,1) as [Initials],
 	S.StaffPicture,
 	Stat.[Status] as [CurrentStatus],
+	Stat.JobTimeStatusID as ClockInStatusID,
 	JTT.PauseComments,
 	ROUND(CAST(CASE WHEN Convert(float,ISNULL(JTT.TotalTime,0)) = 0 THEN Convert(float,ISNULL(JTT.TotalTime,0)) ELSE Convert(float,ISNULL(JTT.TotalTime,0) / 60) END as float),2) as [TotalTime],
 	ROUND(CAST(CASE WHEN ISNULL(JTT.TotalPauseTime,0) = 0 THEN ISNULL(JTT.TotalPauseTime,0) ELSE Convert(float,ISNULL(JTT.TotalPauseTime,0) / 60) END as float),2) as [TotalPauseTime]
 From JobTechnician JT
 Left Join (Select ProjectID, StaffID, PauseComments, Convert(float,SUM(DurationMinutes)) as TotalTime, convert(float,SUM(PauseDurationMinutes)) as [TotalPauseTime] From JobTechnicianTimesheet Where ProjectID = @ProjectID Group By ProjectID, StaffID, PauseComments) JTT
 ON JT.ProjectID = JTT.ProjectID AND JT.StaffID = JTT.StaffID
-Left Join (Select ProjectID, StaffID, MAX(Status) as [Status] From JobTechnicianTimesheet Where ProjectID = @ProjectID Group By ProjectID, StaffID) STAT
+Left Join (Select ProjectID, StaffID,MAX(JobTimeStatusID) as JobTimeStatusID, MAX(Status) as [Status] From JobTechnicianTimesheet Where ProjectID = @ProjectID Group By ProjectID, StaffID) STAT
 ON JT.ProjectID = STAT.ProjectID AND JT.StaffID = STAT.StaffID
 Left Join Staff S
 ON JT.StaffID = S.StaffID

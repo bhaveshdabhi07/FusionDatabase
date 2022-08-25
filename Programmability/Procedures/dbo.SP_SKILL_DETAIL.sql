@@ -108,7 +108,7 @@ FROM (
 		and (isnull(@BusinessUnitIDs,'')='' OR CharIndex(',' + convert(varchar,stf.JobDepartment ) +',' ,  ',' + @BusinessUnitIDs + ',') > 0)
 		and (isnull(@AreaName,'')='' OR SD.City like '%'+@AreaName+'%') 
 		and (isnull(@ProvinceName,'')='' OR SD.Region like '%'+@ProvinceName+'%') 
-		and ((@IsDetail=0) or (@IsDetail=1 and CharIndex(',' + convert(varchar, stf.StaffID) +',' ,  ',' + @FilterStaffIDs + ',') > 0))
+		and (isnull(@FilterStaffIDs,'')='' OR CharIndex(',' + convert(varchar, stf.StaffID) +',' ,  ',' + @FilterStaffIDs + ',') > 0)
 		AND (ISNULL(@DynamicWhere,'') = '' OR T.StaffID IS NOT NULL)
 	GROUP BY 
 		stf.StaffID,
@@ -175,7 +175,7 @@ where stf.isActive=1
 	and (isnull(@BusinessUnitIDs,'')='' OR CharIndex(',' + convert(varchar,stf.JobDepartment ) +',' ,  ',' + @BusinessUnitIDs + ',') > 0)
 	and (isnull(@AreaName,'')='' OR SD.City like '%'+@AreaName+'%') 
 	and (isnull(@ProvinceName,'')='' OR SD.Region like '%'+@ProvinceName+'%') 
-	and ((@IsDetail=0) or (@IsDetail=1 and CharIndex(',' + convert(varchar, stf.StaffID) +',' ,  ',' + @FilterStaffIDs + ',') > 0))
+	and (isnull(@FilterStaffIDs,'')='' OR CharIndex(',' + convert(varchar, stf.StaffID) +',' ,  ',' + @FilterStaffIDs + ',') > 0)
 
 	AND (ISNULL(@DynamicWhere,'') = '' OR T.StaffID IS NOT NULL)
 GROUP BY 
