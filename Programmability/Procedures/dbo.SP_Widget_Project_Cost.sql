@@ -4,7 +4,7 @@ CREATE PROCEDURE [dbo].[SP_Widget_Project_Cost]
 (
 	@StartDate datetime,
 	@EndDate datetime,
-	@ProjectIDs nvarchar(max)
+	@ModuleIDs nvarchar(max)
 )
 
 AS
@@ -22,8 +22,8 @@ DECLARE @ProjectIDs nvarchar(max) = NULL
 */
 
 Select
-	SUM(T.HoursDone * RA.RateAmount),
-	P.ProjectName
+	SUM(T.HoursDone * RA.RateAmount) as Target,
+	M.ModuleName as Workcode
 From Timesheet T
 Left Join (Select * From RateCardAmount Where IsCostToCompany = 1) RA
 ON T.ProjectID = RA.ProjectID
@@ -34,9 +34,11 @@ Left Join Users U
 ON T.DeveloperID = U.USerID	
 Left Join Staff S
 ON U.StaffID = S.StaffID
-Left Join Projects P
-ON T.ProjectID = P.ProjectID
-Where T.TimesheetDate BETWEEN @StartDate AND @EndDate
-AND (@ProjectIDs is null OR CharIndex(',' + convert(varchar,T.ProjectID) +',' ,  ',' + @ProjectIDs + ',') > 0)
-group By P.ProjectName
+Left Join Modules M
+ON T.ModuleID = M.ModuleID
+Where CAST(T.TimesheetDate AS DATE) between CAST(@StartDate AS DATE) AND CAST(@EndDate AS DATE)
+AND (@ModuleIDs is null OR CharIndex(',' + convert(varchar,T.ModuleID) +',' ,  ',' + @ModuleIDs + ',') > 0)
+AND T.ModuleID IS NOT NULL
+group By M.ModuleName 
+
 GO
