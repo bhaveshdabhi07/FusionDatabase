@@ -34,6 +34,16 @@
   [OriginalCapitalBalance] [float] NULL,
   [OriginalInstallmentAmount] [float] NULL,
   [OriginalIntrestRate] [float] NULL,
+  [RaisingFee] [float] NULL,
+  [AdminFee] [float] NULL,
+  [TotalLoan] [float] NULL,
+  [RequiredIIR] [varchar](500) NULL,
+  [ResultantIRR] [varchar](500) NULL,
+  [IRRLow] [varchar](500) NULL,
+  [IRRHigh] [varchar](500) NULL,
+  [FirstInvDate] [datetime] NULL,
+  [FirstPaymentDate] [datetime] NULL,
+  [Months] [int] NULL,
   CONSTRAINT [PK_LIABILITY_MASTER] PRIMARY KEY CLUSTERED ([DocID])
 )
 ON [PRIMARY]

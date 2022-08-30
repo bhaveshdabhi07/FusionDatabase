@@ -38,7 +38,7 @@ Declare @StatBatchList Table
 Insert into @StatBatchList(AccStatBatchID,ReportCategoryID,ReportCategoryName,Month,StatBatchType,StatBatchStatusID,
 StatBatchStatusName,TotalValue,CreateDate,DivisionID,DivisionName)
 select ab.AccStatBatchID,ab.ReportCategoryID,rcat.Value,ab.Month,ab.StatBatchType,ab.StatBatchStatusID,
-abst.Value,SUM(astat.Value),ab.CreatedDate,ab.DivisionID,dv.Value DivisionName from AccStatBatch ab
+abst.Value,SUM(ISNULL(astat.Value,0)),ab.CreatedDate,ab.DivisionID,dv.Value DivisionName from AccStatBatch ab
 left join Lookup rcat on ab.ReportCategoryID=rcat.LookupID
 left join Lookup abst on ab.StatBatchStatusID=abst.LookupID
 left join Lookup dv on ab.DivisionID=dv.LookupID
@@ -126,5 +126,4 @@ ON SL.Status=SLCOUNT.Status
 order by SVC.Position
 
 END
-
 GO

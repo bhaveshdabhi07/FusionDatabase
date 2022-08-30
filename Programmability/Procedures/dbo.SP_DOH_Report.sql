@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_DOH_Report] (@StartDate datetime,@ToDate datetime,@LocationID nvarchar(max))
 as
 ------------------------------------------------------------------
@@ -19,13 +18,15 @@ logs.Date,
 MM.Additional3 as [SourceType],
 ISNULL(a.TodaysActivity,0) as TodaysActivity,
 'Gbq' as Measurement,
-MM.Additional2 as [SourceSerialNumber],
+MM.Additional4 as [SourceSerialNumber],
 LL.Comments as [SerialNumber],
 (CASE WHEN MM.Additional3 LIKE 'CO%' OR MM.Additional3 LIKE 'CS%' THEN 'Measure and Control' 
 WHEN MM.Additional3 LIKE 'Ir%' OR MM.Additional3 LIKE 'SE%' THEN 'Industrial Radiography' ELSE '' END) as [Use],
 e.Company as AcquiredFrom,
 e.VendorNumber,
-L.Value as Location
+L.Value as Location,
+ISNULL((select Country from EntityAddress where EntityID = e.EntityID AND AddressType = 'Physical'),(select Country from EntityAddress where EntityID = e.EntityID AND AddressType = 'Postal')) as Country,
+s.Company as ShippedTo
 From AccMANUFACTURE_MATERIALS MM
 JOIN (SELECT *
 FROM (
@@ -40,6 +41,7 @@ ON MM.ToContainerID = LL.LinkLookupID
 Left Join Lookup L
 ON MM.Additional9 = L.LookupID
 Left Join Entity e on MM.EntityID = e.EntityID
+Left Join Entity s on MM.SupplierID = s.EntityID
 Where (@StartDate IS NULL OR CAST(logs.Date as date) >= CAST(@StartDate as date))
 AND (@ToDate IS NULL OR CAST(logs.Date as date) <= CAST(@ToDate as date))
 AND (@LocationID IS NULL OR CharIndex(',' + convert(varchar,logs.LocationID) +',' ,  ',' + @LocationID + ',') > 0)
