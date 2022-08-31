@@ -32,7 +32,7 @@ From AccStockTakeMaster SM
 Left Join Lookup L
 ON SM.DivisionID = L.LookupID
 Where ((@DateFrom IS NULL OR @DateTo IS NULL) OR SM.DateCounted BETWEEN @DateFrom ANd @DateTo)
-AND (ISNULL(@Exported,0) = 0 OR SM.Exported = @Exported)
+AND ISNULL(SM.Exported,0) = ISNULL(@Exported,0)
 AND (ISNULL(@ExportedDocNo,'') = '' OR SM.ExportedDocNo = @ExportedDocNo)
 AND (ISNULL(@DocID,0) = 0 OR SM.DocID = @DocID)
 AND SM.DocStatus = 'Completed'

@@ -17,6 +17,7 @@
   [isVariantDoc] [bit] NULL,
   [Exported] [bit] NULL,
   [ExportedDocNo] [varchar](100) NULL,
+  [ReportCategoryID] [int] NULL,
   CONSTRAINT [PK_AccStockTakeMaster] PRIMARY KEY CLUSTERED ([DocID])
 )
 ON [PRIMARY]
