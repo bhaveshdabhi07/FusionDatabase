@@ -326,6 +326,22 @@ from COST_ESTIMATE_MASTER cm
 LEFt JOIn Users AS ur on (cm.CreatedBy= ur.UserID)
 WHERE  @IsDeal=1 and cm.PipelineLeadFromId=@LeadId
 
+UNION ALL --JOB STATUS LOG--
+
+select CONVERT(varchar, l.TechnicianTimesheetID) + '##JobTechnicianTimesheetLog' AS [key], u.UserID, null as EntityID,null as Company, null as EntityContactID, '' AS EntityContactIDStr, 'JobTechnicianTimesheetLog' AS Expr1,
+null as Looup, u.UserID as CreatedBy, l.Status AS Description, '' AS Subject, ISNULL(l.EndTime,l.StartTime) as DateCreated, ISNULL(l.EndTime,l.StartTime) as Expr4
+,  l.Status AS Expr6, null as DivID, U.FirstName + ' ' + U.Surname AS  Created_By, u.UserID as AssignedTo, 0 AS Perc
+, CONVERT(int, l.TechnicianTimesheetID) AS ID
+, l.StartTime AS StartDate
+, l.EndTime AS EndDate
+,'' as LeadName
+, '' as DealName,
+null as Location,null as Comments
+from JobTechnicianTimesheet l
+Left Join Users u on l.StaffID = u.StaffID
+left join Staff s on u.StaffID = s.StaffID
+WHERE ISNULL(@IsJob,0) = 1 and (l.ProjectID = @ProjectID)
+
 UNION ALL --DEAL JOB CREATED--
 
 select
