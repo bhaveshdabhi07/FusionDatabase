@@ -26,7 +26,7 @@ L.LookupID,
 1,
 ISNULL(TT.TaxTypeID, (Select Top 1 TaxTypeID From AccTaxType Where IsDefault = 1)),
 ISNULL(TT.TaxPercentage, (Select Top 1 TaxPercentage From AccTaxType where IsDefault = 1)),
-'Invoice Import ' + Convert(varchar,GetDate(),111),
+'Invoice Import',
 V.PONum
 
 From VitalInvoiceImport V
@@ -77,7 +77,7 @@ From DEBTOR_MASTER DM
 Left Join Lookup L ON DM.DivisionID = L.LookupID
 Left Join Projects P ON DM.ProjectID = P.ProjectID
 Left Join Entity E ON DM.EntityID = E.EntityID
-Where DocType = @DocType AND DocStatus = @DocStatus AND DM.Memo = 'Invoice Import ' + Convert(varchar,GetDate(),111)
+Where DocType = @DocType AND DocStatus = @DocStatus AND DM.Memo = 'Invoice Import'
 Group By E.accountnum, P.ProjectID,P.ProjectName, L.Value, DM.TaxTypeID, DM.Tax, DM.DivisionID) DM
 ON V.AccountNum = DM.accountnum
 AND V.Divisions = DM.Division
