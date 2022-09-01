@@ -69,7 +69,7 @@ Where EM.DocStatus = 'Completed'
 AND EM.DocType IN ('Stock Disbursement','Stock Transfer')
 AND (ISNULL(@DocType,'') = '' OR EM.DocType = @DocType)
 AND ((@DateFrom IS NULL OR @DateTo IS NULL) OR EM.DateCompleted BETWEEN @DateFrom AND @DateTo)
-AND (ISNULL(@Exported,0) = 0 OR EM.Exported = @Exported)
+AND (ISNULL(@Exported,0) = ISNULL(EM.Exported,0))
 AND (ISNULL(@ExportedDocNo,'') = '' OR EM.ExportedDoc = @ExportedDocNo)
 AND (ISNULL(@DocID,0) = 0 OR EM.DocID = @DocID)
 AND (ISNULL(@DocNo,0) = 0 OR EM.DocNo = @DocNo)
