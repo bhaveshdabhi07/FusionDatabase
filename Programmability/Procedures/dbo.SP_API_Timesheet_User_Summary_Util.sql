@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_API_Timesheet_User_Summary_Util]
 (
 @StartDate datetime,
@@ -34,6 +33,7 @@ A.[Client Account Number],
 A.[Staff Number] AS [Staff Number],
 A.[Staff Name] AS [Staff Name],
 A.[Staff Business Unit] AS [Staff Business Unit],
+A.StaffBillingStatus as [Staff Billing Status],
 A.[Delivery Manager],
 A.[Work Code],
 A.[Project Rate Type],
@@ -51,6 +51,7 @@ A.[Project Division],
 A.[Staff Number],
 A.[Staff Name],
 A.[Staff Business Unit],
+A.[StaffBillingStatus],
 A.[Client Business Category],
 A.Client,
 A.[Client Account Number],
@@ -86,6 +87,7 @@ ISNULL(S.StaffNum,'') AS [Staff Number],
 ISNULL(S.Staff,'') AS [Staff Name],
 ISNULL(LSBU.Value,'') AS [Staff Business Unit],
 ISNULL(LEBC.Value,'') AS [Client Business Category],
+ISNULL(STBS.Value,'') as [StaffBillingStatus],
 ISNULL(E.Company,'') AS [Client],
 ISNULL(E.AccountNum,'') as [Client Account Number],
 ISNULL(P.ProjectNum,'') + ' - ' + ISNULL(P.ProjectName,'') AS [Project Code - Name],
@@ -128,8 +130,10 @@ FROM TimesheetBilling
 ) DA
 LEFT JOIN (SELECT UserID, StaffID FROM Users) U
 ON DA.ForUserID = U.UserID
-LEFT JOIN (SELECT StaffID, isnull(firstname,'') + ' ' + isnull(surname,'') as [Staff], StaffNum, JobDepartment, IsPermanent, Jobdiscr, Departmentid, HRLocation,CosttoCompany FROM Staff) S
+LEFT JOIN (SELECT StaffID, isnull(firstname,'') + ' ' + isnull(surname,'') as [Staff], StaffNum, JobDepartment, IsPermanent, Jobdiscr, Departmentid, HRLocation,CosttoCompany, StaffTypeID FROM Staff) S
 ON U.StaffID = S.StaffID
+Left Join Lookup STBS
+ON S.StaffTypeID = STBS.LookupID
 LEFT JOIN Lookup LHRL
 ON LHRL.LookupID = S.HRLocation
 LEFT JOIN Lookup LSBU
@@ -189,6 +193,7 @@ LEFT JOIN STAFF SPM
 ON PMAN.StaffID = SPM.StaffID
 WHERE (DA.[Date] BETWEEN @StartDate AND @EndDate) AND  (isnull(SL.ChangedToDeptID , S.JobDepartment) in ( 0 ) OR '0' = convert(varchar,'0'))
 GROUP BY S.StaffNum,
+STBS.VAlue,
 LSBU.Value,
 LEBC.Value,
 LHRL.Value,
@@ -226,6 +231,7 @@ GROUP BY A.[Project Division], A.[Staff Number],
 A.[Staff Name],
 A.[Staff Business Unit],
 A.[Client Business Category],
+A.StaffBillingStatus,
 A.Client,
 A.[Project Code],
 A.[Project Name],
