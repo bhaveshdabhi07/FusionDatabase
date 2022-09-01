@@ -52,6 +52,7 @@ Select
 	A.[StaffName],
 	A.StaffPicture,
 	A.[StaffBusinessUnit],
+	A.StaffBillingStatus,
 	A.[DeliveryManager],
 	A.[WorkCode],
 	A.[ProjectRateType],
@@ -71,6 +72,7 @@ SELECT
 	A.[StaffName],
 	A.StaffPicture,
 	A.[StaffBusinessUnit],
+	A.[StaffBillingStatus],
 	A.[ClientBusinessCategory],
 	A.Client,
 	A.[ClientAccountNumber],
@@ -107,6 +109,7 @@ FROM (
 		ISNULL(S.StaffPicture,'') AS [StaffPicture],
 		ISNULL(LSBU.Value,'') AS [StaffBusinessUnit],
 		ISNULL(LEBC.Value,'') AS [ClientBusinessCategory],
+		ISNULL(STBS.Value,'') as [StaffBillingStatus],
 		ISNULL(E.Company,'') AS [Client],
 		ISNULL(E.AccountNum,'') as [ClientAccountNumber],
 		ISNULL(P.ProjectNum,'') + ' - ' + ISNULL(P.ProjectName,'') AS [ProjectCodeName],
@@ -150,8 +153,10 @@ FROM (
 		) DA
 	LEFT JOIN (SELECT UserID, StaffID FROM Users) U
 		ON DA.ForUserID = U.UserID
-	LEFT JOIN (SELECT StaffID, isnull(firstname,'') + ' ' + isnull(surname,'') as [Staff], StaffNum,StaffPicture, JobDepartment, IsPermanent, Jobdiscr, Departmentid, HRLocation,CosttoCompany FROM Staff) S
+	LEFT JOIN (SELECT StaffID, isnull(firstname,'') + ' ' + isnull(surname,'') as [Staff], StaffNum,StaffPicture, JobDepartment, IsPermanent, Jobdiscr, Departmentid, HRLocation,CosttoCompany,StaffTypeID FROM Staff) S
 		ON U.StaffID = S.StaffID
+	Left Join Lookup STBS
+	ON S.StaffTypeID = STBS.LookupID
 	LEFT JOIN Lookup LHRL
 		ON LHRL.LookupID = S.HRLocation
 	LEFT JOIN Lookup LSBU 
@@ -218,6 +223,7 @@ FROM (
 	S.StaffPicture,
 		LSBU.Value, 
 		LEBC.Value,
+		STBS.Value,
 		LHRL.Value,
 		P.ProjectNum, 
 		PRT.Value, 
@@ -253,6 +259,7 @@ GROUP BY A.[ProjectDivision], A.[StaffNumber],
 	A.[StaffName],
 	A.StaffPicture,
 	A.[StaffBusinessUnit],
+	A.StaffBillingStatus,
 	A.[ClientBusinessCategory],
 	A.Client,
 	A.[ProjectCode],
