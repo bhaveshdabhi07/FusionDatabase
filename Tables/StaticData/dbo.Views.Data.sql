@@ -1034,6 +1034,7 @@ SET IDENTITY_INSERT dbo.Views ON
 GO
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (7, N'cv_Acc_Pastel_Summary_Debtor_Export', N'', N'
 SELECT 
+DM.DocID,
 p.ProjectNum AS [Project Code], 
 DME.DocNo as [Dispatch Doc No],
 dd.StockDescription AS [Description],[GL Code],
@@ -1135,7 +1136,7 @@ GROUP BY G.LookupID, G.[GL Group] , GCI.GLCode
 WHERE dm.DocType = ''Invoice''
 AND dm.DocStatus in (''Completed'', ''Accepted'')
 AND isnull(dd.ComponentOfLineID,0) = 0
-AND dm.DocID in ({docids})', 0, '2022-08-10 11:56:06.000', NULL, 0, 1, 'FUSIONDEV', 'VishalS')
+AND dm.DocID in ({docids})', 0, '2022-08-26 12:46:45.000', 0, 0, 1, 'FUSIONDEV', 'ParthoB')
 
 GO
 SET IDENTITY_INSERT dbo.Views OFF
@@ -1201,34 +1202,68 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 SELECT [DocID], [Doc Date], [Company], [Project code] , [Dispatch Doc No], [Stock Code], [Stock Description] , [GL Code], [Qty], [Unit Price Excl], [Supplier Code], [Supplier Name], [Total Price Excl] 
  FROM (
 SELECT 0 AS [ID], DM.DocID, DM.DateCreated AS [Doc Date], C.Company, P.ProjectNum AS [Project Code], S.StockCode AS [Stock Code], S.StockDescription AS [Stock Description], convert(varchar,DD.Qty) as [Qty],
-	dbo.fnFormatNumber(isnull(DD.PriceEx,0) ) as [Unit Price Excl], E.accountnum AS [Supplier Code],  E.Company AS [Supplier Name], dbo.fnFormatNumber(IsNull(isnull(DD.PriceEx,0) * isnull(DD.Qty,0) * ((100 - ISNULL(DD.DiscPerc,0)) /100 )  * (1 + ISNULL(DD.HandlingFeePerc,0)/100),0.0)) AS [Total Price Excl] , convert(varchar,AGLC.GLCode) as [GL Code], DP.DocNo as [Dispatch Doc No]	
+	dbo.fnFormatNumber(isnull(DD.PriceEx,0) ) as [Unit Price Excl], E.accountnum AS [Supplier Code],  E.Company AS [Supplier Name], dbo.fnFormatNumber(IsNull(isnull(DD.PriceEx,0) * isnull(DD.Qty,0) * ((100 - ISNULL(DD.DiscPerc,0)) /100 )  * (1 + ISNULL(DD.HandlingFeePerc,0)/100),0.0)) AS [Total Price Excl] , convert(varchar,GLC.GLCode) as [GL Code], DP.DocNo as [Dispatch Doc No]	
 FROM DEBTOR_MASTER AS DM LEFT JOIN DEBTOR_DETAIL AS DD ON DD.DocID = DM.DocID
 LEFT JOIN Entity AS E ON E.EntityID = DD.SupplierID
 LEFT JOIN Entity AS C ON C.EntityID = DM.EntityID
 LEFT JOIN Projects AS P ON P.ProjectID = DD.ProjectID 
 LEFT JOIN AccStock AS S ON S.StockID = DD.StockID
-LEFT JOIN (Select Lineid, GL, Type from AccGL where Type=''Income'') GL On GL.LineID = DD.LineID
-LEFT JOIN (Select GLType, GLCode from AccGLCode ) AGLC on AGLC.GLType= GL.Type
+LEFT JOIN (
+	SELECT LookupID, Upper(Value) as [GL Group] 
+	FROM Lookup 
+	where class like ''JournalType'' 
+	UNION ALL
+	SELECT -1, ''ACCOUNTS RECEIVABLE''
+	UNION ALL
+	SELECT -2, ''OUTPUT VAT CONTROL'' 
+	UNION ALL
+	SELECT -4, ''INVENTORY'' 
+	UNION ALL
+	SELECT -5, ''INPUT VAT CONTROL'' 
+	UNION ALL
+	SELECT -6, ''BANK'' 
+	UNION ALL
+	SELECT -8, ''FOREIGN EXCHANGE'' 
+	UNION ALL
+	SELECT -9, ''ACCOUNTS PAYABLE'' 
+	UNION ALL
+	SELECT -10, ''UN-RECEIVED INVENTORY'' 
+	UNION ALL
+	SELECT -11, ''PREPAID EXPENSE'' 
+	UNION ALL
+	SELECT -12, ''CAPITAL'' 
+	UNION ALL
+	SELECT -13, ''INVENTORY EXPENSE'' 
+	UNION ALL
+	SELECT -14, ''CAPITAL INPUT VAT CONTROL'' 
+	UNION ALL
+	SELECT -15, ''CAPITAL OUTPUT VAT CONTROL'' 
+    UNION ALL
+    SELECT -16, ''DISCOUNT ALLOWED'' 
+    UNION ALL
+    SELECT -17, ''DISCOUNT RECEIVED'' 
+    UNION ALL
+    SELECT -18, ''OPENING BALANCE'' 
+) G	ON G.LookupID = S.JournalID
+LEFT JOIN (Select * from AccGLCode WHERE GLType = ''INCOME'') GLC On GLC.GLCategoryID = G.LookupID
 LEFT JOIN (Select DocNo, DocID from DEBTOR_MASTER where DocType =''Dispatch Note'') DP on DP.DocID= DM.PreviousDocID
 WHERE {DocType} AND CHARINDEX(isnull(CAST(DM.DocID AS VARCHAR(50)), 0), @DocID) > 0
 
 UNION ALL
 
 SELECT 1 AS [ID], DM.DocID AS [DocID], NULL [Doc Date], ''''[Company], ''''[Project code], ''''[StockCode], ''''[Stock Description], ''''[Qty], ''''[Unit Price Excl], ''''[Supplier Code], ''Totals Excl'' [Supplier Name],
-  	dbo.fnFormatNumber(IsNull(sum(DD.PriceEx * DD.Qty * ((100 - ISNULL(DD.DiscPerc,0)) /100 )  * (1 + ISNULL(DD.HandlingFeePerc,0)/100)), 0.0)) AS [Total Price Excl] , convert(varchar,AGLC.GLCode) as [GL Code], DP.DocNo as [Dispatch Doc No]
+  	dbo.fnFormatNumber(IsNull(sum(DD.PriceEx * DD.Qty * ((100 - ISNULL(DD.DiscPerc,0)) /100 )  * (1 + ISNULL(DD.HandlingFeePerc,0)/100)), 0.0)) AS [Total Price Excl] , '''' as [GL Code], DP.DocNo as [Dispatch Doc No]
 
 FROM DEBTOR_MASTER AS DM LEFT JOIN DEBTOR_DETAIL AS DD ON DD.DocID = DM.DocID
 LEFT JOIN Entity AS E ON E.EntityID = DD.SupplierID
 LEFT JOIN Entity AS C ON C.EntityID = DM.EntityID
 LEFT JOIN Projects AS P ON P.ProjectID = DD.ProjectID 
 LEFT JOIN AccStock AS S ON S.StockID = DD.StockID
-LEFT JOIN (Select Lineid, GL, Type from AccGL where Type=''Income'') GL On GL.LineID = DD.LineID
-LEFT JOIN (Select GLType, GLCode from AccGLCode ) AGLC on AGLC.GLType= GL.Type
 LEFT JOIN (Select DocNo, DocID from DEBTOR_MASTER where DocType =''Dispatch Note'') DP on DP.DocID= DM.PreviousDocID
 WHERE {DocType} AND
-CHARINDEX(isnull(CAST(DM.DocID AS VARCHAR(50)), 0), @DocID) > 0 GROUP BY DM.DocID , AGLC.GLCode, DP.DocNo
+CHARINDEX(isnull(CAST(DM.DocID AS VARCHAR(50)), 0), @DocID) > 0 GROUP BY DM.DocID, DP.DocNo
 ) TK ORDER BY DocId, ID 
-', 0, '2022-07-08 16:05:53.000', NULL, 0, 1, 'FUSIONDEV', 'ParthoB')
+', 0, '2022-08-31 07:49:54.000', 0, 0, 1, 'FUSIONDEV', 'JohanB')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (11, N'cv_GL_CanBeAdjust', N'', N'DECLARE @StockID int = {stockid}
 
 Select
@@ -2123,7 +2158,7 @@ CREATE TABLE #TempTable
 
 Insert Into #TempTable
 Select 
-	ISNULL(AA.CompanyBarcode,'''') as [Member No.],
+	ISNULL(AA.RefNo,'''') as [Member No.],
 	ISNULL(AA.SerialNo,'''') as [Member],
 	ISNULL(CVDF.Value,''''),
 	DD.StockDescription,
@@ -2170,7 +2205,7 @@ execute(@Query)
 SET ANSI_WARNINGS OFF
 SET NOCOUNT OFF
 
-', 0, '2022-06-14 08:18:18.000', NULL, 0, 1, 'FUSIONDEV', 'FreddyS')
+', 0, '2022-08-23 15:51:12.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 
 GO
 SET IDENTITY_INSERT dbo.Views OFF
@@ -5844,7 +5879,7 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 
 	LAccB.Value AS [Bank Account Type],
 	AccountName AS [Bank Account Name],
-	BankName AS [Bank Name],
+	LBN.Value as [Bank Name],
 	BranchName AS [Bank Branch Name],
 	S.Accountnum AS [Bank Account Number],
 	BranchCode AS [Bank Branch Code],
@@ -5913,8 +5948,9 @@ LEFT JOIN (SELECT StaffID, isnull(Firstname,'''') + '' '' + isnull(SurName,'''')
 LEFT JOIN Lookup LRL
 	On LRL.LookupID  = S.ReasonForLeaving
 LEFT JOIN Lookup LTL ON LTL.LookupID = S.Title
+LEFT JOIN Lookup LBN ON LBN.LookupID = S.BankID
 {where}
-ORDER BY surname', 0, '2021-05-29 08:33:42.000', NULL, 0, 1, 'FUSIONDEV', 'VishalS')
+ORDER BY surname', 0, '2022-08-25 10:44:37.000', 0, 0, 1, 'FUSIONDEV', 'ParthoB')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (142, N'qf_Staff', N'', N'SELECT
  staffid,isnull(ltrim(rtrim(firstname)),'''') + '' '' + isnull(ltrim(rtrim(surname)),'''') AS [Name],Staffnum as [Staff Number]
 FROM staff S
@@ -15174,7 +15210,7 @@ ORDER BY convert(varchar,G.DateCompleted,111),G.Doc,G.DocID,Cr,Dr
 
 
 SET NOCOUNT OFF
-SET ANSI_WARNINGS ON', 0, '2022-04-20 13:37:10.000', NULL, 0, 1, 'FUSIONDEV', 'YogeshA')
+SET ANSI_WARNINGS ON', 0, '2022-08-26 15:37:02.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (346, N'cv_ContractNotes', N'', N'select n.NoteID, n.Subject, n.Description, [Note Type], [Creator], [Modified By] 
 From contractnotes n
 Left Join (select lookupid, value as [Note Type] from lookup) l on l.lookupid = n.NoteTypeID
@@ -27902,7 +27938,7 @@ SELECT
     CONVERT(VARCHAR,sum(isnull([120days],0)),1) as [120+ Days], 
     CONVERT(VARCHAR,Sum(isnull([Current],0)) + sum(isnull([30days],0)) + Sum(isnull([60days],0)) + sum(isnull([90days],0)) + sum(isnull([120days],0)),1) as [Outstanding Balance]
 
-FROM (
+FROM ( SELECT * FROM (
 		SELECT Entityid, DivisionID, Currency,
 		CASE WHEN @UsePeriodic = 1 THEN
 			Case When DateDiff(Month,DateCompleted,@Date) <= 0  then CAST(DBO.fnFormatNumber(Totalincl) AS MONEY) End 
@@ -28222,23 +28258,23 @@ FROM (
 			FROM AccOpeningBalance DM
 			LEFT JOIN (SELECT Entityid, IsSupplier FROM Entity) E
 			ON DM.EntityID = E.EntityID AND isnull(DM.UseEC,0) = 0
-			LEFT JOIN (	SELECT Entityid, useec, - isnull(amtcurrent,0) as [TotalIncl], dateadd(d,0,datecreated) as [DateCompleted] FROM AccOpeningBalance
+			LEFT JOIN (	SELECT Entityid, useec, - isnull(amtcurrent,0) as [TotalIncl], dateadd(d,0,datecreated) as [DateCompleted],isnull([DivisionID],0) as DivisionID FROM AccOpeningBalance
 					UNION ALL
-					SELECT Entityid, useec, - isnull(amt30,0) as [TotalIncl], dateadd(MONTH,-1,datecreated) as [DateCompleted] FROM AccOpeningBalance
+					SELECT Entityid, useec, - isnull(amt30,0) as [TotalIncl], dateadd(MONTH,-1,datecreated) as [DateCompleted],isnull([DivisionID],0) as DivisionID FROM AccOpeningBalance
 					UNION ALL
-					SELECT Entityid, useec, - isnull(amt60,0) as [TotalIncl], dateadd(MONTH,-2,datecreated) as [DateCompleted] FROM AccOpeningBalance
+					SELECT Entityid, useec, - isnull(amt60,0) as [TotalIncl], dateadd(MONTH,-2,datecreated) as [DateCompleted],isnull([DivisionID],0) as DivisionID FROM AccOpeningBalance
 					UNION ALL
-					SELECT Entityid, useec, - isnull(amt90,0) as [TotalIncl], dateadd(MONTH,-3,datecreated) as [DateCompleted] FROM AccOpeningBalance
+					SELECT Entityid, useec, - isnull(amt90,0) as [TotalIncl], dateadd(MONTH,-3,datecreated) as [DateCompleted],isnull([DivisionID],0) as DivisionID FROM AccOpeningBalance
 					UNION ALL
-					SELECT Entityid, useec, - isnull(amt120,0) as [TotalIncl], dateadd(MONTH,-4,datecreated) as [DateCompleted] FROM AccOpeningBalance
+					SELECT Entityid, useec, - isnull(amt120,0) as [TotalIncl], dateadd(MONTH,-4,datecreated) as [DateCompleted],isnull([DivisionID],0) as DivisionID FROM AccOpeningBalance
 				) OB
-			ON DM.Entityid = OB.Entityid AND isnull(dm.Useec,0) = isnull(OB.UseEc,0)
+			ON DM.Entityid = OB.Entityid AND isnull(dm.Useec,0) = isnull(OB.UseEc,0) AND ISNULL(DM.DivisionID,0)=OB.DivisionID
 			WHERE isnull(e.IsSupplier, 0) = @IsSupplier
     ) A 
    LEFT JOIN (SELECT EntityID as [EntID] , DateCreated FROM AccOpeningBalance ) OB
    ON A.EntityID = OB.EntID
    WHERE (OB.DateCreated is null OR A.DateCompleted >= OB.DateCreated ) OR A.DocType IN(''Opening Balance'',''OB Settlement Discount'')
-)B
+)BB group by EntityId, DivisionId, Currency,[Current], [30Days],[60Days],[90Days],[120Days]) B
 LEFT JOIN (SELECT EntityID, AlternateCompanyID, SalesSolutionID FROM Entity) EE 
 	ON B.EntityID = EE.EntityID
 LEFT JOIN (SELECT EntityID, Switchboard, Email,InvoiceTo,accstatid, AccountNum as [Account], Company, CreditLimit,EntityCategoryID,SalesConsID,SalesSolutionID, entitytypeid, entitysubtypeid, PaymentTerms FROM Entity) E 
@@ -28289,7 +28325,7 @@ Group By E.Entityid, Account, Company,Currency, E.Switchboard,E.Email,AccEC.AccC
  LPDP.DateCompleted,LPDPDD.LastPaid,N.Notes, AvgD.[Avg. Days To Pay]
 {having}
 
-ORDER BY Company', 0, '2021-10-15 08:30:40.000', NULL, 0, 1, 'FUSIONDEV', 'Arvindt')
+ORDER BY Company', 0, '2022-08-30 15:51:03.000', 0, 0, 1, 'FUSIONDEV', 'YogeshA')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (534, N'cv_Acc_Check_Stock_Delete', N'', N'DECLARE @StockID  int
 SET @StockID = {stockid}
 SELECT DM.DocNo, DM.DocType,StockID FROM DEBTOR_MASTER DM 
@@ -67945,11 +67981,11 @@ SELECT
 	Round(Sum(isnull(BonusLeaveAccrued,0)) - Sum(isnull(BonusLeaveDayTaken,0)),2) as [Bonus Leave Remaining],
 
 	Round(Sum(isnull(StatLeaveAccrued,0)),2) as [Statutory Leave Accrued],
-	Round(Sum(isnull(S.StatLeaveDayTaken,0)),2) as [Statutory Leave Days Taken],
-	Round(Sum(isnull(StatLeaveAccrued,0)) - Sum(isnull(StatLeaveDayTaken,0)) + sum(isnull(StatCarryOverLeave,0)) + Sum(isnull(S.StatLeaveDayReset,0)),2) as [Statutory Leave Remaining],
+	Round(Sum(isnull(S.StatLeaveDayTaken,0) + isnull(S.StatLeaveDayPending,0)),2) as [Statutory Leave Days Taken],
+	Round(Sum(isnull(StatLeaveAccrued,0) - isnull(StatLeaveDayTaken,0) + isnull(StatCarryOverLeave,0) + isnull(S.StatLeaveDayReset,0) + isnull(S.StatLeaveDayPending,0)),2) as [Statutory Leave Remaining],
 	Round(Sum(isnull(NonStatLeaveAccrued,0)),2) as [Non-Statutory Leave Accrued],
-	Round(Sum(isnull(S.NonStatLeaveDayTaken,0)),2) as [Non-Statutory Leave Days Taken],
-	Round(Sum(isnull(NonStatLeaveAccrued,0)) - Sum(isnull(NonStatLeaveDayTaken,0)),2) as [Non-Statutory Leave Remaining]
+	Round(Sum(isnull(S.NonStatLeaveDayTaken,0) + isnull(S.StatLeaveDayPending,0)),2) as [Non-Statutory Leave Days Taken],
+	Round(Sum(isnull(NonStatLeaveAccrued,0) - isnull(NonStatLeaveDayTaken,0) + isnull(S.StatLeaveDayPending,0)),2) as [Non-Statutory Leave Remaining]
 
 FROM #Staff S
 LEFT JOIN (SELECT StaffID, max(LeaveprofileID) as [LeaveprofileID] FROM #Staff WHERE @Date Between AnnualCycleStart and AnnualCycleEnd  GROUP BY  StaffID) SLP	--< Gets the latest leave profile for the date in question
@@ -67990,7 +68026,7 @@ GROUP BY
 	LP.StudyLeave , 
 	LP.OverTimeLeave 
 {having}
-', 0, '2022-07-15 15:44:13.000', NULL, 0, 1, 'FUSIONDEV', 'Administrator')
+', 0, '2022-08-22 08:38:58.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1178, N'cv_JobAddressDefault', N'', N'SELECT TOP 1
   JA.ProjectID,
   JA.AddressType,
@@ -68277,7 +68313,7 @@ dbo.fnFormatnumber([Total Incl.])  as [Total Incl.],
 dbo.fnFormatnumber([Total Tax])  as [Total Tax]
 FROM @TaxReport ORDER BY Rank1, Rank2
 
-', 0, '2019-08-14 18:36:01.000', NULL, 0, 1, 'HAL_LAPTOP', 'HalF')
+', 0, '2022-08-24 15:20:05.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1186, N'cv_acc_Debtors_Ageing_Details_Backup_20170614', N'', N'
 DECLARE @Div as int
 DECLARE @Date as datetime
@@ -75241,10 +75277,16 @@ FROM
 	Round(Sum(isnull(OvertimeLeaveAccrued,0)) - Sum(isnull(S.OvertimeLeaveDayTaken,0)),8)  as [Overtime Leave Remaining],
 	Round(Sum(isnull(InjuryLeaveAccrued,0)) - Sum(isnull(S.InjuryLeaveDayTaken,0)),8)  as [Injury Leave Accrued],
 	Round(Sum(isnull(InjuryLeaveAccrued,0)) - Sum(isnull(S.InjuryLeaveDayTaken,0)),8)  as [Injury Leave Remaining],
-	Round(Sum(isnull(StatLeaveAccrued,0)) - Sum(isnull(S.StatLeaveDayTaken,0)),8)  as [Statutory Leave Accrued],
-	Round(Sum(isnull(StatLeaveAccrued,0)) - Sum(isnull(S.StatLeaveDayTaken,0)),8)  as [Statutory Leave Remaining],
-	Round(Sum(isnull(NonStatLeaveAccrued,0)) - Sum(isnull(S.NonStatLeaveDayTaken,0)),8)  as [Non-Statutory Leave Accrued],
-	Round(Sum(isnull(NonStatLeaveAccrued,0)) - Sum(isnull(S.NonStatLeaveDayTaken,0)),8)  as [Non-Statutory Leave Remaining],
+	--Round(Sum(isnull(StatLeaveAccrued,0)) - Sum(isnull(S.StatLeaveDayTaken,0)),8)  as [Statutory Leave Accrued],
+	--Round(Sum(isnull(StatLeaveAccrued,0)) - Sum(isnull(S.StatLeaveDayTaken,0)),8)  as [Statutory Leave Remaining],
+	--Round(Sum(isnull(NonStatLeaveAccrued,0)) - Sum(isnull(S.NonStatLeaveDayTaken,0)),8)  as [Non-Statutory Leave Accrued],
+	--Round(Sum(isnull(NonStatLeaveAccrued,0)) - Sum(isnull(S.NonStatLeaveDayTaken,0)),8)  as [Non-Statutory Leave Remaining],
+
+	Round(Sum(isnull(StatLeaveAccrued,0))+ Sum(isnull(StatCarryOverLeave,0)) - Sum(isnull(S.StatLeaveDayTaken,0)) + Sum(isnull(StatLeaveDayReset,0)),8)  as [Statutory Leave Accrued],
+	Round(Sum(isnull(StatLeaveAccrued,0))+ Sum(isnull(StatCarryOverLeave,0)) - Sum(isnull(S.StatLeaveDayTaken,0)) + Sum(isnull(StatLeaveDayReset,0)),8)  as [Statutory Leave Remaining],
+	Round(Sum(isnull(NonStatLeaveAccrued,0))+ Sum(isnull(NonStatCarryOverLeave,0)) - Sum(isnull(S.NonStatLeaveDayTaken,0)) + Sum(isnull(NonStatLeaveDayReset,0)),8)  as [Non-Statutory Leave Accrued],
+	Round(Sum(isnull(NonStatLeaveAccrued,0))+ Sum(isnull(NonStatCarryOverLeave,0)) - Sum(isnull(S.NonStatLeaveDayTaken,0)) + Sum(isnull(NonStatLeaveDayReset,0)),8)  as [Non-Statutory Leave Remaining],
+
 	Round(Sum(isnull(BonusLeaveAccrued,0)) - Sum(isnull(S.BonusLeaveDayTaken,0)),8)  as [Bonus Leave Accrued],
 	Round(Sum(isnull(BonusLeaveAccrued,0)) - Sum(isnull(S.BonusLeaveDayTaken,0)),8)  as [Bonus Leave Remaining],
 	'''' AS [Approver], 
@@ -75323,11 +75365,11 @@ FROM
 		0 as [Casual Leave Accrued],
 		0 as [Study Leave Accrued],
 		0 as [Family Leave Accrued],
-		Sum(isnull(S.OvertimeLeaveAccrued,0))  as [Overtime Leave Accrued],
-		Sum(isnull(S.InjuryLeaveAccrued,0))  as [Injury Leave Accrued],
-		Sum(isnull(S.BonusLeaveAccrued,0))  as [Bonus Leave Accrued],
-		Sum(isnull(S.StatLeaveAccrued,0)  + CASE WHEN isnull(S.StatLeaveDayReset ,0) <> 0 THEN - isnull(S.StatLeavedayTaken,0) + isnull(S.StatLeaveDayReset ,0) ELSE 0 END)   as [Statutory Leave Accrued],
-		Sum(isnull(S.NonStatLeaveAccrued,0))  as [Non-Statutory Leave Accrued]
+		Sum(isnull(S.OvertimeLeaveAccrued,0)) as [Overtime Leave Accrued],
+		Sum(isnull(S.InjuryLeaveAccrued,0)) as [Injury Leave Accrued],
+		Sum(isnull(S.BonusLeaveAccrued,0)) as [Bonus Leave Accrued],
+		Sum(isnull(S.StatLeaveAccrued,0)) as [Statutory Leave Accrued],
+		Sum(isnull(S.NonStatLeaveAccrued,0)) as [Non-Statutory Leave Accrued]
 		FROM #Staff S
 		WHERE S.StaffID IN ({staffid})
 		AND S.CalDay > @CycleStartDate
@@ -75373,7 +75415,7 @@ FROM
 	0 as [Bonus Leave Remaining],
 	SAP1.Approver,
 	2 as [Rank],
-	2 as [Rank2]
+	[Rank2]
 	FROM 
 	(
 		SELECT 
@@ -75390,12 +75432,15 @@ FROM
 		Sum(isnull(S.UnpaidLeaveDayTaken,0))  as [Unpaid Leave Taken],
 		Sum(isnull(S.OvertimeLeaveDayTaken,0))  as [Overtime Leave Taken],
 		Sum(isnull(S.InjuryLeaveDayTaken,0))  as [Injury Leave Taken],
-		Sum(isnull(S.StatLeaveDayTaken,0))  as [Statutory Leave Taken],
-		Sum(isnull(S.NonStatLeaveDayTaken,0))  as [Non-Statutory Leave Taken],
+
+        Sum(CASE WHEN isnull(S.StatLeaveDayTaken,0) < 0 THEN 0 ELSE isnull(S.StatLeaveDayTaken,0) END) as [Statutory Leave Taken],
+        Sum(CASE WHEN isnull(S.NonStatLeaveDayTaken,0) < 0 THEN 0 ELSE isnull(S.NonStatLeaveDayTaken,0) END) as [Non-Statutory Leave Taken],
+
 		Sum(isnull(S.BonusLeaveDayTaken,0))  as [Bonus Leave Taken],
 		Max(LeaveApprover1) as [LeaveApprover1],
 		Max(LeaveApprover2) as [LeaveApprover2],
-		Max(LeaveApprover3) as [LeaveApprover3]
+		Max(LeaveApprover3) as [LeaveApprover3],
+		3 as [Rank2]
 		FROM #Staff S
 		WHERE S.StaffID IN ({staffid})
 		AND S.CalDay Between @CycleStartDate AND @Date
@@ -75421,7 +75466,8 @@ FROM
 		Sum(isnull(S.StatLeaveDayPending,0))  as [Statutory Leave Taken],
 		Sum(isnull(S.NonStatLeaveDayPending,0))  as [Non-Statutory Leave Taken],
 		Sum(isnull(S.BonusLeaveDayPending,0))  as [Bonus Leave Taken],
-		null,null,null
+		null,null,null,
+		2 as [Rank2]
 		FROM #Staff S
 		WHERE S.StaffID IN ({staffid})
 		AND S.CalDay Between @CycleStartDate AND @Date
@@ -75444,20 +75490,21 @@ FROM
 		0 as [Unpaid Leave Taken],
 		0 as [Overtime Leave Taken],
 		0 as [Injury Leave Taken],
-		0 as [Statutory Leave Taken],
-		0 as [Non-Statutory Leave Taken],
+		Sum(-isnull(S.StatCarryOverLeave,0)) as [Statutory Leave Taken],
+		Sum(-isnull(S.NonStatCarryOverLeave,0)) as [Non-Statutory Leave Taken],
 		0 as [Bonus Leave Taken],
-		null,null,null
+		null,null,null,
+		2 as [Rank2]
 		FROM #Staff S
 		WHERE S.StaffID IN ({staffid})
 		AND S.CalDay Between @CycleStartDate AND @Date
-		AND isnull(S.AnnualCarryOverLeave,0)< 0
+		AND (isnull(S.AnnualCarryOverLeave,0)< 0 OR isnull(S.StatCarryOverLeave,0)< 0 OR isnull(S.NonStatCarryOverLeave,0)< 0)
 		GROUP BY S.StaffID,S.CalDay
 		
 	) S
 	LEFT JOIN (SELECT isnull(Firstname,'''') + '' '' + isnull(SurName,'''') as [Approver], StaffID FROM Staff) SAP1
 		ON S.LeaveApprover1  = SAP1.StaffID
-	Group by S.CalDay, S.[Annual Leave Taken], SAP1.Approver, S.[Sick Leave Taken],S.[Casual Leave Taken], S.[Family Leave Taken], S.[Study Leave Taken], S.[Discretionary Leave Taken], S.[Maternity Leave Taken], S.[Unpaid Leave Taken], S.[Overtime Leave Taken],S.[Injury Leave Taken],S.[Bonus Leave Taken], S.[Description],S.[Statutory Leave Taken],S.[Non-Statutory Leave Taken]
+	Group by S.CalDay, S.[Annual Leave Taken], SAP1.Approver, S.[Sick Leave Taken],S.[Casual Leave Taken], S.[Family Leave Taken], S.[Study Leave Taken], S.[Discretionary Leave Taken], S.[Maternity Leave Taken], S.[Unpaid Leave Taken], S.[Overtime Leave Taken],S.[Injury Leave Taken],S.[Bonus Leave Taken], S.[Description],S.[Statutory Leave Taken],S.[Non-Statutory Leave Taken],[Rank2]
 	
 	UNION ALL
 	
@@ -75504,7 +75551,7 @@ ORDER BY convert(varchar,[Date],111),[Rank2]
 
 SET ANSI_WARNINGS ON
 SET NOCOUNT OFF
-', 0, '2022-07-15 15:41:15.000', NULL, 0, 1, 'FUSIONDEV', 'Administrator')
+', 0, '2022-08-23 09:19:35.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1283, N'cv_ClientStatusLog', N'', N'SELECT 
   CL.ID, 
   ISNULL(U.FirstName,'''') + '' '' + ISNULL(U.Surname,'''') AS [Assigned From],
@@ -79145,11 +79192,10 @@ SELECT
 
 	Round(Sum(isnull(StatLeaveAccrued,0)),2) as [Statutory Leave Accrued],
 	Round(Sum(isnull(S.StatLeaveDayTaken,0) + isnull(S.StatLeaveDayPending,0)),2) as [Statutory Leave Days Taken],
-	Round(Sum(isnull(StatLeaveAccrued,0)) - Sum(isnull(StatLeaveDayTaken,0) + isnull(S.StatLeaveDayPending,0)),2) as [Statutory Leave Remaining],
-	Round(Sum(isnull(StatLeaveAccrued,0)) - Sum(isnull(StatLeaveDayTaken,0)) + sum(isnull(StatCarryOverLeave,0)) + Sum(isnull(S.StatLeaveDayReset,0)) + isnull(S.StatLeaveDayPending,0),2) as [Statutory Leave Remaining],
+	Round(Sum(isnull(StatLeaveAccrued,0) - isnull(StatLeaveDayTaken,0) + isnull(StatCarryOverLeave,0) + isnull(S.StatLeaveDayReset,0) + isnull(S.StatLeaveDayPending,0)),2) as [Statutory Leave Remaining],
 	Round(Sum(isnull(NonStatLeaveAccrued,0)),2) as [Non-Statutory Leave Accrued],
 	Round(Sum(isnull(S.NonStatLeaveDayTaken,0) + isnull(S.StatLeaveDayPending,0)),2) as [Non-Statutory Leave Days Taken],
-	Round(Sum(isnull(NonStatLeaveAccrued,0)) - Sum(isnull(NonStatLeaveDayTaken,0) + isnull(S.StatLeaveDayPending,0)),2) as [Non-Statutory Leave Remaining]
+	Round(Sum(isnull(NonStatLeaveAccrued,0) - isnull(NonStatLeaveDayTaken,0) + isnull(S.StatLeaveDayPending,0)),2) as [Non-Statutory Leave Remaining]
 
 FROM #Staff S
 LEFT JOIN (SELECT StaffID, max(LeaveprofileID) as [LeaveprofileID] FROM #Staff WHERE @Date Between AnnualCycleStart and AnnualCycleEnd  GROUP BY  StaffID) SLP	--< Gets the latest leave profile for the date in question
@@ -79189,7 +79235,7 @@ GROUP BY
 	LP.SickLeaveCycleDuration,
 	LP.StudyLeave,
 	LP.OverTimeLeave
-{having}', 0, '2022-07-15 15:45:50.000', NULL, 0, 1, 'FUSIONDEV', 'Administrator')
+{having}', 0, '2022-08-22 08:39:53.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1341, N'cv_Leave_Calculation_Leave_RPT2', N'', N'
 --cv_Leave_Calculation_Leave_RPT2
 SELECT 
@@ -134407,172 +134453,18 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 Created by		:	Hal Fynn
 Created date	:	2015/01/01 00:00
 Last modified by:	dylan	
-Last modified	:	2022/07/15 12:00
+Last modified	:	2022/08/17 12:00
 
 DO NOT MAKE A SINGLE CHANGE TO THIS VIEW!!! EVER!!!!
+reworked view into SP as it is now too long for ERP views...
 ***************************************************************************/
-
 SET ANSI_WARNINGS OFF
 SET NOCOUNT ON
 
 DECLARE @Date as datetime
-DECLARE @CalDay as datetime
-DECLARE @Counter as int
-DECLARE @CurrentID int
+DECLARE @Where as VARCHAR(8000)
 SET @Date = ''{date}''
-
--- STEP 1 : Populate a temporary calendar with ALL days in the desired range.
-IF OBJECT_ID(''tempdb..#Calendar'') IS NOT NULL DROP TABLE #Calendar
-CREATE Table #Calendar 
-(
-CalDay datetime NOT NULL primary key
-)
-SET @CalDay = (SELECT dateadd(yyyy,-1,Min(isnull(LeaveOBDate,DateEmployed))) FROM Staff WHERE isnull(LeaveProfileID,0) > 0)
-WHILE @CalDay < dateadd(yyyy,1,@Date) --go one year forward for future-dated leave
-BEGIN
-	INSERT INTO #Calendar (CalDay)
-	SELECT  @CalDay
-	SET @CalDay = DateAdd(d,1,@CalDay)
-END
- 
-
---STEP 2 : Get Leave Profile info
-DECLARE @LeaveProfile TABLE
-(
-LeaveProfileID int,
-CountryID int,
-WorkDays varchar(20),
-DaysWorkedPerWeek int,
-DaysWorkedPerYear float,
-HoursWorkedPerDay float,
-HoursWorkedPerWeek float,
-HoursWorkedPerYear float,
-AnnualLeavePerYear float,
-SickLeavePerYear float,
-CasualLeavePerYear float,
-FamilyLeavePerYear float,
-StudyLeavePerYear float,
-OvertimeLeavePerYear float,
-StatLeavePerYear float,
-NonStatLeavePerYear float,
-SickLeaveCycleMonths int, 
-SickLeaveAccrueMonths int,
-SickLeaveAccrueTerms int,
-StatLeaveCycleMonths int, 
-StatLeaveAccrueMonths int,
-StatLeaveAccrueTerms int,
-NonStatLeaveCycleMonths int, 
-NonStatLeaveAccrueMonths int,
-NonStatLeaveAccrueTerms int,
-CasualLeaveCycleMonths int, 
-CasualLeaveAccrueMonths int,
-CasualLeaveAccrueTerms int,
-AnnualIncrement float,
-MaxAccumMonths float,
-MaxAnnualLeavePerYear float,
-MaxNegativeLeavePerYear float,
-MaxPublicHolidays float,
-NextProfileID int,
-NextProfileYears float,
-FamilyLeaveAccrueMonths int,
-FamilyLeaveAccrueTerms int,
-StudyLeaveAccrueMonths int,
-StudyLeaveAccrueTerms int
-)
-
-INSERT INTO @LeaveProfile (
-		LeaveProfileID,
-		CountryID,
-		WorkDays,
-		HoursWorkedPerDay,
-		DaysWorkedPerWeek,
-		SickLeavePerYear,
-		CasualLeavePerYear,
-		FamilyLeavePerYear,
-		StudyLeavePerYear,
-		OvertimeLeavePerYear, 
-		SickLeaveCycleMonths,
-		SickLeaveAccrueMonths,
-		SickLeaveAccrueTerms,
-		CasualLeaveCycleMonths,
-		CasualLeaveAccrueMonths,
-		CasualLeaveAccrueTerms, 
-		AnnualIncrement,
-		MaxAccumMonths,
-		MaxAnnualLeavePerYear,
-		MaxNegativeLeavePerYear,
-		MaxPublicHolidays,
-		NextProfileID,
-		NextProfileYears,
-		FamilyLeaveAccrueMonths,
-		FamilyLeaveAccrueTerms,
-		StudyLeaveAccrueMonths,
-		StudyLeaveAccrueTerms,
-		StatLeavePerYear,
-		NonStatLeavePerYear,
-		StatLeaveCycleMonths, 
-		StatLeaveAccrueMonths,
-		StatLeaveAccrueTerms,
-		NonStatLeaveCycleMonths, 
-		NonStatLeaveAccrueMonths,
-		NonStatLeaveAccrueTerms )
-SELECT 
-	LeaveDefaultID, 
-	CountryID,
-	isnull(WorkDays, ''2,3,4,5,6''),
-	HoursPerDay,
-	CASE charindex('','',isnull(WorkDays, ''2,3,4,5,6''),Len(isnull(WorkDays, ''2,3,4,5,6''))-1)
-	WHEN 12 THEN 7
-	WHEN 10 THEN 6
-	WHEN 8 THEN 5
-	WHEN 6 THEN 4
-	WHEN 4 THEN 3
-	WHEN 2 THEN 2
-	WHEN 0 THEN 1
-	END as [DaysWorkedPerWeek],
-	(isnull(SickLeave,30) / isnull(SickLeaveCycleDuration,36)) * 12 as [SickLeavePerYear],
-	ISNULL(CasualLeave,0),
-	isnull(FamilyLeave,0),
-	isnull(StudyLeave,0),
-	isnull(OvertimeLeave,0),
-	isnull(SickLeaveCycleDuration,36),
-	isnull(SickLeaveAccrueMonths,0),
-	isnull(SickLeaveAccrueTerm,0),
-	12 as [CasualLeaveCycleDuration],
-	isnull(CasualLeaveAccrueMonths,1) as [CasualLeaveAccrueMonths],
-	isnull(CasualLeaveAccrueTerm,0) as [CasualLeaveAccrueTerms],
-	isnull(Increment,0),
-	isnull(MaxAccumMonths,0),
-	isnull(MaxDays,30),
-	isnull(MinDays,0),
-	isnull(MaxPublicHolidays,999),
-	isnull(NextProfileID,0),
-	isnull(NextProfileYears,0),
-	isnull(FamilyLeaveAccrueMonths,0),
-	isnull(FamilyLeaveAccrueTerm,1),
-	isnull(StudyLeaveAccrueMonths,0),
-	isnull(StudyLeaveAccrueTerm,1),
-	isnull(StatLeave,0),
-	isnull(NonStatLeave,0),
-	isnull(StatLeaveCycleMonths,0), 
-	isnull(StatLeaveAccrueMonths,0),
-	isnull(StatLeaveAccrueTerm,0),
-	isnull(NonStatLeaveCycleMonths,0), 
-	isnull(NonStatLeaveAccrueMonths,0),
-	isnull(NonStatLeaveAccrueTerm,0) 
-FROM LeaveProfileDetails
-
---Calculate work hours and annual Leave
-UPDATE @LeaveProfile SET
-DaysWorkedPerYear = L.DaysWorkedPerWeek * 52,
-HoursWorkedPerWeek =  L.DaysWorkedPerWeek * LP.HoursPerDay,
-HoursWorkedPerYear = L.DaysWorkedPerWeek * LP.HoursPerDay * 52 ,
-AnnualLeavePerYear =CASE LP.AnnLeavePerUOM WHEN ''hour(s)'' THEN CalcLeave / HoursPerDay WHEN ''day(s)'' THEN CalcLeave END
-					*
-					CASE AnnLeaveUOM WHEN ''hours worked'' THEN  (L.DaysWorkedPerWeek * 52) * HoursPerDay / CalcLeavePer WHEN ''days worked'' THEN (L.DaysWorkedPerWeek * 52) WHEN ''leave cycle'' THEN 1 END
-FROM @LeaveProfile L
-LEFT JOIN LeaveProfileDetails LP
-ON L.LeaveProfileID = LP.LeaveDefaultID
+SET @Where = ''{where}''
 
 --STEP 3 : Build temp table of days staff members are working
 IF OBJECT_ID(''tempdb..#Staff'') IS NOT NULL DROP TABLE #Staff
@@ -134683,6 +134575,7 @@ CREATE TABLE  #Staff
 	--Roll-Overs
 	AnnualCarryOverLeave float,
 	StatCarryOverLeave float,
+	NonStatCarryOverLeave float,
 	NextProfileID int,
 	NextProfileYears float,
 	HoursWorkedPerDay float,
@@ -134707,1085 +134600,9 @@ CREATE TABLE  #Staff
 	StatLeaveDayReset float,
 	NonStatLeaveDayReset float
 )
+INSERT INTO #Staff
+EXEC SP_LeaveVIEWCalc @Date,@Where
 
-
-INSERT INTO #Staff (StaffID,
-					LeaveProfileID,
-					DateEmployed,
-					CalDay,
-					IsWorkDay,
-					IsMandatoryHoliday,
-					IsOptionalHoliday,
-					SickLeaveCycleMonths,
-					SickLeaveAccrueMonths,
-					SickLeaveAccrueTerms,
-					CasualLeaveCycleMonths,
-					CasualLeaveAccrueMonths,
-					CasualLeaveAccrueTerms,
-					FamilyLeaveAccrueMonths,
-					FamilyLeaveAccrueTerms, 
-					StudyLeaveAccrueTerms, 
-					StudyLeaveAccrueMonths,
-					StatLeaveCycleMonths, 
-					StatLeaveAccrueMonths,
-					StatLeaveAccrueTerms,
-					NonStatLeaveCycleMonths, 
-					NonStatLeaveAccrueMonths,
-					NonStatLeaveAccrueTerms,
-					AnnualIncrement,
-					MaxAnnualLeavePerYear,
-					MaxNegativeLeavePerYear,
-					MaxAccumMonths, 
-					AnnualLeavePerYear,
-					SickLeavePerYear,
-					CasualLeavePerYear,
-					FamilyLeavePerYear,
-					StudyLeavePerYear,
-					OvertimeLeavePerYear,
-					StatLeavePerYear,
-					NonStatLeavePerYear,
-					NextProfileID,
-					NextProfileYears,
-					HoursWorkedPerDay,
-					MaxPublicHolidays)
-SELECT 
-	S.StaffID, 
-	S.LeaveProfileID,
-		CASE ISNULL(UseLeaveStartDate,0) 
-			WHEN 0 THEN isnull(S.DateEmployed,getdate())
-			WHEN 1 THEN LeaveStartDate
-		END, 
-	C.CalDay,
-	CASE WHEN (charindex(convert(varchar,datepart(dw,C.CalDay)), LP.WorkDays) > 0)  THEN 1 ELSE 0 END as [IsWorkDay],
-	CASE WHEN isnull(PH.IsOptional,0) = 0 AND PH.[Date] is not null THEN 1 ELSE 0 END as [IsMandatoryHoliday],
-	CASE WHEN isnull(PH.IsOptional,0) = 1 AND PH.[Date] is not null THEN 1 ELSE 0 END as [IsOptionalHoliday],
-	LP.SickLeaveCycleMonths,
-	LP.SickLeaveAccrueMonths, 
-	LP.SickLeaveAccrueTerms ,
-	LP.CasualLeaveCycleMonths,
-	LP.CasualLeaveAccrueMonths, 
-	LP.CasualLeaveAccrueTerms , 
-	LP.FamilyLeaveAccrueMonths, 
-	LP.FamilyLeaveAccrueTerms, 
-	LP.StudyLeaveAccrueTerms, 
-	LP.StudyLeaveAccrueMonths, 
-	LP.StatLeaveCycleMonths, 
-	LP.StatLeaveAccrueMonths,
-	LP.StatLeaveAccrueTerms,
-	LP.NonStatLeaveCycleMonths, 
-	LP.NonStatLeaveAccrueMonths,
-	LP.NonStatLeaveAccrueTerms,
-	LP.AnnualIncrement,
-	LP.MaxAnnualLeavePerYear,
-	LP.MaxNegativeLeavePerYear,
-	LP.MaxAccumMonths,
-	LP.AnnualLeavePerYear,
-	LP.SickLeavePerYear,
-	LP.CasualLeavePerYear,
-	LP.FamilyLeavePerYear,
-	LP.StudyLeavePerYear,
-	LP.OvertimeLeavePerYear,  
-	LP.StatLeavePerYear,
-	LP.NonStatLeavePerYear,
-	LP.NextProfileID, 
-	LP.NextProfileYears, 
-	LP.HoursWorkedPerDay, 
-	LP.MaxPublicHolidays
-FROM Staff S
-LEFT JOIN @LeaveProfile LP
-	ON S.LeaveProfileID = LP.LeaveProfileID
-LEFT JOIN #Calendar C
-	ON C.CalDay >= CASE ISNULL(UseLeaveStartDate,0) WHEN 0 THEN isnull(S.DateEmployed, GETDATE()) WHEN 1 THEN LeaveStartDate END AND C.CalDay >= isnull(S.LeaveOBDate, ''2000/01/01'' )
-LEFT JOIN (SELECT distinct [Date], ThisYear,CountryID, isOptional FROM PublicHoliday) PH
-	ON PH.CountryID = LP.CountryID  AND ((C.CalDay = PH.[Date] AND isnull(ThisYear,0) = 1) OR (month(C.Calday) = month(PH.[Date]) AND day(C.Calday) = day(PH.[Date]) AND isnull(ThisYear,0) = 0))
-WHERE LP.LeaveProfileID is not null
-{where}
- 
-UPDATE #Staff SET isWorkday = 0 where IsMandatoryHoliday = 1
-
-
--- STEP 3.1 : Mark off the roll over leave profile IDs...
-DECLARE @CurrentProfileID as int
-DECLARE @NextProfileID as int
-SET @CurrentProfileID = 0
-SET @NextProfileID = 0
-
-WHILE @CurrentProfileID is not null
-BEGIN
-	SET @CurrentProfileID = (SELECT Min(LeaveProfileID) FROM @LeaveProfile where LEaveProfileID > @CurrentProfileID AND isnull(NextProfileID,0) <> 0)
-	SET @NextProfileID = (SELECT Top 1 nextProfileID FROM @LeaveProfile WHERE LeaveProfileID = @CurrentProfileID )
-		UPDATE #Staff 	SET
-	LeaveProfileID = LP.LeaveProfileID,
-	SickLeaveCycleMonths = LP.SickLeaveCycleMonths,
-	CasualLeaveCycleMonths = LP.CasualLeaveCycleMonths ,
-	AnnualIncrement =LP.AnnualIncrement,
-	MaxAnnualLeavePerYear =LP.MaxAnnualLeavePerYear,
-	MaxNegativeLeavePerYear =LP.MaxNegativeLeavePerYear,
-	MaxAccumMonths =LP.MaxAccumMonths, 
-	AnnualLeavePerYear =LP.AnnualLeavePerYear,
-	SickLeavePerYear =LP.SickLeavePerYear,
-	CasualLeavePerYear =LP.CasualLeavePerYear,
-	FamilyLeavePerYear =LP.FamilyLeavePerYear,
-	StudyLeavePerYear =LP.StudyLeavePerYear,
-	OvertimeLeavePerYear =LP.OvertimeLeavePerYear,
-	SickLeaveAccrueTerms = LP.SickLeaveAccrueTerms,
-	CasualLeaveAccrueTerms = LP.CasualLeaveAccrueTerms,
-	StudyLeaveAccrueTerms = LP.StudyLeaveAccrueTerms,
-	FamilyLeaveAccrueTerms = LP.FamilyLeaveAccrueTerms,
-	CasualLeaveAccrueMonths= LP.CasualLeaveAccrueMonths,
-	StudyLeaveAccrueMonths = LP.StudyLeaveAccrueMonths,
-	FamilyLeaveAccrueMonths = LP.FamilyLeaveAccrueMonths,
-	StatLeaveCycleMonths = LP.StatLeaveCycleMonths, 
-	StatLeaveAccrueMonths = LP.StatLeaveAccrueMonths,
-	StatLeaveAccrueTerms = LP.StatLeaveAccrueTerms,
-	NonStatLeaveCycleMonths = LP.NonStatLeaveCycleMonths, 
-	NonStatLeaveAccrueMonths = LP.NonStatLeaveAccrueMonths,
-	NonStatLeaveAccrueTerms = LP.NonStatLeaveAccrueTerms,
-	StatLeavePerYear = LP.StatLeavePerYear,
-	NonStatLeavePerYear = LP.NonStatLeavePerYear,
-	NextProfileID = LP.NextProfileID,
-	NextProfileYears = LP.NextProfileYears,
-	HoursWorkedPerDay = LP.HoursWorkedPerDay,
-	LeaveProfileStartDate = DateAdd(month,ceiling(LP.NextProfileYears * 12.000000) , S.DateEmployed)
-	FROM #Staff S
-	CROSS JOIN (SELECT * FROM @LeaveProfile WHERE LeaveProfileID = @NextProfileID ) LP
-	WHERE 
-	S.LeaveProfileID = @CurrentProfileID 
-	AND Calday >= DateAdd(month, ceiling(S.NextProfileYears * 12.000000), DateEmployed  ) 
-	
-END
-
-UPDATE #Staff 
-SET 
-LeaveProfileEndDate = CASE WHEN isnull(NextProfileYears,0) = 0 THEN ''9999/12/31'' ELSE  dateAdd(yyyy,isnull(NextProfileYears,0),DateEmployed) END,
-LeaveProfileStartDate = isnull(LeaveProfilestartDate, DateEmployed)
-
-
--- STEP 4 : Mark off leave days taken (exclude non-workdays and public holidays. Also includes all future dated approved leave for the next year)
-UPDATE #Staff
-SET
-[CommissioningLeaveDayTaken] = A.[CommissioningLeaveDayTaken],
-[AdoptionLeaveDayTaken] = A.AdoptionLeaveDayTaken,
-[AnnualLeaveDayTaken] = A.[AnnualLeaveDayTaken],
-[CasualLeaveDayTaken] = A.[CasualLeaveDayTaken],
-[DiscretionaryLeaveDayTaken] = A.[DiscretionaryLeaveDayTaken],
-[FamilyLeaveDayTaken] = A.[FamilyLeaveDayTaken],
-[InjuryLeaveDayTaken]  = A.[InjuryLeaveDayTaken],
-[MaternityLeaveDayTaken] = A.[MaternityLeaveDayTaken],
-[ParentalLeaveDayTaken] = A.ParentalLeaveDayTaken,
-[SickLeaveDayTaken] = A.[SickLeaveDayTaken],
-[StudyLeaveDayTaken] =  A.[StudyLeaveDayTaken],
-[OvertimeLeaveDayTaken] = A.[OvertimeLeaveDayTaken],
-[UnpaidLeaveDayTaken] = A.[UnpaidLeaveDayTaken],
-[BonusLeaveDayTaken] = A.[BonusLeaveDayTaken],
-StatLeaveDayTaken = A.StatLeaveDayTaken,
-NonStatLeaveDayTaken = A.NonStatLeaveDayTaken,
-[LeaveApprover1] = A.[LeaveApprover1],
-[LeaveApprover2] = A.[LeaveApprover2],
-[LeaveApprover3] = A.[LeaveApprover3]
-FROM #Staff S 
-LEFT JOIN (	SELECT
-			S.CalDay, S.StaffID,
-			[AnnualLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like ''%annual%'' THEN CASE  LP.LeavePeriod WHEN ''Half Day'' THEN 0.5 WHEN ''Hourly'' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE  1 END  ELSE 0 END), 
-			[SickLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like ''%sick%'' THEN CASE  LP.LeavePeriod WHEN ''Half Day'' THEN 0.5 WHEN ''Hourly'' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0  END), 
-			[CasualLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like ''%casual%'' THEN CASE  LP.LeavePeriod WHEN ''Half Day'' THEN 0.5 WHEN ''Hourly'' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0  END), 
-			[FamilyLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like ''%family%'' THEN CASE  LP.LeavePeriod WHEN ''Half Day'' THEN 0.5 WHEN ''Hourly'' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END), 
-			[StudyLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like ''%study%'' THEN CASE  LP.LeavePeriod WHEN ''Half Day'' THEN 0.5 WHEN ''Hourly'' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END), 
-			[OvertimeLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like ''%overtime%'' OR LT.LeaveType like ''%In Lieu%'' THEN CASE  LP.LeavePeriod WHEN ''Half Day'' THEN 0.5 WHEN ''Hourly'' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			[InjuryLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like ''%injury%'' OR LT.LeaveType like ''%IOD%'' THEN CASE  LP.LeavePeriod WHEN ''Half Day'' THEN 0.5 WHEN ''Hourly'' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			[MaternityLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like ''%maternity%'' THEN CASE  LP.LeavePeriod WHEN ''Half Day'' THEN 0.5 WHEN ''Hourly'' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			[UnpaidLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like ''%unpaid%'' THEN CASE  LP.LeavePeriod WHEN ''Half Day'' THEN 0.5 WHEN ''Hourly'' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			[DiscretionaryLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like ''%discretionary%'' THEN CASE  LP.LeavePeriod WHEN ''Half Day'' THEN 0.5 WHEN ''Hourly'' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			[ParentalLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like ''%parental%'' THEN CASE  LP.LeavePeriod WHEN ''Half Day'' THEN 0.5 WHEN ''Hourly'' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			[AdoptionLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like ''%adoption%'' THEN CASE  LP.LeavePeriod WHEN ''Half Day'' THEN 0.5 WHEN ''Hourly'' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			[CommissioningLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like ''%commissioning%'' THEN CASE  LP.LeavePeriod WHEN ''Half Day'' THEN 0.5 WHEN ''Hourly'' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			[BonusLeaveDayTaken] = sum(CASE WHEN isnull(LT.isStd,0) = 0  THEN CASE  LP.LeavePeriod WHEN ''Half Day'' THEN 0.5 WHEN ''Hourly'' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			StatLeaveDayTaken = sum(CASE WHEN LT.LeaveType like ''statutory'' THEN CASE  LP.LeavePeriod WHEN ''Half Day'' THEN 0.5 WHEN ''Hourly'' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			NonStatLeaveDayTaken = sum(CASE WHEN LT.LeaveType like ''non-statutory'' THEN CASE  LP.LeavePeriod WHEN ''Half Day'' THEN 0.5 WHEN ''Hourly'' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			max(L.Appr1) as [LeaveApprover1],
-			max(L.Appr2) as [LeaveApprover2],
-			max(L.Appr3)  as [LeaveApprover3]
-			FROM #Staff S
-			LEFT JOIN (SELECT * FROM Leave WHERE isnull(IsGranted,0) = 1) L
-			ON S.StaffID = L.UserID AND S.CalDay BETWEEN convert(varchar,L.StartDate,111) AND convert(varchar,L.EndDate,111) AND S.IsWorkday = 1
-			LEFT JOIN (SELECT * FROM LeaveType) LT
-			ON L.LeaveTypeID = LT.LeaveTypeID
-			LEFT JOIN (SELECT * FROM LeavePeriod) LP
-			ON L.PeriodTypeID = LP.LeavePeriodID
-			WHERE L.LeaveID is not Null
-			GROUP BY S.StaffID, S.Calday
-			) A
-	ON S.Calday = A.Calday AND S.StaffID = A.StaffID
-WHERE A.StaffID is not null
-
-
--- STEP 4.1 : Mark off pending leave days taken (exclude non-workdays and public holidays. Also includes all future dated un-approved leave for the next year)
-UPDATE #Staff
-SET
-[CommissioningLeaveDayPending] = A.[CommissioningLeaveDayPending],
-[AdoptionLeaveDayPending] = A.[AdoptionLeaveDayPending],
-[AnnualLeaveDayPending] = A.[AnnualLeaveDayPending],
-[CasualLeaveDayPending] = A.[CasualLeaveDayPending],
-[DiscretionaryLeaveDayPending] = A.[DiscretionaryLeaveDayPending],
-[FamilyLeaveDayPending] = A.[FamilyLeaveDayPending] ,
-[InjuryLeaveDayPending] = A.[InjuryLeaveDayPending],
-[MaternityLeaveDayPending] =  A.[MaternityLeaveDayPending],
-[ParentalLeaveDayPending] = A.[ParentalLeaveDayPending],
-[SickLeaveDayPending] = A.[SickLeaveDayPending],
-[StudyLeaveDayPending] = A.[StudyLeaveDayPending],
-[OvertimeLeaveDayPending] = A.[OvertimeLeaveDayPending],
-[UnpaidLeaveDayPending] = A.[UnpaidLeaveDayPending],
-[BonusLeaveDayPending] = A.[BonusLeaveDayPending],
-StatLeaveDayPending = A.StatLeaveDayPending,
-NonStatLeaveDayPending = A.NonStatLeaveDayPending
-FROM #Staff S
-LEFT JOIN(	SELECT S.CalDay, S.StaffID,
-			[AnnualLeaveDayPending] = sum(CASE WHEN LT.LeaveType like ''%annual%'' THEN CASE  LP.LeavePeriod WHEN ''Half Day'' THEN 0.5 WHEN ''Hourly'' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE  1 END  ELSE 0 END), 
-			[SickLeaveDayPending] = sum(CASE WHEN LT.LeaveType like ''%sick%'' THEN CASE  LP.LeavePeriod WHEN ''Half Day'' THEN 0.5 WHEN ''Hourly'' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END), 
-			[CasualLeaveDayPending] = sum(CASE WHEN LT.LeaveType like ''%casual%'' THEN CASE  LP.LeavePeriod WHEN ''Half Day'' THEN 0.5 WHEN ''Hourly'' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END), 
-			[FamilyLeaveDayPending] = sum(CASE WHEN LT.LeaveType like ''%family%'' THEN CASE  LP.LeavePeriod WHEN ''Half Day'' THEN 0.5 WHEN ''Hourly'' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END), 
-			[StudyLeaveDayPending] = sum(CASE WHEN LT.LeaveType like ''%study%'' THEN CASE  LP.LeavePeriod WHEN ''Half Day'' THEN 0.5 WHEN ''Hourly'' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END), 
-			[OvertimeLeaveDayPending] = sum(CASE WHEN LT.LeaveType like ''%overtime%'' OR LT.LeaveType like ''%in Lieu of%'' THEN CASE  LP.LeavePeriod WHEN ''Half Day'' THEN 0.5 WHEN ''Hourly'' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			[InjuryLeaveDayPending] = sum(CASE WHEN LT.LeaveType like ''%Injury%'' OR LT.LeaveType like ''%IOD%'' THEN CASE  LP.LeavePeriod WHEN ''Half Day'' THEN 0.5 WHEN ''Hourly'' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			[MaternityLeaveDayPending] = sum(CASE WHEN LT.LeaveType like ''%maternity%'' THEN CASE  LP.LeavePeriod WHEN ''Half Day'' THEN 0.5 WHEN ''Hourly'' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			[UnpaidLeaveDayPending] = sum( CASE WHEN LT.LeaveType like ''%unpaid%'' THEN CASE  LP.LeavePeriod WHEN ''Half Day'' THEN 0.5 WHEN ''Hourly'' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			[DiscretionaryLeaveDayPending] = sum(CASE WHEN LT.LeaveType  like ''%discretionary%'' THEN CASE  LP.LeavePeriod WHEN ''Half Day'' THEN 0.5 WHEN ''Hourly'' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			[ParentalLeaveDayPending] = sum(CASE WHEN LT.LeaveType  like ''%parental%'' THEN CASE  LP.LeavePeriod WHEN ''Half Day'' THEN 0.5 WHEN ''Hourly'' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			[AdoptionLeaveDayPending] = sum(CASE WHEN LT.LeaveType  like ''%adoption%'' THEN CASE  LP.LeavePeriod WHEN ''Half Day'' THEN 0.5 WHEN ''Hourly'' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			[CommissioningLeaveDayPending] = sum(CASE WHEN LT.LeaveType  like ''%commissioning%'' THEN CASE  LP.LeavePeriod WHEN ''Half Day'' THEN 0.5 WHEN ''Hourly'' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			[BonusLeaveDayPending] = sum( CASE WHEN  isnull(LT.isStd,0) = 0  THEN CASE  LP.LeavePeriod WHEN ''Half Day'' THEN 0.5 WHEN ''Hourly'' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			StatLeaveDayPending = sum(CASE WHEN LT.LeaveType  like ''statutory'' THEN CASE  LP.LeavePeriod WHEN ''Half Day'' THEN 0.5 WHEN ''Hourly'' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			nonStatLeaveDayPending = sum(CASE WHEN LT.LeaveType  like ''non-statutory'' THEN CASE  LP.LeavePeriod WHEN ''Half Day'' THEN 0.5 WHEN ''Hourly'' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END)
-			FROM #Staff S
-			LEFT JOIN (SELECT * FROM Leave WHERE isnull(IsGranted,0) = 0 AND isnull(isRejected,0)=0 ) L
-			ON S.StaffID = L.UserID AND S.CalDay BETWEEN convert(varchar,L.StartDate,111) AND convert(varchar,L.EndDate,111) AND S.IsWorkday = 1
-			LEFT JOIN (SELECT * FROM LeaveType) LT
-			ON L.LeaveTypeID = LT.LeaveTypeID
-			LEFT JOIN (SELECT * FROM LeavePeriod) LP
-			ON L.PeriodTypeID = LP.LeavePeriodID
-			WHERE L.LeaveID is not Null
-			GROUP BY S.StaffID, S.Calday
-			) A
-	ON S.Calday = A.CalDay and S.StaffID = A.StaffID
-WHERE A.StaffID is not null
-
---STEP 4.2 : Calculate Optional Public Holidays with leave taken
-DECLARE @OptionalHolidays TABLE
-(
-CalDay datetime,
-StaffID int,
-YearNumber int,
-MaxPublicHolidays int
-)
-
-INSERT INTO @OptionalHolidays(CalDay,StaffID,YearNumber,MaxPublicHolidays)
-SELECT Calday, StaffID, Year(Calday), MaxPublicHolidays
-FROM #Staff
-Where isOptionalHoliday= 1 AND 
-isnull(AnnualLeaveDayTaken,0)+ isnull(SickLeaveDayTaken,0)+ isnull(CasualLeaveDayTaken,0) + isnull(FamilyLeaveDayTaken,0) + isnull(StudyLeaveDayTaken,0) +
-isnull(OvertimeLeaveDayTaken,0) + isnull(InjuryLeaveDayTaken,0) + isnull(DiscretionaryLeaveDayTaken,0) + isnull(MaternityLeaveDayTaken,0) + 
-isnull(UnpaidLeaveDayTaken,0) + isnull(AnnualLeaveDayPending,0) + isnull(SickLeaveDayPending,0) + isnull(CasualLeaveDayPending,0) + isnull(FamilyLeaveDayPending,0) +
-isnull(StudyLeaveDayPending,0) + isnull(OvertimeLeaveDayPending,0) + isnull(InjuryLeaveDayPending,0) + isnull(DiscretionaryLeaveDayPending,0) + 
-isnull(MaternityLeaveDayPending,0) + isnull(UnpaidLeaveDayPending,0)  + isnull(ParentalLeaveDayPending ,0)   + isnull(AdoptionLeaveDayPending ,0) + isnull(CommissioningLeaveDayPending ,0)  >0
-UPDATE #Staff
-SET IsWorkDay = 0
-FROM #Staff S
-LEFT JOIN  (
-			SELECT OH.Calday, OH.StaffID, OH.YearNumber, Count(OH2.CalDay) as [TotalPriorOptionalHolidaysTaken]
-			FROM @OptionalHolidays OH
-			LEFT JOIN @OptionalHolidays OH2
-				ON OH.StaffID = OH2.StaffID AND OH.YearNumber = OH2.YearNumber AND OH2.CalDay <= OH.Calday
-			GROUP BY OH.Calday, OH.StaffID, OH.YearNumber, OH.MaxPublicHolidays
-			HAVING  Count(OH2.CalDay) <= OH.MaxPublicHolidays
-			) OPH
-	ON S.StaffID = OPH.StaffID AND S.Calday = OPH.CalDay
-WHERE OPH.CalDay is not null
-
---SETP 4.3 - Zero out any leave taken on non working days
-UPDATE #Staff SET
-	AnnualLeaveDayTaken = null, 
-	SickLeaveDayTaken  = null, 
-	CasualLeaveDayTaken  = null, 
-	FamilyLeaveDayTaken  = null, 
-	StudyLeaveDayTaken  = null,
-	OvertimeLeaveDayTaken  = null, 
-	InjuryLeaveDayTaken = null, 
-	DiscretionaryLeaveDayTaken  = null, 
-	MaternityLeaveDayTaken  = null, 
-	UnpaidLeaveDayTaken  = null, 
-	StatLeaveDayTaken = null,
-	NonStatLeaveDayTaken = null,
-	AnnualLeaveDayPending  = null, 
-	SickLeaveDayPending  = null,
-	CasualLeaveDayPending  = null, 
-	FamilyLeaveDayPending  = null,
-	StudyLeaveDayPending  = null, 
-	OvertimeLeaveDayPending  = null, 
-	InjuryLeaveDayPending = null, 
-	DiscretionaryLeaveDayPending  = null, 
-	MaternityLeaveDayPending  = null, 
-	UnpaidLeaveDayPending  = null, 
-	ParentalLeaveDayPending   = null , 
-	AdoptionLeaveDayPending   = null, 
-	CommissioningLeaveDayPending = null,
-	StatLeaveDayPending = null,
-	NonStatLeaveDayPending = null
-WHERE isWorkDay = 0
-
--- STEP 5 : Workout cycle starts, ends, and numbers
-UPDATE #Staff
-SET AnnualCycleStart = 
-CASE WHEN 
-	cast(convert(varchar,Year(S.CalDay)) + ''/'' + convert(varchar,month(SS.CycleStart)) +''/'' +convert(varchar,day(SS.CycleStart)) as datetime) > S.CalDay
-THEN
-	cast(convert(varchar,Year(S.CalDay) -1) + ''/'' + convert(varchar,month(SS.CycleStart)) +''/'' +convert(varchar,day(SS.CycleStart)) as datetime)
-ELSE
-	cast(convert(varchar,Year(S.CalDay)) + ''/'' + convert(varchar,month(SS.CycleStart)) +''/'' +convert(varchar,day(SS.CycleStart)) as datetime)
-END
-FROM #Staff S
-LEFT JOIN Staff SS ON S.StaffID = SS.StaffID
-WHERE Calday <= @Date
-
-UPDATE #Staff
-SET AnnualCycleEND = dateAdd(yyyy,1,AnnualCycleStart )
-WHERE Calday <= @Date
-
-UPDATE #Staff
-SET 
-AnnualCycleNo =  DateDiff(yyyy,[FirstStart],AnnualCycleStart) + 1,
-AnnualLeavePerYear = CASE WHEN  S.AnnualLeavePerYear + isnull(AnnualIncrement,0) * DateDiff(yyyy,[FirstStart],AnnualCycleStart) > MaxAnnualLeavePerYear THEN MaxAnnualLeavePerYear ELSE S.AnnualLeavePerYear + isnull(AnnualIncrement,0) * DateDiff(yyyy,[FirstStart],AnnualCycleStart) END 
-FROM #Staff S
-LEFT JOIN (SELECT min(isnull(DateEmployed,CalDay)) as [FirstStart], StaffID FROM #Staff Group By StaffID) SM
-ON S.StaffID = SM.StaffID
-WHERE Calday <= @Date
-
-
-UPDATE #Staff
-SET SickCycleStart = CASE WHEN SickLeaveAccrueTerms = 2 THEN convert(varchar,year((DateEmployed))) + ''/01/01'' ELSE (isnull(DateEmployed,calday)) END
-FROM #Staff S
-
-
---dylan 2022/02/02 so the 0.0001 is to offset the fact that leave cycles of 2 years break this counter
-UPDATE #Staff
-SET SickCycleNo = floor( AnnualCycleNo * ((12.00 / isnull(SickLeaveCycleMonths,12))- 0.0001)) +1
-FROM #Staff S
-WHERE Calday <= @Date
-
-
-UPDATE #Staff
-SET SickCycleStart = DateAdd(month,(SickCycleNo - 1) * SickLeaveCycleMonths, SickCycleStart),
-SickCycleEnd = DateAdd(month,(SickCycleNo) * SickLeaveCycleMonths, SickCycleStart)
-WHERE CalDay <= @Date
-
---stat leave counters
---------------------------------------------------------------------------------------------------------------------
---cheating and assuming that all stat cycles will be in whole years, so we can use the annual cycles and apply ratio
-UPDATE #Staff
-SET StatCycleStart = CASE WHEN 
-						cast(convert(varchar,Year(S.CalDay)) + ''/01/01'' as datetime) > S.CalDay
-					THEN
-						cast(convert(varchar,Year(S.CalDay) -1) + ''/01/01'' as datetime)
-					ELSE
-						cast(convert(varchar,Year(S.CalDay)) + ''/01/01'' as datetime)
-					END
-FROM #Staff S
-LEFT JOIN Staff SS 
-	ON S.StaffID = SS.StaffID
---WHERE Calday <= @Date
-
-UPDATE #Staff
-SET StatCycleEnd = dateAdd(M,StatLeaveCycleMonths,StatCycleStart )
---WHERE Calday <= @Date
-
-UPDATE #Staff
-SET 
-	StatCycleNo =  DateDiff(yyyy,[FirstStart],StatCycleStart) + 1
-FROM #Staff S
-LEFT JOIN (SELECT min(isnull(cast(convert(varchar,Year(DateEmployed)) + ''/01/01'' as datetime),cast(convert(varchar,Year(CalDay)) + ''/01/01'' as datetime))) as [FirstStart], StaffID FROM #Staff Group By StaffID) SM
-	ON S.StaffID = SM.StaffID
---WHERE Calday <= @Date
-
-
---non stat, 
-UPDATE #Staff
-SET NonStatCycleStart = CASE WHEN 
-						(StatCycleNo- 1) % 5 = 0
-					THEN
-						cast(convert(varchar,Year(S.CalDay)) + ''/01/01'' as datetime)
-					ELSE
-						cast(convert(varchar,Year(S.CalDay) - (StatCycleNo-1) % 5) + ''/01/01'' as datetime)
-					END
-FROM #Staff S
-LEFT JOIN Staff SS 
-	ON S.StaffID = SS.StaffID
---WHERE Calday <= @Date
-
-UPDATE #Staff
-SET NonStatCycleEnd = dateAdd(M,NonStatLeaveCycleMonths,NonStatCycleStart )
---WHERE Calday <= @Date
-
-UPDATE #Staff
-SET 
-	NonStatCycleNo =  ((DateDiff(yyyy,[FirstStart],NonStatCycleStart)) / 5 ) + 1
-FROM #Staff S
-LEFT JOIN (SELECT min(isnull(cast(convert(varchar,Year(DateEmployed)) + ''/01/01'' as datetime),cast(convert(varchar,Year(CalDay)) + ''/01/01'' as datetime))) as [FirstStart], StaffID FROM #Staff Group By StaffID) SM
-	ON S.StaffID = SM.StaffID
---WHERE Calday <= @Date
---------------------------------------------------------------------------------------------------------------------
--- STEP 6 : Calculate the leave accrued
-
---Annual leave accrued:
-UPDATE #Staff
-SET 
-AnnualLeaveAccrued = AnnualLeavePerYear / 365.00,
-OvertimeLeaveAccrued = OvertimeLeavePerYear / 365.00
-FROM #Staff S
-WHERE Calday <= @Date
-
---Sick leave accrues for first x months, then deposit all leave days on start of cycle thereafter
-UPDATE #Staff SET 
-SickLeaveAccrued = SickLeavePerYear / 365.00
-FROM #Staff S
-WHERE 
-((S.SickLeaveAccrueTerms in (0,1) AND S.CalDay < DateAdd(M,S.SickLeaveAccrueMonths,S.DateEmployed)) OR (S.SickLeaveAccrueTerms in (2) AND S.CalDay < convert(varchar,year(S.DateEmployed)+1) +''/01/01 00:00:00''))
-AND Calday <= @Date
-
-UPDATE #Staff SET
-SickLeaveAccrued = (isnull(SickLeaveAccrued,0) + isnull(SickLeavePerYear,0) * (SickLeaveCycleMonths /12.0 )) -  ((SickLeavePerYear / 365.00) * datediff(day,S.DateEmployed,DateAdd(M,S.SickLeaveAccrueMonths,S.DateEmployed)))
-FROM #Staff S
-WHERE S.CalDay = DateAdd(M,S.SickLeaveAccrueMonths,S.DateEmployed)
-AND S.SickLeaveAccrueTerms in (0,1)
-AND Calday <= @Date
-
-UPDATE  #Staff
-SET SickLeaveAccrued =  isnull(SickLeaveAccrued,0) +  isnull(SickLeavePerYear,0) * (SickLeaveCycleMonths /12.0 ) 
-FROM #Staff S
-WHERE SickCycleStart = Calday and Calday <> DateEmployed
-
---Casual leave accrues until New Year, or for first X months of employment
-UPDATE #Staff 
-SET CasualLeaveAccrued = CasualLeavePerYear / 365.00
-FROM #Staff S
-WHERE 
-Calday <= @Date
-AND Calday >= S.DateEmployed 
-AND (
-	(S.CalDay < Dateadd(month, isnull(S.CasualLeaveAccrueMonths,0) , S.DateEmployed) AND S.CasualLeaveAccrueTerms = 1 ) --< Accrue for first X months of employment
-	OR
-	(S.CalDay < convert(varchar,year(S.DateEmployed)+1) +''/01/01 00:00:00'' AND S.CasualLeaveAccrueTerms = 2 ) --< Accrue to New Year
-	)
- 
-
-UPDATE #Staff
---dylan 2020/09/04 chnages to properly calculate days for people starting mid month
---SET CasualLeaveAccrued =   ( CasualLeavePerYear -  (isnull(Acc.CasualLeaveAccrued,0) ))
-SET CasualLeaveDayTaken =   -( CasualLeavePerYear -  (isnull(Acc.CasualLeaveAccrued,0) ))
-FROM #Staff S
-LEFT JOIN (SELECT StaffID, Sum(isnull(CasualLeaveAccrued,0)) as [CasualLeaveAccrued] FROM  #Staff Group by StaffID ) Acc
-	ON S.StaffID = Acc.StaffID 
-WHERE Calday <= @Date
-AND (
-	(S.CasualLeaveAccrueTerms = 1 AND S.CalDay = DateAdd(Month, S.CasualLeaveAccrueMonths,S.DateEmployed)) --< Accrue for first X months of employment
-	OR
-	(S.CasualLeaveAccrueTerms = 2 AND S.CalDay = convert(varchar, Year(S.DateEmployed) +1 ) + ''/01/01'') --< Accrue to New Year
-	)
-
-
-
---Family leave accrues until New Year, or for first X months of employment
-UPDATE #Staff 
-SET FamilyLeaveAccrued = FamilyLeavePerYear / 365.00
-FROM #Staff S
-WHERE 
-Calday <= @Date
-AND Calday >= S.DateEmployed 
-AND (
-	(S.CalDay < Dateadd(month, isnull(S.FamilyLeaveAccrueMonths,0) , S.DateEmployed) AND S.FamilyLeaveAccrueTerms = 1 ) --< Accrue for first X months of employment
-	OR
-	(S.CalDay < convert(varchar,year(S.DateEmployed)+1) +''/01/01 00:00:00'' AND S.FamilyLeaveAccrueTerms = 2 ) --< Accrue to New Year
-	)
-
-
-UPDATE #Staff
-SET FamilyLeaveAccrued =   ( FamilyLeavePerYear -  (isnull(Acc.FamilyLeaveAccrued,0) ))
-FROM #Staff S
-LEFT JOIN (SELECT StaffID, Sum(isnull(FamilyLeaveAccrued,0)) as [FamilyLeaveAccrued] FROM  #Staff Group by StaffID ) Acc
-	ON S.StaffID = Acc.StaffID 
-WHERE Calday <= @Date
-AND (
-	(S.FamilyLeaveAccrueTerms = 1 AND S.CalDay = DateAdd(Month, S.FamilyLeaveAccrueMonths,S.DateEmployed)) --< Accrue for first X months of employment
-	OR
-	(S.FamilyLeaveAccrueTerms = 2 AND S.CalDay = convert(varchar, Year(S.DateEmployed) +1 ) + ''/01/01'') --< Accrue to New Year
-	)
-
-
---Study leave accrues until New Year, or for first X months of employment
-UPDATE #Staff 
-SET StudyLeaveAccrued = StudyLeavePerYear / 365.00
-FROM #Staff S
-WHERE 
-Calday <= @Date
-AND Calday >= S.DateEmployed 
-AND (
-	(S.CalDay < Dateadd(month, isnull(S.StudyLeaveAccrueMonths,0) , S.DateEmployed) AND S.StudyLeaveAccrueTerms = 1 ) --< Accrue for first X months of employment
-	OR
-	(S.CalDay < convert(varchar,year(S.DateEmployed)+1) +''/01/01 00:00:00'' AND S.StudyLeaveAccrueTerms = 2 ) --< Accrue to New Year
-	)
-	
-UPDATE #Staff
-SET StudyLeaveAccrued =   ( StudyLeavePerYear -  ((StudyLeavePerYear / 12.00) *   S.StudyLeaveAccrueMonths))
-FROM #Staff S
-WHERE Calday <= @Date
-AND S.StudyLeaveAccrueTerms = 1
-AND S.CalDay = DateAdd(Month, S.StudyLeaveAccrueMonths,S.DateEmployed) --< Accrue for first X months of employment
-
-UPDATE #Staff
-SET StudyLeaveAccrued =   StudyLeavePerYear - (Datediff(Day, S.DateEmployed, convert(varchar, Year(S.DateEmployed) +1 ) + ''/01/01'') * (StudyLeavePerYear / 365.00) )
-FROM #Staff S
-WHERE Calday <= @Date
-AND S.StudyLeaveAccrueTerms = 2
-AND S.CalDay = convert(varchar, Year(S.DateEmployed) +1 ) + ''/01/01'' --< Accrue to New Year
-
-
------------------------------------------------------------------------------------------------------------------------------
---initial intake, where start date is not jan 1
-UPDATE #Staff 
-SET StatLeaveAccrued =  ((StatLeavePerYear / 365.00) * datediff(day,S.DateEmployed,DateAdd(M,S.StatLeaveAccrueMonths,convert(varchar,year(S.DateEmployed)+1) +''/01/01 00:00:00'')))
-FROM #Staff S
-WHERE S.CalDay = DateEmployed
-	AND StatCycleNo = 1
-	AND S.StatLeaveAccrueTerms in (0,1)
-	AND Calday <= @Date
-
--- all following years, dumped on jan 1
-UPDATE #Staff 
-SET	StatLeaveAccrued = StatLeavePerYear
-FROM #Staff S
-WHERE Calday = StatCycleStart
-	AND StatCycleNo <> 1
-	AND S.StatLeaveAccrueTerms in (0,1)
-	AND Calday <= @Date
-
---nonstat
---initial intake, where start date is not jan 1
-UPDATE #Staff 
-SET NonStatLeaveAccrued =  ((NonStatLeavePerYear / 365.00 ) * datediff(day,S.DateEmployed,DateAdd(M,S.NonStatLeaveAccrueMonths,convert(varchar,year(S.DateEmployed)+ (NonStatLeaveCycleMonths/12)) +''/01/01 00:00:00'')))
-FROM #Staff S
-WHERE S.CalDay = DateEmployed
-	AND NonStatCycleNo = 1
-	AND S.NonStatLeaveAccrueTerms in (0,1)
-	AND Calday <= @Date
-
--- all following years, dumped on jan 1
-UPDATE #Staff 
-SET	NonStatLeaveAccrued = NonStatLeavePerYear
-FROM #Staff S
-WHERE Calday = NonStatCycleStart
-	AND NonStatCycleNo <> 1
-	AND S.NonStatLeaveAccrueTerms in (0,1)
-	AND Calday <= @Date
-------------------------------------------------------------------------------------------------------------------------------
-
-
--- STEP 6.1 : Subtract any leave pay-outs/pay-ins made
-UPDATE #Staff
-SET 
-	[CommissioningLeaveAccrued] = isnull([CommissioningLeaveAccrued],0) - CASE WHEN LT.LeaveType Like ''%commissioning%'' THEN LP.NoOfDaysPaidOut ELSE 0 END,
-	[AdoptionLeaveAccrued] = isnull([AdoptionLeaveAccrued],0) - CASE WHEN LT.LeaveType Like ''%adoption%'' THEN LP.NoOfDaysPaidOut ELSE 0 END,
-	[AnnualLeaveAccrued] = isnull([AnnualLeaveAccrued],0) - CASE WHEN LT.LeaveType Like ''%annual%'' THEN LP.NoOfDaysPaidOut ELSE 0 END,
-	[CasualLeaveAccrued] = isnull([CasualLeaveAccrued],0) - CASE WHEN LT.LeaveType Like ''%casual%'' THEN LP.NoOfDaysPaidOut ELSE 0 END,
-	[DiscretionaryLeaveAccrued]  = isnull([DiscretionaryLeaveAccrued],0) - CASE WHEN LT.LeaveType Like ''%discretion%'' THEN LP.NoOfDaysPaidOut ELSE 0 END,
-	[FamilyLeaveAccrued] = isnull([FamilyLeaveAccrued],0) - CASE WHEN LT.LeaveType Like ''%family%'' THEN LP.NoOfDaysPaidOut ELSE 0 END,
-	[InjuryLeaveAccrued] = isnull([InjuryLeaveAccrued],0) - CASE WHEN LT.LeaveType Like ''%injury%'' OR LT.LeaveType like ''%IOD%'' THEN LP.NoOfDaysPaidOut ELSE 0 END,
-	[MaternityLeaveAccrued] = isnull([MaternityLeaveAccrued],0) - CASE WHEN LT.LeaveType Like ''%maternity%'' THEN LP.NoOfDaysPaidOut ELSE 0 END,
-	[ParentalLeaveAccrued] = isnull([ParentalLeaveAccrued],0) - CASE WHEN LT.LeaveType Like ''%parental%'' THEN LP.NoOfDaysPaidOut ELSE 0 END,
-	[SickLeaveAccrued] = isnull([SickLeaveAccrued],0) - CASE WHEN LT.LeaveType Like ''%sick%'' THEN LP.NoOfDaysPaidOut ELSE 0 END, 
-	[StudyLeaveAccrued] = isnull([StudyLeaveAccrued],0) - CASE WHEN LT.LeaveType Like ''%study%'' THEN LP.NoOfDaysPaidOut ELSE 0 END,
-	[OvertimeLeaveAccrued] = isnull([OvertimeLeaveAccrued],0) - CASE WHEN LT.LeaveType Like ''%overtime%'' OR LT.LeaveType like ''%in lieu of%'' THEN LP.NoOfDaysPaidOut ELSE 0 END,
-	[UnpaidLeaveAccrued] = isnull([UnPaidLeaveAccrued],0) - CASE WHEN LT.LeaveType Like ''%unpaid%'' THEN LP.NoOfDaysPaidOut ELSE 0 END,
-	[BonusLeaveAccrued] = isnull([BonusLeaveAccrued],0) - CASE WHEN  isnull(LT.isStd,0) = 0  THEN LP.NoOfDaysPaidOut ELSE 0 END,
-	[StatLeaveAccrued] = isnull([StatLeaveAccrued],0) - CASE WHEN LT.LeaveType Like ''statutory'' THEN LP.NoOfDaysPaidOut ELSE 0 END, 
-	[NonStatLeaveAccrued] = isnull([NonStatLeaveAccrued],0) - CASE WHEN LT.LeaveType Like ''non-statutory'' THEN LP.NoOfDaysPaidOut ELSE 0 END
-FROM #Staff S
-LEFT JOIN (SELECT * FROM LeavePayout) LP
-ON S.StaffID = LP.StaffID AND convert(varchar,S.CalDay,111) = convert(varchar,LP.PayoutDate,111)
-LEFT JOIN LEaveType LT
-ON LP.LeaveTypeID = LT.LeaveTypeID 
-WHERE LP.LeavePayoutID is not null
-
--- STEP 7 : Use Opening balances and cancel out all prior accruals.
-UPDATE #Staff
-SET CalDay = null
-FROM #Staff S
-LEFT JOIN (SELECT StaffID, LEaveOBDate FROM Staff ) SS
-ON S.StaffID = SS.StaffID 
-WHERE CalDay < SS.LeaveOBDate
-
-DELETE FROM #Staff where CalDay is null
-
-UPDATE #Staff
-SET 
-	AnnualLeaveAccrued = CASE WHEN isnull(OB.[AnnualOB],0) > 0 THEN isnull(OB.[AnnualOB],0)ELSE 0 END ,
-	AnnualLeaveDayTaken  = CASE WHEN isnull(OB.[AnnualOB],0) < 0 THEN - isnull(OB.[AnnualOB],0)ELSE AnnualLeaveDayTaken END ,
-	SickLeaveAccrued = isnull(OB.[SickOB],0) + isnull(SickLeaveAccrued,0), 
-	CasualLeaveAccrued = isnull(OB.[CasualOB],0) + isnull(CasualLeaveAccrued,0), 
-	FamilyLeaveAccrued = isnull(OB.[FamilyOB],0) ,
-	StudyLeaveAccrued = isnull(OB.[StudyOB],0),
-	OvertimeLeaveAccrued = isnull(OB.[OvertimeOB],0) ,
-	--non-accruing leave (comes off of the leave taken):
-	DiscretionaryLeaveDayTaken = - isnull(OB.[DiscretionaryOB],0),
-	MaternityLeaveDayTaken = - isnull(OB.[MaternityOB],0),
-	UnpaidLeaveDayTaken = - isnull(OB.[UnpaidOB],0),
-	ParentalLeaveDayTaken  = - isnull(OB.[ParentalOB],0),
-	AdoptionLeaveDayTaken = - isnull(OB.[AdoptionOB] ,0), 
-	CommissioningLeaveDayTaken = - isnull(OB.[CommissioningOB],0),
-	InjuryLeaveDayTaken = - isnull(OB.[InjuryOB],0) ,
-	BonusLeaveDayTaken = - isnull(OB.[BonusOB],0),
-	StatLeaveAccrued = isnull(OB.[statOB],0) + isnull(StatLeaveAccrued,0), 
-	NonStatLeaveAccrued = isnull(OB.[nonstatOB],0) + isnull(nonstatLeaveAccrued,0)
-FROM #Staff S
-LEFT JOIN (SELECT * FROM Staff ) SS
-	ON S.StaffID = SS.StaffID AND SS.LeaveOBDate = S.CalDay AND SS.LeaveOBDate >= S.DateEmployed
-LEFT JOIN ( SELECT StaffID, 
-			SUM(CASE WHEN LeaveType like ''%commissioning%'' THEN OpeningBalance ELSE 0 END ) as [CommissioningOB],
-			SUM(CASE WHEN LeaveType like ''%Adoption%'' THEN OpeningBalance ELSE 0 END ) as [AdoptionOB],
-			SUM(CASE WHEN LeaveType like ''%Annual%'' THEN OpeningBalance ELSE 0 END ) as [AnnualOB],
-			SUM(CASE WHEN LeaveType like ''%Casual%'' THEN OpeningBalance ELSE 0 END ) as [CasualOB],
-			SUM(CASE WHEN LeaveType like ''%Discretionary%'' THEN OpeningBalance ELSE 0 END ) as [DiscretionaryOB],
-			SUM(CASE WHEN LeaveType like ''%Family%'' THEN OpeningBalance ELSE 0 END ) as [FamilyOB],
-			SUM(CASE WHEN LeaveType like ''%injury%'' OR LeaveType like ''%IOD%'' THEN OpeningBalance ELSE 0 END ) as [InjuryOB],
-			SUM(CASE WHEN LeaveType like ''%Maternity%'' THEN OpeningBalance ELSE 0 END ) as [MaternityOB],
-			SUM(CASE WHEN LeaveType like ''%Parental%'' THEN OpeningBalance ELSE 0 END ) as [ParentalOB],
-			SUM(CASE WHEN LeaveType like ''%Sick%'' THEN OpeningBalance ELSE 0 END ) as [SickOB],
-			SUM(CASE WHEN LeaveType like ''%Study%'' THEN OpeningBalance ELSE 0 END ) as [StudyOB],
-			SUM(CASE WHEN LeaveType like ''%Overtime%'' OR LeaveType like ''%in lieu of%'' THEN OpeningBalance ELSE 0 END ) as [OvertimeOB],
-			SUM(CASE WHEN LeaveType like ''%Unpaid%'' THEN OpeningBalance ELSE 0 END ) as [UnpaidOB],
-			SUM(CASE WHEN isnull(LT.IsStd,0) = 0  THEN OpeningBalance ELSE 0 END ) as [BonusOB],
-			SUM(CASE WHEN LeaveType like ''statutory'' THEN OpeningBalance ELSE 0 END ) as [statOB],
-			SUM(CASE WHEN LeaveType like ''non-statutory'' THEN OpeningBalance ELSE 0 END ) as [nonstatOB]
-			FROM LeaveOpeningBalance LOB LEFT JOIN LeaveType LT ON LOB.LeaveTypeID = LT.LeaveTypeID 
-			WHERE OpeningBalance is not null
-			GROUP BY StaffID
-			) OB
-	ON SS.StaffID = OB.StaffID
-WHERE SS.LeaveOBDate = S.CalDay
-
-
--- STEP 8 : Adjust and reset accruals based on leave taken for the cycle, as well as expiry date
-
---Sick Leave accrual reset
-UPDATE  #Staff 
-SET  SickLeaveAccrued = [PreviousSickLeavePerCycle]- [PreviousAccrued]
-FROM #Staff S
-LEFT JOIN (SELECT StaffID, sickCycleNo, sum(isnull(SickLeaveAccrued,0))  as [PreviousAccrued], (SickLeavePerYear * (isnull(SickLeaveCycleMonths,0) /12)) as [PreviousSickLeavePerCycle]  FROM #Staff GROUP BY  sickCycleNo, StaffID,(SickLeavePerYear * (isnull(SickLeaveCycleMonths,0) /12)) ) SR
-ON S.StaffID = SR.StaffID  AND S.sickCycleNo -1 = SR.sickCycleNo 
-WHERE SR.StaffID is not null 
-AND S.Calday = S.SickCycleStart 
-
---Sick Leave taken reset
-UPDATE #Staff 
-SET SickLeaveDayTaken =  - isnull(SS.[DaysTaken],0) + isnull(SickLeaveDayTaken,0),
-SickLeaveDayReset =  isnull(SickLeaveDayTaken,0)
-FROM #Staff S
-LEFT JOIN (SELECT StaffID, SickCycleNo, Max(SickCycleEnd) as [SickCycleEnd], sum(isnull(SickLeaveDayTaken,0)) As [DaysTaken] FROM #Staff where Calday <= @Date  Group By StaffID,SickCycleNo) SS
-ON S.StaffID  = SS.StaffID 
-AND S.Calday =SS.SickCycleEnd
-AND S.SickCycleEnd is not null
-WHERE SS.StaffID is not null
-
- 
---Casual Leave accrual reset
-UPDATE #Staff
-SET CasualLeaveAccrued = Currentcycle.[CasualLeavePerYear]  
-FROM #Staff S
-LEFT JOIN (SELECT StaffID, AnnualCycleno,    max(CasualLeavePerYear) as [CasualLeavePerYear], CASE WHEN CasualLeaveAccrueTerms = 1 THEN  convert(varchar,year(CalDay)) + ''/'' + convert(varchar,month(DateEmployed)) + ''/'' + convert(varchar,day(DateEmployed))   ELSE  convert(varchar,year(CalDay)) + ''/01/01'' END as [CycleStart] FROM #Staff GROUP BY StaffId,AnnualCycleno, CasualLeaveAccrueTerms, year(calday), month(DateEmployed), day(DateEmployed)) CurrentCycle
-	ON S.StaffID = CurrentCycle.StaffID AND isnull(S.AnnualCycleno,0) = isnull(CurrentCycle.AnnualCycleno,0) AND S.CalDay = CurrentCycle.CycleStart 
-WHERE CurrentCycle.StaffID is not null  
-AND isnull(S.AnnualCycleNo,0) > 1
-
-UPDATE #Staff
-SET CasualLeaveAccrued = isnull(S.CasualLeaveAccrued,0) - isnull(PrevCycle.CasualLeaveAccrued ,0)
-FROM #Staff S
-LEFT JOIN (SELECT S.AnnualCycleno, S.StaffID,  max(CasualLeavePerYear) as [CasualLeavePerYear], sum(CasualLeaveAccrued ) as [CasualLeaveAccrued] FROM #Staff S WHERE isnull(S.CasualLeaveAccrued,0) >0  AND S.AnnualCycleNo is not null GROUP BY AnnualCycleno, S.StaffID ) PrevCycle
-ON S.StaffID = PrevCycle.StaffID AND S.AnnualCycleNo  = PrevCycle.AnnualCycleNo + 1 
-AND (
-	(S.CasualLeaveAccrueTerms = 1 AND Day(S.DateEmployed ) = day(S.CalDay ) AND Month(S.DateEmployed ) = Month(S.Calday) ) --< Accrue for first X months of employment 
-	OR
-	(S.CasualLeaveAccrueTerms = 2 AND month(S.CalDay) = 1 AND day(S.Calday) =1) --< Accrue to New Year
-	)
-WHERE PrevCycle.AnnualCycleno is not null
-
---Family Leave accrual reset 
-UPDATE #Staff
-SET FamilyLeaveAccrued  = Currentcycle.[FamilyLeavePerYear]  
-FROM #Staff S
-LEFT JOIN (SELECT StaffID, AnnualCycleno,    max(FamilyLeavePerYear) as [FamilyLeavePerYear], CASE WHEN FamilyLeaveAccrueTerms = 1 THEN  convert(varchar,year(CalDay)) + ''/'' + convert(varchar,month(DateEmployed)) + ''/'' + convert(varchar,day(DateEmployed))   ELSE  convert(varchar,year(CalDay)) + ''/01/01'' END as [CycleStart] FROM #Staff GROUP BY StaffId,AnnualCycleno, FamilyLeaveAccrueTerms, year(calday), month(DateEmployed), day(DateEmployed)) CurrentCycle
-	ON S.StaffID = CurrentCycle.StaffID AND isnull(S.AnnualCycleno,0) = isnull(CurrentCycle.AnnualCycleno,0) AND S.CalDay = CurrentCycle.CycleStart 
-WHERE CurrentCycle.StaffID is not null  
-AND isnull(S.AnnualCycleNo,0) > 1
-
-UPDATE #Staff
-SET FamilyLeaveAccrued = isnull(S.FamilyLeaveAccrued,0) - isnull(PrevCycle.FamilyLeaveAccrued ,0)
-FROM #Staff S
-LEFT JOIN (SELECT S.AnnualCycleno, S.StaffID,   sum(FamilyLeaveAccrued ) as [FamilyLeaveAccrued] FROM #Staff S WHERE isnull(S.FamilyLeaveAccrued,0) > 0 AND S.AnnualCycleNo is not null GROUP BY AnnualCycleno, S.StaffID ) PrevCycle
-ON S.StaffID = PrevCycle.StaffID AND S.AnnualCycleNo  = PrevCycle.AnnualCycleNo + 1 
-AND (
-	(S.FamilyLeaveAccrueTerms = 1 AND Day(S.DateEmployed ) = day(S.CalDay ) AND Month(S.DateEmployed ) = Month(S.Calday) ) --< Accrue for first X months of employment 
-	OR
-	(S.FamilyLeaveAccrueTerms = 2 AND month(S.CalDay) = 1 AND day(S.Calday) =1) --< Accrue to New Year
-	)
-WHERE PrevCycle.AnnualCycleno is not null
-
---Family Leave taken reset
-UPDATE #Staff
-SET FamilyLeaveDayTaken =  - isnull(SS.[DaysTaken],0) + isnull(FamilyLeaveDayTaken,0),
-	FamilyLEaveDayReset = isnull(FamilyLeaveDayTaken,0)
-FROM #Staff S
-LEFT JOIN (SELECT StaffID, AnnualCycleNo, Max(AnnualCycleEnd) as [AnnualCycleEnd], sum(isnull(FamilyLeaveDayTaken,0)) As [DaysTaken] FROM #Staff where Calday <= @Date Group By StaffID,AnnualCycleNo) SS
-	ON S.StaffID  = SS.StaffID AND S.Calday = SS.AnnualCycleEnd
-WHERE SS.StaffID is not null
-	AND S.Calday <= @Date 
-
---Study Leave accrual reset (forced to reset on 1st January regardles of cycle, employment date, or  OB date.
-UPDATE #Staff SET 
-StudyLeaveAccrued  =	- isnull(S.StudyLeaveAccrued ,0)		--< Remove accrued leave			
-						+ isnull(CurrentCycle.[StudyLeavePerYear],0)			--< Add back the total allotment year
-FROM #Staff S
-LEFT JOIN (SELECT StaffID, AnnualCycleNo, convert(varchar,min(year(CalDay))) + ''/12/31'' as [LastDayInCycle], sum(isnull(StudyLeaveAccrued,0)) As [DaysAccruedInCycleStudy],max(StudyLeavePerYear ) As [StudyLeavePerYear] FROM #Staff Group By StaffID,AnnualCycleNo  ) CurrentCycle
-	ON S.StaffID  = CurrentCycle.StaffID AND S.CalDay =  dateadd(day,1,CurrentCycle.LastDayInCycle)
-WHERE CurrentCycle.StaffID is not null
-AND S.Calday <= @Date 
-
-UPDATE #Staff SET 
-StudyLeaveAccrued   = isnull(PrevCycle.[StudyLeavePerYear],0) - isnull(S.StudyLeaveAccrued,0)  
-FROM #Staff S
-LEFT JOIN (SELECT StaffID, convert(varchar,year(CalDay) + 1  ) + ''/01/01'' as [LastDayInCycle] , max(StudyLeavePerYear ) As [StudyLeavePerYear] FROM #Staff Group By StaffID ,year(CalDay) ) CurrentCycle
-	ON S.StaffID  = CurrentCycle.StaffID AND S.CalDay =  CurrentCycle.[LastDayInCycle]
-LEFT JOIN (SELECT StaffID, convert(varchar,year(CalDay) + 0  ) + ''/01/01'' as [LastDayInCycle] ,   max(StudyLeavePerYear ) As [StudyLeavePerYear]  FROM #Staff Group By StaffID ,year(calday) ) PrevCycle
-	ON S.StaffID  = PrevCycle.StaffID AND CurrentCycle.[LastDayInCycle] = PrevCycle.[LastDayInCycle] 
-WHERE CurrentCycle.StaffID is not null
-AND S.Calday <= @Date
-
-
-
-
---Casual Leave taken reset
-UPDATE #Staff SET 
-CasualLeaveDayTaken =  - isnull(SS.[DaysTaken],0) + isnull(CasualLeaveDayTaken,0),
-CasualLeaveDayReset = isnull(CasualLeaveDayTaken,0)
-FROM #Staff S
-LEFT JOIN (SELECT StaffID, year(calday) +1  as [YearCalDay], sum(isnull(CasualLeaveDayTaken,0)) As [DaysTaken] FROM #Staff Group By StaffID, year(calday)+1) SS
-ON S.StaffID  = SS.StaffID 
-AND ((year(Calday) = SS.[YearCalDay] AND month(CalDay) =1 AND day(calday) =1) )
-WHERE SS.StaffID is not null
-AND S.Calday <= @Date 
-
---Study Leave taken reset
-UPDATE #Staff SET 
-StudyLeaveDayTaken =  - isnull(SS.[DaysTaken],0) + isnull(StudyLeaveDayTaken,0),
-StudyLeaveDayReset = isnull(StudyLeaveDayTaken,0)
-FROM #Staff S
-LEFT JOIN (SELECT StaffID, convert(varchar,Year(Calday) +1) +''/01/01'' as [StudyCycleEnd], sum(isnull(StudyLeaveDayTaken,0)) As [DaysTaken] FROM #Staff Group By StaffID, year(Calday) ) SS
-ON S.StaffID  = SS.StaffID 
-AND S.Calday = SS.StudyCycleEnd
-WHERE SS.StaffID is not null
-AND S.Calday <= @Date 
-
-
-
---------------------------------------------------------------------------------------------------------------------------------------
---stat leave to reset like annual leave, even though they said it didnt have to, it actaully does, so fuck me....
-
---stat Leave Carry Over (This works out how much leave was used in a previous cycle''s expiry window...)
-IF OBJECT_ID(''tempdb..#StatCarryOver'') IS NOT NULL DROP TABLE #StatCarryOver
-CREATE TABLE #StatCarryOver 
-(
-	ID Int Identity (1,1) Primary Key,
-	StaffID Int,
-	StatCycleNo Int,
-	StatCycleStart datetime,
-	StatCycleEnd datetime,
-	OriginalStatCycleStart datetime,
-	OriginalStatCycleEnd datetime,
-	ExpiryDate datetime,
-	AccruedLeave decimal(18,8),
-	LeaveTaken decimal(18,8),
-	LeaveTakenInExpiryWindow decimal(18,8),
-	LeaveCarriedOver decimal(18,8),
-	LeaveCarriedOverToExpire decimal(18,8)
-)
-
-
-INSERT INTO #StatCarryOver (StaffID,
-						StatCycleNo,
-						StatCycleStart,
-						StatCycleEnd,
-						ExpiryDate,
-						AccruedLeave,
-						LeaveTaken )
-SELECT 
-	StaffID, 
-	StatCycleNo,
-	StatCycleStart,
-	StatCycleEnd,
-	DateAdd(m, 6,StatCycleEnd) as [ExpiryDate], --yes im hard coding this for now
-	Sum(isnull(StatLeaveAccrued,0)) ,
-	sum(isnull(StatLeaveDayTaken ,0))  as [LeaveTaken]
-FROM #Staff 
-where Calday <= @Date 
-GROUP BY StaffID,StatCycleNo,StatCycleStart,StatCycleEnd
-
-
-SET @CurrentID = 0
-WHILE @CurrentID < (SELECT Max(ID) FROM #StatCarryOver)
-BEGIN
-	SET @CurrentID = @CurrentID + 1
-	UPDATE #StatCarryOver
-	SET LeaveTakenInExpiryWindow = S.LeaveTakenInExpiryWindow
-	FROM #StatCarryOver CO
-	LEFT JOIN (SELECT S.StaffID, sum( isnull(StatLeaveDayTaken,0 )) as [LeaveTakenInExpiryWindow]
-			   FROM #Staff S
-			   LEFT JOIN #StatCarryOver CO
-			   ON S.Staffid = co.StaffID AND S.CalDay between Co.StatCycleEnd and CO.ExpiryDate   
-			   where s.StatLeaveDayTaken is not null
-			   and Co.ID = @CurrentID
-			   Group by S.StaffID 
-			   ) S
-		ON S.StaffID = CO.StaffID 
-	where Co.ID = @CurrentID
-
-
-	UPDATE #StatCarryOver
-	SET LeaveCarriedOver = isnull(AccruedLeave,0) - isnull(LeaveTaken,0) +
-		CASE WHEN isnull(COOO.LeaveCarriedOver,0) >= isnull(COOO.LeaveTakenInExpiryWindow,0) THEN isnull(COOO.LeaveTakenInExpiryWindow,0)  ELSE isnull(COOO.LeaveCarriedOver,0) END
-	FROM #StatCarryOver CO
-	LEFT JOIN (SELECT MAx(ID) as [ID], StaffID FROM #StatCarryOver  WHERE ID < @CurrentID GROUP BY StaffID) COO
-		ON CO.StaffID = COO.StaffID
-	LEFT JOIN (SELECT ID,StaffID, LeaveTakenInExpiryWindow, LeaveCarriedOver  FROM #StatCarryOver ) COOO
-		ON COO.ID = COOO.ID
-	WHERE CO.ID = @CurrentID
-	
-END
-
-UPDATE #StatCarryOver 
-SET LeaveCarriedOverToExpire = CASE WHEN isnull(LeaveCarriedOver,0) >= isnull(LeaveTakenInExpiryWindow,0) THEN -isnull(LeaveCarriedOver,0) +  isnull(LeaveTakenInExpiryWindow,0)  ELSE isnull(LeaveTakenInExpiryWindow,0) END
-
-UPDATE #StatCarryOver 
-SET LeaveCarriedOverToExpire = 0 WHERE isnull(LeaveCarriedOver,0) <0
-
-
-
---Carry over stat Leave remainging from previous cycle
-UPDATE #Staff
-SET StatCarryOverLeave = LeaveCarriedOverToExpire
-FROM #Staff S
-LEFT JOIN (SELECT * FROM  #StatCarryOver where LeaveTaken is not null) CO
-	ON S.StaffID = CO.StaffID AND S.CalDay = dateadd(month,isnull(MaxAccumMonths,0),CO.StatCycleEnd)
-WHERE CO.ID is not null 
-	and Calday <= @Date 
-	AND LeaveCarriedOverToExpire < 0
-
---Expire stat Leave Taken (Zeros out leave taken at the end of the leave cycle so that next leave cycle doesn''t show any leave taken)
-UPDATE #Staff 
-SET StatLeaveDayTaken =  - isnull(SS.[DaysTaken],0) + isnull(StatLeaveDayTaken,0),
-	StatLeaveDayReset = isnull([DaysAccrued],0)
-FROM #Staff S
-LEFT JOIN (SELECT StaffID, StatCycleNo, Max(StatCycleEnd) as StatCycleEnd, sum(isnull(StatLeaveDayTaken,0)) As [DaysTaken], sum(isnull(StatLeaveAccrued ,0) - isnull(StatLeaveDayTaken,0)) as [DaysAccrued] FROM #Staff where Calday <= @Date Group By StaffID,StatCycleNo) SS
-	ON S.StaffID  = SS.StaffID AND S.Calday = SS.StatCycleEnd
-WHERE SS.StaffID is not null
-	and Calday <= @Date 
-
---Expire stat Leave Accrued (subtracts the sum of all accrued leave at the end of every leave cycle)
-UPDATE #Staff 
-SET StatLeaveAccrued =  - isnull(SS.[StatLeaveAccrued],0) + isnull(S.StatLeaveAccrued,0)
-FROM #Staff S
-LEFT JOIN (SELECT StaffID, StatCycleNo, Max(StatCycleEnd) as StatCycleEnd, sum(isnull(StatLeaveAccrued,0)) As [StatLeaveAccrued] FROM #Staff where Calday <= @Date  Group By StaffID,StatCycleNo) SS
-	ON S.StaffID  = SS.StaffID AND S.Calday = DATEADD(Day,-1,SS.StatCycleEnd)
-WHERE SS.StaffID is not null
-	and Calday <= @Date 
-
---not adding stat leave expiry data to report, no need for it yet
-
-
---Nonstat Leave accrual reset
-UPDATE  #Staff 
-SET  NonStatLeaveAccrued = [PreviousNonStatLeavePerCycle]- [PreviousAccrued]
-FROM #Staff S
-LEFT JOIN (SELECT StaffID, NonStatCycleNo, sum(isnull(NonStatLeaveAccrued,0))  as [PreviousAccrued], (NonStatLeavePerYear * (isnull(NonStatLeaveCycleMonths,0) /NonStatLeaveCycleMonths)) as [PreviousNonStatLeavePerCycle]  FROM #Staff WHERE NonStatLeaveCycleMonths <> 0 GROUP BY  NonStatCycleNo, StaffID,(NonStatLeavePerYear * (isnull(NonStatLeaveCycleMonths,0) /NonStatLeaveCycleMonths)) ) SR
-	ON S.StaffID = SR.StaffID  
-		AND S.nonstatCycleNo -1 = SR.NonStatCycleNo 
-WHERE SR.StaffID is not null 
-	AND S.Calday = S.NonStatCycleStart 
-	AND NonStatLeaveCycleMonths <> 0
-
-
---Nonstat Leave taken reset
-UPDATE #Staff 
-SET NonStatLeaveDayTaken =  - isnull(SS.[DaysTaken],0) + isnull(NonStatLeaveDayTaken,0),
-	NonStatLeaveDayReset =  isnull(NonStatLeaveDayTaken,0)
-FROM #Staff S
-LEFT JOIN (SELECT StaffID, NonStatCycleNo, Max(NonStatCycleEnd) as [NonStatCycleEnd], sum(isnull(NonStatLeaveDayTaken,0)) As [DaysTaken] FROM #Staff where Calday <= @Date  Group By StaffID,NonStatCycleNo) SS
-	ON S.StaffID  = SS.StaffID 
-	AND S.Calday =SS.NonStatCycleEnd
-	AND S.NonStatCycleEnd is not null
-WHERE SS.StaffID is not null
---------------------------------------------------------------------------------------------------------------------------------------
-
--- STEP 9 : Annual Leave Carry Over (This works out how much leave was used in a previous cycle''s expiry window...)
-IF OBJECT_ID(''tempdb..#CarryOver'') IS NOT NULL DROP TABLE #CarryOver
-CREATE TABLE #CarryOver 
-(
-ID Int Identity (1,1) Primary Key,
-StaffID Int,
-AnnualCycleNo Int,
-AnnualCycleStart datetime,
-AnnualCycleEnd datetime,
-OriginalAnnualCycleStart datetime,
-OriginalAnnualCycleEnd datetime,
-ExpiryDate datetime,
-AccruedLeave decimal(18,8),
-LeaveTaken decimal(18,8),
-LeaveTakenInExpiryWindow decimal(18,8),
-LeaveCarriedOver decimal(18,8),
-LeaveCarriedOverToExpire decimal(18,8)
-)
-
-
-INSERT INTO #CarryOver (StaffID,AnnualCycleNo,AnnualCycleStart,AnnualCycleEnd,ExpiryDate,AccruedLeave,LeaveTaken )
-SELECT StaffID, AnnualCycleNo,AnnualCycleStart,AnnualCycleEnd,DateAdd(m, MaxAccumMonths,AnnualCycleEnd) as [ExpiryDate], Sum(isnull(AnnualLeaveAccrued,0)) ,
-sum(isnull(AnnualLeaveDayTaken ,0))  as [LeaveTaken]
-FROM #Staff where Calday <= @Date 
-GROUP BY StaffID,AnnualCycleNo,AnnualCycleStart,AnnualCycleEnd,MaxAccumMonths
-
-
-SET @CurrentID = 0
-WHILE @CurrentID < (SELECT Max(ID) FROM #CarryOver)
-BEGIN
-	SET @CurrentID = @CurrentID + 1
-	UPDATE #CarryOver
-	SET LeaveTakenInExpiryWindow = S.LeaveTakenInExpiryWindow
-	FROM #CarryOver CO
-	LEFT JOIN (SELECT S.StaffID, sum( isnull(AnnualLeaveDayTaken,0 )) as [LeaveTakenInExpiryWindow]
-			   FROM #Staff S
-			   LEFT JOIN #CarryOver CO
-			   ON S.Staffid = co.StaffID AND S.CalDay between Co.AnnualCycleEnd and CO.ExpiryDate   
-			   where s.AnnualLeaveDayTaken is not null
-			   and Co.ID = @CurrentID
-			   Group by S.StaffID 
-			   ) S
-	ON S.StaffID = CO.StaffID 
-	where Co.ID = @CurrentID
-
-
-	UPDATE #CarryOver
-	SET LeaveCarriedOver = isnull(AccruedLeave,0) - isnull(LeaveTaken,0) +
-		CASE WHEN isnull(COOO.LeaveCarriedOver,0) >= isnull(COOO.LeaveTakenInExpiryWindow,0) THEN isnull(COOO.LeaveTakenInExpiryWindow,0)  ELSE isnull(COOO.LeaveCarriedOver,0) END
-	FROM #CarryOver CO
-	LEFT JOIN (SELECT MAx(ID) as [ID], StaffID FROM #CarryOver  WHERE ID < @CurrentID GROUP BY StaffID) COO
-	ON CO.StaffID = COO.StaffID
-	LEFT JOIN (SELECT ID,StaffID, LeaveTakenInExpiryWindow, LeaveCarriedOver  FROM #CarryOver ) COOO
-	ON COO.ID = COOO.ID
-	WHERE CO.ID = @CurrentID
-	
-END
-
-UPDATE #CarryOver 
-SET LeaveCarriedOverToExpire = CASE WHEN isnull(LeaveCarriedOver,0) >= isnull(LeaveTakenInExpiryWindow,0) THEN -isnull(LeaveCarriedOver,0) +  isnull(LeaveTakenInExpiryWindow,0)  ELSE isnull(LeaveTakenInExpiryWindow,0) END
-
-UPDATE #CarryOver 
-SET LeaveCarriedOverToExpire = 0 WHERE isnull(LeaveCarriedOver,0) <0
-
-
-
---Carry over Annual Leave remainging from previous cycle
-UPDATE #Staff
-SET AnnualCarryOverLeave = LeaveCarriedOverToExpire
-FROM #Staff S
-LEFT JOIN (SELECT * FROM  #CarryOver where LeaveTaken is not null) CO
-ON S.StaffID = CO.StaffID AND S.CalDay = dateadd(month,isnull(MaxAccumMonths,0),CO.AnnualCycleEnd)
-WHERE CO.ID is not null 
-and Calday <= @Date 
-AND LeaveCarriedOverToExpire < 0
-
-
---Expire Annual Leave Taken (Zeros out leave taken at the end of the leave cycle so that next leave cycle doesn''t show any leave taken)
-UPDATE #Staff 
-SET AnnualLeaveDayTaken =  - isnull(SS.[DaysTaken],0) + isnull(AnnualLeaveDayTaken,0),
-AnnualLeaveDayReset = isnull([DaysAccrued],0)
-FROM #Staff S
-LEFT JOIN (SELECT StaffID, AnnualCycleNo, Max(AnnualCycleEnd) as [AnnualCycleEnd], sum(isnull(AnnualLeaveDayTaken,0)) As [DaysTaken], sum(isnull(AnnualLeaveAccrued ,0) - isnull(AnnualLeaveDayTaken,0)) as [DaysAccrued] FROM #Staff where Calday <= @Date Group By StaffID,AnnualCycleNo) SS
-ON S.StaffID  = SS.StaffID AND S.Calday = SS.AnnualCycleEnd
-WHERE SS.StaffID is not null
-and Calday <= @Date 
-
-
---Expire Annual Leave Accrued (subtracts the sum of all accrued leave at the end of every leave cycle)
-UPDATE #Staff 
-SET AnnualLeaveAccrued =  - isnull(SS.[AnnualLeaveAccrued],0) + isnull(S.AnnualLeaveAccrued,0)
-FROM #Staff S
-LEFT JOIN (SELECT StaffID, AnnualCycleNo, Max(AnnualCycleEnd) as [AnnualCycleEnd], sum(isnull(AnnualLeaveAccrued,0)) As [AnnualLeaveAccrued] FROM #Staff where Calday <= @Date  Group By StaffID,AnnualCycleNo) SS
-ON S.StaffID  = SS.StaffID AND S.Calday = SS.AnnualCycleEnd
-WHERE SS.StaffID is not null
-and Calday <= @Date 
-
-
---Expire everything after employee terminated
-UPDATE #Staff SET
-	--Pending
-	[CommissioningLeaveDayPending] = null,
-	[AdoptionLeaveDayPending] = null,
-	[AnnualLeaveDayPending] = null,
-	[CasualLeaveDayPending] = null,
-	[DiscretionaryLeaveDayPending] =null,
-	[FamilyLeaveDayPending] = null,
-	[InjuryLeaveDayPending] =null,
-	[MaternityLeaveDayPending] = null,
-	[ParentalLeaveDayPending] = null,
-	[SickLeaveDayPending] = null,
-	[StudyLeaveDayPending] = null,
-	[OvertimeLeaveDayPending] =null,
-	[UnpaidLeaveDayPending] = null,
-	[BonusLeaveDayPending] =null,
-	[StatLeaveDayPending] =null,
-	[NonStatLeaveDayPending] =null,
-	--Taken
-	[CommissioningLeaveDayTaken] = null,
-	[AdoptionLeaveDayTaken] = null,
-	[AnnualLeaveDayTaken] = null,
-	[CasualLeaveDayTaken] = null,
-	[DiscretionaryLeaveDayTaken] = null,
-	[FamilyLeaveDayTaken] = null,
-	[InjuryLeaveDayTaken] = null,
-	[MaternityLeaveDayTaken] = null,
-	[ParentalLeaveDayTaken] = null,
-	[SickLeaveDayTaken] = null,
-	[StudyLeaveDayTaken] = null,
-	[OvertimeLeaveDayTaken] = null,
-	[UnpaidLeaveDayTaken] = null,
-	[BonusLeaveDayTaken] =null,
-	[StatLeaveDayTaken] =null,
-	[NonStatLeaveDayTaken] =null,
-	--Accrued
-	[CommissioningLeaveAccrued] = null,
-	[AdoptionLeaveAccrued] = null,
-	[AnnualLeaveAccrued] = null,
-	[CasualLeaveAccrued] = null,
-	[DiscretionaryLeaveAccrued] = null,
-	[FamilyLeaveAccrued] = null,
-	[InjuryLeaveAccrued] = null,
-	[MaternityLeaveAccrued] = null,
-	[ParentalLeaveAccrued] = null,
-	[SickLeaveAccrued] = null,
-	[StudyLeaveAccrued] = null,
-	[OvertimeLeaveAccrued] = null,
-	[UnpaidLeaveAccrued] = null,
-	[BonusLeaveAccrued] =null,
-	[StatLeaveAccrued] =null,
-	[NonStatLeaveAccrued] =null
-FROM #Staff S
-LEFT JOIN (SELECT StaffID,TerminationDate From Staff where isnull(isactive,0) = 0) SS
-	ON S.StaffID = SS.StaffID AND S.Calday > SS.TerminationDate
-WHERE SS.StaffID is not null
 
 /************************************************************************************/
 --STEP 10 - FINAL REPORT!!! 
@@ -135794,8 +134611,7 @@ WHERE SS.StaffID is not null
 
 
 SET ANSI_WARNINGS ON
-SET NOCOUNT OFF
-', 0, '2022-08-19 14:50:55.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
+SET NOCOUNT OFF', 0, '2022-08-22 08:31:21.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1809, N'cv_CertBatchStatusLogReport', N'', N'SET ANSI_WARNINGS OFF
 SET NOCOUNT ON
 
@@ -149151,7 +147967,7 @@ set @UseEC = 0
 
 SELECT  DocID, [Doc, Type], 
 [Doc. No.],[Ref No],
-[Client], [Job],  [Completed],[Currency], [Total Amt],[Unallocated/Unpaid Amt] 
+[Client], [Job],[Notes],  [Completed],[Currency], [Total Amt],[Unallocated/Unpaid Amt] 
 FROM (
 	--opening balances
 	SELECT OB.EntityID as [DocID],''Opening Balance'' as  [Doc, Type],
@@ -149160,13 +147976,13 @@ FROM (
 	OB.Currency, 
 	dbo.fnFormatNumber(-1 * (isnull(AmtCurrent,0) + isnull(Amt30,0) +isnull(Amt60,0) +isnull(Amt90,0) +isnull(Amt120,0)))  as [Total Amt],
 	dbo.fnFormatNumber(-1 * (isnull(AmtCurrent,0) + isnull(Amt30,0) +isnull(Amt60,0) +isnull(Amt90,0) +isnull(Amt120,0))- isnull(Paid,0) - isnull([CrdAllocated],0) - isnull([TrnAllocated],0))  as [Unallocated/Unpaid Amt],
-	OB.EntityID, OB.DivisionID, null as [ReportCategoryID]
+	OB.EntityID, OB.DivisionID, null as [ReportCategoryID], Memo as ''Notes''
 	FROM ACCOPENINGBALANCE  OB
-	LEFT JOIN (SELECT sum(isnull(PaymentPortion,0)) as [Paid] ,InvoiceDocID, M.Entityid FROM DEBTOR_MASTER M 
+	LEFT JOIN (SELECT sum(isnull(PaymentPortion,0)) as [Paid] ,InvoiceDocID, M.Entityid, Memo FROM DEBTOR_MASTER M 
 	       LEFT JOIN (SELECT PaymentPortion, InvoiceDocID, PaymentDocID FROM DEBTOR_PAYMENT) P
 	       ON M.DocID  = P.PaymentDocID
 	       WHERE DocType = ''Payment Receipt''  AND DateCompleted < @Date
-	       GROUP By InvoiceDocID,M.Entityid) DP
+	       GROUP By InvoiceDocID,M.Entityid, Memo) DP
 	ON OB.EntityID = DP.EntityID AND DP.InvoiceDocID = -1
 	LEFT JOIN (SELECT EntityID, AlternateCompanyID FROM Entity) EH
 	ON OB.EntityID = EH.EntityID
@@ -149195,7 +148011,8 @@ FROM (
 	LAM.Currency, 
 	dbo.fnFormatNumber(( -1 * (isnull(Credit,0) - isnull(Debit,0))) / isnull(LAM.ROE,1)) as [Total],
 	dbo.fnFormatNumber(( -1 * (isnull(Credit,0) - isnull(Debit,0))) / isnull(LAM.ROE,1)) as [Total],
-	E.entityID, Lad.DivisionId, LAD.[ReportCategoryID]
+	E.entityID, Lad.DivisionId, LAD.[ReportCategoryID], '' '' as ''Notes''
+
 	FROM LEDGER_ADJUST_MASTER LAM
 	LEFT JOIN (SELECT * FROM LEDGER_ADJUST_DETAIL) LAD 
 	ON LAM.DocID= LAD.DocID
@@ -149216,7 +148033,7 @@ FROM (
 	DM.Currency, 
 	dbo.fnFormatNumber((DD.Credit  / isnull(DM.ROE,1))) , 
 	dbo.fnFormatNumber( -1 * ((DD.Credit / isnull(DM.ROE,1)   - isnull(allocated,0)))),
-	DM.EntityID, DM.DivisionID, null as [ReportCategoryID]
+	DM.EntityID, DM.DivisionID, null as [ReportCategoryID], DM.Memo as ''Notes''
 	FROM DEBTOR_MASTER DM
 	LEFT JOIN (SELECT EntityID, AlternateCompanyID,Company FROM Entity) E
 	ON DM.EntityID = E.EntityID
@@ -149251,7 +148068,7 @@ FROM (
 	DM.Currency, 
 	dbo.fnFormatNumber( -1 * DD.PriceEx  / isnull(DM.ROE,1)),
 	dbo.fnFormatNumber( (-1 * DP.PaymentPortion  / isnull(DM.ROE,1)) + isnull(LedgerAllocation,0)),
-	DM.EntityID, DM.DivisionID, null as [ReportCategoryID]
+	DM.EntityID, DM.DivisionID, null as [ReportCategoryID], DM.Memo as ''Notes''
 	FROM DEBTOR_MASTER DM
 	LEFT JOIN (SELECT EntityID, AlternateCompanyID,Company FROM Entity) E
 	ON DM.EntityID = E.EntityID
@@ -149282,7 +148099,7 @@ FROM (
 	DM.Currency, 
 	dbo.fnFormatNumber(isnull(totalincl,0)  / isnull(DM.ROE,1)) as [Total Invoiced],
 	dbo.fnFormatNumber(cast((isnull(totalincl,0)  / isnull(DM.ROE,1)) - (isnull(DP.Paid,0)) - (isnull(TotalCredit,0) + isnull(CrdAllocated,0)  + isnull(LAD.TRnAllocated,0) + isnull(DP.[Discounted],0)) as decimal(18,8))) as [Outstanding],
-	DM.EntityID, DM.DivisionID, null as [ReportCategoryID]
+	DM.EntityID, DM.DivisionID, null as [ReportCategoryID], DM.Memo as ''Notes''
 	FROM DEBTOR_MASTER DM
 	LEFT JOIN (SELECT DocID,  Sum(PriceEx * Qty * ((100 - isnull(Discperc,0))/100) * (isnull(HandlingFeePerc,0) /100 + 1) * (isnull(Tax,0) /100 + 1) ) as [TotalIncl] FROM DEBTOR_DETAIL WHERE isnull(ComponentOfLineID,0) = 0 group by docid) DD
 	ON DD.DocID = DM.DocID
@@ -149343,7 +148160,7 @@ LEFT JOIN Lookup LRC
 	ON A.ReportCategoryID = LRC.LookupID
 {where}
 ORDER BY A.Client
-', 0, '2022-05-13 14:40:50.000', NULL, 0, 1, 'FUSIONDEV', 'JohanB')
+', 0, '2022-08-29 10:47:18.000', 0, 0, 1, 'FUSIONDEV', 'ParthoB')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1924, N'cv_Acc_Creditors_Control_Drill_OutstandingAll', N'', N'--cv_Acc_Creditors_Control_Drill_OutstandingAll
 DECLARE @Div as int
 DECLARE @Date as datetime
@@ -149577,6 +148394,7 @@ ON DD.AssetID = AA.AssetID
 Where DM.DocID = @DocID
 
 
+
 DECLARE @cols as nvarchar(max)
 DECLARE @colsSUM as nvarchar(max)
 DECLARE @Query as nvarchar(max)
@@ -149602,7 +148420,7 @@ SET @Query = ''Select
 execute(@Query)
 
 
- SET NOCOUNT off', 0, '2022-07-06 12:59:25.000', NULL, 0, 56, 'FUSIONDEV', 'FreddyS')
+ SET NOCOUNT off', 0, '2022-08-23 15:51:00.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1926, N'cv_Projects_plan_Budgets', N'', N'--cv_Projects_plan_Budgets
 SET NoCount ON
 DECLARE @StartDate 				as datetime
@@ -152670,6 +151488,144 @@ SELECT Isnull(Max(TaxTypeID),0)+1 AS ID FROM
  SELECT TaxTypeID    FROM   TASK_BILLING_MASTER          UNION ALL 
  SELECT TaxTypeID    FROM   TicketStock                           ) A
  ', 0, '2021-08-12 10:09:31.000', NULL, 0, 1, 'FUSIONDEV', 'VishalS')
+GO
+SET IDENTITY_INSERT dbo.Views OFF
+GO
+SET IDENTITY_INSERT dbo.Views ON
+GO
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1946, N'cv_Custom_Content_Debtors_WAD_Totals', N'', N'--cv_Invoice_totals
+--This is a Custom view for WA Davidson and it totals the asset pivot values
+SET NOCOUNT ON
+SET ANSI_WARNINGS ON
+DECLARE @DocID bigint = {docid}
+
+
+IF OBJECT_ID(''tempdb..#TempDebtorTable'') IS NOT NULL
+DROP TABLE #TempDebtorTable
+
+CREATE TABLE #TempDebtorTable
+(
+	MemberNo varchar(500),
+	Member varchar(max),
+	[J Cat] varchar(max),
+	StockDescription varchar(max),
+	Total money,
+	[GrandTotal] money
+)
+
+Insert Into #TempDebtorTable
+Select 
+	ISNULL(AA.CompanyBarcode,'''') as [Member No.],
+	ISNULL(AA.SerialNo,'''') as [Member],
+	ISNULL(CVDF.Value,''''),
+	DD.StockDescription,
+	dbo.fnFormatNumber((DD.Qty * DD.PriceEx) / isnull(DM.ROE,1) * ((100- isnull(DD.DiscPerc,0)) /100)) as [Total],
+	DDM.[GrandTotal]
+From DEBTOR_DETAIL DD
+Left Join DEBTOR_MASTER DM
+ON DD.DocID = DM.DocID
+Left Join AccAsset AA
+ON DD.AssetID = AA.AssetID
+Left Join (Select DD.AssetID, dbo.fnFormatNumber(SUM((DD.Qty * DD.PriceEx) / isnull(DM.ROE,1) * ((100- isnull(DD.DiscPerc,0)) /100))) as [GrandTotal] From DEBTOR_DETAIL DD Left Join DEBTOR_MASTER DM ON DD.DocID = DM.DocID Where DD.DocID = @DocID Group By DD.AssetID) DDM
+ON AA.AssetID = DDM.AssetID
+Left Join EntityContact EC
+ON Convert(int,AA.GPSLocation) = EC.EntityContactID
+Left Join (Select * From CustomFieldValues Where CustomFieldID = 1522) CVDF
+ON EC.EntityContactID = CVDF.EntityID
+Where DM.DocID = @DocID
+
+
+DECLARE @TOTALS_TABLE_SQL varchar(max)
+set @TOTALS_TABLE_SQL =STUFF((SELECT '',''+ QUOTENAME(concat(StockDescription,'':'', RIGHT(Concat(''            '', dbo.fnFormatNumber(T)),12) )) As Col  from (select StockDescription, sum([Total]) as T from #TempDebtorTable Group By StockDescription) qa1 FOR XML PATH(''''), TYPE)
+	.value(''.'', ''NVARCHAR(MAX)''),1,1,'''')
+
+
+set @TOTALS_TABLE_SQL= ''select Top 0 0 As [Totals:],* from 
+(select T,concat(StockDescription,'''':'''', RIGHT(Concat(''''            '''', dbo.fnFormatNumber(qa1.T)),12) ) As Col  from (select StockDescription, sum([Total]) as T from #TempDebtorTable Group By StockDescription) qa1) TAB2
+pivot( min(T) for Col IN ('' + @TOTALS_TABLE_SQL + '')) as TAB3 ''
+
+execute( @TOTALS_TABLE_SQL)
+
+
+SET ANSI_WARNINGS OFF
+SET NOCOUNT OFF', 0, '2022-08-24 08:22:10.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1947, N'cv_Acc_Asset_Revaluation_List', N'', N'Select NewValue as [New Value], NewLifespan as [New Lifespan],
+  EffectiveDate as [Effective Date],  concat(u.FirstName,'' '',u.lName) as [Created By],
+  CreatedDate As [Created Date]
+  from AccAssetRevalue l
+  inner join Users u on u.UserID = l.CreatedBy
+ where l.AssetID = {assetid}', 0, '2022-08-26 17:50:35.000', 0, 0, 1, 'FUSIONDEV', 'YogeshA')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1948, N'cv_AssignStaff', N'', N'
+ SELECT DISTINCT  S.StaffID,ISNULL(S.StaffNum,'''') AS [Staff No] , 
+ ISNULL(S.Firstname,'''') + '' '' + ISNULL(S.Surname,'''') AS [Staff Member], 
+ L.Value AS [Position], ISNULL(LUD.Value,'''') AS [Department], 
+ LD.Value AS [Division] 
+ FROM Staff S 
+ LEFT JOIN Lookup L ON L.LookupID = S.position 
+ LEFT JOIN Lookup LD ON LD.LookupID = S.Departmentid 
+ LEFT JOIN Lookup LUD ON LUD.LookupID = S.JobDepartment 
+ LEFT JOIN Users AS U ON U.StaffID = S.StaffID 
+ LEFT JOIN userdivisions UD ON UD.UserID = U.UserID 
+ WHERE UD.DivisionID IS NOT NULL 
+ AND ISNULL(S.ISActive,0) = 1
+ AND ((ISNULL(S.Firstname,'''') + '' '' + ISNULL(S.Surname,'''') LIKE ''%<%replace%>%'')) 
+ OR (ISNULL(S.StaffNum,'''') LIKE ''%<%replace%>%'') OR (L.Value LIKE ''%<%replace%>%'') 
+ OR (LUD.Value LIKE ''%<%replace%>%'') OR (LD.Value LIKE ''%<%replace%>%'')
+
+', 0, '2022-08-29 12:35:54.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1950, N'CV_PSM_inactive_stock_clear', N'', N'--CV_PSM_inactive_stock_clear
+
+--''Make sure any stock items that were made inactive get cleared from back-orders etc.
+UPDATE PICKING_SLIP_DETAIL 
+SET Cancelled = 1, 
+	CancelledDate = stk.DateModified, 
+	CancelledByUserID = stk.ModifiedBy  
+FROM PICKING_SLIP_DETAIL PSD 
+LEFT JOIN PICKING_SLIP_MASTER PSM 
+	ON PSD.DocID = PSM.DocID 
+LEFT JOIN DEBTOR_DETAIL DD ON PSD.OriginDocType in (''Invoice'', ''Sales Order'')  
+	AND PSD.OriginLineID = DD.LineID 
+LEFT JOIN DEBTOR_MASTER DM
+	ON DM.DocID = DD.DocID
+LEFT JOIN AccStock STK
+	ON DD.Stockid = STK.StockID 
+WHERE PSM.DocStatus = ''Back Order'' 
+	and isnull(Cancelled ,0) = 0 
+	and STK.ishidden = 1 
+	AND isnull(PSD.QtyPicked,0) < DD.Qty ', 0, '2022-08-31 09:48:32.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1951, N'CV_PSM_cancelled_stock_clear', N'', N'--CV_PSM_cancelled_stock_clear
+--''Zero out the quantity of ALL cancelled sales order line items (to make stock available again). If partially picked, then set the sales order line qty to the picked amount.
+UPDATE DEBTOR_DETAIL 
+SET Comments = ''CANCELLED '' + convert(varchar, Qty), 
+	QTY = isnull(PSD.QtyPicked,0) 
+FROM DEBTOR_DETAIL DD 
+LEFT JOIN PICKING_SLIP_DETAIL PSD 
+	ON DD.LineID = PSD.OriginLineID 
+		and PSD.OriginDocType in (''Invoice'', ''Sales Order'') 
+LEFT JOIN DEBTOR_MASTER DM
+	ON DM.DocID = DD.DocID
+where PSD.Cancelled = 1 
+	AND DD.QTY <> isnull(PSD.QtyPicked,0) 
+	AND DM.Doctype IN (''Invoice'', ''Sales Order'') --check to prevent thie from updateing docs it should not due to bad data on PSD
+
+
+--this is to log that bad data
+INSERT INTO AdvancedEventLog(Message,MethodName,LogDate)
+SELECT 
+	''PSM tried to update a line on a non SO to cancelled, PSD : '' + CONVERT(VARCHAR(50),PSD.LineID) + ''; DD : '' +  + CONVERT(VARCHAR(50),DD.LineID) + '''',
+	''picking slip manager'',
+	GETDATE()
+FROM DEBTOR_DETAIL DD 
+LEFT JOIN PICKING_SLIP_DETAIL PSD 
+	ON DD.LineID = PSD.OriginLineID 
+		and PSD.OriginDocType in (''Invoice'', ''Sales Order'') 
+LEFT JOIN DEBTOR_MASTER DM
+	ON DM.DocID = DD.DocID
+where PSD.Cancelled = 1 
+	AND DD.QTY <> isnull(PSD.QtyPicked,0) 
+	AND DM.Doctype <> ''Invoice'' 
+	AND DM.DocType <> ''DocType'' 
+', 0, '2022-08-31 10:17:25.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
 GO
 SET IDENTITY_INSERT dbo.Views OFF
 GO

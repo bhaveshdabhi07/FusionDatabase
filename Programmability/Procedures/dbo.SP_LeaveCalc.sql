@@ -1,13 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
---leave WIP
-
-
---SELECT *FROM LeaveProfileDetails
-
---SELECT *FROm Staff WHERE LeaveProfileID = 87
-
-
 CREATE PROCEDURE [dbo].[SP_LeaveCalc] (@Date Datetime, @StaffID varchar(8000), @BusinessUnitID varchar(8000), @DivisionID as integer)
 AS
 
@@ -15,7 +7,7 @@ AS
 Created by		:	Hal Fynn
 Created date	:	2015/01/01 00:00
 Last modified by:	Dylan Auton
-Last modified	:	2022/08/17 12:00
+Last modified	:	2022/08/24 12:00
 
 DO NOT MAKE A SINGLE CHANGE TO THIS VIEW!!! EVER!!!!
 ***************************************************************************/
@@ -755,11 +747,11 @@ LEFT JOIN (SELECT min(isnull(cast(convert(varchar,Year(DateEmployed)) + '/01/01'
 --non stat, 
 UPDATE #Staff
 SET NonStatCycleStart = CASE WHEN 
-						(StatCycleNo- 1) % 5 = 0
+						cast(convert(varchar,Year(S.CalDay)) + '/01/01' as datetime) > S.CalDay
 					THEN
-						cast(convert(varchar,Year(S.CalDay)) + '/01/01' as datetime)
+						cast(convert(varchar,Year(S.CalDay) - 1) + '/01/01' as datetime)
 					ELSE
-						cast(convert(varchar,Year(S.CalDay) - (StatCycleNo-1) % 5) + '/01/01' as datetime)
+						cast(convert(varchar,Year(S.CalDay)) + '/01/01' as datetime)
 					END
 FROM #Staff S
 LEFT JOIN Staff SS 
@@ -772,7 +764,7 @@ SET NonStatCycleEnd = dateAdd(M,NonStatLeaveCycleMonths,NonStatCycleStart )
 
 UPDATE #Staff
 SET 
-	NonStatCycleNo =  ((DateDiff(yyyy,[FirstStart],NonStatCycleStart)) / 5 ) + 1
+	NonStatCycleNo =  ((DateDiff(yyyy,[FirstStart],NonStatCycleStart))) + 1
 FROM #Staff S
 LEFT JOIN (SELECT min(isnull(cast(convert(varchar,Year(DateEmployed)) + '/01/01' as datetime),cast(convert(varchar,Year(CalDay)) + '/01/01' as datetime))) as [FirstStart], StaffID FROM #Staff Group By StaffID) SM
 	ON S.StaffID = SM.StaffID
@@ -1226,7 +1218,7 @@ UPDATE #Staff
 SET StatCarryOverLeave = LeaveCarriedOverToExpire
 FROM #Staff S
 LEFT JOIN (SELECT * FROM  #StatCarryOver where LeaveTaken is not null) CO
-	ON S.StaffID = CO.StaffID AND S.CalDay = dateadd(month,isnull(MaxAccumMonths,0),CO.StatCycleEnd)
+	ON S.StaffID = CO.StaffID AND S.CalDay = dateadd(month,6,CO.StatCycleEnd)
 WHERE CO.ID is not null 
 	and Calday <= @Date 
 	AND LeaveCarriedOverToExpire < 0
@@ -1288,7 +1280,7 @@ SELECT
 	NonStatCycleNo,
 	NonStatCycleStart,
 	NonStatCycleEnd,
-	DateAdd(m, 6,NonStatCycleEnd) as [ExpiryDate], --yes im hard coding this for now
+	DateAdd(y, 5,NonStatCycleEnd) as [ExpiryDate], --yes im hard coding this for now
 	Sum(isnull(NonStatLeaveAccrued,0)) ,
 	sum(isnull(NonStatLeaveDayTaken ,0))  as [LeaveTaken]
 FROM #Staff 
@@ -1340,7 +1332,7 @@ UPDATE #Staff
 SET NonStatCarryOverLeave = LeaveCarriedOverToExpire
 FROM #Staff S
 LEFT JOIN (SELECT * FROM  #NonStatCarryOver where LeaveTaken is not null) CO
-	ON S.StaffID = CO.StaffID AND S.CalDay = dateadd(month,isnull(MaxAccumMonths,0),CO.NonStatCycleEnd)
+	ON S.StaffID = CO.StaffID AND S.CalDay = dateadd(year,5,CO.NonStatCycleEnd)
 WHERE CO.ID is not null 
 	and Calday <= @Date 
 	AND LeaveCarriedOverToExpire < 0
