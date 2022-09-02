@@ -147,7 +147,7 @@ AND(@fleetID is NUll OR @fleetID=-1)
   CL.ReminderDate AS EndDate,
   '' as LeadName,
   '' as DealName,
-  '' as Location,'' as Comments
+  '' as Location,CL.RecordedAudio as Comments
   FROM (Select * From CallLog Where CallLogEntityID = @EntityID) AS CL
   LEFT OUTER JOIN (SELECT        EntityContactID, EntityID,FirstName,Surname
                                                          FROM            dbo.EntityContact) AS EC ON CL.EntityContactID = EC.EntityContactID 

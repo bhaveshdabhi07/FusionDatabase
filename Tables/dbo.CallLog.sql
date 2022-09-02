@@ -38,6 +38,7 @@
   [CallLogEntityID] [int] NULL,
   [DateCompleted] [datetime] NULL,
   [PhoneNo] [varchar](50) NULL,
+  [RecordedAudio] [nvarchar](max) NULL,
   CONSTRAINT [PK_CallLog] PRIMARY KEY CLUSTERED ([CallLogID])
 )
 ON [PRIMARY]
