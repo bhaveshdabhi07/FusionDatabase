@@ -16,6 +16,7 @@
   [StatusID] [int] NULL,
   [CourseTypeID] [int] NULL,
   [Notes] [nvarchar](max) NULL,
+  [VenueID] [int] NULL,
   CONSTRAINT [PK_EMS_COURSE_MASTER] PRIMARY KEY CLUSTERED ([CourseID])
 )
 ON [PRIMARY]

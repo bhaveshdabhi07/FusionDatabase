@@ -1,9 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
-
 CREATE PROCEDURE [dbo].[SP_GetActiveYearContractDoc]
 (
 	@Start AS INT,
@@ -42,6 +38,7 @@ BEGIN
 
 IF (@IsAdmin = 1)
 BEGIN
+
 	SELECT * 
 	FROM (
 		SELECT COUNT (*) OVER () AS ROW_COUNT, ROW_NUMBER() OVER (ORDER BY --A.[StaffName]
@@ -83,9 +80,14 @@ BEGIN
 										CASE WHEN @SortDir = 'desc' AND @SortColumn = 18 THEN B.Finally END desc
 									  ) AS 'RowNumber',  * 
 		FROM (
-			select * from
-			(select u.UserID,s.Firstname + ' '+s.Surname as StaffName,s.Firstname,s.Surname,s.StaffNum as StaffNumber,s.NickName as FullName,pc.Year, RC.Value as ReportCategory,D.Value as Division,CT.Value as ContractType,
-			OL.Value as OccLevel, OC.Value as OccCat,s.StaffID,RC.LookupID as ReportCategoryID,CT.LookupID as ContractTypeID,OL.LookupID as OccLevelID,OC.LookupID as OccCatID,s.Ext as DepartmentCode,P.Value as Position,(CASE WHEN s.isActive = 1 THEN 'Active' ELSE 'In Active' END) as StaffStatus,
+			select *,CT.Value as ContractType from
+			(select u.UserID,s.Firstname + ' '+s.Surname as StaffName,s.Firstname,s.Surname,s.StaffNum as StaffNumber,s.NickName as FullName,pc.Year, RC.Value as ReportCategory,D.Value as Division,
+			(select TOP 1 pmcc.ContractType
+			from PerformanceMgmtComplete pmcc 
+			 where Year = pc.Year and pmcc.UserId = pc.UserId and pmcc.Section = 1 and ISNULL(pmcc.ContractType,0) = ISNULL(pc.ContractType,0) order by pmcc.CreateDate desc) as ContractTypeID,
+			OL.Value as OccLevel, 
+			OC.Value as OccCat,
+			s.StaffID,RC.LookupID as ReportCategoryID,OL.LookupID as OccLevelID,OC.LookupID as OccCatID,s.Ext as DepartmentCode,P.Value as Position,(CASE WHEN s.isActive = 1 THEN 'Active' ELSE 'In Active' END) as StaffStatus,
 			(CONVERT(varchar(50),pc.Year) + ' - ' + (CONVERT(varchar(50),pc.Year + 1))) as DisplayYear,
 			ISNULL((select TOP 1 (CASE 
 			WHEN Action = 'A' THEN 'Completed'
@@ -118,7 +120,6 @@ BEGIN
 			LEFT JOIN Lookup D on s.Departmentid = D.LookupID
 			LEFT JOIN Lookup P on s.position = P.LookupID
 			LEFT JOIN Lookup RC on s.ProjectReportCategoryID = RC.LookupID
-			LEFT JOIN Lookup CT on s.ContractType = CT.LookupID
 			where s.isActive = (CASE WHEN @StaffStatus IS NULL THEN 1 ELSE @StaffStatus END) AND pc.UserId = (CASE WHEN @UserID is not null THEN @UserID ELSE pc.UserId END)
 			AND s.ContractType is not null
 			AND (@DivisionIds = '0' OR CharIndex(',' + convert(varchar, S.Departmentid) +',' ,  ',' + @DivisionIds + ',') > 0) 
@@ -128,10 +129,12 @@ BEGIN
 			AND (@OccuCat = '0' OR CharIndex(',' + convert(varchar, OC.LookupID) + ',' ,  ',' + @OccuCat  + ',') > 0) 
 			AND (@OccuLevel = '0' OR CharIndex(',' + convert(varchar, OL.LookupID) + ',' ,  ',' + @OccuLevel + ',') > 0)
 			AND (@Position = '0' OR CharIndex(',' + convert(varchar, P.LookupID) + ',' ,  ',' + @Position + ',') > 0)
-			AND (@ContractType = '0' OR CharIndex(',' + convert(varchar,S.ContractType) + ',' ,  ',' + @ContractType + ',') > 0)
 			AND (@ReportCategory = '0' OR CharIndex(',' + convert(varchar, S.ProjectReportCategoryID) + ',' ,  ',' + @ReportCategory + ',') > 0)
-			group by pc.ContractType, pc.Year, pc.UserId,u.UserID,s.Firstname,s.Surname,s.StaffNum,s.ext, s.NickName,s.isActive,s.StaffID,RC.LookupID,CT.LookupID,OL.LookupID,OC.LookupID,D.Value,RC.Value,CT.Value,OC.Value,OL.Value,P.Value)
-			as A where A.Contract NOT LIKE '%complete%' OR A.Interim NOT LIKE '%complete%' OR A.Finally NOT LIKE '%complete%'
+			group by pc.ContractType, pc.Year, pc.UserId,u.UserID,s.Firstname,s.Surname,s.StaffNum,s.ext, s.NickName,s.isActive,s.StaffID,RC.LookupID,OL.LookupID,OC.LookupID,D.Value,RC.Value,OC.Value,OL.Value,P.Value)
+			as A 
+			left join Lookup CT on A.ContractTypeID = CT.LookupID
+			where (A.Contract NOT LIKE '%complete%' OR A.Interim NOT LIKE '%complete%' OR A.Finally NOT LIKE '%complete%')
+			AND (@ContractType = '0' OR CharIndex(',' + convert(varchar,A.ContractTypeID) + ',' ,  ',' + @ContractType + ',') > 0) 
 		) B
 	) C
 	WHERE RowNumber > @Start AND (RowNumber <= (@length + @Start) OR @Length = -1);
@@ -181,9 +184,13 @@ BEGIN
 										CASE WHEN @SortDir = 'desc' AND @SortColumn = 18 THEN B.Finally END desc
 										  ) AS 'RowNumber',  * 
 			FROM (
-				select * from 
-				(select u.UserID,s.Firstname + ' '+s.Surname as StaffName,s.Firstname,s.Surname,s.StaffNum as StaffNumber,s.NickName as FullName,pc.Year,RC.Value as ReportCategory,D.Value as Division,CT.Value as ContractType,
-				OL.Value as OccLevel, OC.Value as OccCat,s.StaffID,RC.LookupID as ReportCategoryID,CT.LookupID as ContractTypeID,OL.LookupID as OccLevelID,OC.LookupID as OccCatID,s.Ext as DepartmentCode,P.Value as Position,(CASE WHEN s.isActive = 1 THEN 'Active' ELSE 'In Active' END) as StaffStatus,
+				select *,CT.Value as ContractType from 
+				(select u.UserID,s.Firstname + ' '+s.Surname as StaffName,s.Firstname,s.Surname,s.StaffNum as StaffNumber,s.NickName as FullName,pc.Year,RC.Value as ReportCategory,D.Value as Division,
+				OL.Value as OccLevel, OC.Value as OccCat,s.StaffID,RC.LookupID as ReportCategoryID,
+				(select TOP 1 pmcc.ContractType
+				from PerformanceMgmtComplete pmcc 
+				 where Year = pc.Year and pmcc.UserId = pc.UserId and pmcc.Section = 1 and ISNULL(pmcc.ContractType,0) = ISNULL(pc.ContractType,0) order by pmcc.CreateDate desc) as ContractTypeID,
+				OL.LookupID as OccLevelID,OC.LookupID as OccCatID,s.Ext as DepartmentCode,P.Value as Position,(CASE WHEN s.isActive = 1 THEN 'Active' ELSE 'In Active' END) as StaffStatus,
 				(CONVERT(varchar(50),pc.Year) + ' - ' + (CONVERT(varchar(50),pc.Year + 1))) as DisplayYear,
 				ISNULL((select TOP 1 (CASE 
 				WHEN Action = 'A' THEN 'Completed'
@@ -218,7 +225,6 @@ BEGIN
 				LEFT JOIN Lookup D on s.Departmentid = D.LookupID
 				LEFT JOIN Lookup P on s.position = P.LookupID
 				LEFT JOIN Lookup RC on s.ProjectReportCategoryID = RC.LookupID
-				LEFT JOIN Lookup CT on s.ContractType = CT.LookupID
 				where s.isActive = (CASE WHEN @StaffStatus IS NULL THEN 1 ELSE @StaffStatus END) and ud.UserID = @LoggedInUser AND pc.UserId = (CASE WHEN @UserID is not null THEN @UserID ELSE pc.UserId END)
 				AND s.ContractType is not null
 				AND (@DivisionIds = '0' OR CharIndex(',' + convert(varchar, S.Departmentid) +',' ,  ',' + @DivisionIds + ',') > 0) 
@@ -228,10 +234,12 @@ BEGIN
 				AND (@OccuCat = '0' OR CharIndex(',' + convert(varchar, OC.LookupID) + ',' ,  ',' + @OccuCat  + ',') > 0) 
 				AND (@OccuLevel = '0' OR CharIndex(',' + convert(varchar, OL.LookupID) + ',' ,  ',' + @OccuLevel + ',') > 0)
 				AND (@Position = '0' OR CharIndex(',' + convert(varchar, P.LookupID) + ',' ,  ',' + @Position + ',') > 0)
-				AND (@ContractType = '0' OR CharIndex(',' + convert(varchar,S.ContractType) + ',' ,  ',' + @ContractType + ',') > 0)
 				AND (@ReportCategory = '0' OR CharIndex(',' + convert(varchar, S.ProjectReportCategoryID) + ',' ,  ',' + @ReportCategory + ',') > 0)
-				group by pc.ContractType,  pc.Year, pc.UserId,u.UserID,s.Firstname,s.Surname,s.StaffNum,s.NickName,s.isActive,s.ext,s.StaffID,RC.LookupID,CT.LookupID,OL.LookupID,OC.LookupID,D.Value,RC.Value,CT.Value,OC.Value,OL.Value,P.Value)
-				as A where A.Contract NOT LIKE '%complete%' OR A.Interim NOT LIKE '%complete%' OR A.Finally NOT LIKE '%complete%'
+				group by pc.ContractType,  pc.Year, pc.UserId,u.UserID,s.Firstname,s.Surname,s.StaffNum,s.NickName,s.isActive,s.ext,s.StaffID,RC.LookupID,OL.LookupID,OC.LookupID,D.Value,RC.Value,OC.Value,OL.Value,P.Value)
+				as A 
+				left join Lookup CT on A.ContractTypeID = CT.LookupID
+				where (A.Contract NOT LIKE '%complete%' OR A.Interim NOT LIKE '%complete%' OR A.Finally NOT LIKE '%complete%')
+				AND (@ContractType = '0' OR CharIndex(',' + convert(varchar,A.ContractTypeID) + ',' ,  ',' + @ContractType + ',') > 0) 
 			) B
 		) C
 		WHERE RowNumber > @Start AND (RowNumber <= (@length + @Start) OR @Length = -1);
@@ -279,9 +287,13 @@ BEGIN
 										CASE WHEN @SortDir = 'desc' AND @SortColumn = 18 THEN B.Finally END desc
 										  ) AS 'RowNumber',  * 
 			FROM (
-				select * from 
-				(select u.UserID,s.Firstname + ' '+s.Surname as StaffName,s.Firstname,s.Surname,s.StaffNum as StaffNumber,s.NickName as FullName,pc.Year,RC.Value as ReportCategory,D.Value as Division,CT.Value as ContractType,
-				OL.Value as OccLevel, OC.Value as OccCat,s.StaffID,RC.LookupID as ReportCategoryID,CT.LookupID as ContractTypeID,OL.LookupID as OccLevelID,OC.LookupID as OccCatID,s.Ext as DepartmentCode,P.Value as Position,(CASE WHEN s.isActive = 1 THEN 'Active' ELSE 'In Active' END) as StaffStatus,
+				select *,CT.Value as ContractType from 
+				(select u.UserID,s.Firstname + ' '+s.Surname as StaffName,s.Firstname,s.Surname,s.StaffNum as StaffNumber,s.NickName as FullName,pc.Year,RC.Value as ReportCategory,D.Value as Division,
+				OL.Value as OccLevel, OC.Value as OccCat,s.StaffID,RC.LookupID as ReportCategoryID,
+				(select TOP 1 pmcc.ContractType
+				from PerformanceMgmtComplete pmcc 
+				 where Year = pc.Year and pmcc.UserId = pc.UserId and pmcc.Section = 1 and ISNULL(pmcc.ContractType,0) = ISNULL(pc.ContractType,0) order by pmcc.CreateDate desc) as ContractTypeID,
+				OL.LookupID as OccLevelID,OC.LookupID as OccCatID,s.Ext as DepartmentCode,P.Value as Position,(CASE WHEN s.isActive = 1 THEN 'Active' ELSE 'In Active' END) as StaffStatus,
 				(CONVERT(varchar(50),pc.Year) + ' - ' + (CONVERT(varchar(50),pc.Year + 1))) as DisplayYear,
 				ISNULL((select TOP 1 (CASE 
 				WHEN Action = 'A' THEN 'Completed'
@@ -315,7 +327,6 @@ BEGIN
 				LEFT JOIN Lookup D on s.Departmentid = D.LookupID
 				LEFT JOIN Lookup P on s.position = P.LookupID
 				LEFT JOIN Lookup RC on s.ProjectReportCategoryID = RC.LookupID
-				LEFT JOIN Lookup CT on s.ContractType = CT.LookupID
 				where s.isActive = (CASE WHEN @StaffStatus IS NULL THEN 1 ELSE @StaffStatus END) AND (pmt.ProviderUserID = @LoggedInUser OR u.UserID = @LoggedInUser) AND pc.UserId = (CASE WHEN @UserID is not null THEN @UserID ELSE pc.UserId END)
 				AND s.ContractType is not null
 				AND (@DivisionIds = '0' OR CharIndex(',' + convert(varchar, S.Departmentid) +',' ,  ',' + @DivisionIds + ',') > 0) 
@@ -325,10 +336,12 @@ BEGIN
 				AND (@OccuCat = '0' OR CharIndex(',' + convert(varchar, OC.LookupID) + ',' ,  ',' + @OccuCat  + ',') > 0) 
 				AND (@OccuLevel = '0' OR CharIndex(',' + convert(varchar, OL.LookupID) + ',' ,  ',' + @OccuLevel + ',') > 0)
 				AND (@Position = '0' OR CharIndex(',' + convert(varchar, P.LookupID) + ',' ,  ',' + @Position + ',') > 0)
-				AND (@ContractType = '0' OR CharIndex(',' + convert(varchar,S.ContractType) + ',' ,  ',' + @ContractType + ',') > 0)
 				AND (@ReportCategory = '0' OR CharIndex(',' + convert(varchar, S.ProjectReportCategoryID) + ',' ,  ',' + @ReportCategory + ',') > 0)
-				group by pc.ContractType,  pc.Year, pc.UserId,u.UserID,s.Firstname,s.Surname,s.StaffNum,s.NickName,s.isActive,s.ext,s.StaffID,RC.LookupID,CT.LookupID,OL.LookupID,OC.LookupID,D.Value,RC.Value,CT.Value,OC.Value,OL.Value,P.Value)
-				as A where A.Contract NOT LIKE '%complete%' OR A.Interim NOT LIKE '%complete%' OR A.Finally NOT LIKE '%complete%'
+				group by pc.ContractType,  pc.Year, pc.UserId,u.UserID,s.Firstname,s.Surname,s.StaffNum,s.NickName,s.isActive,s.ext,s.StaffID,RC.LookupID,OL.LookupID,OC.LookupID,D.Value,RC.Value,OC.Value,OL.Value,P.Value)
+				as A 
+				left join Lookup CT on A.ContractTypeID = CT.LookupID
+				where (A.Contract NOT LIKE '%complete%' OR A.Interim NOT LIKE '%complete%' OR A.Finally NOT LIKE '%complete%')
+				AND (@ContractType = '0' OR CharIndex(',' + convert(varchar,A.ContractTypeID) + ',' ,  ',' + @ContractType + ',') > 0) 
 			) B
 		) C
 		WHERE RowNumber > @Start AND (RowNumber <= (@length + @Start) OR @Length = -1);
