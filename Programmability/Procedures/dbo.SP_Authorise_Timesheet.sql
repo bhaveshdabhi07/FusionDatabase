@@ -1,10 +1,8 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE PROCEDURE [dbo].[SP_Authorise_Timesheet] 
-(@TimesheetID int)
+(@TimesheetID int,
+@UserID int)
 
 AS
 
@@ -16,6 +14,12 @@ AS
 
 SET ANSI_WARNINGS OFF
 SET NOCOUNT ON
+
+DECLARE @AuthorizeStatus int = null
+IF(@UserID is not null)
+BEGIN
+SET @AuthorizeStatus = (select Top 1 LookupID from ClientUserConfig where UserID = @UserID AND Type = 'TimesheetAuthoriseStatus')
+END
 
 INSERT INTO TimesheetBilling(TimesheetID, DivisionID, EntityID, ProjectID, ModuleID, TimesheetDate, TotalHours, Subject, Notes,
 ClientRef, UserID, LineStatusID, BillingStatusID )
@@ -36,18 +40,17 @@ AND ISNULL(P.Isjob,0) = 0
  
 
 UPDATE DevAppointment
-SET DevapptStatus = DS.LookupID,
+SET DevapptStatus = ISNULL(@AuthorizeStatus, (SELECT TOP 1 LookupID FROM Lookup where class like 'devapptstatus' and value like '%authorise%')),
 DateAuthorised = getdate(),
 DatePosted = CASE WHEN DA.DatePosted is null THEN getdate() ELSE DA.DatePosted END
 FROM DevAppointment DA
 LEFT JOIN (SELECT TimesheetID, DevApptID FROM Timesheet) T
 ON DA.DevapptID = T.DevApptID
-CROSS JOIN (SELECT * FROM Lookup where class like 'devapptstatus' and value like '%authorise%') DS
 WHERE T.TimesheetID = @TimesheetID
-AND DS.LookupID is not null
 AND T.TimesheetID IN (SELECT TimesheetID FROM Timesheet)
 
 
 SET ANSI_WARNINGS ON
 SET NOCOUNT OFF
+
 GO
