@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE VIEW [dbo].[V_CLAIM_LIST]
+CREATE   VIEW [dbo].[V_CLAIM_LIST]
 AS
 select 
 clm.DocNo,
@@ -48,6 +48,7 @@ ROUND((clm.CostPriceEx * clm.Qty) * ((100 + clm.Tax) / 100),2)  as [TotalIncVAT]
  IsNull(crtby.FirstName,'')+' '+IsNull(crtby.Surname,'') as CreatedName,
  IsNull(autby.FirstName,'')+' '+IsNull(autby.Surname,'') as AuthorisedName,
  div.Value as DivisionName,
+ div.value2 as DivisionLogo,
  ent.Company as ClientName, 
  IsNull(prj.ProjectNum,'')+' '+IsNull(prj.ProjectName,'') as  ProjectName,
  jobdep.Value as JobDepartmentName,
