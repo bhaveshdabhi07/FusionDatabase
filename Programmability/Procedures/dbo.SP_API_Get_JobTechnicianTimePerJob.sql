@@ -12,6 +12,15 @@ AS
 
 --DECLARE @ProjectID int = 7861
 
+With TechTimesheet as 
+(Select ROW_NUMBER() OVER (PARTITION BY StaffID ORDER BY TechnicianTimesheetID DESC) as RowNo,
+ProjectID, 
+StaffID,
+PauseComments,
+Status as [Status],
+JobTimeStatusID
+From JobTechnicianTimesheet Where ProjectID = @ProjectID)
+
 Select
 	S.StaffID,
 	S.Firstname + ' ' + S.Surname as [Technician],
@@ -25,7 +34,7 @@ Select
 From JobTechnician JT
 Left Join (Select ProjectID, StaffID, MAX(PauseComments) as PauseComments, Convert(float,SUM(DurationMinutes)) as TotalTime, convert(float,SUM(PauseDurationMinutes)) as [TotalPauseTime] From JobTechnicianTimesheet Where ProjectID = @ProjectID Group By ProjectID, StaffID) JTT
 ON JT.ProjectID = JTT.ProjectID AND JT.StaffID = JTT.StaffID
-Left Join (Select ProjectID, StaffID,MAX(PauseComments) as PauseComments,MAX(JobTimeStatusID) as JobTimeStatusID, MAX(Status) as [Status] From JobTechnicianTimesheet Where ProjectID = @ProjectID Group By ProjectID, StaffID) STAT
+Left Join (select * from TechTimesheet where RowNo = 1) STAT
 ON JT.ProjectID = STAT.ProjectID AND JT.StaffID = STAT.StaffID
 Left Join Staff S
 ON JT.StaffID = S.StaffID

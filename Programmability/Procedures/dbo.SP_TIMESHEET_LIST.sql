@@ -138,19 +138,19 @@ from V_TIMESHEET_LIST T
 WHERE (T.TimesheetDate BETWEEN @FromDate AND @ToDate OR (@FromDate IS NULL AND @ToDate IS Null))   
 AND (@BillPeriodStart IS NULL OR CAST(T.TimesheetDate as date) >= CAST(@BillPeriodStart as date))
 AND (@BillPeriodEnd IS NULL OR CAST(T.TimesheetDate as date) <= CAST(@BillPeriodEnd as date))
-AND isnull(@EntityID,0) IN ( 0, T.EntityID)        
-AND isnull(T.Company,'') like  '%' +isnull(@CompanyName,'')  + '%'        
-AND (isnull(T.ProjectName,'') like  '%' +isnull(@ProjectName,'')  + '%' OR isnull(T.ProjectNum,'') like  '%' +isnull(@ProjectName,'')  + '%')        
+AND (@EntityID IS NULL OR isnull(@EntityID,0) IN ( 0, T.EntityID))    
+AND (@CompanyName IS NULL OR (isnull(T.Company,'') like  '%' +isnull(@CompanyName,'')  + '%'))        
+AND (@ProjectName IS NULL OR (isnull(T.ProjectName,'') like  '%' +isnull(@ProjectName,'')  + '%' OR isnull(T.ProjectNum,'') like  '%' +isnull(@ProjectName,'')  + '%'))       
 AND (ISNULL(@ProjectID,0) = 0 OR T.ProjectID = @ProjectID)        
-AND isnull(T.ModuleName,'') like  '%' +isnull(@ModuleName,'')  + '%'        
-AND ISNULL(T.Firstname + ' ', '') + ISNULL(T.Surname, '') like   '%' +isnull(@UserName,'')  + '%'        
-AND isnull(T.ReferenceNo,'') like  '%' +isnull(@ReferenceNo,'')  + '%'        
-AND isnull(T.Status,'') like  '%' +isnull(@Statuses,'')  + '%'        
+AND (@ModuleName IS NULL OR isnull(T.ModuleName,'') like  '%' +isnull(@ModuleName,'')  + '%')        
+AND (@UserName IS NULL OR ISNULL(T.Firstname + ' ', '') + ISNULL(T.Surname, '') like   '%' +isnull(@UserName,'')  + '%')
+AND (@ReferenceNo IS NULL OR isnull(T.ReferenceNo,'') like  '%' +isnull(@ReferenceNo,'')  + '%')        
+AND (@Statuses IS NULL OR isnull(T.Status,'') like  '%' +isnull(@Statuses,'')  + '%')
 AND (CHARINDEX( ','+ convert(varchar,isnull(T.NeedInvoice,0)) + ',' , ',' + isnull(@BillingStatusIDs,'') + ',',0)  > 0 OR  isnull(@BillingStatusIDs,'') = '')        
 AND (CHARINDEX( ','+ convert(varchar,isnull(T.ClientActivityName,0)) + ',' , ',' + isnull(@Tasks,'') + ',',0)  > 0 OR  isnull(@Tasks,'') = '')        
 AND (CHARINDEX( ','+ convert(varchar,isnull(T.ClientActivityItemName,0)) + ',' , ',' + isnull(@SubTasks,'') + ',',0)  > 0 OR  isnull(@SubTasks,'') = '')      
 AND (CHARINDEX( ','+ convert(varchar,isnull(T.foruserid,0)) + ',' , ',' + isnull(@UserIDArray,'') + ',',0)  > 0 OR  isnull(@UserIDArray,'') = '') 
-AND ((select COUNT(*) from @TimesheetStatus) = 0 OR T.DevApptStatus IN (select StatusID from @TimesheetStatus))
+--AND ((select COUNT(*) from @TimesheetStatus) = 0 OR T.DevApptStatus IN (select StatusID from @TimesheetStatus))
 
 AND CASE WHEN @IsAdmin = 1 THEN 1 ELSE --< Admin user, so show all timesheets        
 --CASE WHEN ThisPM.StaffID is not null THEN 1 ELSE  --< Project Manager, so show all timesheets for this PM's projects        
