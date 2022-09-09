@@ -2771,7 +2771,7 @@ BEGIN
 		DepExpense * (CASE WHEN DepType = 'Monetary Value Expenditure' THEN isnull(A.depRate,1) /100 ELSE 1 END) as [ForeignDr],
 		null as [ForeignCr],
 		(SELECT top 1 Currency from ExchangeRates where isdefault =1) as [Currency],1 as [ROE],
-		A.StockID as [StockID], null as [Ref], GLC.GLCategoryID as [JournalID],A.ReportCategoryID, A.RefNo as [Notes], A.Notes as [Comments],
+		A.StockID as [StockID], null as [Ref], GLC.GLCategoryID as [JournalID],ISNULL(AD.ReportCategoryID,A.ReportCategoryID) as [ReportCategoryID], A.RefNo as [Notes], A.Notes as [Comments],
 		null as [ProjectID], A.AssetID,0 as [TaxTypeID],0 as [IsOutputTax],GLC.IsTax,null as [Entityid], A.JobDepartmentID
 		FROM AccAssetDetail AD
 		LEFT JOIN (SELECT Stockid,AssetID, DivisionID, RefNo, GLCodeID, SerialNo,ReportCategoryID, JobDepartmentID, DepType , depRate, Notes  FROM AccAsset) A
