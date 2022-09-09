@@ -44,6 +44,8 @@
   [FirstInvDate] [datetime] NULL,
   [FirstPaymentDate] [datetime] NULL,
   [Months] [int] NULL,
+  [IsDrawdownLoan] [bit] NULL,
+  [IsStandardLoan] [bit] NULL,
   CONSTRAINT [PK_LIABILITY_MASTER] PRIMARY KEY CLUSTERED ([DocID])
 )
 ON [PRIMARY]

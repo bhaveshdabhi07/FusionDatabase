@@ -22,8 +22,8 @@ DECLARE @ProjectIDs nvarchar(max) = NULL
 */
 
 Select
-	SUM(T.HoursDone * RA.RateAmount) as Target,
-	M.ModuleName as Workcode
+	SUM(T.HoursDone * RA.RateAmount) as Hours,
+	M.ModuleName as ModuleName
 From Timesheet T
 Left Join (Select * From RateCardAmount Where IsCostToCompany = 1) RA
 ON T.ProjectID = RA.ProjectID
