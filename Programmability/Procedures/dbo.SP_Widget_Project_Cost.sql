@@ -22,7 +22,7 @@ DECLARE @ProjectIDs nvarchar(max) = NULL
 */
 
 Select
-	SUM(T.HoursDone * RA.RateAmount) as Hours,
+	Convert(decimal(18,2),SUM(ISNULL(T.HoursDone * RA.RateAmount,0))) as Hours,
 	M.ModuleName as ModuleName
 From Timesheet T
 Left Join (Select * From RateCardAmount Where IsCostToCompany = 1) RA
