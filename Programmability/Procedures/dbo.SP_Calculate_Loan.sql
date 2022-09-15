@@ -15,21 +15,34 @@ AS
 
 DECLARE @CapitalBalance as float 
 DECLARE @InterestRate as float
+DECLARE @PrimePlus as float
+DECLARE @FixedInterestRate as bit
 DECLARE @RemainingTerm as int
 DECLARE @StartDate as datetime
 
-select TOP 1 @CapitalBalance = TotalLoan,@InterestRate = OriginalIntrestRate,@StartDate = OriginalStartDate,@RemainingTerm = Months from LIABILITY_MASTER where DocID = @DocID
+select TOP 1 @CapitalBalance = TotalLoan,@InterestRate = OriginalIntrestRate,@PrimePlus = PrimePlus,@FixedInterestRate = FixedInterestRate,@StartDate = OriginalStartDate,@RemainingTerm = Months from LIABILITY_MASTER where DocID = @DocID
 
 DECLARE @ScheduleCount as int
 set @ScheduleCount = (select COUNT(*) from LIABILITY_SCHEDULE where DocID = @DocID)
 
 IF(@ScheduleCount > 0)
 BEGIN
-	select TOP 1 @CapitalBalance = Balance,@StartDate = SchedDate from LIABILITY_SCHEDULE where DocID = @DocID AND CAST(SchedDate as date) < CAST(GETDATE() as date)
-	print @RemainingTerm
-	set @RemainingTerm = (select COUNT(*) from LIABILITY_SCHEDULE where DocID = @DocID AND CAST(SchedDate as date) > CAST(GETDATE() as date))
+	select TOP 1 @CapitalBalance = Balance,@StartDate = SchedDate from LIABILITY_SCHEDULE where DocID = @DocID AND CAST(SchedDate as date) < CAST(GETDATE() as date) order by SchedDate desc
+	
+	set @RemainingTerm = (select @RemainingTerm - (select COUNT(*) from LIABILITY_SCHEDULE where DocID = @DocID AND CAST(SchedDate as date) < CAST(GETDATE() as date)))
+	
 END
 
+IF(ISNULL(@FixedInterestRate,0) = 1)
+BEGIN
+	DECLARE @NewInterestRate as float
+	set @NewInterestRate = (select top 1 NewInterestRate from LIABILITY_INTEREST_LOG where DocID = @DocID order by InterestLogID)
+	set @InterestRate = (select @NewInterestRate + @PrimePlus)
+END
+ELSE
+BEGIN
+	set @InterestRate = (select @InterestRate + @PrimePlus)
+END
 DECLARE @P as float = @CapitalBalance
 DECLARE @r as float = (Select ((@InterestRate/100)/12))
 DECLARE @n as int = @RemainingTerm
@@ -47,8 +60,14 @@ DECLARE @RollingCapital money
 DECLARE @RollingDate datetime = @StartDate
 DECLARE @MonthInterest float
 
-
+IF(@ScheduleCount > 0)
+BEGIN
+Delete From LIABILITY_SCHEDULE Where DocID = @DocID AND CAST(SchedDate as date) > CAST(GETDATE() as date)
+END
+ELSE 
+BEGIN
 Delete From LIABILITY_SCHEDULE Where DocID = @DocID AND SchedDate > @StartDate
+END
 
 Set @RollingCapital = @CapitalBalance
 

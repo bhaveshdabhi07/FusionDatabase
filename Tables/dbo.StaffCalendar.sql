@@ -10,7 +10,9 @@
   [EntityContactID] [int] NULL,
   [JobID] [int] NULL,
   [ShiftTypeID] [int] NULL,
-  [DepartmentID] [int] NULL,
+  [Department] [varchar](5000) NULL,
+  [BookingTypeID] [int] NULL,
+  [AddressID] [int] NULL,
   CONSTRAINT [PK_StaffCalendar] PRIMARY KEY CLUSTERED ([StaffCalendarID])
 )
 ON [PRIMARY]
