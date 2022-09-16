@@ -18,6 +18,7 @@ END
 Select 
 	ASP.StockPriceId,
 	ASP.StockId,
+	AST.StockCode,
 	ASP.DivisionId,
 	L.Value as [DivisionValue],
 	ASP.CostPriceEx,
