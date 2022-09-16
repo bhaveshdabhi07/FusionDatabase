@@ -261,7 +261,7 @@ M.ProjectID, null, SplitQty,SplitLength, SplitWidth, SplitHeight, MM.LineID, nul
 FROM AccMANUFACTURE M
 LEFT JOIN AccMANUFACTURE_MATERIALS MM
 ON isnull(M.DocID,0) = isnull(MM.DocID,0)
-WHERE isnull(MM.ComponentOfLineID,0) <> 0
+WHERE M.DocID = @DocID AND isnull(MM.ComponentOfLineID,0) <> 0
 END
 IF  isnull(@DocID,0) <> 0 AND isnull(@DocType,'') in ('Project', 'Job')
 BEGIN

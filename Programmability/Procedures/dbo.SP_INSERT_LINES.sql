@@ -6,8 +6,8 @@ AS
 --Created By : Freddy Schlechter
 --Created Date : 12/08/2020
 --Modified By : JohanB
---Modified Date : 2020/11/12
---Comments :
+--Modified Date : 2022/09/09
+--Comments : Added DivisionID to AccStockPrice joins
 -----------------------------------------------------
 
 --Test Params
@@ -92,14 +92,14 @@ ASP.Markup,
 U.DefaultContainerID,
 DM.DivisionID
 From AccStock AST
+Left Join Debtor_Master DM
+ON DM.DocID = @DocID
 Left Join AccStockPrice ASP
-ON AST.StockID = ASP.StockId AND ASP.PriceCategoryID = @PriceCategoryID
+ON AST.StockID = ASP.StockId AND ASP.PriceCategoryID = @PriceCategoryID AND ASP.DivisionId = DM.DivisionID
 LEFT JOIN (SELECT * FROM @EntityDiscounts) ED
 ON AST.StockID = ED.StockID
 Left Join Entity E
 ON E.EntityID = @EntityID
-Left Join Debtor_Master DM
-ON DM.DocID = @DocID
 Left Join USers U
 ON U.USerID = @UserID
 Where AST.StockID = @StockID
@@ -125,14 +125,14 @@ ASP.Markup,
 U.DefaultContainerID,
 DM.DivisionID
 From AccStock AST
+Left Join CREDITOR_DETAIL DM
+ON DM.DocID = @DocID
 Left Join AccStockPrice ASP
-ON AST.StockID = ASP.StockId AND ASP.PriceCategoryID = @PriceCategoryID
+ON AST.StockID = ASP.StockId AND ASP.PriceCategoryID = @PriceCategoryID AND ASP.DivisionId = DM.DivisionID
 LEFT JOIN (SELECT * FROM @EntityDiscounts) ED
 ON AST.StockID = ED.StockID
 Left Join Entity E
 ON E.EntityID = @EntityID
-Left Join CREDITOR_DETAIL DM
-ON DM.DocID = @DocID
 Left Join USers U
 ON U.USerID = @UserID
 Where AST.StockID = @StockID
@@ -162,14 +162,14 @@ DM.DivisionID,
 @ReportCatID,
 @GroupName
 From AccStock AST
+Left Join COST_ESTIMATE_MASTER DM
+ON DM.DocID = @DocID
 Left Join AccStockPrice ASP
-ON AST.StockID = ASP.StockId AND ASP.PriceCategoryID = @PriceCategoryID
+ON AST.StockID = ASP.StockId AND ASP.PriceCategoryID = @PriceCategoryID AND ASP.DivisionId = DM.DivisionID
 LEFT JOIN (SELECT * FROM @EntityDiscounts) ED
 ON AST.StockID = ED.StockID
 Left Join Entity E
 ON E.EntityID = @EntityID
-Left Join COST_ESTIMATE_MASTER DM
-ON DM.DocID = @DocID
 Left Join USers U
 ON U.USerID = @UserID
 Where AST.StockID = @StockID
@@ -190,14 +190,14 @@ DATEADD(day, @Duration, DATEADD(day, DATEDIFF(day, 0, GETDATE()), '00:00:00')),
 ASP.CostPriceEx,
 ASP.SellingPriceEx
 From AccStock AST
+Left Join COST_ESTIMATE_MASTER DM
+ON DM.DocID = @DocID
 Left Join AccStockPrice ASP
-ON AST.StockID = ASP.StockId AND ASP.PriceCategoryID = @PriceCategoryID
+ON AST.StockID = ASP.StockId AND ASP.PriceCategoryID = @PriceCategoryID AND ASP.DivisionId = DM.DivisionID
 LEFT JOIN (SELECT * FROM @EntityDiscounts) ED
 ON AST.StockID = ED.StockID
 Left Join Entity E
 ON E.EntityID = @EntityID
-Left Join COST_ESTIMATE_MASTER DM
-ON DM.DocID = @DocID
 Left Join USers U
 ON U.USerID = @UserID
 Where AST.StockID = @StockID
@@ -239,14 +239,14 @@ U.DefaultContainerID,
 DM.DivisionID,
 @GroupName
 From AccStock AST
+Left Join COST_ESTIMATE_MASTER DM
+ON DM.DocID = @DocID
 Left Join AccStockPrice ASP
-ON AST.StockID = ASP.StockId AND ASP.PriceCategoryID = @PriceCategoryID
+ON AST.StockID = ASP.StockId AND ASP.PriceCategoryID = @PriceCategoryID AND ASP.DivisionId = DM.DivisionID
 LEFT JOIN (SELECT * FROM @EntityDiscounts) ED
 ON AST.StockID = ED.StockID
 Left Join Entity E
 ON E.EntityID = @EntityID
-Left Join COST_ESTIMATE_MASTER DM
-ON DM.DocID = @DocID
 Left Join USers U
 ON U.USerID = @UserID
 Where AST.StockID = @StockID
