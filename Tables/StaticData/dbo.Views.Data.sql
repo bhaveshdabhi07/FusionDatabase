@@ -9329,8 +9329,8 @@ LEFT JOIN (SELECT * FROM DEBTOR_PAYMENT ) DP
                 ON DM.DocID = DP.PaymentDocID 
 LEFT JOIN (SELECT DivisionID, Prefix from AccDocumentSetup ) DS 
                 ON DM.DivisionID = DS.DivisionID
-LEFT JOIN (SELECT EntityID, DateCreated FROM AccOPENINGBALANCE ) AOB
-                ON isnull(E.AlternateCompanyID, DM.EntityID) = AOB.EntityID 
+LEFT JOIN (SELECT EntityID, DateCreated, DivisionID FROM AccOPENINGBALANCE ) AOB
+                ON isnull(E.AlternateCompanyID, DM.EntityID) = AOB.EntityID AND AOB.DivisionID = @Div
 WHERE  (DM.Entityid = @EntityID OR E.AlternateCompanyID = @EntityID)
 AND DM.DocType in (''Invoice'', ''Supplier Invoice'', ''Credit Note'', ''Supplier Credit Note'', ''Payment Receipt'', ''Supplier Payment Receipt'')
 AND DM.DocStatus = ''Completed''
@@ -9355,8 +9355,8 @@ LEFT JOIN (SELECT * FROM LEDGER_ADJUST_DETAIL) LAD
                 ON LAM.DocID= LAD.DocID
 LEFT JOIN (SELECT EntityID, IsSupplier, AlternateCompanyID FROM Entity) E
                 ON LAD.EntityID = E.EntityID
-LEFT JOIN (SELECT EntityID, DateCreated FROM AccOPENINGBALANCE ) AOB
-                ON isnull(E.AlternateCompanyID, LAD.EntityID) = AOB.EntityID 
+LEFT JOIN (SELECT EntityID, DateCreated, DivisionID FROM AccOPENINGBALANCE ) AOB
+                ON isnull(E.AlternateCompanyID, LAD.EntityID) = AOB.EntityID  AND AOB.DivisionID = @Div
 WHERE (LAD.Entityid = @EntityID OR E.AlternateCompanyID =@EntityID )
 AND isnull(LAM.IsComplete,0) = 1
 AND LAD.AdjustDate < @Date
@@ -9422,7 +9422,7 @@ ORDER BY [Date]
 
 SET NOCOUNT OFF
 SET ANSI_WARNINGS ON
-', 0, '2021-10-15 08:15:21.000', NULL, 0, 1, 'FUSIONDEV', 'Arvindt')
+', 0, '2022-09-16 16:27:15.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (252, N'cv_Acc_CREDITOR_PAYMENT', N'', N'SELECT * FROM (
 
 	SELECT DM.DOCID,convert(varchar,DM.DOCNo) as [Invoice No.], convert(varchar,DateCompleted,111) as [Date], 
@@ -9626,7 +9626,7 @@ set @UseEC = 0
 	LEFT JOIN (SELECT ProjectID, ProjectName FROM Projects) P
 	ON DM.ProjectID = P.ProjectID
 	LEFT JOIN (SELECT DateCreated,EntityID, DivisionID as [DivID], UseEC FROM AccOpeningBalance Where DivisionID = @Div) AOB 
-	ON DM.Entityid = AOB.EntityID AND isnull(DM.UseEC,0) = isnull(AOB.UseEC,0) 
+	ON DM.Entityid = AOB.EntityID AND isnull(DM.UseEC,0) = isnull(AOB.UseEC,0) AND AOB.DivID = @Div
 	WHERE  (Dm.Entityid = @EntityID OR E.AlternateCompanyID = @EntityID)
 	AND isnull(DM.UseEC,0) = @UseEc
 	AND DM.DocType = ''Supplier Credit Note''
@@ -9726,7 +9726,7 @@ set @UseEC = 0
 						- cast(dbo.fnFormatNumber(isnull(TotalCredit,0) + isnull(CrdAllocated,0) + isnull(DP.[Discounted],0) + isnull(LAD.TRnAllocated,0)) as money) <> 0
 	
 ) A
-ORDER BY [Date]', 0, '2021-12-09 16:02:32.000', NULL, 0, 1, 'FUSIONDEV', 'FreddyS')
+ORDER BY [Date]', 0, '2022-09-16 16:29:58.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (255, N'cv_Acc_Payment_Reciept_RPT', NULL, N'Declare @StartDate as datetime
 Declare @EndDate as datetime
 Set @startDate = ''{startdate}''
@@ -20074,7 +20074,7 @@ FROM (
     LEFT JOIN (SELECT DocID, DocNo, DocType FROM DEBTOR_MASTER) DMPrev
     ON DM.PreviousDocID = DMPrev.DocID
     LEFT JOIN (SELECT DateCreated,EntityID, DivisionID as [DivID], UseEC FROM AccOpeningBalance) AOB 
-	ON DM.Entityid = AOB.EntityID AND isnull(DM.UseEC,0) = isnull(AOB.UseEC,0)
+	ON DM.Entityid = AOB.EntityID AND isnull(DM.UseEC,0) = isnull(AOB.UseEC,0) AND AOB.DivID = @Divisionid
     WHERE 
     DM.DocType in (''Invoice'', ''Credit Note'', ''Supplier Invoice'', ''Supplier Credit Note'', ''Payment Receipt'', ''Supplier Payment'')
     AND DM.DocStatus = ''Completed''
@@ -20223,7 +20223,7 @@ Update #StatTran SET Outstanding = [Total Incl. VAT] where Document = ''Opening 
 
 
 SET ANSI_WARNINGS ON
-SET NOCOUNT OFF', 0, '2020-06-30 16:10:48.000', NULL, 0, 1, 'HAL-LAPTOP', 'half')
+SET NOCOUNT OFF', 0, '2022-09-16 16:27:56.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (401, N'cv_Acc_Creditor_Statement_Transbk', N'', N'Declare @StartDate as datetime
 Declare @EndDate as datetime
 Declare @Entityid as bigint 
@@ -116538,7 +116538,7 @@ CASE WHEN Document =''Opening Balance'' THEN Null else [ProjectNum] END as [Proj
 	 LEFT JOIN (SELECT DocID, DocNo, DocType FROM Creditor_MASTER) DMPrev
     ON  DM.PreviousDocID = DMPrev.DocID
 	LEFT JOIN (SELECT DateCreated,EntityID, DivisionID as [DivID], UseEC FROM AccOpeningBalance) AOB 
-	ON DM.Entityid = AOB.EntityID AND isnull(DM.UseEC,0) = isnull(AOB.UseEC,0)
+	ON DM.Entityid = AOB.EntityID AND isnull(DM.UseEC,0) = isnull(AOB.UseEC,0) AND AOB.DivID = @Divisionid
 	WHERE 
 	DM.DocType in (''Invoice'', ''Credit Note'', ''Supplier Invoice'', ''Supplier Credit Note'', ''Payment Receipt'', ''Supplier Payment'')
 	AND DM.DocStatus = ''Completed''
@@ -116673,7 +116673,7 @@ FROM #StatTran) A
 
 
 SET ANSI_WARNINGS ON
-SET NOCOUNT OFF', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
+SET NOCOUNT OFF', 0, '2022-09-16 16:30:43.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1667, N'cv_Contract_Accessory_Details_Print', N'', N'DECLARE @DocID as int
 DECLARE @Start datetime
 DECLARE @End datetime
