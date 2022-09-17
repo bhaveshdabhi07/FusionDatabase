@@ -336,10 +336,11 @@ null as Looup, u.UserID as CreatedBy, l.Status AS Description, '' AS Subject, IS
 , l.EndTime AS EndDate
 ,'' as LeadName
 , '' as DealName,
-null as Location,null as Comments
+null as Location,ll.Value as Comments
 from JobTechnicianTimesheet l
 Left Join Users u on l.StaffID = u.StaffID
 left join Staff s on u.StaffID = s.StaffID
+left join Lookup ll on l.JobTimeStatusID = ll.LookupID
 WHERE ISNULL(@IsJob,0) = 1 and (l.ProjectID = @ProjectID)
 
 UNION ALL --DEAL JOB CREATED--
