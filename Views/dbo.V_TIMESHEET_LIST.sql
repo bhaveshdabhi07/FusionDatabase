@@ -1,9 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
-
 CREATE VIEW [dbo].[V_TIMESHEET_LIST] AS
 
 Select 
@@ -48,6 +44,7 @@ sf.StaffID,
 sf.StaffNum,
 sf.StaffPicture,
 ent.Company,
+ent.AccountNum,
 clactlistitem.ClientActivityListID,
 clactlistitem.ClientActivityListItemID,
 clactlist.GeneralDescription as ClientActivityName,

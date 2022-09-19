@@ -134,6 +134,17 @@ insert into @UDTAble
 select * from [dbo].FnActivityReportTask(@UserID, @IsAdmin, @DivID, @AddedByID, @AssignedToID, @Description, @DateFrom, @DateTo, @DateType, @LeadDealName, @JobDepartmentID,@StartDate,@EndDate,@KeyList);
 END
 
+IF ((@SearchType IS NULL Or CharIndex(',' + convert(varchar,'Summary' ) +',' ,  ',' + @SearchType + ',') > 0)  OR(CharIndex(',' + convert(varchar,'Email' ) +',' ,  ',' + @SearchType + ',') > 0))
+BEGIN
+insert into @UDTAble 
+select * from [dbo].FnActivityReportEmail(@UserID, @IsAdmin, @DivID, @AddedByID, @AssignedToID, @Description, @DateFrom, @DateTo, @DateType, @LeadDealName, @JobDepartmentID,@StartDate,@EndDate,@KeyList);
+END
+
+IF ((@SearchType IS NULL Or CharIndex(',' + convert(varchar,'Summary' ) +',' ,  ',' + @SearchType + ',') > 0)  OR(CharIndex(',' + convert(varchar,'SMS' ) +',' ,  ',' + @SearchType + ',') > 0))
+BEGIN
+insert into @UDTAble 
+select * from [dbo].FnActivityReportSMS(@UserID, @IsAdmin, @DivID, @AddedByID, @AssignedToID, @Description, @DateFrom, @DateTo, @DateType, @LeadDealName, @JobDepartmentID,@StartDate,@EndDate,@KeyList);
+END
 
 IF (@IsAdmin = 1)
 BEGIN
