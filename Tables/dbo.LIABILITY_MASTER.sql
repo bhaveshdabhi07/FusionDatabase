@@ -48,6 +48,7 @@
   [IsStandardLoan] [bit] NULL,
   [FixedInterestRate] [bit] NULL,
   [PrimePlus] [float] NULL,
+  [TotalLoanFacility] [float] NULL,
   CONSTRAINT [PK_LIABILITY_MASTER] PRIMARY KEY CLUSTERED ([DocID])
 )
 ON [PRIMARY]
