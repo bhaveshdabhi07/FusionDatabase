@@ -18,7 +18,7 @@ AS
 
 SET NOCOUNT ON
 --Declare @@UserTimesheets nvarchar(max)='1,1,1;2022/03/21;2022/03/27,1,1,37;2022/03/21;2022/03/27'
-select trim(Item)Item into #Staffs from [dbo].[SplitString](@UserTimesheets,',')
+select RTRIM(LTRIM(Item)) AS Item into #Staffs from [dbo].[SplitString](@UserTimesheets,',')
 select 
 Item,
 SUBSTRING(Item,0, CHARINDEX(';',Item)) UserID,
