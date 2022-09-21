@@ -137,6 +137,8 @@
   [IsPlanManager] [bit] NULL,
   [IsCrewMember] [bit] NULL,
   [IsLoader] [bit] NULL,
+  [IsProjectEdit] [bit] NULL,
+  [IsWorkcodeEdit] [bit] NULL,
   CONSTRAINT [PK_Users] PRIMARY KEY CLUSTERED ([UserID])
 )
 ON [PRIMARY]
