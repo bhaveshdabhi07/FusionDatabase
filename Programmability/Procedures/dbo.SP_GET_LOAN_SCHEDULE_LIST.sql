@@ -1,12 +1,12 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_GET_LOAN_SCHEDULE_LIST]
 @Start AS BIGINT,    
 @Length AS BIGINT,    
 @SortBy as int ,    
 @SortOrder as Nvarchar(max),
-@DocID bigint
+@DocID bigint,
+@Type int = null
 AS
 
 if @Length = -1 Set @Length = 9223372036854775807      
@@ -22,6 +22,8 @@ Select
 into #ScheduleMaster
 From LIABILITY_SCHEDULE LS
 Where LS.DocID = @DocID
+AND (@Type IS NULL OR (@Type = 1 AND CAST(LS.SchedDate as date) <= CAST(GETDATE() as date)) OR
+(@Type = 2 AND CAST(LS.SchedDate as date) > CAST(GETDATE() as date)))
 
 set @Count = (select COUNT(LineID) from #ScheduleMaster) 
     

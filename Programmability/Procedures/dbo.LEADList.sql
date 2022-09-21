@@ -188,6 +188,8 @@ CASE WHEN @SortDir = 'asc' AND @SortColumn = 28 THEN B.EntityType END,
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 28 THEN B.EntityType END desc,
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 29 THEN B.EntitySubType END,
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 29 THEN B.EntitySubType END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 30 THEN B.LeadID END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 30 THEN B.LeadID END desc,
 CASE WHEN @SortDir is null AND @SortColumn = 0 THEN B.DateCreated END desc
 --DateCreated
 ) AS [Key],*
@@ -306,7 +308,7 @@ AND (@CommonSearch IS NULL OR (
 
 AND (ISNULL(@isQuotelink, 0) = 0 OR (@isQuotelink = 1 AND LD.LeadID = ISNULL(@DealId, 0)))
 AND (@Region ='0' OR CharIndex(','+convert(varchar,LD.Sales_Region)+',',',' +@Region+',')>0)
-AND (@LeadName IS NULL OR LD.LeadName like '%'+ @LeadName + '%')
+AND (@LeadName IS NULL OR LD.LeadName like '%'+ @LeadName + '%' OR CAST(LD.LeadID as varchar(50)) like '%'+ @LeadName + '%')
 AND (@Company IS NULL OR EN.EntityID = @Company)
 AND (@CompanyName IS NULL OR EN.Company like '%' + @CompanyName + '%' OR EC.Cell like '%' + @CompanyName + '%' OR EC.Phone1 like '%' + @CompanyName + '%' OR (EC.Firstname +' '+EC.Surname) like '%' + @CompanyName + '%' OR EC.Email like '%' + @CompanyName + '%')
 
@@ -346,7 +348,6 @@ AND ((@TimelineStatus ='0' AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS 
 
 ) B
 ) outtbl
-Order By outtbl.LeadID DESC
 
 SELECT C.*, dbo.LeadHasActivity(c.LeadID, 0,@UserId,@IsAdmin) as LeadHasActivity
 FROM #tmptbl C
@@ -419,6 +420,8 @@ CASE WHEN @SortDir = 'asc' AND @SortColumn = 28 THEN B.EntityType END,
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 28 THEN B.EntityType END desc,
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 29 THEN B.EntitySubType END,
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 29 THEN B.EntitySubType END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 30 THEN B.LeadID END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 30 THEN B.LeadID END desc,
 CASE WHEN @SortDir is null AND @SortColumn = 0 THEN B.DateCreated END desc
 --DateCreated
 ) AS [Key],*
@@ -535,7 +538,7 @@ AND (@CommonSearch IS NULL OR (
 
 AND (ISNULL(@isQuotelink, 0) = 0 OR (@isQuotelink = 1 AND LD.LeadID = ISNULL(@DealId, 0)))
 AND (@Region ='0' OR CharIndex(','+convert(varchar,LD.Sales_Region)+',',',' +@Region+',')>0)
-AND (@LeadName IS NULL OR LD.LeadName like '%'+ @LeadName + '%')
+AND (@LeadName IS NULL OR LD.LeadName like '%'+ @LeadName + '%' OR CAST(LD.LeadID as varchar(50)) like '%'+ @LeadName + '%')
 AND (@Company IS NULL OR EN.EntityID = @Company)
 AND (@CompanyName IS NULL OR EN.Company like '%' + @CompanyName + '%' OR EC.Cell like '%' + @CompanyName + '%' OR EC.Phone1 like '%' + @CompanyName + '%' OR (EC.Firstname +' '+EC.Surname) like '%' + @CompanyName + '%' OR EC.Email like '%' + @CompanyName + '%')
 
