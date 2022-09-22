@@ -330,7 +330,7 @@ UNION ALL --JOB STATUS LOG--
 
 select CONVERT(varchar, l.TechnicianTimesheetID) + '##JobTechnicianTimesheetLog' AS [key], u.UserID, null as EntityID,null as Company, null as EntityContactID, '' AS EntityContactIDStr, 'JobTechnicianTimesheetLog' AS Expr1,
 null as Looup, u.UserID as CreatedBy, l.Status AS Description, '' AS Subject, ISNULL(l.EndTime,l.StartTime) as DateCreated, ISNULL(l.EndTime,l.StartTime) as Expr4
-,  ll.value AS Expr6, null as DivID, U.FirstName + ' ' + U.Surname AS  Created_By, u.UserID as AssignedTo, 0 AS Perc
+, ISNULL(OLL.Value,'') + ' => ' +  ISNULL(ll.value,'') AS Expr6, null as DivID, U.FirstName + ' ' + U.Surname AS  Created_By, u.UserID as AssignedTo, 0 AS Perc
 , CONVERT(int, l.TechnicianTimesheetID) AS ID
 , l.StartTime AS StartDate
 , l.EndTime AS EndDate
@@ -341,6 +341,7 @@ from JobTechnicianTimesheet l
 Left Join Users u on l.StaffID = u.StaffID
 left join Staff s on u.StaffID = s.StaffID
 left join Lookup ll on l.JobTimeStatusID = ll.LookupID
+Left Join Lookup OLL on l.OldJobTimeStatusID = OLL.LookupID
 WHERE ISNULL(@IsJob,0) = 1 and (l.ProjectID = @ProjectID)
 
 UNION ALL --DEAL JOB CREATED--
