@@ -1,6 +1,7 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE PROCEDURE [dbo].[SP_GET_LOAN_INTEREST_LOG_LIST]
+
+CREATE PROCEDURE [dbo].[SP_GET_LOAN_INTEREST_HISTORY]
 @Start AS BIGINT,    
 @Length AS BIGINT,    
 @SortBy as int ,    
@@ -10,36 +11,38 @@ AS
 
 if @Length = -1 Set @Length = 9223372036854775807      
 Declare @Count int=0   
+Declare @StartDate datetime
+set @StartDate = (select OriginalStartDate from LIABILITY_MASTER where DocID = @DocID)
 
 Select 
-	LSL.InterestLogID,
-	LSL.Date as [Date],
-	LSL.OldInterestRate,
-	LSL.NewInterestRate,
+	LSL.ID,
+	LSL.EffectiveDate,
+	LSL.InterestRate,
+	LSL.DateCreated,
 	u.FirstName + ' ' + u.Surname as UserName
 into #LogMaster
-From LIABILITY_INTEREST_LOG LSL
-join Users u on LSL.UserID = u.UserID
-where LSL.DocID = @DocID
+From AccInterest LSL
+left join Users u on LSL.CreatedBy = u.UserID
+where CAST(LSL.EffectiveDate as date) >= CAST(@StartDate as date)
 
-set @Count = (select COUNT(InterestLogID) from #LogMaster) 
+set @Count = (select COUNT(ID) from #LogMaster) 
     
 select @Count [RowCount],* from #LogMaster q    
 order by    
 CASE WHEN @SortBy = 0 AND @SortOrder is null    
-THEN Date END DESC,    
+THEN DateCreated END DESC,    
 CASE WHEN @SortBy = 0 AND @SortOrder = 'asc'    
-THEN Date END ASC,    
+THEN EffectiveDate END ASC,    
   CASE WHEN @SortBy = 0 AND @SortOrder = 'desc'    
-THEN Date END DESC,   
+THEN EffectiveDate END DESC,   
 CASE WHEN @SortBy = 1 AND @SortOrder = 'asc'    
-THEN OldInterestRate END ASC,    
+THEN InterestRate END ASC,    
   CASE WHEN @SortBy = 1 AND @SortOrder = 'desc'    
-THEN OldInterestRate END DESC,   
+THEN InterestRate END DESC,   
 CASE WHEN @SortBy = 2 AND @SortOrder = 'asc'    
-THEN NewInterestRate END ASC,    
+THEN DateCreated END ASC,    
   CASE WHEN @SortBy = 2 AND @SortOrder = 'desc'    
-THEN NewInterestRate END DESC,
+THEN DateCreated END DESC,
 CASE WHEN @SortBy = 3 AND @SortOrder = 'asc'    
 THEN UserName END ASC,    
   CASE WHEN @SortBy = 3 AND @SortOrder = 'desc'    

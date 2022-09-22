@@ -33,16 +33,16 @@ BEGIN
 	
 END
 
-IF(ISNULL(@FixedInterestRate,0) = 1)
-BEGIN
-	DECLARE @NewInterestRate as float
-	set @NewInterestRate = (select top 1 NewInterestRate from LIABILITY_INTEREST_LOG where DocID = @DocID order by InterestLogID)
-	set @InterestRate = (select @NewInterestRate + @PrimePlus)
-END
-ELSE
-BEGIN
-	set @InterestRate = (select @InterestRate + @PrimePlus)
-END
+--IF(ISNULL(@FixedInterestRate,0) = 1)
+--BEGIN
+--	DECLARE @NewInterestRate as float
+--	set @NewInterestRate = (select top 1 NewInterestRate from LIABILITY_INTEREST_LOG where DocID = @DocID order by InterestLogID)
+--	set @InterestRate = (select @NewInterestRate + @PrimePlus)
+--END
+--ELSE
+--BEGIN
+--	set @InterestRate = (select @InterestRate + @PrimePlus)
+--END
 DECLARE @P as float = @CapitalBalance
 DECLARE @r as float = (Select ((@InterestRate/100)/12))
 DECLARE @n as int = @RemainingTerm
