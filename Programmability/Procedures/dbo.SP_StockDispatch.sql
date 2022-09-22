@@ -1,7 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
- 
-
 CREATE PROCEDURE [dbo].[SP_StockDispatch]
 (@DocID bigint)
 AS
@@ -104,6 +102,27 @@ AND isnull(DD.Qty,0) > isnull(SC.InContainer,0)
 AND isnull(STK.RequiresScanning,0) = 0
 AND ISNULL(DD.ComponentOfLineID,0) = 0
 AND STK.IsTangible =1),'')
+
+SET @Error = isnull(@error,'') + char(13) + ISNULL(
+(Select 
+--*
+Top 1 'The following item does not have enough stock available in the batch selected: ' + DD.StockDescription  + '- Batch No: ' + sb.BatchNumber
+from Debtor_Detail DD
+Left Join (Select SUM(QTY * Ratio) as [InContainer], StockID, ContainerID, ISNULL(StockBatchID,0) as [StockBatchID], ISNULL(SerialNumber,0) as [SerialNumber]
+From AccStockControl
+Where (DocType <> 'Distpach Note' ANd DocID <> @DocID)
+Group By StockID, ContainerID, ISNULL(StockBatchID,0), ISNULL(SerialNumber,0) ) SC
+ON DD.StockID = SC.StockID AND DD.ContainerID = SC.ContainerID AND ISNULL(DD.StockBatchID,0) = ISNULL(SC.StockBatchID,0)
+Left Join (Select StockID, IsTangible, RequiresScanning, RequiresBatchNo From AccStock) STK
+ON DD.StockID = STK.StockID
+Left Join AccStockBatch SB
+ON DD.StockBatchID = SB.StockBatchID
+Where DD.DocID = @DocID
+AND ISNULL(DD.QTY,0) > ISNULL(SC.InContainer,0)
+AND ISNULL(STK.RequiresScanning,0) = 0
+AND ISNULL(Dd.ComponentOfLineID,0) = 0
+AND STK.IsTangible = 1 AND STK.RequiresBatchNo = 1)
+, '')
 
 --Check if valid accounting period
 SET @ValidPeriod = (SELECT Count(AccPeriodID) FROM accaccountingperiod  WHERE isnull(isClosed, 0) = 0 AND (SELECT Top 1 DateCompleted FROM DEBTOR_MASTER WHERE DocID = @DocID) between StartDate and EndDate)
