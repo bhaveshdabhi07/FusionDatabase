@@ -6,7 +6,8 @@
   [ChangedDate] [datetime] NULL,
   [UserID] [int] NULL,
   [Geolocation] [varchar](max) NULL,
-  [Comments] [varchar](max) NULL
+  [Comments] [varchar](max) NULL,
+  CONSTRAINT [PK_JobTechnicianStatus_Log] PRIMARY KEY CLUSTERED ([JobTechStatusLogID])
 )
 ON [PRIMARY]
 TEXTIMAGE_ON [PRIMARY]
