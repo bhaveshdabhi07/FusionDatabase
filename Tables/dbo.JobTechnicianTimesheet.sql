@@ -9,6 +9,7 @@
   [PauseDurationMinutes] [int] NULL,
   [PauseComments] [varchar](max) NULL,
   [JobTimeStatusID] [int] NULL,
+  [OldJobTimeStatusID] [int] NULL,
   CONSTRAINT [PK_JobTechnicianTimesheet] PRIMARY KEY CLUSTERED ([TechnicianTimesheetID])
 )
 ON [PRIMARY]

@@ -49,6 +49,8 @@
   [FixedInterestRate] [bit] NULL,
   [PrimePlus] [float] NULL,
   [TotalLoanFacility] [float] NULL,
+  [IsFixedOverrideRepayment] [bit] NULL,
+  [FixedRepaymentAmount] [float] NULL,
   CONSTRAINT [PK_LIABILITY_MASTER] PRIMARY KEY CLUSTERED ([DocID])
 )
 ON [PRIMARY]
