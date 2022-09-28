@@ -4,7 +4,8 @@ CREATE PROCEDURE [dbo].[SP_GET_LOAN_CREDITS_LIST]
 @Start AS BIGINT,    
 @Length AS BIGINT,    
 @SortBy as int ,    
-@SortOrder as Nvarchar(max)
+@SortOrder as Nvarchar(max),
+@LiabilityID bigint
 AS
 
 if @Length = -1 Set @Length = 9223372036854775807      
@@ -25,6 +26,8 @@ Left Join (Select
 			Group By DocID) DD
 ON DM.DocID = DD.DocID
 Where DM.DocType = 'Credit Note'
+AND DM.DocStatus = 'Completed'
+AND DM.LiabilityID = @LiabilityID
     
 set @Count = (select COUNT(DocNo) from #CreditMaster) 
     
@@ -53,5 +56,5 @@ THEN TotalExVAT END ASC,
   CASE WHEN @SortBy = 4 AND @SortOrder = 'desc'    
 THEN TotalExVAT END DESC
 OFFSET     @Start ROWS       -- skip 10 rows    
-FETCH NEXT @Length ROWS ONLY  
+FETCH NEXT @Length ROWS ONLY
 GO

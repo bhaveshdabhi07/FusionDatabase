@@ -5,7 +5,9 @@
   [IntValue] [money] NULL,
   [CapitalValue] [money] NULL,
   [Balance] [money] NULL,
-  [MonthlyValue] [money] NULL
+  [MonthlyValue] [money] NULL,
+  [Type] [int] NULL,
+  [LinkID] [bigint] NULL
 )
 ON [PRIMARY]
 GO

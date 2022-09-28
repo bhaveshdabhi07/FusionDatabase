@@ -20,34 +20,115 @@ DECLARE @FixedInterestRate as bit
 DECLARE @RemainingTerm as int
 DECLARE @StartDate as datetime
 
-select TOP 1 @CapitalBalance = TotalLoan,@InterestRate = OriginalIntrestRate,@PrimePlus = PrimePlus,@FixedInterestRate = FixedInterestRate,@StartDate = OriginalStartDate,@RemainingTerm = Months from LIABILITY_MASTER where DocID = @DocID
+DECLARE @IsFixedOverrideRepayment as bit
+DECLARE @FixedRepaymentAmount as float
+
+Declare @SchedList Table
+(
+DocID bigint, 
+SchedDate datetime, 
+IntValue float, 
+CapitalValue float, 
+MonthlyValue float, 
+Balance float,
+Type int,
+LinkID bigint
+)
+
+select TOP 1 @CapitalBalance = TotalLoan,
+@InterestRate = OriginalIntrestRate,
+@PrimePlus = PrimePlus,
+@FixedInterestRate = FixedInterestRate,
+@StartDate = OriginalStartDate,
+@RemainingTerm = Months,
+@IsFixedOverrideRepayment = IsFixedOverrideRepayment,
+@FixedRepaymentAmount = FixedRepaymentAmount
+from LIABILITY_MASTER where DocID = @DocID
 
 DECLARE @ScheduleCount as int
 set @ScheduleCount = (select COUNT(*) from LIABILITY_SCHEDULE where DocID = @DocID)
 
 IF(@ScheduleCount > 0)
 BEGIN
-	select TOP 1 @CapitalBalance = Balance,@StartDate = SchedDate from LIABILITY_SCHEDULE where DocID = @DocID AND CAST(SchedDate as date) < CAST(GETDATE() as date) order by SchedDate desc
+	select TOP 1 @CapitalBalance = Balance,@StartDate = SchedDate from LIABILITY_SCHEDULE where DocID = @DocID AND Type IS NULL AND CAST(SchedDate as date) < CAST(GETDATE() as date) order by SchedDate desc
 	
-	set @RemainingTerm = (select @RemainingTerm - (select COUNT(*) from LIABILITY_SCHEDULE where DocID = @DocID AND CAST(SchedDate as date) < CAST(GETDATE() as date)))
+	set @RemainingTerm = (select @RemainingTerm - (select COUNT(*) from LIABILITY_SCHEDULE where DocID = @DocID AND Type IS NULL AND CAST(SchedDate as date) < CAST(GETDATE() as date)))
 	
 END
 
---IF(ISNULL(@FixedInterestRate,0) = 1)
---BEGIN
---	DECLARE @NewInterestRate as float
---	set @NewInterestRate = (select top 1 NewInterestRate from LIABILITY_INTEREST_LOG where DocID = @DocID order by InterestLogID)
---	set @InterestRate = (select @NewInterestRate + @PrimePlus)
---END
---ELSE
---BEGIN
---	set @InterestRate = (select @InterestRate + @PrimePlus)
---END
 DECLARE @P as float = @CapitalBalance
 DECLARE @r as float = (Select ((@InterestRate/100)/12))
 DECLARE @n as int = @RemainingTerm
 
-DECLARE @MonthlyValue float = (Select
+DECLARE @MonthlyValue float
+
+DECLARE @RollingCapital money
+DECLARE @RollingDate datetime = @StartDate
+DECLARE @MonthInterest float
+
+Delete From LIABILITY_SCHEDULE Where DocID = @DocID AND SchedDate > @StartDate
+
+Set @RollingCapital = @CapitalBalance
+
+IF(ISNULL(@IsFixedOverrideRepayment,0) = 0 AND ISNULL(@FixedRepaymentAmount,0) = 0)
+BEGIN
+	SET @MonthlyValue = (Select
+									ROUND(@P*(
+										@r *
+											(POWER((1+@r),(@n)))
+											/
+											(POWER((1+@r),(@n))-1)
+										),2)
+									)
+	WHILE @RemainingTerm > 0
+	BEGIN
+
+	DECLARE @TempDate datetime
+	set @TempDate = Dateadd(m,1,@RollingDate)
+
+	DECLARE @Date datetime
+	DECLARE @Amount float
+	DECLARE @ID bigint
+	DECLARE @Type int
+ 
+	DECLARE DDCursor CURSOR FAST_FORWARD FOR
+		select * from
+		 (select LineID as ID,DateCreated as Date,DrawdownValue as Amount,1 as Type from LIABILITY_DRAWDOWN where CAST(DateCreated as date) >= CAST(@RollingDate as date) AND CAST(DateCreated as date) < CAST(@TempDate as date) AND DocID = @DocID
+		 UNION ALL
+		 select LineID as ID,EffectiveDate as Date,Amount,2 as Type from LIABILITY_FEES where CAST(EffectiveDate as date) >= CAST(@RollingDate as date) AND CAST(EffectiveDate as date) < CAST(@TempDate as date) AND DocID = @DocID) DD
+		 order by DD.Date
+ 
+	OPEN DDCursor
+	FETCH NEXT FROM DDCursor INTO @ID,@Date,@Amount,@Type
+	 
+	WHILE @@FETCH_STATUS = 0
+	BEGIN
+
+		Set @RollingCapital = @RollingCapital + @Amount
+		Insert Into @SchedList (DocID, SchedDate, IntValue, CapitalValue, MonthlyValue, Balance,Type,LinkID)
+		Select
+		@DocID,
+		@Date,
+		null,
+		null,
+		null,
+		ROUND(@RollingCapital,2),
+		@Type,
+		@ID
+		FETCH NEXT FROM DDCursor INTO @ID,@Date,@Amount,@Type
+	END
+	CLOSE DDCursor
+	DEALLOCATE DDCursor
+	
+	IF((select COUNT(*) from @SchedList) != 0)
+	BEGIN
+		
+		
+		Insert Into LIABILITY_Schedule (DocID, SchedDate, IntValue, CapitalValue, MonthlyValue, Balance,Type,LinkID)
+		Select DocID,SchedDate,IntValue,CapitalValue,MonthlyValue,Balance,Type,LinkID from @SchedList order by SchedDate
+
+		set @P = @RollingCapital
+		set @MonthlyValue = (Select
 								ROUND(@P*(
 									@r *
 										(POWER((1+@r),(@n)))
@@ -55,25 +136,9 @@ DECLARE @MonthlyValue float = (Select
 										(POWER((1+@r),(@n))-1)
 									),2)
 								)
+	END
 
-DECLARE @RollingCapital money
-DECLARE @RollingDate datetime = @StartDate
-DECLARE @MonthInterest float
-
-IF(@ScheduleCount > 0)
-BEGIN
-Delete From LIABILITY_SCHEDULE Where DocID = @DocID AND CAST(SchedDate as date) > CAST(GETDATE() as date)
-END
-ELSE 
-BEGIN
-Delete From LIABILITY_SCHEDULE Where DocID = @DocID AND SchedDate > @StartDate
-END
-
-Set @RollingCapital = @CapitalBalance
-
-WHILE @RemainingTerm > 0
-BEGIN
-SET @MonthInterest = @RollingCapital * @r
+	SET @MonthInterest = @RollingCapital * @r
 	Insert Into LIABILITY_Schedule (DocID, SchedDate, IntValue, CapitalValue, MonthlyValue, Balance)
 	Select
 		@DocID,
@@ -85,9 +150,86 @@ SET @MonthInterest = @RollingCapital * @r
 
 	SET @RemainingTerm = @RemainingTerm - 1
 	SET @RollingDate = DateAdd(m,1,@RollingDate)
-	Set @RollingCapital = (Select ISNULL(MIN(Balance),@CapitalBalance) From LIABILITY_SCHEDULE Where DocID = @DocID AND SchedDate >= @StartDate)
-END
+	Set @RollingCapital = (select ROUND(@RollingCapital,2) - (ROUND(@MonthlyValue,2) - ROUND(@MonthInterest,2)))
 
+	delete from @SchedList
+
+END
+	END
+ELSE
+BEGIN
+	SET @MonthlyValue = @FixedRepaymentAmount
+
+	WHILE @RollingCapital > 0
+	BEGIN
+
+	DECLARE @TempDate1 datetime
+	DECLARE @Date1 datetime
+	DECLARE @Amount1 float
+	DECLARE @ID1 bigint
+	DECLARE @Type1 int
+
+	set @TempDate1 = Dateadd(m,1,@RollingDate)
+
+	DECLARE DDCursor CURSOR FAST_FORWARD FOR
+		select * from
+		 (select LineID as ID,DateCreated as Date,DrawdownValue as Amount,1 as Type from LIABILITY_DRAWDOWN where CAST(DateCreated as date) >= CAST(@RollingDate as date) AND CAST(DateCreated as date) < CAST(@TempDate1 as date) AND DocID = @DocID
+		 UNION ALL
+		 select LineID as ID,EffectiveDate as Date,Amount,2 as Type from LIABILITY_FEES where CAST(EffectiveDate as date) >= CAST(@RollingDate as date) AND CAST(EffectiveDate as date) < CAST(@TempDate1 as date) AND DocID = @DocID) DD
+		 order by DD.Date
+ 
+	OPEN DDCursor
+	FETCH NEXT FROM DDCursor INTO @ID1,@Date1,@Amount1,@Type1
+	 
+	WHILE @@FETCH_STATUS = 0
+	BEGIN
+
+		Set @RollingCapital = @RollingCapital + @Amount1
+		Insert Into @SchedList (DocID, SchedDate, IntValue, CapitalValue, MonthlyValue, Balance,Type,LinkID)
+		Select
+		@DocID,
+		@Date1,
+		null,
+		null,
+		null,
+		ROUND(@RollingCapital,2),
+		@Type1,
+		@ID1
+		FETCH NEXT FROM DDCursor INTO @ID1,@Date1,@Amount1,@Type1
+	END
+	CLOSE DDCursor
+	DEALLOCATE DDCursor
+	
+	IF((select COUNT(*) from @SchedList) != 0)
+	BEGIN
+
+		Insert Into LIABILITY_Schedule (DocID, SchedDate, IntValue, CapitalValue, MonthlyValue, Balance,Type,LinkID)
+		Select DocID,SchedDate,IntValue,CapitalValue,MonthlyValue,Balance,Type,LinkID from @SchedList order by SchedDate
+
+	END
+
+	SET @MonthInterest = @RollingCapital * @r
+	IF(@MonthlyValue > @RollingCapital)
+	BEGIN
+		SET @MonthlyValue = @RollingCapital + ROUND(@MonthInterest,2)
+	END
+	Insert Into LIABILITY_Schedule (DocID, SchedDate, IntValue, CapitalValue, MonthlyValue, Balance)
+	Select
+		@DocID,
+		Dateadd(m,1,@RollingDate),
+		ROUND(@MonthInterest,2),
+		ROUND(@MonthlyValue,2) - ROUND(@MonthInterest,2),
+		@MonthlyValue,
+		ROUND(@RollingCapital,2) - (ROUND(@MonthlyValue,2) - ROUND(@MonthInterest,2))
+
+	SET @RemainingTerm = @RemainingTerm - 1
+	SET @RollingDate = DateAdd(m,1,@RollingDate)
+	Set @RollingCapital = (select ROUND(@RollingCapital,2) - (ROUND(@MonthlyValue,2) - ROUND(@MonthInterest,2)))
+
+	delete from @SchedList
+
+END
+END
 --Select * From Liability_Schedule
 
 

@@ -31,7 +31,9 @@ and ( isnull(@Lines,'') = '' or @Lines = '' OR sd.SiteID in (select SiteID from 
 and (isnull(@Statuses,'') = '' or  CharIndex(',' + convert(varchar,sd.StatusID ) +',' ,  ',' + @Statuses + ',') > 0)
 
 select @Count AS 'RowCount',sd.SiteID,e.Company,ec.FirstName+' '+ec.Surname Contact,sd.SiteName,sd.LastDateRecorded,ss.Value Status,sd.StatusID,
-ec.Email,ec.Cell as CellNo,e.ClientLogoPath
+ec.Email,ec.Cell as CellNo,e.ClientLogoPath,
+ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = sd.StatusID AND isListStatus = 1 AND ClassType = 'SiteStatus'),
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleID AND StatusID = sd.StatusID AND isListStatus = 1 AND ClassType = 'SiteStatus'),'#000000')) as StatusColor
  from SiteDetails sd
 left join Entity e on sd.EntityID=e.EntityID
 left join EntityContact ec on sd.EntityContactID=ec.EntityContactID

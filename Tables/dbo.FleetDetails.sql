@@ -71,6 +71,7 @@
   [TrackingDeviceID2] [int] NULL,
   [BankFinAccNo] [varchar](5000) NULL,
   [TrailerType] [varchar](5000) NULL,
+  [BodyMake] [varchar](max) NULL,
   CONSTRAINT [PK_FleetDetails] PRIMARY KEY CLUSTERED ([fleetID])
 )
 ON [PRIMARY]
