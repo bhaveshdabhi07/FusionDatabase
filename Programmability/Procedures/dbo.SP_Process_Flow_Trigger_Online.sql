@@ -434,6 +434,36 @@ BEGIN
 	AND isnull(isJob,0) = 1
 END
  
+ --JOB
+IF lower(@TriggerArea) = 'staff booking'  
+BEGIN
+	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes], [Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode])
+	SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
+	null, SC.EntityID, SC.EntityContactID, null as [SupplierID], null as [SupplierContactID],
+	UJT.UserID  as [AssigneeID],SC.CreatedBy, null  as [ManagerUserID],  USR.UserID as [ClientManagerUserID],
+	'frmStaffDetails', SC.StaffCalendarID  , LS.Value as [Status], LT.Value as [Type], SC.Description, A.[Address],
+	0 as [RequiresDelivery], A.[DeliveryAddress], A.City, A.Region, A.Country, A.Code
+	FROM StaffCalendar SC 
+	LEFT JOIN (SELECT EntityID,SalesConsID FROM Entity) E
+		ON SC.EntityID = E.EntityID 
+	LEFT JOIN (SELECT UserID, StaffID FROM Users) USR
+		ON E.SalesConsID = USR.StaffID 
+	LEFT JOIN (SELECT * FROM StaffCalendarAssignee ) JT
+		ON sc.StaffCalendarID = JT.StaffCalendarID 
+	LEFT JOIN (SELECT StaffID, UserID FROM Users) UJT
+		ON JT.StaffID = UJT.StaffID
+	LEFT JOIN Lookup LS
+		ON SC.StaffCalendarStatusID  = LS.LookupID 
+	LEFT JOIN Lookup LT
+		ON SC.BookingTypeID  = LT.LookupID 
+	LEFT JOIN (SELECT EntityID, MAx(EntityAddressID) as [EntityAddressID] FROM EntityAddress where AddressType like '%Phys%' or AddressType like '%deliver%' OR AddressType like '%street%' Group By EntityID ) EA
+		ON SC.EntityID = EA.EntityID 
+	LEFT JOIN (SELECT EntityAddressID,[EntityID], (isnull(Address1,'') + isnull(' ' + Address2,'') + isnull(' ' + Address3,'') + isnull(', ' + City,'') + isnull(', ' + Region,'')) as [Address] ,
+				isnull(Address1,'') + isnull(' ' + Address2,'') + isnull(' ' + Address3,'') as [DeliveryAddress], City, Region, Country, Code 
+				FROM EntityAddress ) A
+		ON  EA.EntityAddressID = A.EntityAddressID 
+	WHERE SC.StaffCalendarID   = @TriggerID 
+END
 
 --PROJECT
 IF lower(@TriggerArea) = 'project'  
