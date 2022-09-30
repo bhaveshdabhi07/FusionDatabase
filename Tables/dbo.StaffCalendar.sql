@@ -13,6 +13,10 @@
   [Department] [varchar](5000) NULL,
   [BookingTypeID] [int] NULL,
   [AddressID] [int] NULL,
+  [CreatedBy] [int] NULL,
+  [DateCreated] [datetime] NULL,
+  [ModifiedBy] [int] NULL,
+  [DateModified] [datetime] NULL,
   CONSTRAINT [PK_StaffCalendar] PRIMARY KEY CLUSTERED ([StaffCalendarID])
 )
 ON [PRIMARY]
