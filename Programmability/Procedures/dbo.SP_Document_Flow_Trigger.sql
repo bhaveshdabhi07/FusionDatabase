@@ -6,9 +6,9 @@ AS
 
 --Created by		:      Hal Fynn
 --Created date      :      2016/09/20 14:58 
---Modified by		:      Dylan Auton
---Last modified     :      2022/01/05 07:17
-
+--Modified by		:      Johan Beukes
+--Last modified     :      2022/09/30 07:17
+--Comment			:	   Added ugly hack for due date to Sales Order from Quote ------NOT ADDED FROM ANY OTHER DOCUMENT TYPES YET------
 
 /*
 --SP Test Params
@@ -88,7 +88,8 @@ FutureDated float,
 [City] varchar (8000),
 [Region] varchar(8000),
 [Country] varchar(8000),
-[Code] varchar(8000)
+[Code] varchar(8000),
+[DeliveryDate] Datetime
 )      
 
 
@@ -207,11 +208,11 @@ BEGIN
 
 		IF @TriggerDocument in ('Quote', 'Cost Estimate','B2BSales') 
 		BEGIN
-			INSERT INTO #MasterTable (DocID,DocNo, DocType, DocStatus, CreatedBy, SalesRepID, DateCreated, LastUpdated, Notes, Ref, Other4, Other5, Other6, EntityID, EntityContactID, SupplierEntityID, SupplierEntityContactID, ProjectID, DivisionID, Currency, Roe, TaxTypeID, Tax, LineID, [AddToExisting],BasedOnField ,FutureDated, [Delivery],[Courier],[Address],[City],[Region],[Country],[Code])
+			INSERT INTO #MasterTable (DocID,DocNo, DocType, DocStatus, CreatedBy, SalesRepID, DateCreated, LastUpdated, Notes, Ref, Other4, Other5, Other6, EntityID, EntityContactID, SupplierEntityID, SupplierEntityContactID, ProjectID, DivisionID, Currency, Roe, TaxTypeID, Tax, LineID, [AddToExisting],BasedOnField ,FutureDated, [Delivery],[Courier],[Address],[City],[Region],[Country],[Code],[DeliveryDate])
 			SELECT DM.DocID,DM.DocID, 'Quote' as [DocType], DM.DocStatus, @CreatedBy  as [CreatedBy], @CreatedBy as [SalesRepiID], getdate()as [DateCreated],getdate() as [LastUpdated],
 			DM.Memo as [Notes], ISNULL(DM.ClientPo,'') as [Ref], DM.accCostOther4 as [Other4], DM.accCostOther5 as [Other5], DM.accCostOther6 as [Other6],DM.EntityID, DM.AttentionOf as [EntityContactID],       ES.EntityID, ES.InvoiceTo,
 			DM.ProjectID, DM.DivisionID, DM.Currency, DM.ROE, DM.TaxTypeID, Dm.Tax,
-			DD.LineID, [AddToExisting], DF.NamedFrom, DF.FutureDated, DM.[Delivery],DM.[Courier],DM.[Address],DM.[City],DM.[Region],DM.[Country],DM.[Code]
+			DD.LineID, [AddToExisting], DF.NamedFrom, DF.FutureDated, DM.[Delivery],DM.[Courier],DM.[Address],DM.[City],DM.[Region],DM.[Country],DM.[Code],DM.DeliveryDate
 			FROM COST_ESTIMATE_MASTER DM
 			LEFT JOIN (SELECT * FROM DocumentFlow WHERE DocumentFlowID =  @DocumentFlowID )DF
 			ON  'Quote' like DF.TriggerDocument AND DM.DocStatus = DF.TriggerStatus
@@ -645,14 +646,14 @@ BEGIN
 				BEGIN 
 					--Create new Master Doc 
 					INSERT INTO DEBTOR_MASTER (CreatedBy, DateCreated, DateCompleted, EntityID, DocType, DocStatus, Memo, SalesRepID,  LastUpdated,  
-					ProjectID, DivisionID, Currency, ROE, TaxTypeID, Tax, AttentionOf, CEDocID, ClientPo, other4, other5, other6, PreviousDocID, [Delivery],[Courier],[Address],[City],[Region],[Country],[Code])       
+					ProjectID, DivisionID, Currency, ROE, TaxTypeID, Tax, AttentionOf, CEDocID, ClientPo, other4, other5, other6, PreviousDocID, [Delivery],[Courier],[Address],[City],[Region],[Country],[Code],DueDate)       
 					OUTPUT INSERTED.[DocID], @CurrentDocID  INTO @NewIDs
 					SELECT  MT.CreatedBy, getdate(), dateAdd(month, isnull(MT.FutureDated,0), MT.DateCreated), MT.EntityID, @NewDocumentType, CASE WHEN @NewDocumentType in ('Sales Order') THEN /*'Accepted'*/ 'Open' ELSE 'Open' END, MT.Notes, MT.CreatedBy,getdate(),
 					MT.ProjectID, MT.DivisionID, MT.Currency, MT.ROE, MT.TaxTypeID, MT.Tax, MT.EntityContactID, 
 					CASE WHEN @TriggerDocument in ('Cost Estimate', 'Quote') THEN MT.DocID ELSE Null END as [CEDocID],
 					MT.BasedOnValue,MT.Other4,MT.Other5,MT.Other6,
 					CASE WHEN @TriggerDocument in ('Sales Order', 'Invoice', 'Credit Note', 'Dispatch Note') THEN MT.DocID ELSE Null END as [PreviousDocID],
-					MT.[Delivery], MT.[Courier], MT.[Address], MT.[City], MT.[Region], MT.[Country],MT.[Code]
+					MT.[Delivery], MT.[Courier], MT.[Address], MT.[City], MT.[Region], MT.[Country],MT.[Code],MT.DeliveryDate
 					FROM #MasterTable MT 
 					LEFT JOIN (SELECT max(DocID) as [DocID], EntityID,  DivisionID, ClientPO FROM DEBTOR_MASTER WHERE DocType = @NewDocumentType AND DocStatus in ( 'Open')  GROUP BY  EntityID, DivisionID,ClientPO) DM
 					ON MT.EntityID = DM.EntityID  AND MT.DivisionID = DM.DivisionID AND isnull(MT.BasedOnValue,'') like isnull(DM.ClientPO ,'') collate Database_Default

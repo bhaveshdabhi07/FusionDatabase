@@ -4,6 +4,7 @@
   [DivisionID] [int] NULL,
   [InerestRate] [float] NULL,
   [DaysOverdue] [int] NULL,
+  [GracePeriod] [int] NULL,
   CONSTRAINT [PK__EntityIn__3214EC079F14720B] PRIMARY KEY CLUSTERED ([EntityInterestID])
 )
 ON [PRIMARY]

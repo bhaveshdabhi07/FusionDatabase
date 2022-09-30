@@ -76,7 +76,8 @@ Select
 	SM.Cost as [ShippingCost],
 	SUP.accountnum as [ShippingSupplier],
 	U.FirstName as [CreatedUserName],
-	U.Surname as [CreatedUserSurname]
+	U.Surname as [CreatedUserSurname],
+	DM.Memo AS Memo
 From CREDITOR_MASTER DM
 Left Join Entity E
 ON DM.EntityID = E.EntityID

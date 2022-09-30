@@ -277,7 +277,7 @@ CREATE TABLE #TEMP
        JobCode VARCHAR(4000),
        JobStatusID Int,
        JobStatus VARCHAR(4000),
-       JobDescription VARCHAR(4000),
+       JobDescription VARCHAR(8000),
        DueDate Datetime,
 	   ETADate Datetime,
 	   JobManagerID int,
