@@ -17,6 +17,7 @@
   [DateCreated] [datetime] NULL,
   [ModifiedBy] [int] NULL,
   [DateModified] [datetime] NULL,
+  [DepartmentContactID] [int] NULL,
   CONSTRAINT [PK_StaffCalendar] PRIMARY KEY CLUSTERED ([StaffCalendarID])
 )
 ON [PRIMARY]
