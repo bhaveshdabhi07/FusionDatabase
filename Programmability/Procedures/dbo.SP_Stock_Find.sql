@@ -29,7 +29,8 @@ CREATE PROCEDURE [dbo].[SP_Stock_Find]
 @IsEnterSearch as bit = 0,
 @ContainerIDs nvarchar(max) = NULL,
 @ShowTangible as bit = 0,
-@ProjectID as int = NULL
+@ProjectID as int = NULL,
+@IsEdit as bit = 0
 )  
   
 AS  
@@ -66,9 +67,14 @@ END
  
 DECLARE @Count bigint = CASE WHEN @IsSearch = 1 THEN 50 ELSE 9223372036854775807 END  
 DECLARE @SpecialPriceCat  varchar(8000) = (SELECT Top 1 isnull(SettingValue,'') FROM SystemSetting WHERE SettingName = 'B2B_SPECIALS_SELECTION' )  
-  
-DECLARE @UserStockTypes VARCHAR(1000) = (SELECT TOP 1 ISNULL(Producttypes,'') FROM USers WHERE UserID = @UserID)  
-DECLARE @UserStockSubTypes VARCHAR(1000) = (SELECT TOP 1 ISNULL(Productsubtypes,'') FROM USers WHERE UserID = @UserID)  
+
+DECLARE @UserStockTypes VARCHAR(1000) = null
+DECLARE @UserStockSubTypes VARCHAR(1000) = null
+IF(ISNULL(@IsEdit,0) != 1)
+BEGIN
+	SET @UserStockTypes = (SELECT TOP 1 ISNULL(Producttypes,'') FROM USers WHERE UserID = @UserID)  
+	SET @UserStockSubTypes = (SELECT TOP 1 ISNULL(Productsubtypes,'') FROM USers WHERE UserID = @UserID)  
+END
 
 
 IF OBJECT_ID('tempdb..#tblStockIDs') IS NOT NULL DROP TABLE #tblStockIDs  
@@ -278,14 +284,14 @@ ON E.Currency = ER.ExchangeRateID
 LEFT JOIN ExchangeRates ERR  
 ON ERR.IsDefault = 1 AND 1 = 1
 --Get the B2B or B2C or Sales Rep info:  
-CROSS JOIN (SELECT top 1 UserID, Default_Customer, DefaultContainerID  FROM Users WHERE UserID = @UserID) U  
+CROSS JOIN (SELECT top 1 UserID, Default_Customer, DefaultContainerID  FROM Users WHERE UserID = (CASE WHEN ISNULL(@IsEdit,0) = 1 THEN UserID ELSE @UserID END)) U  
 --Get all containers that this user is allowed to see (based on division):  
 CROSS JOIN (SELECT Distinct LinklookupID, LinkedTo, Value, LinkedTo2 FROM LinkLookup where class = 'StockContainer' and LinkedTo in (SELECT divisionid from UserDivisions where userID  = @UserID)) LLC  
 --Get all containers that this user is allowed to see (based on user limitations):  
 LEFT JOIN (SELECT * FROM UserContainers Where (@ContainerIDs IS NULL OR CharIndex(',' + convert(varchar,ContainerID ) +',' ,  ',' + @ContainerIDs + ',') > 0) ) UC  
 ON U.UserID = UC.UserID AND LLC.LinkLookupID = UC.ContainerID  
 --Get a count to see if this user is actually limited to any containers:  
-LEFT JOIN (SELECT Count(UserContainerID) as [UserLimitedContainerCount] FROM UserContainers where UserID = @UserID) UCC  
+LEFT JOIN (SELECT Count(UserContainerID) as [UserLimitedContainerCount] FROM UserContainers where UserID = (CASE WHEN ISNULL(@IsEdit,0) = 1 THEN UserID ELSE @UserID END)) UCC  
 ON 1 = 1  
 LEFT JOIN (SELECT StockID,ContainerID, Available,QtyInContainer  FROM #Stock ) SA  
 ON STK.StockID = SA.StockID  AND LLC.LinkLookupID = SA.ContainerID  
@@ -507,14 +513,14 @@ ON E.Currency = ER.ExchangeRateID
   LEFT JOIN ExchangeRates ERR  
 ON ERR.IsDefault = 1 AND 1 = 1
 --Get the B2B or B2C or Sales Rep info:  
-CROSS JOIN (SELECT top 1 UserID, Default_Customer, DefaultContainerID  FROM Users WHERE UserID = @UserID) U  
+CROSS JOIN (SELECT top 1 UserID, Default_Customer, DefaultContainerID  FROM Users WHERE UserID = (CASE WHEN ISNULL(@IsEdit,0) = 1 THEN UserID ELSE @UserID END)) U  
 --Get all containers that this user is allowed to see (based on division):  
 CROSS JOIN (SELECT Distinct LinklookupID, LinkedTo, Value, LinkedTo2 FROM LinkLookup where class = 'StockContainer' and LinkedTo in (SELECT divisionid from UserDivisions where userID  = @UserID)) LLC  
 --Get all containers that this user is allowed to see (based on user limitations):  
 LEFT JOIN (SELECT * FROM UserContainers Where (@ContainerIDs IS NULL OR CharIndex(',' + convert(varchar,ContainerID ) +',' ,  ',' + @ContainerIDs + ',') > 0) ) UC  
 ON U.UserID = UC.UserID AND LLC.LinkLookupID = UC.ContainerID  
 --Get a count to see if this user is actually limited to any containers:  
-LEFT JOIN (SELECT Count(UserContainerID) as [UserLimitedContainerCount] FROM UserContainers where UserID = @UserID) UCC  
+LEFT JOIN (SELECT Count(UserContainerID) as [UserLimitedContainerCount] FROM UserContainers where UserID = (CASE WHEN ISNULL(@IsEdit,0) = 1 THEN UserID ELSE @UserID END)) UCC  
 ON 1 = 1  
 LEFT JOIN (SELECT StockID,ContainerID, Available,QtyInContainer  FROM #Stock ) SA  
 ON STK.StockID = SA.StockID  AND LLC.LinkLookupID = SA.ContainerID  
