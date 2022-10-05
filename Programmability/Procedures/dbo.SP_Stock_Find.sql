@@ -329,8 +329,8 @@ AND ( (@OnlyShowSpecials = 0 AND ((CharIndex(',' + convert(varchar, SP.PriceCate
   OR  
   (@OnlyShowSpecials = 1 AND LPC.IsSpecial = 1)  
 )  
-AND ((CharIndex(',' + convert(varchar, STK.B2BTypeID) + ',' ,  ',' + @UserStockTypes + ',') > 0 OR CharIndex(',' + convert(varchar, STK.StockType) + ',' ,  ',' + @UserStockTypes + ',') > 0) OR @UserStockTypes = '')  
-AND ((CharIndex(',' + convert(varchar, STK.StockID) + ',' ,  ',' + @UserStockSubTypes + ',') > 0) OR @UserStockSubTypes = '')  
+AND ((CharIndex(',' + convert(varchar, STK.B2BTypeID) + ',' ,  ',' + @UserStockTypes + ',') > 0 OR CharIndex(',' + convert(varchar, STK.StockType) + ',' ,  ',' + @UserStockTypes + ',') > 0) OR ISNULL(@UserStockTypes,'') = '')  
+AND ((CharIndex(',' + convert(varchar, STK.StockID) + ',' ,  ',' + @UserStockSubTypes + ',') > 0) OR ISNULL(@UserStockSubTypes,'') = '')  
 AND ((isnull(@Page,'') = 'B2B' AND (STK.showonB2B = 1 OR STK.ShowonB2C = 1)) OR (Isnull(@Page,'') <> 'B2B'))  
 AND (@IsB2C IS NULL OR @IsB2C = 0 OR (@IsB2C = 1 AND STK.ShowOnB2C = 1))  
 AND (@StockCode is null OR (@IsEnterSearch = 0 AND (STK.StockCode LIKE '%'+@StockCode+'%' OR STK.StockDescription LIKE '%'+@StockCode+'%' OR  
@@ -557,8 +557,8 @@ AND ( (@OnlyShowSpecials = 0 AND ((CharIndex(',' + convert(varchar, SP.PriceCate
   OR  
   (@OnlyShowSpecials = 1 AND LPC.IsSpecial = 1)  
 )  
-AND ((CharIndex(',' + convert(varchar, STK.B2BTypeID) + ',' ,  ',' + @UserStockTypes + ',') > 0 OR CharIndex(',' + convert(varchar, STK.StockType) + ',' ,  ',' + @UserStockTypes + ',') > 0) OR @UserStockTypes = '')  
-AND ((CharIndex(',' + convert(varchar, STK.StockID) + ',' ,  ',' + @UserStockSubTypes + ',') > 0) OR @UserStockSubTypes = '')  
+AND ((CharIndex(',' + convert(varchar, STK.B2BTypeID) + ',' ,  ',' + @UserStockTypes + ',') > 0 OR CharIndex(',' + convert(varchar, STK.StockType) + ',' ,  ',' + @UserStockTypes + ',') > 0) OR ISNULL(@UserStockTypes,'') = '')  
+AND ((CharIndex(',' + convert(varchar, STK.StockID) + ',' ,  ',' + @UserStockSubTypes + ',') > 0) OR ISNULL(@UserStockSubTypes,'') = '')  
 AND ((isnull(@Page,'') = 'B2B' AND (STK.showonB2B = 1 OR STK.ShowonB2C = 1)) OR (Isnull(@Page,'') <> 'B2B'))  
 AND (@IsB2C IS NULL OR @IsB2C = 0 OR (@IsB2C = 1 AND STK.ShowOnB2C = 1))  
 AND (@StockCode is null OR (@IsEnterSearch = 0 AND (STK.StockCode LIKE '%'+@StockCode+'%' OR STK.StockDescription LIKE '%'+@StockCode+'%' OR  
