@@ -115,7 +115,6 @@ END
 --IF @SearchType = 'Summary' OR @SearchType = 'Note'
 IF ((@SearchType IS NULL Or CharIndex(',' + convert(varchar,'Summary' ) +',' ,  ',' + @SearchType + ',') > 0)  OR(CharIndex(',' + convert(varchar,'Note' ) +',' ,  ',' + @SearchType + ',') > 0))
 BEGIN
-Print 'Note'
 insert into @UDTAble 
 select * from [dbo].FnActivityReportNote(@UserID, @IsAdmin, @DivID, @AddedByID, @AssignedToID, @Description, @DateFrom, @DateTo, @DateType, @LeadDealName, @JobDepartmentID,@StartDate,@EndDate,@KeyList);
 END
@@ -192,7 +191,8 @@ e.accountnum AccountNumber,
 						REPLACE(
 							(Select _ = ISNULL(ecc.Phone1,'') From EntityContact ecc Where (CharIndex(',' + convert(varchar,ecc.EntityContactID) +',' ,  ',' + A.EntityContactIDs + ',') > 0) FOR JSON PATH)
 							,'"},{"_":"',', '),'$[0]._'),
-ett.Value as EntityType
+ett.Value as EntityType,
+ISNULL(aa.Actions,'') as VisitReport
 FROM  @UDTAble AS A
 LEFT JOIN Lookup AS LD 
       ON A.DivID = LD.LookupID
@@ -208,6 +208,8 @@ LEFT JOIN Lookup AS ett
       ON ldd.EntityTypeID = ett.LookupID
 LEFT JOIN Lookup AS RC 
       ON e.ReportCategoryID = RC.LookupID
+LEFT JOIN Appointment AS aa 
+      ON A.Type = 'Appointment' AND A.ID = aa.AppointmentID
 
 WHERE (@Company IS NULL OR e.Company LIKE '%'+@Company+'%')
 AND (@EntityID IS NULL OR A.EntityID = @EntityID)
@@ -265,7 +267,8 @@ e.accountnum AccountNumber,
 						REPLACE(
 							(Select _ = ISNULL(ecc.Phone1,'') From EntityContact ecc Where (CharIndex(',' + convert(varchar,ecc.EntityContactID) +',' ,  ',' + A.EntityContactIDs + ',') > 0) FOR JSON PATH)
 							,'"},{"_":"',', '),'$[0]._'),
-ett.Value as EntityType
+ett.Value as EntityType,
+ISNULL(aa.Actions,'') as VisitReport
 FROM  @UDTAble AS A
 LEFT JOIN Lookup AS LD 
       ON A.DivID = LD.LookupID
@@ -281,6 +284,8 @@ LEFT JOIN Lookup AS ett
       ON ldd.EntityTypeID = ett.LookupID
 LEFT JOIN Lookup AS RC 
       ON e.ReportCategoryID = RC.LookupID
+LEFT JOIN Appointment AS aa 
+      ON A.Type = 'Appointment' AND A.ID = aa.AppointmentID
 
 WHERE (@Company IS NULL OR e.Company LIKE '%'+@Company+'%')
 AND (@EntityID IS NULL OR A.EntityID = @EntityID)
