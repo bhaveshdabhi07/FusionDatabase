@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_API_RPT_StockControl]
 (
 @UserID bigint, @DateFrom datetime, @DateTo datetime,
@@ -13,7 +12,8 @@ CREATE PROCEDURE [dbo].[SP_API_RPT_StockControl]
 @FilterContainerIDs varchar(8000)  = '',
 @FilterBinIDs varchar(8000)  = '',
 @GLFrom bigint = 0,
-@GLTo bigint = 0
+@GLTo bigint = 0,
+@FilterLocationIDs varchar(MAX)
 )
 AS
 
@@ -320,6 +320,7 @@ WHERE
 STK.IsTangible = 1
 AND isnull(IsHidden,0) = 0
 AND S.DateCompleted   <= @DateTo
+AND ((@FilterLocationIDs='') OR Charindex( ',' + convert(varchar,isnull(LLC.LocationID,0)) +',' , ',' + @FilterLocationIDs + ','  ) > 0)
 AND Charindex( ',' + convert(varchar,isnull(LLC.LinkedTo,0)) +',' , ',' + @FilterDivsionIDs + ','  ) > 0
 AND LLC.LinkedTo IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserID)
 AND (Charindex( ',' + convert(varchar,isnull(S.ContainerID ,0)) +',' , ',' + @FilterContainerIDs  + ','  ) > 0 OR isnull(@FilterContainerIDs,'') = '' )
