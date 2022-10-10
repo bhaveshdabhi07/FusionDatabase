@@ -134,12 +134,15 @@ CREATE Procedure [dbo].[SP_TALENT_SEARCH](
 		City nvarchar(max),
 		Country nvarchar(max),
 		Type nvarchar(max),
-		IsBooked bit
+		IsBooked bit,
+		IsBookingDetails bit
 	)
 
 	Insert into @TalentSearch
 	select sf.StaffID,sf.StaffPicture,ISNULL(sf.Firstname,'')+' '+ISNULL(sf.Surname,'') StaffName,sf.Firstname,sf.Surname,
-	sf.Email,sf.Cell,sa.Region,sa.City,sa.Country,'Staff',(CASE WHEN bs.StaffID IS NOT NULL THEN 1 ELSE 0 END) from Staff sf
+	sf.Email,sf.Cell,sa.Region,sa.City,sa.Country,'Staff',(CASE WHEN bs.StaffID IS NOT NULL THEN 1 ELSE 0 END),
+	(CASE WHEN (select COUNT(*) from StaffCalendar where StaffID = sf.StaffID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END)
+	from Staff sf
 	left join StaffAddress sa on sf.StaffID= sa.StaffID
 	left join (select DISTINCT StaffID from @BookingStaffIDs) bs on sf.StaffID= bs.StaffID
 	left join (select DISTINCT StaffID from @EduStaffIDs) esf on esf.StaffID=sf.StaffID
@@ -163,7 +166,8 @@ CREATE Procedure [dbo].[SP_TALENT_SEARCH](
 
 	Insert into @TalentSearch
 	select sf.StaffDetailsID,sf.StaffPicture,ISNULL(sf.Firstname,'')+' '+ISNULL(sf.Surname,'') StaffName,sf.Firstname,sf.Surname,sf.EmailAddress,
-	sf.TelNumber1,sa.Region,sa.City,sa.Country,'Onboarding',0 from StaffDetails sf left join StaffOnboardAddress sa on sf.StaffDetailsID= sa.StaffDetailID
+	sf.TelNumber1,sa.Region,sa.City,sa.Country,'Onboarding',0,0
+	from StaffDetails sf left join StaffOnboardAddress sa on sf.StaffDetailsID= sa.StaffDetailID
 	left join Onboarding ob on sf.StaffDetailsID= ob.StaffDetailID
 	left join (select DISTINCT StaffDetailID from @EduStaffDetailIDs) esf on esf.StaffDetailID=sf.StaffDetailsID
 	left join (select DISTINCT StaffDetailID from @HisStaffDetailIDs) hsf on hsf.StaffDetailID=sf.StaffDetailsID
@@ -189,7 +193,7 @@ CREATE Procedure [dbo].[SP_TALENT_SEARCH](
 
 	--SP
 	select @TALENTCOUNT [RowCount],ts.StaffID,ts.StaffPicture,ts.StaffName,ts.Firstname,ts.Surname,
-	ts.Email,ts.Cell,ts.Region,ts.City,ts.Country,ts.Type,ts.IsBooked
+	ts.Email,ts.Cell,ts.Region,ts.City,ts.Country,ts.Type,ts.IsBooked,ts.IsBookingDetails
 	from @TalentSearch ts
 	order by
 	CASE WHEN @SortBy = 1 AND @SortOrder = 'ASC'
