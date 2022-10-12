@@ -98,6 +98,8 @@
   [ExpireAfterDays] [float] NULL,
   [MaxQtyPerBatch] [float] NULL,
   [MinQtyPerBatch] [float] NULL,
+  [ExcludeMinGPQuotes] [bit] NULL,
+  [ExcludeMinGPB2B] [bit] NULL,
   CONSTRAINT [PK_AccStock] PRIMARY KEY CLUSTERED ([StockID])
 )
 ON [PRIMARY]

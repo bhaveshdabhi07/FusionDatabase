@@ -52,7 +52,10 @@ SELECT ROW_NUMBER() OVER (ORDER BY P.ProjectID) AS [Key],
          FOR XML PATH(''), TYPE)
         .value('.','NVARCHAR(MAX)'),1,2,' ') as ManagerWithImages,
 		P.ProjectReportCategoryID,
-		prc.Value as ProjectReportCategory
+		prc.Value as ProjectReportCategory,
+		P.AdditionalDate1,
+		P.AdditionalDate2,
+		P.AdditionalDate3
 FROM Projects P
 	LEFT JOIN Entity EN ON P.EntityID = EN.EntityID
 	LEFT JOIN EntityContact EC ON P.EntityContactID = EC.EntityContactID 

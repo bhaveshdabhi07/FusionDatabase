@@ -150,7 +150,7 @@ Other1, Other2,Other3,other4,other5,other6)
 	WHERE ProjectID = @FromDocID AND 'Job' = @FromDocType
 	UNION ALL
 	--Quotes
-	SELECT Top 1 CreatedBy, getdate() as [DateCreated], getdate() as [DateCompleted], EntityID as [ClientID], @DocTypeToCreate as [DocType], DocStatus , Memo, PreviousDocID, SalesRepID, ClientPo, getdate() as  [LastUpdated], ProjectID, ETA, DivisionID,   
+	SELECT Top 1 CreatedBy, getdate() as [DateCreated], getdate() as [DateCompleted], EntityID as [ClientID], @DocTypeToCreate as [DocType], DocStatus , Memo, PreviousDocID, SalesRepID, ClientPo, getdate() as  [LastUpdated], ProjectID, ISNULL(ETA,DeliveryDate), DivisionID,   
 	Delivery, Courier , Address, City, Region, Country, Code, Currency, Roe, TaxTypeID, Tax, null as [DocNo], null as [RuleID], AttentionOf, null as [DeliveryAddressID], Descr, null as [Waybill],
 	accCostOther1 , accCostOther2,accCostOther3,accCostOther4,accCostOther5,accCostOther6
 	FROM COST_ESTIMATE_MASTER WHERE DocID = @FromDocID AND ('Quote' = @FromDocType OR 'Cost Estimate' = @FromDocType )   

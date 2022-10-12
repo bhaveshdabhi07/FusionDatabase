@@ -113,6 +113,7 @@
   [ServiceCommissionPerc] [float] NULL,
   [MaterialCommissionPerc] [float] NULL,
   [CreditLimitOverridePerc] [decimal] NULL,
+  [GracePeriod] [int] NULL,
   CONSTRAINT [PK_Entities] PRIMARY KEY CLUSTERED ([EntityID])
 )
 ON [PRIMARY]

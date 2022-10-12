@@ -160,8 +160,24 @@ DECLARE @IncludeCompletedParam bit = @IncludeCompleted
 DECLARE @IncludeCancelledParam bit = @IncludeCancelled
 
 
-Declare @IsJobManager bit
-set @IsJobManager = (select ISNULL(ss.isJobManager,0) from Users uu join Staff ss on uu.StaffID = ss.StaffID where uu.UserID = @UserID)
+Declare @CanSeeAllJobs varchar(50)
+set @CanSeeAllJobs = (select SettingValue from SystemSetting where SettingName = 'LOAD_ALL_JOBS_FOR_NORMAL_USER')
+
+IF(@CanSeeAllJobs = 'TRUE')
+BEGIN
+	DECLARE @IsTech bit
+	DECLARE @IsJobManager bit
+	select @IsTech = s.isJobTechnician,@IsJobManager = s.isJobManager from Users u join Staff s on u.StaffID = s.StaffID where UserID = @UserID
+
+	IF(@IsTech != 1 AND @IsJobManager != 1)
+	BEGIN
+		set @CanSeeAllJobs = 'TRUE'
+	END
+	ELSE
+	BEGIN
+		set @CanSeeAllJobs = 'FALSE'
+	END
+END
 
 Declare @StaffID int
 set @StaffID = (select StaffID from Users where UserID = @UserID)
@@ -209,7 +225,7 @@ Declare @DivEntityIDs Table
   EntityID int
 )
 
-if(@IsAdminParam != 1)
+if(@IsAdminParam != 1 AND @CanSeeAllJobs != 'TRUE')
 Begin
        Insert into @DivEntityIDs
        select ed.EntityID from UserDivisions ud join EntityDivision ed on ud.DivisionID = ed.DivisionID
@@ -255,7 +271,7 @@ Declare @tblJobStatus Table
   JobStatusID int
 )
 
-if(@IsAdminParam != 1)
+if(@IsAdminParam != 1 AND @CanSeeAllJobs != 'TRUE')
 Begin
        Insert into @tblJobTypes
        select LookupID from ClientUserConfig where UserID = @UserIDParam AND Type = 'JobType'
@@ -277,7 +293,7 @@ CREATE TABLE #TEMP
        JobCode VARCHAR(4000),
        JobStatusID Int,
        JobStatus VARCHAR(4000),
-       JobDescription VARCHAR(4000),
+       JobDescription VARCHAR(8000),
        DueDate Datetime,
 	   ETADate Datetime,
 	   JobManagerID int,
@@ -543,9 +559,7 @@ Left Join AccStock AST
 Left Join Entity INVENT
 	ON P.InvoiceEntityID = INVENT.EntityID
 where P.isJob = 1 
-AND (@IsAdminParam = 1 OR E.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))
-
-AND (@IsAdminParam = 1 OR ISNULL(@IsJobManager,0) = 0 OR (ISNULL(@IsJobManager,1) = 1 AND P.ProjectManagerID = @StaffID))
+AND (@IsAdminParam = 1 OR @CanSeeAllJobs = 'TRUE' OR E.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))
 
 AND ((@ShowCompletedParam = 1 AND @ShowCanceledParam = 1 AND (ISNULL(LSTAT.Value,'') LIKE '%complete%' OR ISNULL(LSTAT.Value,'') LIKE '%cancel%'))
 
@@ -562,9 +576,9 @@ OR (@IncludeCompletedParam = 1 AND @IncludeCancelledParam = 1)))
 OR (@JobStatusIDParam is not null AND @JobStatusIDParam != '' AND CharIndex(',' + convert(varchar,P.ProjectStateID) +',' ,  ',' + @JobStatusIDParam + ',') > 0))
 
 
-AND (@IsAdminParam = 1 OR (select COUNT(*) from @tblJobTypes) = 0 OR P.ProjectTypeID IN (select JobTypeID from @tblJobTypes))
+AND (@IsAdminParam = 1 OR @CanSeeAllJobs = 'TRUE' OR (select COUNT(*) from @tblJobTypes) = 0 OR P.ProjectTypeID IN (select JobTypeID from @tblJobTypes))
 
-AND (@IsAdminParam = 1 OR (select COUNT(*) from @tblJobStatus) = 0 OR P.ProjectStateID IN (select JobStatusID from @tblJobStatus))
+AND (@IsAdminParam = 1 OR @CanSeeAllJobs = 'TRUE' OR (select COUNT(*) from @tblJobStatus) = 0 OR P.ProjectStateID IN (select JobStatusID from @tblJobStatus))
 
 and (@JobNoParam IS NULL OR Convert(varchar(50), P.ProjectID) LIKE '%'+@JobNoParam+'%' OR Convert(varchar(50), P.ProjectNum) LIKE '%'+@JobNoParam+'%' OR Convert(varchar(50), P.JobCode) LIKE '%'+@JobNoParam+'%')
 
@@ -721,10 +735,10 @@ Left Join COST_ESTIMATE_MASTER CEM
 	ON P.CEDocID = CEM.DocID
 Left Join Entity HOLENT
 	ON E.AlternateCompanyID = HOLENT.EntityID
+Left Join Entity INVENT
+	ON P.InvoiceEntityID = INVENT.EntityID
 where P.isJob = 1 
-AND (@IsAdminParam = 1 OR E.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))
-
-AND (@IsAdminParam = 1 OR ISNULL(@IsJobManager,0) = 0 OR (ISNULL(@IsJobManager,1) = 1 AND P.ProjectManagerID = @StaffID))
+AND (@IsAdminParam = 1 OR @CanSeeAllJobs = 'TRUE' OR E.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))
 
 AND ((@ShowCompletedParam = 1 AND @ShowCanceledParam = 1 AND (ISNULL(LSTAT.Value,'') LIKE '%complete%' OR ISNULL(LSTAT.Value,'') LIKE '%cancel%'))
 
@@ -741,9 +755,9 @@ OR (@IncludeCompletedParam = 1 AND @IncludeCancelledParam = 1)))
 OR (@JobStatusIDParam is not null AND @JobStatusIDParam != '' AND CharIndex(',' + convert(varchar,P.ProjectStateID) +',' ,  ',' + @JobStatusIDParam + ',') > 0))
 
 
-AND (@IsAdminParam = 1 OR (select COUNT(*) from @tblJobTypes) = 0 OR P.ProjectTypeID IN (select JobTypeID from @tblJobTypes))
+AND (@IsAdminParam = 1 OR @CanSeeAllJobs = 'TRUE' OR (select COUNT(*) from @tblJobTypes) = 0 OR P.ProjectTypeID IN (select JobTypeID from @tblJobTypes))
 
-AND (@IsAdminParam = 1 OR (select COUNT(*) from @tblJobStatus) = 0 OR P.ProjectStateID IN (select JobStatusID from @tblJobStatus))
+AND (@IsAdminParam = 1 OR @CanSeeAllJobs = 'TRUE' OR (select COUNT(*) from @tblJobStatus) = 0 OR P.ProjectStateID IN (select JobStatusID from @tblJobStatus))
 
 and (@JobNoParam IS NULL OR Convert(varchar(50), P.ProjectID) LIKE '%'+@JobNoParam+'%' OR Convert(varchar(50), P.ProjectNum) LIKE '%'+@JobNoParam+'%' OR Convert(varchar(50), P.JobCode) LIKE '%'+@JobNoParam+'%')
 
@@ -751,7 +765,7 @@ and (@JobNoParam IS NULL OR Convert(varchar(50), P.ProjectID) LIKE '%'+@JobNoPar
 
 --and (@ProjectNameParam IS NULL OR Convert(varchar(50), p.ProjectID) LIKE '%'+@ProjectNameParam+'%' OR p.ProjectNum LIKE '%'+@ProjectNameParam+'%')
 
-and (@AllEntityIDParam is null or @AllEntityID = '' OR CharIndex(',' + convert(varchar,P.EntityID ) +',' ,  ',' + @AllEntityID + ',') > 0)
+and (@AllEntityIDParam is null or @AllEntityIDParam = '' OR CharIndex(',' + convert(varchar,P.EntityID ) +',' ,  ',' + @AllEntityIDParam + ',') > 0)
 
 and (@EntityIDParam IS NULL OR P.EntityID = @EntityIDParam)
 
@@ -779,7 +793,7 @@ and (@DescriptionParam is null or @DescriptionParam = '' OR P.ProjectNotes LIKE 
 
 and (@FilterStatusParam is null or @FilterStatusParam = '' OR LOWER(LSTAT.Value) = LOWER(@FilterStatusParam))
 
-and (@JobTechniciansParam is null OR @IsAdminParam = 1 or @JobTechniciansParam = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))
+and (@JobTechniciansParam is null or @JobTechniciansParam = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))
 
 and (@AssetIDParam is null or @AssetIDParam = '' OR CharIndex(',' + convert(varchar,P.MasterAssetID ) +',' ,  ',' + @AssetIDParam + ',') > 0)
 
@@ -809,7 +823,7 @@ and (@CreatedEndDateParam is null or @CreatedEndDateParam = '' OR CAST(P.DateAdd
 
 and (@ZonesParam is null or @ZonesParam = '' OR P.EntityID IN (select DISTINCT EntityID from @EntityIDs))
 
-and (@EntityNameParam is Null OR @EntityNameParam = '' OR E.Company LIKE '%'+@EntityNameParam+'%' OR P.InvoiceEntityID LIKE '%'+@EntityNameParam+'%')
+and (@EntityNameParam is Null OR @EntityNameParam = '' OR E.Company LIKE '%'+@EntityNameParam+'%' OR INVENT.Company LIKE '%'+@EntityNameParam+'%')
 
 and (@HoldingCompanyParam is Null OR @HoldingCompanyParam = '' OR HOLENT.Company LIKE '%'+@HoldingCompanyParam+'%')
 

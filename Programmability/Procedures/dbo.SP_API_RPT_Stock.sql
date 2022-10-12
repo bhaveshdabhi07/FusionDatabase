@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_API_RPT_Stock]
 (
 @UserID bigint, @DateFrom datetime, @DateTo datetime,
@@ -13,7 +12,8 @@ CREATE PROCEDURE [dbo].[SP_API_RPT_Stock]
 @FilterContainerIDs varchar(8000)  = '',
 @FilterBinIDs varchar(8000)  = '',
 @GLFrom bigint = 0,
-@GLTo bigint = 0
+@GLTo bigint = 0,
+@FilterLocationIDs varchar(MAX)
 )
 AS
 /*
@@ -37,6 +37,7 @@ DECLARE @FilterStockSubType as varchar(8000) =''
 
 
 SELECT
+
 [ID],
 [DivisionID],
 [Division],
@@ -54,6 +55,7 @@ SELECT
 [Stock Type],
 [Stock Sub Type],
 [Container],
+[Location],
 [Batch No.],
 [Serial No.],
 [Valuation Method],
@@ -75,7 +77,7 @@ SELECT
 '0#' + convert(varchar,SCV.DocID) + '#' + SCV.DocType as [ID],
 SCV.DivisionID,
 LD.Value as [Division],
-Convert(Varchar,SCV.AdjustDate,111 ) as [Date],
+Convert(varchar,SCV.AdjustDate,111 ) as [Date],
 SCV.DocType as [Doc. Type],
 left('00000000', 8- len((ISNULL(DM.DocNo, ISNULL(SCV.DocID,0)))) ) + convert(varchar,(ISNULL(DM.DocNo, ISNULL(SCV.DocID,0)) ))  as [Doc. No.],
 convert(varchar,(SCV.AdjustDate),111) + ' - ' + SCV.DocType + ' ' + left('00000000', 8- len((ISNULL(DM.DocNo, ISNULL(SCV.DocID,0)) ))) + convert(varchar,(ISNULL(DM.DocNo, ISNULL(SCV.DocID,0)) ))  as [Doc. Full Description],
@@ -90,6 +92,7 @@ isnull(LST.Value, 'Not Set') as [Stock Type],
 isnull(LSST.Value, 'Not Set') as [Stock Sub Type],
 isnull(LLC.Value, 'Not Set') as [Container],
 isnull(SB.BatchNumber,'') as [Batch No.],
+isnull(LLocation.Value,'Not Set') as [Location],
 rtrim(isnull(SC.SerialNumber,'')) as [Serial No.],
 CASE STK.StockValuationMethod WHEN 1 THEN 'FIFO' WHEN 2 THEN 'LIFO' WHEN 3 THEN 'Average' ELSE 'Not Set' END as [Valuation Method],
 isnull(LUOM.Value,'Each') as [U.O.M.],
@@ -142,8 +145,11 @@ LEFT JOIN [Lookup] LD
 ON SCV.DivisionID = LD.LookupID
 LEFT JOIN (SELECT * FROM AccStockBatch ) SB
 ON SCV.StockBatchID = SB.StockBatchID
+LEFT JOIN (SELECT LookupID, upper(Value) as [Value] FROM Lookup) LLocation
+  ON LLocation.LookupID = LLC.LocationID  and SCV.ContainerID = LLC.LinkLookupID
 WHERE
 SC.AdjustDate  <= @DateTo
+AND((@FilterLocationIDs='') OR Charindex( ',' + convert(varchar,isnull(LLC.LocationID,0)) +',' , ',' + @FilterLocationIDs + ','  ) > 0)
 AND(( IsNull(@GLFrom,0)=0 OR IsNull(@GLTo,0)=0) OR (GC.GLCode BETWEEN IsNull(@GLFrom,0) AND IsNull(@GLTo,0)))
 AND Charindex( ',' + convert(varchar,isnull(SCV.DivisionID,0)) +',' , ',' + @FilterDivsionIDs + ','  ) > 0 --Uncomment by Arvind
 AND LLC.LinkedTo IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserID)
@@ -177,7 +183,8 @@ GROUP BY
 [Serial No.],
 [Valuation Method],
 [U.O.M.],
-[Bin]
-HAVING abs(sum([Closing Qty])) + abs(sum([Closing Value])) + abs(sum([Qty In])) + abs(sum([Qty Out])) <> 0
+[Bin],
+[Location]
+HAVING  abs(sum([Closing Qty])) + abs(sum([Closing Value])) + abs(sum([Qty In])) + abs(sum([Qty Out])) <> 0
 ORDER BY [Date], [ID]
 GO

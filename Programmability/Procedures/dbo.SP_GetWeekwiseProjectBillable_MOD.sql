@@ -44,6 +44,8 @@ SET @Search = ''
 
 declare @TotalCount bigint =  case when @IsAll=0 then 100 else  (select count(ProjectID) from Projects) end;
 
+DECLARE @ExcludeStatus varchar(max) = (select SettingValue from SystemSetting where SettingName = 'EXCLUDE_PROJECT_STATUS_FROM_TICKETS_TIMESHEETS')
+
 SELECT DISTINCT  Top(@TotalCount)
 P.ProjectID as [ID],
 Cast(IIF(@IsRequiredBillable = 1,1,ISNULL(P.isBillable,0)) as bit) as [isBillable],
@@ -55,6 +57,8 @@ ON P.ProjectID = M.ProjectID
 LEFT JOIN (SELECT ModuleID, StaffID, StartDate, EndDate FROM ModuleAssignees WHERE StaffID = @StaffID) MA
 ON M.ModuleID = MA.ModuleID
 WHERE ISNULL(P.isJob,0) = 0 AND
+(ISNULL(@ExcludeStatus,'') = '' OR CharIndex(',' + convert(varchar,P.ProjectStateID) +',' ,  ',' + @ExcludeStatus + ',') = 0)
+AND
 (
 	--Shows all Projects if this is an admin user
 	@StaffID IS NULL OR MA.StaffID = @StaffID

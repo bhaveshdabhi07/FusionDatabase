@@ -73,7 +73,8 @@ DM.Descr as [Description],
 AL.DeviceName,
 DM.StockReturned,
 U.FirstName as [CreatedUserName],
-U.Surname as [CreatedUserSurname]
+U.Surname as [CreatedUserSurname],
+DM.Memo AS Memo
 From Debtor_Master DM
 Left Join Entity E
 ON DM.EntityID = E.EntityID
