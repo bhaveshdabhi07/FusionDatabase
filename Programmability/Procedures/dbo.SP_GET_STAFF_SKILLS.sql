@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE Procedure [dbo].[SP_GET_STAFF_SKILLS]
 (
 	@Start AS INT,
@@ -55,7 +54,4 @@ CASE WHEN @SortBy = 1 AND @SortOrder = 'ASC'
 OFFSET     @Start ROWS       -- skip 10 rows
 FETCH NEXT @Length ROWS ONLY
 END
-
-
-		  select * from UserSkill
 GO
