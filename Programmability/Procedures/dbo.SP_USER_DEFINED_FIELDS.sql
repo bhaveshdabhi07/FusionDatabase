@@ -8,7 +8,8 @@ CREATE Procedure [dbo].[SP_USER_DEFINED_FIELDS]
 @GroupID INT = null,
 @SubGroupID INT = null,
 @EnableWebForms bit = 0,
-@UserID INT = null
+@UserID INT = null,
+@TempID INT = null
 as
 
 --Created by : 
@@ -28,7 +29,8 @@ select ud.GroupID,ud.UserID from UDFUserGroupMapping ud
 join CustomFields cf on cf.GroupID = ud.GroupID
 join CustomFieldForms ff on ff.formID = cf.FormName
 where ud.UserID != @UserID
-AND  ff.formName = @FormName
+AND ff.formName = @FormName
+AND ((@FormID = 13 AND cf.TempID = @TempID) OR @FormID != 13)
 
 delete from @GroupIDs
 where GroupID IN (select GroupID from UDFUserGroupMapping where UserID = @UserID)
@@ -82,8 +84,8 @@ join CustomFieldForms ff on ff.formID = cf.FormName
  l.Class = 'udgroups' 
  and ll.Class = 'udfsubgroup' 
  and ff.formName = @FormName
- AND ((@EnableWebForms = 1 AND ISNULL(l.OrAlternative,0) = 1)
- OR (@EnableWebForms = 0 AND ISNULL(l.OrAlternative,0) = 0))
+ AND ((@FormID = 13 AND cf.TempID = @TempID) OR @FormID != 13)
+ 
  )ss 
  Left join @CustomFieldTable cfv on ss.CustomFieldID = cfv.CustomFieldID
  where 
