@@ -85,7 +85,8 @@ join CustomFieldForms ff on ff.formID = cf.FormName
  and ll.Class = 'udfsubgroup' 
  and ff.formName = @FormName
  AND ((@FormID = 13 AND cf.TempID = @TempID) OR @FormID != 13)
- 
+ AND ((@EnableWebForms = 1 AND ISNULL(l.OrAlternative,0) = 1)
+ OR (@EnableWebForms = 0 AND ISNULL(l.OrAlternative,0) = 0))
  )ss 
  Left join @CustomFieldTable cfv on ss.CustomFieldID = cfv.CustomFieldID
  where 
