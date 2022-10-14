@@ -5,7 +5,8 @@
   [UserID] [int] NULL,
   [CreatedDate] [datetime] NULL,
   [CompletedDate] [datetime] NULL,
-  [IsComplete] [bit] NULL
+  [IsComplete] [bit] NULL,
+  CONSTRAINT [PK_ToDoList] PRIMARY KEY CLUSTERED ([ToDoID])
 )
 ON [PRIMARY]
 GO

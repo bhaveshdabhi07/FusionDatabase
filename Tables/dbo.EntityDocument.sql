@@ -73,6 +73,7 @@
   [EndDate] [datetime] NULL,
   [TaskBillingID] [bigint] NULL,
   [LiabilityID] [bigint] NULL,
+  [CallLogID] [int] NULL,
   CONSTRAINT [PK_EntityDocuments] PRIMARY KEY CLUSTERED ([EntityDocumentID])
 )
 ON [PRIMARY]
