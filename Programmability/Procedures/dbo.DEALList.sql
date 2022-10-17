@@ -258,6 +258,7 @@ CEM.DocID,
 CEM.QuoteType,
 LD.LeadName,
 LD.Notes,
+LD.LeadDocument as DealDocument,
 (select top 1 [Date] from LeadStatusLog ls
 where ls.LeadID = LD.LeadID
 order by [Date] desc) as StatusDate,
@@ -542,6 +543,7 @@ CEM.DocID,
 CEM.QuoteType,
 LD.LeadName,
 LD.Notes,
+LD.LeadDocument as DealDocument,
 (select top 1 [Date] from LeadStatusLog ls
 where ls.LeadID = LD.LeadID
 order by [Date] desc) as StatusDate,

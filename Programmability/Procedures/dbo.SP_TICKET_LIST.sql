@@ -107,6 +107,8 @@ DECLARE @CompleteSettingName varchar(max) = (Select Value From Lookup where Look
 DECLARE @CancelledSettingValue varchar(10) = (Select Settingvalue From SystemSetting where SettingName = 'TICKET_CANCELLED_STATUS')
 DECLARE @CancelledSettingName int = (Select LookupID From Lookup where LookupID = @CancelledSettingValue)
 
+DECLARE @UserModuleID int
+SET @UserModuleID = (select TOP 1 UserModuleId from UserModule where ModuleName = 'TicketReport')
 
 IF OBJECT_ID('tempdb.dbo.#TicketList', 'U') IS NOT NULL  
   DROP TABLE #TicketList;  
@@ -198,7 +200,8 @@ isNoteCaptured bit,
 isChecklistCaptured bit,
 DaysInStatus int,
 ProjectID int,
-ProjectName nvarchar(max)
+ProjectName nvarchar(max),
+IsToDoAdded bit
 )  
   
 Declare @RowCount int  
@@ -376,7 +379,8 @@ where TicketID=T.ticketID
 	CASE WHEN CHECKLIST.CheckList > 0 THEN 1 ELSE 0 END as isChecklistCaptured,
 	(CASE WHEN T.DateCompleted IS NULL THEN DATEDIFF(d,TLD.[DateChange],GETDATE()) ELSE DATEDIFF(d,T.DateCaptured,T.DateCompleted) END) as DaysInStatus,
 	T.projectID,
-	P.ProjectName
+	P.ProjectName,
+	(CASE WHEN (select COUNT(*) from ToDoList where UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = T.ticketID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
 From Tickets T WITH(NOLOCK)
 Left Join (Select MAX(EntityContactID) as EntityContactID, TicketID From TicketContacts Group By TicketID) TC
 ON T.TicketID = TC.TicketID
@@ -588,7 +592,8 @@ Select
 	CASE WHEN CHECKLIST.CheckList > 0 THEN 1 ELSE 0 END as isChecklistCaptured,
 	(CASE WHEN T.DateCompleted IS NULL THEN DATEDIFF(d,TLD.[DateChange],GETDATE()) ELSE DATEDIFF(d,T.DateCaptured,T.DateCompleted) END) as DaysInStatus,
 	T.projectID,
-	P.ProjectName
+	P.ProjectName,
+	(CASE WHEN (select COUNT(*) from ToDoList where UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = T.ticketID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
 From Tickets T WITH(NOLOCK)
 Left Join (Select MAX(EntityContactID) as EntityContactID, TicketID From TicketContacts Group By TicketID) TC
 ON T.TicketID = TC.TicketID

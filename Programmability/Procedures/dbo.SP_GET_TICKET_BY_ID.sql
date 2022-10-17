@@ -1,7 +1,13 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE PROCEDURE [dbo].[SP_GET_TICKET_BY_ID](@TicketID int)
+CREATE PROCEDURE [dbo].[SP_GET_TICKET_BY_ID](@TicketID int,@UserID int)
 as 
+
+DECLARE @UserModuleID int
+SET @UserModuleID = (select TOP 1 UserModuleId from UserModule where ModuleName = 'TicketReport')
+DECLARE @ToDoCount int
+set @ToDoCount = (select COUNT(*) from ToDoList where UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = @TicketID)
+
 select 
 TicketID as ticketID,
 EntityID,
@@ -36,7 +42,8 @@ UserID,
 ELSE 'True' END)  as isComplete,
 IsResolutionEnable,
 PriorityID,
-ProjectID
+ProjectID,
+(CASE WHEN @ToDoCount > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
 from V_TICKET_LIST where TicketID=@TicketID
 
 DECLARE @History Table(

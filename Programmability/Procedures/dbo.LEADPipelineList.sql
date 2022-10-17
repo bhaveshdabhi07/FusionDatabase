@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[LEADPipelineList]
 (
 @start BIGINT = null,
@@ -94,6 +93,7 @@ LD.LeadID AS LeadID,
 EN.Company,
 EC.FirstName AS Firstname,
 EC.Surname,
+EC.ContactPicture,
 LD.DateCreated,
 L.Value AS Status,
 Probability.Value AS Probability,

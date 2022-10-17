@@ -68,7 +68,9 @@ LD.InitialAmount as Value,
                                         WHERE        StockID IN (select Distinct CED.StockID from COST_ESTIMATE_DETAIL CED join COST_ESTIMATE_MASTER CEM on CED.DocID = CEM.DocID where CEM.PipelineLeadFromId = LD.LeadID)
 										 FOR XML PATH(''), TYPE ).value('.', 
                                                                  'NVARCHAR(MAX)'), 1, 2, '')),LD.Products) Products, LD.SalesPresalesID, LD.SaleLeadID, LD.SalesTeleID, LD.ExpectedCloseDate,
-																 ISNULL(LD.Qty,0) as Qty
+																 ISNULL(LD.Qty,0) as Qty,
+																 P.ProjectID,
+																 P.ProjectName
       FROM            dbo.LeadDetails AS LD LEFT OUTER JOIN
                                 dbo.Entity AS EN ON LD.EntityID = EN.EntityID LEFT OUTER JOIN
                                 dbo.Staff AS SALREP ON LD.SalesConsID = SALREP.StaffID LEFT OUTER JOIN
@@ -83,7 +85,8 @@ LD.InitialAmount as Value,
 								dbo.Lookup AS REG ON LD.Sales_Region = REG.LookupID LEFT OUTER JOIN
                                 dbo.Lookup AS JD ON EC.JobTitle = JD.LookupID LEFT OUTER JOIN
 								dbo.COST_ESTIMATE_MASTER CM ON LD.LeadID = CM.PipelineLeadFromId LEFT OUTER JOIN
-								dbo.Lookup as SALBRD ON LD.SalesboardID = SALBRD.LookupID
+								dbo.Lookup as SALBRD ON LD.SalesboardID = SALBRD.LookupID LEFT OUTER JOIN
+								dbo.Projects as P ON LD.LeadID = P.LeadID
 								
 where LD.LeadID = @DealID
 GO

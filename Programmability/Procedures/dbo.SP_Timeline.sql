@@ -45,6 +45,9 @@ Comments		  :     added otp messages
 --DECLARE @StaffID int=NULL
 --DECLARE @Module varchar(500)=N'Ticket'
 
+DECLARE @AudioDocType int = null
+set @AudioDocType = (select TOP 1 LookupID from Lookup where Class = 'documenttype' AND Value = 'Call Recording')
+
 DECLARE @LinkedTicketID int = null
 IF @TicketID IS NOT NULL
 BEGIN
@@ -147,7 +150,7 @@ AND(@fleetID is NUll OR @fleetID=-1)
   CL.ReminderDate AS EndDate,
   '' as LeadName,
   '' as DealName,
-  '' as Location,CL.RecordedAudio as Comments
+  '' as Location,(select top 1 Path from EntityDocument where CallLogID = CL.CallLogID AND DocTypeID = @AudioDocType) as Comments
   FROM (Select * From CallLog Where CallLogEntityID = @EntityID) AS CL
   LEFT OUTER JOIN (SELECT        EntityContactID, EntityID,FirstName,Surname
                                                          FROM            dbo.EntityContact) AS EC ON CL.EntityContactID = EC.EntityContactID 

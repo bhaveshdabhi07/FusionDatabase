@@ -18,6 +18,7 @@
   [DoNotPrint] [bit] NULL,
   [SignatureRequired] [bit] NULL,
   [ImageRequired] [bit] NULL,
+  [TempID] [int] NULL,
   CONSTRAINT [PK_CustomFields] PRIMARY KEY CLUSTERED ([CustomFieldID])
 )
 ON [PRIMARY]
