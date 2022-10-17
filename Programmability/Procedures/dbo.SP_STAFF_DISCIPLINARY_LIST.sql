@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE Procedure [dbo].[SP_STAFF_DISCIPLINARY_LIST]
 (
 	@Start AS INT,
@@ -48,8 +45,8 @@ if @SortBy IS NULL Set @SortBy = 0
 (@Statuses = '' OR  CharIndex( ',' + convert(varchar,sd.DisciplinaryStatusID) +',' ,  ',' + @Statuses + ',') > 0) AND
 (@CreatedByList = '' OR  CharIndex( ',' + convert(varchar,sd.CreatedBy) +',' ,  ',' + @CreatedByList + ',') > 0) AND
 (@DisciplinaryIDs = '' OR  CharIndex( ',' + convert(varchar,sd.StaffDisciplinaryID) +',' ,  ',' + @DisciplinaryIDs + ',') > 0) AND
-(@CreatedFromDate IS NULL OR st.DateCreated >= @CreatedFromDate) AND
-(@CreatedToDate IS NULL OR st.DateCreated < @CreatedToDate)
+(@CreatedFromDate IS NULL OR SD.CreatedDate >= @CreatedFromDate) AND
+(@CreatedToDate IS NULL OR SD.CreatedDate < @CreatedToDate)
 
 	select @Count [RowCount],sd.*,isnull(st.Firstname,'')+' '+isnull(st.Surname,'') StaffName,
 	st.StaffPicture,st.StaffNum EmployeeNo,dv.Value Division,bu.Value BusinessUnit,
@@ -85,8 +82,8 @@ if @SortBy IS NULL Set @SortBy = 0
 (@DisciplinaryIDs = '' OR  CharIndex( ',' + convert(varchar,sd.StaffDisciplinaryID) +',' ,  ',' + @DisciplinaryIDs + ',') > 0) AND
 (@Statuses = '' OR  CharIndex( ',' + convert(varchar,sd.DisciplinaryStatusID) +',' ,  ',' + @Statuses + ',') > 0) AND
 (@CreatedByList = '' OR  CharIndex( ',' + convert(varchar,sd.CreatedBy) +',' ,  ',' + @CreatedByList + ',') > 0) AND
-(@CreatedFromDate IS NULL OR st.DateCreated >= @CreatedFromDate) AND
-(@CreatedToDate IS NULL OR st.DateCreated < @CreatedToDate)
+(@CreatedFromDate IS NULL OR SD.CreatedDate >= @CreatedFromDate) AND
+(@CreatedToDate IS NULL OR SD.CreatedDate < @CreatedToDate)
 	order by
 	CASE WHEN @SortBy = 1 AND @SortOrder = 'ASC'
 				THEN isnull(st.Firstname,'')+' '+isnull(st.Surname,'') END ASC,
@@ -214,8 +211,8 @@ WHERE ((@StaffNameNo IS NULL OR (isnull(st.Firstname,'')+' '+isnull(st.Surname,'
 (@DisciplinaryIDs = '' OR  CharIndex( ',' + convert(varchar,sd.StaffDisciplinaryID) +',' ,  ',' + @DisciplinaryIDs + ',') > 0) AND
 (@Statuses = '' OR  CharIndex( ',' + convert(varchar,sd.DisciplinaryStatusID) +',' ,  ',' + @Statuses + ',') > 0) AND
 (@CreatedByList = '' OR  CharIndex( ',' + convert(varchar,sd.CreatedBy) +',' ,  ',' + @CreatedByList + ',') > 0) AND
-(@CreatedFromDate IS NULL OR st.DateCreated >= @CreatedFromDate) AND
-(@CreatedToDate IS NULL OR st.DateCreated < @CreatedToDate)
+(@CreatedFromDate IS NULL OR SD.CreatedDate >= @CreatedFromDate) AND
+(@CreatedToDate IS NULL OR SD.CreatedDate < @CreatedToDate)
 Group by ds.Value
 ) SLCOUNT
 ON SL.Status=SLCOUNT.Status
