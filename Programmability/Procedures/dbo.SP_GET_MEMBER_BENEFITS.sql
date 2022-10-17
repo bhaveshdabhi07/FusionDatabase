@@ -27,7 +27,7 @@ Left Join Practitioner P
 ON MB.MedicalTypeID = P.MedicalTypeID
 Left Join SBF_CLAIM_PAYMENT SP
 ON SP.MemberID = MB.MemberID AND SP.PractitionerID = P.PractitionerID
-AND (CAST(SP.PaymentDate as date) >= CAST(MB.StartDate as date) AND CAST(SP.PaymentDate as date) <= CAST(MB.EndDate as date))
+--AND (CAST(SP.PaymentDate as date) >= CAST(MB.StartDate as date) AND CAST(SP.PaymentDate as date) <= CAST(MB.EndDate as date))
 Where MB.MemberID = @MemberID
 AND (@ClaimDate IS NULL OR (CAST(@ClaimDate as date) >= CAST(MB.StartDate as date) AND CAST(@ClaimDate as date) <= CAST(MB.EndDate as date)))
 group by MB.MemberBenefitID,
