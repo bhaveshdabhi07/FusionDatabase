@@ -29,10 +29,12 @@ Select
 	dd.Status,
 	dd.StatusID,
 	dd.TypeColor,
-	dd.StatusColor
+	dd.StatusColor,
+	dd.DocType
 From ToDoList T
 join (
 		Select
+			'Ticket' as DocType,
 			S.StaffPicture,
 			U.FirstName + ' ' + U.Surname as [Staff],
 			T.ticketID as RecordID,

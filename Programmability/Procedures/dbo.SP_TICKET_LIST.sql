@@ -380,7 +380,7 @@ where TicketID=T.ticketID
 	(CASE WHEN T.DateCompleted IS NULL THEN DATEDIFF(d,TLD.[DateChange],GETDATE()) ELSE DATEDIFF(d,T.DateCaptured,T.DateCompleted) END) as DaysInStatus,
 	T.projectID,
 	P.ProjectName,
-	(CASE WHEN (select COUNT(*) from ToDoList where UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = T.ticketID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
+	(CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = T.ticketID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
 From Tickets T WITH(NOLOCK)
 Left Join (Select MAX(EntityContactID) as EntityContactID, TicketID From TicketContacts Group By TicketID) TC
 ON T.TicketID = TC.TicketID
@@ -593,7 +593,7 @@ Select
 	(CASE WHEN T.DateCompleted IS NULL THEN DATEDIFF(d,TLD.[DateChange],GETDATE()) ELSE DATEDIFF(d,T.DateCaptured,T.DateCompleted) END) as DaysInStatus,
 	T.projectID,
 	P.ProjectName,
-	(CASE WHEN (select COUNT(*) from ToDoList where UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = T.ticketID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
+	(CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = T.ticketID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
 From Tickets T WITH(NOLOCK)
 Left Join (Select MAX(EntityContactID) as EntityContactID, TicketID From TicketContacts Group By TicketID) TC
 ON T.TicketID = TC.TicketID
