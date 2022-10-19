@@ -72,6 +72,9 @@ Set @RollingCapital = @CapitalBalance
 
 IF(ISNULL(@IsFixedOverrideRepayment,0) = 0 AND ISNULL(@FixedRepaymentAmount,0) = 0)
 BEGIN
+	
+	IF(@RemainingTerm != 0)
+	BEGIN
 	SET @MonthlyValue = (Select
 									ROUND(@P*(
 										@r *
@@ -80,6 +83,7 @@ BEGIN
 											(POWER((1+@r),(@n))-1)
 										),2)
 									)
+	END
 	WHILE @RemainingTerm > 0
 	BEGIN
 

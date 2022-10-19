@@ -23,7 +23,7 @@ where Class=@Class
 AND (@BasicData IS NULL OR lkp.Value LIKE '%'+@BasicData+'%' OR lkp.info LIKE '%'+@BasicData+'%')
 AND (@DocumentGroup IS NULL OR CharIndex(',' + convert(varchar,lkp.TempID) +',' ,  ',' + @DocumentGroup + ',') > 0)
 
-select @Count AS 'RowCount',lkp.LookupID,lkp.Value Name,lkp.info Description,g.Value as GroupName,isnull(lkp.IsRequired,'false') IsRequired,
+select @Count AS 'RowCount',lkp.LookupID,lkp.Value Name,lkp.info Description,g.Value as GroupName,lkp.value2 as Module,isnull(lkp.IsRequired,'false') IsRequired,lkp.ExpiryType as TemplateID,
 JSON_VALUE(
 REPLACE(
 	(Select _ = div.Value From DocTypeDivisionMapping mp Left Join Lookup div ON mp.DivisionID = div.LookupID Where mp.DocumentTypeID = lkp.LookupID FOR JSON PATH)
