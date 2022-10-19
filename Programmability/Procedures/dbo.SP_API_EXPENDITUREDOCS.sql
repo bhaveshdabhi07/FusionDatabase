@@ -27,6 +27,7 @@ DECLARE @ExportedDocNo varchar(100) = NULL
 */
 
 Select
+	ISNULL(U.FirstName,'') + ' ' + ISNULL(U.Surname,'') as [CreatedBy],
 	EM.DocID,
 	EM.DocNo,
 	EM.DocType,
@@ -65,6 +66,8 @@ Left Join AccStockBatch SB
 ON EM.StockBatchID = SB.StockBatchID
 Left Join AccGLCode GL
 ON EM.OverrideGLCodeID = GL.GLCodeID
+Left Join Users U
+ON EM.CreatedBy = U.UserID
 Where EM.DocStatus = 'Completed'
 AND EM.DocType IN ('Stock Disbursement','Stock Transfer')
 AND (ISNULL(@DocType,'') = '' OR EM.DocType = @DocType)
