@@ -1496,7 +1496,8 @@ inner Join (select lookupid, value from Lookup where class like ''GLReportCatego
 on ToCat.LookupID = l.ChangedTo
 inner join Users u on u.UserID = l.ChangedBy
  where l.AssetID = {assetid}', 0, '2022-05-02 04:54:59.000', NULL, 0, 1, 'FUSIONDEV', 'YogeshA')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (20, N'cv_StateReportByMonth', N'', N'SET NOCOUNT ON
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (20, N'cv_StateReportByMonth', N'', N'--cv_StateReportByMonth
+SET NOCOUNT ON
 
 DECLARE @StartDate datetime = ''{FromDate}''
 DECLARE @EndDate datetime = ''{ToDate}''
@@ -1519,7 +1520,7 @@ WHILE @StartDate <= @EndDate
 BEGIN 
        Insert Into #Cal([CalDay]) VALUES(@StartDate)
 
-       SET @StartDate = DATEADD(MONTH,1,@StartDate)
+       SET @StartDate = DATEADD(DAY,1,@StartDate)
 END
 
 IF OBJECT_ID(N''tempdb..#Stats'', N''U'') IS NOT NULL 
@@ -1563,28 +1564,34 @@ CalMonthV = CONVERT(varchar,DATEPART(month,CalDate)) + '' - '' + DATENAME(month,
 
 Update S
 Set Budget = SS.Value
-From #Stats S
-LEft Join AccStatCode ST
-ON S.Code Collate Latin1_General_CI_AS = ST.Code
-LEft Join AccStats SS
-ON ST.AccStatCodeID = SS.AccStatCodeID
-Left Join AccStatBatch SB
-ON SS.AccStatBatchID = SB.AccStatBatchID
-Where SB.StatBatchType = ''Budget''  AND SB.ReportCategoryID IN ({RepCatID}) AND SB.[Month] = S.CalDate AND (@DivisionID  =0  OR SB.DivisionID = @DivisionID)
+From #Stats S LEFT JOIN
+(
+	select SB.Month,ST.code, Ss.value, ROW_NUMBER() over (partition by ST.code,Year(SB.Month),Month(SB.Month) order by sb.AccStatBatchID desc) as RN from AccStatCode ST
+	LEft Join AccStats SS
+	ON ST.AccStatCodeID = SS.AccStatCodeID
+	Left Join AccStatBatch SB
+	ON SS.AccStatBatchID = SB.AccStatBatchID
+	Where SB.StatBatchType = ''Budget''  AND SB.ReportCategoryID IN ({RepCatID}) AND   (@DivisionID  =0  OR SB.DivisionID = @DivisionID)
+)  ss ON S.Code Collate Latin1_General_CI_AS = SS.Code
+where SS.RN=1 AND datediff(month,SS.[Month],S.CalDate)=0
+
 
 Update S
 Set Actual = SS.Value
 From #Stats S
-LEft Join AccStatCode ST
-ON S.Code Collate Latin1_General_CI_AS = ST.Code
-LEft Join AccStats SS
-ON ST.AccStatCodeID = SS.AccStatCodeID
-Left Join AccStatBatch SB
-ON SS.AccStatBatchID = SB.AccStatBatchID
-Where SB.StatBatchType = ''Actual''  AND SB.ReportCategoryID IN ({RepCatID}) AND SB.[Month] = S.CalDate AND (@DivisionID  =0  OR SB.DivisionID = @DivisionID)
+LEFT JOIN
+(
+	select SB.Month,ST.code, Ss.value, ROW_NUMBER() over (partition by ST.code,Year(SB.Month),Month(SB.Month) order by sb.AccStatBatchID desc) as RN from AccStatCode ST
+	LEft Join AccStats SS
+	ON ST.AccStatCodeID = SS.AccStatCodeID
+	Left Join AccStatBatch SB
+	ON SS.AccStatBatchID = SB.AccStatBatchID
+	Where SB.StatBatchType = ''Actual''  AND SB.ReportCategoryID IN ({RepCatID}) AND   (@DivisionID  =0  OR SB.DivisionID = @DivisionID)
+)  ss ON S.Code Collate Latin1_General_CI_AS = SS.Code
+where SS.RN=1 AND datediff(month,SS.[Month],S.CalDate)=0
 
 Update #Stats
-Set Variance = Actual - Budget
+Set Variance = isnull(Actual,0) - isnull( Budget,0)
 
 DECLARE @Bcols as nvarchar(max)
 DECLARE @BcolsSUM as nvarchar(max)
@@ -1633,7 +1640,7 @@ SET @Query = ''Select newID() AS ID,
 			ORDER BY [Group], [Code]''
 
 execute  (@Query)
-SET NOCOUNT OFF', 0, '2022-06-29 03:47:24.000', NULL, 0, 1, 'FUSIONDEV', 'YogeshA')
+SET NOCOUNT OFF', 0, '2022-10-12 05:07:47.000', 0, 0, 1, 'FUSIONDEV', 'YogeshA')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (21, N'cv_Data_Health_Report', N'', N'SELECT 
 cast(newid() as varchar(50)) + ''#'' + cast(A.DocID as varchar(50)) + ''@'' + cast( IsNull(A.LineID, '''') as varchar(50))as [ID],
 convert(varchar,DateCreated,111) as [Date Created],
@@ -15261,11 +15268,12 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 		WHEN Getdate() >= RSD.[Start] AND REDDue.[End] is null THEN ''Returned''		
 	END as [Rental Status],
 	dbo.fnFormatNumber(CASE WHEN [Deposit] > 0 AND [Daily Rental Incl. VAT] > 0 THEN   [Deposit] / [Daily Rental Incl. VAT] - Datediff(d, RSD.[Start],getdate())  END) as [Days until Deposit Expended],
-	dbo.fnFormatNumber(([Total Rental Ex. VAT] / isnull(P.ROE,1))) as [Total Rental Ex. VAT], 
-	dbo.fnFormatNumber(([Total Accessory Ex. VAT] / isnull(P.ROE,1))) as [Total Accessory Ex. VAT], 
-	dbo.fnFormatNumber(([Total Delivery Ex. VAT] / isnull(P.ROE,1))) as [Total Delivery Ex. VAT], 
-	dbo.fnFormatNumber((([Total Rental Incl. VAT] + [Total Accessory Incl. VAT]  + [Total Delivery Incl. VAT] ) / isnull(P.ROE,1)))  as [Total Incl. VAT]
+	dbo.fnFormatNumber(([Total Rental Ex. VAT] / PROE.val)) as [Total Rental Ex. VAT], 
+	dbo.fnFormatNumber(([Total Accessory Ex. VAT] / PROE.Val)) as [Total Accessory Ex. VAT], 
+	dbo.fnFormatNumber(([Total Delivery Ex. VAT] / PROE.Val)) as [Total Delivery Ex. VAT], 
+	dbo.fnFormatNumber((([Total Rental Incl. VAT] + [Total Accessory Incl. VAT]  + [Total Delivery Incl. VAT] ) / PROE.Val))  as [Total Incl. VAT]
 FROM Projects P
+CROSS APPLY (select iif(isnull(P.ROE,1)=0,1,isnull(P.ROE,1))) as PROE(val)
 LEFT JOIN (SELECT EntityID, AccountNum, Company, VATnum, compregnum, switchboard, AccStatID From Entity) E
 ON P.EntityID = E.EntityID
 LEFT JOIN Lookup LAC
@@ -15307,7 +15315,7 @@ LEFT JOIN (SELECT ProjectID, Sum(isnull(TotalIncl,0)) as [Deposit] FROM CASH_TRA
 ORDER BY P.ProjectID desc
 
 
-', 0, '2020-11-16 08:37:48.000', NULL, 0, 1, 'JOHAN-LAPTOP', 'JohanB')
+', 0, '2022-10-20 20:56:36.000', 0, 0, 1, 'FUSIONDEV', 'YogeshA')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (348, N'cv_CompanyReport', N'', N'Select ActivityID, [Company], [Company Type], [Supplier Type], [Switchboard], [email], [Website],
 case when (select top 1 entitycontactid from salesPipeline sp where sp.entitycontactid = a.entitycontactid and isHotList = 1) > 0 Then ''Hot List'' else
 case when (select top 1 entitycontactid from lead l where l.entitycontactid = a.entitycontactid) > 0 Then ''Lead'' else ''Client'' END END as [L/H/C],
@@ -18176,9 +18184,11 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 		STK.Additional8,
 		STKA9.value as [Additional9],
 		STKA10.value as [Additional10],
+		CASE WHEN P.ProjectID is not null then P.ProjectNum ELSE '''' END as [Project No.],
 		CASE WHEN P.ProjectID is not null then convert(varchar, CD.ProjectID) + '' - '' + P.ProjectName ELSE '' '' END as [Project],
 		LC.Value as [Container],
 		ISNULL(LGL.Value, '''') as [GL Category],
+		ISNULL(Ass.SerialNo,'''')  AS [Asset No.],
 		ISNULL(Ass.SerialNo + '' - '','''') + StockDescription  AS [Asset],
 		LRC.Value as [Report Category], 
 		CAST(Qty AS FLOAT) As QTY,
@@ -18197,7 +18207,7 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 		convert(varchar,CD.ETADate,103) as [ETA],
 		CD.Rank
 	FROM CREDITOR_DETAIL  CD
-	LEFT JOIN (SELECT ProjectID, ProjectName FROM Projects) P
+	LEFT JOIN (SELECT ProjectID, ProjectNum, ProjectName FROM Projects) P
 	ON CD.ProjectID = P.ProjectID
 	LEFT JOIN (SELECT DocID, DateCompleted,DivisionID, EntityID FROM CREDITOR_MASTER) CM
 	ON CD.DocID = CM.DocID
@@ -18234,7 +18244,7 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 	LEFT JOIN AccASSET Ass
 	ON Ass.AssetID = CD.AssetID
 	WHERE CD.DocID = {docid} 
-) A ORDER BY A.Rank', 0, '2022-07-29 09:39:06.000', NULL, 0, 1, 'FUSIONDEV', 'VishalS')
+) A ORDER BY A.Rank', 0, '2022-10-21 10:17:29.000', 0, 0, 1, 'FUSIONDEV', 'JohanB')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (375, N'cv_Acc_Print_DebtorDoc_Headerbackup', N'', N'
 SELECT Top 1
 isnull(EH.LegalName,E.Legalname) as [<legalname>],
@@ -19602,7 +19612,7 @@ SELECT A.* FROM
 	DM.other4,
 	DM.other5,
 	DM.other6,
-	CASE when doctype in  (''Credit Note'', ''Payment Receipt'') then -1 ELSE 1 END  * DDP.Unallocated as [Unallocated],
+	CASE when doctype in  (''Credit Note'', ''Payment Receipt'') then -1 ELSE 1 END  * (DDP.Unallocated + LAM.Credit - LAM.Debit) as [Unallocated],
 	DD.ReportCategoryID	
     FROM DEBTOR_MASTER DM
     LEFT JOIN (SELECT DocID, MAX(ReportCategoryID) AS [ReportCategoryID], Sum(PriceEx * Qty * ((100 - isnull(Discperc,0))/100) * (1+ isnull(HandlingFeePerc,0) /100 )) as [Total Ex. VAT],
@@ -19619,6 +19629,8 @@ SELECT A.* FROM
     ON E.AlternateCompanyID = EH.EntityID 
 	LEFT JOIN (SELECT SUM(PaymentPortion) AS [Unallocated], PaymentDocID FROM DEBTOR_PAYMENT WHERE InvoiceDocID = -2 GROUP BY PaymentDocID, InvoiceDocID) DDP
 	ON DDP.PaymentDocID = DM.DocID
+	Left Join (Select SUM(Credit) as Credit, SUM(Debit) as [Debit], InvoiceDocID From Ledger_Adjust_Detail LD Left Join LEdger_Adjust_Master LM ON LD.DocID = LM.DocID Where LM.IsInterLedgerTransfer = 1 Group By InvoiceDocID) LAM
+	ON LAM.InvoiceDocID = DM.DocID
 	LEFT JOIN (SELECT  SUM(SettlementDiscount ) AS [SettlementDiscount], PaymentDocID   FROM DEBTOR_PAYMENT WHERE isnull( SettlementDiscount,0) <> 0 GROUP BY  PaymentDocID) SD
 	ON DM.DocID  = SD.PaymentDocID 
 
@@ -19813,7 +19825,7 @@ SET ANSI_WARNINGS ON
 
 
 
-', 0, '2022-09-29 11:01:03.000', 0, 0, 1, 'FUSIONDEV', 'JohanB')
+', 0, '2022-10-10 12:06:37.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (397, N'cv_Acc_EmailLog', N'', N'SELECT * FROM (
 	SELECT AccEmailLogID,LD.Value As [Division], convert(varchar, LogDate,111) + '' '' + convert(varchar,logdate,108) as [Date],
 	isnull(DocType,''Invoice & Statement'')  as [Emailed Document], DocNo as [Doc. No.],
@@ -19902,8 +19914,7 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 		When DebtorOrCreditor =''ENP'' Then ''Claim Not Submitted''
 		When DebtorOrCreditor =''SRD'' Then ''Fusion Software Error Log Report''
 		When DebtorOrCreditor =''ADR'' Then ''Asset Registry Report''	
-		Else DebtorOrCreditor		
-	END as [Emailed Document], DocID as [Doc. No.],
+	END as [Emailed Document], null as [Doc. No.],
 	CASE 
 		When DebtorOrCreditor =''PUN'' Then (SELECT Top 1 isnull(firstname,'''') + '' '' + isnull(surname,'''') as [Client] FROM EntityContact Where isnull(EntityContactID,0)= isnull(A.StaffID,0))
 		When DebtorOrCreditor =''ULR'' Then ''Fusion Software Report'' 
@@ -19921,7 +19932,7 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 )A
 
 {where}
-Order by [Date] desc', 0, '2022-07-08 14:11:47.000', NULL, 0, 1, 'FUSIONDEV', 'YogeshA')
+Order by [Date] desc', 0, '2022-10-19 13:29:16.000', 0, 0, 1, 'FUSIONDEV', 'JohanB')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (398, N'DELETE_CV_Acc_Report_GPVariance', N'', N'SELECT 
 NewID(),Period, E.Company as [Client],e.AccountNum as [Acc No],
 convert(varchar , cast(SUM(isnull(DocTotal,0)) - SUM(isnull(DocCost,0)) as  money) , 1) as [Act. GP],
@@ -24095,7 +24106,9 @@ FROM
 	CASE WHEN isnull(DD.Comments,'''') = '''' THEN isnull(ESC.EntityStockDescription,StockDescription) ELSE DD.Comments END  as [Comments Instead Of Description],
 	P.ProjectNum + '' - '' + P.ProjectName As [Project],
 	DD.GroupName as [Group Name],
-	CONVERT(VARCHAR, DD.ETADate, 111) AS [ETA]
+	CONVERT(VARCHAR, DD.ETADate, 111) AS [ETA],
+	P.ProjectNum As [Project No.],
+	Ass.SerialNo As [Asset No.]
 	FROM CREDITOR_DETAIL DD
 	LEFT JOIN (SELECT StockID , BarCode, SoldBy,PurchasedBy, DefaultBinName,ExpiryNoOfDays, Additional1 FROM AccStock ) ACC
 		ON DD.StockID = ACC.StockID 
@@ -24113,6 +24126,8 @@ FROM
 		ON DM.PreviousDocID = PrevDD.DocID AND DD.Rank = PrevDD.Rank AND DD.StockID = PrevDD.StockID	
 	LEFT JOIN (SELECT StockBatchID, BatchNumber, ExpiryDate,DateCreated FROM AccStockBatch) SBat
 		ON DD.StockBatchID = SBat.StockBatchID
+	LEFT JOIN AccASSET Ass
+	ON Ass.AssetID = DD.AssetID
 	WHERE DD.DocID = @docid
 	AND isnull(ComponentOfLineID,0) = 0
 	AND (isnull(ComponentOfLineID,0) = @ShowComponents OR @ShowComponents = 1) 
@@ -24151,7 +24166,9 @@ FROM
 	'''' as [CommentsInsteadOfDecscription],
 	'''' as [Project],
 	'''' as [GroupName],
-	'''' as [ETA]
+	'''' as [ETA],
+	'''' As [Project No.],
+	'''' As [Asset No.]
 	FROM CREDITOR_DETAIL DD
 	LEFT JOIN (SELECT DocID , DocType FROM CREDITOR_MASTER ) DM
 	ON DD.DocID = DM.DocID 
@@ -24265,7 +24282,9 @@ UNION ALL
 	CASE WHEN isnull(DD.Comments,'''') = '''' THEN isnull(ESC.EntityStockDescription,StockDescription) ELSE DD.Comments END  as [Comments Instead Of Description],
 	P.ProjectNum + '' - '' + P.ProjectName As [Project],
 	'''' as [Group Name],
-	'''' AS [ETA]
+	'''' AS [ETA],
+	P.ProjectNum As [Project No.],
+	Ass.SerialNo As [Asset No.]
 	FROM CREDITOR_DETAIL DD
 	LEFT JOIN (SELECT StockID,  DefaultBinName FROM AccStock ) Acc
 		ON DD.StockID = Acc.StockID 
@@ -24279,6 +24298,8 @@ UNION ALL
 		ON DD.StockID = ESC.StockID AND DM.EntityID = ESC.EntityID
 	LEFT JOIN (SELECT DocID,[Rank],StockID,  Sum(qty) as [Order Qty] FROM Creditor_Detail GROUP BY DocID,[Rank],StockID) PrevDD
 		ON DM.PreviousDocID = PrevDD.DocID AND DD.Rank = PrevDD.Rank AND DD.StockID = PrevDD.StockID	
+	LEFT JOIN AccASSET Ass
+	ON Ass.AssetID = DD.AssetID
 	WHERE DD.DocID = @docid
 	AND isnull(ComponentOfLineID,0) <> 0
 	AND (isnull(ComponentOfLineID,0) = @ShowComponents OR @ShowComponents = 1)  
@@ -24320,7 +24341,9 @@ UNION ALL
     CASE WHEN isnull(DD.Comments,'''') = '''' THEN StockDescription ELSE DD.Comments END  as [Comments Instead Of Description],
     '''' as Project,
     '''' as [Group Name],
-    '''' AS [ETA]
+    '''' AS [ETA],
+	'''' As [Project No.],
+	'''' As [Asset No.]
     FROM CREDITOR_DETAIL DD
     LEFT JOIN (SELECT DocID , ROE FROM CREDITOR_MASTER ) DM
     ON DD.DocID = DM.DocID 
@@ -24337,7 +24360,7 @@ ORDER By Lineid,Rank
 
 DROP TABLE #TempGRN
 
-SET NoCount OFF', 0, '2022-02-09 11:56:20.000', NULL, 0, 1, 'FUSIONDEV', 'VishalS')
+SET NoCount OFF', 0, '2022-10-21 10:30:42.000', 0, 0, 1, 'FUSIONDEV', 'JohanB')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (481, N'cv_RecurringActions', N'', N'SELECT
  
 RA.RecurringActionID AS [ID], 
@@ -51186,7 +51209,7 @@ FROM
 	(PriceEx * qty) as [TotalEx], 
     (PriceEx * Qty * ((isnull(discperc,0))/100)) as [Discount], 
     (PriceEx * Qty * ((100 - isnull(discperc,0)) /100) * (isnull(HandlingFeePerc,0)/100) ) as [Handling], 
-    (round(PriceEx * Qty * ((100 - isnull(Discperc,0)) /100 )  * (1 + isnull(HandlingFeePerc,0)/100)  * (TAX /100.00 + 1),2)) as [TotalIncl]
+    (PriceEx * Qty * ((100 - isnull(Discperc,0)) /100 )  * (1 + isnull(HandlingFeePerc,0)/100)  * (TAX /100.00 + 1)) as [TotalIncl]
     FROM COST_ESTIMATE_DETAIL CED
     LEFT JOIN (SELECT StockID, [Weight] FROM ACCSTOCK) STK 
 		ON CED.StockID = STK.StockID
@@ -51640,7 +51663,7 @@ WHERE DM.DocID = @DocID
 DROP TABLE #TempLines
 
 SET NoCount OFF
-SET ANSI_WARNINGS ON', 0, '2020-07-02 13:20:17.000', NULL, 0, 1, 'JOHAN-LAPTOP', 'JohanB')
+SET ANSI_WARNINGS ON', 0, '2022-10-10 08:10:16.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (870, N'cv_Acc_PickingSlip_Man_bak_20181203', N'', N'--cv_Acc_PickingSlip_Man
 SET ANSI_WARNINGS OFF
 SET NOCOUNT ON
@@ -61435,7 +61458,8 @@ END
 )A ORDER BY A.LineID
 SET NoCount  OFF
 SET ANSI_WARNINGS ON', 0, '2021-12-11 18:33:45.000', NULL, 0, 1, 'FUSIONDEV', 'Abhishekr')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1066, N'cv_ContractHeader', N'', N'DECLARE @DocID Int
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1066, N'cv_ContractHeader', N'', N'--cv_ContractHeader
+DECLARE @DocID Int
 DECLARE @StartDate as date 
 
 SET @DocID = {docid}
@@ -61648,9 +61672,10 @@ LEFT JOIN (SELECT CD.DocID , sum(CD.Qty *  isnull(stk.[Weight],0)) as [Weight],
 				END)), 1) * PriceEx * CD.Qty * ((100 - ISNULL(DiscPerc, 0)) / 100)) * (TAX / 100 + 1)) AS [TotalIncl]
 			FROM CONTRACT_DETAIL CD
 			LEFT JOIN Rental R
-				ON CD.RentalLineID = R.RentalID AND R.DocType = ''Contract''
+				ON CD.RentalLineID = R.RentalID AND R.DocType = ''Contract'' 
 			LEFT JOIN (SELECT StockID, (weight / 1000.00) as [Weight] FROM AccStock) STK
 				ON CD.StockID = STK.StockID 
+				where (cast(R.[StartDate] as date) = @StartDate OR @StartDate = ''1900-01-01'')
 			GROUP BY CD.Docid) DD
 	ON DM.ProjectID = DD.DocID
 LEFT JOIN (SELECT	Entitycontactid,ISNULL(firstname, '''') + '' '' + ISNULL(surname, '''') AS [Attention],Accountnum,AgnetID,phone1,cell,Email FROM EntityContact) Att
@@ -61706,6 +61731,7 @@ LEFT JOIN (SELECT
 				ON CD.RentalLineID = R.RentalID AND R.DocType = ''Contract''
 			LEFT JOIN (SELECT StockID, weight / 1000.00 as [Weight] FROM AccStock) STK
 				ON CD.StockID = STK.StockID
+				where (cast(R.[StartDate] as date) = @StartDate OR @StartDate = ''1900-01-01'')
 			GROUP BY CD.Docid) ConW
 	ON DM.ProjectID = ConW.DocID
 LEFT JOIN (SELECT DM.ProjectID,ISNULL(DM.Currency, ''R'') AS [Currency] ,
@@ -61720,7 +61746,7 @@ LEFT JOIN (SELECT DM.ProjectID,ISNULL(DM.Currency, ''R'') AS [Currency] ,
 		) PAY
 	ON DM.ProjectID = PAY.ProjectID
 
-WHERE DM.ProjectID =  @DocID', 0, '2022-08-10 07:59:32.000', NULL, 0, 1, 'FUSIONDEV', 'JohanB')
+WHERE DM.ProjectID =  @DocID', 0, '2022-10-12 14:38:58.000', 0, 0, 1, 'FUSIONDEV', 'YogeshA')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1067, N'DELETE_cv_Acc_Inventory_Shortfall_Manuf', N'', N'--cv_Acc_Inventory_Shortfall
 DECLARE @DocID as int
 SET @DocID =  {docid}
@@ -115193,8 +115219,8 @@ DECLARE @Div as varchar(max)
 DECLARE @Date as datetime
 DECLARE @UseEC as integer
 DECLARE @UsePeriodic as bit 
-set @date =''2022/09/12 23:59:59''
-set @Div =  ''23486,23039,23040'' 
+set @date =''{date}''
+set @Div =  ''{divisionid}'' 
 Set @UsePeriodic =  (SELECT top 1 isnull(selected,0) FROM CRMSetup where [Description] like ''GenAccSettings'' AND [Variable] Like ''UsePeriodicAgeing'')
 set @UseEC = 0
 
@@ -115273,7 +115299,7 @@ FROM
 				WHERE isnull(LAD.InvoiceDocID, 0)  =-1
 				 GROUP BY LAD.InvoiceDocID,EntityID, DivisionID ) LAD
 	ON OB.EntityID = LAD.EntityID AND OB.DivisionID = LAD.DivisionID
-	WHERE  (@Div=''0'' OR OB.Divisionid IN (23486,23039,23040))
+	WHERE  (@Div=''0'' OR OB.Divisionid IN ({divisionid}))
 	AND isnull(EH.issupplier,0) = 0
 	AND cast((-1 * (isnull(AmtCurrent,0) + isnull(Amt30,0) +isnull(Amt60,0) +isnull(Amt90,0) +isnull(Amt120,0))- isnull(Paid,0) - isnull([CrdAllocated],0) - isnull([TrnAllocated],0))  as money) <>0
 	
@@ -115295,7 +115321,7 @@ FROM
 	ON LAD.EntityID = E.EntityID
 	WHERE  isnull(LAM.IsComplete,0) = 1
 	AND LAD.AdjustDate < @Date
-	and (@Div=''0'' OR LAD.divisionid IN (23486,23039,23040))
+	and (@Div=''0'' OR LAD.divisionid IN ({divisionid}))
 	AND isnull(LAD.InvoiceDocID,0) in  (0,-2)
 	AND (isnull(LAM.IsInterAccountTransfer,0) = 1  OR isnull(LAM.IsInterLedgerTransfer,0) = 1 )
 	AND LAD.EntityID is not null	
@@ -115332,7 +115358,7 @@ FROM
 	and DM.DateCompleted < @Date  
 	AND DM.DateCompleted >= isnull(AOB.DateCreated, ''1800/01/01'')
 	AND DM2.Docid is  null
-	and (@Div=''0'' OR  dm.divisionid IN (23486,23039,23040) )
+	and (@Div=''0'' OR  dm.divisionid IN ({divisionid}) )
 	AND ( -1 * ((DD.Credit / isnull(DM.ROE,1)   - isnull(allocated,0)))) <> 0
 	AND abs(round((DD.Credit  / isnull(DM.ROE,1)  - isnull(allocated,0)),2)) <> 0 
 	
@@ -115366,7 +115392,7 @@ FROM
 	WHERE DocType in (''Payment Receipt'')  AND DocStatus = ''Completed'' AND DateCompleted < @Date 
 	AND isnull(DM.UseEC,0) = @UseEc
 	AND isnull(IsNotAllocated,0) = 1
-	and (@Div=''0'' OR dm.divisionid IN (23486,23039,23040))
+	and (@Div=''0'' OR dm.divisionid IN ({divisionid}))
 	AND DM.DateCompleted >= isnull(AOB.DateCreated, ''1800/01/01'')
 		
 		
@@ -115425,7 +115451,7 @@ FROM
 	ON DM.Entityid = AOB.EntityID AND isnull(DM.UseEC,0) = isnull(AOB.UseEC,0) AND DM.DivisionID = AOB.DivID
 	WHERE DocType in (''Invoice'') AND DocStatus = ''Completed'' AND DateCompleted < @Date 
 	AND isnull(DM.UseEC,0) = @UseEc
-	AND (@Div = ''0'' OR dm.divisionid IN (23486,23039,23040))
+	AND (@Div = ''0'' OR dm.divisionid IN ({divisionid}))
 	AND DM.DateCompleted >= isnull(AOB.DateCreated, ''1800/01/01'')
 	AND(	cast(dbo.fnFormatNumber((isnull(totalincl,0)  / isnull(DM.ROE,1))) as money)
 						- cast(dbo.fnFormatNumber((isnull(DP.Paid,0)/ isnull([TotalRCs],1))) as money)
@@ -115448,11 +115474,11 @@ LEFT JOIN (SELECT StaffID, isnull(Firstname,'''') + '' '' + isnull(Surname,'''')
 	ON E.SalesConsID = S.StaffID
 LEFT JOIN Lookup LRC
 	ON A.ReportCategoryID = LRC.LookupID
- WHERE   (DivisionID is null OR DivisionID IN ( 23486,23039,23040) )  
+ WHERE   (DivisionID is null OR DivisionID IN ({divisionid}) )  
 
 
 
-ORDER BY E.Company, A.[Date], A.DocNo ', 0, '2022-09-12 19:31:03.000', 0, 0, 1, 'FUSIONDEV', 'YogeshA')
+ORDER BY E.Company, A.[Date], A.DocNo ', 0, '2022-10-14 12:00:13.000', 0, 0, 1, 'FUSIONDEV', 'YogeshA')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1661, N'cv_AccSTOCK_ControlMan_Project', N'', N'--cv_AccSTOCK_ControlMan_Project
 DECLARE @Date as Datetime
 SET @Date =''{date}''
@@ -118665,7 +118691,8 @@ LEFT JOIN Staff S
 	ON S.StaffID = DL.StaffID
 WHERE DL.EntityDocumentID = {EntityDocumentID}
 ORDER BY DL.DocStatusChangeDate', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1690, N'cv_SalesByProduct', N'', N'DECLARE @GroupType as varchar(1000)
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1690, N'cv_SalesByProduct', N'', N'
+DECLARE @GroupType as varchar(1000)
 SET @GroupType =  ''{grouptype}''
 /*Client, Supplier, Sales Consultant, Sales Rep, Type, Detailed */
 
@@ -118709,7 +118736,10 @@ AssetID bigint,
 SalesRepID int,
 SalesConsID int,
 StockTypeID int,
-StockSubTypeID int
+StockSubTypeID int,
+Other1 varchar(max),
+Other2 varchar(max),
+Other3 varchar(max)
 )
 
 INSERT INTO #TempSales 
@@ -118747,9 +118777,10 @@ SELECT * FROM (
 		DM.SalesRepID,
 		E.SalesConsID,
 		STK.StockType,
-		STK.SubTypeID 
+		STK.SubTypeID,
+		Dm.Other1, DM.Other2, Dm.Other3
 		FROM DEBTOR_DETAIL DD
-		LEFT JOIN (SELECT DocID,DocNo, DocType, DocStatus, DateCompleted, UseEC,Entityid,DivisionID,ROE,ClientPO,Memo, Currency, ProjectID,SalesRepID, Descr FROM DEBTOR_MASTER) DM
+		LEFT JOIN (SELECT DocID,DocNo, DocType, DocStatus, DateCompleted, UseEC,Entityid,DivisionID,ROE,ClientPO,Memo, Currency, ProjectID,SalesRepID, Descr, Other1, Other2, Other3 FROM DEBTOR_MASTER) DM
 		ON DD.DocID = DM.DocID
 		LEFT JOIN (SELECT StockID, JournalID,IsTangible,BalanceSheetOnly,StockType, SubTypeID, SoldBy  FROM AccStock) STK
 		ON DD.Stockid = STK.StockID
@@ -118800,11 +118831,12 @@ SELECT * FROM (
 		DM.SalesRepID,
 		E.SalesConsID,
 		STK.StockType,
-		STK.SubTypeID
+		STK.SubTypeID,
+		Dm.Other1, DM.Other2, Dm.Other3
 		FROM AccStockControl SC
 		LEFT JOIN (SELECT * FROM AccStockControlValuation) SCV
 		ON SC.StockControlID = SCV.StockControlID
-		LEFT JOIN (SELECT DocID, DocNo, DocType, DocStatus, DateCompleted, UseEC,Entityid,DivisionID,ROE,clientpo, Memo, Currency,SalesRepID, PreviousDocID, Descr  FROM DEBTOR_MASTER) DM
+		LEFT JOIN (SELECT DocID, DocNo, DocType, DocStatus, DateCompleted, UseEC,Entityid,DivisionID,ROE,clientpo, Memo, Currency,SalesRepID, PreviousDocID, Descr, Other1, Other2, Other3  FROM DEBTOR_MASTER) DM
 		ON SC.DocID = DM.DocID
 		LEFT JOIN (SELECT DocID, PreviousDocID, DocNo, DocType FROM DEBTOR_MASTER  WHERE docType = ''Invoice'') DMPrev1
 		ON isnull(DM.PreviousDocID,0) = DMPrev1.docid 
@@ -118824,10 +118856,7 @@ SELECT * FROM (
 		ON DM.EntityID = E.EntityID 
 		WHERE SC.DocType in (''Dispatch Note'', ''Invoice'', ''Credit Note'')
 	) A
-	
 {where}
-
-
 
 
 /**********************************************************************************************************************/
@@ -119085,8 +119114,11 @@ BEGIN
 	ELSE 0 END as money), 1) as [Markup%],
 	convert(varchar,CAST( CASE WHEN sum(isnull(TotalExVat,0)) <> 0 THEN
 		((sum(isnull(TotalExVat,0)) - sum(CASE WHEN T.IsTangible = 1 THEN isnull(ActualCost,0) ELSE isnull(EstCost,0) END)) / abs(sum(isnull(TotalExVat,0)))) *100
-	ELSE 0 END as money), 1) as [Margin%]
-	FROM #TempSales T
+	ELSE 0 END as money), 1) as [Margin%],
+	ot1.Value as [Other1],
+	ot2.Value as [Other2],
+	ot3.Value as [Other3]
+	FROM #TempSales T	
 	LEFT JOIN Lookup LDiv 
 		ON T.DivisionID = LDiv.LookupID 
 	LEFT JOIN (SELECT EntityID, Company, AccountNum, SalesConsID  FROM Entity) E
@@ -119113,16 +119145,21 @@ BEGIN
 		ON T.ProjectID = P.ProjectID
 	LEFT JOIN (SELECT AssetID, SerialNo FROM AccAsset) A
 		ON T.AssetID = A.AssetID 
+	Left Join lookup as ot1
+		ON ot1.LookupId = T.Other1 
+	Left Join lookup as ot2
+		ON ot2.LookupId = T.Other2
+	Left Join lookup as ot3
+		ON ot3.LookupId = T.Other3
 	GROUP BY Convert(varchar,T.DateCompleted,111) , S.Accountnum, S.Company ,E.accountnum, E.Company , LDiv.value, 
 	U.[Sales Consultant],UR.[Sales Rep.], LT.Value, LST.Value,T.StockCode, T.StockDescription, LRC.Value, LJD.Value , T.Currency, LGL.Value,
 	DocNo,DocType,
-	P.ProjectName, P.ProjectNum, A.SerialNo, T.[Description]
+	P.ProjectName, P.ProjectNum, A.SerialNo, T.[Description], ot1.Value, ot2.Value, ot3.Value
 	ORDER BY Client, StockCode 
 END
 
-
 SET NOCOUNT OFF
-SET ANSI_WARNINGS ON', 0, '2022-08-11 12:35:13.000', NULL, 0, 1, 'FUSIONDEV', 'FreddyS')
+SET ANSI_WARNINGS ON', 0, '2022-10-21 07:55:15.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1691, N'CV_EmailReport', N'', N'WITH CTE
 AS
 (SELECT
@@ -131139,6 +131176,7 @@ SELECT OPT.* FROM
 	SELECT ''Scan Serial Numbers'', 0, 0, ''frmAccDebtorCreditNote'', 0 UNION ALL 
 	SELECT ''Show GL Effect'', 0, 0, ''frmAccDebtorCreditNote'', 0 UNION ALL 
         SELECT ''Export Line Items'', 0, 0, ''frmAccDispatchStockOptions'', 0 UNION ALL
+		SELECT ''Batch Allocation Report'', 0, 0, ''frmAccDispatchStockOptions'', 0 UNION ALL
         SELECT ''Export Line Items'', 0, 0, ''frmAccInterLedgerTransaction'', 0 UNION ALL
         SELECT ''Export Line Items'', 0, 0, ''frmAccDebtorInvoiceOptions'', 0 UNION ALL
 	SELECT ''Print Project Invoice'', 0, 0, ''frmAccDebtorInvoiceOptions'', 0 UNION ALL 
@@ -131229,6 +131267,7 @@ SELECT OPT.* FROM
 	SELECT ''Inter-Division Purchase'', 0, 0, ''frmAccDispatchStock'', 0 UNION ALL 
 	SELECT ''Set Listview'', 0, 0, ''frmAccDispatchStock'', 0     UNION ALL 
 	SELECT ''Allocate To Bins'', 1, 0, ''frmAccDispatchStock'', 0     UNION ALL 
+	SELECT ''Batch Allocation Report'', 1, 0, ''frmAccDispatchStock'', 0     UNION ALL 
 	SELECT ''Add to Purchase Order'', NULL, 0, ''frmAccExpenditureClaim'', 1 UNION ALL 
 	SELECT ''Stock Availability'', NULL, 0, ''frmAccExpenditureClaim'', 2 UNION ALL 
 	SELECT ''Import Claims attachment'', NULL, 0, ''frmAccExpenditureClaim'', 3 UNION ALL 
@@ -131716,7 +131755,7 @@ DELETE FROM CRMSetupOptionsAcc  WHERE FormName = ''frmAccReceiptStock''
 --Clear out any duplicates:
 DELETE FROM CRMSetupOptionsAcc WHERE AccOptionID in (SELECT MAX(AccOptionID)  FROM CRMSetupOptionsAcc Group By ltrim(rtrim(upper(OptionName))), ltrim(rtrim(Upper(FormName ))) HAVING Count(OptionName) > 1)
 
-UPDATE CRMSetupOptionsAcc SET isComplete = 0 WHERE OptionName like ''Inter-Division%''', 0, '2022-09-14 12:57:06.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+UPDATE CRMSetupOptionsAcc SET isComplete = 0 WHERE OptionName like ''Inter-Division%''', 0, '2022-10-18 12:35:13.000', 0, 0, 1, 'FUSIONDEV', 'JohanB')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1778, N'cv_Acc_Compare_Ordered_vs_Received', N'', N'DECLARE @DocID as BigInt
 SET @DocID  = {docid}
 
@@ -144240,7 +144279,6 @@ DECLARE @CurrentDate as Datetime
 SET @Startdate =  ''{startdate}''
 SET @Enddate =   ''{enddate}''
 
-
 IF OBJECT_ID(N''tempdb..#TempTSHours'', N''U'') IS NOT NULL 
 BEGIN
 	DROP TABLE #TempTSHours
@@ -144274,18 +144312,18 @@ CREATE TABLE #TempTSHours
 
 INSERT INTO #TempTSHours
 SELECT 
-2 as [RANK2],
-isnull(Users.Firstname,'''') + '' '' + isnull(Users.Surname,'''') as [RANK1],
-T.UserID, 
-isnull(Users.Firstname,'''') + '' '' + isnull(Users.Surname,'''') as [USER NAME],
-isnull(JobDept.Value,''Not set'') as [PAYING BUSINESS UNIT],
-isnull(CJobDept.Value,''Not set'') as [CURRENT BUSINESS UNIT],
-E.Company as [CLIENT NAME],
-sum(isnull(T.TSHours,0)) as [TSHours],
-sum(isnull(T.TSHours,0) * isnull(T.[RatePerHour], isnull(RCA.RateAmount,0))) as [TSTotalValue],
-UPPER(isnull(TSBS.Value,''BILLABLE'')) + '' HOURS'' as [BillingStatus],
-UPPER(isnull(TSBS.Value,''BILLABLE'')) + '' AMOUNT'' as [BillingStatusValue],
-ER.Currency 
+	2 as [RANK2],
+	isnull(Users.Firstname,'''') + '' '' + isnull(Users.Surname,'''') as [RANK1],
+	T.UserID, 
+	isnull(Users.Firstname,'''') + '' '' + isnull(Users.Surname,'''') as [USER NAME],
+	isnull(JobDept.Value,''Not set'') as [PAYING BUSINESS UNIT],
+	isnull(CJobDept.Value,''Not set'') as [CURRENT BUSINESS UNIT],
+	E.Company as [CLIENT NAME],
+	sum(isnull(T.TSHours,0)) as [TSHours],
+	sum(isnull(T.TSHours,0) * isnull(T.[RatePerHour], isnull(RCA.RateAmount,0))) as [TSTotalValue],
+	UPPER(isnull(TSBS.Value,''BILLABLE'')) + '' HOURS'' as [BillingStatus],
+	UPPER(isnull(TSBS.Value,''BILLABLE'')) + '' AMOUNT'' as [BillingStatusValue],
+	ER.Currency 
 FROM (	
 		--Timesheets not yet authorised
 		SELECT T1.DeveloperID as [UserID], T1.ProjectID, T1.ModuleID, T1.DevApptID, T1.Timesheetdate,
@@ -144303,51 +144341,65 @@ FROM (
 		LEFT JOIN (SELECT TimesheetID, DevApptID FROM Timesheet) T ON TB.TimesheetID = T.TimesheetID
 		WHERE 	TB.Timesheetdate BETWEEN @StartDate AND @EndDate
 	) T
-	LEFT JOIN Devappointment DA
-		ON T.DevApptID = DA.DevApptID
-	LEFT JOIN Projects P
-		ON P.ProjectID = T.ProjectID
-	LEFT JOIN Entity E
-		ON E.EntityID = P.EntityID
-	LEFT JOIN ExchangeRates ER
-		ON ER.ExchangeRateID = E.Currency 
-	LEFT JOIN EntityContact EC
-		ON EC.EntityContactID = P.EntityContactID
-	LEFT JOIN Modules M
-		ON M.ModuleID = T.ModuleID
-	LEFT JOIN Lookup LModStatus
-		ON LModStatus.LookupID = M.[Status]
-	LEFT JOIN Users 
-		ON Users.UserID = T.UserID
-	LEFT JOIN (SELECT StaffID, SupplierID, DepartmentID, JobDepartment,Firstname, Surname,StaffNum,ProvRate,CostToCompany FROM Staff) SS
-		ON SS.StaffID = Users.StaffID
-	LEFT JOIN ( SELECT  LookupID,  Class,  Value FROM Lookup WHERE Class LIKE ''DevApptStatus'')LApptStat 
-		ON LApptStat.LookupID = DA.DevApptStatus
-	LEFT JOIN Lookup L
-		ON L.LookupID = DA.TASKTYPEID
-	LEFT JOIN Entity SE
-		ON SS.SupplierID = SE.EntityID
-	LEFT JOIN Lookup LS
-		ON SS.Departmentid = LS.LookupID
-	LEFT JOIN (SELECT  ModuleID,  MAX(FName) AS [Sub Task] FROM ClientActivityListItem GROUP BY ModuleID ) CALI
-		ON T.ModuleID = CALI.ModuleID
-	LEFT JOIN Lookup PT 
-		ON PT.LookupID=P.projectTypeID
-	LEFT JOIN Lookup JobDept
-		ON JobDept.LookupID = P.JobDepartmentID 
-	LEFT JOIN Lookup CJobDept
-		ON CJobDept.LookupID = SS.JobDepartment
-	LEFT JOIN (SELECT * FROM RateCardAmount WHERE isnull(IsFixedMonthlyRate,0) = 0 ) RCA
-		ON T.UserID = RCA.ConsultantID AND T.ProjectID = RCA.ProjectID AND T.ModuleID = RCA.ModuleID AND T.TimesheetDate BETWEEN RCA.ValidFrom AND RCA.ValidTo 
-	LEFT JOIN ( SELECT LookupID, Value FROM Lookup WHERE Class LIKE ''Billing Status'' 
-                UNION ALL SELECT 0, ''Billable'' 
-                UNION ALL SELECT 1, ''Non-Billable''
-                UNION ALL SELECT 2, ''In Progress''  
-                UNION ALL SELECT 3, ''Overtime'' 
-                UNION ALL SELECT 4, ''Non-Billable, No Cost''                                         
-				) TSBS
-		ON T.BillingStatusID = TSBS.LookupID 
-	WHERE 1=1 
+LEFT JOIN Devappointment DA
+	ON T.DevApptID = DA.DevApptID
+LEFT JOIN Projects P
+	ON P.ProjectID = T.ProjectID
+LEFT JOIN Entity E
+	ON E.EntityID = P.EntityID
+LEFT JOIN ExchangeRates ER
+	ON ER.ExchangeRateID = E.Currency 
+LEFT JOIN EntityContact EC
+	ON EC.EntityContactID = P.EntityContactID
+LEFT JOIN Modules M
+	ON M.ModuleID = T.ModuleID
+LEFT JOIN Lookup LModStatus
+	ON LModStatus.LookupID = M.[Status]
+LEFT JOIN Users 
+	ON Users.UserID = T.UserID
+LEFT JOIN (SELECT StaffID, SupplierID, DepartmentID, JobDepartment,Firstname, Surname,StaffNum,ProvRate,CostToCompany FROM Staff) SS
+	ON SS.StaffID = Users.StaffID
+LEFT JOIN ( SELECT  LookupID,  Class,  Value FROM Lookup WHERE Class LIKE ''DevApptStatus'')LApptStat 
+	ON LApptStat.LookupID = DA.DevApptStatus
+LEFT JOIN Lookup L
+	ON L.LookupID = DA.TASKTYPEID
+LEFT JOIN Entity SE
+	ON SS.SupplierID = SE.EntityID
+LEFT JOIN Lookup LS
+	ON SS.Departmentid = LS.LookupID
+LEFT JOIN (SELECT  ModuleID,  MAX(FName) AS [Sub Task] FROM ClientActivityListItem GROUP BY ModuleID ) CALI
+	ON T.ModuleID = CALI.ModuleID
+LEFT JOIN Lookup PT 
+	ON PT.LookupID=P.projectTypeID
+LEFT JOIN Lookup CJobDept
+	ON CJobDept.LookupID = SS.JobDepartment
+LEFT JOIN (SELECT * FROM RateCardAmount WHERE isnull(IsFixedMonthlyRate,0) = 0 ) RCA
+	ON T.UserID = RCA.ConsultantID AND T.ProjectID = RCA.ProjectID AND T.ModuleID = RCA.ModuleID AND T.TimesheetDate BETWEEN RCA.ValidFrom AND RCA.ValidTo 
+LEFT JOIN ( SELECT LookupID, Value FROM Lookup WHERE Class LIKE ''Billing Status'' 
+            UNION ALL SELECT 0, ''Billable'' 
+            UNION ALL SELECT 1, ''Non-Billable''
+            UNION ALL SELECT 2, ''In Progress''  
+            UNION ALL SELECT 3, ''Overtime'' 
+            UNION ALL SELECT 4, ''Non-Billable, No Cost''                                         
+			) TSBS
+	ON T.BillingStatusID = TSBS.LookupID 
+LEFT JOIN (SELECT SL.StaffID,  isnull(SL.ChangedToDeptID ,SL.CurrentDeptID) as [CurrentDeptID], SL.EffectiveDate as [FromDate], isnull(min(SLi.EffectiveDate),''9999/12/31'' )  as [ToDate]
+			FROM Staff_Log SL
+			LEFT JOIN Staff_Log SLi
+				ON SL.StaffID = SLi.StaffID AND Sli.EffectiveDate > SL.EffectiveDate
+			GROUP BY SL.StaffID,  isnull(SL.ChangedToDeptID ,SL.CurrentDeptID), SL.EffectiveDate
+
+			UNION ALL
+
+			SELECT StaffID, ChangedFromDeptID , ''1900/01/01'' , EffectiveDate  
+			FROM Staff_Log
+			WHERE ID in (SELECT Min(ID) FROM Staff_Log GROUP BY StaffID )
+			)	SL
+	ON SS.StaffID= SL.StaffID 
+		AND DA.[Date] BETWEEN SL.FromDate AND SL.ToDate
+LEFT JOIN Lookup JobDept
+	ON JobDept.LookupID = SL.[CurrentDeptID] 
+WHERE 1=1 
 	{and}
 GROUP BY T.UserID, isnull(JobDept.Value,''Not set''), isnull(CJobDept.Value,''Not set''), Users.Firstname, Users.Surname, E.Company, TSBS.Value, ER.Currency 
 ORDER BY  Users.Firstname, Users.Surname, E.Company
@@ -144356,22 +144408,22 @@ ORDER BY  Users.Firstname, Users.Surname, E.Company
 --If any billing statuses should be excluded, add them here:
 DELETE FROM  #TempTSHours WHERE isnull(BillingStatus,'''') in ('''')
 
- EXEC SP_Transpose_Temp_Table_Columns ''#TempTSHours'', ''BillingStatus'', ''TSHours''
- EXEC SP_Transpose_Temp_Table_Columns ''#TempTSHours'', ''BillingStatusValue'', ''TSTotalValue''
+EXEC SP_Transpose_Temp_Table_Columns ''#TempTSHours'', ''BillingStatus'', ''TSHours''
+EXEC SP_Transpose_Temp_Table_Columns ''#TempTSHours'', ''BillingStatusValue'', ''TSTotalValue''
 
 
  
- INSERT INTO #TempTSHours ([RANK2],[RANK1], USERID, [USER NAME])
+INSERT INTO #TempTSHours ([RANK2],[RANK1], USERID, [USER NAME])
  --Add Headers:
- SELECT distinct 1, [USER NAME], USERID,''<B>'' + [USER NAME] FROM #TempTSHours WHERE Rank2 =2 
- UNION ALL
+SELECT distinct 1, [USER NAME], USERID,''<B>'' + [USER NAME] FROM #TempTSHours WHERE Rank2 =2 
+UNION ALL
  --Add Totals:
- SELECT distinct 3, [USER NAME], USERID, ''<B>'' +  [USER NAME] + '' TOTAL:'' FROM #TempTSHours
+SELECT distinct 3, [USER NAME], USERID, ''<B>'' +  [USER NAME] + '' TOTAL:'' FROM #TempTSHours
 
  --Clean up 
- UPDATE #TempTSHours
- SET [USER NAME] = null
- WHERE Rank2 = 2
+UPDATE #TempTSHours
+SET [USER NAME] = null
+WHERE Rank2 = 2
 
  --Totals:
 DECLARE @SSQL as varchar(8000)
@@ -144424,7 +144476,7 @@ DROP TABLE #FinalReport
 
 SET ANSI_WARNINGS OFF
 SET NOCOUNT ON
-', 0, '2022-09-16 12:49:48.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
+', 0, '2022-10-08 17:46:30.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1879, N'cv_Acc_MultiBilling_Get_Repeats', N'', N'DECLARE @UseSalesOrder as bit
 SET @UseSalesOrder = (SELECT top 1 selected from CRMSetup where Description = ''AccValid'' AND Variable = ''AutoCreateBatchSalesOrder'')
 
@@ -152342,6 +152394,736 @@ LEFT JOIN Lookup L on MT.ManufType = L.LookupID
 
 
 ', 0, '2022-10-02 04:38:22.000', 0, 0, 1, 'FUSIONDEV', 'YogeshA')
+GO
+SET IDENTITY_INSERT dbo.Views OFF
+GO
+SET IDENTITY_INSERT dbo.Views ON
+GO
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1959, N'cv_ContractorPayrollReport_ForeignCurrency', N'', N'--cv_ContractorPayrollReport_ForeignCurrency
+
+SET ANSI_WARNINGS OFF
+SET NOCOUNT ON
+
+--Temp Table for collecting timesheet data, cost rates, and project rates
+DECLARE @Temp TABLE
+(
+[DuplicateCount] int,
+[TSDate] datetime,
+[Acc No] varchar(50),
+[Company] varchar(1000),
+[Project No] varchar(50),
+[Project] varchar(500),
+[Module] varchar(500),
+[Staff No] varchar(50),
+[Staff] varchar(1000),
+[Hours] decimal(18,2),
+[Rate] decimal(18,2),
+[CostPerHour] decimal(18,2),
+[CostPerMonth] decimal(18,2),
+[BusinessUnit] varchar(1000),
+[BillableHours] decimal(18,2),
+[NonBillableHours] decimal(18,2),
+[TimeOffHours] decimal(18,2),
+[NoCostHours] decimal(18,2),
+[BillingTypeID] int,
+[StaffBusinessUnit] varchar(1000),
+[EntityID] int,
+[ProjectID] int,
+[UserID] int,
+[IsPermanent] bit,
+[BillingStatusID] int
+)
+
+
+
+
+
+--Populate Temp Table
+INSERT INTO @Temp
+SELECT 
+count(DA.Timesheetid),
+DA.Date,
+isnull(E.AccountNum, E.EntityID), 
+isnull(E.Company,''''),
+isnull(P.ProjectNum,convert(varchar,P.ProjectID)),
+isnull(P.ProjectName,''''),
+isnull(M.ModuleName,''''),
+isnull(S.StaffNum,S.StaffID),
+S.Staff,
+sum(DateDiff(n, DA.[Date], DA.EndDate) /60.00) as [Hours],
+sum(CASE WHEN  (RCA.ConsultantID) is not null THEN (RCA.[RateAmount]) ELSE CASE WHEN PBT.[BillingTypeID]= 2 THEN [FixedProjectRate] ELSE CASE WHEN isnull(RCR.IsFixedMonthlyRate,0) =1 THEN RCR.[RateAmount] ELSE CASE WHEN isnull(RCR.IsFixedMonthlyRate,0) =0 THEN RCR.[RateAmount] END END END END )  as [Rate],
+ISNULL(RCC.[RateAmount],isnull(CASE WHEN CTC.IsHourlyContractor =1  THEN CTC.AnnualPayrollCosts ELSE CTC.EstHourlyCost END  ,S.CostToCompany)) as [CostPerHour],
+CASE WHEN isnull(IsHourlyContractor,0) = 1  THEN null ELSE CTC.EstMonthlyCost END as [CostPerMonth],
+ISNULL(LBusUnit.Value, '''') AS [BusinessUnit],
+CASE WHEN BillingStatusID = 0  AND isnull(WT.Value,'''') not like ''%No Cost%'' AND isnull(WT.Value,'''') not like ''%Leave%'' AND isnull(WT.Value,'''') NOT like ''%Holiday%'' THEN sum(DateDiff(n, DA.[Date], DA.EndDate) /60.00) ELSE 0 END as [BillableHours],
+CASE WHEN BillingStatusID <> 0 AND  BillingStatusID <> 4   AND isnull(WT.Value,'''') not like ''%Leave%'' AND isnull(WT.Value,'''') NOT like ''%Holiday%'' THEN sum(DateDiff(n, DA.[Date], DA.EndDate) /60.00) ELSE 0 END as [NonBillableHours],
+CASE WHEN BillingStatusID <> 4 AND (isnull(WT.Value,'''') like ''%Leave%'' OR isnull(WT.Value,'''') like ''%Holiday%'')  THEN sum(DateDiff(n, DA.[Date], DA.EndDate) /60.00) ELSE 0 END as [TimeOffHours],
+CASE WHEN BillingStatusID = 4 THEN sum(DateDiff(n, DA.[Date], DA.EndDate) /60.00) ELSE 0.0 END as [NoCostHours],
+max(CASE WHEN isnull(RCR.IsCostPlusValue,0) =1 THEN 9 ELSE CASE WHEN isnull(RCR.IsCostPlusMarkup,0) = 1 THEN 8 ELSE CASE WHEN [BillingTypeID] = 7 THEN 7 ELSE CASE WHEN  (RCA.ConsultantID) is not null THEN 6 ELSE CASE WHEN [BillingTypeID]= 2 THEN 2 ELSE CASE WHEN isnull(RCR.IsFixedMonthlyRate,0) =1 THEN 1 ELSE CASE WHEN isnull(RCR.IsFixedMonthlyRate,0) =0 THEN  0 END END END END END END END) as [BillingTypeID],
+-- 0=hourly rate per user, 1=fixed rate per user (regardless of hours), 2=fixed rate per project, 3=Milestone based, 4=Adhoc, 5=SLA, 6=Fixed Client Rate, 7=Internal, 8=CTC + Markup%, 9=CTC + Value
+LSBusUnit.Value as [StaffBusinessUnit],
+P.EntityID, 
+P.[ProjectID], 
+DA.[ForUserID], 
+S.isPermanent,
+DA.BillingStatusID 
+FROM
+	(	
+		--Timesheets not yet authorised
+		SELECT  TimesheetID, ForUserID, ProjectID, ModuleID,DevApptStatus,[Date],EndDate,EntityID,Notes,[Subject],DA.GeneralDescription, null as [OverrideRate], 
+		isnull(T.NeedInvoice,0) as [BillingStatusID], 
+		1 as [LineStatusID]
+		FROM DevAppointment DA
+		LEFT JOIN (SELECT TimesheetID, DevApptID, NeedInvoice FROM Timesheet) T
+			ON DA.DevApptID = T.DevApptID
+		WHERE isnull(T.TimesheetID,0) NOT in (SELECT TimesheetID FROM TimesheetBilling)
+		
+		UNION ALL
+		--Timesheets already authorised
+		SELECT TimesheetID, UserID, ProjectID, ModuleID, null as [DevapptStatus], Timesheetdate, dateadd(n,TotalHours * 60.00 ,Timesheetdate),EntityID, Notes, [Subject], ClientRef , overriderate,isnull(BillingStatusID,0),isnull(LineStatusID,1)
+		FROM TimesheetBilling
+	) DA
+LEFT JOIN (SELECT UserID, StaffID FROM Users) U
+	ON DA.ForUserID = U.UserID
+LEFT JOIN (SELECT StaffID, CASE WHEN isnull(Nickname,'''') = '''' THEN Firstname ELSE NickName END + '' '' + isnull(surname,'''') as [Staff], StaffNum, JobDepartment, CASE WHEN isContractor = 1 OR isOther = 1 THEN 0 ELSE 1 END as [IsPermanent], DoNotShowOnBillingReport, CostToCompany,IsContractor, isOther  FROM Staff) S
+	ON U.StaffID = S.StaffID 
+LEFT JOIN (SELECT * FROM StaffCost) CTC
+	ON S.StaffID = CTC.StaffID AND DA.[Date] between CTC.ValidFrom AND CTC.ValidTo
+LEFT JOIN (SELECT SL.StaffID,  isnull(SL.ChangedToDeptID ,SL.CurrentDeptID) as [CurrentDeptID], SL.EffectiveDate as [FromDate], isnull(min(SLi.EffectiveDate),''9999/12/31'' )  as [ToDate]
+			FROM Staff_Log SL
+			LEFT JOIN (SELECT * FROM Staff_Log) SLi
+			ON SL.StaffID = SLi.StaffID AND Sli.EffectiveDate > SL.EffectiveDate
+			GROUP BY SL.StaffID,  isnull(SL.ChangedToDeptID ,SL.CurrentDeptID), SL.EffectiveDate
+			UNION ALL
+			SELECT StaffID, ChangedFromDeptID , ''1900/01/01'' , EffectiveDate  FROM Staff_Log
+			WHERE ID in (SELECT Min(ID) FROM Staff_Log GROUP BY StaffID )
+			)	SL
+	ON S.StaffID= SL.StaffID AND DA.[Date] BETWEEN SL.FromDate AND SL.ToDate
+LEFT JOIN (SELECT ProjectID,  ProjectNum, ProjectName, EntityID,DivID, projectTypeID, JobDepartmentID, isnull(FixedClientRate,0) as[FixedClientRate] FROM Projects) P
+	ON DA.ProjectID = P.ProjectID
+LEFT JOIN (SELECT  ProjectId,  isnull(Amount,0) as [FixedProjectRate], DateFrom, DateTo FROM ProjectFixedBilling) PFB
+	ON DA.ProjectID = PFB.ProjectID AND DA.[Date] Between  convert(varchar,PFB.DateFrom,111) + '' 00:00:00'' AND  convert(varchar,PFB.DateTo,111) + '' 23:59:59''
+LEFT JOIN (SELECT ProjectID, Min(StaffID) as [StaffID] FROM ProjectManagers Group by ProjectID) PM
+	ON P.ProjectID = PM.ProjectID
+LEFT JOIN (SELECT ModuleID, ModuleName,TimesheetReportCatID,[Status] FROM Modules) M
+	ON DA.ModuleID = M.ModuleID
+LEFT JOIN (SELECT * FROM Lookup) WT
+	ON M.TimesheetReportCatID = WT.Lookupid
+LEFT JOIN (SELECT EntityID, Company, AccountNum FROM Entity) E
+	ON DA.EntityID = E.EntityID
+LEFT JOIN (SELECT LookupID, Value FROM Lookup) LS
+	ON DA.DevApptStatus = LS.LookupID
+LEFT JOIN (SELECT ProjectID, ModuleID, ConsultantID, RateAmount as [RateAmount], IsFixedMonthlyRate, IsCostPlusMarkup, IsCostPlusValue, ValidFrom, ValidTo FROM RateCardAmount WHERE isnull(IsCostToCompany,0) = 0 AND isnull(RateAmount,0) > 0 ) RCR
+	ON (DA.ProjectID = RCR.ProjectID ) AND DA.ModuleID = RCR.ModuleID AND S.StaffID = RCR.ConsultantID AND DA.[Date] BETWEEN  RCR.ValidFrom AND RCR.ValidTo
+LEFT JOIN (SELECT ProjectID, ModuleID, ConsultantID, RateAmount as [RateAmount], ValidFrom, ValidTo FROM RateCardAmount WHERE isnull(IsCostToCompany,0) = 1 ) RCC
+	ON (DA.ProjectID = RCC.ProjectID OR RCC.ProjectID = 0 ) AND (DA.ModuleID = RCC.ModuleID  OR RCC.ModuleID =0) AND S.StaffID = RCC.ConsultantID AND DA.[Date] BETWEEN  RCC.ValidFrom AND RCC.ValidTo
+LEFT JOIN Lookup LBusUnit 
+	ON LBusUnit.LookupID = P.JobDepartmentID
+LEFT JOIN Lookup LSBusUnit 
+	ON LSBusUnit.LookupID = isnull(SL.CurrentDeptID, S.JobDepartment)
+LEFT JOIN (SELECT ProjectID, max(BillingTypeID) as [BillingTypeID] FROM ProjectBilling WHERE BillingTypeID <> 6 GROUP BY ProjectID) PBT
+	ON P.ProjectID = PBT.ProjectID
+LEFT JOIN (SELECT distinct ConsultantID, ProjectID, ValidFrom, ValidTo,RateAmount FROM RateCardAmount WHERE IsFixedClientRate = 1  AND isnull(RateAmount,0) <> 0 ) RCA
+	ON S.StaffID = RCA.ConsultantID AND P.ProjectID = RCA.ProjectID AND DA.Date Between RCA.ValidFrom AND RCA.ValidTo
+{where}
+
+GROUP BY Da.TimesheetID, isnull(E.AccountNum, E.EntityID), isnull(E.Company,''''),isnull(P.ProjectNum,convert(varchar,P.ProjectID)),isnull(P.ProjectName,''''),
+isnull(S.StaffNum,S.StaffID),S.Staff,DA.OverrideRate,  M.ModuleName, LBusUnit.Value,LineStatusID,RCC.[RateAmount],CTC.EstHourlyCost, 
+S.CostToCompany,DA.BillingStatusID, WT.Value, LSBusUnit.Value,P.EntityID,P.ProjectID,DA.ForUserID,CTC.IsHourlyContractor,CTC.EstMonthlyCost,DA.Date, S.IsPermanent, CTC.AnnualPayrollCosts
+
+--Create Report Table
+DECLARE @TSReport TABLE
+(
+--[Description] varchar(1000),
+[Division] varchar(1000),
+[StaffBusinessUnit] varchar(1000),
+[StaffNo] varchar(500),
+[Staff] varchar(500),
+[Client] varchar(500),
+[Project] varchar(1000),
+[Module] varchar(1000),
+[Date] varchar(20),
+[BillableHours] decimal(18,2),
+[NonBillableHours] decimal(18,2),
+[TimeOffHours] decimal(18,2),
+[NoCostHours] decimal(18,2),
+[TotalHours] decimal(18,2),
+[PayRate] decimal(18,2),
+[TotalPayable] decimal(18,2),
+[Rank1] decimal(18,2),
+[Rank2] varchar(1000),
+[BillingStatusID] int
+)
+
+
+--Details (Rank 1)
+INSERT INTO @TSReport ([Division], StaffBusinessUnit, StaffNo, Staff, Client, Project, Module, [Date], BillableHours, NonBillableHours, TimeOffHours,[NoCostHours], TotalHours, PayRate, TotalPayable, [BillingStatusID], [Rank1], [Rank2])
+SELECT
+	LPDiv.value AS [Division],
+	T.StaffBusinessUnit AS [StaffBusinessUnit],
+	[T].[Staff No] AS [Staff No],
+	T.Staff AS [Staff],
+	T.Company AS [Client],
+	''('' + ISNULL([T].[Project No],'''') + '') '' + ISNULL(T.Project,'''') AS [Project],
+	T.Module AS [Module],
+	CONVERT(VARCHAR,T.[TSDate],111) AS [Date],
+	[T].[BillableHours] AS [BillableHours],
+	[T].[NonBillableHours] AS [NonBillableHours],
+	[T].[TimeOffHours] AS [TimeOffHours],
+	T.[NoCostHours],
+	ISNULL([T].[BillableHours],0) + ISNULL(T.NonBillableHours,0) + ISNULL(T.TimeOffHours,0) + ISNULL(T.[NoCostHours],0) AS [TotalHours],
+	round(round(T.CostPerHour,3),2) AS [PayRate],
+	(ISNULL([T].[BillableHours],0) + ISNULL(T.NonBillableHours,0) + ISNULL(T.TimeOffHours,0)) * (round(round(isnull(T.CostPerHour ,0),3),2)) AS [TotalPayable],
+	T.[BillingStatusID],
+	1 AS [Rank1],
+	T.[Staff] + ''|'' + T.[Staff] AS [Rank2]
+FROM @Temp T
+LEFT JOIN (SELECT ProjectID, DivID FROM Projects) P
+	ON T.ProjectID = P.ProjectID 
+LEFT JOIN Lookup LPDiv
+	ON P.DivID = LPDiv.LookupID 
+
+
+--Grand Total (Rank 5)
+INSERT INTO @TSReport ([Date], BillableHours, NonBillableHours, TimeOffHours,[NoCostHours], TotalHours, PayRate, TotalPayable, [Rank2], [Rank1])
+SELECT [B].[Division],
+	SUM(B.BillableHours) AS [BillableHours],
+	SUM(B.NonBillableHours) AS [NonBillableHours],
+	SUM(B.TimeOffHours) AS [TimeOffHours],
+	SUM(B.NoCostHours) AS [NoCostHours],
+	SUM(B.TotalHours) AS [TotalHours],
+	SUM(B.TotalPayable) / CASE WHEN SUM(B.TotalHours) - SUM(B.NoCostHours) <>0 THEN SUM(B.TotalHours)-SUM(B.NoCostHours) ELSE 1 END as [PayRate],
+	SUM(B.TotalPayable) AS [TotalPayable],
+	[B].[Rank2],
+	[B].[Rank1]
+FROM (
+	SELECT 
+	  A.Division,
+	  SUM(A.BillableHours) AS [BillableHours],
+	  SUM(A.NonBillableHours) AS [NonBillableHours],
+	  SUM(A.TimeOffHours) AS [TimeOffHours],
+	  SUM(A.NoCostHours) AS [NoCostHours],
+	  SUM(A.TotalHours) AS [TotalHours],
+	   SUM(A.TotalPayable) AS [TotalPayable],
+	  [Rank2],
+	  [Rank1]
+	FROM (
+ 		SELECT
+			''Grand Total: '' AS [Division],
+			T.StaffBusinessUnit AS [StaffBusinessUnit],
+			[T].[Staff No] AS [Staff No],
+			T.Staff AS [Staff],
+			T.Company AS [Client],
+			''('' + ISNULL([T].[Project No],'''') + '') '' + ISNULL(T.Project,'''') AS [Project],
+			T.Module AS [Module],
+			T.[TSDate] AS [Date],
+			[T].[BillableHours] AS [BillableHours],
+			[T].[NonBillableHours] AS [NonBillableHours],
+			[T].[NoCostHours]  AS [NoCostHours],
+			[T].[TimeOffHours] AS [TimeOffHours],
+			ISNULL([T].[BillableHours],0) + ISNULL(T.NonBillableHours,0) + ISNULL(T.TimeOffHours,0)  + ISNULL(T.NoCostHours ,0)  AS [TotalHours],
+			round(round(isnull(T.CostPerHour,0),3),2) AS [PayRate],
+			(ISNULL([T].[BillableHours],0) + ISNULL(T.NonBillableHours,0) + ISNULL(T.TimeOffHours,0)) * (round(round(isnull(T.CostPErHour,0),3),2)) AS [TotalPayable],
+			5 AS [Rank1],
+			''ZZZZZZZZZ|ZZZZZZZZZ|ZZZZZZZZZ'' AS [Rank2]
+		FROM @Temp T 
+	)A
+	GROUP BY [A].Division, A.Rank2, A.Rank1
+	) B
+GROUP BY  B.Rank2, B.Rank1, B.[Division]
+
+
+--Final Report
+
+SELECT
+	CASE WHEN TS.Rank1 IN (0,5) THEN ''<B>'' WHEN TS.Rank1 IN (2) THEN ''<BI>'' ELSE '''' END + ISNULL(TS.Division,'''') AS [BILLING REGION],
+	TS.StaffBusinessUnit AS [BUSINESS UNIT],
+	TS.StaffNo AS [STAFF NO],
+	TS.Staff AS [STAFF NAME],
+	TS.Client AS [CLIENT],
+	TS.Project AS [PROJECT],
+	TS.Module AS [WORK CODE],
+	TS.[Date] AS [TIMESHEET DATE],
+	BS.Value as [BILLING STATUS],
+	CASE WHEN TS.Rank1 IN (1,2,5) THEN CAST(ISNULL(TS.BillableHours,0) AS MONEY) ELSE NULL END AS [BILLABLE HOURS],
+	CASE WHEN TS.Rank1 IN (1,2,5) THEN CAST(ISNULL(TS.NonBillableHours,0) AS MONEY) ELSE NULL END AS [NON-BILLABLE HOURS],
+	CASE WHEN TS.Rank1 IN (1,2,5) THEN CAST(ISNULL(TS.TimeOffHours,0) AS MONEY) ELSE NULL END AS [TIME OFF HOURS],
+	CASE WHEN TS.Rank1 IN (1,2,5) THEN CAST(ISNULL(TS.NoCostHours,0) AS MONEY) ELSE NULL END AS [NO COST HOURS],
+	CASE WHEN TS.Rank1 IN (1,2,5) THEN CAST(ISNULL(TS.TotalHours,0) AS MONEY) ELSE NULL END AS [TOTAL HOURS],
+	CASE WHEN TS.Rank1 IN (1,2,5) THEN CAST(ISNULL(TS.BillableHours,0) +ISNULL(TS.NonBillableHours,0) +  ISNULL(TS.TimeOffHours,0)  AS MONEY) ELSE NULL END AS [TOTAL PAYABLE HOURS],
+	CASE WHEN TS.Rank1 IN (1,2,5) THEN CAST(ISNULL(TS.PayRate,0) AS MONEY) ELSE NULL END AS [PAY RATE],
+	CASE WHEN TS.Rank1 IN (1,2,5) THEN CAST(ISNULL(TS.TotalPayable,0) AS MONEY) ELSE NULL END AS [TOTAL PAYABLE VALUE]
+FROM @TSReport TS
+LEFT JOIN (SELECT LookupID, Value FROM Lookup WHERE Class LIKE ''Billing Status'' 
+			UNION ALL SELECT 0, ''Billable''  
+			UNION ALL SELECT 1, ''Non-Billable'' 
+			UNION ALL SELECT 2, ''In Progress'' 
+			UNION ALL SELECT 3, ''Overtime''  
+			UNION ALL SELECT 4, ''Non-Billable, No Cost''
+           ) BS
+	ON TS.BillingStatusID = BS.LookupID
+
+ORDER BY [Rank2], [Rank1], Staff, [Date]
+
+SET ANSI_WARNINGS ON
+SET NOCOUNT OFF', 0, '2022-10-07 18:51:02.000', 0, 0, 1, 'FUSIONDEV', 'YogeshA')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1960, N'cv_ContractorPayrollReport_Consolidated_ForeignCurrency', N'', N'--cv_ContractorPayrollReport_Consolidated_ForeignCurrency
+
+SET ANSI_WARNINGS OFF
+SET NOCOUNT ON
+
+--Temp Table for collecting timesheet data, cost rates, and project rates
+DECLARE @Temp TABLE
+(
+[DuplicateCount] int,
+[TSDate] datetime,
+[Acc No] varchar(50),
+[Company] varchar(1000),
+[Project No] varchar(50),
+[Project] varchar(500),
+[Module] varchar(500),
+[Staff No] varchar(50),
+[Staff] varchar(1000),
+[Hours] decimal(18,2),
+[Rate] decimal(18,2),
+[CostPerHour] decimal(18,2),
+[CostPerMonth] decimal(18,2),
+[BusinessUnit] varchar(1000),
+[BillableHours] decimal(18,2),
+[NonBillableHours] decimal(18,2),
+[TimeOffHours] decimal(18,2),
+[NoCostHours] decimal(18,2),
+[BillingTypeID] int,
+[StaffBusinessUnit] varchar(1000),
+[EntityID] int,
+[ProjectID] int,
+[UserID] int,
+[IsPermanent] bit,
+[BillingStatusID] int
+)
+
+--Populate Temp Table
+INSERT INTO @Temp
+SELECT 
+count(DA.Timesheetid),
+DA.Date,
+isnull(E.AccountNum, E.EntityID), 
+isnull(E.Company,''''),
+isnull(P.ProjectNum,convert(varchar,P.ProjectID)),
+isnull(P.ProjectName,''''),
+isnull(M.ModuleName,''''),
+isnull(S.StaffNum,S.StaffID),
+S.Staff,
+sum(DateDiff(n, DA.[Date], DA.EndDate) /60.00) as [Hours],
+sum(CASE WHEN  (RCA.ConsultantID) is not null THEN (RCA.[RateAmount]) ELSE CASE WHEN PBT.[BillingTypeID]= 2 THEN [FixedProjectRate] ELSE CASE WHEN isnull(RCR.IsFixedMonthlyRate,0) =1 THEN RCR.[RateAmount] ELSE CASE WHEN isnull(RCR.IsFixedMonthlyRate,0) =0 THEN RCR.[RateAmount] END END END END )  as [Rate],
+ISNULL(RCC.[RateAmount],isnull(CASE WHEN isnull(IsHourlyContractor,0) = 1 THEN CTC.AnnualPayrollCosts  ELSE CTC.EstHourlyCost END ,S.CostToCompany)) as [CostPerHour],
+CASE WHEN isnull(IsHourlyContractor,0) = 1  THEN null ELSE CTC.EstMonthlyCost END as [CostPerMonth],
+ISNULL(LBusUnit.Value, '''') AS [BusinessUnit],
+CASE WHEN BillingStatusID = 0  AND isnull(WT.Value,'''') not like ''%No Cost%'' AND isnull(WT.Value,'''') not like ''%Leave%'' AND isnull(WT.Value,'''') NOT like ''%Holiday%'' THEN sum(DateDiff(n, DA.[Date], DA.EndDate) /60.00) ELSE 0 END as [BillableHours],
+CASE WHEN BillingStatusID <> 0 AND  BillingStatusID <> 4   AND isnull(WT.Value,'''') not like ''%Leave%'' AND isnull(WT.Value,'''') NOT like ''%Holiday%'' THEN sum(DateDiff(n, DA.[Date], DA.EndDate) /60.00) ELSE 0 END as [NonBillableHours],
+CASE WHEN BillingStatusID <> 4 AND (isnull(WT.Value,'''') like ''%Leave%'' OR isnull(WT.Value,'''') like ''%Holiday%'')  THEN sum(DateDiff(n, DA.[Date], DA.EndDate) /60.00) ELSE 0 END as [TimeOffHours],
+CASE WHEN BillingStatusID = 4 THEN sum(DateDiff(n, DA.[Date], DA.EndDate) /60.00) ELSE 0.0 END as [NoCostHours],
+max(CASE WHEN isnull(RCR.IsCostPlusValue,0) =1 THEN 9 ELSE CASE WHEN isnull(RCR.IsCostPlusMarkup,0) = 1 THEN 8 ELSE CASE WHEN [BillingTypeID] = 7 THEN 7 ELSE CASE WHEN  (RCA.ConsultantID) is not null THEN 6 ELSE CASE WHEN [BillingTypeID]= 2 THEN 2 ELSE CASE WHEN isnull(RCR.IsFixedMonthlyRate,0) =1 THEN 1 ELSE CASE WHEN isnull(RCR.IsFixedMonthlyRate,0) =0 THEN  0 END END END END END END END) as [BillingTypeID],
+-- 0=hourly rate per user, 1=fixed rate per user (regardless of hours), 2=fixed rate per project, 3=Milestone based, 4=Adhoc, 5=SLA, 6=Fixed Client Rate, 7=Internal, 8=CTC + Markup%, 9=CTC + Value
+LSBusUnit.Value as [StaffBusinessUnit],
+P.EntityID, 
+P.[ProjectID], 
+DA.[ForUserID], 
+S.isPermanent,
+DA.BillingStatusID 
+FROM
+	(	
+		--Timesheets not yet authorised
+		SELECT  TimesheetID, ForUserID, ProjectID, ModuleID,DevApptStatus,[Date],EndDate,EntityID,Notes,[Subject],DA.GeneralDescription, null as [OverrideRate], 
+		isnull(T.NeedInvoice,0) as [BillingStatusID], 
+		1 as [LineStatusID]
+		FROM DevAppointment DA
+		LEFT JOIN (SELECT TimesheetID, DevApptID, NeedInvoice FROM Timesheet) T
+			ON DA.DevApptID = T.DevApptID
+		WHERE isnull(T.TimesheetID,0) NOT in (SELECT TimesheetID FROM TimesheetBilling)
+		
+		UNION ALL
+		--Timesheets already authorised
+		SELECT TimesheetID, UserID, ProjectID, ModuleID, null as [DevapptStatus], Timesheetdate, dateadd(n,TotalHours * 60.00 ,Timesheetdate),EntityID, Notes, [Subject], ClientRef , overriderate,isnull(BillingStatusID,0),isnull(LineStatusID,1)
+		FROM TimesheetBilling
+	) DA
+LEFT JOIN (SELECT UserID, StaffID FROM Users) U
+	ON DA.ForUserID = U.UserID
+LEFT JOIN (SELECT StaffID, CASE WHEN isnull(Nickname,'''') = '''' THEN Firstname ELSE NickName END + '' '' + isnull(surname,'''') as [Staff], StaffNum, JobDepartment, CASE WHEN isContractor = 1 OR isOther = 1 THEN 0 ELSE 1 END as [IsPermanent], DoNotShowOnBillingReport, CostToCompany, IsContractor, isOther   FROM Staff) S
+	ON U.StaffID = S.StaffID 
+LEFT JOIN (SELECT * FROM StaffCost) CTC
+	ON S.StaffID = CTC.StaffID AND DA.[Date] between CTC.ValidFrom AND CTC.ValidTo
+LEFT JOIN (SELECT SL.StaffID,  isnull(SL.ChangedToDeptID ,SL.CurrentDeptID) as [CurrentDeptID], SL.EffectiveDate as [FromDate], isnull(min(SLi.EffectiveDate),''9999/12/31'' )  as [ToDate]
+			FROM Staff_Log SL
+			LEFT JOIN (SELECT * FROM Staff_Log) SLi
+			ON SL.StaffID = SLi.StaffID AND Sli.EffectiveDate > SL.EffectiveDate
+			GROUP BY SL.StaffID,  isnull(SL.ChangedToDeptID ,SL.CurrentDeptID), SL.EffectiveDate
+			UNION ALL
+			SELECT StaffID, ChangedFromDeptID , ''1900/01/01'' , EffectiveDate  FROM Staff_Log
+			WHERE ID in (SELECT Min(ID) FROM Staff_Log GROUP BY StaffID )
+			)	SL
+	ON S.StaffID= SL.StaffID AND DA.[Date] BETWEEN SL.FromDate AND SL.ToDate
+LEFT JOIN (SELECT ProjectID,  ProjectNum, ProjectName, EntityID,DivID, projectTypeID, JobDepartmentID, isnull(FixedClientRate,0) as[FixedClientRate] FROM Projects) P
+	ON DA.ProjectID = P.ProjectID
+LEFT JOIN (SELECT  ProjectId,  isnull(Amount,0) as [FixedProjectRate], DateFrom, DateTo FROM ProjectFixedBilling) PFB
+	ON DA.ProjectID = PFB.ProjectID AND DA.[Date] Between  convert(varchar,PFB.DateFrom,111) + '' 00:00:00'' AND  convert(varchar,PFB.DateTo,111) + '' 23:59:59''
+LEFT JOIN (SELECT ProjectID, Min(StaffID) as [StaffID] FROM ProjectManagers Group by ProjectID) PM
+	ON P.ProjectID = PM.ProjectID
+LEFT JOIN (SELECT ModuleID, ModuleName,TimesheetReportCatID,[Status] FROM Modules) M
+	ON DA.ModuleID = M.ModuleID
+LEFT JOIN (SELECT * FROM Lookup) WT
+	ON M.TimesheetReportCatID = WT.Lookupid
+LEFT JOIN (SELECT EntityID, Company, AccountNum FROM Entity) E
+	ON DA.EntityID = E.EntityID
+LEFT JOIN (SELECT LookupID, Value FROM Lookup) LS
+	ON DA.DevApptStatus = LS.LookupID
+LEFT JOIN (SELECT ProjectID, ModuleID, ConsultantID, RateAmount as [RateAmount], IsFixedMonthlyRate, IsCostPlusMarkup, IsCostPlusValue, ValidFrom, ValidTo FROM RateCardAmount WHERE isnull(IsCostToCompany,0) = 0 AND isnull(RateAmount,0) > 0 ) RCR
+	ON (DA.ProjectID = RCR.ProjectID ) AND DA.ModuleID = RCR.ModuleID AND S.StaffID = RCR.ConsultantID AND DA.[Date] BETWEEN  RCR.ValidFrom AND RCR.ValidTo
+LEFT JOIN (SELECT ProjectID, ModuleID, ConsultantID, RateAmount as [RateAmount], ValidFrom, ValidTo FROM RateCardAmount WHERE isnull(IsCostToCompany,0) = 1 ) RCC
+	ON (DA.ProjectID = RCC.ProjectID OR RCC.ProjectID = 0 ) AND (DA.ModuleID = RCC.ModuleID  OR RCC.ModuleID =0) AND S.StaffID = RCC.ConsultantID AND DA.[Date] BETWEEN  RCC.ValidFrom AND RCC.ValidTo
+LEFT JOIN Lookup LBusUnit 
+	ON LBusUnit.LookupID = P.JobDepartmentID
+LEFT JOIN Lookup LSBusUnit 
+	ON LSBusUnit.LookupID = isnull(SL.CurrentDeptID, S.JobDepartment)
+LEFT JOIN (SELECT ProjectID, max(BillingTypeID) as [BillingTypeID] FROM ProjectBilling WHERE BillingTypeID <> 6 GROUP BY ProjectID) PBT
+	ON P.ProjectID = PBT.ProjectID
+LEFT JOIN (SELECT distinct ConsultantID, ProjectID, ValidFrom, ValidTo,RateAmount FROM RateCardAmount WHERE IsFixedClientRate = 1  AND isnull(RateAmount,0) <> 0 ) RCA
+	ON S.StaffID = RCA.ConsultantID AND P.ProjectID = RCA.ProjectID AND DA.Date Between RCA.ValidFrom AND RCA.ValidTo
+{where}
+
+GROUP BY Da.TimesheetID, isnull(E.AccountNum, E.EntityID), isnull(E.Company,''''),isnull(P.ProjectNum,convert(varchar,P.ProjectID)),isnull(P.ProjectName,''''),
+isnull(S.StaffNum,S.StaffID),S.Staff,DA.OverrideRate,  M.ModuleName, LBusUnit.Value,LineStatusID,RCC.[RateAmount],CTC.EstHourlyCost, 
+S.CostToCompany,DA.BillingStatusID, WT.Value, LSBusUnit.Value,P.EntityID,P.ProjectID,DA.ForUserID,CTC.IsHourlyContractor,CTC.EstMonthlyCost,DA.Date, S.IsPermanent, CTC.AnnualPayrollCosts 
+
+
+--Create Report Table
+DECLARE @TSReport TABLE
+(
+--[Description] varchar(1000),
+[Division] varchar(1000),
+[StaffBusinessUnit] varchar(1000),
+[StaffNo] varchar(500),
+[Staff] varchar(500),
+[Client] varchar(500),
+[Project] varchar(1000),
+[Module] varchar(1000),
+[Date] varchar(20),
+[BillableHours] decimal(18,2),
+[NonBillableHours] decimal(18,2),
+[TimeOffHours] decimal(18,2),
+[NoCostHours] decimal(18,2),
+[TotalHours] decimal(18,2),
+[PayRate] decimal(18,2),
+[TotalPayable] decimal(18,2),
+[Rank1] decimal(18,2),
+[Rank2] varchar(1000),
+[BillingStatusID] int
+)
+
+
+--Details (Rank 1)
+INSERT INTO @TSReport ([Division], StaffBusinessUnit, StaffNo, Staff, Client, Project, Module, [Date], BillableHours, NonBillableHours, TimeOffHours,[NoCostHours], TotalHours, PayRate, TotalPayable, [BillingStatusID], [Rank1], [Rank2])
+SELECT 
+	LPDiv.value AS [Division],
+	T.StaffBusinessUnit AS [StaffBusinessUnit],
+	[T].[Staff No] AS [Staff No],
+	T.Staff AS [Staff],
+	T.Company AS [Client],
+	''('' + ISNULL([T].[Project No],'''') + '') '' + ISNULL(T.Project,'''') AS [Project],
+	T.Module AS [Module],
+	CONVERT(VARCHAR,T.[TSDate],111) AS [Date],
+	[T].[BillableHours] AS [BillableHours],
+	[T].[NonBillableHours] AS [NonBillableHours],
+	[T].[TimeOffHours] AS [TimeOffHours],
+	T.[NoCostHours],
+	ISNULL([T].[BillableHours],0) + ISNULL(T.NonBillableHours,0) + ISNULL(T.TimeOffHours,0) + ISNULL(T.[NoCostHours],0) AS [TotalHours],
+	round(round(T.CostPerHour,3),2) AS [PayRate],
+	(ISNULL([T].[BillableHours],0) + ISNULL(T.NonBillableHours,0) + ISNULL(T.TimeOffHours,0)) * (round(round(isnull(T.CostPerHour ,0),3),2)) AS [TotalPayable],
+	T.[BillingStatusID],
+	1 AS [Rank1],
+	T.[Staff] + ''|'' + T.[Staff] AS [Rank2]
+FROM @Temp T
+LEFT JOIN (SELECT ProjectID, DivID FROM Projects) P
+	ON T.ProjectID = P.ProjectID 
+LEFT JOIN Lookup LPDiv
+	ON P.DivID = LPDiv.LookupID 
+
+
+--Grand Total (Rank 5)
+INSERT INTO @TSReport ([Date], BillableHours, NonBillableHours, TimeOffHours,[NoCostHours], TotalHours, PayRate, TotalPayable, [Rank2], [Rank1])
+SELECT [B].[Division],
+	SUM(B.BillableHours) AS [BillableHours],
+	SUM(B.NonBillableHours) AS [NonBillableHours],
+	SUM(B.TimeOffHours) AS [TimeOffHours],
+	SUM(B.NoCostHours) AS [NoCostHours],
+	SUM(B.TotalHours) AS [TotalHours],
+	SUM(B.TotalPayable) / CASE WHEN SUM(B.TotalHours) - SUM(B.NoCostHours) <>0 THEN SUM(B.TotalHours)-SUM(B.NoCostHours) ELSE 1 END as [PayRate],
+	SUM(B.TotalPayable) AS [TotalPayable],
+	[B].[Rank2],
+	[B].[Rank1]
+FROM (
+	SELECT 
+	  A.Division,
+	  SUM(A.BillableHours) AS [BillableHours],
+	  SUM(A.NonBillableHours) AS [NonBillableHours],
+	  SUM(A.TimeOffHours) AS [TimeOffHours],
+	  SUM(A.NoCostHours) AS [NoCostHours],
+	  SUM(A.TotalHours) AS [TotalHours],
+	   SUM(A.TotalPayable) AS [TotalPayable],
+	  [Rank2],
+	  [Rank1]
+	FROM (
+ 		SELECT
+			''Grand Total: '' AS [Division],
+			T.StaffBusinessUnit AS [StaffBusinessUnit],
+			[T].[Staff No] AS [Staff No],
+			T.Staff AS [Staff],
+			T.Company AS [Client],
+			''('' + ISNULL([T].[Project No],'''') + '') '' + ISNULL(T.Project,'''') AS [Project],
+			T.Module AS [Module],
+			T.[TSDate] AS [Date],
+			[T].[BillableHours] AS [BillableHours],
+			[T].[NonBillableHours] AS [NonBillableHours],
+			[T].[NoCostHours]  AS [NoCostHours],
+			[T].[TimeOffHours] AS [TimeOffHours],
+			ISNULL([T].[BillableHours],0) + ISNULL(T.NonBillableHours,0) + ISNULL(T.TimeOffHours,0)  + ISNULL(T.NoCostHours ,0)  AS [TotalHours],
+			round(round(isnull(T.CostPerHour,0),3),2) AS [PayRate],
+			(ISNULL([T].[BillableHours],0) + ISNULL(T.NonBillableHours,0) + ISNULL(T.TimeOffHours,0)) * (round(round(isnull(T.CostPErHour,0),3),2)) AS [TotalPayable],
+			5 AS [Rank1],
+			''ZZZZZZZZZ|ZZZZZZZZZ|ZZZZZZZZZ'' AS [Rank2]
+		FROM @Temp T 
+	)A
+	GROUP BY [A].Division, A.Rank2, A.Rank1
+	) B
+GROUP BY  B.Rank2, B.Rank1, B.[Division]
+
+
+--Final Report
+
+SELECT
+	CASE WHEN TS.Rank1 IN (0,5) THEN ''<B>'' WHEN TS.Rank1 IN (2) THEN ''<BI>'' ELSE '''' END + ISNULL(TS.Division,'''') AS [BILLING REGION],
+	TS.StaffBusinessUnit AS [BUSINESS UNIT],
+	TS.StaffNo AS [STAFF NO],
+	TS.Staff AS [STAFF NAME],
+	CASE WHEN TS.Rank1 IN (1,2,5) THEN sum(CAST(ISNULL(TS.BillableHours,0) AS MONEY)) ELSE NULL END AS [BILLABLE HOURS],
+	CASE WHEN TS.Rank1 IN (1,2,5) THEN sum(CAST(ISNULL(TS.NonBillableHours,0) AS MONEY)) ELSE NULL END AS [NON-BILLABLE HOURS],
+	CASE WHEN TS.Rank1 IN (1,2,5) THEN sum(CAST(ISNULL(TS.TimeOffHours,0) AS MONEY)) ELSE NULL END AS [TIME OFF HOURS],
+	CASE WHEN TS.Rank1 IN (1,2,5) THEN sum(CAST(ISNULL(TS.NoCostHours,0) AS MONEY)) ELSE NULL END AS [NO COST HOURS],
+	CASE WHEN TS.Rank1 IN (1,2,5) THEN sum(CAST(ISNULL(TS.TotalHours,0) AS MONEY)) ELSE NULL END AS [TOTAL HOURS],
+	CASE WHEN TS.Rank1 IN (1,2,5) THEN sum(CAST(ISNULL(TS.BillableHours,0) +ISNULL(TS.NonBillableHours,0) +  ISNULL(TS.TimeOffHours,0)  AS MONEY)) ELSE NULL END AS [TOTAL PAYABLE HOURS],
+	CASE WHEN TS.Rank1 IN (1,2,5) THEN (CAST(ISNULL(TS.PayRate,0) AS MONEY)) ELSE NULL END AS [PAY RATE],
+	CASE WHEN TS.Rank1 IN (1,2,5) THEN sum(CAST(ISNULL(TS.TotalPayable,0) AS MONEY)) ELSE NULL END AS [TOTAL PAYABLE VALUE],
+	'''' as [ADDITIONAL PAYMENTS],
+	'''' as [OVERTIME],
+	CASE WHEN TS.Rank1 IN (1,2,5) THEN sum(CAST(ISNULL(TS.TotalPayable,0) AS MONEY)) ELSE NULL END AS [TO BE PAID],
+	'''' as [COMMENTS]
+FROM @TSReport TS
+GROUP BY TS.StaffNo, TS.StaffBusinessUnit, TS.Staff, TS.Division, TS.Rank1, TS.Rank2 ,TS.PayRate
+ORDER BY [Rank2], [Rank1], Staff
+
+
+
+
+
+
+
+SET ANSI_WARNINGS ON
+SET NOCOUNT OFF', 0, '2022-10-07 18:51:32.000', 0, 0, 1, 'FUSIONDEV', 'YogeshA')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1961, N'cv_CreateRentralContractLines', N'', N'-- cv_CreateRentralContractLines
+select DD.*,R.StartDate, R.EndDate, R.BasePriceEx, R.BaseCostPriceEx, R.RentalID,R.RentalPeriodType, R.Duration, STK.IsTangible 
+        FROM [DEBTOR_DETAIL] DD INNER JOIN (Select StockID As StockMasterID, IsTangible from AccStock ) STK ON Dd.StockID = STK.StockMasterID 
+        LEFT JOIN (select RR.LineID as RLineID, RR.StartDate, RR.EndDate, RR.BasePriceEx, RR.BaseCostPriceEx, RR.Duration, RR.RentalID,RR.RentalPeriodType From Rental RR) R on R.RLineID = DD.RentalLineID 
+        WHERE DD.LineID IN ({doclineids})
+', 0, '2022-10-12 15:04:44.000', 0, 0, 1, 'FUSIONDEV', 'YogeshA')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1962, N'cv_rpt_api_outstanding_custom', N'', N'-- cv_rpt_api_outstanding_custom
+-- Oct 15 2022  Mrugendra (Yogesh) Bhure
+-- Please replace {date} and {divisionid} placeholders to run. DivisionId is expected to be a comma separated list. 
+-- {divisionid} placeholder is at one more place on line #125
+
+declare @date  datetime= ''{date}''
+declare @div varchar(MAX)=  ''{divisionid}''
+declare @monthNames nvarchar(MAX)=''''
+declare @monthNamesPD nvarchar(MAX)=''''
+
+--create temp table
+Drop table if exists #tblCustomOutstanding
+
+create table #tblCustomOutstanding(
+	DocId bigint,
+	LineID bigint,
+	AccountNum varchar(100),
+	Staff varchar(100),
+	Region varchar(255),
+	DateCreated DateTime,
+	StockDescription varchar(MAX),
+	[Qty] float,
+	[Unit Price] money,
+	SubTotal money,
+	Outstanding money,
+	[Payroll Deduction] datetime,
+	[Paid] money,
+	[Deduction Month] varchar(8),
+	[Deduction Month PD] varchar(11)	
+)
+-- Collect qualified records into temp table
+insert into #tblCustomOutstanding
+SELECT
+DM.DocID,
+	Dd.LineID,		
+  E.AccountNum,	
+  e.Company as Staff,
+  Dm.Region,
+  DM.DateCompleted As [Inv Date],
+  DD.StockDescription,
+  Dd.Qty,
+  Dd.PriceEx as [Unit Price],
+  Subtotal.Val as SubTotal  ,
+  [Outstanding],
+  [Payroll Deduction],
+  PaymentPortion,
+  PayMonth,
+  concat(''PD-'',PayMonth)
+  FROM 
+  [DEBTOR_DETAIL] DD 
+  CROSS APPLY (select DD.PriceEx * DD.Qty * (1 - isnull(DD.Discperc,0) / 100) *  (isnull(DD.HandlingFeePerc,0) /100 + 1)  * (isnull(DD.Tax,0) /100 + 1)) as SUBTOTAL(val) 
+   JOIN [Fusion_VDS].[dbo].[DEBTOR_MASTER] DM ON
+  Dm.DocID=DD.DocID 
+  LEFT JOIN (SELECT EntityID, IsSupplier,  CASE WHEN isnull(Accountnum,'''') ='''' THEN Convert(varchar,EntityID) ELSE Accountnum END as [AccountNum], Company,SalesConsID FROM Entity) E
+			ON DM.EntityID = E.EntityID
+	-- Get Payments by DocID (Not breaking payments by line item), perhaps going forward.		
+	LEFT JOIN 
+	(
+			SELECT  Max(M.DateCompleted)  as [Payroll Deduction], sum(isnull(P.PaymentPortion,0) + isnull(PRefund.PaymentPortion,0)) as [PaymentPortion],
+			format(DateCompleted,''MMM-yyyy'') as PayMonth, Concat(''PD-'',format(DateCompleted,''MMM-yyyy'')) as PayMonth2 ,P.InvoiceDocID 
+			FROM DEBTOR_MASTER M 
+	        LEFT JOIN (SELECT PaymentPortion, InvoiceDocID, PaymentDocID,SettlementDiscount, EntityID FROM DEBTOR_PAYMENT) P
+	        ON M.DocID  = P.PaymentDocID
+			LEFT JOIN (SELECT PaymentPortion, InvoiceDocID, PaymentDocID,SettlementDiscount, EntityID FROM DEBTOR_PAYMENT) PRefund
+	        ON M.DocID  = PRefund.InvoiceDocID --Payment allocated to payment!
+	        WHERE DocType = ''Payment Receipt'' AND DocStatus = ''Completed'' AND P.InvoiceDocID is not null  AND DateCompleted < @Date   
+	        GROUP By P.InvoiceDocID,format(DateCompleted,''MMM-yyyy'')
+	) DP ON Dm.DocID = DP.InvoiceDocId  	
+	-- Calculate oustanding by invoice.
+	left join (
+
+SELECT (	cast(dbo.fnFormatNumber((isnull(totalincl,0)  / isnull(DM.ROE,1))) as money)
+						- cast(dbo.fnFormatNumber((isnull(DP.Paid,0)/ isnull([TotalRCs],1))) as money)
+						- cast(dbo.fnFormatNumber(((isnull(TotalCredit,0)) + (isnull(CrdAllocated,0)/isnull([TotalRCs],1)) + (isnull(DP.[Discounted],0) / isnull([TotalRCs],1) ) + (isnull(LAD.TRnAllocated,0) / isnull([TotalRCs],1)))) as money)) as [Outstanding],
+	Dm.docId
+	FROM DEBTOR_MASTER DM
+	LEFT JOIN (SELECT DocID,  Sum(PriceEx * Qty * ((100 - isnull(Discperc,0))/100) * (isnull(HandlingFeePerc,0) /100 + 1) * (isnull(Tax,0) /100 + 1) ) as [TotalIncl], isnull(ReportCategoryID,0) as [ReportCategoryID] FROM DEBTOR_DETAIL WHERE isnull(ComponentOfLineID,0) = 0 AND ISNULL(StockID,0) <> 0 AND  isnull(qty,0) * isnull(PriceEx,0) <> 0 group by docid, isnull(ReportCategoryID,0)) DD
+	ON DD.DocID = DM.DocID
+	LEFT JOIN (SELECT   DocID, Count([RCIDs]) as [TotalRCs] FROM /*This is used to split credit notes and payment receipts across an invoice that has multiple report categories*/
+				(SELECT isnull(ReportCategoryID,0) as [RCIDs], DocID FROM DEBTOR_DETAIL WHERE ISNULL(StockID,0) <> 0 AND  isnull(qty,0) * isnull(PriceEx,0) <> 0 AND isnull(ComponentOfLineID,0) = 0 Group By DocID,isnull(ReportCategoryID,0)) A
+				GROUP BY DocID
+				) RC
+	ON DM.DocID = RC.DocID
+	LEFT JOIN (SELECT EntityID, AlternateCompanyID, Company FROM Entity) E
+	ON DM.EntityID = E.EntityID
+	LEFT JOIN (SELECT sum(isnull(P.PaymentPortion,0) + isnull(PRefund.PaymentPortion,0)) as [Paid],sum(isnull(P.SettlementDiscount,0) + isnull(PRefund.SettlementDiscount,0)) as [Discounted] ,P.InvoiceDocID FROM DEBTOR_MASTER M 
+	        LEFT JOIN (SELECT PaymentPortion, InvoiceDocID, PaymentDocID,SettlementDiscount, EntityID FROM DEBTOR_PAYMENT) P
+	        ON M.DocID  = P.PaymentDocID
+			LEFT JOIN (SELECT PaymentPortion, InvoiceDocID, PaymentDocID,SettlementDiscount, EntityID FROM DEBTOR_PAYMENT) PRefund
+	        ON M.DocID  = PRefund.InvoiceDocID --Payment allocated to payment!
+	       WHERE DocType = ''Payment Receipt'' AND DocStatus = ''Completed'' AND P.InvoiceDocID is not null  AND DateCompleted < @Date   
+	       GROUP By P.InvoiceDocID) DP
+	ON Dm.DocID = DP.InvoiceDocId  
+	LEFT JOIN (SELECT PreviousDocID, Sum(PriceEx * Qty * ((100 - isnull(Discperc,0))/100) * (isnull(HandlingFeePerc,0) /100 + 1) * (isnull(D.Tax,0) /100 + 1) ) / isnull(M.ROE,1) as [TotalCredit], D.ReportCategoryID FROM DEBTOR_MASTER M
+		  LEFT JOIN (SELECT DocID, PriceEx, Qty,DiscPerc, Tax,HandlingFeePerc, ReportCategoryID FROM DEBTOR_DETAIL WHERE isnull(ComponentOfLineID,0) = 0) D
+		ON M.DocID = D.DocID
+		WHERE DocType = ''Credit Note''  AND DocStatus = ''Completed''  AND DateCompleted < @Date 
+		Group by PreviousDocID, M.ROE, D.ReportCategoryID) DM2
+	ON Dm.DocID = DM2.PreviousDocID AND isnull(DD.ReportCategoryID,0) = isnull(DM2.ReportCategoryID,0)
+	LEFT JOIN (SELECT sum(isnull(PaymentPortion,0))  as [CrdAllocated] ,InvoiceDocID FROM DEBTOR_MASTER M 
+	        LEFT JOIN (SELECT PaymentPortion, InvoiceDocID, PaymentDocID FROM DEBTOR_PAYMENT) P
+	        ON M.DocID  = P.PaymentDocID
+	       WHERE  DocType = ''Credit Note''  AND InvoiceDocID is not null AND DateCompleted < @Date  AND isnull(M.PreviousDocID,0) = 0
+	       GROUP By InvoiceDocID, M.ROE) CrdDP
+	ON Dm.DocID = CrdDP.InvoiceDocId
+	LEFT JOIN (SELECT sum( isnull(Credit,0) - isnull(Debit,0)) as [TrnAllocated], InvoiceDocID, Entityid FROM LEDGER_ADJUST_DETAIL LAD 
+				LEFT JOIN (SELECT DocID, IsComplete FROM LEDGER_ADJUST_MASTER) LAM ON LAD.DocID = LAM.DocID 
+				WHERE   isnull(LAD.InvoiceDocID, 0) <> 0  AND LAM.IsComplete = 1
+				 GROUP BY LAD.InvoiceDocID,Entityid ) LAD
+	ON DM.DocID = LAD.InvoiceDocID AND DM.EntityID = LAD.Entityid 
+	LEFT JOIN (SELECT ProjectID, ProjectName  From Projects) P
+	ON DM.ProjectID = P.ProjectID
+	LEFT JOIN (SELECT DivisionID, Prefix from AccDocumentSetup ) DS 
+	ON DM.DivisionID = DS.DivisionID
+	LEFT JOIN (SELECT DateCreated,EntityID, DivisionID as [DivID], UseEC FROM AccOpeningBalance) AOB 
+	ON DM.Entityid = AOB.EntityID AND isnull(DM.UseEC,0) = isnull(AOB.UseEC,0) AND DM.DivisionID = AOB.DivID
+	WHERE DocType in (''Invoice'') AND DocStatus = ''Completed'' AND DateCompleted < @Date 
+	-- AND isnull(DM.UseEC,0) = @UseEc	
+	AND DM.DateCompleted >= isnull(AOB.DateCreated, ''1800/01/01'')	
+	AND(	cast(dbo.fnFormatNumber((isnull(totalincl,0)  / isnull(DM.ROE,1))) as money)
+						- cast(dbo.fnFormatNumber((isnull(DP.Paid,0)/ isnull([TotalRCs],1))) as money)
+						- cast(dbo.fnFormatNumber(((isnull(TotalCredit,0)) + (isnull(CrdAllocated,0)/isnull([TotalRCs],1)) + (isnull(DP.[Discounted],0) / isnull([TotalRCs],1) ) + (isnull(LAD.TRnAllocated,0) / isnull([TotalRCs],1)))) as money))
+						<> 0) as cb on DM.DocId = cb.DocID
+
+	WHERE DocType in (''Invoice'') AND DocStatus = ''Completed'' AND DateCompleted < @Date  AND ( @div = ''0'' OR DM.DivisionID in ({divisionid}) )	
+	AND isnull(ComponentOfLineID,0) = 0 AND ISNULL(StockID,0) <> 0
+	AND (cb.Outstanding is not null)
+
+--create list of dynamic columns  based on payment allocation
+SELECT @monthNames += QuoteName([Deduction Month]) +'','' from (select [Deduction Month], Year([Payroll Deduction]) Y,Month([Payroll Deduction]) M from #tblCustomOutstanding  group by [Deduction Month], Year([Payroll Deduction]),Month([Payroll Deduction])) cte where [Deduction Month] is not null order by Y,M 
+SELECT @monthNamesPD += QuoteName(concat(''PD-'',[Deduction Month])) +'','' from (select [Deduction Month], Year([Payroll Deduction]) Y,Month([Payroll Deduction]) M from #tblCustomOutstanding  group by [Deduction Month], Year([Payroll Deduction]),Month([Payroll Deduction])) cte where [Deduction Month] is not null order by Y,M 
+
+SET @monthNames = LEFT( @monthNames, LEN(@monthNames) - 1)
+SET @monthNamesPD = LEFT( @monthNamesPD, LEN(@monthNamesPD) - 1)
+
+declare @sql nvarchar(MAX)
+declare @sql_select nvarchar(MAX)=''SELECT AccountNum as AccountNumber, Staff, Region, Datecreated as [Inv Date], StockDescription as [Stock Item], qty as [QTY],[Unit Price] as UnitPrice,outstanding as [Outstanding],''
+
+-- create aggregates base query to group records by docid,lineid
+SELECT @sql_select += CONCAT( ''MAX('', QUOTENAME(concat(''PD-'',[Deduction Month])),'') ''
+, '''', ''[Payment Allocation]'','',''
+,CONCAT( ''MAX('', QUOTENAME(concat('''',[Deduction Month])),'') ''
+, '''', QUOTENAME(concat('''',[Deduction Month])),'',''))
+ from (select [Deduction Month], Year([Payroll Deduction]) Y,Month([Payroll Deduction]) M from #tblCustomOutstanding  group by [Deduction Month], Year([Payroll Deduction]),Month([Payroll Deduction])) cte where [Deduction Month] is not null order by Y,M
+
+SET @sql_select = LEFT( @sql_select, LEN(@sql_select) - 1) 
+
+set @sql_select = @sql_select + '' from ('' +
+''select * From
+(
+	select DocID,AccountNum, Staff, Region, Datecreated, StockDescription, qty,[Unit Price],outstanding,Paid,[Deduction Month],[Payroll Deduction], [Deduction Month PD]  From #tblCustomOutstanding
+) as X
+PIVOT(
+	MAX(Paid)
+	FOR [Deduction Month] IN ('' + @monthNames +'')	
+) as PT
+PIVOT(
+	MIN([Payroll Deduction])
+	FOR [Deduction Month PD] IN ('' + @monthNamesPD +'')	
+) as PT2) as q1 group by DocID,AccountNum, Staff, Region, Datecreated, StockDescription, qty,[Unit Price],outstanding''
+
+--print @sql_select
+
+execute sp_executesql @sql_select ', 0, '2022-10-15 02:25:36.000', 0, 0, 1, 'FUSIONDEV', 'YogeshA')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1963, N'cv_Batch_Allocation_Report', N'', N'Select
+
+    AST.StockCode,
+
+    AST.StockDescription,
+
+    SC.Qty, 
+
+    SB.BatchNumber,
+
+    SB.ExpiryDate,
+
+    SB.BestBeforeDate
+
+From AccStockControl SC
+
+Left Join AccStockBatch SB
+
+ON SC.StockBatchID = SB.StockBatchID
+
+Left Join AccStock AST
+
+ON SC.StockID = AST.StockID
+
+Where SC.DocID = {DocID} AND SC.DocType = ''{DocType}''', 0, '2022-10-18 12:51:59.000', 0, 0, 1, 'FUSIONDEV', 'JohanB')
 GO
 SET IDENTITY_INSERT dbo.Views OFF
 GO

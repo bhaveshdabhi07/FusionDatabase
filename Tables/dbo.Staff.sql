@@ -258,6 +258,7 @@
   [PositionTypeId] [int] NULL,
   [ExportTimesheetReportsToCSV] [bit] NULL DEFAULT (1),
   [CanOverrideSOQty] [bit] NULL,
+  [IsOverrideGoodsReceivedNotes] [bit] NULL DEFAULT (0),
   CONSTRAINT [PK_Staff] PRIMARY KEY CLUSTERED ([StaffID])
 )
 ON [PRIMARY]
