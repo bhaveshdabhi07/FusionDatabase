@@ -30,7 +30,7 @@ join CustomFields cf on cf.GroupID = ud.GroupID
 join CustomFieldForms ff on ff.formID = cf.FormName
 where ud.UserID != @UserID
 AND ff.formName = @FormName
-AND ((@FormID = 13 AND cf.TempID = @TempID) OR @FormID != 13)
+AND ((@FormID = 13 AND cf.TempID = @TempID) OR ISNULL(@FormID,0) <> 13)
 
 delete from @GroupIDs
 where GroupID IN (select GroupID from UDFUserGroupMapping where UserID = @UserID)
@@ -84,7 +84,7 @@ join CustomFieldForms ff on ff.formID = cf.FormName
  l.Class = 'udgroups' 
  and ll.Class = 'udfsubgroup' 
  and ff.formName = @FormName
- AND ((@FormID = 13 AND cf.TempID = @TempID) OR @FormID != 13)
+ AND ((@FormID = 13 AND cf.TempID = @TempID) OR ISNULL(@FormID,0) <> 13)
  AND ((@EnableWebForms = 1 AND ISNULL(l.OrAlternative,0) = 1)
  OR (@EnableWebForms = 0 AND ISNULL(l.OrAlternative,0) = 0))
  )ss 
