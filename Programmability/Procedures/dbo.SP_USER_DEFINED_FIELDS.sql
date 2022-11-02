@@ -75,7 +75,8 @@ cf.qfType,
 ff.formID,
 cf.DoNotPrint,
 ISNULL(cf.SignatureRequired,0) as [SignatureRequired],
-ISNULL(cf.ImageRequired,0) as [ImageRequired]
+ISNULL(cf.ImageRequired,0) as [ImageRequired],
+ll.IsActive as IsMinimized
 from Lookup l 
 join LinkLookup ll on l.LookupID = ll.LinkedTo
 join CustomFields cf on cf.GroupID = l.LookupID and cf.SubGroupID = ll.LinkLookupID
