@@ -28,35 +28,181 @@ Begin
 --Last modified : 2021/06/02
 --Comments    : Added Division and Business Unit Filter
 
+
+DROP TABLE IF Exists #LeaveList
+
+
+CREATE TABLE #LeaveList
+(
+	LeaveID int,
+	UserID int,
+	LeaveTypeID int,
+	PeriodTypeID int,
+	DivID int,
+	JobDepartment int,
+	DateCreated datetime,
+	StartDate datetime,
+	EndDate datetime,
+	NoDaysTaken float,
+	LeaveHours decimal(18,2),
+	LeaveCycle nvarchar(255),
+	Comments nvarchar(max),
+	IsGranted bit,
+	JobPositionID int,
+	Timesheet int,
+	LeaveProfileID int,
+	Appr1 int,
+	Appr2 int,
+	Appr3 int,
+	IsAppr1 bit,
+	IsAppr2 bit,
+	IsAppr3 bit,
+	SickNoteFileName nvarchar(max),
+	StudyNoteFileName nvarchar(max),
+	IsRejected bit,
+	DateApproved datetime,
+	ApproveComments nvarchar(max),
+	ActualLeaveDays float,
+	FirstName nvarchar(max),
+	Surname nvarchar(max),
+	Username nvarchar(max),
+	LeaveTypeName nvarchar(max),
+	LeaveTypeColor nvarchar(max),
+	PeriodTypeName nvarchar(255),
+	LeaveProfileName nvarchar(max),
+	EmpNo nvarchar(max),
+	DivisionName nvarchar(max),
+	BusinessUnitName nvarchar(max),
+	PositionName nvarchar(max),
+	CountryName nvarchar(max),
+	LeaveStatus nvarchar(max),
+	StaffImage nvarchar(max),
+	PendingApprovers nvarchar(max),
+	Approvers nvarchar(max),
+	StaffPictureAppr1 nvarchar(max),
+	StaffPictureAppr2 nvarchar(max),
+	StaffPictureAppr3 nvarchar(max),
+	Appr1Name nvarchar(max),
+	Appr2Name nvarchar(max),
+	Appr3Name nvarchar(max)
+)
+
+Insert Into #LeaveList
+Select * From (
+select 
+lv.LeaveID,
+lv.UserID,
+lv.LeaveTypeID,
+lv.PeriodTypeID,
+lv.DivID,
+sf.JobDepartment,
+lv.DateCreated,
+lv.StartDate,
+lv.EndDate,
+ISNULL(lv.NoDaysTaken,0) as NoDaysTaken,
+Cast(IIF(ISNULL(lv.NoDaysTaken,0)=0,0,lv.NoDaysTaken*8) as Decimal(18,2)) LeaveHours,
+lv.LeaveCycle,
+lv.Comments,
+lv.isGranted,
+lv.JobPositionID,
+lv.TimeSheet,
+lv.LeaveProfileID,
+lv.Appr1,
+lv.Appr2,
+lv.Appr3,
+lv.isAppr1,
+lv.isAppr2,
+lv.isAppr3,
+lv.SickNoteFileName,
+lv.StudyNoteFileName,
+lv.IsRejected,
+lv.DateApproved,
+lv.ApproveComments,
+ISNULL(lv.NoDaysTaken,0) as ActualLeaveDays,
+sf.Firstname,
+sf.Surname,
+(sf.Firstname +' ' + sf.Surname) as UserName,
+lvt.LeaveType as LeaveTypeName,
+isnull(lvt.Color,'#000000') as LeaveTypeColor,
+lvper.LeavePeriod as PeriodTypeName,
+lpd.LeaveName as LeaveProfileName,
+sf.StaffNum as EmpNo,
+div.Value as DivisionName,
+bu.Value as BusinessUnitName,
+po.Value as PositionName,
+ctry.Value as CountryName,
+case 
+when ((lv.isGranted is null or lv.isGranted = 0) and (lv.IsRejected is null or lv.IsRejected = 0)) 
+then 'Pending' 
+when (lv.isGranted = 1 and (lv.IsRejected is null or lv.IsRejected = 0)) 
+then 'Approved' 
+when ((lv.isGranted is null OR lv.isGranted = 0) and lv.IsRejected = 1) 
+then 'Rejected' 
+else  '' end as LeaveStatus,
+sf.StaffPicture as StaffImage,
+Isnull(STUFF((case when ((lv.Appr1 = 0 or lv.Appr1 is null) and (Isnull(Ap2.Firstname+' ','') + Isnull(Ap2.Surname, '') = '')) then '' else ','+Isnull(Ap2.Firstname+' ','')+Isnull(Ap2.Surname,'') end )+
+(case when ((lv.Appr2 = 0 or lv.Appr2 is null) and (Isnull(Ap1.Firstname+' ','') + Isnull(Ap1.Surname, '') = '')) then '' else ','+Isnull(Ap1.Firstname+' ','')+Isnull(Ap1.Surname,'') end)+
+(case when ((lv.Appr2 = 0 or lv.Appr2 is null) and (Isnull(Ap3.Firstname+' ','') + Isnull(Ap3.Surname, '') = '')) then '' else  ','+Isnull(Ap3.Firstname+' ','')+Isnull(Ap3.Surname,'') end),1,1,''),'') as PendingApprovers,
+Isnull(STUFF((case when Isnull(Ap2.Firstname+' ','') + Isnull(Ap2.Surname, '') = '' then '' else ','+Isnull(Ap2.Firstname+' ','')+Isnull(Ap2.Surname,'') end )+
+(case when Isnull(Ap1.Firstname+' ','') + Isnull(Ap1.Surname, '') = '' then '' else ','+Isnull(Ap1.Firstname+' ','')+Isnull(Ap1.Surname,'') end)+
+(case when Isnull(Ap3.Firstname+' ','') + Isnull(Ap3.Surname, '') = '' then '' else  ','+Isnull(Ap3.Firstname+' ','')+Isnull(Ap3.Surname,'') end),1,1,''),'') as Approvers,
+Ap1.StaffPicture StaffPictureAppr1,Ap2.StaffPicture StaffPictureAppr2,Ap3.StaffPicture StaffPictureAppr3,Isnull(Ap1.Firstname+' ','')+Isnull(Ap1.Surname,'') as Appr1Name,
+Isnull(Ap2.Firstname+' ','')+Isnull(Ap2.Surname,'') as Appr2Name,Isnull(Ap3.Firstname+' ','')+Isnull(Ap3.Surname,'') as Appr3Name
+from Leave lv
+join Staff sf
+on lv.UserID = sf.StaffID
+left join Lookup div
+on sf.Departmentid = div.LookupID
+left join Lookup bu
+on sf.JobDepartment = bu.LookupID
+left join Lookup po
+on sf.position = po.LookupID
+left join LeaveProfileDetails lpd
+on sf.LeaveProfileID = lpd.LeavedefaultID
+left join Lookup ctry
+on lpd.CountryID = ctry.LookupID
+left join LeaveType lvt
+on lv.LeaveTypeID = lvt.LeaveTypeID
+left join LeavePeriod lvper
+on lv.PeriodTypeID = lvper.LeavePeriodID
+left join Staff Ap1
+on lv.Appr1 = ap1.StaffID
+left join Staff Ap2
+on lv.Appr2 = ap2.StaffID
+left join Staff Ap3
+on lv.Appr3 = ap3.StaffID
+where sf.isActive='true'
+AND (@DateFrom IS NULL OR CAST(lv.StartDate as date) >= CAST(@DateFrom as date))
+and (@DateTo IS NULL OR CAST(lv.EndDate as date) <= CAST(@DateTo as date))
+and (@CreatedDateFrom IS NULL OR CAST(lv.DateCreated as date) >= CAST(@CreatedDateFrom as date))
+and (@CreatedDateTo IS NULL OR CAST(lv.DateCreated as date) <= CAST(@CreatedDateTo as date))
+and (@StaffName IS NULL OR (ISNULL(sf.Firstname+' ','')+ISNULL(sf.Surname,'')) like '%'+ @StaffName + '%')
+and (@Approver IS NULL OR (ISNULL(Ap1.Firstname+' ','')+ISNULL(Ap1.Surname,'')) like '%'+ @Approver + '%' OR
+(ISNULL(Ap2.Firstname+' ','')+ISNULL(Ap2.Surname,'')) like '%'+ @Approver + '%' OR
+(ISNULL(Ap3.Firstname+' ','')+ISNULL(Ap3.Surname,'')) like '%'+ @Approver + '%')
+and (@LeaveTypeIDs is null or @LeaveTypeIDs = '' OR CharIndex(',' + convert(varchar,lv.LeaveTypeID ) +',' ,  ',' + @LeaveTypeIDs + ',') > 0)
+and (@DivisionIDs is null or @DivisionIDs = '' OR CharIndex(',' + convert(varchar,lv.DivID ) +',' ,  ',' + @DivisionIDs + ',') > 0)
+and (@BusinessUnit is null or @BusinessUnit = '' OR CharIndex(',' + convert(varchar,bu.Value ) +',' ,  ',' + @BusinessUnit + ',') > 0)
+and (@LeaveIDs is null or @LeaveIDs = '' OR CharIndex(',' + convert(varchar,lv.LeaveID ) +',' ,  ',' + @LeaveIDs + ',') > 0)
+and (@IsAdmin =1 or ((UserID in
+(select usr.STaffID  from Users usr
+where usr.UserID IN (select UserID from OnlineLeaveApproval where ForUserID = @UserID)
+or UserID = @UserID)))))A
+Where (@LeaveStatus is null or @LeaveStatus = '' OR CharIndex(',' + convert(varchar,A.LeaveStatus ) +',' ,  ',' + @LeaveStatus + ',') > 0)
+
+
 if @Length = -1 Set @Length = 2147483647
 
 Declare @TotalLeaveDays decimal(18,2)=0
 Declare @Count int=0
 
-select @TotalLeaveDays=sum((CASE WHEN l.isGranted = 1 THEN l.NoDaysTaken ELSE 0 END)),@Count=COUNT(l.LeaveID) from V_LEAVE_LIST l
+select @TotalLeaveDays=sum((CASE WHEN l.isGranted = 1 THEN l.NoDaysTaken ELSE 0 END)),@Count=COUNT(l.LeaveID) from #LeaveList l
 left join Staff Ap1
 on l.Appr1 = ap1.StaffID
 left join Staff Ap2
 on l.Appr2 = ap2.StaffID
 left join Staff Ap3
 on l.Appr3 = ap3.StaffID
-where (@DateFrom IS NULL OR CAST(l.StartDate as date) >= CAST(@DateFrom as date))
-and (@DateTo IS NULL OR CAST(l.EndDate as date) <= CAST(@DateTo as date))
-and (@CreatedDateFrom IS NULL OR CAST(l.DateCreated as date) >= CAST(@CreatedDateFrom as date))
-and (@CreatedDateTo IS NULL OR CAST(l.DateCreated as date) <= CAST(@CreatedDateTo as date))
-and (@StaffName IS NULL OR (ISNULL(l.Firstname+' ','')+ISNULL(l.Surname,'')) like '%'+ @StaffName + '%')
-and (@Approver IS NULL OR (ISNULL(Ap1.Firstname+' ','')+ISNULL(Ap1.Surname,'')) like '%'+ @Approver + '%' OR 
-(ISNULL(Ap2.Firstname+' ','')+ISNULL(Ap2.Surname,'')) like '%'+ @Approver + '%' OR
-(ISNULL(Ap3.Firstname+' ','')+ISNULL(Ap3.Surname,'')) like '%'+ @Approver + '%')
-and (@LeaveTypeIDs is null or @LeaveTypeIDs = '' OR CharIndex(',' + convert(varchar,LeaveTypeID ) +',' ,  ',' + @LeaveTypeIDs + ',') > 0) 
-and (@DivisionIDs is null or @DivisionIDs = '' OR CharIndex(',' + convert(varchar,l.DivID ) +',' ,  ',' + @DivisionIDs + ',') > 0) 
-and (@BusinessUnit is null or @BusinessUnit = '' OR CharIndex(',' + convert(varchar,l.JobDepartment ) +',' ,  ',' + @BusinessUnit + ',') > 0) 
-and (@LeaveStatus is null or @LeaveStatus = '' OR CharIndex(',' + convert(varchar,LeaveStatus ) +',' ,  ',' + @LeaveStatus + ',') > 0) 
-and (@LeaveIDs is null or @LeaveIDs = '' OR CharIndex(',' + convert(varchar,l.LeaveID ) +',' ,  ',' + @LeaveIDs + ',') > 0) 
-and (@IsAdmin =1 or ((UserID in 
-(select usr.STaffID  from Users usr 
-where usr.UserID IN (select UserID from OnlineLeaveApproval where ForUserID = @UserID)
- or UserID = @UserID))))
 
 
 select @Count AS 'RowCount',l.LeaveID,l.UserID,l.LeaveTypeID,l.PeriodTypeID,l.DivID,l.DateCreated,l.StartDate,l.EndDate,
@@ -72,32 +218,21 @@ Isnull(STUFF((case when Isnull(Ap1.Firstname+' ','') + Isnull(Ap1.Surname, '') =
 (case when Isnull(Ap2.Firstname+' ','') + Isnull(Ap2.Surname, '') = '' then '' else ','+Isnull(Ap2.Firstname+' ','')+Isnull(Ap2.Surname,'') end)+
 (case when Isnull(Ap3.Firstname+' ','') + Isnull(Ap3.Surname, '') = '' then '' else  ','+Isnull(Ap3.Firstname+' ','')+Isnull(Ap3.Surname,'') end),1,1,''),'') as Approvers,
 l.StaffPictureAppr1,l.StaffPictureAppr2,l.StaffPictureAppr3,l.Appr1Name,l.Appr2Name,l.Appr3Name,l.BusinessUnitName,l.LeaveHours,
-ISNULL((select TOP 1 svc.StatusColor from StatusViewColumn svc join Lookup cs on svc.StatusID = cs.LookupID where svc.UserID = @UserId AND cs.Value = l.LeaveStatus AND svc.isListStatus = 1 AND svc.ClassType = 'LeaveStatus'),
-			ISNULL((select TOP 1 svc.StatusColor from StatusViewColumn svc join Lookup cs on svc.StatusID = cs.LookupID where svc.RoleID = @RoleID AND cs.Value = l.LeaveStatus AND svc.isListStatus = 1 AND svc.ClassType = 'LeaveStatus'),'#000000')) as StatusColor
-from V_LEAVE_LIST l
+ISNULL(RSV.StatusColor,ISNULL(USV.StatusColor,'#000000')) as [StatusColor]
+from #LeaveList l
 left join Staff Ap1
 on l.Appr1 = ap1.StaffID
 left join Staff Ap2
 on l.Appr2 = ap2.StaffID
 left join Staff Ap3
 on l.Appr3 = ap3.StaffID
-where (@DateFrom IS NULL OR CAST(l.StartDate as date) >= CAST(@DateFrom as date))
-and (@DateTo IS NULL OR CAST(l.EndDate as date) <= CAST(@DateTo as date))
-and (@CreatedDateFrom IS NULL OR CAST(l.DateCreated as date) >= CAST(@CreatedDateFrom as date))
-and (@CreatedDateTo IS NULL OR CAST(l.DateCreated as date) <= CAST(@CreatedDateTo as date))
-and (@StaffName IS NULL OR (ISNULL(l.Firstname+' ','')+ISNULL(l.Surname,'')) like '%'+ @StaffName + '%')
-and (@Approver IS NULL OR (ISNULL(Ap1.Firstname+' ','')+ISNULL(Ap1.Surname,'')) like '%'+ @Approver + '%' OR 
-(ISNULL(Ap2.Firstname+' ','')+ISNULL(Ap2.Surname,'')) like '%'+ @Approver + '%' OR
-(ISNULL(Ap3.Firstname+' ','')+ISNULL(Ap3.Surname,'')) like '%'+ @Approver + '%')
-and (@LeaveTypeIDs is null or @LeaveTypeIDs = '' OR CharIndex(',' + convert(varchar,LeaveTypeID ) +',' ,  ',' + @LeaveTypeIDs + ',') > 0) 
-and (@DivisionIDs is null or @DivisionIDs = '' OR CharIndex(',' + convert(varchar,l.DivID ) +',' ,  ',' + @DivisionIDs + ',') > 0) 
-and (@BusinessUnit is null or @BusinessUnit = '' OR CharIndex(',' + convert(varchar,l.JobDepartment ) +',' ,  ',' + @BusinessUnit + ',') > 0) 
-and (@LeaveStatus is null or @LeaveStatus = '' OR CharIndex(',' + convert(varchar,LeaveStatus ) +',' ,  ',' + @LeaveStatus + ',') > 0) 
-and (@LeaveIDs is null or @LeaveIDs = '' OR CharIndex(',' + convert(varchar,l.LeaveID ) +',' ,  ',' + @LeaveIDs + ',') > 0) 
-and (@IsAdmin =1 or ((UserID in 
-(select usr.STaffID  from Users usr 
-where usr.UserID IN (select UserID from OnlineLeaveApproval where ForUserID = @UserID)
- or UserID = @UserID))))
+Left Join (Select MAX(SV.StatusColor) as [StatusColor], MAX(L.Value) as [Status], UserID From StatusViewColumn SV Left Join Lookup L ON SV.StatusID = L.LookupID  Where SV.ClassType = 'LeaveStatus' AND ISNULL(SV.USerID,0) <> 0 AND SV.StatusID IS NOT NULL Group By SV.UserID) USV
+ON USV.Status = l.LeaveStatus COLLATE SQL_Latin1_General_CP1_CI_AS
+AND USV.USerID = @UserID
+Left Join (Select MAX(SV.StatusColor) as [StatusColor], MAX(L.Value) as [Status], SV.RoleID From StatusViewColumn SV Left Join Lookup L ON SV.StatusID = L.LookupID Where SV.ClassType = 'LeaveStatus' AND ISNULL(SV.RoleID,0) <> 0 AND SV.StatusID IS NOT NULL Group By SV.RoleID) RSV
+ON RSV.Status = l.LeaveStatus COLLATE SQL_Latin1_General_CP1_CI_AS
+AND RSV.RoleID = @RoleID
+
 order by
 CASE WHEN @SortBy = 1 AND @SortOrder = 'ASC'
             THEN CountryName END ASC,
@@ -201,33 +336,17 @@ lEFT JOIN (
 Select Count(l.LeaveID) as Count,
 Sum(l.NoDaysTaken) as Value
 ,l.LeaveStatus as Status 
-from V_LEAVE_LIST l
+from #LeaveList l
 left join Staff Ap1
 on l.Appr1 = ap1.StaffID
 left join Staff Ap2
 on l.Appr2 = ap2.StaffID
 left join Staff Ap3
 on l.Appr3 = ap3.StaffID
-where (@DateFrom IS NULL OR CAST(l.StartDate as date) >= CAST(@DateFrom as date))
-and (@DateTo IS NULL OR CAST(l.EndDate as date) <= CAST(@DateTo as date))
-and (@CreatedDateFrom IS NULL OR CAST(l.DateCreated as date) >= CAST(@CreatedDateFrom as date))
-and (@CreatedDateTo IS NULL OR CAST(l.DateCreated as date) <= CAST(@CreatedDateTo as date))
-and (@StaffName IS NULL OR (ISNULL(l.Firstname+' ','')+ISNULL(l.Surname,'')) like '%'+ @StaffName + '%')
-and (@Approver IS NULL OR (ISNULL(Ap1.Firstname+' ','')+ISNULL(Ap1.Surname,'')) like '%'+ @Approver + '%' OR 
-(ISNULL(Ap2.Firstname+' ','')+ISNULL(Ap2.Surname,'')) like '%'+ @Approver + '%' OR
-(ISNULL(Ap3.Firstname+' ','')+ISNULL(Ap3.Surname,'')) like '%'+ @Approver + '%')
-and (@LeaveTypeIDs is null or @LeaveTypeIDs = '' OR CharIndex(',' + convert(varchar,LeaveTypeID ) +',' ,  ',' + @LeaveTypeIDs + ',') > 0) 
-and (@DivisionIDs is null or @DivisionIDs = '' OR CharIndex(',' + convert(varchar,l.DivID ) +',' ,  ',' + @DivisionIDs + ',') > 0) 
-and (@BusinessUnit is null or @BusinessUnit = '' OR CharIndex(',' + convert(varchar,l.JobDepartment ) +',' ,  ',' + @BusinessUnit + ',') > 0) 
-and (@LeaveStatus is null or @LeaveStatus = '' OR CharIndex(',' + convert(varchar,LeaveStatus ) +',' ,  ',' + @LeaveStatus + ',') > 0) 
-and (@LeaveIDs is null or @LeaveIDs = '' OR CharIndex(',' + convert(varchar,l.LeaveID ) +',' ,  ',' + @LeaveIDs + ',') > 0) 
-and (@IsAdmin =1 or ((UserID in 
-(select usr.STaffID  from Users usr 
-where usr.UserID IN (select UserID from OnlineLeaveApproval where ForUserID = @UserID)
- or UserID = @UserID))))
+
 Group by LeaveStatus
 ) SLCOUNT
-ON SL.Status=SLCOUNT.Status
+ON SL.Status=SLCOUNT.Status COLLATE SQL_Latin1_General_CP1_CI_AS
 order by SVC.Position
 END
 GO
