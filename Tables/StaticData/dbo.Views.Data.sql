@@ -1042,8 +1042,8 @@ dd.Qty,
 dbo.fnFormatNumber(DD.PriceEx) as [Excluding VAT]
 --dbo.fnFormatNumber(dd.PriceEx * dd.Qty * ((100 - ISNULL(dd.DiscPerc,0)) /100 )  * (1 + ISNULL(dd.HandlingFeePerc,0)/100)) AS [Excluding Vat]
 FROM Debtor_master AS dm LEFT JOIN DEBTOR_DETAIL AS dd ON dd.DocID = dm.DocID
-LEFT JOIN (Select DocID, DocNo from DEBTOR_MASTER) DME
-On DME.DocID = DM.PreviousDocID
+LEFT JOIN (Select DocID, DocNo,PreviousDocID from DEBTOR_MASTER) DME
+On DME.PreviousDocID = DM.DocID
 LEFT JOIN Projects AS p ON p.ProjectID = dd.ProjectID
 LEFT JOIN AccStock as AcS ON AcS.StockID = dd.StockID  left join 
 (
@@ -1135,7 +1135,7 @@ GROUP BY G.LookupID, G.[GL Group] , GCE.GLCode
 WHERE dm.DocType = ''Invoice''
 AND dm.DocStatus in (''Completed'', ''Accepted'')
 AND isnull(dd.ComponentOfLineID,0) = 0
-AND dm.DocID in ({docids})', 0, '2022-09-21 12:51:15.000', 0, 0, 1, 'FUSIONDEV', 'JohanB')
+AND dm.DocID in ({docids})', 0, '2022-11-04 11:14:33.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 
 GO
 SET IDENTITY_INSERT dbo.Views OFF
@@ -18476,7 +18476,8 @@ SELECT Top 1
     convert(varchar,DM.CreditorOther8,103) as [<other8>],
     convert(varchar,DM.CreditorOther9,103) as [<other9>],
     ISNULL(ACT.TaxTypeName,'''') AS [<exempt>]
-    ,Isnull(ULS.FirstName,'''') + '' '' + isnull(Surname,'''') as [<lastmodified>],
+    ,Isnull(ULS.FirstName,'''') + '' '' + isnull(ULS.Surname,'''') as [<lastmodified>],
+	ISNULL(CREB.FirstName,'''') + '' '' + ISNULL(CREB.Surname,'''') as [<createdby>],
     --DM.Currency + '' '' + dbo.fnFormatNumber(DD.TotalIncl  - (DD.TotalEx - DD.Discount)) as [<exempt>]
     ISNULL(DS.DivDeliveryAddress1,'''') as [<DivDeliveryAddress1>],
     ISNULL(DS.DivDeliveryAddress2,'''') as [<DivDeliveryAddress2>],
@@ -18616,7 +18617,9 @@ LEFT JOIN (Select EntityContactid, EntityID, Cell FROM EntityContact) ENC
    Left Join Users ULS on ULS.UserID=DM.LastModifiedBy 
 LEFT JOIN AccASSET Ass
 	ON Ass.AssetID = DM.AssetID
-WHERE DM.DocID = {docid}', 0, '2022-06-23 15:40:31.000', NULL, 0, 1, 'FUSIONDEV', 'JohanB')
+LEFT JOIN Users CREB
+	ON DM.CreatedBy = CREB.UserID
+WHERE DM.DocID = {docid}', 0, '2022-10-24 15:00:21.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (377, N'cv_Acc_Print_CashbookDoc_Header', N'', N'SELECT Top 1
 DM.Company as [<client>],
 u.[Consultant] as [<consultant>],
@@ -21954,9 +21957,10 @@ DECLARE @Table Table
         [Source] varchar(2),
         CEDocID integer,
         DocStatus varchar(100),
-        ClientPO  varchar(100),
+        ClientPO  varchar(1000),
 		ProjectID integer,
-		TicketID bigint
+		TicketID bigint,
+		RentalID int
 )
 
 DECLARE @Counter as integer
@@ -21969,44 +21973,44 @@ SET @Source =  ''{source}''
 
 --Populate temp table with original document of interest
 Insert into @Table
-SELECT DocID, DocType,PreviousDocID,DocNo,DateCreated,DateCompleted,@Source,CEDocID,DocStatus,ClientPO, ProjectID,null as [TicketID] FROM DEBTOR_MASTER
+SELECT DocID, DocType,PreviousDocID,DocNo,DateCreated,DateCompleted,@Source,CEDocID,DocStatus,ClientPO, ProjectID,null as [TicketID], RentalID FROM DEBTOR_MASTER
 WHERE DocID = @DocID AND @Source =''DM'' and DocType <> ''Payment Receipt''
 UNION ALL
-SELECT PaymentDocID, ''Payment Receipt'',InvoiceDocID,DocNo,DateCreated,DateCompleted,@Source,CEDocID,DocStatus,ClientPO, DM.ProjectID,null as [TicketID] FROM DEBTOR_PAYMENT DP
+SELECT PaymentDocID, ''Payment Receipt'',InvoiceDocID,DocNo,DateCreated,DateCompleted,@Source,CEDocID,DocStatus,ClientPO, DM.ProjectID,null as [TicketID], Null as [RentalID] FROM DEBTOR_PAYMENT DP
 LEFT JOIN (SELECT DocID, DocNo,DateCreated, DateCompleted, DocType, DocStatus, CEDocID, ClientPO, ProjectID FROM DEBTOR_MASTER) DM ON DP.PaymentDocID = Dm.DocID
 WHERE PaymentDocID = @DocID AND @Source =''DM'' and DocType = ''Payment Receipt''
 UNION ALL
-SELECT distinct CM.DocID, DocType,PreviousDocID,DocNo,DateCreated,DateCompleted,@Source,CEDocID,DocStatus,ClientPO,isnull(CD.ProjectID,CM.ProjectID ),null as [TicketID] FROM CREDITOR_MASTER CM 
+SELECT distinct CM.DocID, DocType,PreviousDocID,DocNo,DateCreated,DateCompleted,@Source,CEDocID,DocStatus,ClientPO,isnull(CD.ProjectID,CM.ProjectID ),null as [TicketID], Null as [RentalID] FROM CREDITOR_MASTER CM 
 LEFT JOIN (SELECT ProjectID, DocID FROM CREDITOR_DETAIL ) CD ON CM.DocID = CD.DocID 
 WHERE CM.DocID = @DocID AND @Source =''CM'' and DocType <> ''Supplier Payment''
 UNION ALL
-SELECT PaymentDocID, ''Suppleir Payment'',InvoiceDocID,DocNo,DateCreated,DateCompleted,@Source,CEDocID,DocStatus,ClientPO, DM.ProjectID,null as [TicketID] FROM CREDITOR_PAYMENT DP
+SELECT PaymentDocID, ''Suppleir Payment'',InvoiceDocID,DocNo,DateCreated,DateCompleted,@Source,CEDocID,DocStatus,ClientPO, DM.ProjectID,null as [TicketID], Null as [RentalID] FROM CREDITOR_PAYMENT DP
 LEFT JOIN (SELECT DocID, DocNo,DateCreated, DateCompleted, DocType, DocStatus, CEDocID, ClientPO, ProjectID FROM CREDITOR_MASTER) DM ON DP.PaymentDocID = Dm.DocID
 WHERE PaymentDocID = @DocID AND @Source =''CM'' and DocType = ''Supplier Payment''
 UNION ALL
-SELECT DocID, ''Quote'',PreviousDocID,Case when isnull(Revision,0) > 1 then PreviousDocID ELSE  DocID END,DateCreated,DateCompleted,@Source,DocID,DocStatus,ClientPO, PRojectID,null as [TicketID] FROM COST_ESTIMATE_MASTER
+SELECT DocID, ''Quote'',PreviousDocID,Case when isnull(Revision,0) > 1 then PreviousDocID ELSE  DocID END,DateCreated,DateCompleted,@Source,DocID,DocStatus,ClientPO, PRojectID,null as [TicketID], Null as [RentalID] FROM COST_ESTIMATE_MASTER
 WHERE DocID = @DocID AND @Source =''CE''
 UNION ALL
-SELECT ProjectID, ''Job'',P.CreatedFromProjectID,ProjectID,DateAdded,DateCompleted,@Source,CEDocID,L.Value,ClientPO, ProjectID,TicketID as [TicketID] FROM Projects P
+SELECT ProjectID, ''Job'',P.CreatedFromProjectID,ProjectID,DateAdded,DateCompleted,@Source,CEDocID,L.Value,ClientPO, ProjectID,TicketID as [TicketID], Null as [RentalID] FROM Projects P
 LEFT JOIN Lookup L ON P.ProjectStateID = L.LookupID
 WHERE ProjectID = @DocID AND @Source =''JB'' AND isnull(P.isJob,0) = 1 
 UNION ALL
-SELECT ProjectID, ''Project'',P.CreatedFromProjectID,ProjectID,DateAdded,DateCompleted,@Source,CEDocID,L.Value,ClientPO, Null as [ProjectID], TicketID  FROM Projects P
+SELECT ProjectID, ''Project'',P.CreatedFromProjectID,ProjectID,DateAdded,DateCompleted,@Source,CEDocID,L.Value,ClientPO, Null as [ProjectID], TicketID, Null as [RentalID]  FROM Projects P
 LEFT JOIN Lookup L ON P.ProjectStateID = L.LookupID
 WHERE ProjectID = @DocID AND @Source =''PJ'' AND isnull(P.isJob,0) = 0  AND isnull(P.isContract,0) = 0
 UNION ALL
-SELECT ProjectID, ''Rental Contract'',P.CreatedFromProjectID,ProjectID,DateAdded,DateCompleted,@Source,CEDocID,L.Value,ClientPO, Null as [ProjectID], TicketID  FROM Projects P
+SELECT ProjectID, ''Rental Contract'',P.CreatedFromProjectID,ProjectID,DateAdded,DateCompleted,@Source,CEDocID,L.Value,ClientPO, Null as [ProjectID], TicketID, Null as [RentalID]  FROM Projects P
 LEFT JOIN Lookup L ON P.ProjectStateID = L.LookupID
 WHERE ProjectID = @DocID AND @Source =''PJ'' AND  isnull(P.isContract,0) = 1
 UNION ALL
-SELECT TicketID, ''Ticket'',CEDocID,TicketID,DateCaptured,DateCompleted,@Source,CEDocID,TLTS.Value,ClientPO, JobID as [ProjectID], null as [TicketID] FROM Tickets T
+SELECT TicketID, ''Ticket'',CEDocID,TicketID,DateCaptured,DateCompleted,@Source,CEDocID,TLTS.Value,ClientPO, JobID as [ProjectID], null as [TicketID], Null as [RentalID] FROM Tickets T
 LEFT JOIN Lookup TLTS ON T.tStatus = TLTS.LookupID
 WHERE TicketID = @DocID AND @Source =''TK''
 UNION ALL
-SELECT DocID, ''Manufacturing'',RaisedByDocID,DocID,DateCreated,DateCompleted,@Source,-1,case when isnull(IsComplete,0) = 1 then ''Completed'' else ''Open'' END, ExtJobNo  as ClientPO, ProjectID, null as [TicketID]    FROM AccManufacture
+SELECT DocID, ''Manufacturing'',RaisedByDocID,DocID,DateCreated,DateCompleted,@Source,-1,case when isnull(IsComplete,0) = 1 then ''Completed'' else ''Open'' END, ExtJobNo  as ClientPO, ProjectID, null as [TicketID] , Null as [RentalID]   FROM AccManufacture
 WHERE DocID = @DocID AND @Source =''MF''
 UNION ALL
-SELECT DocID, DocType,PreviousDocID,DocNo,DateCreated,DateCompleted,@Source,PODocID,DocStatus,ClientPO, ProjectID, null as [TicketID]  FROM EXPENDITURE_MASTER
+SELECT DocID, DocType,PreviousDocID,DocNo,DateCreated,DateCompleted,@Source,PODocID,DocStatus,ClientPO, ProjectID, null as [TicketID] , Null as [RentalID] FROM EXPENDITURE_MASTER
 WHERE DocID = @DocID AND @Source =''EM'' 
 
 
@@ -22031,7 +22035,7 @@ BEGIN
  
     Insert into @Table
     
-	SELECT distinct  A.DocID, A.DocType,A.PreviousDocID,A.DocNo, A.DateCreated,A.DateCompleted, A.[Source],A.CEDocID,A.DocStatus,A.ClientPO , A.ProjectID, A.TicketID 
+	SELECT distinct  A.DocID, A.DocType,A.PreviousDocID,A.DocNo, A.DateCreated,A.DateCompleted, A.[Source],A.CEDocID,A.DocStatus,A.ClientPO , A.ProjectID, A.TicketID, null
 	FROM
 	(
 			--Get Debtor docs
@@ -22072,9 +22076,15 @@ BEGIN
 			UNION ALL
 
 			--Get Jobs
-			SELECT A.ProjectID, ''Job'',A.TicketID,A.ProjectID, A.DateAdded,A.DateCompleted,''JB'',A.CEDocID,L.Value,A.ClientPO, A.ProjectID, TicketID   
+			SELECT A.ProjectID, ''Job'',A.TicketID,A.ProjectID, A.DateAdded,A.DateCompleted,''JB'',A.CEDocID,L.Value,A.ClientPO, A.ProjectID, TicketID
 			FROM Projects A
-			LEFT JOIN Lookup L ON A.ProjectStateID = L.LookupID
+			LEFT JOIN Lookup L ON A.ProjectStateID = L.LookupID where A.isJob = 1
+
+			UNION ALL
+			--Get Rental Contract
+			SELECT A.ProjectID, ''Rental Contract'',A.TicketID,A.ProjectID, A.DateAdded,A.DateCompleted,''PJ'',A.CEDocID,L.Value,A.ClientPO, A.ProjectID, TicketID
+			FROM Projects A
+			LEFT JOIN Lookup L ON A.ProjectStateID = L.LookupID where isnull(A.isJob,0) = 0
 
 			UNION ALL
 
@@ -22107,6 +22117,8 @@ BEGIN
 				OR 
 				(isnull(A.ProjectID,0) = isnull(B.ProjectID,-1) AND B.DocID =  @DOCID /*Only want the first entires job, not all subsequent ones*/ )
 				OR 
+				(isnull(B.RentalID,0) = isnull(A.ProjectID,-1) )
+				OR 
 				(isnull(A.TicketID ,0) = isnull(B.TicketID,-1) )
 			)
 		LEFT JOIN (SELECT * FROM @Table ) C
@@ -22127,7 +22139,7 @@ ORDER BY [Date Created] Desc
 
 
 
-Set NoCount Off', 0, '2022-10-06 07:06:24.000', 0, 0, 1, 'FUSIONDEV', 'YogeshA')
+Set NoCount Off', 0, '2022-11-04 12:49:25.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (444, N'cv_Acc_Manufacture_Output_Detail', N'', N'DECLARE @DocID as integer
 DECLARE @StockID as integer
 DECLARE @SellQty as float
@@ -37890,40 +37902,26 @@ ON DM.LineID = DD.LineID
 WHERE DocID = @DocID
 AND isnull(UseLandedCost,0) = 1
 ', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (703, N'cv_Acc_Check_Over_Dispatched', N'', N'SELECT
-	DD.StockId
-   ,DD.StockCode
-   ,SUM(ISNULL(DD.Qty, 0)) AS [Dispatched]
-   ,Invoiced
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (703, N'cv_Acc_Check_Over_Dispatched', N'', N'--cv_Acc_Check_Over_Dispatched
+SELECT
+	DD.StockId,
+	DD.StockCode,
+    SUM(ISNULL(DD.Qty, 0)) AS [Dispatched],
+    Invoiced
 FROM DEBTOR_MASTER DM
-LEFT JOIN (SELECT
-		StockId
-	   ,Qty
-	   ,DocID
-	   ,StockCode
-	   ,ProjectID
-	FROM DEBTOR_DETAIL) DD
+LEFT JOIN DEBTOR_DETAIL DD
 	ON DM.DocID = DD.DocID
-LEFT JOIN (SELECT
-		DocID
-	   ,StockID
-	   ,SUM(ISNULL(DDc.Qty, 0) * ISNULL(DDm.Qty, 1)) AS [Invoiced]
-	FROM DEBTOR_DETAIL DDc
-	LEFT JOIN (SELECT
-			LineID
-		   ,Qty
-		FROM DEBTOR_DETAIL) DDm
-		ON ISNULL(DDc.ComponentOfLineID, 0) = DDm.LineID
-	GROUP BY StockID
-			,DocID) DDI
+LEFT JOIN (SELECT DocID,StockID,SUM(ISNULL(DDc.Qty, 0) * ISNULL(DDm.Qty, 1)) AS [Invoiced]
+			FROM DEBTOR_DETAIL DDc
+			LEFT JOIN (SELECT LineID,Qty FROM DEBTOR_DETAIL) DDm
+				ON ISNULL(DDc.ComponentOfLineID, 0) = DDm.LineID
+			GROUP BY StockID,DocID) DDI
 	ON DM.PreviousDocID = DDI.DocID
-	AND DD.StockID = DDI.StockID
-WHERE PreviousDocID = {previousdocid} 
-AND DM.DocType = ''Dispatch Note''
-GROUP BY DD.StockID
-		,Invoiced
-		,DD.StockCode
-HAVING Invoiced < SUM(ISNULL(DD.Qty, 0))', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
+		AND DD.StockID = DDI.StockID
+WHERE PreviousDocID = {previousdocid}
+	AND DM.DocType = ''Dispatch Note''
+GROUP BY DD.StockID,Invoiced,DD.StockCode
+HAVING ROUND(Invoiced,5) <  ROUND(SUM(ISNULL(DD.Qty, 0)),5)', 0, '2022-10-25 09:16:37.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (704, N'qf_ProjectAsset', N'', N'SELECT
 	AA.AssetID,
 	STK.StockDescription as [Description],
@@ -47212,46 +47210,13 @@ Available money,
 QtyOnPO	money,
 QtyBeingManufactured money,
 QtyRequiredOnThisDoc money,	
-LeadTime float,
-DefaultSupplier varchar(255) 
+LeadTime float
 )
-
-INSERT INTO @Stock(
-StockID,
-ContainerID,
-StockBatchID,
-Container,
-[Type],
-[SubType],
-[Code],	
-[Description],
-[Barcode],	
-SerialNumber,
-BatchNumber,
-Pieces,
-Dimensions,
-Unit,
-QtyInContainer,
-QtyOnSO,
-QtyNeededForManufacture,
-Available,	
-QtyOnPO,
-QtyBeingManufactured,
-QtyRequiredOnThisDoc,	
-LeadTime
-)
---EXEC SP_Stock_Availability ''{date}'',0,1,0,0,{docid},''{doctype}''
-EXEC SP_Stock_Availability ''{date}'',0,1,0,0,{docid},''''
+INSERT INTO @Stock
+EXEC SP_Stock_Availability ''{date}'',0,1,0,0,{docid},''{doctype}''
 
 SET @DocType = ''{doctype}''
 SET @DocID = {docid}
-
-DECLARE @DOC_STOCK_IDS TABLE (StockID bigint)
-insert into @DOC_STOCK_IDS 
-exec SP_StockIds_By_DocId @DocID, @DocType,1
-
-delete from @Stock where StockID  NOT IN (Select StockID From @DOC_STOCK_IDS)
-
 
 --Corrects for sales orders (ONLY COMPLETED ONES):
 IF @DocType = ''Sales Order''
@@ -47261,29 +47226,13 @@ BEGIN
 	WHERE (SELECT ISNULL(DocID,0) FROM DEBTOR_MASTER WHERE DocType = ''Sales Order'' AND DocStatus in ( ''Accepted'', ''Completed'') AND DocID = @DocID) > 0 
 END
 
--- Assign Default Supplier
-UPDATE S
-set S.DefaultSupplier = q2.Company
-from @Stock s
-inner join
-(
-select StockId, Company
-from
-(
-select ap.StockId , e.Company, row_number() over(partition by ap.StockId order by ap.StockPriceID desc) as roworder
-from accstockprice  ap
-inner join Entity e on ap.SupplierID = e.EntityID
-where ap.SupplierID is not null AND (isnull(ap.NeverExpire , 0)=1 OR ap.ValidTo > CURRENT_TIMESTAMP)
-) q1 where roworder=1
-) q2 on s.StockID = q2.StockId
-
 --Final report
 SELECT
-convert(varchar,S.StockID) + ''#'' + convert(varchar,@DocID) + ''#'' + @DocType + ''#'' + Convert(varchar,isnull(S.ContainerID ,0)) + ''#'' + convert(varchar,isnull(D.StockBatchID,0)) + ''#'' + Isnull(S.DefaultSupplier,'''') + ''#'' + cast (ROW_NUMBER() OVER (order by S.StockID) as varchar)  as [ID],
+convert(varchar,S.StockID) + ''#'' + convert(varchar,@DocID) + ''#'' + @DocType + ''#'' + Convert(varchar,isnull(S.ContainerID ,0)) + ''#'' + convert(varchar,isnull(D.StockBatchID,0))  as [ID], 
 S.Container,
 S.[Code], 
 S.[Description],
-S.DefaultSupplier as [Supplier],
+E.Company  as [Supplier],
 S.[Unit],
 convert(varchar, (S.QtyRequiredOnThisDoc),1)  as [Qty On Doc.],
 convert(varchar,sum(S.QtyInContainer),1)  as [Qty In Containers],
@@ -47376,12 +47325,10 @@ LEFT JOIN (SELECT StockID, StockType, SubTypeID, LeadTime, ReOrderLevel, Fulfill
 LEFT JOIN (SELECT  EntityID,Company FROM Entity ) E
     ON E.EntityID = D.SupplierID
 WHERE S.StockID is not null
--- AND (@DocID='''' OR isnull(@DocID,0)=0 OR D.DocID = @DocID)
-GROUP BY /*S.StockID,S.StockBatchID,S.Type,S.SubType ,S.Code,S.Description ,Isnull(E.Company , S.DefaultSupplier),STK.LeadTime, STK.Fulfillment,
+AND D.DocID = @DocID 
+GROUP BY S.StockID,S.StockBatchID,S.Type,S.SubType ,S.Code,S.Description ,E.Company,STK.LeadTime, STK.Fulfillment,
 S.Barcode ,S.BatchNumber , S.SerialNumber ,S.Dimensions ,S.Unit,STK.ReOrderLevel, S.ContainerID, S.Container,
-D.StockBatchID ,(S.QtyRequiredOnThisDoc) */
-
-S.Stockid, S.ContainerID,D.StockBatchID, S.Container, S.Code,S.Description,STK.Fulfillment,S.QtyRequiredOnThisDoc, S.DefaultSupplier ,S.Unit
+D.StockBatchID ,(S.QtyRequiredOnThisDoc) 
  
 ORDER BY  S.Code
 
@@ -47389,7 +47336,7 @@ ORDER BY  S.Code
 SET ANSI_WARNINGS ON
 SET NOCOUNT OFF
 
-', 0, '2022-09-13 17:25:08.000', 0, 0, 1, 'FUSIONDEV', 'YogeshA')
+', 0, '2022-10-24 15:02:24.000', 0, 0, 1, 'FUSIONDEV', 'JohanB')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (852, N'cv_Ticket_Supplier_Contacts', N'', N'select ec.entitycontactid, isnull(firstname,'''') + '' '' + isnull(surname,'''') as [contact], isnull(ac.EntityContactID,0) as [Assigned]
 from entitycontact ec
 left join TicketSuppliercontacts ac
@@ -69053,12 +69000,12 @@ CD.StockDescription as [Description],
 LLC.Value as [Container],
 CD.Qty, 
 cast(cast(CD.PriceEx as decimal(18,8))as float) as [Price Ex.],
-dbo.fnFormatNumber(CD.DiscPerc) as [Discount], 
+dbo.fnFormatNumber(Isnull(CD.DiscPerc,0)) as [Discount], 
 TT.TaxTypeName as [Tax Type],
 dbo.fnFormatNumber(CD.Tax) as [Tax],
 dbo.fnFormatNumber((PriceEx * CD.Qty * ((100 - isnull(CD.DiscPerc,0))/100) ) * (CD.Tax /100 + 1) ) as [Total Incl.],
-round(STK.Kg,4) as [Kg],
-dbo.fnFormatNumber(STK.Kg * CD.Qty) as [Total Kg]
+round(isnull(STK.Kg,0),4) as [Kg],
+dbo.fnFormatNumber(isnull(STK.Kg,0) * CD.Qty) as [Total Kg]
 FROM CONTRACT_DETAIL CD
 LEFT JOIN LinkLookup LLC
 	ON CD.ContainerID = LLC.LinkLookupID
@@ -69069,7 +69016,7 @@ LEFT JOIN (SELECT StockID, Weight /1000.00 as [Kg] FROM AccStock) STK
 WHERE CD.DocID = @DocID
 AND isnull(RentalLineID,0) = 0
 {where}
-ORDER BY CD.[Rank]', 0, '2020-05-22 14:14:22.000', NULL, 0, 1, 'HAL-LAPTOP', 'half')
+ORDER BY CD.[Rank]', 0, '2022-10-22 03:44:37.000', 0, 0, 1, 'FUSIONDEV', 'YogeshA')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1193, N'cv_Contract_Rental_Stock_Find', N'', N'SELECT Top 50 
 Convert(varchar,STK.StockID) + ''#'' + Convert(varchar,isnull(SP.DivisionID,0)) + ''#'' + Convert(varchar,isnull(SP.PriceCategoryID,0)) + ''#'' + Convert(varchar,isnull(A.AssetID,0)) as [ID], 
 STK.StockCode as [Code], STK.StockDescription as [Description],isnull(L.Value,'''') as [Price Cat.], A.SerialNo as [Asset No.], dbo.fnFormatNumber(isnull(SP.SellingPriceEx,0)) as [Price]
@@ -87275,7 +87222,7 @@ AND (E.EntityID IN (SELECT
 	FROM EntityDivision
 	WHERE DivisionID IN ({divid}))
 	)
-AND (E.InActive = {inactive})
+AND (ISNULL(E.InActive,0) = {inactive})
 
 /*{and}*/
 /*{andContacts}*/
@@ -87347,7 +87294,7 @@ AND (E.EntityID IN (SELECT
 		EntityID
 	FROM EntityDivision
 	WHERE DivisionID IN ({divid})))
-AND (E.InActive = {inactive})
+AND (ISNULL(E.InActive, 0) = {inactive})
 
 /*{and}*/
 /*{andContacts}*/
@@ -87367,7 +87314,7 @@ SELECT
    ,''''
 WHERE (''[None]'' LIKE ''%<%replace%>%'')
 ORDER BY [Acc. No.], E.Company
-', 0, '2022-09-28 12:00:14.000', 0, 0, 1, 'FUSIONDEV', 'JohanB')
+', 0, '2022-10-28 14:40:05.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1417, N'CV_Update_Task_Templates', N'', N'INSERT INTO Actions (comments, priorityid, result, bittypeID, nextactiondate, SetReminder, ActionTemplateID, Template)
 SELECT 
 	AT.comments, 
@@ -119993,7 +119940,7 @@ FROM
 		LL.Comments as [ShortContainer],
 		CASE WHEN BM.LimitRepeats = 1 THEN convert(varchar,  isnull(Rep.[NoOfRepeats],0)) + '' of '' + convert(varchar,isnull(BM.NoOfRepeats,0))  ELSE '''' END as [Repeat],
 		CONVERT(VARCHAR, ROUND((DDPrev.PrevQTY), 4)) AS [Qty on SO],
-	    CONVERT(VARCHAR, ROUND((ISNULL(DDPrev.PrevQTY,0.00) - ISNULL([QtyDispatched],0.00)), 4)) AS [Qty on Back Order],
+	      CONVERT(VARCHAR, ROUND((ISNULL(DDPrev.PrevQTY,0.00) - ISNULL(CONVERT(VARCHAR, ROUND((isnull(SBin.Qty ,DD.Qty)), 4)),0.00)), 4)) AS [Qty on Back Order],
 		convert(varchar,(round((DD.Qty),4)))  as [Qty], 
 		CONVERT(VARCHAR, ROUND((isnull(SBin.Qty ,DD.Qty)), 4)) AS [Qty Dispatched],
 		convert(varchar,(round((DD.Qty),4))) + isnull('' '' + SB.Value,'''')   as [Qty&UOM], 
@@ -120602,7 +120549,7 @@ END
 
 
 DROP TABLE #Temp
-SET NoCount OFF', 0, '2022-07-06 08:02:50.000', NULL, 0, 1, 'FUSIONDEV', 'VishalS')
+SET NoCount OFF', 0, '2022-10-24 14:36:59.000', 0, 0, 1, 'FUSIONDEV', 'CarelP')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1698, N'cv_Acc_RPT_JobReconExpenseClaims', N'', N'--cv_Acc_RPT_JobReconExpenseClaims
 SET ANSI_WARNINGS OFF
 SET NOCOUNT ON
@@ -135076,7 +135023,7 @@ INSERT INTO #StockCount (DocID, DocType, StockID,ContainerID,QtyOnPurchaseOrder,
 SELECT DM.DocID, DM.DocType, DD.StockID, ContainerID, Qty, isnull(DD.ProjectID,DM.ProjectID), null as [StockBatchID], SplitQty,SplitLength, SplitWidth, SplitHeight
 FROM CREDITOR_MASTER DM
 LEFT JOIN CREDITOR_DETAIL DD 
-	ON isnull(DM.DocID,0) = isnull(DD.DocID,0)
+	ON DM.DocID = DD.DocID
 LEFT JOIN (SELECT StockID, SoldByToPurchasedByRatio FROM AccStock) STK
 	ON isnull(DD.StockID,0) = isnull(STK.StockID,0)
 WHERE DM.DocType = ''Purchase Order''
@@ -135157,6 +135104,37 @@ GROUP BY DocID, StockID,  ContainerID
 
 
 --STEP 2: Create the report
+Select
+	A.LineID,
+	A.[Doc. Type],
+	A.[Doc. No.],
+	A.Status,
+	A.Zone,
+	A.[Client Order],
+	A.[Collect/Deliver],
+	A.[Client Acc.],
+	A.Client,
+	A.[Delivery Address],
+	A.[Transport Controller],
+	A.[Due Date],
+	A.Code,
+	A.Description,
+	A.Comments,
+	A.Container,
+	A.Batch,
+	A.[Total Weight],
+	A.[Unit Volume],
+	A.[Total Volume],
+	A.[On PO],
+	A.[Qty To Pick],
+	dbo.fnFormatNumber(SUM(A.[Available])) as [Available],
+	A.[Qty In Container],
+	A.[Resource Type],
+	A.[Sub Type],
+	A.[Payment Terms],
+	A.[Account Status],
+	A.[Date Created]
+From (
 SELECT
 DD.LineID AS [LineID],
 DM.DocType [Doc. Type],
@@ -135187,7 +135165,7 @@ SB.BatchNumber AS [Batch],
 	END + '' m³'' as [Total Volume],
 	SCS.QTY as [On PO],
 dbo.fnFormatNumber(DD.Qty) AS [Qty To Pick],
-dbo.fnFormatNumber((ISNULL([Qty In Container], 0)) - (sum(ISNULL(SO.[SalesOrderQtyOutstanding], 0)))) AS [Available],
+(ISNULL([Qty In Container], 0)) - (ISNULL(SO.[SalesOrderQtyOutstanding], 0)) AS [Available],
 dbo.fnFormatNumber(isnull(SC.[Qty In Container],0)) AS [Qty In Container],
 ST.[Value] AS [Resource Type],
 SST.[Value] as [Sub Type], 
@@ -135218,11 +135196,11 @@ LEFT JOIN (	SELECT StockID,ContainerID,SUM(Qty * Ratio) AS [Qty In Container]
 			GROUP BY StockID,ContainerID) SC
 	ON STK.StockID = SC.StockID
 	AND DD.ContainerID = SC.ContainerID
-LEFT JOIN (SELECT * FROM #OnSalesOrder) SO
+LEFT JOIN (SELECT SalesOrderDocID,StockID, ContainerID, SUM(SalesOrderQtyOutstanding) as [SalesOrderQTYOutstanding] FROM #OnSalesOrder Where ISNULL(SalesOrderQTYOutstanding,0) > 0 Group By  StockID, ContainerID,SalesOrderDocID) SO
 	ON DD.StockID = SO.StockID 
 	AND DD.ContainerID = SO.ContainerID 
 	AND SO.SalesOrderDocID < DD.DocID 
-LEFT JOIN (SELECT * FROM #OnSalesOrder) DN
+LEFT JOIN (SELECT SalesOrderDocID, StockID, ContainerID, SUM(SalesOrderQtyOutstanding) as [SalesOrderQTYOutstanding] FROM #OnSalesOrder Where ISNULL(SalesOrderQTYOutstanding,0) > 0 Group By SalesOrderDocID, StockID, ContainerID) DN
 	ON DD.StockID = DN.StockID 
 	AND DD.ContainerID = DN.ContainerID 
 	AND DN.SalesOrderDocID = DD.DocID 
@@ -135250,58 +135228,44 @@ AND ISNULL(STK.IsTangible, 0) = 1
 AND ISNULL(STK.IsHidden, 0) = 0
 AND DM.DocStatus NOT IN (''Rejected'', ''Open'')
 {where}
-GROUP BY 
-DD.LineID,
-DM.DocType,
-DM.DocNo,
-PSM.DocStatus,
-DM.ClientPO,
-DM.Delivery,
-E.AccountNum,
-E.Company,
-U.[Sales Rep],
-DM.DueDate,
-DM.DateCompleted,
-STK.StockCode,
-STK.StockDescription,
-LL.value,
-SB.BatchNumber,
-DD.Qty,
-STK.IsTangible,
-SC.[Qty In Container],
-[DM].[Address],
-DM.City,
-DM.Region,
-DM.Code,
-DM.Country,
-DM.ETA,
-UCont.FirstName,
-UCont.Surname,
-DD.Comments,
-STK.Weight ,
-STK.IsSplittable,
-DD.SplitLength,
-DD.SplitHeight,
-DD.SplitWidth,
-DD.SplitQty,
-STk.Length,
-STK.Width,
-STK.Height,
-SCS.QTY,
-ST.[Value],
-SST.[Value],
-LPI.[Value],
-LPS.[Value],
-EAZ.ZoneName,
-DM.DateCreated
-HAVING SUM(ISNULL(DN.[SalesOrderQtyOutstanding], 0)) > 0
+ ) A
+Group By 
+	A.LineID,
+	A.[Doc. Type],
+	A.[Doc. No.],
+	A.Status,
+	A.Zone,
+	A.[Client Order],
+	A.[Collect/Deliver],
+	A.[Client Acc.],
+	A.Client,
+	A.[Delivery Address],
+	A.[Transport Controller],
+	A.[Due Date],
+	A.Code,
+	A.Description,
+	A.Comments,
+	A.Container,
+	A.Batch,
+	A.[Total Weight],
+	A.[Unit Volume],
+	A.[Total Volume],
+	A.[On PO],
+	A.[Qty To Pick],
+	A.[Qty In Container],
+	A.[Resource Type],
+	A.[Sub Type],
+	A.[Payment Terms],
+	A.[Account Status],
+	A.[Date Created]
+
 {having}
-ORDER BY  CONVERT(VARCHAR, ISNULL(DM.DueDate, DM.DateCompleted), 111), DM.DocNo
+ORDER BY  CONVERT(VARCHAR, A.[Due Date], 111), A.[Doc. No.]
 
 SET ANSI_WARNINGS ON
 SET NOCOUNT OFF
 
-		', 0, '2022-09-22 15:00:03.000', 0, 0, 1, 'FUSIONDEV', 'ParthoB')
+		', 0, '2022-11-03 13:56:02.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1819, N'cv_Acc_PickingSlip_Man_Dispatch', N'', N'--cv_Acc_PickingSlip_Man_Dispatch
 SELECT
   DD.LineID
@@ -151898,14 +151862,15 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 DECLARE @DocID AS VARCHAR(max) = ''{DocID}''
 
 
-SELECT [DocID], [Doc Date], [Company], [Project code] , [Dispatch Doc No], [Stock Code], [Stock Description] , [GL Code], [Qty], [Unit Price Excl], [Supplier Code], [Supplier Name], [Total Price Excl] 
+SELECT [DocID], [Doc Date], [Company], [Project code] , [Dispatch Doc No], [Picking Slip No], [Stock Code], [Stock Description] , [GL Code], [Qty], [Unit Price Excl], [Supplier Code], [Supplier Name], [Total Price Excl] 
  FROM (
-SELECT 0 AS [ID], DM.DocID, DM.DateCreated AS [Doc Date], C.Company, P.ProjectNum AS [Project Code], S.StockCode AS [Stock Code], S.StockDescription AS [Stock Description], convert(varchar,DD.Qty) as [Qty],
-	dbo.fnFormatNumber(isnull(DD.PriceEx,0) ) as [Unit Price Excl], E.accountnum AS [Supplier Code],  E.Company AS [Supplier Name], dbo.fnFormatNumber(IsNull(isnull(DD.PriceEx,0) * isnull(DD.Qty,0) * ((100 - ISNULL(DD.DiscPerc,0)) /100 )  * (1 + ISNULL(DD.HandlingFeePerc,0)/100),0.0)) AS [Total Price Excl] , convert(varchar,GLC.GLCode) as [GL Code], DP.DocNo as [Dispatch Doc No]	
+SELECT 0 AS [ID], DM.DocID, DM.DateCreated AS [Doc Date], C.Company, isnull(P.Projectnum, convert(varchar, P.ProjectID)) AS [Project Code],PSD.DocID AS [Picking Slip No], S.StockCode AS [Stock Code], S.StockDescription AS [Stock Description], convert(varchar,DD.Qty) as [Qty],
+	dbo.fnFormatNumber(isnull(DD.PriceEx,0) ) as [Unit Price Excl], E.accountnum AS [Supplier Code],  E.Company AS [Supplier Name], dbo.fnFormatNumber(IsNull(isnull(DD.PriceEx,0) * isnull(DD.Qty,0) * ((100 - ISNULL(DD.DiscPerc,0)) /100 )  * (1 + ISNULL(DD.HandlingFeePerc,0)/100),0.0)) AS [Total Price Excl] , convert(varchar,GLC.GLCode) as [GL Code], 
+	CASE WHEN DM.DocType = ''Dispatch Note'' THEN DM.DocNo ELSE DP.DocNo END as [Dispatch Doc No]	
 FROM DEBTOR_MASTER AS DM LEFT JOIN DEBTOR_DETAIL AS DD ON DD.DocID = DM.DocID
 LEFT JOIN Entity AS E ON E.EntityID = DD.SupplierID
 LEFT JOIN Entity AS C ON C.EntityID = DM.EntityID
-LEFT JOIN Projects AS P ON P.ProjectID = DD.ProjectID 
+LEFT JOIN Projects AS P ON P.ProjectID = DM.ProjectID 
 LEFT JOIN AccStock AS S ON S.StockID = DD.StockID
 LEFT JOIN (
 	SELECT LookupID, Upper(Value) as [GL Group] 
@@ -151945,12 +151910,17 @@ LEFT JOIN (
     SELECT -18, ''OPENING BALANCE'' 
 ) G	ON G.LookupID = S.JournalID
 LEFT JOIN (Select * from AccGLCode WHERE GLType = ''COST OF SALES'') GLC On GLC.GLCategoryID = G.LookupID
-LEFT JOIN (Select DocNo, DocID from DEBTOR_MASTER where DocType =''Dispatch Note'') DP on DP.DocID= DM.PreviousDocID
+LEFT JOIN (Select * from DEBTOR_MASTER where DocType =''Dispatch Note'') DP on DP.PreviousDocID = DM.DocID
+
+LEFT JOIN (SELECT * FROM  PICKING_SLIP_DETAIL) PSD
+    ON DM.DocType = PSD.OriginDocType
+    AND DD.DocID = PSD.OriginDocID
+    AND DD.LineID = PSD.OriginLineID
 WHERE {DocType} AND CHARINDEX(isnull(CAST(DM.DocID AS VARCHAR(50)), 0), @DocID) > 0
 
 UNION ALL
 
-SELECT 1 AS [ID], DM.DocID AS [DocID], NULL [Doc Date], ''''[Company], ''''[Project code], ''''[StockCode], ''''[Stock Description], ''''[Qty], ''''[Unit Price Excl], ''''[Supplier Code], ''Totals Excl'' [Supplier Name],
+SELECT 1 AS [ID], DM.DocID AS [DocID], NULL [Doc Date], ''''[Company], ''''[Project code],Null AS [Picking Slip No], ''''[StockCode], ''''[Stock Description], ''''[Qty], ''''[Unit Price Excl], ''''[Supplier Code], ''Totals Excl'' [Supplier Name],
   	dbo.fnFormatNumber(IsNull(sum(DD.PriceEx * DD.Qty * ((100 - ISNULL(DD.DiscPerc,0)) /100 )  * (1 + ISNULL(DD.HandlingFeePerc,0)/100)), 0.0)) AS [Total Price Excl] , '''' as [GL Code], DP.DocNo as [Dispatch Doc No]
 
 FROM DEBTOR_MASTER AS DM LEFT JOIN DEBTOR_DETAIL AS DD ON DD.DocID = DM.DocID
@@ -151962,7 +151932,7 @@ LEFT JOIN (Select DocNo, DocID from DEBTOR_MASTER where DocType =''Dispatch Note
 WHERE {DocType} AND
 CHARINDEX(isnull(CAST(DM.DocID AS VARCHAR(50)), 0), @DocID) > 0 GROUP BY DM.DocID, DP.DocNo
 ) TK ORDER BY DocId, ID 
-', 0, '2022-09-29 10:38:43.000', 0, 0, 1, 'FUSIONDEV', 'JohanB')
+', 0, '2022-11-04 11:21:41.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 
 GO
 SET IDENTITY_INSERT dbo.Views OFF
@@ -153124,6 +153094,70 @@ Left Join AccStock AST
 ON SC.StockID = AST.StockID
 
 Where SC.DocID = {DocID} AND SC.DocType = ''{DocType}''', 0, '2022-10-18 12:51:59.000', 0, 0, 1, 'FUSIONDEV', 'JohanB')
+GO
+SET IDENTITY_INSERT dbo.Views OFF
+GO
+SET IDENTITY_INSERT dbo.Views ON
+GO
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1964, N'cv_export_customised_mapping', N'', N'Select A.Value as ''{sSourceName}'', U.FirstName+'' ''+isnull(U.Surname,'''') as ''User Name'' 
+from Lookup A, LookupUsers B, Users U
+where A.Class=''{msClass}'' and A.LookupID = B.LookupID and B.UserID = U.UserID', 0, '2022-10-28 15:41:08.000', 0, 0, 1, 'FUSIONDEV', 'ParthoB')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1965, N'cv_export_customised_mapping_divisions', N'', N'Select Distinct Rpt1.{sSourceName}, Rpt1.DivisionName from (
+Select Distinct A.LookupID, A.Value as ''{msClass}'',  B.DivisionID, E.DivisionName, A.Class
+from Lookup A, LookupDivision B Left Join (Select C.DivisionID, D.Value as ''DivisionName'' 
+from LookupDivision C, Lookup D
+ where C.DivisionID = D.LookupID and D.Class=''Divisions'') E On B.DivisionID = E.DivisionID
+ where A.LookupID=B.LookupID and A.Class=''{msClass}'') Rpt1
+ Order by Rpt1.{sSourceName}, Rpt1.DivisionName', 0, '2022-10-28 13:42:20.000', 0, 0, 1, 'FUSIONDEV', 'ParthoB')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1966, N'cv_Acc_PO_Stock_RcvRtrn_Balance_ByStockID', N'', N'-- cv_Acc_PO_Stock_RcvRtrn_Balance_ByStockID
+-- Returns StockID, Code, Description and QtyBalance
+
+DECLARE @DocID as BigInt
+DECLARE @ExDocID as BigInt 
+DECLARE @StockID as BigInt
+ 
+SET @DocID  = {docid}    --Purchase Order ID
+SET @ExDocID = {exdocid} -- Exclude specific DocId (Goods Received or Returned)
+SET @StockID = {sttockid} -- Stock ID you wish to search for.
+
+SELECT  STK.StockID, STK.StockCode, Stk.StockDescription, sum(isnull(VS.Received,0) - isnull(VS.Returned,0)) as [QtyBalance]
+FROM 
+(
+	SELECT CD.StockID, CD.StockCode, CD.StockDescription , CD.Qty as [Received], 0 as [Returned]
+	FROM CREDITOR_DETAIL CD
+	LEFT JOIN CREDITOR_MASTER CM 
+	ON CD.DocID = CM.DocID
+	LEFT JOIN (SELECT DocID, PreviousDocID FROM CREDITOR_MASTER ) CMi
+	ON CM.PreviousDocID = CMi.DocID 
+	LEFT JOIN (SELECT DocID, PreviousDocID FROM CREDITOR_MASTER ) CMii
+	ON CMi.PreviousDocID = CMii.DocID 
+	WHERE 
+	CD.StockID = @StockID 
+	AND CM.DocType = ''Goods Received Note''
+	AND CM.DocStatus = ''Completed''
+	AND isnull(CMii.PreviousDocID,isnull(CMii.DocID, isnull(CMi.DocID,isnull(CM.DocID,0))))  = @DocID AND CD.DocID <> @ExDocID
+
+	UNION ALL
+
+	SELECT CD.StockID, CD.StockCode, CD.StockDescription , 0 as [Received], CD.Qty as [Returned]
+	FROM CREDITOR_DETAIL CD
+	LEFT JOIN CREDITOR_MASTER CM 
+	ON CD.DocID = CM.DocID
+	LEFT JOIN (SELECT DocID, PreviousDocID FROM CREDITOR_MASTER ) CMi
+	ON CM.PreviousDocID = CMi.DocID 
+	LEFT JOIN (SELECT DocID, PreviousDocID FROM CREDITOR_MASTER ) CMii
+	ON CMi.PreviousDocID = CMii.DocID 
+	WHERE 
+	CD.StockID = @StockID
+	AND CM.DocType = ''Goods Returned Note''
+	AND CM.DocStatus = ''Completed''
+	AND isnull(CMii.PreviousDocID,isnull(CMii.DocID, isnull(CMi.DocID,isnull(CM.DocID,0))))  = @DocID AND CD.DocID <>@ExDocID
+	
+) VS
+LEFT JOIN (SELECT StockID, StockCode, StockDescription, IsTangible  FROM AccStock ) STK
+ON VS.StockID = STK.StockID 
+WHERE STK.IsTangible = 1
+Group by STK.StockID, STK.StockCode, Stk.StockDescription', 0, '2022-10-31 03:41:16.000', 0, 0, 1, 'FUSIONDEV', 'YogeshA')
 GO
 SET IDENTITY_INSERT dbo.Views OFF
 GO
