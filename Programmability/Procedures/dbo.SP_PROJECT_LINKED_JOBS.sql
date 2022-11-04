@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE PROCEDURE [dbo].[SP_PROJECT_LINKED_JOBS]
 (@Start AS BIGINT,
 @Length AS BIGINT,
@@ -67,7 +64,7 @@ p.ProjectStateID
 From Projects p
 left join lookup jt on p.ProjectTypeID = jt.LookupID
 left join lookup st on p.ProjectStateID = st.LookupID
-where p.CreatedFromProjectID = @ProjectID
+where p.isJob = 1 AND p.CreatedFromProjectID = @ProjectID
 
 set @Count = (select COUNT(JobID) from @JobList)
 

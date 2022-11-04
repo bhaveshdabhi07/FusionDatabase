@@ -134,27 +134,6 @@ Begin
        select LookupID from ClientUserConfig where UserID = @UserID AND Type = 'ProjectState'
 End
 
-
-Declare @StatusViewColumn Table
-(
-StatusID int,
-Color nvarchar(max),
-Position int
-)
-
-insert into @StatusViewColumn
-select StatusID,StatusColor,Position from StatusViewColumn
-where UserID=@UserID and ClassType='ProjectState' and isListStatus=1
-
-Declare @UserCount int=0
-set @UserCount=(SELECT COUNT(*) FROM @StatusViewColumn)
-if @UserCount = 0
-BEGIN
-insert into @StatusViewColumn
-select StatusID,StatusColor,Position from StatusViewColumn
-where RoleID=@RoleID and ClassType='ProjectState' and isListStatus=1
-END
-
 DECLARE @CancelID int
 set @CancelID = (select LookupID from Lookup where Class = 'ProjectState' AND Value = 'Cancelled')
 
@@ -178,7 +157,8 @@ SELECT
 	   V.EntityID,
 	   jt.JobTechnicianID as JobTechID,
 	   V.JobEngineer,
-	   ISNULL(svc.Color,'#ccc') as StatusColor,
+	  ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = P.ProjectStateID AND isListStatus = 1 AND ClassType = 'ProjectState'),
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleID AND StatusID = P.ProjectStateID AND isListStatus = 1 AND ClassType = 'ProjectState'),'#000000')) as StatusColor,
 	   V.ClientPO,
 	   (CASE WHEN V.JobAddress is not null AND RTRIM(LTRIM(V.JobAddress)) != '' THEN V.JobAddress ELSE V.Address END) as Address,
        V.DueDate as CustomerDueDate,
@@ -189,7 +169,6 @@ V.EntityID,
 from V_JOB_LIST V
 JOIN JobTechnician jt on V.JobID = jt.ProjectID
 JOIN Staff s on jt.StaffID = s.StaffID
-Left join @StatusViewColumn svc on V.JobStatusID = svc.StatusID
 left join Projects p on V.CreatedFromProjectID = p.ProjectID
 
 where

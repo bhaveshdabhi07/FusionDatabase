@@ -30,7 +30,8 @@ CREATE PROCEDURE [dbo].[SP_Stock_Find]
 @ContainerIDs nvarchar(max) = NULL,
 @ShowTangible as bit = 0,
 @ProjectID as int = NULL,
-@IsEdit as bit = 0
+@IsEdit as bit = 0,
+@IsHideMachine as bit = 0
 )  
   
 AS  
@@ -321,6 +322,7 @@ AND ((@HideRecommended = 1 AND ESR.EntityStockRecommendID IS NULL) OR @HideRecom
 AND ((@ShowRecommended = 1 AND ESR.EntityStockRecommendID IS NOT NULL) OR @ShowRecommended = 0)  
 AND ((@ShowUserFavourite = 1 AND usf.UserStockFavouriteID IS NOT NULL) OR @ShowUserFavourite = 0)
 AND ((@ShowTangible = 1 AND ISNULL(stk.IsTangible,0) = 1) OR @ShowTangible = 0)
+AND (@IsHideMachine = 0 OR (@IsHideMachine = 1 AND ISNULL(STK.IsMachine,0) != 1))
 AND (@ProductSubTypeID is null OR STK.B2BSubTypeID  = @ProductSubTypeID OR STK.SubTypeID  = @ProductSubTypeID)  
 AND (@ProductSubSubTypeID is null OR STK.B2BSubSubTypeID  = @ProductSubSubTypeID OR STK.SubLinkLookupID  = @ProductSubSubTypeID)  
 AND (isnull(@OnlyShowAvailable,0) = 0 OR ISNULL(stk.IsTangible,0) = 0 OR (isnull(@OnlyShowAvailable,0) = 1 AND isnull(SA.Available,0) > 0))  
@@ -549,6 +551,7 @@ AND ((@ShowPromotional = 1 AND ISNULL(STK.IsPromotional,0) = 1) OR @ShowPromotio
 AND ((@HideRecommended = 1 AND ESR.EntityStockRecommendID IS NULL) OR @HideRecommended = 0)  
 AND ((@ShowRecommended = 1 AND ESR.EntityStockRecommendID IS NOT NULL) OR @ShowRecommended = 0)  
 AND ((@ShowUserFavourite = 1 AND usf.UserStockFavouriteID IS NOT NULL) OR @ShowUserFavourite = 0)
+AND (@IsHideMachine = 0 OR (@IsHideMachine = 1 AND ISNULL(STK.IsMachine,0) != 1))
 AND (@ProductSubTypeID is null OR STK.B2BSubTypeID  = @ProductSubTypeID OR STK.SubTypeID  = @ProductSubTypeID)  
 AND (@ProductSubSubTypeID is null OR STK.B2BSubSubTypeID  = @ProductSubSubTypeID OR STK.SubLinkLookupID  = @ProductSubSubTypeID)  
 AND (isnull(@OnlyShowAvailable,0) = 0 OR ISNULL(stk.IsTangible,0) = 0 OR (isnull(@OnlyShowAvailable,0) = 1 AND isnull(SA.Available,0) > 0))  

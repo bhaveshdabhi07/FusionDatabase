@@ -36,6 +36,7 @@
   [MemberID] [int] NULL,
   [PractitionerID] [int] NULL,
   [LiabilityID] [bigint] NULL,
+  [NoteSubTypeID] [int] NULL,
   CONSTRAINT [PK_Notes] PRIMARY KEY CLUSTERED ([NoteID])
 )
 ON [PRIMARY]
