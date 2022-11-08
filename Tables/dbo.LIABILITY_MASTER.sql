@@ -51,6 +51,8 @@
   [TotalLoanFacility] [float] NULL,
   [IsFixedOverrideRepayment] [bit] NULL,
   [FixedRepaymentAmount] [float] NULL,
+  [IsAnnualIncrease] [bit] NULL,
+  [AnnualIncrease] [float] NULL,
   CONSTRAINT [PK_LIABILITY_MASTER] PRIMARY KEY CLUSTERED ([DocID])
 )
 ON [PRIMARY]

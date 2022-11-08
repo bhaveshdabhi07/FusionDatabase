@@ -22,6 +22,7 @@ DECLARE @StartDate as datetime
 
 DECLARE @IsFixedOverrideRepayment as bit
 DECLARE @FixedRepaymentAmount as float
+DECLARE @IsDrawdownLoan as bit
 
 Declare @SchedList Table
 (
@@ -42,7 +43,8 @@ select TOP 1 @CapitalBalance = TotalLoan,
 @StartDate = OriginalStartDate,
 @RemainingTerm = Months,
 @IsFixedOverrideRepayment = IsFixedOverrideRepayment,
-@FixedRepaymentAmount = FixedRepaymentAmount
+@FixedRepaymentAmount = FixedRepaymentAmount,
+@IsDrawdownLoan = IsDrawdownLoan
 from LIABILITY_MASTER where DocID = @DocID
 
 DECLARE @ScheduleCount as int
@@ -87,47 +89,48 @@ BEGIN
 	WHILE @RemainingTerm > 0
 	BEGIN
 
-	DECLARE @TempDate datetime
-	set @TempDate = Dateadd(m,1,@RollingDate)
-
-	DECLARE @Date datetime
-	DECLARE @Amount float
-	DECLARE @ID bigint
-	DECLARE @Type int
- 
-	DECLARE DDCursor CURSOR FAST_FORWARD FOR
-		select * from
-		 (select LineID as ID,DateCreated as Date,DrawdownValue as Amount,1 as Type from LIABILITY_DRAWDOWN where CAST(DateCreated as date) >= CAST(@RollingDate as date) AND CAST(DateCreated as date) < CAST(@TempDate as date) AND DocID = @DocID
-		 UNION ALL
-		 select LineID as ID,EffectiveDate as Date,Amount,2 as Type from LIABILITY_FEES where CAST(EffectiveDate as date) >= CAST(@RollingDate as date) AND CAST(EffectiveDate as date) < CAST(@TempDate as date) AND DocID = @DocID) DD
-		 order by DD.Date
- 
-	OPEN DDCursor
-	FETCH NEXT FROM DDCursor INTO @ID,@Date,@Amount,@Type
-	 
-	WHILE @@FETCH_STATUS = 0
+	IF(ISNULL(@IsDrawdownLoan,0) = 1)
 	BEGIN
+		DECLARE @TempDate datetime
+		set @TempDate = Dateadd(m,1,@RollingDate)
 
-		Set @RollingCapital = @RollingCapital + @Amount
-		Insert Into @SchedList (DocID, SchedDate, IntValue, CapitalValue, MonthlyValue, Balance,Type,LinkID)
-		Select
-		@DocID,
-		@Date,
-		null,
-		null,
-		null,
-		ROUND(@RollingCapital,2),
-		@Type,
-		@ID
+		DECLARE @Date datetime
+		DECLARE @Amount float
+		DECLARE @ID bigint
+		DECLARE @Type int
+ 
+		DECLARE DDCursor CURSOR FAST_FORWARD FOR
+			select * from
+			 (select LineID as ID,DateCreated as Date,DrawdownValue as Amount,1 as Type from LIABILITY_DRAWDOWN where CAST(DateCreated as date) >= CAST(@RollingDate as date) AND CAST(DateCreated as date) < CAST(@TempDate as date) AND DocID = @DocID
+			 UNION ALL
+			 select LineID as ID,EffectiveDate as Date,Amount,2 as Type from LIABILITY_FEES where CAST(EffectiveDate as date) >= CAST(@RollingDate as date) AND CAST(EffectiveDate as date) < CAST(@TempDate as date) AND DocID = @DocID) DD
+			 order by DD.Date
+ 
+		OPEN DDCursor
 		FETCH NEXT FROM DDCursor INTO @ID,@Date,@Amount,@Type
+		 
+		WHILE @@FETCH_STATUS = 0
+		BEGIN
+
+			Set @RollingCapital = @RollingCapital + @Amount
+			Insert Into @SchedList (DocID, SchedDate, IntValue, CapitalValue, MonthlyValue, Balance,Type,LinkID)
+			Select
+			@DocID,
+			@Date,
+			null,
+			null,
+			null,
+			ROUND(@RollingCapital,2),
+			@Type,
+			@ID
+			FETCH NEXT FROM DDCursor INTO @ID,@Date,@Amount,@Type
+		END
+		CLOSE DDCursor
+		DEALLOCATE DDCursor
 	END
-	CLOSE DDCursor
-	DEALLOCATE DDCursor
-	
+
 	IF((select COUNT(*) from @SchedList) != 0)
 	BEGIN
-		
-		
 		Insert Into LIABILITY_Schedule (DocID, SchedDate, IntValue, CapitalValue, MonthlyValue, Balance,Type,LinkID)
 		Select DocID,SchedDate,IntValue,CapitalValue,MonthlyValue,Balance,Type,LinkID from @SchedList order by SchedDate
 
@@ -167,43 +170,46 @@ BEGIN
 	WHILE @RollingCapital > 0
 	BEGIN
 
-	DECLARE @TempDate1 datetime
-	DECLARE @Date1 datetime
-	DECLARE @Amount1 float
-	DECLARE @ID1 bigint
-	DECLARE @Type1 int
-
-	set @TempDate1 = Dateadd(m,1,@RollingDate)
-
-	DECLARE DDCursor CURSOR FAST_FORWARD FOR
-		select * from
-		 (select LineID as ID,DateCreated as Date,DrawdownValue as Amount,1 as Type from LIABILITY_DRAWDOWN where CAST(DateCreated as date) >= CAST(@RollingDate as date) AND CAST(DateCreated as date) < CAST(@TempDate1 as date) AND DocID = @DocID
-		 UNION ALL
-		 select LineID as ID,EffectiveDate as Date,Amount,2 as Type from LIABILITY_FEES where CAST(EffectiveDate as date) >= CAST(@RollingDate as date) AND CAST(EffectiveDate as date) < CAST(@TempDate1 as date) AND DocID = @DocID) DD
-		 order by DD.Date
- 
-	OPEN DDCursor
-	FETCH NEXT FROM DDCursor INTO @ID1,@Date1,@Amount1,@Type1
-	 
-	WHILE @@FETCH_STATUS = 0
+	IF(ISNULL(@IsDrawdownLoan,0) = 1)
 	BEGIN
+		DECLARE @TempDate1 datetime
+		DECLARE @Date1 datetime
+		DECLARE @Amount1 float
+		DECLARE @ID1 bigint
+		DECLARE @Type1 int
 
-		Set @RollingCapital = @RollingCapital + @Amount1
-		Insert Into @SchedList (DocID, SchedDate, IntValue, CapitalValue, MonthlyValue, Balance,Type,LinkID)
-		Select
-		@DocID,
-		@Date1,
-		null,
-		null,
-		null,
-		ROUND(@RollingCapital,2),
-		@Type1,
-		@ID1
+		set @TempDate1 = Dateadd(m,1,@RollingDate)
+
+		DECLARE DDCursor CURSOR FAST_FORWARD FOR
+			select * from
+			 (select LineID as ID,DateCreated as Date,DrawdownValue as Amount,1 as Type from LIABILITY_DRAWDOWN where CAST(DateCreated as date) >= CAST(@RollingDate as date) AND CAST(DateCreated as date) < CAST(@TempDate1 as date) AND DocID = @DocID
+			 UNION ALL
+			 select LineID as ID,EffectiveDate as Date,Amount,2 as Type from LIABILITY_FEES where CAST(EffectiveDate as date) >= CAST(@RollingDate as date) AND CAST(EffectiveDate as date) < CAST(@TempDate1 as date) AND DocID = @DocID) DD
+			 order by DD.Date
+ 
+		OPEN DDCursor
 		FETCH NEXT FROM DDCursor INTO @ID1,@Date1,@Amount1,@Type1
+		 
+		WHILE @@FETCH_STATUS = 0
+		BEGIN
+
+			Set @RollingCapital = @RollingCapital + @Amount1
+			Insert Into @SchedList (DocID, SchedDate, IntValue, CapitalValue, MonthlyValue, Balance,Type,LinkID)
+			Select
+			@DocID,
+			@Date1,
+			null,
+			null,
+			null,
+			ROUND(@RollingCapital,2),
+			@Type1,
+			@ID1
+			FETCH NEXT FROM DDCursor INTO @ID1,@Date1,@Amount1,@Type1
+		END
+		CLOSE DDCursor
+		DEALLOCATE DDCursor
 	END
-	CLOSE DDCursor
-	DEALLOCATE DDCursor
-	
+
 	IF((select COUNT(*) from @SchedList) != 0)
 	BEGIN
 
