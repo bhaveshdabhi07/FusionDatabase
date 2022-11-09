@@ -140,7 +140,7 @@ select @Count AS 'RowCount',s.StaffDetailsID,s.Firstname FirstName,s.Surname,s.I
 	ISNULL(sopa.Region,sopoa.Region) as Region,ob.OnboardingID,
 	(select COUNT(*) from Lookup where Class = 'StaffDoc' AND value2 LIKE '%Onboard%') as TotalDoc,
 	(select COUNT(*) from StaffDoc where StaffDetailId = s.StaffDetailsID AND OnboardingID = ob.OnboardingID) as UploadedDoc,
-	hh.Value as HowDidYouHereAboutUsString
+	hh.Value as HowDidYouHereAboutUsString,ob.IsConverted
 	from StaffDetails s 
 	left join (select LookupID,Value from Lookup where Class='title') ttl
 	on s.TitleID=ttl.LookupID

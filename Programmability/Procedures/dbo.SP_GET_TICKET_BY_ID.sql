@@ -15,6 +15,7 @@ Company as EntityName,
 EntityContactID,
 Contact as ContactName,
 ContactCell,
+ContactTel,
 TicketTypeID as TicketType,
 IsNull(tStatus,0) as CurrentStatus,
 IsNull(SeverityID,0) as Severity,
@@ -34,6 +35,10 @@ TicketSourceName,
 [LinkedTicketId] = JSON_VALUE(
 								REPLACE(
 									(Select _ = (convert(varchar(50),ltm.LinkedTicketID)) From LinkedTicketMapping ltm Where ltm.TicketID = @TicketID FOR JSON PATH)
+									,'"},{"_":"',','),'$[0]._'),
+[TicketConfigStr] = JSON_VALUE(
+								REPLACE(
+									(Select _ = (convert(varchar(50),ltm.Value)) From SubLinkLookup ltm Where ltm.Class = 'TicketConfig' AND ltm.LinkedTo = @TicketID FOR JSON PATH)
 									,'"},{"_":"',','),'$[0]._'),
 UserID,
 (select top 1 [Path] from  EntityDocument where Name LIKE '%.eml%' and TicketID=@TicketID order by DateLinked) as EmailAttachmentPath,

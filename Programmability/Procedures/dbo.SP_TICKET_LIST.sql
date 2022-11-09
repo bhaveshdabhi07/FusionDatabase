@@ -20,6 +20,7 @@ CREATE PROCEDURE [dbo].[SP_TICKET_LIST](
 @DivisionList nvarchar(max),  
 @TypeList nvarchar(max),  
 @TicketSource nvarchar(max),  
+@TicketConfig nvarchar(max),  
 @SubTypeList nvarchar(max),  
 @ProblemTypeListItems nvarchar(max),  
 @SerialNo nvarchar(max),  
@@ -244,6 +245,12 @@ Declare @tblTicketStatus Table
 (  
   TicketStatusID int  
 )  
+
+IF(ISNULL(@TicketConfig,'') != '')
+BEGIN 
+	insert into @TicketIDs
+	select LinkedTo from SubLinkLookup where Class = 'TicketConfig' AND (CharIndex(',' + Value +',' ,  ',' + @TicketConfig + ',') > 0)
+END
   
 if(@IsAdmin != 1)  
 Begin  
@@ -475,6 +482,7 @@ and (ISNULL(@DivisionList,'') = '' OR CharIndex(',' + convert(varchar,T.DivID ) 
 and (ISNULL(@EmployeeList,'') = '' OR CharIndex(',' + convert(varchar,S.StaffID ) +',' ,  ',' + @EmployeeList + ',') > 0)  
 and (ISNULL(@ModifiedByList,'') = '' OR CharIndex(',' + convert(varchar,T.LastModifiedBy ) +',' ,  ',' + @ModifiedByList + ',') > 0)  
 and (ISNULL(@NotifyUsers,'') = '' OR T.TicketID IN (select TicketID from @TicketIDs))  
+and (ISNULL(@TicketConfig,'') = '' OR T.TicketID IN (select TicketID from @TicketIDs)) 
 and (ISNULL(@SelectedIDs,'') = '' OR CharIndex(',' + convert(varchar,T.ticketID ) +',' ,  ',' + @SelectedIDs + ',') > 0)  
 and (ISNULL(@TypeList,'') = '' OR CharIndex(',' + convert(varchar,T.EntityTypeID ) +',' ,  ',' + @TypeList + ',') > 0)  
 and (ISNULL(@TicketSource,'') = '' OR CharIndex(',' + convert(varchar,T.TicketSourceID ) +',' ,  ',' + @TicketSource + ',') > 0)  
@@ -683,6 +691,7 @@ and (ISNULL(@DivisionList,'') = '' OR CharIndex(',' + convert(varchar,T.DivID ) 
 and (ISNULL(@EmployeeList,'') = '' OR CharIndex(',' + convert(varchar,S.StaffID ) +',' ,  ',' + @EmployeeList + ',') > 0)  
 and (ISNULL(@ModifiedByList,'') = '' OR CharIndex(',' + convert(varchar,T.LastModifiedBy ) +',' ,  ',' + @ModifiedByList + ',') > 0)  
 and (ISNULL(@NotifyUsers,'') = '' OR T.TicketID IN (select TicketID from @TicketIDs))  
+and (ISNULL(@TicketConfig,'') = '' OR T.TicketID IN (select TicketID from @TicketIDs))  
 and (ISNULL(@TypeList,'') = '' OR CharIndex(',' + convert(varchar,T.EntityTypeID ) +',' ,  ',' + @TypeList + ',') > 0)  
 and (ISNULL(@SelectedIDs,'') = '' OR CharIndex(',' + convert(varchar,T.ticketID ) +',' ,  ',' + @SelectedIDs + ',') > 0) 
 and (ISNULL(@TicketSource,'') = '' OR CharIndex(',' + convert(varchar,T.TicketSourceID ) +',' ,  ',' + @TicketSource + ',') > 0)  
