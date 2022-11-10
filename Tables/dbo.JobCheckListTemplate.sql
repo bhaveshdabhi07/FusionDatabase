@@ -7,6 +7,9 @@
   [Comments] [nvarchar](max) NULL,
   [IsRequireCompletion] [bit] NULL,
   [ActionBoardID] [int] NULL,
+  [TypeID] [int] NULL,
+  [SubTypeID] [int] NULL,
+  [StatusID] [int] NULL,
   CONSTRAINT [PK_JobCheckListTemplate] PRIMARY KEY CLUSTERED ([JobCheckListTemplateId])
 )
 ON [PRIMARY]

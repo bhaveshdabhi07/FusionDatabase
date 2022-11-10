@@ -15,7 +15,11 @@ CREATE PROCEDURE [dbo].[OnboardPipelineList]
 @InterviewTypeIDs as Nvarchar(max),
 @InterviewerIDs as Nvarchar(max),
 @InterviewNameIDs as Nvarchar(max),
-@InterviewLocationIDs as Nvarchar(max)
+@InterviewLocationIDs as Nvarchar(max),
+@PassportNumber as Nvarchar(max),
+@RefNo as Nvarchar(max),
+@Regions as Nvarchar(max),
+@Positions as Nvarchar(max)
 )
 AS
 /***************************************************************************
@@ -27,9 +31,11 @@ Comments		  :		Added filters for customer, project, workcode and project manager
 ***************************************************************************/
 SET ARITHABORT ON
 BEGIN
+
 DECLARE @PositionList TABLE
 (
 StaffID int null, 
+PositionID int,
 DepartmentID int null,
 InterviewName nvarchar(max) null
 )
@@ -37,6 +43,7 @@ InterviewName nvarchar(max) null
 Insert into @PositionList
 select ps.StaffID,
 sop.DepartmentID,
+ps.OnboardPositionID,
 sop.PositionName as InterviewName
 from PreAssessmentStatus ps
 left join StaffOnboardPositions sop
@@ -82,16 +89,25 @@ p.ProjectName, m.ModuleName,manager.Firstname+ ' ' + manager.Surname as SiteMana
 	left join Modules m on ojd.ModuleID = m.ModuleID
 	left join Staff manager on ojd.SiteManagerID = manager.StaffID
 	left join Entity e on ojd.EntityID = e.EntityID
-
+	left join (select * from StaffOnboardAddress where AddressType = 'Physical Address') sopa
+	on s.StaffDetailsID=sopa.StaffDetailID
+	left join (select * from StaffOnboardAddress where AddressType = 'Postal Address') sopoa
+	on s.StaffDetailsID=sopoa.StaffDetailID
 	where ob.StatusID=@StatusID 
 	and (@Name IS NULL OR (ISNULL(s.Firstname+' ','')+ISNULL(s.Surname,'')) like '%'+ @Name + '%')
 	and (@CustomerName IS NULL OR ISNULL(e.Company,'') like '%'+ @CustomerName + '%')
 	and (@ProjectName IS NULL OR ISNULL(p.ProjectName,'') like '%'+ @ProjectName + '%' OR ISNULL(p.ProjectNum,'') like '%'+ @ProjectName + '%')
 	and (@Workcode IS NULL OR ISNULL(m.ModuleName,'') like '%'+ @Workcode + '%')
+	and (@Workcode IS NULL OR ISNULL(m.ModuleName,'') like '%'+ @Workcode + '%')
+	and (@RefNo IS NULL OR Cast(s.StaffDetailsID as nvarchar(max)) like '%'+ @RefNo + '%')
+	and (@PassportNumber IS NULL OR s.PassportNo like '%'+ @PassportNumber + '%' OR s.IDNumber like '%'+ @PassportNumber + '%')
+	and (@Regions is null or @Regions = '' OR CharIndex(',' + convert(varchar,sopa.Region) +',' ,  ',' + @Regions + ',') > 0
+		 OR CharIndex(',' + convert(varchar,sopoa.Region) +',' ,  ',' + @Regions + ',') > 0)
 	and (@ProjectManager IS NULL OR ISNULL(manager.Firstname,'') like '%'+ @ProjectManager + '%' OR ISNULL(manager.Surname,'') like '%'+ @ProjectManager + '%')
 	and (@InterviewTypeIDs is null or @InterviewTypeIDs = '' OR CharIndex(',' + convert(varchar,ob.InterviewTypeID) +',' ,  ',' + @InterviewTypeIDs + ',') > 0)
 	and (@InterviewerIDs is null or @InterviewerIDs = '' OR CharIndex(',' + convert(varchar,ob.InterviewerID) +',' ,  ',' + @InterviewerIDs + ',') > 0)
 	and (@InterviewLocationIDs is null or @InterviewLocationIDs = '' OR CharIndex(',' + convert(varchar,ob.InterviewLocationID) +',' ,  ',' + @InterviewLocationIDs + ',') > 0)
+	and (@Positions is null or @Positions = '' OR CharIndex(',' + convert(varchar,pl.PositionID) +',' ,  ',' + @Positions + ',') > 0)
 	and (@InterviewNameIDs is null or @InterviewNameIDs = '' OR 
 	s.StaffDetailsID in (select StaffID from PreAssessmentStatus 
 	where OnboardPositionID is not null and CharIndex(',' + convert(varchar,OnboardPositionID) +',' ,  ',' + @InterviewNameIDs + ',') > 0))
