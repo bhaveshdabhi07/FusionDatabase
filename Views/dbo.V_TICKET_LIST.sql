@@ -75,6 +75,8 @@ FOR XML PATH ('')), 1, 1, '') as AssigntoNamesWithImage,
   ec.Additional2 as EmployeeNumber,
   tt.Value as TicketType,
   ISNULL(tt.Colour,'#000000') as TicketTypeColor,
+  tss.Value as SubStatus,
+  ISNULL(tss.Colour,'#000000') as SubStatusColor,
   tt.LookupID as TicketTypeID,
   ts.Value as CurrentStatus,
   a.ProbType as ProblemType,
@@ -108,7 +110,8 @@ a.DateCompleted,
 a.PriorityID,
 pr.Value as [Priority],
 ISNULL(pr.Colour,'#000000') as PriorityColor,
-a.projectID as ProjectID
+a.projectID as ProjectID,
+a.SubStatusID
 from Tickets a
 left join TicketMachine tm
    on a.ticketID = tm.TicketID
@@ -134,6 +137,8 @@ left join  Lookup tt
 on a.TicketType = tt.LookupID
 left join Lookup ts
 on a.tStatus = ts.LookupID
+left join LinkLookup tss
+on a.SubStatusID = tss.LinkLookupID
 left join  Lookup t
 on ISNULL(a.EntityTypeID,ent.EntityTypeID) = t.LookupID
 left join LinkLookup st

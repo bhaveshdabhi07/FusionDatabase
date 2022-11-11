@@ -77,6 +77,7 @@
   [FromDoc] [varchar](200) NULL,
   [FromDocID] [int] NULL,
   [PriorityID] [int] NULL,
+  [SubStatusID] [int] NULL,
   CONSTRAINT [PK_Tickets] PRIMARY KEY CLUSTERED ([ticketID])
 )
 ON [PRIMARY]

@@ -486,7 +486,7 @@ null as DivID, U.FirstName + ' ' + U.Surname AS  Created_By, l.ChangedBy as Assi
 , l.DateChanged AS EndDate
 ,'' as LeadName
 , '' as DealName,
-'' as Location,'' as Comments
+'' as Location,l.Reason as Comments
 from assignto_logs l
 Left Join Users u on l.ChangedBy = u.UserID
 left join Users oa on l.OldAssignToID = oa.UserID

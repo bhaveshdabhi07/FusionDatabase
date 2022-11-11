@@ -45,7 +45,8 @@ CREATE PROCEDURE [dbo].[SP_TICKET_LIST](
 @SelectedIDs nvarchar(max) = NULL,
 @ProjectID AS INT = NULL,
 @IncludeCompleted as BIT = 0,
-@IncludeCancelled as BIT = 0
+@IncludeCancelled as BIT = 0,
+@TicketSubStatusList nvarchar(max)
 )  
 
 AS 
@@ -202,7 +203,9 @@ isChecklistCaptured bit,
 DaysInStatus int,
 ProjectID int,
 ProjectName nvarchar(max),
-IsToDoAdded bit
+IsToDoAdded bit,
+SubStatus nvarchar(max),
+SubStatusColor nvarchar(max)
 )  
   
 Declare @RowCount int  
@@ -387,7 +390,9 @@ where TicketID=T.ticketID
 	(CASE WHEN T.DateCompleted IS NULL THEN DATEDIFF(d,TLD.[DateChange],GETDATE()) ELSE DATEDIFF(d,T.DateCaptured,T.DateCompleted) END) as DaysInStatus,
 	T.projectID,
 	P.ProjectName,
-	(CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = T.ticketID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
+	(CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = T.ticketID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded,
+	TSS.Value as SubStatus,
+	ISNULL(TSS.Colour,'#000000') as SubStatusColor
 From Tickets T WITH(NOLOCK)
 Left Join (Select MAX(EntityContactID) as EntityContactID, TicketID From TicketContacts Group By TicketID) TC
 ON T.TicketID = TC.TicketID
@@ -419,6 +424,8 @@ Left Join Lookup TT
 ON T.TicketType = TT.LookupID
 Left Join Lookup TS
 ON T.tStatus = TS.LookupID
+Left Join LinkLookup TSS
+ON T.SubStatusID = TSS.LinkLookupID
 Left Join LinkLookup PST
 ON T.ProbSubType = PST.LinkLookupID
 Left Join Lookup PROB
@@ -475,6 +482,7 @@ OR (@IncludeCompleted = 1 AND @IncludeCancelled = 0 AND ISNULL(ts.Value,'') NOT 
 OR (@IncludeCompleted = 0 AND @IncludeCancelled = 0 AND ISNULL(T.isComplete,0) = 0 AND ISNULL(ts.Value,'') NOT LIKE '%complete%' AND ISNULL(ts.Value,'') NOT LIKE '%close%'  AND ISNULL(ts.Value,'') NOT LIKE '%cancel%')
 OR (@IncludeCompleted = 1 AND @IncludeCancelled = 1)))
 OR (@TicketStatusList is not null AND @TicketStatusList != '' AND CharIndex(',' + convert(varchar,TS.Value) +',' ,  ',' + @TicketStatusList + ',') > 0))
+and (ISNULL(@TicketSubStatusList,'') = '' OR CharIndex(',' + convert(varchar,T.SubStatusID) +',' ,  ',' + @TicketSubStatusList + ',') > 0)  
 and (@TicketID IS NULL OR T.TicketID = @TicketID)  
 and (ISNULL(@TicketTypeList,'') = '' OR CharIndex(',' + convert(varchar,TT.LookupID) +',' ,  ',' + @TicketTypeList + ',') > 0)   
 and (ISNULL(@PriorityList,'') = '' OR CharIndex(',' + convert(varchar,T.PriorityID) +',' ,  ',' + @PriorityList + ',') > 0)  
@@ -601,7 +609,9 @@ Select
 	(CASE WHEN T.DateCompleted IS NULL THEN DATEDIFF(d,TLD.[DateChange],GETDATE()) ELSE DATEDIFF(d,T.DateCaptured,T.DateCompleted) END) as DaysInStatus,
 	T.projectID,
 	P.ProjectName,
-	(CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = T.ticketID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
+	(CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = T.ticketID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded,
+		TSS.Value as SubStatus,
+	ISNULL(TSS.Colour,'#000000') as SubStatusColor
 From Tickets T WITH(NOLOCK)
 Left Join (Select MAX(EntityContactID) as EntityContactID, TicketID From TicketContacts Group By TicketID) TC
 ON T.TicketID = TC.TicketID
@@ -633,6 +643,8 @@ Left Join Lookup TT
 ON T.TicketType = TT.LookupID
 Left Join Lookup TS
 ON T.tStatus = TS.LookupID
+Left Join LinkLookup TSS
+ON T.SubStatusID = TSS.LinkLookupID
 Left Join LinkLookup PST
 ON T.ProbSubType = PST.LinkLookupID
 Left Join Lookup PROB
@@ -685,6 +697,7 @@ OR (@ShowCancelled = 1 AND ISNULL(ts.Value,'') LIKE '%cancel%')
 OR (@ShowCancelled = 0 AND @ShowCompleted = 0 AND (@TicketStatusList IS NULL OR @TicketStatusList = '') AND ISNULL(T.isComplete,0) = 0 AND ISNULL(ts.Value,'') NOT LIKE '%complete%' AND ISNULL(ts.Value,'') NOT LIKE '%close%'  AND ISNULL(ts.Value,'') NOT LIKE '%cancel%')  
 OR (@TicketStatusList is not null AND @TicketStatusList != '' AND CharIndex(',' + convert(varchar,TS.Value) +',' ,  ',' + @TicketStatusList + ',') > 0))
 and (@TicketID IS NULL OR T.TicketID = @TicketID)  
+and (ISNULL(@TicketSubStatusList,'') = '' OR CharIndex(',' + convert(varchar,T.SubStatusID) +',' ,  ',' + @TicketSubStatusList + ',') > 0) 
 and (ISNULL(@TicketTypeList,'') = '' OR CharIndex(',' + convert(varchar,TT.LookupID) +',' ,  ',' + @TicketTypeList + ',') > 0)   
 and (ISNULL(@PriorityList,'') = '' OR CharIndex(',' + convert(varchar,T.PriorityID) +',' ,  ',' + @PriorityList + ',') > 0)  
 and (ISNULL(@DivisionList,'') = '' OR CharIndex(',' + convert(varchar,T.DivID ) +',' ,  ',' + @DivisionList + ',') > 0)  

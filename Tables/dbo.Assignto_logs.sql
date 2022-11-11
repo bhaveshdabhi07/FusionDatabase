@@ -6,7 +6,9 @@
   [NewAssignToID] [int] NULL,
   [ChangedBy] [int] NULL,
   [DateChanged] [datetime] NULL,
+  [Reason] [nvarchar](max) NULL,
   CONSTRAINT [PK_Assignto_logs] PRIMARY KEY CLUSTERED ([AssignToLogID])
 )
 ON [PRIMARY]
+TEXTIMAGE_ON [PRIMARY]
 GO
