@@ -44,7 +44,9 @@ CREATE PROCEDURE [dbo].[DEALList]
 @TimelineDateFrom datetime = null,
 @TimelineDateTo datetime = null,
 @RejectReasonIDs nvarchar(max)=null,
-@DealIDs nvarchar(max)=null
+@DealIDs nvarchar(max)=null,
+@ProspectStage nvarchar(max)  = null,
+@Text nvarchar(max)  = null
 )
 AS
 /***************************************************************************
@@ -99,7 +101,8 @@ DECLARE @TimelineDateFromParam datetime = @TimelineDateFrom
 DECLARE @TimelineDateToParam datetime = @TimelineDateTo
 DECLARE @RejectReasonIDsParam nvarchar(max)=@RejectReasonIDs
 DECLARE @DealIDsParam nvarchar(max)=@DealIDs
-
+DECLARE @ProspectStageParam nvarchar(max)  = @ProspectStage
+DECLARE @TextParam nvarchar(max)  = @Text
 
 BEGIN
 if @StartParam IS NULL Set @StartParam = 0
@@ -201,6 +204,8 @@ CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 30 THEN B.LeadGeneratorNa
 CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 30 THEN B.LeadGeneratorName END desc,
 CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 33 THEN B.LeadID END,
 CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 33 THEN B.LeadID END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 34 THEN B.ProspectStage END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 34 THEN B.ProspectStage END desc,
 CASE WHEN @SortDirParam is null AND @SortColumnParam = 0 THEN B.DateCreated END desc
 --DateCreated
 ) AS [Key], *
@@ -283,7 +288,9 @@ ISNULL(sb.Colour,'#373b3c') as SalesboardColor,
 ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserIdParam AND StatusID = LD.StatusID AND isListStatus = 1 AND ClassType = 'dealstatus'),
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleIdParam AND StatusID = LD.StatusID AND isListStatus = 1 AND ClassType = 'dealstatus'),'#000000')) as StatusColor,
 			ISNULL(EA.Address1,'') + ISNULL(', ' + EA.Address2,'') + ISNULL(', ' + EA.City,'') + ISNULL(', ' + EA.Province, '') + ISNULL(', ' + EA.Country,'') as [Address],
-LD.Converted as IsConverted
+LD.Converted as IsConverted,
+ps.Value as ProspectStage,
+LD.ProspectStageID
 FROM dbo.LeadDetails AS LD
 LEFT OUTER JOIN dbo.Entity AS EN ON LD.EntityID = EN.EntityID
 
@@ -304,7 +311,7 @@ LEFT OUTER JOIN dbo.Lookup AS typ ON LD.EntityTypeID = typ.LookupID
 LEFT OUTER JOIN dbo.LinkLookup AS styp ON LD.EntitySubTypeID = styp.LinkLookupID
 LEFT OUTER JOIN dbo.Lookup AS sb ON LD.SalesboardID = sb.LookupID
 LEFT OUTER JOIN dbo.Lookup as abc on LD.ABCCatID = abc.LookupID
-
+LEFT OUTER JOIN dbo.Lookup as ps on LD.ProspectStageID = ps.LookupID
 LEFT OUTER JOIN dbo.Staff AS PRESALE ON LD.SalesPresalesID = PRESALE.StaffID
 LEFT OUTER JOIN dbo.Users AS PRESALE1 ON PRESALE.StaffID = PRESALE1.StaffID
 
@@ -349,6 +356,7 @@ AND (@IndustryIDParam ='0' OR CharIndex(','+convert(varchar,EC.IndustryID)+',','
 AND (@TypeIDParam='0'OR charIndex(','+convert(varchar,LD.EntityTypeID)+',',','+ @TypeIDParam+',')>0)
 AND (@SubTypeIDParam='0' OR charIndex(','+convert(varchar,LD.EntitySubTypeID)+',',','+@SubTypeIDParam+',')>0)
 AND (@ABCIDParam ='0' OR CharIndex(','+ convert(varchar,LD.ABCcatid)+',',','+@ABCIDParam+',')>0)
+AND (@ProspectStageParam ='0' OR CharIndex(','+ convert(varchar,LD.ProspectStageID)+',',','+@ProspectStageParam+',')>0)
 AND (@ProductTypeIntIDParam ='0' OR CharIndex(','+convert(varchar,LD.ProductTypes)+',',','+@ProductTypeIntIDParam+',')>0)
 AND (@ProductIntIDParam ='0' OR CharIndex(','+ convert(varchar,LD.Products) + ',',','+@ProductIntIDParam+',')>0)
 AND (@DealIDsParam IS NULL OR CharIndex(',' + convert(varchar,LD.LeadID ) +',' ,  ',' + @DealIDsParam + ',') > 0)
@@ -356,7 +364,9 @@ AND (@PreSalesRepIdParam = '0' OR CharIndex(',' + convert(varchar,LD.SalesPresal
 AND (@TeleSalesRepParam = '0' OR CharIndex(',' + convert(varchar,LD.SalesTeleID ) +',' ,  ',' + @TeleSalesRepParam + ',') > 0)
 AND (@RejectReasonIDsParam = '0' OR CharIndex(',' + convert(varchar,LD.RejectReasonID ) +',' ,  ',' + @RejectReasonIDsParam + ',') > 0)
 AND (@LeadGeneratorParam = '0' OR CharIndex(',' + convert(varchar,LD.SaleLeadID ) +',' ,  ',' + @LeadGeneratorParam + ',') > 0)
-
+AND (@TextParam IS NULL OR LD.LeadName like '%'+ @TextParam + '%' OR CAST(LD.LeadID as varchar(50)) like '%'+ @TextParam + '%'
+ OR EN.Company like '%' + @TextParam + '%' OR EC.Cell like '%' + @TextParam + '%' OR EC.Phone1 like '%' + @TextParam + '%' OR (EC.FirstName +' '+EC.Surname) like '%' + @TextParam + '%' OR EC.Email like '%' + @TextParam + '%'
+ OR L.Value LIKE '%'+@TextParam+'%' OR LF.Value LIKE '%'+@TextParam+'%' OR PS.Value LIKE '%'+@TextParam+'%' )
 AND ((@TimelineStatusParam ='0' AND @TimelineDateFromParam IS NULL AND @TimelineDateToParam IS NULL) OR
 (@TimelineStatusParam !='0' AND @TimelineDateFromParam IS NULL AND @TimelineDateToParam IS NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatusParam+',')>0)) OR
 (@TimelineStatusParam ='0' AND @TimelineDateFromParam IS NOT NULL AND @TimelineDateToParam IS NOT NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CAST(lst.Date as DATE) >= CAST(@TimelineDateFromParam as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateToParam as DATE))) OR
@@ -489,6 +499,8 @@ CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 30 THEN B.LeadGeneratorNa
 CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 30 THEN B.LeadGeneratorName END desc,
 CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 33 THEN B.LeadID END,
 CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 33 THEN B.LeadID END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 34 THEN B.ProspectStage END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 34 THEN B.ProspectStage END desc,
 CASE WHEN @SortDirParam is null AND @SortColumnParam = 0 THEN B.DateCreated END desc
 --DateCreated
 ) AS [Key], *
@@ -568,7 +580,9 @@ ISNULL(sb.Colour,'#373b3c') as SalesboardColor,
 ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserIdParam AND StatusID = LD.StatusID AND isListStatus = 1),
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleIdParam AND StatusID = LD.StatusID AND isListStatus = 1),'#000000')) as StatusColor,
 			ISNULL(EA.Address1,'') + ISNULL(', ' + EA.Address2,'') + ISNULL(', ' + EA.City,'') + ISNULL(', ' + EA.Province, '') + ISNULL(', ' + EA.Country,'') as [Address],
-LD.Converted as IsConverted
+LD.Converted as IsConverted,
+ps.Value as ProspectStage,
+LD.ProspectStageID
 FROM dbo.LeadDetails AS LD
 LEFT OUTER JOIN dbo.Entity AS EN ON LD.EntityID = EN.EntityID
 
@@ -589,7 +603,7 @@ LEFT OUTER JOIN dbo.Lookup AS typ ON LD.EntityTypeID = typ.LookupID
 LEFT OUTER JOIN dbo.Lookup AS styp ON LD.EntitySubTypeID = styp.LookupID
 LEFT OUTER JOIN dbo.Lookup AS sb ON LD.SalesboardID = sb.LookupID
 LEFT OUTER JOIN dbo.Lookup AS abc ON LD.ABCCatID = abc.LookupID
-
+LEFT OUTER JOIN dbo.Lookup as ps on LD.ProspectStageID = ps.LookupID
 LEFT OUTER JOIN dbo.Staff AS PRESALE ON LD.SalesPresalesID = PRESALE.StaffID
 LEFT OUTER JOIN dbo.Users AS PRESALE1 ON PRESALE.StaffID = PRESALE1.StaffID
 
@@ -636,6 +650,7 @@ AND (@IndustryIDParam ='0' OR CharIndex(','+convert(varchar,EC.IndustryID)+',','
 AND (@TypeIDParam='0'OR charIndex(','+convert(varchar,LD.EntityTypeID)+',',','+ @TypeIDParam+',')>0)
 AND (@SubTypeIDParam='0' OR charIndex(','+convert(varchar,LD.EntitySubTypeID)+',',','+@SubTypeIDParam+',')>0)
 AND (@ABCIDParam ='0' OR CharIndex(','+ convert(varchar,LD.ABCcatid)+',',','+@ABCIDParam+',')>0)
+AND (@ProspectStageParam ='0' OR CharIndex(','+ convert(varchar,LD.ProspectStageID)+',',','+@ProspectStageParam+',')>0)
 AND (@ProductTypeIntIDParam ='0' OR CharIndex(','+convert(varchar,LD.ProductTypes)+',',','+@ProductTypeIntIDParam+',')>0)
 AND (@ProductIntIDParam ='0' OR CharIndex(','+ convert(varchar,LD.Products) + ',',','+@ProductIntIDParam+',')>0)
 AND (@DealIDsParam IS NULL OR CharIndex(',' + convert(varchar,LD.LeadID ) +',' ,  ',' + @DealIDsParam + ',') > 0)
@@ -643,7 +658,9 @@ AND (@PreSalesRepIdParam = '0' OR CharIndex(',' + convert(varchar,LD.SalesPresal
 AND (@TeleSalesRepParam = '0' OR CharIndex(',' + convert(varchar,LD.SalesTeleID ) +',' ,  ',' + @TeleSalesRepParam + ',') > 0)
 AND (@RejectReasonIDsParam = '0' OR CharIndex(',' + convert(varchar,LD.RejectReasonID ) +',' ,  ',' + @RejectReasonIDsParam + ',') > 0)
 AND (@LeadGeneratorParam = '0' OR CharIndex(',' + convert(varchar,LD.SaleLeadID ) +',' ,  ',' + @LeadGeneratorParam + ',') > 0)
-
+AND (@TextParam IS NULL OR LD.LeadName like '%'+ @TextParam + '%' OR CAST(LD.LeadID as varchar(50)) like '%'+ @TextParam + '%'
+ OR EN.Company like '%' + @TextParam + '%' OR EC.Cell like '%' + @TextParam + '%' OR EC.Phone1 like '%' + @TextParam + '%' OR (EC.FirstName +' '+EC.Surname) like '%' + @TextParam + '%' OR EC.Email like '%' + @TextParam + '%'
+ OR L.Value LIKE '%'+@TextParam+'%' OR LF.Value LIKE '%'+@TextParam+'%' OR PS.Value LIKE '%'+@TextParam+'%' )
 AND ((@TimelineStatusParam ='0' AND @TimelineDateFromParam IS NULL AND @TimelineDateToParam IS NULL) OR
 (@TimelineStatusParam !='0' AND @TimelineDateFromParam IS NULL AND @TimelineDateToParam IS NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatusParam+',')>0)) OR
 (@TimelineStatusParam ='0' AND @TimelineDateFromParam IS NOT NULL AND @TimelineDateToParam IS NOT NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CAST(lst.Date as DATE) >= CAST(@TimelineDateFromParam as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateToParam as DATE))) OR

@@ -72,6 +72,7 @@
   [CheckOutLocation] [varchar](500) NULL,
   [NotesDocument] [varchar](1000) NULL,
   [DetailsDocument] [varchar](1000) NULL,
+  [PriorityID] [int] NULL,
   CONSTRAINT [PK_Appointments] PRIMARY KEY CLUSTERED ([AppointmentID])
 )
 ON [PRIMARY]

@@ -32,6 +32,7 @@
   [PortionQuoteID] [bigint] NULL,
   [SalesboardID] [int] NULL,
   [RejectReasonID] [int] NULL,
+  [ProspectStageID] [int] NULL,
   CONSTRAINT [PK_LeadDetails] PRIMARY KEY CLUSTERED ([LeadID])
 )
 ON [PRIMARY]
