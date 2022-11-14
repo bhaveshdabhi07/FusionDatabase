@@ -46,7 +46,8 @@ CREATE PROCEDURE [dbo].[SP_TICKET_LIST](
 @ProjectID AS INT = NULL,
 @IncludeCompleted as BIT = 0,
 @IncludeCancelled as BIT = 0,
-@TicketSubStatusList nvarchar(max)
+@TicketSubStatusList nvarchar(max),
+@Text nvarchar(max) = null
 )  
 
 AS 
@@ -512,6 +513,9 @@ and (@EntityID is Null OR E.EntityID = @EntityID)
 and (@ProjectID is Null OR T.projectID = @ProjectID) 
 and (@ResolutionTypeList is null or @ResolutionTypeList = '' OR CharIndex(',' + convert(varchar,T.ResolutionType) +',' ,  ',' + @ResolutionTypeList + ',') > 0)
 AND (@FilterTicketsDivision = 'FALSE' OR T.DivID IN (Select Distinct DivisionID From UserDivisions Where UserID = @UserID))
+and (ISNULL(@Text,'') = '' OR t.tSubj LIKE '%'+@Text+'%' OR E.Company LIKE '%'+@Text+'%' OR EC.FirstName LIKE '%'+@Text+'%' OR EC.Surname LIKE '%'+@Text+'%' OR t.tResults LIKE '%'+@Text+'%'
+ OR t.Reference LIKE '%'+@Text+'%' OR TT.Value LIKE '%'+@Text+'%' OR TS.Value LIKE '%'+@Text+'%' OR ISNULL(PROB.Value,T.ProbType) LIKE '%'+@Text+'%' OR PST.Value LIKE '%'+@Text+'%'
+  OR t.tMessage LIKE '%'+@Text+'%' OR SEV.Value LIKE '%'+@Text+'%' OR S.Firstname LIKE '%'+@Text+'%' OR S.Surname LIKE '%'+@Text+'%' OR PR.Value LIKE '%'+@Text+'%') 
 END
 
 
@@ -726,7 +730,9 @@ and (@EntityID is Null OR E.EntityID = @EntityID)
 and (@ProjectID is Null OR T.projectID = @ProjectID) 
 and (@ResolutionTypeList is null or @ResolutionTypeList = '' OR CharIndex(',' + convert(varchar,T.ResolutionType) +',' ,  ',' + @ResolutionTypeList + ',') > 0)
 AND (@FilterTicketsDivision = 'FALSE' OR T.DivID IN (Select Distinct DivisionID From UserDivisions Where UserID = @UserID))
-
+and (ISNULL(@Text,'') = '' OR t.tSubj LIKE '%'+@Text+'%' OR E.Company LIKE '%'+@Text+'%' OR EC.FirstName LIKE '%'+@Text+'%' OR EC.Surname LIKE '%'+@Text+'%' OR t.tResults LIKE '%'+@Text+'%'
+ OR t.Reference LIKE '%'+@Text+'%' OR TT.Value LIKE '%'+@Text+'%' OR TS.Value LIKE '%'+@Text+'%' OR ISNULL(PROB.Value,T.ProbType) LIKE '%'+@Text+'%' OR PST.Value LIKE '%'+@Text+'%'
+  OR t.tMessage LIKE '%'+@Text+'%' OR SEV.Value LIKE '%'+@Text+'%' OR S.Firstname LIKE '%'+@Text+'%' OR S.Surname LIKE '%'+@Text+'%' OR PR.Value LIKE '%'+@Text+'%') 
 END
 
 

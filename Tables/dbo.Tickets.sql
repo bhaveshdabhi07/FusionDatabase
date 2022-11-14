@@ -78,6 +78,7 @@
   [FromDocID] [int] NULL,
   [PriorityID] [int] NULL,
   [SubStatusID] [int] NULL,
+  [SubSubStatusID] [int] NULL,
   CONSTRAINT [PK_Tickets] PRIMARY KEY CLUSTERED ([ticketID])
 )
 ON [PRIMARY]

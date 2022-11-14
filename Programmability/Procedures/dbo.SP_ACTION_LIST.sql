@@ -25,7 +25,8 @@ CREATE PROCEDURE [dbo].[SP_ACTION_LIST](
 @CompanyName as Nvarchar(max),
 @ShowCompleted as BIT = 0,
 @ActionIDs  as varchar(max) = null,
-@IsExport as bit
+@IsExport as bit,
+@Departments as Nvarchar(max)
 )
 AS 
 --Created by : BHAVESH DABHI
@@ -96,7 +97,9 @@ CASE WHEN @SortDir = 'desc' AND @SortColumn = 15 THEN B.LastModifiedDate END des
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 16 THEN B.ModifiedUser END,
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 16 THEN B.ModifiedUser END desc,
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 17 THEN B.PriorityName END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 17 THEN B.PriorityName END desc
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 17 THEN B.PriorityName END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 23 THEN B.Department END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 23 THEN B.Department END desc
 --DateCreated
 ) AS [Key], *
 FROM
@@ -140,7 +143,8 @@ A.PriorityID,
 A.PriorityName,
 dbo.ActionHasActivity(A.ActivityID,@UserId,@IsAdmin) as ActionHasActivity,
 DateDiff(day,A.DateAdded,A.ReminderDate) as [ProgressLevel],
-CASE WHEN A.IsComplete = 1 THEN DateDiff(day,A.DateAdded,A.ReminderDate) ELSE DateDiff(day,GetDate(),A.ReminderDate) END as [CurrentProgress]
+CASE WHEN A.IsComplete = 1 THEN DateDiff(day,A.DateAdded,A.ReminderDate) ELSE DateDiff(day,GetDate(),A.ReminderDate) END as [CurrentProgress],
+A.Department
 FROM V_ACTION_LIST AS A
 WHERE 
 ((ISNULL(@IsAdmin, 0) = 1) OR (A.DivisionID IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserID)))
@@ -149,6 +153,7 @@ AND (@CompaniesContact IS NULL OR A.Contact like '%' + @CompaniesContact + '%' O
 AND (@Contact IS NULL OR A.EntityContactID = @Contact)
 AND (@AssignToList IS NULL OR A.ActivityID IN (select ActivityID from ActivityAssignee where CharIndex(',' + convert(varchar,AssigneeID ) +',' ,  ',' + @AssignToList + ',') > 0))
 AND (@AddedByList IS NULL OR CHARINDEX(','+convert(varchar,A.AddedByID)+',' , ',' +@AddedByList + ',')>0)
+AND (@Departments IS NULL OR CHARINDEX(','+convert(varchar,A.DepartmentID)+',' , ',' +@Departments + ',')>0)
 AND (@ShowCompleted is null OR ((@ShowCompleted = 1 AND ((A.isComplete = 1 AND ISNULL(A.ActivityOutcome,'') LIKE '%complete%')))  
 OR (@ShowCompleted = 0 AND @OutComeList IS NULL AND ISNULL(A.isComplete,0) = 0 AND ISNULL(A.ActivityOutcome,'') NOT LIKE '%complete%') 
 OR (@OutComeList is not null AND CharIndex(',' + convert(varchar,A.ActivityOutcomeID) +',' ,  ',' + @OutComeList + ',') > 0))) 

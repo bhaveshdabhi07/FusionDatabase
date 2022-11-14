@@ -48,7 +48,8 @@ CREATE PROCEDURE [dbo].[SP_JOB_LIST](
 @HoldingCompany nvarchar(max) = null,
 @SalesRegionID nvarchar(max) = null,
 @IncludeCompleted as BIT = 0,
-@IncludeCancelled as BIT = 0
+@IncludeCancelled as BIT = 0,
+@Text nvarchar(max)
 )
 
 AS
@@ -657,6 +658,12 @@ AND(ISNULL(@SearchParam,'') = '' OR (CHARINDEX(@SearchParam,E.Company + ' ' + CA
 AND (@QuoteDescriptionParam IS NULL OR Convert(varchar(50), cem.DocID) LIKE '%'+@QuoteDescriptionParam+'%' OR Convert(varchar(50), cem.Descr) LIKE '%'+@QuoteDescriptionParam+'%')
 
 and (@ProjectNameParam IS NULL OR Convert(varchar(50), p.ProjectID) LIKE '%'+@ProjectNameParam+'%' OR p.ProjectNum LIKE '%'+@ProjectNameParam+'%')
+
+and (@Text is null or @Text = '' OR P.ProjectNotes LIKE '%'+@Text+'%' OR P.ClientPO LIKE '%'+@Text+'%' OR P.ProjectName LIKE '%'+@Text+'%'
+ OR E.Company LIKE '%'+@Text+'%' OR LSTAT.Value LIKE '%'+@Text+'%' OR typ.Value LIKE '%'+@Text+'%' OR styp.Value LIKE '%'+@Text+'%'
+  OR JTYPE.Value LIKE '%'+@Text+'%' OR JMAN.Firstname LIKE '%'+@Text+'%' OR JMAN.Surname LIKE '%'+@Text+'%' OR JENGS.Firstname LIKE '%'+@Text+'%'
+   OR JENGS.Surname LIKE '%'+@Text+'%' OR JSTYPE.Value LIKE '%'+@Text+'%')
+
 ORDER BY P.DateStart DESC
 OFFSET @StartParam ROWS FETCH NEXT @LengthParam ROWS ONLY
 

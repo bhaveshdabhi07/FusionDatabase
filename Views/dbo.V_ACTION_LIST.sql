@@ -14,6 +14,8 @@ a.DateAction as ReminderDate,
 a.DateAdded,
 a.DateNextAction,
 a.UserID,
+a.DepartmentID,
+dep.Value as Department,
 [AssignToIDs] = JSON_VALUE(
 							REPLACE(
 								(Select _ = CONVERT(varchar,act.AssigneeID) From ActivityAssignee act Where act.ActivityID = a.ActivityID FOR JSON PATH)
@@ -67,6 +69,8 @@ left join  Lookup ag
 on a.ActionSectionID = ag.LookupID
 left join  Lookup pr
 on a.PriorityID = pr.LookupID
+left join  Lookup dep
+on a.DepartmentID = dep.LookupID
 LEFt JOIn dbo.LeadDetails AS lead on a.LeadId = lead.LeadID
 LEFt JOIn dbo.LeadDetails AS deal on a.DealID = deal.LeadID
 Left Join USers U

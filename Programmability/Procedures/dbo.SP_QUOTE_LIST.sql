@@ -36,7 +36,8 @@ CREATE PROCEDURE [dbo].[SP_QUOTE_LIST](
 @QuoteSourceList nvarchar(max) = null,    
 @PageType nvarchar(max)=null,
 @TypeID nvarchar(max) = null,
-@SubTypeID nvarchar(max) = null
+@SubTypeID nvarchar(max) = null,
+@Text as Nvarchar(max)
 )    
 AS     
 --Created by : BHAVESH DABHI    
@@ -354,7 +355,9 @@ and (@JobNumber IS NULL OR convert(varchar,qtmaster.ProjectID) LIKE '%'+@JobNumb
 AND (@TypeID IS NULL OR CHARINDEX(','+CONVERT(varchar,ent.EntityTypeID)+',',','+@TypeID+',')>0)
 AND (@SubTypeID IS NULL OR CHARINDEX(','+CONVERT(varchar,ent.entitysubtypeid)+',',','+@TypeID+',')>0)
 and (@Descr IS NULL OR qtmaster.Descr LIKE '%' + @Descr + '%' OR left('00000000', 8- len(CASE WHEN isnull(qtmaster.Revision,0) > 0 then isnull(qtmaster.PreviousDocID,qtmaster.DocID) ELSE  qtmaster.DocID END)) + convert(varchar,CASE WHEN isnull(qtmaster.Revision,0) > 0 then isnull(qtmaster.PreviousDocID,qtmaster.DocID) ELSE  qtmaster.DocID END) LIKE '%' + @Descr + '%')    
-and (@EntityName IS NULL OR ent.Company LIKE '%' + @EntityName + '%')    
+and (@EntityName IS NULL OR ent.Company LIKE '%' + @EntityName + '%') 
+and (@Text IS NULL OR ent.Company LIKE '%' + @Text + '%' OR qtmaster.Descr LIKE '%' + @Text + '%' OR left('00000000', 8- len(CASE WHEN isnull(qtmaster.Revision,0) > 0 then isnull(qtmaster.PreviousDocID,qtmaster.DocID) ELSE  qtmaster.DocID END)) + convert(varchar,CASE WHEN isnull(qtmaster.Revision,0) > 0 then isnull(qtmaster.PreviousDocID,qtmaster.DocID) ELSE  qtmaster.DocID END) LIKE '%' + @Text + '%'
+OR QStatus.Value LIKE '%' + @Text + '%' OR QF.Value LIKE '%' + @Text + '%' OR QS.Value LIKE '%' + @Text + '%' OR ent_cont.FirstName LIKE '%' + @Text + '%' OR ent_cont.Surname LIKE '%' + @Text + '%'  OR salrep.FirstName LIKE '%' + @Text + '%' OR salrep.Surname LIKE '%' + @Text + '%' )    
 AND (@AreaCountry IS NULL OR qtmaster.EntityID IN (select EntityID from EntityAddress where Region LIKE '%'+@AreaCountry+'%' OR Country LIKE '%'+@AreaCountry+'%'))    
 and (@EntityIDs is null or @EntityIDs = '' OR CharIndex(',' + convert(varchar,qtmaster.EntityID ) +',' ,  ',' + @EntityIDs + ',') > 0)     
 and (@DocIDs is null or @DocIDs = '' OR CharIndex(',' + convert(varchar,qtmaster.DocID ) +',' ,  ',' + @DocIDs + ',') > 0)     
@@ -716,5 +719,5 @@ ON SL.StatusID = SVC.StatusID
 lEFT JOIN @StatusSummary SLCOUNT    
 ON SL.Status=SLCOUNT.Status    
 order by SVC.Position    
-END 
+END
 GO
