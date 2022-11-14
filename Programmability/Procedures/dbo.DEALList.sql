@@ -290,7 +290,12 @@ ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserIdPar
 			ISNULL(EA.Address1,'') + ISNULL(', ' + EA.Address2,'') + ISNULL(', ' + EA.City,'') + ISNULL(', ' + EA.Province, '') + ISNULL(', ' + EA.Country,'') as [Address],
 LD.Converted as IsConverted,
 ps.Value as ProspectStage,
-LD.ProspectStageID
+LD.ProspectStageID,
+CASE WHEN ISNULL(OVDUE.Overdue,0) = 0 AND ISNULL(FUT.Future,0) = 0 THEN 'Orange'
+	WHEN ISNULL(OVDUE.Overdue,0) > 0 AND ISNULL(FUT.Future,0) > 0 THEN 'Purple'
+	WHEN ISNULL(OVDUE.Overdue,0) = 0 AND ISNULL(FUT.Future,0) > 0 THEN 'Green'
+	WHEN ISNULL(OVDUE.Overdue,0) > 0 AND ISNULL(FUT.Future,0) = 0 THEN 'Red'
+	ELSE 'Orange' END as LeadHasActivity
 FROM dbo.LeadDetails AS LD
 LEFT OUTER JOIN dbo.Entity AS EN ON LD.EntityID = EN.EntityID
 
@@ -322,6 +327,23 @@ LEFT OUTER JOIN dbo.Staff AS LEADGEN ON LD.SaleLeadID = LEADGEN.StaffID
 LEFT OUTER JOIN dbo.Users AS LEADGEN1 ON LEADGEN.StaffID = LEADGEN1.StaffID
 LEFT JOIN (Select EntityID, MAX(Address1) as [Address1], MAX(Address2) as Address2, MAX(City) as City, MAX(Region) as Province, MAX(Country) as Country From EntityAddress Where AddressType LIKE '%Physical%' Group By EntityID) EA
 ON LD.EntityID = EA.EntityID
+Left Join (Select SUM(OverDue) as OverDue, DealID From (
+			Select COUNT(*) as [OverDue], DealID From CallLog Where ISNULL(IsComplete,0) = 0 AND ApptDate <= GetDate() AND (@IsAdmin = 1 OR UserID = @UserId) Group By DealID
+			UNION ALL
+			Select COUNT(*), DealID From Appointment Where ISNULL(Held,0) = 0 AND [Date] <= GetDate() AND (@IsAdmin = 1 OR ForUserID = @UserID) Group By DealID
+			UNION ALL
+			Select Count(*), DealID From Activity Where ISNULL(isComplete,0) = 0 AND [DateAction] <= GetDate() AND (@IsAdmin = 1 OR UserID = @UserID) Group By DealID)A
+			Group By A.DealID) OVDUE
+	ON LD.LEadID = OVDUE.DealID
+Left Join (Select SUM(Future) as Future, DealID From (
+			Select COUNT(*) as Future, DealID From CallLog Where ISNULL(isComplete,0) = 0 AND Apptdate > GetDate() AND (@IsAdmin = 1 OR UserID = @UserID) Group By DealID
+			UNION ALL
+			Select COUNT(*) as Future, DealID From Appointment Where ISNULL(Held,0) = 0 AND [Date] > GetDate() AND (@IsAdmin = 1 OR ForUserID = @UserID) Group By DealID
+			UNION ALL
+			Select COUNT(*) as Future, DealID From Activity Where ISNULL(isComplete,0) = 0 AND [DateAction] > GetDate() AND (@IsAdmin = 1 OR UserID = @UserID) Group By DealID
+			)A
+			Group By A.DealID) FUT
+	ON  LD.LeadID = FUT.DealID
 WHERE ISNULL(LD.isDeal,0) = 1
 AND (ISNULL(@isQuotelinkParam, 0) = 0 OR
 (@isQuotelinkParam = 1
@@ -378,7 +400,8 @@ AND ((@TimelineStatusParam ='0' AND @TimelineDateFromParam IS NULL AND @Timeline
 
 
 
-SELECT C.*, dbo.LeadHasActivity(c.LeadID, 1,@UserIdParam,@IsAdminParam) as LeadHasActivity
+SELECT C.*
+--, dbo.LeadHasActivity(c.LeadID, 1,@UserIdParam,@IsAdminParam) as LeadHasActivity
 FROM #tmptbl C
 WHERE C.[Key] > @StartParam AND (C.[Key] <= (@length + @StartParam) OR @Length = -1)
 
@@ -582,7 +605,12 @@ ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserIdPar
 			ISNULL(EA.Address1,'') + ISNULL(', ' + EA.Address2,'') + ISNULL(', ' + EA.City,'') + ISNULL(', ' + EA.Province, '') + ISNULL(', ' + EA.Country,'') as [Address],
 LD.Converted as IsConverted,
 ps.Value as ProspectStage,
-LD.ProspectStageID
+LD.ProspectStageID,
+CASE WHEN ISNULL(OVDUE.Overdue,0) = 0 AND ISNULL(FUT.Future,0) = 0 THEN 'Orange'
+	WHEN ISNULL(OVDUE.Overdue,0) > 0 AND ISNULL(FUT.Future,0) > 0 THEN 'Purple'
+	WHEN ISNULL(OVDUE.Overdue,0) = 0 AND ISNULL(FUT.Future,0) > 0 THEN 'Green'
+	WHEN ISNULL(OVDUE.Overdue,0) > 0 AND ISNULL(FUT.Future,0) = 0 THEN 'Red'
+	ELSE 'Orange' END as LeadHasActivity
 FROM dbo.LeadDetails AS LD
 LEFT OUTER JOIN dbo.Entity AS EN ON LD.EntityID = EN.EntityID
 
@@ -614,6 +642,23 @@ LEFT OUTER JOIN dbo.Staff AS LEADGEN ON LD.SaleLeadID = LEADGEN.StaffID
 LEFT OUTER JOIN dbo.Users AS LEADGEN1 ON LEADGEN.StaffID = LEADGEN1.StaffID
 LEFT JOIN (Select EntityID, MAX(Address1) as [Address1], MAX(Address2) as Address2, MAX(City) as City, MAX(Region) as Province, MAX(Country) as Country From EntityAddress Where AddressType LIKE '%Physical%' Group By EntityID) EA
 ON LD.EntityID = EA.EntityID
+Left Join (Select SUM(OverDue) as OverDue, DealID From (
+			Select COUNT(*) as [OverDue], DealID From CallLog Where ISNULL(IsComplete,0) = 0 AND ApptDate <= GetDate() AND (@IsAdmin = 1 OR UserID = @UserId) Group By DealID
+			UNION ALL
+			Select COUNT(*), DealID From Appointment Where ISNULL(Held,0) = 0 AND [Date] <= GetDate() AND (@IsAdmin = 1 OR ForUserID = @UserID) Group By DealID
+			UNION ALL
+			Select Count(*), DealID From Activity Where ISNULL(isComplete,0) = 0 AND [DateAction] <= GetDate() AND (@IsAdmin = 1 OR UserID = @UserID) Group By DealID)A
+			Group By A.DealID) OVDUE
+	ON LD.LEadID = OVDUE.DealID
+Left Join (Select SUM(Future) as Future, DealID From (
+			Select COUNT(*) as Future, DealID From CallLog Where ISNULL(isComplete,0) = 0 AND Apptdate > GetDate() AND (@IsAdmin = 1 OR UserID = @UserID) Group By DealID
+			UNION ALL
+			Select COUNT(*) as Future, DealID From Appointment Where ISNULL(Held,0) = 0 AND [Date] > GetDate() AND (@IsAdmin = 1 OR ForUserID = @UserID) Group By DealID
+			UNION ALL
+			Select COUNT(*) as Future, DealID From Activity Where ISNULL(isComplete,0) = 0 AND [DateAction] > GetDate() AND (@IsAdmin = 1 OR UserID = @UserID) Group By DealID
+			)A
+			Group By A.DealID) FUT
+	ON  LD.LeadID = FUT.DealID
 WHERE ISNULL(LD.isDeal,0) = 1
 -- AND (LD.LeadID NOT IN (SELECT PipelineLeadFromId FROM COST_ESTIMATE_MASTER WHERE PipelineLeadFromId IS NOT NULL))
 AND ((ISNULL(@IsAdminParam, 0) = 1) OR (LD.DivisionID IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserIdParam)))
@@ -672,7 +717,8 @@ AND ((@IsSalesManager = 0 AND SALREP1.UserId = @UserIdParam) OR (@IsSalesManager
 
 
 
-SELECT C.*, dbo.LeadHasActivity(c.LeadID, 1,@UserIdParam,@IsAdminParam) as LeadHasActivity
+SELECT C.*
+--, dbo.LeadHasActivity(c.LeadID, 1,@UserIdParam,@IsAdminParam) as LeadHasActivity
 FROM #tmptbl2 C
 WHERE C.[Key] > @StartParam AND (C.[Key] <= (@length + @StartParam) OR @Length = -1)
 
