@@ -1,7 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
 CREATE PROCEDURE [dbo].[SP_RPT_Project_Summary] (
 @Start AS INT,
 @Length AS INT,
@@ -46,7 +44,7 @@ SET ANSI_WARNINGS OFF
 SET @EndDate = dateadd(day,1,convert(varchar,@EndDate,111))
 
 --Pre-populate the GL table
-EXEC [SP_Acc_GL_Population] @StartDate, @EndDate
+--EXEC [SP_Acc_GL_Population] @StartDate, @EndDate
 
 
 --Work out the time split between the different projects during the different months
@@ -74,8 +72,10 @@ U.StaffID,
 TB.Entityid,
 isnull(SCTC.EstHourlyCost  ,S.CosttoCompany ) as [CostToCompanyPerHour]
 FROM TimesheetBilling TB
-LEFT JOIN (SELECT ProjectID, JobDepartmentID FROM Projects) P 
+LEFT JOIN (SELECT ProjectID, EntityID, JobDepartmentID FROM Projects) P 
 ON TB.ProjectID= P.ProjectID
+Left Join (Select EntityID, AlternateCompanyID From Entity) EH
+	ON P.EntityID = EH.EntityID
 LEFT JOIN (SELECT UserID, StaffID FROM Users) U
 ON TB.UserID = U.USerID
 LEFT JOIN (SELECT StaffID, CosttoCompany  FROM Staff) S
@@ -85,6 +85,7 @@ ON S.StaffID = SCTC.StaffID AND TB.TimesheetDate BETWEEN SCTC.ValidFrom AND SCTC
 WHERE TB.TimesheetDate <= @EndDate
 AND isnull(P.JobDepartmentID,0) NOT IN (SELECT isnull(JobDepartmentID,0) FROM OverheadJobDepartment)
 AND isnull(TB.TotalHours,0) <> 0
+AND (@EntityIDArray = '0' OR  CharIndex( ',' + convert(varchar,P.EntityID) +',' ,  ',' + @EntityIDArray + ',') > 0   OR  CharIndex( ',' + convert(varchar,EH.AlternateCompanyID) +',' ,  ',' + @EntityIDArray + ',') > 0)
 
 
 
@@ -101,14 +102,17 @@ INSERT INTO @Split
 SELECT year(TS.TimesheetDate) as [TSYear], month(TS.TimesheetDate) as [TSMonth], sum(TS.TotalHours ), u.StaffID, TS.UserID
 FROM 
 TimeSheetBilling TS 
-LEFT JOIN (SELECT ProjectID, JobDepartMentID FROM Projects)P
+LEFT JOIN (SELECT ProjectID, EntityID, JobDepartMentID FROM Projects)P
 	ON TS.ProjectID = P.ProjectID
+Left Join (Select EntityId, AlternateCompanyID From Entity) EH
+	ON P.EntityID = EH.EntityID
 LEFT JOIN (SELECT JobDepartmentID  FROM OverheadJobDepartment) OJD
 	ON P.JobDepartmentID = OJD.JobDepartmentID 
 LEFT JOIN (SELECT UserID ,StaffID FROM USers ) U 
 	ON TS.UserID = U.UserID 
 WHERE TimesheetDate < DateAdd(Month,1,@EndDate)
 	AND OJD.JobDepartmentID is null
+	ANd (@EntityIDArray = '0' OR  CharIndex( ',' + convert(varchar,P.EntityID) +',' ,  ',' + @EntityIDArray + ',') > 0   OR  CharIndex( ',' + convert(varchar,EH.AlternateCompanyID) +',' ,  ',' + @EntityIDArray + ',') > 0)
 GROUP BY  year(TimesheetDate), month(TimesheetDate), U.StaffID, TS.UserID
 
 

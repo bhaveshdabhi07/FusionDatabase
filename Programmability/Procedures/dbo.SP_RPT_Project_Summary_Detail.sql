@@ -1,9 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
-
 CREATE PROCEDURE [dbo].[SP_RPT_Project_Summary_Detail] (@StartDate DateTime, @EndDate DateTime, @ProjectID int, @CurrentUserID int)
 AS
 
@@ -30,7 +26,7 @@ SET @EndDate = dateadd(day,1,convert(varchar,@EndDate,111))
 
 
 --Pre-populate the GL table
-EXEC [SP_Acc_GL_Population] @StartDate, @EndDate
+--EXEC [SP_Acc_GL_Population] @StartDate, @EndDate
 
 
 --Work out the time split between the different projects during the different months
@@ -79,6 +75,7 @@ LEFT JOIN (SELECT top 1 CustValue  FROM CRMSetup where variable like 'LeaveRepor
 ON M.TimesheetReportCatID = LRC.custValue
 WHERE TB.TimesheetDate < @EndDate
 AND isnull(P.JobDepartmentID,0) NOT IN (SELECT isnull(JobDepartmentID,0) FROM OverheadJobDepartment)
+AND (ISNULL(@ProjectID,0) = 0 OR TB.ProjectID = @ProjectID)
 
 
 --Get the total number of non-overhead hours each user worked per month
@@ -102,6 +99,7 @@ LEFT JOIN (SELECT UserID ,StaffID FROM USers ) U
 ON TS.UserID = U.UserID
 WHERE TimesheetDate < DateAdd(Month,1,@EndDate)
 AND OJD.JobDepartmentID is null
+AND (ISNULL(@ProjectID,0) = 0 OR TS.ProjectID = @ProjectID)
 GROUP BY  year(TimesheetDate), month(TimesheetDate), U.StaffID, TS.UserID
 
 
@@ -209,6 +207,7 @@ WHERE GL.[Type] in ('INCOME', 'OTHER INCOME')
 AND GL.Doc Not IN ('Payroll')
 AND GL.ProjectID is not null
 AND GL.DateCompleted < @EndDate
+AND (ISNULL(@ProjectID,0) = 0 OR GL.ProjectID = @ProjectID)
 
 
 UNION ALL
@@ -231,6 +230,7 @@ WHERE GL.[Type] in ('EXPENSE', 'COST OF SALES')
 AND GL.Doc Not IN ('Payroll')
 AND GL.ProjectID is not null
 AND GL.DateCompleted < @EndDate
+AND (ISNULL(@ProjectID,0) = 0 OR GL.ProjectID = @ProjectID)
 
 UNION ALL
 

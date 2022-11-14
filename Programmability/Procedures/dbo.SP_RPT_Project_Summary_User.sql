@@ -132,6 +132,7 @@ LEFT JOIN (SELECT UserID ,StaffID FROM USers ) U
 ON TS.UserID = U.UserID 
 WHERE TimesheetDate < DateAdd(Month,1,@LocalEndDate)
 AND OJD.JobDepartmentID is null
+AND (ISNULL(@LocalProjectID,0) = 0 OR TS.ProjectID = @LocalProjectID)
 GROUP BY  year(TimesheetDate), month(TimesheetDate), U.StaffID, TS.UserID
 
 
