@@ -638,7 +638,8 @@ AND ((@IsSalesManager = 0 AND SALREP1.UserId = @UserId) OR (@IsSalesManager = 1 
 ) outtbl
 
 
-SELECT C.*, dbo.LeadHasActivity(c.LeadID, 0,@UserId,@IsAdmin) as LeadHasActivity
+SELECT C.*
+--, dbo.LeadHasActivity(c.LeadID, 0,@UserId,@IsAdmin) as LeadHasActivity
 FROM #tmptbl2 C
 WHERE C.[Key] > @Start AND (C.[Key] <= (@length + @Start) OR @Length = -1)
 
