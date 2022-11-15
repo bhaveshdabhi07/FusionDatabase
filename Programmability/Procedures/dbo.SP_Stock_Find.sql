@@ -214,7 +214,9 @@ SELECT TOP (@count)
 		(CASE WHEN ISNULL(ED.DiscountFixed,0) != 0 AND ISNULL(ED.DiscountPercent,0) = 0 AND (ISNULL(SP.SellingPriceEx,0) / ISNULL(ER.Rate,ERR.Rate)) != 0  
 		THEN ((((ISNULL(ED.DiscountFixed,0) / (ISNULL(SP.SellingPriceEx,0) / ISNULL(ER.Rate,ERR.Rate))) * 100) - 100) * -1) ELSE ED.DiscountPercent END) 
 	END as DiscountPercent,
-	
+	STK.B2BTypeID,
+	STK.B2BSubTypeID,
+	STK.B2BSubSubTypeID,
 	STK.StockType as [StockTypeID],  
 	LT.Value as [StockType],  
 	STK.SubTypeID as [StockSubTypeID],  
@@ -256,7 +258,8 @@ SELECT TOP (@count)
 	STK.quoteGroupID,
 	ISNULL(STK.IsHidden,0) as IsHidden,
 	(CASE WHEN usf.UserStockFavouriteID IS NULL THEN CAST(0 as bit) ELSE CAST(1 as bit) END) as isFavourite,
-	prby.Value as UOM
+	prby.Value as UOM,
+	STK.Extraspecifications
 FROM AccStock STK  
 LEFT JOIN Lookup LT  
 ON STK.StockType  = LT.LookupID  
@@ -486,7 +489,8 @@ ISNULL(STK.IsRentable,0) as [IsRentable],
 STK.quoteGroupID,
 ISNULL(STK.IsHidden,0) as IsHidden,
 (CASE WHEN usf.UserStockFavouriteID IS NULL THEN CAST(0 as bit) ELSE CAST(1 as bit) END) as isFavourite,
-prby.Value as UOM
+prby.Value as UOM,
+STK.Extraspecifications
 FROM AccStock STK  
 LEFT JOIN Lookup LT  
 ON STK.StockType  = LT.LookupID  
