@@ -49,7 +49,7 @@ CREATE PROCEDURE [dbo].[SP_JOB_LIST](
 @SalesRegionID nvarchar(max) = null,
 @IncludeCompleted as BIT = 0,
 @IncludeCancelled as BIT = 0,
-@Text nvarchar(max)
+@Text nvarchar(max) = null
 )
 
 AS

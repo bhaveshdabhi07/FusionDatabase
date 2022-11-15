@@ -37,7 +37,7 @@ CREATE PROCEDURE [dbo].[SP_QUOTE_LIST](
 @PageType nvarchar(max)=null,
 @TypeID nvarchar(max) = null,
 @SubTypeID nvarchar(max) = null,
-@Text as Nvarchar(max)
+@Text as Nvarchar(max) = null
 )    
 AS     
 --Created by : BHAVESH DABHI    
