@@ -1,7 +1,9 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
 CREATE PROCEDURE [dbo].[SP_API_Custom_Enquiry_Products]
-
+(
+	@StockTypeID int
+)
 AS
 
 Select 
@@ -14,4 +16,5 @@ Left Join Lookup L
 ON STK.ResourceSource = L.LookupID
 Left Join Lookup UOM
 ON STK.SoldBy = UOM.LookupID
+Where STK.StockType = @StockTypeID
 GO
