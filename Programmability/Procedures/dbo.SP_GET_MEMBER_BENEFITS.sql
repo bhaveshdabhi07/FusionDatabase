@@ -25,9 +25,9 @@ join Lookup m on MB.MemberTypeID = m.LookupID
 join Lookup md on MB.MedicalTypeID = md.LookupID
 Left Join Practitioner P
 ON MB.MedicalTypeID = P.MedicalTypeID
-Left Join SBF_CLAIM_PAYMENT SP
+Left Join (select SPP.MemberID,SPP.PractitionerID,SPP.PaymentAmount from SBF_CLAIM_PAYMENT SPP Join SBF_CLAIM_MASTER SM ON SPP.ClaimID = SM.ClaimID where SM.Status = 'Claim Processed') SP
 ON SP.MemberID = MB.MemberID AND SP.PractitionerID = P.PractitionerID
---AND (CAST(SP.PaymentDate as date) >= CAST(MB.StartDate as date) AND CAST(SP.PaymentDate as date) <= CAST(MB.EndDate as date))
+
 Where MB.MemberID = @MemberID
 AND (@ClaimDate IS NULL OR (CAST(@ClaimDate as date) >= CAST(MB.StartDate as date) AND CAST(@ClaimDate as date) <= CAST(MB.EndDate as date)))
 group by MB.MemberBenefitID,
