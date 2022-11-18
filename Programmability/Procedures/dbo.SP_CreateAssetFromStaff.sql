@@ -1,11 +1,10 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_CreateAssetFromStaff]
 AS
 ----------------------------------------
---Created By : Freddy Schlechter
---Created Date : 2021-05-31
+--Created By : Johan with Freddy Schlechter on his shoulders
+--Created Date : 2022-11-16
 ----------------------------------------
 
 DECLARE @StaffAsset as TABLE
@@ -31,7 +30,6 @@ Select
 From @StaffAsset
 Where StockID IS NULL
 
-Select * From AccAsset
 Insert Into AccASSET (StockId,SerialNo,Notes,DivisionID,CompanyBarcode,StatusID,DateAquired,DateCreated,ActualDateAcquired)
 Select
 (Select Top 1 StockID From AccStock Where StockCode = 'StaffAsset'),
@@ -48,7 +46,7 @@ Left Join StaffAsset PA
 ON S.StaffID = PA.StaffID
 Left Join AccASSET A
 ON PA.AssetID = A.AssetID
-Where A.AssetID IS NULL --AND S.isActive = 1
+Where ISNULL(A.AssetID,0) = 0 --AND S.isActive = 1
 
 
 Insert Into StaffAsset (StaffID,AssetID,StartDate,EndDate,DivID)

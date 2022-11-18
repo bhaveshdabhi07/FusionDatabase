@@ -45,7 +45,8 @@
   [CEAllCounts] [int] NULL,
   [CompanyName] [nvarchar](255) NULL,
   [RevisionNumber] [nvarchar](50) NULL,
-  [UserName] [nvarchar](50) NULL
+  [UserName] [nvarchar](50) NULL,
+  [creGoodsReturnedNotedCount] [int] NULL
 )
 ON [PRIMARY]
 GO
