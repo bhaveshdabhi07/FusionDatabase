@@ -18,7 +18,8 @@ CREATE PROCEDURE [dbo].[SP_Get_Timesheets_By_Week]
 @IsAdmin AS bit,        
 @IsClient AS bit,        
 @EntityID AS INT,        
-@IsRestrict AS bit
+@IsRestrict AS bit,
+@PassportNumber varchar(8000) = null
 )
 AS
 
@@ -131,7 +132,7 @@ tb.BatchName
                                                 ON T.EntityID = E.EntityID
                                 LEFT JOIN (SELECT UserID, FirstName, Surname,StaffID From Users) U
                                                 ON T.DeveloperID = U.UserID
-                                LEFT JOIN (SELECT StaffID, IsActive, IsContractor, JobDepartment,StaffPicture,StaffNum,position FROM Staff) S
+                                LEFT JOIN (SELECT StaffID, IsActive, IsContractor, JobDepartment,StaffPicture,StaffNum,position,IDNum,PassportNum FROM Staff) S
                                                 ON U.StaffID = S.StaffID
                                 LEFT JOIN (SELECT ModuleID, ModuleName,TimesheetReportCatID FROM Modules) M
                                                 ON T.ModuleID = M.ModuleID
@@ -159,6 +160,8 @@ AND
                                 (@ProjectName = '' OR P.ProjectNum LIKE '%'+@ProjectName+'%' OR P.ProjectName LIKE '%'+@ProjectName+'%')
 AND
                                 (@BatchName = '' OR tb.BatchName LIKE '%'+@BatchName+'%')
+AND
+								(@PassportNumber = '' OR S.IDNum LIKE '%'+@PassportNumber+'%' OR S.PassportNum LIKE '%'+@PassportNumber+'%')
 AND
                                 (@WorkcodeName = '' OR M.ModuleName LIKE '%'+@WorkcodeName+'%')
                                 AND

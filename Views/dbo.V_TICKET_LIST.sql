@@ -77,6 +77,8 @@ FOR XML PATH ('')), 1, 1, '') as AssigntoNamesWithImage,
   ISNULL(tt.Colour,'#000000') as TicketTypeColor,
   tss.Value as SubStatus,
   ISNULL(tss.Colour,'#000000') as SubStatusColor,
+   tsss.Value as SubSubStatus,
+  ISNULL(tsss.Colour,'#000000') as SubSubStatusColor,
   tt.LookupID as TicketTypeID,
   ts.Value as CurrentStatus,
   a.ProbType as ProblemType,
@@ -140,6 +142,8 @@ left join Lookup ts
 on a.tStatus = ts.LookupID
 left join LinkLookup tss
 on a.SubStatusID = tss.LinkLookupID
+left join LinkLookup tsss
+on a.SubSubStatusID = tsss.LinkLookupID
 left join  Lookup t
 on ISNULL(a.EntityTypeID,ent.EntityTypeID) = t.LookupID
 left join LinkLookup st

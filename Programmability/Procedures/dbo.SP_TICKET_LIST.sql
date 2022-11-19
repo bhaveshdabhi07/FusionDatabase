@@ -47,6 +47,7 @@ CREATE PROCEDURE [dbo].[SP_TICKET_LIST](
 @IncludeCompleted as BIT = 0,
 @IncludeCancelled as BIT = 0,
 @TicketSubStatusList nvarchar(max),
+@TicketSubSubStatusList nvarchar(max),
 @Text nvarchar(max) = null
 )  
 
@@ -206,7 +207,9 @@ ProjectID int,
 ProjectName nvarchar(max),
 IsToDoAdded bit,
 SubStatus nvarchar(max),
-SubStatusColor nvarchar(max)
+SubStatusColor nvarchar(max),
+SubSubStatus nvarchar(max),
+SubSubStatusColor nvarchar(max)
 )  
   
 Declare @RowCount int  
@@ -393,7 +396,9 @@ where TicketID=T.ticketID
 	P.ProjectName,
 	(CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = T.ticketID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded,
 	TSS.Value as SubStatus,
-	ISNULL(TSS.Colour,'#000000') as SubStatusColor
+	ISNULL(TSS.Colour,'#000000') as SubStatusColor,
+	TSSS.Value as SubSubStatus,
+	ISNULL(TSSS.Colour,'#000000') as SubSubStatusColor
 From Tickets T WITH(NOLOCK)
 Left Join (Select MAX(EntityContactID) as EntityContactID, TicketID From TicketContacts Group By TicketID) TC
 ON T.TicketID = TC.TicketID
@@ -427,6 +432,8 @@ Left Join Lookup TS
 ON T.tStatus = TS.LookupID
 Left Join LinkLookup TSS
 ON T.SubStatusID = TSS.LinkLookupID
+Left Join LinkLookup TSSS
+ON T.SubSubStatusID = TSSS.LinkLookupID
 Left Join LinkLookup PST
 ON T.ProbSubType = PST.LinkLookupID
 Left Join Lookup PROB
@@ -484,6 +491,7 @@ OR (@IncludeCompleted = 0 AND @IncludeCancelled = 0 AND ISNULL(T.isComplete,0) =
 OR (@IncludeCompleted = 1 AND @IncludeCancelled = 1)))
 OR (@TicketStatusList is not null AND @TicketStatusList != '' AND CharIndex(',' + convert(varchar,TS.Value) +',' ,  ',' + @TicketStatusList + ',') > 0))
 and (ISNULL(@TicketSubStatusList,'') = '' OR CharIndex(',' + convert(varchar,T.SubStatusID) +',' ,  ',' + @TicketSubStatusList + ',') > 0)  
+and (ISNULL(@TicketSubSubStatusList,'') = '' OR CharIndex(',' + convert(varchar,T.SubSubStatusID) +',' ,  ',' + @TicketSubSubStatusList + ',') > 0)  
 and (@TicketID IS NULL OR T.TicketID = @TicketID)  
 and (ISNULL(@TicketTypeList,'') = '' OR CharIndex(',' + convert(varchar,TT.LookupID) +',' ,  ',' + @TicketTypeList + ',') > 0)   
 and (ISNULL(@PriorityList,'') = '' OR CharIndex(',' + convert(varchar,T.PriorityID) +',' ,  ',' + @PriorityList + ',') > 0)  
@@ -614,8 +622,10 @@ Select
 	T.projectID,
 	P.ProjectName,
 	(CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = T.ticketID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded,
-		TSS.Value as SubStatus,
-	ISNULL(TSS.Colour,'#000000') as SubStatusColor
+	TSS.Value as SubStatus,
+	ISNULL(TSS.Colour,'#000000') as SubStatusColor,
+	TSSS.Value as SubSubStatus,
+	ISNULL(TSSS.Colour,'#000000') as SubSubStatusColor
 From Tickets T WITH(NOLOCK)
 Left Join (Select MAX(EntityContactID) as EntityContactID, TicketID From TicketContacts Group By TicketID) TC
 ON T.TicketID = TC.TicketID
@@ -649,6 +659,8 @@ Left Join Lookup TS
 ON T.tStatus = TS.LookupID
 Left Join LinkLookup TSS
 ON T.SubStatusID = TSS.LinkLookupID
+Left Join LinkLookup TSSS
+ON T.SubSubStatusID = TSSS.LinkLookupID
 Left Join LinkLookup PST
 ON T.ProbSubType = PST.LinkLookupID
 Left Join Lookup PROB
@@ -702,6 +714,7 @@ OR (@ShowCancelled = 0 AND @ShowCompleted = 0 AND (@TicketStatusList IS NULL OR 
 OR (@TicketStatusList is not null AND @TicketStatusList != '' AND CharIndex(',' + convert(varchar,TS.Value) +',' ,  ',' + @TicketStatusList + ',') > 0))
 and (@TicketID IS NULL OR T.TicketID = @TicketID)  
 and (ISNULL(@TicketSubStatusList,'') = '' OR CharIndex(',' + convert(varchar,T.SubStatusID) +',' ,  ',' + @TicketSubStatusList + ',') > 0) 
+and (ISNULL(@TicketSubSubStatusList,'') = '' OR CharIndex(',' + convert(varchar,T.SubSubStatusID) +',' ,  ',' + @TicketSubSubStatusList + ',') > 0)  
 and (ISNULL(@TicketTypeList,'') = '' OR CharIndex(',' + convert(varchar,TT.LookupID) +',' ,  ',' + @TicketTypeList + ',') > 0)   
 and (ISNULL(@PriorityList,'') = '' OR CharIndex(',' + convert(varchar,T.PriorityID) +',' ,  ',' + @PriorityList + ',') > 0)  
 and (ISNULL(@DivisionList,'') = '' OR CharIndex(',' + convert(varchar,T.DivID ) +',' ,  ',' + @DivisionList + ',') > 0)  
@@ -782,6 +795,15 @@ WHEN 33 THEN 'TicketID'
 WHEN 34 THEN 'TicketID'  
 WHEN 35 THEN 'LinkedTicket'  
 WHEN 36 THEN 'assignUser'  
+WHEN 37 THEN 'Priority' 
+WHEN 38 THEN 'TicketID' 
+WHEN 39 THEN 'TicketID' 
+WHEN 40 THEN 'TicketID' 
+WHEN 41 THEN 'TicketID' 
+WHEN 42 THEN 'TicketID' 
+WHEN 43 THEN 'TicketID' 
+WHEN 44 THEN 'SubStatus' 
+WHEN 45 THEN 'SubSubStatus' 
                      WHEN 0 THEN 'TicketID' END  
   
 SET @DynamicSQL = 'UPDATE #TicketList SET [RowNumber] = R FROM(SELECT TICKETID, ROW_NUMBER() OVER (ORDER BY ' + @Colname + ' ' + ISNULL(@SortOrder,'desc') + ') AS R FROM #TicketList) AS A WHERE A.TicketID = #TicketList.TicketID'  
