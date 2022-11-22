@@ -40,19 +40,20 @@ salrepstaff.Cell as SalesRepCell,
 ISNULL(bankdet.Banking,'No Details available') as Banking,          
 bankdet.CoRegNo,          
 bankdet.VatRegNo as VATRegNo,          
-(select TOP 1 Address1 from EntityAddress where EntityID = cl.EntityID AND AddressType LIKE '%Physical%') as Address1,          
-(select TOP 1 Address2 from EntityAddress where EntityID = cl.EntityID AND AddressType LIKE '%Physical%') as Address2,          
-(select TOP 1 Address3 from EntityAddress where EntityID = cl.EntityID AND AddressType LIKE '%Physical%') as Address3,          
-(select TOP 1 Address4 from EntityAddress where EntityID = cl.EntityID AND AddressType LIKE '%Physical%') as Address4,          
-(select TOP 1 Address1 from EntityAddress where EntityID = cl.EntityID AND AddressType LIKE '%Postal%') as PostalAddress1,          
-(select TOP 1 Address2 from EntityAddress where EntityID = cl.EntityID AND AddressType LIKE '%Postal%') as PostalAddress2,          
-(select TOP 1 Address3 from EntityAddress where EntityID = cl.EntityID AND AddressType LIKE '%Postal%') as PostalAddress3,          
-(select TOP 1 Address4 from EntityAddress where EntityID = cl.EntityID AND AddressType LIKE '%Postal%') as PostalAddress4,          
-d.Address,          
-d.City,          
-d.Region as [State],          
-d.Code as [Zip],          
-d.Country,          
+pAdd.Address1 as Address1,          
+pAdd.Address2 as Address2,          
+pAdd.Address3 as Address3,          
+pAdd.Address4 as Address4,     
+pAdd.City,          
+pAdd.Region as [State],          
+pAdd.Code as [Zip],          
+pAdd.Country,   
+pAdd.Code as AddrCode,
+poAdd.Address1 as PostalAddress1,          
+poAdd.Address2 as PostalAddress2,          
+poAdd.Address3 as PostalAddress3,          
+poAdd.Address4 as PostalAddress4,          
+d.Address,  
 cl.Switchboard as CoTel,          
 cl.Fax as CoFax,          
 cl.Email as CoEmail,          
@@ -156,5 +157,7 @@ left join AccTaxType tt on cl.TaxTypeID = tt.TaxTypeID
 left join AccTaxType ttt on ttt.IsDefault = 1     
 left join (select * from Projects where ISNULL(isJob,0) = 1) p on d.DocID = p.CEDocID
 left join (select * from Projects where ISNULL(isJob,0) = 1) pp on d.ProjectID = pp.ProjectID
+left join (select * from EntityAddress where IsDefault = 1 OR AddressType LIKE '%Physical%') pAdd on cl.EntityID = pAdd.EntityID
+left join (select TOP 1 * from EntityAddress where AddressType LIKE '%Postal%') poAdd on cl.EntityID = poAdd.EntityID
 where d.DocID = @DocID
 GO
