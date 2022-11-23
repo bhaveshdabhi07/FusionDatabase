@@ -126,14 +126,15 @@ po.Value as Position,
 (select COUNT(*) from EntityDocument where IsTimesheet = 1 AND TimesheetID = T.TimesheetID) as DocCount,
 tb.BatchName
                                 FROM Timesheet T
+								JOIN (SELECT UserID, FirstName, Surname,StaffID From Users) U
+                                                ON T.DeveloperID = U.UserID
+                                JOIN (SELECT StaffID, IsActive, IsContractor, JobDepartment,StaffPicture,StaffNum,position,IDNum,PassportNum,TerminationDate FROM Staff) S
+                                                ON U.StaffID = S.StaffID
                                 LEFT JOIN (SELECT ProjectID, BillingStatusID, ProjectNum,ProjectName FROM Projects) P
                                                 ON T.ProjectID = P.ProjectID
                                 LEFT JOIN (SELECT EntityID, Company, Accountnum FROM Entity) E
                                                 ON T.EntityID = E.EntityID
-                                LEFT JOIN (SELECT UserID, FirstName, Surname,StaffID From Users) U
-                                                ON T.DeveloperID = U.UserID
-                                LEFT JOIN (SELECT StaffID, IsActive, IsContractor, JobDepartment,StaffPicture,StaffNum,position,IDNum,PassportNum FROM Staff) S
-                                                ON U.StaffID = S.StaffID
+                                
                                 LEFT JOIN (SELECT ModuleID, ModuleName,TimesheetReportCatID FROM Modules) M
                                                 ON T.ModuleID = M.ModuleID
                                 LEFT JOIN (SELECT * FROM Lookup where class like 'TimesheetReportCat') LTRC
@@ -150,7 +151,7 @@ LEFT JOIN BatchTimesheet bt
                                                 ON T.UniqueGroupID = bt.UniqueGroupID
 LEFT JOIN TimesheetBatch tb
 ON bt.BatchID = tb.BatchID
-                                WHERE
+                                WHERE ISNULL(S.isActive,0) = 1 AND (CAST(S.TerminationDate as date) <= CAST(GETDATE() as date)) AND
 (T.TimesheetDate between convert(varchar,@PeriodStart,111) + ' 00:00:00' and convert(varchar,@PeriodEnd ,111) + ' 23:59:59')
                                 AND
                                 (@PositionList = '0' OR  charindex( ',' + (convert(varchar, S.position) + ','), ',' + @PositionList + ',',0) > 0)

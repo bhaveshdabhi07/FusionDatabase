@@ -1,6 +1,7 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
 CREATE PROCEDURE [dbo].[SP_SBF_CARDS_REPORT]
+(@MemberIDs NVARCHAR(MAX))
 AS
 Declare @cols as varchar(1000),
 @sumcols as varchar(1000),
@@ -84,6 +85,7 @@ set @query = 'SELECT
 						MB.Allocated,
 						MB.ClaimToDate
 						)MBB on m.MemberID = MBB.MemberID
+						where CharIndex('','' + convert(varchar,m.MemberID) +'','' ,  '',' + @MemberIDs + ','') > 0
 			)AA
 			PIVOT(SUM(benefits) FOR MedicalType IN ('+@cols+ ')) as A 
 			GROUP BY MemberID,
@@ -107,5 +109,5 @@ set @query = 'SELECT
 			DependentBirthDate
 			order by MemberNo'
 
-execute(@query) 
+execute(@query)
 GO
