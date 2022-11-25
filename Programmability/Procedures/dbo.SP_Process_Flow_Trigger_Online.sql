@@ -129,6 +129,36 @@ BEGIN
 	WHERE App.AppointmentID  = @TriggerID 
 END
 
+--Actions
+IF lower(@TriggerArea) = 'action' 
+BEGIN
+	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes], [Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode])
+	SELECT DISTINCT  @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
+	UA.DefaultdivisionID ,Act.EntityID, Act.EntityContactID, null as [SupplierID], null as [SupplierContactID],
+	Act.UserID,null as CreatorUserID, null  as [ManagerUserID], U.UserID as [ClientManagerUserID], 
+	'frmapptdetails' as [FormName], Act.ActivityID as [DocNo], 
+	LS.Value as [Status],
+	ATT.Value as [Type], Act.Comments , A.[Address] as [Address],
+	0 as [RequiresDelivery], A.[DeliveryAddress], A.City, A.Region, A.Country, A.Code 
+	FROM Activity Act
+	LEFT JOIN (SELECT EntityID, SalesConsID FROM Entity) E
+		ON Act.EntityID = E.EntityID 
+	LEFT JOIN (SELECT UserID, StaffID FROM Users) U
+		ON E.SalesConsID = U.StaffID 
+	LEFT JOIN (SELECT UserID, StaffID, DefaultdivisionID  FROM Users) UA
+		ON Act.UserID = UA.UserID
+	LEFT JOIN Lookup LS 
+		ON Act.ActivityOutcomeID = LS.LookupID 
+	LEFT JOIN Lookup ATT 
+		ON Act.ActivityTypeID = ATT.LookupID 
+	LEFT JOIN (SELECT EntityID, MAx(EntityAddressID) as [EntityAddressID] FROM EntityAddress where AddressType like '%Phys%' or AddressType like '%deliver%' OR AddressType like '%street%' Group By EntityID ) EA
+		ON E.EntityID = EA.EntityID 
+	LEFT JOIN (SELECT EntityAddressID,[EntityID], (isnull(Address1,'') + isnull(' ' + Address2,'') + isnull(' ' + Address3,'') + isnull(', ' + City,'') + isnull(', ' + Region,'')) as [Address] ,
+				isnull(Address1,'') + isnull(' ' + Address2,'') + isnull(' ' + Address3,'') as [DeliveryAddress], City, Region, Country, Code 
+				FROM EntityAddress ) A
+		ON  EA.EntityAddressID = A.EntityAddressID 
+	WHERE Act.ActivityID  = @TriggerID 
+END
 
 --Calllog
 IF lower(@TriggerArea) = 'Calllog' 
@@ -1119,7 +1149,6 @@ BEGIN
 	WHERE O.OnboardingID = @TriggerID 
 END
 
-
 /*************************************************************************************************************************************************************************
 --Filter based on whether or not there is a matching Process Flow rule for the passed record (also get message templates at the same time:
 *************************************************************************************************************************************************************************/
@@ -1147,9 +1176,10 @@ ID bigint,
 [ClientManagerCell] varchar(200),
 [AttachDocument] bit,
 [BCCTo] VARCHAR(max),
-ModuleID int
+ModuleID int,
+[NotifyLinkedTicket] bit
 )
-INSERT INTO @ProcessFlow (ProcessFlowID, ID, [MessageSubject],[MessageContent], MessageBody,SMSBody,WhatsAppBody, ActionComments, AttachDocument ,BCCTo,ModuleID)
+INSERT INTO @ProcessFlow (ProcessFlowID, ID, [MessageSubject],[MessageContent], MessageBody,SMSBody,WhatsAppBody, ActionComments, AttachDocument ,BCCTo,ModuleID,NotifyLinkedTicket)
 SELECT PF.ProcessFlowID, T.ID, 
 DT.Subject, 
 '',
@@ -1158,7 +1188,8 @@ CASE WHEN PF.SendSMS = 1 THEN  ST.Data ELSE NULL END,
 CASE WHEN PF.Iswhatsapp = 1 THEN WT.Data ELSE NULL END, 
 CASE WHEN PF.SendAction = 1 THEN  PF.ActionComments  ELSE null END, 
 isnull(PF.AttachDocument ,0),
-DT.Bcc,ISNULL(DT.ModuleID,ST.ModuleID) as ModuleID
+DT.Bcc,ISNULL(DT.ModuleID,ST.ModuleID) as ModuleID,
+isnull(PF.NotifyLinkedTicket ,0)
 FROM @Trigger T
 JOIN (SELECT * FROM ProcessFlow) PF
 	ON T.TriggerArea like PF.TriggerArea and T.TriggerField like PF.Triggerfield AND (T.TriggerValue like PF.TriggerValue OR ISNULL(PF.TriggerValue,'') = '') AND (T.DivisionID = PF.DivisionID  OR PF.DivisionID = 0)
@@ -1171,6 +1202,7 @@ LEFT JOIN (SELECT * FROM DocumentTemplate where TemplateType = 7) WT
 WHERE PF.ProcessFlowID is not null AND ISNULL(PF.InActive,1) = 0
 
 DELETE FROM @Trigger WHERE ID not in (SELECT ID FROM @ProcessFlow )
+
 
 UPDATE @Trigger
 SET ManagerUserID =  SMU.UserID 
@@ -1329,7 +1361,6 @@ LEFT JOIN Lookup LNT
 DECLARE @CUrrentDate as datetime
 set @CUrrentDate = GETDATE()
 
-
 /*************************************************************************************************************************************************************************
 --Create Actions:
 *************************************************************************************************************************************************************************/
@@ -1469,6 +1500,28 @@ WHERE PF.SendEmail = 1
 AND isnull(ST.Email,'') like '%@%.%' OR P.BCCTo LIKE '%@%.%'
 
 
+INSERT INTO @MessageList (SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService, CreatedByUserID, AttachDocument, AttachmentFiles,BccTo,ModuleID,TemplateName,TemplateID,DocID,DocType)
+SELECT distinct  1 as [SendEmail],  0 as [SendSMS],  0 as [SendWhatsApp], ST.Email  as [SendTo], null as [SentFrom],
+P.MessageSubject as MessageSubject, P.MessageBody, @CUrrentDate as DateCreated, PF.SendViaService,@TriggerUserID as CreatedByUserID, P.AttachDocument as AttachDocument,
+'' as AttachmentFiles,
+P.BCCTo,P.ModuleID,DT.UniqueTemplateName as TemplateName,DT.ID,T.TriggerID,T.TriggerArea
+FROM @Trigger T
+JOIN (SELECT * FROM @ProcessFlow) P
+	ON T.ID = P.ID
+JOIN (SELECT * FROM ProcessFlow) PF
+	ON P.ProcessFlowID = PF.ProcessFlowID
+LEFT JOIN DocumentTemplate DT
+	ON PF.EmailTemplateID = DT.ID
+LEFT JOIN (SELECT EntityID, replace(replace(replace(replace(Company,' ','_'), '/', ''),'\',''),'.','') as [Company] FROM Entity) E
+	ON isnull(T.ClientID, T.SupplierID) = E.EntityID 
+LEFT JOIN (
+		select act.ActivityID as ID, sss.Email from Activity act join Tickets ttt on act.TicketID = ttt.ticketID join Users uuu on ttt.userID = uuu.UserID join Staff sss on uuu.StaffID = sss.StaffID
+		UNION ALL
+		select act.ActivityID as ID, sss.Email from Activity act join TicketReportAssignee taa on act.TicketID = taa.ticketID join Staff sss on taa.AssigneeID = sss.StaffID
+	) ST
+	ON  ST.ID  = T.TriggerID
+WHERE PF.SendEmail = 1 AND ISNULL(P.NotifyLinkedTicket,0) = 1
+AND ST.Email IS NOT NULL AND isnull(ST.Email,'') like '%@%.%' OR P.BCCTo LIKE '%@%.%'
 
 --SMS 
 INSERT INTO @MessageList (SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService ,CreatedByUserID,ModuleID,TemplateName,TemplateID,DocID,DocType)

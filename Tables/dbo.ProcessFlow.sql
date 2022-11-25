@@ -40,6 +40,7 @@
   [WhatsAppTemplateID] [int] NULL,
   [ActionGroupID] [int] NULL,
   [ActionStatusID] [int] NULL,
+  [NotifyLinkedTicket] [bit] NULL,
   CONSTRAINT [PK_ProcessFlow] PRIMARY KEY CLUSTERED ([ProcessFlowID])
 )
 ON [PRIMARY]
