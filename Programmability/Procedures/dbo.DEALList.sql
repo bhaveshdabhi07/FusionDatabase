@@ -105,6 +105,8 @@ DECLARE @ProspectStageParam nvarchar(max)  = @ProspectStage
 DECLARE @TextParam nvarchar(max)  = @Text
 
 BEGIN
+
+if ISNULL(@RoleIdParam,0) = 0 Set @RoleIdParam = (Select UserlevelID From Users Where UserID = @UserIdParam)
 if @StartParam IS NULL Set @StartParam = 0
 
 if @Length IS NULL Set @Length = 2147483647 - @StartParam
