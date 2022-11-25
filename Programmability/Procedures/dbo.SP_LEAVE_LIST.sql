@@ -226,10 +226,10 @@ left join Staff Ap2
 on l.Appr2 = ap2.StaffID
 left join Staff Ap3
 on l.Appr3 = ap3.StaffID
-Left Join (Select MAX(SV.StatusColor) as [StatusColor], MAX(L.Value) as [Status], UserID From StatusViewColumn SV Left Join Lookup L ON SV.StatusID = L.LookupID  Where SV.ClassType = 'LeaveStatus' AND ISNULL(SV.USerID,0) <> 0 AND SV.StatusID IS NOT NULL Group By SV.UserID) USV
+Left Join (Select MAX(SV.StatusColor) as [StatusColor], L.Value as [Status], UserID From StatusViewColumn SV Left Join Lookup L ON SV.StatusID = L.LookupID  Where SV.ClassType = 'LeaveStatus' AND ISNULL(SV.USerID,0) <> 0 AND SV.StatusID IS NOT NULL AND ISNULL(L.Value,'') <> '' Group By SV.UserID, L.value) USV
 ON USV.Status = l.LeaveStatus COLLATE SQL_Latin1_General_CP1_CI_AS
 AND USV.USerID = @UserID
-Left Join (Select MAX(SV.StatusColor) as [StatusColor], MAX(L.Value) as [Status], SV.RoleID From StatusViewColumn SV Left Join Lookup L ON SV.StatusID = L.LookupID Where SV.ClassType = 'LeaveStatus' AND ISNULL(SV.RoleID,0) <> 0 AND SV.StatusID IS NOT NULL Group By SV.RoleID) RSV
+Left Join (Select MAX(SV.StatusColor) as [StatusColor], L.Value as [Status], SV.RoleID From StatusViewColumn SV Left Join Lookup L ON SV.StatusID = L.LookupID Where SV.ClassType = 'LeaveStatus' AND ISNULL(SV.RoleID,0) <> 0 AND SV.StatusID IS NOT NULL AND ISNULL(L.Value,'') <> '' Group By SV.RoleID, L.Value) RSV
 ON RSV.Status = l.LeaveStatus COLLATE SQL_Latin1_General_CP1_CI_AS
 AND RSV.RoleID = @RoleID
 
