@@ -690,7 +690,7 @@ BEGIN
 		AND isnull(DD.StockID,0) > 0
 		AND DM.DateCompleted between DivPer.FromDate and @EndDate
 		AND @DocID in ( DD.DocID, 0)
-		AND (ISNULL(@ReceiptIntangibleGoods,0) = 0 OR DM.PreviousDocId IS NULL)
+		AND (ISNULL(@ReceiptIntangibleGoods,0) = 0 OR ISNULL(DM.PreviousDocId,0) = 0)
 
 		UNION ALL
 
@@ -781,7 +781,7 @@ BEGIN
 		AND isnull(DD.StockID,0) < 0
 		AND DM.DateCompleted between DivPer.FromDate and @EndDate
 		AND @DocID in ( DD.DocID, 0)
-		AND (ISNULL(@ReceiptIntangibleGoods,0) = 0 OR DM.PreviousDocID IS NULL)
+		AND (ISNULL(@ReceiptIntangibleGoods,0) = 0 OR ISNULL(DM.PreviousDocID,0) = 0)
 
 		UNION ALL
 

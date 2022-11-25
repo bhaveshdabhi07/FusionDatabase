@@ -20,7 +20,7 @@ CREATE PROCEDURE [dbo].[SP_TICKET_LIST](
 @DivisionList nvarchar(max),  
 @TypeList nvarchar(max),  
 @TicketSource nvarchar(max),  
-@TicketConfig nvarchar(max),  
+@TicketConfig nvarchar(max) = null,  
 @SubTypeList nvarchar(max),  
 @ProblemTypeListItems nvarchar(max),  
 @SerialNo nvarchar(max),  
@@ -46,8 +46,8 @@ CREATE PROCEDURE [dbo].[SP_TICKET_LIST](
 @ProjectID AS INT = NULL,
 @IncludeCompleted as BIT = 0,
 @IncludeCancelled as BIT = 0,
-@TicketSubStatusList nvarchar(max),
-@TicketSubSubStatusList nvarchar(max),
+@TicketSubStatusList nvarchar(max) = null,
+@TicketSubSubStatusList nvarchar(max) = null,
 @Text nvarchar(max) = null
 )  
 
