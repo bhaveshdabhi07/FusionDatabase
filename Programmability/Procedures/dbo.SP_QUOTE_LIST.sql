@@ -37,7 +37,8 @@ CREATE PROCEDURE [dbo].[SP_QUOTE_LIST](
 @PageType nvarchar(max)=null,
 @TypeID nvarchar(max) = null,
 @SubTypeID nvarchar(max) = null,
-@Text as Nvarchar(max) = null
+@Text as Nvarchar(max) = null,
+@CreatedByList nvarchar(max) = null
 )    
 AS     
 --Created by : BHAVESH DABHI    
@@ -366,6 +367,7 @@ and (@SalesConsultantList is null or @SalesConsultantList = '' OR CharIndex(',' 
 and (@DivisionList is null or @DivisionList = '' OR CharIndex(',' + convert(varchar,qtmaster.DivisionID ) +',' ,  ',' + @DivisionList + ',') > 0)     
 and (@AssetList is null or @AssetList = '' OR CharIndex(',' + convert(varchar,qtmaster.MasterAssetID ) +',' ,  ',' + @AssetList + ',') > 0)     
 and (@QuoteForList is null or @QuoteForList = '' OR CharIndex(',' + convert(varchar,qtmaster.QuoteForID ) +',' ,  ',' + @QuoteForList + ',') > 0)     
+and (@CreatedByList is null or @CreatedByList = '' OR CharIndex(',' + convert(varchar,qtmaster.CreatedBy ) +',' ,  ',' + @CreatedByList + ',') > 0)     
 and (@QuoteSourceList is null or @QuoteSourceList = '' OR CharIndex(',' + convert(varchar,qtmaster.QuoteSourceID ) +',' ,  ',' + @QuoteSourceList + ',') > 0)  
 AND ((@ShowLatestRevised = 1 and (qtmaster.DocID in (select DOCID from COST_ESTIMATE_MASTER where Revision is null) OR    
 qtmaster.DocID IN (select MAX(DOCID) from COST_ESTIMATE_MASTER where RevisedToDoc is not null group by RevisedToDoc)))    

@@ -46,7 +46,8 @@ CREATE PROCEDURE [dbo].[DEALList]
 @RejectReasonIDs nvarchar(max)=null,
 @DealIDs nvarchar(max)=null,
 @ProspectStage nvarchar(max)  = null,
-@Text nvarchar(max)  = null
+@Text nvarchar(max)  = null,
+@CreatedBy nvarchar(max)  = null
 )
 AS
 /***************************************************************************
@@ -102,6 +103,7 @@ DECLARE @TimelineDateToParam datetime = @TimelineDateTo
 DECLARE @RejectReasonIDsParam nvarchar(max)=@RejectReasonIDs
 DECLARE @DealIDsParam nvarchar(max)=@DealIDs
 DECLARE @ProspectStageParam nvarchar(max)  = @ProspectStage
+DECLARE @CreatedByParam nvarchar(max)  = @CreatedBy
 DECLARE @TextParam nvarchar(max)  = @Text
 
 BEGIN
@@ -381,6 +383,7 @@ AND (@TypeIDParam='0'OR charIndex(','+convert(varchar,LD.EntityTypeID)+',',','+ 
 AND (@SubTypeIDParam='0' OR charIndex(','+convert(varchar,LD.EntitySubTypeID)+',',','+@SubTypeIDParam+',')>0)
 AND (@ABCIDParam ='0' OR CharIndex(','+ convert(varchar,LD.ABCcatid)+',',','+@ABCIDParam+',')>0)
 AND (ISNULL(@ProspectStageParam,'0') ='0' OR CharIndex(','+ convert(varchar,LD.ProspectStageID)+',',','+@ProspectStageParam+',')>0)
+AND (ISNULL(@CreatedByParam,'0') ='0' OR CharIndex(','+ convert(varchar,LD.CreatedBy)+',',','+@CreatedByParam+',')>0)
 AND (@ProductTypeIntIDParam ='0' OR CharIndex(','+convert(varchar,LD.ProductTypes)+',',','+@ProductTypeIntIDParam+',')>0)
 AND (@ProductIntIDParam ='0' OR CharIndex(','+ convert(varchar,LD.Products) + ',',','+@ProductIntIDParam+',')>0)
 AND (@DealIDsParam IS NULL OR CharIndex(',' + convert(varchar,LD.LeadID ) +',' ,  ',' + @DealIDsParam + ',') > 0)
@@ -698,6 +701,7 @@ AND (@TypeIDParam='0'OR charIndex(','+convert(varchar,LD.EntityTypeID)+',',','+ 
 AND (@SubTypeIDParam='0' OR charIndex(','+convert(varchar,LD.EntitySubTypeID)+',',','+@SubTypeIDParam+',')>0)
 AND (@ABCIDParam ='0' OR CharIndex(','+ convert(varchar,LD.ABCcatid)+',',','+@ABCIDParam+',')>0)
 AND (ISNULL(@ProspectStageParam,'0') ='0' OR CharIndex(','+ convert(varchar,LD.ProspectStageID)+',',','+@ProspectStageParam+',')>0)
+AND (ISNULL(@CreatedByParam,'0') ='0' OR CharIndex(','+ convert(varchar,LD.CreatedBy)+',',','+@CreatedByParam+',')>0)
 AND (@ProductTypeIntIDParam ='0' OR CharIndex(','+convert(varchar,LD.ProductTypes)+',',','+@ProductTypeIntIDParam+',')>0)
 AND (@ProductIntIDParam ='0' OR CharIndex(','+ convert(varchar,LD.Products) + ',',','+@ProductIntIDParam+',')>0)
 AND (@DealIDsParam IS NULL OR CharIndex(',' + convert(varchar,LD.LeadID ) +',' ,  ',' + @DealIDsParam + ',') > 0)

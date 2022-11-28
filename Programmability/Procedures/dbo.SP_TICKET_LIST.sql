@@ -48,7 +48,8 @@ CREATE PROCEDURE [dbo].[SP_TICKET_LIST](
 @IncludeCancelled as BIT = 0,
 @TicketSubStatusList nvarchar(max) = null,
 @TicketSubSubStatusList nvarchar(max) = null,
-@Text nvarchar(max) = null
+@Text nvarchar(max) = null,
+@CreatedByList nvarchar(max) = null
 )  
 
 AS 
@@ -493,6 +494,7 @@ OR (@TicketStatusList is not null AND @TicketStatusList != '' AND CharIndex(',' 
 and (ISNULL(@TicketSubStatusList,'') = '' OR CharIndex(',' + convert(varchar,T.SubStatusID) +',' ,  ',' + @TicketSubStatusList + ',') > 0)  
 and (ISNULL(@TicketSubSubStatusList,'') = '' OR CharIndex(',' + convert(varchar,T.SubSubStatusID) +',' ,  ',' + @TicketSubSubStatusList + ',') > 0)  
 and (@TicketID IS NULL OR T.TicketID = @TicketID)  
+and (ISNULL(@CreatedByList,'') = '' OR CharIndex(',' + convert(varchar,T.LogByID) +',' ,  ',' + @CreatedByList + ',') > 0)  
 and (ISNULL(@TicketTypeList,'') = '' OR CharIndex(',' + convert(varchar,TT.LookupID) +',' ,  ',' + @TicketTypeList + ',') > 0)   
 and (ISNULL(@PriorityList,'') = '' OR CharIndex(',' + convert(varchar,T.PriorityID) +',' ,  ',' + @PriorityList + ',') > 0)  
 and (ISNULL(@DivisionList,'') = '' OR CharIndex(',' + convert(varchar,T.DivID ) +',' ,  ',' + @DivisionList + ',') > 0)  
@@ -715,6 +717,7 @@ OR (@TicketStatusList is not null AND @TicketStatusList != '' AND CharIndex(',' 
 and (@TicketID IS NULL OR T.TicketID = @TicketID)  
 and (ISNULL(@TicketSubStatusList,'') = '' OR CharIndex(',' + convert(varchar,T.SubStatusID) +',' ,  ',' + @TicketSubStatusList + ',') > 0) 
 and (ISNULL(@TicketSubSubStatusList,'') = '' OR CharIndex(',' + convert(varchar,T.SubSubStatusID) +',' ,  ',' + @TicketSubSubStatusList + ',') > 0)  
+and (ISNULL(@CreatedByList,'') = '' OR CharIndex(',' + convert(varchar,T.LogByID) +',' ,  ',' + @CreatedByList + ',') > 0)  
 and (ISNULL(@TicketTypeList,'') = '' OR CharIndex(',' + convert(varchar,TT.LookupID) +',' ,  ',' + @TicketTypeList + ',') > 0)   
 and (ISNULL(@PriorityList,'') = '' OR CharIndex(',' + convert(varchar,T.PriorityID) +',' ,  ',' + @PriorityList + ',') > 0)  
 and (ISNULL(@DivisionList,'') = '' OR CharIndex(',' + convert(varchar,T.DivID ) +',' ,  ',' + @DivisionList + ',') > 0)  

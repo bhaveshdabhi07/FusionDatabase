@@ -74,7 +74,8 @@ SELECT
 	RC.Value as ReportCategory,
 	E.LastContactedDate,
 	EAD.GPSDirection,
-	E.AccStatID
+	E.AccStatID,
+	E.EntityCreatorID
 FROM Entity AS E 
 LEFT JOIN Lookup AS ET 
 	ON E.EntityTypeID = ET.LookupID 

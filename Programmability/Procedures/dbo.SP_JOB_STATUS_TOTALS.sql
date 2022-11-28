@@ -45,7 +45,8 @@ CREATE PROCEDURE [dbo].[SP_JOB_STATUS_TOTALS](
 @HoldingCompany nvarchar(max) = null,
 @SalesRegionID nvarchar(max) = null,
 @IncludeCompleted as BIT = 0,
-@IncludeCancelled as BIT = 0
+@IncludeCancelled as BIT = 0,
+@CreatedBy nvarchar(max) = null
 )
 
 AS
@@ -286,6 +287,8 @@ and (@AllEntityID is null or @AllEntityID = '' OR CharIndex(',' + convert(varcha
 and (@EntityID IS NULL OR P.EntityID = @EntityID)
 
 and (@JobManagerID is null or @JobManagerID = '' OR CharIndex(',' + convert(varchar,P.ProjectManagerID) +',' ,  ',' + @JobManagerID + ',') > 0)
+
+and (@CreatedBy is null or @CreatedBy = '' OR CharIndex(',' + convert(varchar,P.CreatedBy) +',' ,  ',' + @CreatedBy + ',') > 0)
 
 and (@SalesRegionID is null or @SalesRegionID = '' OR CharIndex(',' + convert(varchar,P.SalesRegionID) +',' ,  ',' + @SalesRegionID + ',') > 0)
 

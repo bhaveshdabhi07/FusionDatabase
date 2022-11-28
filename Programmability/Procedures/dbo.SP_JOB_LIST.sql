@@ -49,7 +49,8 @@ CREATE PROCEDURE [dbo].[SP_JOB_LIST](
 @SalesRegionID nvarchar(max) = null,
 @IncludeCompleted as BIT = 0,
 @IncludeCancelled as BIT = 0,
-@Text nvarchar(max) = null
+@Text nvarchar(max) = null,
+@CreatedBy nvarchar(max) = null
 )
 
 AS
@@ -159,6 +160,7 @@ DECLARE @CreatedEndDateParam DateTime = @CreatedEndDate
 DECLARE @ShowCanceledParam BIT = @ShowCanceled
 DECLARE @IncludeCompletedParam bit = @IncludeCompleted
 DECLARE @IncludeCancelledParam bit = @IncludeCancelled
+DECLARE @CreatedByParam nvarchar(max) = @CreatedBy
 
 
 Declare @CanSeeAllJobs varchar(50)
@@ -593,6 +595,8 @@ and (@EntityIDParam IS NULL OR P.EntityID = @EntityIDParam)
 
 and (@JobManagerIDParam is null or @JobManagerIDParam = '' OR CharIndex(',' + convert(varchar,P.ProjectManagerID) +',' ,  ',' + @JobManagerIDParam + ',') > 0)
 
+and (@CreatedByParam is null or @CreatedByParam = '' OR CharIndex(',' + convert(varchar,P.CreatedBy) +',' ,  ',' + @CreatedByParam + ',') > 0)
+
 and (@SalesRegionIDParam is null or @SalesRegionIDParam = '' OR CharIndex(',' + convert(varchar,P.SalesRegionID) +',' ,  ',' + @SalesRegionIDParam + ',') > 0)
 
 and (@JobEngineerIDParam is null or @JobEngineerIDParam = '' OR CharIndex(',' + convert(varchar,P.EngineerID) +',' ,  ',' + @JobEngineerIDParam + ',') > 0)
@@ -777,6 +781,8 @@ and (@AllEntityIDParam is null or @AllEntityIDParam = '' OR CharIndex(',' + conv
 and (@EntityIDParam IS NULL OR P.EntityID = @EntityIDParam)
 
 and (@JobManagerIDParam is null or @JobManagerIDParam = '' OR CharIndex(',' + convert(varchar,P.ProjectManagerID) +',' ,  ',' + @JobManagerIDParam + ',') > 0)
+
+and (@CreatedByParam is null or @CreatedByParam = '' OR CharIndex(',' + convert(varchar,P.CreatedBy) +',' ,  ',' + @CreatedByParam + ',') > 0)
 
 and (@SalesRegionIDParam is null or @SalesRegionIDParam = '' OR CharIndex(',' + convert(varchar,P.SalesRegionID) +',' ,  ',' + @SalesRegionIDParam + ',') > 0)
 
