@@ -84,7 +84,7 @@ CREATE TABLE #tblStockIDs
   StockID bigint  
 )  
   
-if(@StockCode is not null and @StockCode != '' AND @IsEnterSearch = 0)  
+if(@StockCode is not null and @StockCode != '' AND ISNULL(@IsEnterSearch,0) = 0)  
 Begin  
   Insert into #tblStockIDs  
   select StockID from AccStockKeyword sk where  
@@ -320,32 +320,32 @@ AND (@StockIDs is null OR CharIndex(',' + convert(varchar, STK.StockID) +',' ,  
 AND (@StockTypeID is null OR CharIndex(',' + convert(varchar, STK.B2BTypeID) +',' ,  ',' + @StockTypeID + ',') > 0 OR CharIndex(',' + convert(varchar, STK.StockType) +',' ,  ',' + @StockTypeID + ',') > 0)  
 AND (@RecommendedTypeID is null OR ESR.TypeID  = @RecommendedTypeID)  
 AND (@RecommendedSubTypeID is null OR ESR.SubTypeID  = @RecommendedSubTypeID)  
-AND ((@ShowPromotional = 1 AND ISNULL(STK.IsPromotional,0) = 1) OR @ShowPromotional = 0)  
-AND ((@HideRecommended = 1 AND ESR.EntityStockRecommendID IS NULL) OR @HideRecommended = 0)  
-AND ((@ShowRecommended = 1 AND ESR.EntityStockRecommendID IS NOT NULL) OR @ShowRecommended = 0)  
-AND ((@ShowUserFavourite = 1 AND usf.UserStockFavouriteID IS NOT NULL) OR @ShowUserFavourite = 0)
-AND ((@ShowTangible = 1 AND ISNULL(stk.IsTangible,0) = 1) OR @ShowTangible = 0)
-AND (@IsHideMachine = 0 OR (@IsHideMachine = 1 AND ISNULL(STK.IsMachine,0) != 1))
+AND ((ISNULL(@ShowPromotional,0) = 1 AND ISNULL(STK.IsPromotional,0) = 1) OR ISNULL(@ShowPromotional,0) = 0)  
+AND ((ISNULL(@HideRecommended,0) = 1 AND ESR.EntityStockRecommendID IS NULL) OR ISNULL(@HideRecommended,0) = 0)  
+AND ((ISNULL(@ShowRecommended,0) = 1 AND ESR.EntityStockRecommendID IS NOT NULL) OR ISNULL(@ShowRecommended,0) = 0)  
+AND ((ISNULL(@ShowUserFavourite,0) = 1 AND usf.UserStockFavouriteID IS NOT NULL) OR ISNULL(@ShowUserFavourite,0) = 0)
+AND ((ISNULL(@ShowTangible,0) = 1 AND ISNULL(stk.IsTangible,0) = 1) OR ISNULL(@ShowTangible,0) = 0)
+AND (ISNULL(@IsHideMachine,0) = 0 OR (ISNULL(@IsHideMachine,0) = 1 AND ISNULL(STK.IsMachine,0) != 1))
 AND (@ProductSubTypeID is null OR STK.B2BSubTypeID  = @ProductSubTypeID OR STK.SubTypeID  = @ProductSubTypeID)  
 AND (@ProductSubSubTypeID is null OR STK.B2BSubSubTypeID  = @ProductSubSubTypeID OR STK.SubLinkLookupID  = @ProductSubSubTypeID)  
 AND (isnull(@OnlyShowAvailable,0) = 0 OR ISNULL(stk.IsTangible,0) = 0 OR (isnull(@OnlyShowAvailable,0) = 1 AND isnull(SA.Available,0) > 0))  
 AND ((isnull(UCC.UserLimitedContainerCount,0) = 0  OR UC.UserContainerID is not null))  
-AND ( (@OnlyShowSpecials = 0 AND ((CharIndex(',' + convert(varchar, SP.PriceCategoryID) + ',' ,  ',' + @PriceCategoryID + ',') > 0) OR SP.PriceCategoryID is null) )  
+AND ( (ISNULL(@OnlyShowSpecials,0) = 0 AND ((CharIndex(',' + convert(varchar, SP.PriceCategoryID) + ',' ,  ',' + @PriceCategoryID + ',') > 0) OR SP.PriceCategoryID is null) )  
   OR  
-  (@OnlyShowSpecials = 1 AND LPC.IsSpecial = 1)  
+  (ISNULL(@OnlyShowSpecials,0) = 1 AND LPC.IsSpecial = 1)  
 )  
 AND ((CharIndex(',' + convert(varchar, STK.B2BTypeID) + ',' ,  ',' + @UserStockTypes + ',') > 0 OR CharIndex(',' + convert(varchar, STK.StockType) + ',' ,  ',' + @UserStockTypes + ',') > 0) OR ISNULL(@UserStockTypes,'') = '')  
 AND ((CharIndex(',' + convert(varchar, STK.StockID) + ',' ,  ',' + @UserStockSubTypes + ',') > 0) OR ISNULL(@UserStockSubTypes,'') = '')  
 AND ((isnull(@Page,'') = 'B2B' AND (STK.showonB2B = 1 OR STK.ShowonB2C = 1)) OR (Isnull(@Page,'') <> 'B2B'))  
-AND (@IsB2C IS NULL OR @IsB2C = 0 OR (@IsB2C = 1 AND STK.ShowOnB2C = 1))  
-AND (@StockCode is null OR (@IsEnterSearch = 0 AND (STK.StockCode LIKE '%'+@StockCode+'%' OR STK.StockDescription LIKE '%'+@StockCode+'%' OR  
+AND (ISNULL(@IsB2C,0) = 0 OR (@IsB2C = 1 AND STK.ShowOnB2C = 1))  
+AND (@StockCode is null OR (ISNULL(@IsEnterSearch,0) = 0 AND (STK.StockCode LIKE '%'+@StockCode+'%' OR STK.StockDescription LIKE '%'+@StockCode+'%' OR  
 STK.StockID IN (select DISTINCT StockID from #tblStockIDs) OR  
 RTRIM(LTRIM(REPLACE(LOWER(STK.Extraspecifications),' ',''))) = RTRIM(LTRIM(REPLACE(LOWER(@StockCode),' ','')))  
 OR RTRIM(LTRIM(REPLACE(LOWER(STK.Extraspecifications),' ',''))) LIKE RTRIM(LTRIM(REPLACE(LOWER(@StockCode),' ',''))) + ',%'  
 OR RTRIM(LTRIM(REPLACE(LOWER(STK.Extraspecifications),' ',''))) LIKE '%,' + RTRIM(LTRIM(REPLACE(LOWER(@StockCode),' ',''))) + ',%'  
 OR RTRIM(LTRIM(REPLACE(LOWER(STK.Extraspecifications),' ',''))) LIKE '%,' + RTRIM(LTRIM(REPLACE(LOWER(@StockCode),' ',''))))
 ) OR
-(@IsEnterSearch = 1 AND (STK.StockCode LIKE '%' + @StockCode + '%' OR STK.StockDescription LIKE '%' + @StockCode + '%')))  
+(ISNULL(@IsEnterSearch,0) = 1 AND (STK.StockCode LIKE '%' + @StockCode + '%' OR STK.StockDescription LIKE '%' + @StockCode + '%')))  
 ) B  
 ) C  
 WHERE  
@@ -551,31 +551,31 @@ AND (@StockIDs is null OR CharIndex(',' + convert(varchar, STK.StockID) +',' ,  
 AND (@StockTypeID is null OR CharIndex(',' + convert(varchar, STK.B2BTypeID) +',' ,  ',' + @StockTypeID + ',') > 0 OR CharIndex(',' + convert(varchar, STK.StockType) +',' ,  ',' + @StockTypeID + ',') > 0)  
 AND (@RecommendedTypeID is null OR ESR.TypeID  = @RecommendedTypeID)  
 AND (@RecommendedSubTypeID is null OR ESR.SubTypeID  = @RecommendedSubTypeID)  
-AND ((@ShowPromotional = 1 AND ISNULL(STK.IsPromotional,0) = 1) OR @ShowPromotional = 0)  
-AND ((@HideRecommended = 1 AND ESR.EntityStockRecommendID IS NULL) OR @HideRecommended = 0)  
-AND ((@ShowRecommended = 1 AND ESR.EntityStockRecommendID IS NOT NULL) OR @ShowRecommended = 0)  
-AND ((@ShowUserFavourite = 1 AND usf.UserStockFavouriteID IS NOT NULL) OR @ShowUserFavourite = 0)
-AND (@IsHideMachine = 0 OR (@IsHideMachine = 1 AND ISNULL(STK.IsMachine,0) != 1))
+AND ((ISNULL(@ShowPromotional,0) = 1 AND ISNULL(STK.IsPromotional,0) = 1) OR ISNULL(@ShowPromotional,0) = 0)  
+AND ((ISNULL(@HideRecommended,0) = 1 AND ESR.EntityStockRecommendID IS NULL) OR ISNULL(@HideRecommended,0) = 0)  
+AND ((ISNULL(@ShowRecommended,0) = 1 AND ESR.EntityStockRecommendID IS NOT NULL) OR ISNULL(@ShowRecommended,0) = 0)  
+AND ((ISNULL(@ShowUserFavourite,0) = 1 AND usf.UserStockFavouriteID IS NOT NULL) OR ISNULL(@ShowUserFavourite,0) = 0)
+AND (ISNULL(@IsHideMachine,0) = 0 OR (@IsHideMachine = 1 AND ISNULL(STK.IsMachine,0) != 1))
 AND (@ProductSubTypeID is null OR STK.B2BSubTypeID  = @ProductSubTypeID OR STK.SubTypeID  = @ProductSubTypeID)  
 AND (@ProductSubSubTypeID is null OR STK.B2BSubSubTypeID  = @ProductSubSubTypeID OR STK.SubLinkLookupID  = @ProductSubSubTypeID)  
 AND (isnull(@OnlyShowAvailable,0) = 0 OR ISNULL(stk.IsTangible,0) = 0 OR (isnull(@OnlyShowAvailable,0) = 1 AND isnull(SA.Available,0) > 0))  
 AND ((isnull(UCC.UserLimitedContainerCount,0) = 0  OR UC.UserContainerID is not null))  
-AND ( (@OnlyShowSpecials = 0 AND ((CharIndex(',' + convert(varchar, SP.PriceCategoryID) + ',' ,  ',' + @PriceCategoryID + ',') > 0) OR SP.PriceCategoryID is null) )  
+AND ( (ISNULL(@OnlyShowSpecials,0) = 0 AND ((CharIndex(',' + convert(varchar, SP.PriceCategoryID) + ',' ,  ',' + @PriceCategoryID + ',') > 0) OR SP.PriceCategoryID is null) )  
   OR  
-  (@OnlyShowSpecials = 1 AND LPC.IsSpecial = 1)  
+  (ISNULL(@OnlyShowSpecials,0) = 1 AND LPC.IsSpecial = 1)  
 )  
 AND ((CharIndex(',' + convert(varchar, STK.B2BTypeID) + ',' ,  ',' + @UserStockTypes + ',') > 0 OR CharIndex(',' + convert(varchar, STK.StockType) + ',' ,  ',' + @UserStockTypes + ',') > 0) OR ISNULL(@UserStockTypes,'') = '')  
 AND ((CharIndex(',' + convert(varchar, STK.StockID) + ',' ,  ',' + @UserStockSubTypes + ',') > 0) OR ISNULL(@UserStockSubTypes,'') = '')  
 AND ((isnull(@Page,'') = 'B2B' AND (STK.showonB2B = 1 OR STK.ShowonB2C = 1)) OR (Isnull(@Page,'') <> 'B2B'))  
 AND (@IsB2C IS NULL OR @IsB2C = 0 OR (@IsB2C = 1 AND STK.ShowOnB2C = 1))  
-AND (@StockCode is null OR (@IsEnterSearch = 0 AND (STK.StockCode LIKE '%'+@StockCode+'%' OR STK.StockDescription LIKE '%'+@StockCode+'%' OR  
+AND (@StockCode is null OR (ISNULL(@IsEnterSearch,0) = 0 AND (STK.StockCode LIKE '%'+@StockCode+'%' OR STK.StockDescription LIKE '%'+@StockCode+'%' OR  
 STK.StockID IN (select DISTINCT StockID from #tblStockIDs) OR  
 RTRIM(LTRIM(REPLACE(LOWER(STK.Extraspecifications),' ',''))) = RTRIM(LTRIM(REPLACE(LOWER(@StockCode),' ','')))  
 OR RTRIM(LTRIM(REPLACE(LOWER(STK.Extraspecifications),' ',''))) LIKE RTRIM(LTRIM(REPLACE(LOWER(@StockCode),' ',''))) + ',%'  
 OR RTRIM(LTRIM(REPLACE(LOWER(STK.Extraspecifications),' ',''))) LIKE '%,' + RTRIM(LTRIM(REPLACE(LOWER(@StockCode),' ',''))) + ',%'  
 OR RTRIM(LTRIM(REPLACE(LOWER(STK.Extraspecifications),' ',''))) LIKE '%,' + RTRIM(LTRIM(REPLACE(LOWER(@StockCode),' ',''))))
 ) OR
-(@IsEnterSearch = 1 AND STK.StockCode = @StockCode))  
+(ISNULL(@IsEnterSearch,0) = 1 AND STK.StockCode = @StockCode))  
 ) B  
 ) C  
 WHERE  
