@@ -1,7 +1,5 @@
 ﻿CREATE TABLE [dbo].[LMS_COURCE_ATTENDEE] (
   [AttendeeID] [int] IDENTITY,
-  [CourceTicketID] [int] NULL,
-  [CourceDateID] [int] NULL,
   [Firstname] [varchar](1000) NULL,
   [Surname] [varchar](1000) NULL,
   [GenderID] [int] NULL,
