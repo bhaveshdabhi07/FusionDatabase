@@ -470,7 +470,7 @@ ON E.EntityID = DIVENT.EntityID
 Left Join @ExistingTicketIDs EXTIC
 ON T.TicketID = EXTIC.TicketID
 Left Join Projects P
-ON T.ProjectID = P.ProjectID
+ON T.ticketID = P.TicketID
 Where ISNULL(T.IsComplete,0) = 0
 --AND (@IsAdmin = 1 OR  
 --(@IsAdmin = 0 AND ISNULL(@IsTechnician,0) = 1  AND (T.UserID = @UserID  )) OR  
@@ -520,7 +520,7 @@ and (ISNULL(@Subject,'') = '' OR CharIndex(LOWER(@Subject),LOWER(T.tSubj)) > 0)
 and (ISNULL(@CompanyName,'') = '' OR CharIndex(LOWER(@CompanyName),LOWER(E.Company)) > 0)  
 and (ISNULL(@MachineID,'') = '' OR MACHDET.MachineConfigID = @MachineID)  
 and (@EntityID is Null OR E.EntityID = @EntityID) 
-and (@ProjectID is Null OR T.projectID = @ProjectID) 
+and (@ProjectID is Null OR T.projectID = @ProjectID OR p.ProjectID = @ProjectID) 
 and (@ResolutionTypeList is null or @ResolutionTypeList = '' OR CharIndex(',' + convert(varchar,T.ResolutionType) +',' ,  ',' + @ResolutionTypeList + ',') > 0)
 AND (@FilterTicketsDivision = 'FALSE' OR T.DivID IN (Select Distinct DivisionID From UserDivisions Where UserID = @UserID))
 and (ISNULL(@Text,'') = '' OR t.tSubj LIKE '%'+@Text+'%' OR E.Company LIKE '%'+@Text+'%' OR EC.FirstName LIKE '%'+@Text+'%' OR EC.Surname LIKE '%'+@Text+'%' OR t.tResults LIKE '%'+@Text+'%'
@@ -698,7 +698,7 @@ ON E.EntityID = DIVENT.EntityID
 Left Join @ExistingTicketIDs EXTIC
 ON T.TicketID = EXTIC.TicketID
 Left Join Projects P
-ON T.ProjectID = P.ProjectID
+ON T.ticketID = P.TicketID
 Where 
 --(@IsAdmin = 1 OR  
 --(@IsAdmin = 0 AND ISNULL(@IsTechnician,0) = 1  AND (T.UserID = @UserID  )) OR  
@@ -743,7 +743,7 @@ and (ISNULL(@Subject,'') = '' OR CharIndex(LOWER(@Subject),LOWER(T.tSubj)) > 0)
 and (ISNULL(@CompanyName,'') = '' OR CharIndex(LOWER(@CompanyName),LOWER(E.Company)) > 0)  
 and (ISNULL(@MachineID,'') = '' OR MACHDET.MachineConfigID = @MachineID)  
 and (@EntityID is Null OR E.EntityID = @EntityID) 
-and (@ProjectID is Null OR T.projectID = @ProjectID) 
+and (@ProjectID is Null OR T.projectID = @ProjectID OR p.ProjectID = @ProjectID) 
 and (@ResolutionTypeList is null or @ResolutionTypeList = '' OR CharIndex(',' + convert(varchar,T.ResolutionType) +',' ,  ',' + @ResolutionTypeList + ',') > 0)
 AND (@FilterTicketsDivision = 'FALSE' OR T.DivID IN (Select Distinct DivisionID From UserDivisions Where UserID = @UserID))
 and (ISNULL(@Text,'') = '' OR t.tSubj LIKE '%'+@Text+'%' OR E.Company LIKE '%'+@Text+'%' OR EC.FirstName LIKE '%'+@Text+'%' OR EC.Surname LIKE '%'+@Text+'%' OR t.tResults LIKE '%'+@Text+'%'

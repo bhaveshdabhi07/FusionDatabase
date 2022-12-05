@@ -46,7 +46,8 @@ CREATE PROCEDURE [dbo].[SP_JOB_STATUS_TOTALS](
 @SalesRegionID nvarchar(max) = null,
 @IncludeCompleted as BIT = 0,
 @IncludeCancelled as BIT = 0,
-@CreatedBy nvarchar(max) = null
+@CreatedBy nvarchar(max) = null,
+@Additional3 nvarchar(max) = null
 )
 
 AS
@@ -151,6 +152,14 @@ Begin
 		Insert into @JobIDs
 		select ProjectID from JobTechnician jt where 
 		CharIndex(',' + convert(varchar,jt.StaffID ) +',' ,  ',' + @JobTechnicians + ',') > 0
+End
+
+if(@Additional3 is not null and @Additional3 != '')
+Begin
+		Insert into @JobIDs
+		select LinkedTo from SubLinkLookup jt where 
+		jt.Class = 'JobAdditional3' AND
+		CharIndex(',' + jt.Value +',' ,  ',' + @Additional3 + ',') > 0
 End
 
 if(@Zones is not null and @Zones != '')
@@ -313,6 +322,8 @@ and (@Description is null or @Description = '' OR P.ProjectNotes LIKE '%'+@Descr
 and (@FilterStatus is null or @FilterStatus = '' OR LOWER(LS.Value) = LOWER(@FilterStatus))
 
 and (@JobTechnicians is null or @JobTechnicians = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))
+
+and (@Additional3 is null or @Additional3 = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))
 
 and (@AssetID is null or @AssetID = '' OR CharIndex(',' + convert(varchar,P.MasterAssetID ) +',' ,  ',' + @AssetID + ',') > 0)
 

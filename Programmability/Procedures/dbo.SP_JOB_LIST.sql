@@ -50,7 +50,8 @@ CREATE PROCEDURE [dbo].[SP_JOB_LIST](
 @IncludeCompleted as BIT = 0,
 @IncludeCancelled as BIT = 0,
 @Text nvarchar(max) = null,
-@CreatedBy nvarchar(max) = null
+@CreatedBy nvarchar(max) = null,
+@Additional3 nvarchar(max) = null
 )
 
 AS
@@ -161,6 +162,7 @@ DECLARE @ShowCanceledParam BIT = @ShowCanceled
 DECLARE @IncludeCompletedParam bit = @IncludeCompleted
 DECLARE @IncludeCancelledParam bit = @IncludeCancelled
 DECLARE @CreatedByParam nvarchar(max) = @CreatedBy
+DECLARE @Additional3Param nvarchar(max) = @Additional3
 
 
 Declare @CanSeeAllJobs varchar(50)
@@ -240,6 +242,14 @@ Begin
 		Insert into @JobIDs
 		select ProjectID from JobTechnician jt where 
 		CharIndex(',' + convert(varchar,jt.StaffID ) +',' ,  ',' + @JobTechniciansParam + ',') > 0
+End
+
+if(@Additional3Param is not null and @Additional3Param != '')
+Begin
+		Insert into @JobIDs
+		select LinkedTo from SubLinkLookup jt where 
+		jt.Class = 'JobAdditional3' AND
+		CharIndex(',' + jt.Value +',' ,  ',' + @Additional3Param + ',') > 0
 End
 
 if(@ZonesParam is not null and @ZonesParam != '')
@@ -620,6 +630,8 @@ and (@DescriptionParam is null or @DescriptionParam = '' OR P.ProjectNotes LIKE 
 and (@FilterStatusParam is null or @FilterStatusParam = '' OR LOWER(LSTAT.Value) = LOWER(@FilterStatusParam))
 
 and (@JobTechniciansParam is null or @JobTechniciansParam = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))
+
+and (@Additional3Param is null or @Additional3Param = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))
 
 and (@AssetIDParam is null or @AssetIDParam = '' OR CharIndex(',' + convert(varchar,P.MasterAssetID ) +',' ,  ',' + @AssetIDParam + ',') > 0)
 

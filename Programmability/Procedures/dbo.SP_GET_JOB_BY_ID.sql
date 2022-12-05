@@ -75,7 +75,12 @@ p.AdditionalDate2,
 p.AdditionalDate3,
 p.SalesRegionID,
 p.Additional1,
-p.Additional2
+p.Additional2,
+STUFF((SELECT Distinct ',' + pc.Value [text()]  
+         FROM SubLinkLookup pc  
+         WHERE pc.Class = 'JobAdditional3' AND pc.LinkedTo = p.ProjectID  
+         FOR XML PATH(''), TYPE)  
+        .value('.','NVARCHAR(MAX)'),1,1,'') as AllAdditional3
 from Projects p   
 left join Entity e on p.EntityID = e.EntityID  
 left join Entity hc on e.AlternateCompanyID = hc.EntityID  
@@ -84,5 +89,5 @@ left join LinkLookup ll on e.entitysubtypeid = ll.LinkLookupID
 left join EntityContact ec on p.EntityContactID = ec.EntityContactID  
 left join Lookup s on p.ProjectStateID = s.LookupID  
 left join Entity ie on p.InvoiceEntityID = ie.EntityID  
-where p.ProjectID = @JobID  
+where p.ProjectID = @JobID
 GO

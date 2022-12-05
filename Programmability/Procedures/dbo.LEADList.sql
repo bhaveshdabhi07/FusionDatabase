@@ -177,8 +177,8 @@ CASE WHEN @SortDir = 'asc' AND @SortColumn = 21 THEN B.Notes END,
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 21 THEN B.Notes END desc,
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 23 THEN B.ProductTypeList END,
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 23 THEN B.ProductTypeList END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 17 OR @SortColumn = 19 OR @SortColumn = 22 OR @SortColumn = 24 THEN B.DateCreated END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 17 OR @SortColumn = 19 OR @SortColumn = 22 OR @SortColumn = 24 THEN B.DateCreated END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 17 OR @SortColumn = 19 OR @SortColumn = 22 OR @SortColumn = 24 OR @SortColumn = 32 OR @SortColumn = 33 THEN B.DateCreated END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 17 OR @SortColumn = 19 OR @SortColumn = 22 OR @SortColumn = 24 OR @SortColumn = 32 OR @SortColumn = 33 THEN B.DateCreated END desc,
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 25 THEN B.PreSalesName END,
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 25 THEN B.PreSalesName END desc,
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 26 THEN B.TeleSalesName END,
@@ -193,6 +193,8 @@ CASE WHEN @SortDir = 'asc' AND @SortColumn = 30 THEN B.LeadID END,
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 30 THEN B.LeadID END desc,
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 31 THEN B.Firstname END,
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 31 THEN B.Firstname END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 34 THEN B.CreatedByName END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 34 THEN B.CreatedByName END desc,
 CASE WHEN @SortDir is null AND @SortColumn = 0 THEN B.DateCreated END desc
 --DateCreated
 ) AS [Key],*
@@ -277,7 +279,9 @@ CASE WHEN ISNULL(OVDUE.Overdue,0) = 0 AND ISNULL(FUT.Future,0) = 0 THEN 'Orange'
 	WHEN ISNULL(OVDUE.Overdue,0) > 0 AND ISNULL(FUT.Future,0) > 0 THEN 'Purple'
 	WHEN ISNULL(OVDUE.Overdue,0) = 0 AND ISNULL(FUT.Future,0) > 0 THEN 'Green'
 	WHEN ISNULL(OVDUE.Overdue,0) > 0 AND ISNULL(FUT.Future,0) = 0 THEN 'Red'
-	ELSE 'Orange' END as LeadHasActivity
+	ELSE 'Orange' END as LeadHasActivity,
+CB.FirstName + ' ' + CB.Surname as CreatedByName,
+CBS.StaffPicture as CreatedByPicture
 FROM dbo.LeadDetails AS LD
 LEFT OUTER JOIN dbo.Entity AS EN ON LD.EntityID = EN.EntityID
 
@@ -306,6 +310,8 @@ LEFT OUTER JOIN dbo.Users AS TELESALE1 ON TELESALE.StaffID = TELESALE1.StaffID
 
 LEFT OUTER JOIN dbo.Staff AS LEADGEN ON LD.SaleLeadID = LEADGEN.StaffID
 LEFT OUTER JOIN dbo.Users AS LEADGEN1 ON LEADGEN.StaffID = LEADGEN1.StaffID
+LEFT OUTER JOIN dbo.Users AS CB ON LD.CreatedBy = CB.UserID
+LEFT OUTER JOIN dbo.Staff AS CBS ON CB.StaffID = CBS.StaffID
 LEFT JOIN (Select EntityID, MAX(Address1) as [Address1], MAX(Address2) as Address2, MAX(City) as City, MAX(Region) as Province, MAX(Country) as Country From EntityAddress Where AddressType LIKE '%Physical%' Group By EntityID) EA
 ON LD.EntityID = EA.EntityID
 Left Join (Select SUM(OverDue) as OverDue, LeadID From (
@@ -438,8 +444,8 @@ CASE WHEN @SortDir = 'asc' AND @SortColumn = 21 THEN B.Notes END,
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 21 THEN B.Notes END desc,
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 23 THEN B.ProductTypeList END,
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 23 THEN B.ProductTypeList END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 17 OR @SortColumn = 19 OR @SortColumn = 22 OR @SortColumn = 24 THEN B.DateCreated END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 17 OR @SortColumn = 19 OR @SortColumn = 22 OR @SortColumn = 24 THEN B.DateCreated END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 17 OR @SortColumn = 19 OR @SortColumn = 22 OR @SortColumn = 24 OR @SortColumn = 32 OR @SortColumn = 33 THEN B.DateCreated END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 17 OR @SortColumn = 19 OR @SortColumn = 22 OR @SortColumn = 24 OR @SortColumn = 32 OR @SortColumn = 33 THEN B.DateCreated END desc,
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 25 THEN B.PreSalesName END,
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 25 THEN B.PreSalesName END desc,
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 26 THEN B.TeleSalesName END,
@@ -454,6 +460,8 @@ CASE WHEN @SortDir = 'asc' AND @SortColumn = 30 THEN B.LeadID END,
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 30 THEN B.LeadID END desc,
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 31 THEN B.Firstname END,
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 31 THEN B.Firstname END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 34 THEN B.CreatedByName END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 34 THEN B.CreatedByName END desc,
 CASE WHEN @SortDir is null AND @SortColumn = 0 THEN B.DateCreated END desc
 --DateCreated
 ) AS [Key],*
@@ -538,8 +546,9 @@ CASE WHEN ISNULL(OVDUE.Overdue,0) = 0 AND ISNULL(FUT.Future,0) = 0 THEN 'Orange'
 	WHEN ISNULL(OVDUE.Overdue,0) > 0 AND ISNULL(FUT.Future,0) > 0 THEN 'Purple'
 	WHEN ISNULL(OVDUE.Overdue,0) = 0 AND ISNULL(FUT.Future,0) > 0 THEN 'Green'
 	WHEN ISNULL(OVDUE.Overdue,0) > 0 AND ISNULL(FUT.Future,0) = 0 THEN 'Red'
-	ELSE 'Orange' END as LeadHasActivity
-
+	ELSE 'Orange' END as LeadHasActivity,
+CB.FirstName + ' ' + CB.Surname as CreatedByName,
+CBS.StaffPicture as CreatedByPicture
 FROM dbo.LeadDetails AS LD
 LEFT OUTER JOIN dbo.Entity AS EN ON LD.EntityID = EN.EntityID
 
@@ -568,6 +577,8 @@ LEFT OUTER JOIN dbo.Users AS TELESALE1 ON TELESALE.StaffID = TELESALE1.StaffID
 
 LEFT OUTER JOIN dbo.Staff AS LEADGEN ON LD.SaleLeadID = LEADGEN.StaffID
 LEFT OUTER JOIN dbo.Users AS LEADGEN1 ON LEADGEN.StaffID = LEADGEN1.StaffID
+LEFT OUTER JOIN dbo.Users AS CB ON LD.CreatedBy = CB.UserID
+LEFT OUTER JOIN dbo.Staff AS CBS ON CB.StaffID = CBS.StaffID
 LEFT JOIN (Select EntityID, MAX(Address1) as [Address1], MAX(Address2) as Address2, MAX(City) as City, MAX(Region) as Province, MAX(Country) as Country From EntityAddress Where AddressType LIKE '%Physical%' Group By EntityID) EA
 ON LD.EntityID = EA.EntityID
 Left Join (Select SUM(OverDue) as OverDue, LeadID From (
