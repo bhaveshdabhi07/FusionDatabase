@@ -151,7 +151,7 @@ LEFT JOIN BatchTimesheet bt
                                                 ON T.UniqueGroupID = bt.UniqueGroupID
 LEFT JOIN TimesheetBatch tb
 ON bt.BatchID = tb.BatchID
-                                WHERE ISNULL(S.isActive,0) = 1 AND (CAST(S.TerminationDate as date) <= CAST(GETDATE() as date)) AND
+                                WHERE (ISNULL(S.isActive,0) = 1 AND CAST(ISNULL(S.TerminationDate,GETDATE()) as date) <= CAST(GETDATE() as date)) AND                                
 (T.TimesheetDate between convert(varchar,@PeriodStart,111) + ' 00:00:00' and convert(varchar,@PeriodEnd ,111) + ' 23:59:59')
                                 AND
                                 (@PositionList = '0' OR  charindex( ',' + (convert(varchar, S.position) + ','), ',' + @PositionList + ',',0) > 0)
@@ -292,11 +292,11 @@ FROM (
                                 FROM @CalDay CD
                                 LEFT JOIN (SELECT UserID, FirstName, Surname,StaffID From Users) U
                                                 ON CD.UserID = U.UserID
-                                LEFT JOIN (SELECT StaffID, IsActive, IsContractor, JobDepartment,StaffPicture,StaffNum,position FROM Staff) S
+                                LEFT JOIN (SELECT StaffID, IsActive, IsContractor, JobDepartment,StaffPicture,StaffNum,position,TerminationDate FROM Staff) S
                                                 ON U.StaffID = S.StaffID
 								LEFT JOIN Lookup po
                                                 ON S.position = po.LookupID
-                                WHERE                                                                                                                
+                                WHERE     (ISNULL(S.isActive,0) = 1 AND CAST(ISNULL(S.TerminationDate,GETDATE()) as date) <= CAST(GETDATE() as date)) AND                                                                                                           
                                 (@JobDepartmentIDArray = '0' OR  charindex( ',' + (convert(varchar, S.JobDepartment) + ','), ',' + @JobDepartmentIDArray + ',',0) > 0)
                                 AND
                                 (@UserIDArray = '0' OR charindex( ',' + (convert(varchar,CD.UserID) + ','), ',' + @UserIDArray + ',',0) > 0)
