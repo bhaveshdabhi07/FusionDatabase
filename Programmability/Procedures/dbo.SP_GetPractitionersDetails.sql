@@ -14,7 +14,8 @@ CREATE PROCEDURE [dbo].[SP_GetPractitionersDetails]
 @Region NVARCHAR(MAX),  
 @SpecialityCode NVARCHAR(MAX),  
 @Status NVARCHAR(MAX),
-@IsNetworkProvider bit
+@IsNetworkProvider bit,
+@Address3 NVARCHAR(MAX)
 )  
 AS  
 ----------------------------------------------------------  
@@ -57,57 +58,59 @@ IsNetworkProvider bit
   if @PractitionerIDs=0
     Begin
             INSERT INTO @PractList  
-Select  
-p.PractitionerID,  
-0,  
-p.PractitionerCode,  
-mt.Value as Type,  
-ms.Value as SpecialityCode,  
-p.PracticeName,  
-p.DoctorsName,  
-p.Status,  
-ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = p.MedicalTypeID AND isListStatus=1),  
-   ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleID AND StatusID = p.MedicalTypeID AND isListStatus=1),'#000000')) as TypeColor,  
-'#000000' as SpecialityCodeColor,  
-p.IsNetworkProvider  
-From Practitioner p  
-left join Lookup mt on p.MedicalTypeID = mt.LookupID  
-left join LinkLookup ms on p.MedicalSpecialityID = ms.LinkLookupID  
-Where (@BasicData IS NULL OR p.PractitionerCode LIKE '%'+@BasicData+'%' OR p.PracticeName LIKE '%'+@BasicData+'%' OR p.DoctorsName LIKE '%'+@BasicData+'%')  
-AND (@Type is null OR CharIndex(',' + convert(varchar,p.MedicalTypeID) +',' ,  ',' + @Type + ',') > 0)  
-AND (@Region is null OR CharIndex(',' + convert(varchar,ISNULL(p.Region,p.PORegion)) +',' ,  ',' + @Region + ',') > 0)  
-AND (@SpecialityCode is null OR CharIndex(',' + convert(varchar,p.MedicalSpecialityID) +',' ,  ',' + @SpecialityCode + ',') > 0)  
-AND (@Status is null OR p.Status = @Status)  
-AND (@IsNetworkProvider = 0 OR (@IsNetworkProvider = 1 AND ISNULL(p.IsNetworkProvider,0) = 1)) 
+			Select  
+			p.PractitionerID,  
+			0,  
+			p.PractitionerCode,  
+			mt.Value as Type,  
+			ms.Value as SpecialityCode,  
+			p.PracticeName,  
+			p.DoctorsName,  
+			p.Status,  
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = p.MedicalTypeID AND isListStatus=1),  
+			   ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleID AND StatusID = p.MedicalTypeID AND isListStatus=1),'#000000')) as TypeColor,  
+			'#000000' as SpecialityCodeColor,  
+			p.IsNetworkProvider  
+			From Practitioner p  
+			left join Lookup mt on p.MedicalTypeID = mt.LookupID  
+			left join LinkLookup ms on p.MedicalSpecialityID = ms.LinkLookupID  
+			Where (@BasicData IS NULL OR p.PractitionerCode LIKE '%'+@BasicData+'%' OR p.PracticeName LIKE '%'+@BasicData+'%' OR p.DoctorsName LIKE '%'+@BasicData+'%')  
+			AND (@Type is null OR CharIndex(',' + convert(varchar,p.MedicalTypeID) +',' ,  ',' + @Type + ',') > 0)  
+			AND (@Region is null OR CharIndex(',' + convert(varchar,ISNULL(p.Region,p.PORegion)) +',' ,  ',' + @Region + ',') > 0)  
+			AND (@SpecialityCode is null OR CharIndex(',' + convert(varchar,p.MedicalSpecialityID) +',' ,  ',' + @SpecialityCode + ',') > 0)  
+			AND (@Status is null OR p.Status = @Status)  
+			AND (@IsNetworkProvider = 0 OR (@IsNetworkProvider = 1 AND ISNULL(p.IsNetworkProvider,0) = 1))
+			AND (@Address3 IS NULL OR p.Address3 LIKE '%'+@Address3+'%')  
 End
 Else
     Begin
             INSERT INTO @PractList  
-Select  
-p.PractitionerID,  
-0,  
-p.PractitionerCode,  
-mt.Value as Type,  
-ms.Value as SpecialityCode,  
-p.PracticeName,  
-p.DoctorsName,  
-p.Status,  
-ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = p.MedicalTypeID AND isListStatus=1),  
-   ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleID AND StatusID = p.MedicalTypeID AND isListStatus=1),'#000000')) as TypeColor,  
-'#000000' as SpecialityCodeColor,  
-p.IsNetworkProvider  
-From Practitioner p  
-left join Lookup mt on p.MedicalTypeID = mt.LookupID  
-left join LinkLookup ms on p.MedicalSpecialityID = ms.LinkLookupID  
-Where (@BasicData IS NULL OR p.PractitionerCode LIKE '%'+@BasicData+'%' OR p.PracticeName LIKE '%'+@BasicData+'%' OR p.DoctorsName LIKE '%'+@BasicData+'%')  
+			Select  
+			p.PractitionerID,  
+			0,  
+			p.PractitionerCode,  
+			mt.Value as Type,  
+			ms.Value as SpecialityCode,  
+			p.PracticeName,  
+			p.DoctorsName,  
+			p.Status,  
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = p.MedicalTypeID AND isListStatus=1),  
+			   ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleID AND StatusID = p.MedicalTypeID AND isListStatus=1),'#000000')) as TypeColor,  
+			'#000000' as SpecialityCodeColor,  
+			p.IsNetworkProvider  
+			From Practitioner p  
+			left join Lookup mt on p.MedicalTypeID = mt.LookupID  
+			left join LinkLookup ms on p.MedicalSpecialityID = ms.LinkLookupID  
+			Where (@BasicData IS NULL OR p.PractitionerCode LIKE '%'+@BasicData+'%' OR p.PracticeName LIKE '%'+@BasicData+'%' OR p.DoctorsName LIKE '%'+@BasicData+'%')  
 
-AND (@PractitionerIDs is null OR CharIndex(',' + convert(varchar,p.PractitionerID) +',' ,  ',' + @PractitionerIDs + ',') > 0) 
+			AND (@PractitionerIDs is null OR CharIndex(',' + convert(varchar,p.PractitionerID) +',' ,  ',' + @PractitionerIDs + ',') > 0) 
 
-AND (@Type is null OR CharIndex(',' + convert(varchar,p.MedicalTypeID) +',' ,  ',' + @Type + ',') > 0)  
-AND (@Region is null OR CharIndex(',' + convert(varchar,ISNULL(p.Region,p.PORegion)) +',' ,  ',' + @Region + ',') > 0)  
-AND (@SpecialityCode is null OR CharIndex(',' + convert(varchar,p.MedicalSpecialityID) +',' ,  ',' + @SpecialityCode + ',') > 0)  
-AND (@Status is null OR p.Status = @Status)  
-AND (@IsNetworkProvider = 0 OR (@IsNetworkProvider = 1 AND ISNULL(p.IsNetworkProvider,0) = 1)) 
+			AND (@Type is null OR CharIndex(',' + convert(varchar,p.MedicalTypeID) +',' ,  ',' + @Type + ',') > 0)  
+			AND (@Region is null OR CharIndex(',' + convert(varchar,ISNULL(p.Region,p.PORegion)) +',' ,  ',' + @Region + ',') > 0)  
+			AND (@SpecialityCode is null OR CharIndex(',' + convert(varchar,p.MedicalSpecialityID) +',' ,  ',' + @SpecialityCode + ',') > 0)  
+			AND (@Status is null OR p.Status = @Status)  
+			AND (@IsNetworkProvider = 0 OR (@IsNetworkProvider = 1 AND ISNULL(p.IsNetworkProvider,0) = 1))
+			AND (@Address3 IS NULL OR p.Address3 LIKE '%'+@Address3+'%')  
     End  
 
 

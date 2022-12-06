@@ -32,6 +32,7 @@ set @query = 'SELECT
 			A.DependentName,
 			A.Relation,
 			A.DependentBirthDate,
+			A.SalesConsultant,
 			'+@sumcols+ '
 			FROM (
 					Select Distinct
@@ -56,10 +57,13 @@ set @query = 'SELECT
 					mdp.Relation,
 					mdp.BirthDate as DependentBirthDate,
 					MBB.MedicalType,
-					MBB.Allocated - MBB.ClaimToDate as benefits
+					MBB.Allocated - MBB.ClaimToDate as benefits,
+					e.SalesCons SalesConsultant
 					From Member m
 					Left Join EntityContact ec
 					ON m.EntityContactID = ec.EntityContactID
+					Left Join V_OnlineCompaniesListView e
+					ON ec.EntityID = e.EntityID
 					left join MemberDependent mdp 
 					ON m.MemberID = mdp.MemberID
 					left join 
@@ -106,7 +110,8 @@ set @query = 'SELECT
 			DependentID,
 			DependentName,
 			Relation,
-			DependentBirthDate
+			DependentBirthDate,
+			SalesConsultant
 			order by MemberNo'
 
 execute(@query)
