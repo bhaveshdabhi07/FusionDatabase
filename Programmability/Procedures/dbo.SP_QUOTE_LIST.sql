@@ -240,9 +240,9 @@ qtmaster.AttentionOf,
 (CASE WHEN qtmaster.TaxTypeID IS NULL THEN ISNULL(TT.TaxPercentage,TTT.TaxPercentage) ELSE qtmaster.Tax END) as Tax,    
 qtmaster.ClientPO,    
 qtmaster.QuoteType,    
-SUM(qtitem.PriceEx * qtitem.Qty* ((100 - (qtitem.DiscPerc)) / 100)) as TotalExcl,    
-SUM(qtitem.PriceEx * qtitem.Qty * ((100 - (qtitem.DiscPerc)) / 100)* ((CASE WHEN qtitem.TaxTypeID IS NULL THEN ISNULL(TT.TaxPercentage,TTT.TaxPercentage) ELSE qtitem.Tax END) / 100 + 1)) as TotalIncl,    
-SUM(qtitem.CostPriceEx * qtitem.Qty) as TotalCost,    
+qtitem.TotalExcl,    
+qtitem.TotalIncl,    
+qtitem.TotalCost,   
 ISNULL(dc.Company,'') as DealerClient,    
 ISNULL(dcc.FirstName +' '+ dcc.Surname,'') as DealerContact,    
 usrM.FirstName +' '+usrM.Surname as ModifiedBy,    
@@ -312,7 +312,13 @@ left join Users sr
 on qtmaster.SolutionRepID = sr.StaffID    
 left join Staff srs    
 on sr.staffid = srs.StaffID    
-left join COST_ESTIMATE_DETAIL qtitem    
+left join (Select
+				SUM(qtitem.PriceEx * qtitem.Qty* ((100 - (qtitem.DiscPerc)) / 100)) as TotalExcl,
+				SUM(qtitem.PriceEx * qtitem.Qty * ((100 - (qtitem.DiscPerc)) / 100)* ((ISNULL(qtitem.Tax,1)) / 100 + 1)) as TotalIncl,
+				SUM(qtitem.CostPriceEx * qtitem.Qty) as TotalCost,
+				qtitem.DocID
+			From COST_ESTIMATE_DETAIL qtitem    
+			Group By qtitem.DocID) qtitem   
 on qtmaster.DocID = qtitem.DocID    
 LEFT JOIN AccTaxType TT     
  ON ent.TaxTypeID = TT.TaxTypeID     
@@ -394,17 +400,7 @@ AND ((@TimelineStatusList IS NULL AND @TimelineDateFrom IS NULL AND @TimelineDat
 ) OR    
 (@TimelineStatusList IS NULL AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND qtmaster.DocID IN (select lst.DocID from COST_ESTIMATE_STATUS_LOG lst where CAST(lst.DateChanged as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.DateChanged as DATE) <= CAST(@TimelineDateTo as DATE))) OR    
 (@TimelineStatusList IS NOT NULL AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND qtmaster.DocID IN (select lst.DocID from COST_ESTIMATE_STATUS_LOG lst where  CAST(lst.DateChanged as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.DateChanged as DATE) <= CAST(@TimelineDateTo as DATE) AND  CHARINDEX(','+ convert(varchar,lst.NewDocStatus)+',',','+@TimelineStatusList+',')>0))    
-)    
-group by  qtmaster.DocID,qtmaster.EntityID, ent_cont.EntityContactID, ent.Company, ent_cont.FirstName, ent_cont.Surname, ent_cont.Email, qtmaster.DocStatus, qtmaster.DateCompleted,qtmaster.DateCreated,     
-salrep.FirstName,salrep.Surname,qtmaster.Descr,div.Value,qtmaster.ROE,qtmaster.Revision,qtmaster.QuoteForID,qtmaster.QuoteSourceID,QF.Value,QS.Value    
-,qtmaster.CreatedBy,qtmaster.Currency,qtmaster.SalesRepID,qtmaster.DivisionID,QStatus.LookupID, qtmaster.RejectReasonID,RR.Value
-,usr.FirstName,usr.Surname,qtmaster.ExportedDoc,ent.accountnum,qtmaster.ExportedOrderStatus,et.Value,est.Value,  
-qtmaster.AttentionOf,qtmaster.Tax,TT.TaxPercentage,TTT.TaxPercentage,qtmaster.TaxTypeID,qtmaster.ClientPO,qtmaster.QuoteType,qtmaster.MasterAssetID,qtmaster.RevisedToDoc,    
-dc.Company,dcc.FirstName,dcc.Surname,usrM.FirstName,usrM.Surname,PreviousDocID,p.ProjectID,qtmaster.ProjectID,qtmaster.B2BDealerClientID,stf.StaffPicture,qtmaster.EndDate,    
-qtmaster.TaxTypeID,qtmaster.Memo,qtmaster.TermCondition,qtmaster.ScopeOfWork,qtmaster.[Address],qtmaster.City,qtmaster.Country,qtmaster.Region,qtmaster.Code,qtmaster.PipelineLeadFromId,    
-ent.LegalName,qtmaster.B2BDealerContactID,qtmaster.accCostOther1,qtmaster.accCostOther2,qtmaster.accCostOther3,qtmaster.accCostOther4,qtmaster.accCostOther5,qtmaster.accCostOther6,    
-va.Firstname,va.Surname,ts.Firstname,ts.Surname,sr.Firstname,sr.Surname,vas.StaffPicture,tss.StaffPicture,srs.StaffPicture,qtmaster.ValueAddRepID,qtmaster.TeleSalesRepID,qtmaster.SolutionRepID    
-    
+)   
     
 INSERT INTO @QuoteList(DocID,[RowCount],SalesRepName,SalesRepImage,SalesRepID,EntityID,EntityName,Status,StatusID,DocDate,TotalExcl,TotalIncl,    
 Description,AttentionOf,Division,DivisionID,ROE,Revision,CreatedByID,CreatedBy,Currency,ClientPO,QuoteType,DateCreated,    
