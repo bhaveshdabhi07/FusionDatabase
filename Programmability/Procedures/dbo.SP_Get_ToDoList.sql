@@ -30,7 +30,8 @@ Select
 	dd.StatusID,
 	dd.TypeColor,
 	dd.StatusColor,
-	dd.DocType
+	dd.DocType,
+	dd.Notes
 From ToDoList T
 join (
 		Select
@@ -47,6 +48,7 @@ join (
 			ISNULL(TT.Colour,'#000000') as TypeColor,
 			T.DateCaptured as DateC,
 			T.ReminderDateTime as DueDate,
+			'' Notes,
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = T.tStatus AND isListStatus = 1 and ClassType = 'TicketStatus'),
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLeveID AND StatusID = T.tStatus AND isListStatus = 1and ClassType = 'TicketStatus'),'#000000')) as StatusColor
 		From Tickets T
@@ -60,9 +62,69 @@ join (
 			ON T.TicketType = TT.LookupID
 		Left Join Entity e 
 			ON T.EntityID = e.EntityID
-		where (@StartDate IS NULL OR CAST(T.ReminderDateTime as Date) >= CAST(@StartDate as date))
-		AND (@EndDate IS NULL OR CAST(T.ReminderDateTime as Date) <= CAST(@EndDate as date))
+		where (@StartDate IS NULL OR CAST(T.DateCaptured as Date) >= CAST(@StartDate as date))
+		AND (@EndDate IS NULL OR CAST(T.DateCaptured as Date) <= CAST(@EndDate as date))
 		AND (@AssigneeIDs IS NULL OR CHARINDEX(','+ convert(varchar,T.userID) + ',' , ',' + @AssigneeIDs + ',',0) > 0)
+		union
+		Select
+			'Lead' as DocType,
+			S.StaffPicture,
+			U.FirstName + ' ' + U.Surname as [Staff],
+			T.LeadID as RecordID,
+			'' as [Subject],
+			T.StatusID as StatusID,
+			L.Value as [Status],
+			CAST(T.LeadID as varchar(50)) as DocNo,
+			e.Company,
+			T.LeadName as Type,
+			'#000000' as TypeColor,
+			T.DateCreated as DateC,
+			'' as DueDate,
+			T.Notes as Notes,
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = T.StatusID AND isListStatus = 1 and ClassType = 'LeadStatus'),
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLeveID AND StatusID = T.StatusID AND isListStatus = 1and ClassType = 'LeadStatus'),'#000000')) as StatusColor
+		From LeadDetails T
+		Left Join Staff S
+			ON T.SalesConsID = S.StaffID
+		Left Join Users U
+			ON S.StaffID = U.StaffID
+		Left Join Lookup L
+			ON T.StatusID = L.LookupID
+		Left Join Entity e 
+			ON T.EntityID = e.EntityID
+		where isnull(T.isDeal,0)=0  and (@AssigneeIDs IS NULL OR CHARINDEX(','+ convert(varchar,U.UserID) + ',' , ',' + @AssigneeIDs + ',',0) > 0)
+		AND (@StartDate IS NULL OR CAST(T.DateCreated as Date) >= CAST(@StartDate as date))
+		AND (@EndDate IS NULL OR CAST(T.DateCreated as Date) <= CAST(@EndDate as date))
+		union
+		Select
+			'Deal' as DocType,
+			S.StaffPicture,
+			U.FirstName + ' ' + U.Surname as [Staff],
+			T.LeadID as RecordID,
+			'' as [Subject],
+			T.StatusID as StatusID,
+			L.Value as [Status],
+			CAST(T.LeadID as varchar(50)) as DocNo,
+			e.Company,
+			T.LeadName as Type,
+			'#000000' as TypeColor,
+			T.DateCreated as DateC,
+			'' as DueDate,
+			T.Notes as Notes,
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = T.StatusID AND isListStatus = 1 and ClassType = 'DealStatus'),
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLeveID AND StatusID = T.StatusID AND isListStatus = 1and ClassType = 'DealStatus'),'#000000')) as StatusColor
+		From LeadDetails T
+		Left Join Staff S
+			ON T.SalesConsID = S.StaffID
+		Left Join Users U
+			ON S.StaffID = U.StaffID
+		Left Join Lookup L
+			ON T.StatusID = L.LookupID
+		Left Join Entity e 
+			ON T.EntityID = e.EntityID
+		where isnull(T.isDeal,0)=1  and (@AssigneeIDs IS NULL OR CHARINDEX(','+ convert(varchar,U.UserID) + ',' , ',' + @AssigneeIDs + ',',0) > 0)
+		AND (@StartDate IS NULL OR CAST(T.DateCreated as Date) >= CAST(@StartDate as date))
+		AND (@EndDate IS NULL OR CAST(T.DateCreated as Date) <= CAST(@EndDate as date))
 ) dd
 on T.RecordID = dd.RecordID
 Left Join Users U

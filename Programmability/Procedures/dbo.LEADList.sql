@@ -116,6 +116,9 @@ DECLARE @IsSalesManager as bit
 
 set @IsSalesManager = (Select ISNULL(IsSalesManager,0) From Users U Left Join Staff S ON U.StaffID = S.StaffID Where U.UserID = @UserId)
 
+DECLARE @UserModuleID int
+SET @UserModuleID = (select TOP 1 UserModuleId from UserModule where ModuleName = 'MiLeads')
+
 IF (ISNULL(@IsAdmin,0) = 0)
 BEGIN
 DECLARE @UserLevel int = (Select UL.UserLevelID From USers U Left Join UserLevel UL ON U.UserLevelID = UL.UserLevelID Where U.USerID = @UserId)
@@ -384,7 +387,8 @@ AND ((@TimelineStatus ='0' AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS 
 ) B
 ) outtbl
 
-SELECT C.*
+SELECT C.*,
+(CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = C.LeadID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
 --,dbo.LeadHasActivity(c.LeadID, 0,@UserId,@IsAdmin) as LeadHasActivity
 FROM #tmptbl C
 WHERE C.[Key] > @Start AND (C.[Key] <= (@length + @Start) OR @Length = -1)
@@ -652,7 +656,8 @@ AND ((@IsSalesManager = 0 AND SALREP1.UserId = @UserId) OR (@IsSalesManager = 1 
 ) outtbl
 
 
-SELECT C.*
+SELECT C.*,
+(CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = C.LeadID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
 --, dbo.LeadHasActivity(c.LeadID, 0,@UserId,@IsAdmin) as LeadHasActivity
 FROM #tmptbl2 C
 WHERE C.[Key] > @Start AND (C.[Key] <= (@length + @Start) OR @Length = -1)
@@ -663,11 +668,6 @@ GROUP BY a.StatusID, a.Status
 DROP TABLE #tmptbl2
 
 END
-
---If (OBJECT_ID('tempdb..#tmptbl') Is Not Null)
---Begin
--- Drop Table #tmptbl
---End
 
 END
 

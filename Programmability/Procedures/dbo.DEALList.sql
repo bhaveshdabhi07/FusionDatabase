@@ -132,6 +132,8 @@ DECLARE @IsSalesManager as bit
 
 set @IsSalesManager = (Select ISNULL(IsSalesManager,0) From Users U Left Join Staff S ON U.StaffID = S.StaffID Where U.UserID = @UserIdParam)
 
+DECLARE @UserModuleID int
+SET @UserModuleID = (select TOP 1 UserModuleId from UserModule where ModuleName = 'MiDeals')
 
 IF @IsSalesManager = 1 AND ISNULL(@IsAdminParam,0) = 0
 BEGIN
@@ -411,7 +413,8 @@ AND ((@TimelineStatusParam ='0' AND @TimelineDateFromParam IS NULL AND @Timeline
 
 
 
-SELECT C.*
+SELECT C.*,
+(CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = C.LeadID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
 --, dbo.LeadHasActivity(c.LeadID, 1,@UserIdParam,@IsAdminParam) as LeadHasActivity
 FROM #tmptbl C
 WHERE C.[Key] > @StartParam AND (C.[Key] <= (@length + @StartParam) OR @Length = -1)
@@ -735,7 +738,8 @@ AND ((@IsSalesManager = 0 AND SALREP1.UserId = @UserIdParam) OR (@IsSalesManager
 
 
 
-SELECT C.*
+SELECT C.*,
+(CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = C.LeadID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
 --, dbo.LeadHasActivity(c.LeadID, 1,@UserIdParam,@IsAdminParam) as LeadHasActivity
 FROM #tmptbl2 C
 WHERE C.[Key] > @StartParam AND (C.[Key] <= (@length + @StartParam) OR @Length = -1)
