@@ -125,6 +125,32 @@ join (
 		where isnull(T.isDeal,0)=1  and (@AssigneeIDs IS NULL OR CHARINDEX(','+ convert(varchar,U.UserID) + ',' , ',' + @AssigneeIDs + ',',0) > 0)
 		AND (@StartDate IS NULL OR CAST(T.DateCreated as Date) >= CAST(@StartDate as date))
 		AND (@EndDate IS NULL OR CAST(T.DateCreated as Date) <= CAST(@EndDate as date))
+		union
+		Select
+			'Job' as DocType,
+			S.StaffPicture,
+			t.JobManager as [Staff],
+			T.JobID as RecordID,
+			'' as [Subject],
+			T.JobStatusID as StatusID,
+			T.JobStatus as [Status],
+			CAST(T.JobID as varchar(50)) as DocNo,
+			T.Company,
+			T.JobType as Type,
+			ISNULL(TT.Colour,'#000000') as TypeColor,
+			T.DateCreated as DateC,
+			T.DueDate as DueDate,
+			'' Notes,
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = T.JobStatusID AND isListStatus = 1 and ClassType = 'ProjectState'),
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLeveID AND StatusID = T.JobStatusID AND isListStatus = 1and ClassType = 'ProjectState'),'#000000')) as StatusColor
+		From V_JOB_LIST T
+		Left Join Staff S
+			ON T.JobManagerID = S.StaffID
+		Left Join Lookup TT
+			ON T.JobTypeID = TT.LookupID
+		where (@StartDate IS NULL OR CAST(T.DateCreated as Date) >= CAST(@StartDate as date))
+		AND (@EndDate IS NULL OR CAST(T.DateCreated as Date) <= CAST(@EndDate as date))
+		AND (@AssigneeIDs IS NULL OR CHARINDEX(','+ convert(varchar,T.JobManagerID) + ',' , ',' + @AssigneeIDs + ',',0) > 0)
 ) dd
 on T.RecordID = dd.RecordID
 Left Join Users U

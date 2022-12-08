@@ -187,6 +187,9 @@ END
 Declare @StaffID int
 set @StaffID = (select StaffID from Users where UserID = @UserID)
 
+DECLARE @UserModuleID int
+SET @UserModuleID = (select TOP 1 UserModuleId from UserModule where ModuleName = 'JOBS')
+
 Declare @EnableJobTypeConfig varchar(50)
 set @EnableJobTypeConfig = (select SettingValue from SystemSetting where SettingName = 'LOAD_JOBS_BASED_ON_JOB_TYPES')
 
@@ -866,6 +869,7 @@ Update #TEMP
 Set [RowCount] = @RowCount
 
 SELECT t.*,
+(CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID =t.JobID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded,
 (select top 1 [Date] from JobStatus_Log js
 where js.JobID = t.JobID
 order by [Date] desc) as StatusDate
