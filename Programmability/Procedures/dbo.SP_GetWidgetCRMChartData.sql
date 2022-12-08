@@ -9,7 +9,8 @@ CREATE procedure [dbo].[SP_GetWidgetCRMChartData] (
 @BusinessUnit NVARCHAR(MAX),
 @ReportCategoryID NVARCHAR(MAX),
 @InterviewboardID int = null,
-@ProjectIDs nvarchar(MAX) = null
+@ProjectIDs nvarchar(MAX) = null,
+@TicketStatus NVARCHAR(MAX)  = null
 )
 
 -------------------------------------------------------
@@ -500,6 +501,7 @@ AND DATEDIFF(HOUR,T.DAteCaptured,@CurrentTime) > Convert(int,LS.Info)
 AND CAST(T.DateCaptured AS DATE) between CAST(@StartDate AS DATE) AND CAST(@EndDate AS DATE)
 AND (@DivisionID IS NULL OR CharIndex(',' + convert(varchar,T.DivID) +',' ,  ',' + @DivisionID + ',') > 0)
 AND CharIndex(',' + convert(varchar,T.userID) +',' ,  ',' + @UserID + ',') > 0
+AND (@TicketStatus IS NULL OR CharIndex(',' + convert(varchar,T.tStatus) +',' ,  ',' + @TicketStatus + ',') > 0)
 END
 
 ELSE IF (@WidgetName = 'QuotesPipeline')
