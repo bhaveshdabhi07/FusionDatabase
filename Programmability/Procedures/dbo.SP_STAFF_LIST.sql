@@ -295,46 +295,179 @@ CREATE TABLE #StaffView
 )
 
 Insert Into #TEMP
-select StaffID, Initials,isNull(Firstname,'') as Firstname,FullName,
-StaffNum,Active,IDNum,Tel,Cell,Email,Address1,Address2,Address3,Code,CityID,StateID,CountryID,POAddress1,isNull(Surname,'') as Surname,
-POAddress2,POAddress3,POCode,POCityID,POStateID,POCountryID,JobDiscr,SendEmail,SendSMS,title,location,reviewername,JobDepartmentString,MaritalStatusString,
-BusCell,DependantsNum as Dependants,Appr1,Appr1String,Appr2,Appr2String,Appr3,Appr3String,Appr1ClaimsString,Appr2ClaimsString,Appr3ClaimsString,NickName,TaxOffice,TaxRefNo,
-NKAddress1,NKAddress2,NKAddress3,NKCode,NKCityID,NKStateID,NKCountryID,CountryOfIssue,CountryOfIssueString,MaritalStatus,SpouseName,BusinessEmail,BusinessEmail2,
-JobDepartment,OccCat,OccCatString,OccLevelString,OccLevel,PassportNum,DateEmployed,Departmentid,DepName,position,PositionName,AccountNum,MiSkillsLastUpdate,
-Citizenship,CitizenshipString, PhysicallyDisabledString,Ethnicity,EthnicityString,Gender,GenderString,isContract,ModifiedBy,NoOfChildren,Relationship,
-PhysicallyDisabled,SupplierID,TerminationDate,SName,SName2,Kin1Cell as SCell,Kin2Cell AS sCell2,Kin1Email as sEmail,Kin2Email as sEmail2,BirthDate,DateCreated,DateModified,isActive,StaffPicture StaffPic,
-StaffSilo,StaffType,Appr1Picture,Appr2Picture,Appr3Picture,CAppr1Picture,CAppr2Picture,CAppr3Picture,PaypointName,Accountname,BranchName,BranchCode,AccountType
-from V_GET_STAFF_LIST
+
+select 
+s.StaffID,
+s.Initials,
+s.Firstname,
+s.FullName,
+s.StaffNum,
+s.isActive as Active,
+s.IDNum,
+s.Tel,
+s.Cell,
+s.Email,
+s.Address1,
+s.Address2,
+s.Address3,
+s.Code,
+s.CityID,
+s.StateID,
+s.CountryID,
+s.POAddress1,
+s.Surname,
+s.POAddress2,
+s.POAddress3,
+s.POCode,
+s.POCityID,
+s.POStateID,
+s.POCountryID,
+s.JobDiscr,
+s.SendEmail,
+s.SendSMS,
+s.title,
+(CASE ISNUMERIC(s.location) WHEN 1 THEN (select Value from Lookup where LookupID = s.location) ELSE null END) as location,
+(CASE ISNUMERIC(s.reviewername) WHEN 1 THEN (select Firstname +' '+Surname from Staff where StaffID = s.reviewername) ELSE null END) as reviewername,
+ll.Value as JobDepartmentString,
+mat.Value as MaritalStatusString,
+s.BusCell,
+s.Dependant,
+s.Appr1,
+appr1.Firstname +' '+appr1.Surname as Appr1String,
+s.Appr2,
+appr2.Firstname +' '+appr2.Surname as Appr2String,
+s.Appr3,
+appr3.Firstname +' '+appr3.Surname as Appr3String,
+cappr1.Firstname +' '+cappr1.Surname as Appr1ClaimsString,
+cappr2.Firstname +' '+cappr2.Surname as Appr2ClaimsString,
+cappr3.Firstname +' '+cappr3.Surname as Appr3ClaimsString,
+s.NickName,
+s.TaxOffice,
+s.TaxRefNo,
+s.NKAddress1,
+s.NKAddress2,
+s.NKAddress3,
+s.NKCode,
+s.NKCityID,
+s.NKCountryID as NKStateID,
+s.NKCountryID,
+s.CountryOfIssue,
+CI.Value as CountryOfIssueString,
+s.MaritalStatus,
+s.SpouseName,
+s.BusinessEmail,
+s.BusinessEmail2,
+s.JobDepartment,
+s.OccCat,
+OC.Value as OccCatString,
+OL.Value as OccLevelString,
+s.OccLevel,
+s.PassportNum,
+s.DateEmployed,
+s.Departmentid,
+D.Value as DepName,
+s.position,
+l.Value as PositionName,
+s.AccountNum,
+s.MiSkillsLastUpdate,
+s.Citizenship,
+C.Value as CitizenshipString,
+PD.Value as PhysicallyDisabledString,
+s.Ethnicity,
+ET.Value as EthnicityString, 
+s.Gender,
+G.Value as GenderString,
+s.isContract,
+s.ModifiedBy,
+s.NoOfChildren,
+s.Relationship,
+s.PhysicallyDisabled,
+s.SupplierID,
+CASE WHEN s.TerminationDate < '1970-01-01' THEN NULL ELSE S.TerminationDate END as [TerminationDate],
+s.SName,
+s.sName2 as SName2,
+s.SCell as Kin1Cell,
+s.sCell2 as Kin2Cell,
+s.sEmail as Kin1Email,
+s.sEmail2 as Kin2Email,
+s.BirthDate,
+s.DateCreated,
+s.DateModified,
+s.isActive,
+s.StaffPicture,
+ST.Value as StaffSilo,
+(CASE WHEN ISNULL(s.ispermanent,0) = 1 THEN 'Permanent' ELSE '' END) + 
+(CASE WHEN ISNULL(s.IsContractor,0) = 1 THEN (CASE WHEN ISNULL(s.ispermanent,0) = 1 THEN ', ' ELSE '' END) + 'Contractor' ELSE '' END) + 
+(CASE WHEN ISNULL(s.isOther,0) = 1 THEN (CASE WHEN ISNULL(s.ispermanent,0) = 1 OR ISNULL(s.IsContractor,0) = 1 THEN ', ' ELSE '' END) + 'Other' ELSE '' END) AS StaffType,
+appr1.StaffPicture as Appr1Picture,
+appr2.StaffPicture as Appr2Picture,
+appr3.StaffPicture as Appr3Picture,
+cappr1.StaffPicture as CAppr1Picture,
+cappr2.StaffPicture as CAppr2Picture,
+cappr3.StaffPicture as CAppr3Picture,
+pp.Value as PaypointName,
+s.Accountname,
+s.BranchName,
+s.BranchCode,
+ACT.Value AccountType
+from Staff s
+left join Lookup l on s.position = l.LookupID
+left join Lookup ll on s.JobDepartment = ll.LookupID
+left join Lookup CI on s.CountryOfIssue = CI.LookupID
+left join Lookup OC on s.OccCat = OC.LookupID
+left join Lookup OL on s.OccLevel = OL.LookupID
+left join Lookup D on s.Departmentid = D.LookupID
+left join Lookup C on s.Citizenship = C.LookupID
+left join Lookup PD on s.PhysicallyDisabled = PD.LookupID
+left join Lookup ET on s.Ethnicity = ET.LookupID
+left join Lookup G on s.Gender = G.LookupID
+left join Lookup ACT on s.AccountTypeID = ACT.LookupID
+left join Lookup ST on s.StaffTypeID = ST.LookupID
+left join Lookup pp on s.PaypointID = pp.LookupID
+left join Lookup rc on s.ProjectReportCategoryID = rc.LookupID
+left join Lookup pt on s.PositionTypeId = pt.LookupID
+left join (select TOP 1 * from StaffAddress where AddressType = 'Physical Address')spha on s.StaffID = spha.StaffID
+left join (select TOP 1 * from StaffAddress where AddressType = 'Postal Address') spa on s.StaffID = spa.StaffID
+left join (select TOP 1 * from StaffAddress where AddressType = 'Next Of Kin Address1') sk1 on s.StaffID = sk1.StaffID
+left join (select TOP 1 * from StaffAddress where AddressType = 'Next Of Kin Address2') sk2 on s.StaffID = sk2.StaffID
+left join (select TOP 1 * from staffMedical_ApprovalPending) sma on s.StaffID = sma.StaffID
+left join Lookup mat on s.MaritalStatus = mat.LookupID
+left join (select StaffID,Firstname,Surname,StaffPicture from Staff) appr1 on s.Appr1 = appr1.StaffID
+left join (select StaffID,Firstname,Surname,StaffPicture from Staff) appr2 on s.Appr2 = appr2.StaffID
+left join (select StaffID,Firstname,Surname,StaffPicture from Staff) appr3 on s.Appr3 = appr3.StaffID
+left join (select StaffID,Firstname,Surname,StaffPicture from Staff) cappr1 on s.ClaimAppr1 = cappr1.StaffID
+left join (select StaffID,Firstname,Surname,StaffPicture from Staff) cappr2 on s.ClaimAppr2 = cappr2.StaffID
+left join (select StaffID,Firstname,Surname,StaffPicture from Staff) cappr3 on s.ClaimAppr3 = cappr3.StaffID
 where (@DateEmployed IS NULL OR CAST(DateEmployed as DATE) >= @DateEmployed)
 and (@DateEmployedTo IS NULL OR CAST(DateEmployed as DATE) <= @DateEmployedTo)
 and (@DateTerminated IS NULL OR CAST(TerminationDate as DATE) >= @DateTerminated)
 and (@DateTerminatedTo IS NULL OR CAST(TerminationDate as DATE) <= @DateTerminatedTo)
-and (@StaffMember IS NULL OR (ISNULL(Firstname+' ','')+ISNULL(Surname,'')) like '%'+ @StaffMember + '%')
-and (@Wildcard IS NULL OR (ISNULL(Firstname+' ','')+ISNULL(Surname,'')) like '%'+ @Wildcard + '%' OR StaffNum like '%'+ @Wildcard + '%'
- OR DepName like '%'+ @Wildcard + '%' OR JobDepartmentString like '%'+ @Wildcard + '%' OR IDNum like '%'+ @Wildcard + '%'
-  OR JobDiscr like '%'+ @Wildcard + '%' OR PositionName like '%'+ @Wildcard + '%' OR ProjectReportCategory like '%'+ @Wildcard + '%'
-   OR EthnicityString like '%'+ @Wildcard + '%' OR PaypointName like '%'+ @Wildcard + '%' OR location like '%'+ @Wildcard + '%'
-    OR PositionType like '%'+ @Wildcard + '%' OR StaffSilo like '%'+ @Wildcard + '%')
-and (@StaffNum IS NULL OR StaffNum like '%'+ @StaffNum + '%')
-and (@JobPositionList is null or @JobPositionList = '' OR CharIndex(',' + convert(varchar,position ) +',' ,  ',' + @JobPositionList + ',') > 0)
-and (@DepartmentList is null or @DepartmentList = '' OR CharIndex(',' + convert(varchar,JobDepartment ) +',' ,  ',' + @DepartmentList + ',') > 0)
-and (@StaffSiloList is null or @StaffSiloList = '' OR CharIndex(',' + convert(varchar,StaffTypeID ) +',' ,  ',' + @StaffSiloList + ',') > 0)
+and (@StaffMember IS NULL OR (ISNULL(s.Firstname+' ','')+ISNULL(s.Surname,'')) like '%'+ @StaffMember + '%')
+and (@Wildcard IS NULL OR (ISNULL(s.Firstname+' ','')+ISNULL(s.Surname,'')) like '%'+ @Wildcard + '%' OR s.StaffNum like '%'+ @Wildcard + '%'
+ OR DepName like '%'+ @Wildcard + '%' OR ll.Value like '%'+ @Wildcard + '%' OR IDNum like '%'+ @Wildcard + '%'
+  OR JobDiscr like '%'+ @Wildcard + '%' OR l.Value like '%'+ @Wildcard + '%' OR rc.Value like '%'+ @Wildcard + '%'
+   OR ET.Value like '%'+ @Wildcard + '%' OR pp.Value like '%'+ @Wildcard + '%' OR location like '%'+ @Wildcard + '%'
+    OR pt.Value like '%'+ @Wildcard + '%' OR ST.Value like '%'+ @Wildcard + '%')
+and (@StaffNum IS NULL OR S.StaffNum like '%'+ @StaffNum + '%')
+and (@JobPositionList is null or @JobPositionList = '' OR CharIndex(',' + convert(varchar,s.position ) +',' ,  ',' + @JobPositionList + ',') > 0)
+and (@DepartmentList is null or @DepartmentList = '' OR CharIndex(',' + convert(varchar,s.JobDepartment ) +',' ,  ',' + @DepartmentList + ',') > 0)
+and (@StaffSiloList is null or @StaffSiloList = '' OR CharIndex(',' + convert(varchar,s.StaffTypeID ) +',' ,  ',' + @StaffSiloList + ',') > 0)
 AND (@StaffTypeList IS NULL or @StaffTypeList = ''
 OR (CASE WHEN CharIndex(',' + '1' +',' ,  ',' + @StaffTypeList + ',') > 0 THEN ISNULL(ispermanent,0) ELSE 0 END) = 1
 OR (CASE WHEN CharIndex(',' + '2' +',' ,  ',' + @StaffTypeList + ',') > 0 THEN ISNULL(IsContractor,0) ELSE 0 END)  = 1
 OR (CASE WHEN CharIndex(',' + '3' +',' ,  ',' + @StaffTypeList + ',') > 0 THEN ISNULL(isOther,0) ELSE 0 END) = 1
 )
-and (@IsAdmin = 1 OR StaffID IN (select StaffID from @tblStaffIDs))
-and (@DivisionList is null or @DivisionList = '' OR CharIndex(',' + convert(varchar,Departmentid ) +',' ,  ',' + @DivisionList + ',') > 0)
-and (@IDPassportNo IS NULL OR @IDPassportNo = '' OR (IDNum) like '%'+ @IDPassportNo + '%' OR (PassportNum) like '%'+ @IDPassportNo + '%' )
-and (@ContactNo IS NULL OR @ContactNo = '' OR (Tel) like '%'+ @ContactNo + '%' OR (Cell) like '%'+ @ContactNo + '%' OR (BusCell) like '%'+ @ContactNo + '%')
-and (@GenderList is null or @GenderList = '' OR CharIndex(',' + convert(varchar,Gender ) +',' ,  ',' + @GenderList + ',') > 0)
-and (@PhysicallyDisabledList is null or @PhysicallyDisabledList = '' OR CharIndex(',' + convert(varchar,PhysicallyDisabled ) +',' ,  ',' + @PhysicallyDisabledList + ',') > 0)
-and (@ReportCategoryList is null or @ReportCategoryList = '' OR CharIndex(',' + convert(varchar,ProjectReportCategoryID ) +',' ,  ',' + @ReportCategoryList + ',') > 0)
-and (@RaceList is null or @RaceList = '' OR CharIndex(',' + convert(varchar,Ethnicity ) +',' ,  ',' + @RaceList + ',') > 0)
-and (@LocationList is null or @LocationList = '' OR CharIndex(',' + convert(varchar,LocationID ) +',' ,  ',' + @LocationList + ',') > 0)
-and (@PaypointList is null or @PaypointList = '' OR CharIndex(',' + convert(varchar,PaypointID ) +',' ,  ',' + @PaypointList + ',') > 0)
-and (@StaffIDs is null or @StaffIDs = '' OR CharIndex(',' + convert(varchar,StaffID ) +',' ,  ',' + @StaffIDs + ',') > 0)
+and (@IsAdmin = 1 OR s.StaffID IN (select StaffID from @tblStaffIDs))
+and (@DivisionList is null or @DivisionList = '' OR CharIndex(',' + convert(varchar,s.Departmentid ) +',' ,  ',' + @DivisionList + ',') > 0)
+and (@IDPassportNo IS NULL OR @IDPassportNo = '' OR (s.IDNum) like '%'+ @IDPassportNo + '%' OR (s.PassportNum) like '%'+ @IDPassportNo + '%' )
+and (@ContactNo IS NULL OR @ContactNo = '' OR (s.Tel) like '%'+ @ContactNo + '%' OR (Cell) like '%'+ @ContactNo + '%' OR (s.BusCell) like '%'+ @ContactNo + '%')
+and (@GenderList is null or @GenderList = '' OR CharIndex(',' + convert(varchar,s.Gender ) +',' ,  ',' + @GenderList + ',') > 0)
+and (@PhysicallyDisabledList is null or @PhysicallyDisabledList = '' OR CharIndex(',' + convert(varchar,s.PhysicallyDisabled ) +',' ,  ',' + @PhysicallyDisabledList + ',') > 0)
+and (@ReportCategoryList is null or @ReportCategoryList = '' OR CharIndex(',' + convert(varchar,s.ProjectReportCategoryID ) +',' ,  ',' + @ReportCategoryList + ',') > 0)
+and (@RaceList is null or @RaceList = '' OR CharIndex(',' + convert(varchar,s.Ethnicity ) +',' ,  ',' + @RaceList + ',') > 0)
+and (@LocationList is null or @LocationList = '' OR CharIndex(',' + convert(varchar,(CASE ISNUMERIC(s.location) WHEN 1 THEN CAST(s.location as int) ELSE null END) ) +',' ,  ',' + @LocationList + ',') > 0)
+and (@PaypointList is null or @PaypointList = '' OR CharIndex(',' + convert(varchar,s.PaypointID ) +',' ,  ',' + @PaypointList + ',') > 0)
+and (@StaffIDs is null or @StaffIDs = '' OR CharIndex(',' + convert(varchar,s.StaffID ) +',' ,  ',' + @StaffIDs + ',') > 0)
 
 insert into #StaffView
 (StaffID,Initials,Firstname,FullName,StaffNum,Active,IDNum,Tel,Cell,Email,Address1,Address2,Address3,Code,CityID,StateID,CountryID,POAddress1,Surname,POAddress2,
