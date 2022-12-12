@@ -11,6 +11,7 @@ END
 
 CREATE TABLE #Skill
 (
+	[Order] int,
 	StaffID int,
 	StaffNo varchar(max),
 	StaffName varchar(max),
@@ -25,6 +26,7 @@ CREATE TABLE #Skill
 
 Insert Into #Skill
 Select
+	0,
 	S.StaffID,
 	ISNULL(S.StaffNum,'') as [StaffNo],
 	ISNULL(S.FirstName,'') + ' ' + ISNULL(S.Surname,'') as [StaffName],
@@ -55,16 +57,24 @@ group by S.StaffID,S.StaffNum, S.FirstName,S.Surname,DIV.Value,BUS.Value,PROV.Va
 
 
 UPDATE #Skill
-Set SkillClass = REPLACE(SkillClass,'KeySkillType','Key Skill')
+Set SkillClass = 'Key Skill',[Order] = 3
+where SkillClass = 'KeySkillType'
 
 UPDATE #Skill
-Set SkillClass = REPLACE(SkillClass,'VerticalBusiness','Business Skill')
+Set SkillClass = 'Business Skill',[Order] = 4
+where SkillClass = 'VerticalBusiness'
 
 UPDATE #Skill
-Set SkillClass = REPLACE(SkillClass,'CertificationType','Qualification')
+Set SkillClass = 'Qualification',[Order] = 2
+where SkillClass = 'QualificationType'
 
 UPDATE #Skill
-Set SkillClass = REPLACE(SkillClass,'InternalTraining','Internal Training')
+Set SkillClass = 'Certification',[Order] = 1
+where SkillClass = 'CertificationType'
+
+UPDATE #Skill
+Set SkillClass = 'Internal Training',[Order] = 5
+where SkillClass = 'InternalTraining'
 
 
 select * from #Skill
