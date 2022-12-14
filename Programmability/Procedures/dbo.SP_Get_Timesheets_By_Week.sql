@@ -19,7 +19,8 @@ CREATE PROCEDURE [dbo].[SP_Get_Timesheets_By_Week]
 @IsClient AS bit,        
 @EntityID AS INT,        
 @IsRestrict AS bit,
-@PassportNumber varchar(8000) = null
+@PassportNumber varchar(8000) = null,
+@IsHideNotCaptured AS bit
 )
 AS
 
@@ -316,5 +317,6 @@ END = 1)
 GROUP BY [UserName],AA.[UserID],[EmployeeType], [PeriodStart], [PeriodEnd], [StaffPicture],[StaffNum],[Position],[BatchName]) TMLST
 Where (@Statuses = '0' or @Statuses = '' OR CharIndex(',' + convert(varchar,ProjectStatus ) +',' ,  ',' + @Statuses + ',') > 0)
 AND (@Keys = '0' or @Keys = '' OR CharIndex(',' + convert(varchar,[Key] ) +',' ,  ',' + @Keys + ',') > 0)
+AND (@IsHideNotCaptured=0 or (@IsHideNotCaptured=1 and ProjectStatus != 'Not Captured' ))
 ORDER BY UserName,StartDate
 GO
