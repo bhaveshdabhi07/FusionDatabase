@@ -113,7 +113,7 @@ End
         (CASE WHEN A.Cancelled = 1 THEN 'CANCELLED'
                   WHEN A.NotHeld = 1 THEN 'NOTHELD'
 				   WHEN A.isConfirmed = 1 THEN 'CONFIRMED'
-                  WHEN [EndDate] < getdate() THEN 'COMPLETED'
+                  WHEN A.Held = 1 OR [EndDate] < getdate() THEN 'COMPLETED'
                   ELSE 'OPEN' END) AS Expr3, 
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND ClassType = 'AppointmentMeetingType' AND
 			StatusID = (CASE WHEN A.Cancelled = 1 THEN 4

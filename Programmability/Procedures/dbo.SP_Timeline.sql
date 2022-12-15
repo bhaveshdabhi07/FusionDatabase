@@ -855,13 +855,13 @@ from
 			E.Company as Company,
 			ed.EntityContactID,'' as EntityContactIDStr,
 			'DocumentLog' as Type,
-			'' asSubType , 
+			'' as SubType, 
 			Null AS AssignedTo,
 			'Document Added ('+Name+')' as Description,
-			'' as Subject,
+			dt.Value as Subject,
 			ed.DateLinked as DateCreated,
-			ed.DateLinked AS Date,
-			'' as Status,
+			ed.DateLinked AS Expr4,
+			s.Value as Expr6,
 			null as DivID, 
 			usr.FirstName + ' ' + usr.Surname AS [Created By], 
 			null as AssessmentID,
@@ -871,8 +871,8 @@ from
 			ed.DateLinked AS EndDate,
 			null as LeadName,
 			null as DealName,
-			'' as Location,
-			'' as Comments
+			(CASE WHEN ed.Name IS NOT NULL THEN ed.Path + '/' + ed.Name ELSE null END) as Location,
+			ed.Description as Comments
 		from EntityDocument ed
 		left join Entity E 
 			ON ed.EntityID = E.EntityID
@@ -880,8 +880,22 @@ from
 			on stf.StaffID= ed.staffid
 		join Users usr 
 			on usr.StaffID= stf.StaffID
-		WHERE ed.actionid = @ActionID 
-			and ed.actionid is not null
+		left join Lookup s 
+			ON ed.DocStatusID = s.LookupID
+		left join Lookup dt 
+			ON ed.DocTypeID = dt.LookupID
+		WHERE (@EntityId IS NULL OR ISNULL(ed.EntityID, 0) = @EntityId) AND (@IsDeal Is NUll OR ((@IsDeal = 0 AND ed.LeadID = @LeadId) OR (@IsDeal = 1 AND ed.DealID = @LeadId)))
+		  AND (@TicketID Is NUll OR (ed.TicketID = @TicketID OR ISNULL(ed.TicketID,1) = ISNULL(@LinkedTicketID,0)))
+		AND (@ActionID is NUll OR ed.actionid = @ActionID)
+		AND (@ProjectID Is NUll OR ed.ProjectID = @ProjectID)
+		AND (@TaskBillingID is NUll OR @TaskBillingID=-1)
+		AND (@OpportunityID  is NUll OR ed.OpportunityID = @OpportunityID)
+		AND (@StaffDetailID is NUll OR ed.StaffDetailID = @StaffDetailID)
+		AND (@OnboardingID IS NULL OR @OnboardingID = -1)
+		AND (@StaffDisciplinaryID is NUll OR ed.StaffDisciplinaryID = @StaffDisciplinaryID)
+		AND (@StaffID is NUll OR @StaffID=-1)
+		AND(@MachineID Is NUll OR @MachineID=-1)
+		AND(@fleetID is NUll OR @fleetID=-1)
 
 		Union All --Timesheet Logs
 

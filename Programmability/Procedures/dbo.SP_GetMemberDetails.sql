@@ -68,7 +68,12 @@ MCardReIssued bit,
 DateOfMCardReIssued datetime,
 EmployerNumber varchar(5000),
 EmployerName varchar(5000),
-ClaimDate datetime
+ClaimDate datetime,
+BankName varchar(5000),
+BranchNo varchar(5000),
+AccountName varchar(5000),
+AccountNumber varchar(5000),
+AccountType varchar(5000)
 )
 
 INSERT INTO @MemberList
@@ -96,10 +101,19 @@ m.MCardReIssued,
 m.DateOfMCardReIssued,
 m.EmployerNumber,
 m.EmployerName,
-m.ClaimDate
+m.ClaimDate,
+bn.Value as BankName,
+m.BranchNo,
+m.AccountName,
+m.AccountNumber,
+att.Value as AccountType
 From Member m
 Left Join EntityContact ec
 ON m.EntityContactID = ec.EntityContactID
+Left Join Lookup bn
+ON m.BankID = bn.LookupID
+Left Join Lookup att
+ON m.AccountType = att.LookupID
 Where (@BasicData IS NULL OR m.MemberNo LIKE '%'+@BasicData+'%' OR ec.FirstName LIKE '%'+@BasicData+'%' OR ec.Surname LIKE '%'+@BasicData+'%' OR ec.IDNumber LIKE '%'+@BasicData+'%')
 AND (@EmployerNumber IS NULL OR m.EmployerNumber LIKE '%'+@EmployerNumber+'%')
 AND (@MemberIDs is null OR CharIndex(',' + convert(varchar,m.MemberID) +',' ,  ',' + @MemberIDs + ',') > 0)
@@ -163,7 +177,17 @@ CASE WHEN @SortDir = 'desc' AND @SortColumn = 18 THEN B.EmployerNumber END desc,
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 19 THEN B.EmployerName END,
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 19 THEN B.EmployerName END desc,
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 20 THEN B.ClaimDate END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 20 THEN B.ClaimDate END desc
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 20 THEN B.ClaimDate END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 21 THEN B.BankName END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 21 THEN B.BankName END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 22 THEN B.BranchNo END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 22 THEN B.BranchNo END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 23 THEN B.AccountName END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 23 THEN B.AccountName END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 24 THEN B.AccountNumber END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 24 THEN B.AccountNumber END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 25 THEN B.AccountType END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 25 THEN B.AccountType END desc
 OFFSET     @Start ROWS       -- skip 10 rows
 FETCH NEXT @Length ROWS ONLY
 
