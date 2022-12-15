@@ -6,6 +6,7 @@
   [TableORSPName] [varchar](80) NULL,
   [Disabled] [bit] NULL,
   [Code] [varchar](10) NULL,
+  [TablePrimaryKey] [varchar](50) NULL,
   CONSTRAINT [PK_DataImportConfig] PRIMARY KEY CLUSTERED ([ImportConfigId])
 )
 ON [PRIMARY]
