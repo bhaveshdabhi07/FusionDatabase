@@ -11,9 +11,8 @@ CREATE Procedure [dbo].[SP_SAVE_UDF_CONFIG]
 @Position INT = null,
 @formID INT = null,
 @isHidden BIT = null,
-@FieldID INT = null,
-@IsRequired BIT = null,
-@FieldPosition INT = null
+@UDFields UDFArray readonly
+
 as
 
 --Created by	: Harsh Mehta
@@ -50,7 +49,8 @@ BEGIN
 		DECLARE @PermID INT = IDENT_CURRENT('UDFPermission')
 
 		insert into UDFPermissionFields(CustomFieldID,UDFPermissionID,IsRequired,FieldPosition)
-		values(@FieldID,@PermID,@IsRequired,@FieldPosition)
+		select uf.FieldID,@PermID,uf.IsRequired,uf.FieldPosition from
+		@UDFields uf
 	END
 	ELSE
 	BEGIN
@@ -76,7 +76,8 @@ BEGIN
 			DECLARE @PermID1 INT = IDENT_CURRENT('UDFPermission')
 
 			insert into UDFPermissionFields(CustomFieldID,UDFPermissionID,IsRequired,FieldPosition)
-			values(@FieldID,@PermID1,@IsRequired,@FieldPosition)
+			select uf.FieldID,@PermID,uf.IsRequired,uf.FieldPosition from
+			@UDFields uf
 			FETCH NEXT FROM DDCursor INTO @ULevelID
 		END
 		CLOSE DDCursor
@@ -97,6 +98,7 @@ BEGIN
 	DECLARE @PermID2 INT = IDENT_CURRENT('UDFPermission')
 
 	insert into UDFPermissionFields(CustomFieldID,UDFPermissionID,IsRequired,FieldPosition)
-	values(@FieldID,@PermID2,@IsRequired,@FieldPosition)
+	select uf.FieldID,@PermID,uf.IsRequired,uf.FieldPosition from
+	@UDFields uf
 END
 GO
