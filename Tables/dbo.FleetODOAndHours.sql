@@ -4,7 +4,7 @@
   [Description] [varchar](max) NULL,
   [Status] [int] NULL,
   [CaptureDate] [datetime] NULL,
-  [CloseReadingNum] [decimal] NULL,
+  [CloseReadingNum] [int] NULL,
   CONSTRAINT [PK_FleetODOAndHours] PRIMARY KEY CLUSTERED ([ODOHourID])
 )
 ON [PRIMARY]

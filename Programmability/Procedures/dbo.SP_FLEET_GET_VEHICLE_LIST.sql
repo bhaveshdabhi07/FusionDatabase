@@ -21,8 +21,8 @@ CREATE PROCEDURE [dbo].[SP_FLEET_GET_VEHICLE_LIST] --@RoleID = 1, @UserID =1,@St
 @GVM AS NVARCHAR(MAX) = null,
 @Payload AS NVARCHAR(MAX) = null,
 @ObjectID AS NVARCHAR(MAX) = null,
-@ServiceIDs AS NVARCHAR(MAX) = null,
-@BrakesServIntvlIDs AS NVARCHAR(MAX) = null,
+@ServiceInterval AS NVARCHAR(MAX) = null,
+@BrakesServIntval AS NVARCHAR(MAX) = null,
 @ShortRangeFuelTankIDs AS NVARCHAR(MAX) = null,
 @LongRangeFuelTankIDs AS NVARCHAR(MAX) = null,
 @ETag AS NVARCHAR(MAX) = null,
@@ -60,9 +60,9 @@ AS
 /***************************************************************************
 Created by        :     Jignesh Patel
 Created date      :     2022/04/04
-Last modified by  :     Jignesh Patel 
-Last modified     :     2022/04/04
-Comments		  :		new get data sp
+Last modified by  :     Mubin Saiyed
+Last modified     :     2022/12/16
+Comments		  :		Service Fields Added
 ***************************************************************************/
 BEGIN
 if @Length = -1 Set @Length = 9223372036854775807 
@@ -97,6 +97,76 @@ BEGIN
 	insert into @FleetIDs
 	select FleetID from FleetODOAndHours where CAST(CaptureDate as date) >= CAST(@ODOHoursStartDate as date)  AND CAST(CaptureDate as date) <= CAST(@ODOHoursEndDate as date)
 END
+
+	Declare @ServiceTypeID int=(select Top 1 LookupID from Lookup where Class='FleetServiceType' and Value='Service')
+	Declare @BrakeServiceTypeID int=(select Top 1 LookupID from Lookup where Class='FleetServiceType' and Value='Brake Service')
+	Declare @FridgeServiceTypeID int=(select Top 1 LookupID from Lookup where Class='FleetServiceType' and Value='Fridge Service')
+	;WITH cte AS
+	(
+	   SELECT *,
+			 ROW_NUMBER() OVER (PARTITION BY FleetID ORDER BY CaptureDate DESC) AS rn
+	   FROM FleetODOAndHours
+	   where Description not like 'FRI%'
+	)
+	SELECT * into #LastODOKms
+	FROM cte
+	WHERE rn = 1
+
+	;WITH cte AS
+	(
+	   SELECT *,
+			 ROW_NUMBER() OVER (PARTITION BY FleetID ORDER BY CaptureDate DESC) AS rn
+	   FROM FleetODOAndHours
+	   where Description like 'FRI%'
+	)
+	SELECT * into #LastODOHrs
+	FROM cte
+	WHERE rn = 1
+
+	;WITH cte1 AS
+	(
+	   SELECT *,
+			 ROW_NUMBER() OVER (PARTITION BY FleetID ORDER BY ServiceDate DESC) AS rn
+	   FROM FleetServiceDetails
+	   where FleetServiceTypeID=@ServiceTypeID
+	)
+	SELECT * into #LastService
+	FROM cte1
+	WHERE rn = 1 
+
+	;WITH cte1 AS
+	(
+	   SELECT *,
+			 ROW_NUMBER() OVER (PARTITION BY FleetID ORDER BY ServiceDate DESC) AS rn
+	   FROM FleetServiceDetails
+	   where FleetServiceTypeID=@BrakeServiceTypeID
+	)
+	SELECT * into #LastBrakeService
+	FROM cte1
+	WHERE rn = 1 
+
+	;WITH cte1 AS
+	(
+	   SELECT *,
+			 ROW_NUMBER() OVER (PARTITION BY FleetID ORDER BY ServiceDate DESC) AS rn
+	   FROM FleetServiceDetails
+	   where FleetServiceTypeID=@FridgeServiceTypeID
+	)
+	SELECT * into #LastFridgeService
+	FROM cte1
+	WHERE rn = 1 
+
+select fd.fleetID,
+(isnull(ls.ServiceAt,0)+fd.ServiceInterval)-isnull(ld.CloseReadingNum,0) KMSunitNextServiceDue,
+	(isnull(lb.ServiceAt,0)+fd.BrakesServInterval)-isnull(ld.CloseReadingNum,0) KMSunitNextBrakeServiceDue,
+	(isnull(lf.ServiceAt,0)+fd.FridgeServiceInterval)-isnull(lh.CloseReadingNum,0) HrsunitNextFridgeServiceDue
+	into #KmNextServices
+	from FleetDetails fd
+	left join #LastODOKms ld on fd.fleetID=ld.FleetID
+	left join #LastODOHrs lh on fd.fleetID=lh.FleetID
+	left join #LastService ls on fd.fleetID=ls.FleetID
+	left join #LastBrakeService lb on fd.fleetID=lb.FleetID
+	left join #LastFridgeService lf on fd.fleetID=lf.FleetID
 
 
 Declare @List Table
@@ -142,7 +212,10 @@ LicenceType varchar(5000),
 NrOfCameras int,
 Eurospec int,
 LicenseExp datetime,
-ObjectID varchar(5000)
+ObjectID varchar(5000),
+KMSunitNextServiceDue int,
+KMSunitNextBrakeServiceDue int,
+HrsunitNextFridgeServiceDue int
 )
 
 
@@ -175,8 +248,8 @@ bd.Height,
 bd.Volume,
 bd.GVM,
 bd.Payload,
-si.Value Service,
-bs.Value BrakesServIntvls,
+bd.ServiceInterval,
+bd.BrakesServInterval,
 sr.Value ShortRangeFuelTank,
 lr.Value LongRangeFuelTank,
 bd.ETag,
@@ -189,7 +262,10 @@ bd.LicenceType,
 bd.NrOfCameras,
 bd.Eurospec,
 bd.LicenseExp,
-bd.ObjectID
+bd.ObjectID,
+ns.KMSunitNextServiceDue,
+ns.KMSunitNextBrakeServiceDue,
+ns.HrsunitNextFridgeServiceDue
 from FleetDetails bd
 left join Users u on bd.ModifiedBy = u.UserID
 LEFT join Staff stf on u.StaffID = stf.StaffID
@@ -202,10 +278,9 @@ left join Lookup st on bd.StatusID = st.LookupID
 left join Lookup m on bd.ManufacturerID = m.LookupID
 left join Lookup bt on bd.BodyTypeID = bt.LookupID
 left join Lookup td on bd.TrackingDeviceID = td.LookupID
-left join Lookup si on bd.ServiceID = si.LookupID
-left join Lookup bs on bd.BrakesServIntvlID = bs.LookupID
 left join Lookup sr on bd.ShortRangeFuelTankID = sr.LookupID
 left join Lookup lr on bd.LongRangeFuelTankID = lr.LookupID
+left join #KmNextServices ns on bd.fleetID = ns.fleetID
 where 
 (@Category IS NULL OR CharIndex(',' + convert(varchar,bd.CategoryID) +',' ,  ',' + @Category + ',') > 0) AND
 (@Segmets IS NULL OR CharIndex(',' + convert(varchar,bd.SegmentID) +',' ,  ',' + @Segmets + ',') > 0) AND
@@ -225,8 +300,8 @@ where
 (@GVM IS NULL OR bd.GVM LIKE '%'+@GVM+'%') AND
 (@Payload IS NULL OR bd.Payload LIKE '%'+@Payload+'%') AND
 (@ObjectID IS NULL OR bd.ObjectID LIKE '%'+@ObjectID+'%') AND
-(@ServiceIDs IS NULL OR CharIndex(',' + convert(varchar,bd.ServiceID) +',' ,  ',' + @ServiceIDs + ',') > 0) AND
-(@BrakesServIntvlIDs IS NULL OR CharIndex(',' + convert(varchar,bd.BrakesServIntvlID) +',' ,  ',' + @BrakesServIntvlIDs + ',') > 0) AND
+(@ServiceInterval IS NULL OR bd.ServiceInterval=@ServiceInterval) AND
+(@BrakesServIntval IS NULL OR bd.BrakesServInterval=@BrakesServIntval) AND 
 (@ShortRangeFuelTankIDs IS NULL OR CharIndex(',' + convert(varchar,bd.ShortRangeFuelTankID) +',' ,  ',' + @ShortRangeFuelTankIDs + ',') > 0) AND
 (@LongRangeFuelTankIDs IS NULL OR CharIndex(',' + convert(varchar,bd.LongRangeFuelTankID) +',' ,  ',' + @LongRangeFuelTankIDs + ',') > 0) AND
 (@ETag IS NULL OR bd.ETag LIKE '%'+@ETag+'%') AND
@@ -334,6 +409,12 @@ CASE WHEN @SortOrder = 'asc' AND @SortBy = 37 THEN B.ManufactureDate END,
 CASE WHEN @SortOrder = 'desc' AND @SortBy = 37 THEN B.ManufactureDate END desc,
 CASE WHEN @SortOrder = 'asc' AND @SortBy = 43 THEN B.ObjectID END,
 CASE WHEN @SortOrder = 'desc' AND @SortBy = 43 THEN B.ObjectID END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 44 THEN B.KMSunitNextServiceDue END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 44 THEN B.KMSunitNextServiceDue END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 45 THEN B.KMSunitNextBrakeServiceDue END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 45 THEN B.KMSunitNextBrakeServiceDue END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 46 THEN B.HrsunitNextFridgeServiceDue END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 46 THEN B.HrsunitNextFridgeServiceDue END desc,
 CASE WHEN @SortOrder is null AND @SortBy = 0 THEN B.ModifiedDate END desc
 OFFSET     @Start ROWS       -- skip 10 rows
 FETCH NEXT @Length ROWS ONLY
