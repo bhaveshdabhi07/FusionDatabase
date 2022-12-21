@@ -22,7 +22,8 @@ Select
 	Convert(decimal(18,2),LS.IntValue) as [IntValue],
 	Convert(decimal(18,2),LS.CapitalValue) as [CapitalValue],
 	Convert(decimal(18,2),LS.Balance) as [Balance],
-	Convert(decimal(18,2),LS.MonthlyValue) as [MonthlyValue]
+	Convert(decimal(18,2),LS.MonthlyValue) as [MonthlyValue],
+	LS.[Type]
 into #ScheduleMaster
 From LIABILITY_SCHEDULE LS
 left join LIABILITY_DRAWDOWN LD on LS.LinkID = LD.LineID AND LS.Type = 1
