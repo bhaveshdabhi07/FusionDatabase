@@ -48,7 +48,14 @@ select TOP 1 @CapitalBalance = TotalLoan,
 from LIABILITY_MASTER where DocID = @DocID
 
 DECLARE @ScheduleCount as int
-set @ScheduleCount = (select COUNT(*) from LIABILITY_SCHEDULE where DocID = @DocID)
+IF(CAST(@StartDate as date) > CAST(GETDATE() as date))
+BEGIN
+	delete from LIABILITY_SCHEDULE where DocID = @DocID
+END
+ELSE 
+BEGIN
+	set @ScheduleCount = (select COUNT(*) from LIABILITY_SCHEDULE where DocID = @DocID AND CAST(SchedDate as date) < CAST(GETDATE() as date))
+END
 
 IF(@ScheduleCount > 0)
 BEGIN
@@ -68,7 +75,7 @@ DECLARE @RollingCapital money
 DECLARE @RollingDate datetime = @StartDate
 DECLARE @MonthInterest float
 
-Delete From LIABILITY_SCHEDULE Where DocID = @DocID AND SchedDate > @StartDate
+Delete From LIABILITY_SCHEDULE Where DocID = @DocID AND CAST(SchedDate as date) > CAST(@StartDate as date)
 
 Set @RollingCapital = @CapitalBalance
 
@@ -88,7 +95,6 @@ BEGIN
 	END
 	WHILE @RemainingTerm > 0
 	BEGIN
-
 	IF(ISNULL(@IsDrawdownLoan,0) = 1)
 	BEGIN
 		DECLARE @TempDate datetime
@@ -111,7 +117,7 @@ BEGIN
 		 
 		WHILE @@FETCH_STATUS = 0
 		BEGIN
-
+		
 			Set @RollingCapital = @RollingCapital + @Amount
 			Insert Into @SchedList (DocID, SchedDate, IntValue, CapitalValue, MonthlyValue, Balance,Type,LinkID)
 			Select
@@ -149,7 +155,7 @@ BEGIN
 	Insert Into LIABILITY_Schedule (DocID, SchedDate, IntValue, CapitalValue, MonthlyValue, Balance)
 	Select
 		@DocID,
-		Dateadd(m,1,@RollingDate),
+		@RollingDate,
 		ROUND(@MonthInterest,2),
 		ROUND(@MonthlyValue,2) - ROUND(@MonthInterest,2),
 		@MonthlyValue,
