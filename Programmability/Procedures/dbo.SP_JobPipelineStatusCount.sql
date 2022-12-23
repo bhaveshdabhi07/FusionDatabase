@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_JobPipelineStatusCount]
 (
  @start BIGINT = null,
@@ -162,7 +161,7 @@ Declare @StatusViewColumn Table
 	insert into @StatusViewColumn
 	select StatusID,l.Value,StatusColor,Position,UseCustomColor from StatusViewColumn
 	JOIN Lookup l on StatusID = l.LookupID
-	where UserID=@UserId and ClassType='ProjectState' and ISNULL(isListStatus,0)=0 AND ISNULL(isHidden,0) !=1
+	where UserID=@UserId and ClassType='ProjectState' and ISNULL(isListStatus,0)=0 AND ISNULL(isHidden,0) !=1 AND LinkTo = (CASE WHEN @EnableJobTypeConfig = 'TRUE' THEN @JobTypeID ELSE NULL END)
 	 
 	Declare @UserCount int=0
 	set @UserCount=(SELECT COUNT(*) FROM @StatusViewColumn)
@@ -171,7 +170,7 @@ Declare @StatusViewColumn Table
 	insert into @StatusViewColumn
 	select StatusID,l.Value,StatusColor,Position,UseCustomColor from StatusViewColumn
 	JOIN Lookup l on StatusID = l.LookupID
-	where RoleID=@RoleID and ClassType='ProjectState' and ISNULL(isListStatus,0)=0 AND ISNULL(isHidden,0)!=1
+	where RoleID=@RoleID and ClassType='ProjectState' and ISNULL(isListStatus,0)=0 AND ISNULL(isHidden,0)!=1 AND LinkTo = (CASE WHEN @EnableJobTypeConfig = 'TRUE' THEN @JobTypeID ELSE NULL END)
 	END
 
 	Select svc.StatusID,svc.Status Status,ISNULL(y.Count,0) Count,
