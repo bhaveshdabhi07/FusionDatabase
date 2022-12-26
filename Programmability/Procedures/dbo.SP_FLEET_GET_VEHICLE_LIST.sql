@@ -101,12 +101,15 @@ END
 	Declare @ServiceTypeID int=(select Top 1 LookupID from Lookup where Class='FleetServiceType' and Value='Service')
 	Declare @BrakeServiceTypeID int=(select Top 1 LookupID from Lookup where Class='FleetServiceType' and Value='Brake Service')
 	Declare @FridgeServiceTypeID int=(select Top 1 LookupID from Lookup where Class='FleetServiceType' and Value='Fridge Service')
+	Declare @VehicleTypeID int=(select Top 1 LookupID from Lookup where Class='ODODescType' and Value='Vehicle')
+	Declare @FridgeTypeID int=(select Top 1 LookupID from Lookup where Class='ODODescType' and Value='Fridge')
 	;WITH cte AS
 	(
-	   SELECT *,
-			 ROW_NUMBER() OVER (PARTITION BY FleetID ORDER BY CaptureDate DESC) AS rn
-	   FROM FleetODOAndHours
-	   where Description not like 'FRI%'
+	   SELECT fh.*,
+			 ROW_NUMBER() OVER (PARTITION BY fh.FleetID ORDER BY fh.CaptureDate DESC) AS rn
+	   FROM FleetODOAndHours fh
+	   join ODODescription od on fh.Description=od.Description
+	   where od.ODODescTypeID=@VehicleTypeID
 	)
 	SELECT * into #LastODOKms
 	FROM cte
@@ -114,10 +117,11 @@ END
 
 	;WITH cte AS
 	(
-	   SELECT *,
-			 ROW_NUMBER() OVER (PARTITION BY FleetID ORDER BY CaptureDate DESC) AS rn
-	   FROM FleetODOAndHours
-	   where Description like 'FRI%'
+	   SELECT fh.*,
+			 ROW_NUMBER() OVER (PARTITION BY fh.FleetID ORDER BY fh.CaptureDate DESC) AS rn
+	   FROM FleetODOAndHours fh
+	   join ODODescription od on fh.Description=od.Description
+	   where od.ODODescTypeID=@FridgeTypeID
 	)
 	SELECT * into #LastODOHrs
 	FROM cte
