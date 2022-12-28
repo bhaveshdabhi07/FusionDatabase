@@ -80,7 +80,8 @@ STUFF((SELECT Distinct ',' + pc.Value [text()]
          FROM SubLinkLookup pc  
          WHERE pc.Class = 'JobAdditional3' AND pc.LinkedTo = p.ProjectID  
          FOR XML PATH(''), TYPE)  
-        .value('.','NVARCHAR(MAX)'),1,1,'') as AllAdditional3
+        .value('.','NVARCHAR(MAX)'),1,1,'') as AllAdditional3,
+u.FirstName + ' ' + u.Surname as CreatedBy
 from Projects p   
 left join Entity e on p.EntityID = e.EntityID  
 left join Entity hc on e.AlternateCompanyID = hc.EntityID  
@@ -89,5 +90,6 @@ left join LinkLookup ll on e.entitysubtypeid = ll.LinkLookupID
 left join EntityContact ec on p.EntityContactID = ec.EntityContactID  
 left join Lookup s on p.ProjectStateID = s.LookupID  
 left join Entity ie on p.InvoiceEntityID = ie.EntityID  
+left join Users u on p.CreatedBy = u.UserID
 where p.ProjectID = @JobID
 GO
