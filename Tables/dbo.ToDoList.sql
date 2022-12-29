@@ -6,6 +6,7 @@
   [CreatedDate] [datetime] NULL,
   [CompletedDate] [datetime] NULL,
   [IsComplete] [bit] NULL,
+  [SubModuleID] [int] NULL,
   CONSTRAINT [PK_ToDoList] PRIMARY KEY CLUSTERED ([ToDoID])
 )
 ON [PRIMARY]

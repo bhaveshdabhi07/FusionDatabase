@@ -503,8 +503,12 @@ THEN q1.[DocID] ELSE q1.RevisionToDoc END))
         ORDER BY q11.[DateCreated] DESC ) AS res    
         )  AS finres    
     
-    
-select * from @QuoteList q    
+DECLARE @UserModuleID int
+SET @UserModuleID = (select TOP 1 UserModuleId from UserModule where ModuleName = 'Quote')
+
+select *,
+(CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID =q.DocID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
+from @QuoteList q    
 order by    
 CASE WHEN @SortBy = 0 AND @SortOrder is null    
 THEN DocID END DESC,    

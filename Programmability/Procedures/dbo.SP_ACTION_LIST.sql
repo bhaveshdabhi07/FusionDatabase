@@ -35,6 +35,9 @@ AS
 --Last modified : 2021/04/12
 --Comments    : Added export params 
 BEGIN
+DECLARE @UserModuleID int
+SET @UserModuleID = (select TOP 1 UserModuleId from UserModule where ModuleName = 'Action')
+
 if @Length = -1 Set @Length = 2147483647
 
 if @Start IS NULL Set @Start = 0
@@ -144,7 +147,8 @@ A.PriorityName,
 dbo.ActionHasActivity(A.ActivityID,@UserId,@IsAdmin) as ActionHasActivity,
 DateDiff(day,A.DateAdded,A.ReminderDate) as [ProgressLevel],
 CASE WHEN A.IsComplete = 1 THEN DateDiff(day,A.DateAdded,A.ReminderDate) ELSE DateDiff(day,GetDate(),A.ReminderDate) END as [CurrentProgress],
-A.Department
+A.Department,
+(CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID =A.ActivityID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
 FROM V_ACTION_LIST AS A
 WHERE 
 ((ISNULL(@IsAdmin, 0) = 1) OR (A.DivisionID IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserID)))
