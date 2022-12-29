@@ -9,9 +9,14 @@ CREATE PROCEDURE [dbo].[SP_Get_ToDoList]
 )
 
 AS
-
 DECLARE @UserLeveID int = (select UserlevelID from Users where UserID = @UserID)
-
+Declare @EnableActionTaskToDoList bit=(select Cast(isnull(SettingValue,'FALSE') as bit) from SystemSetting where SettingName = 'ENABLE_ACTIONTASK_TO_DO')
+Declare @EnableActionToDoList bit=(select Cast(isnull(SettingValue,'FALSE') as bit) from SystemSetting where SettingName = 'ENABLE_ACTION_TO_DO')
+Declare @EnableJobToDoList bit=(select Cast(isnull(SettingValue,'FALSE') as bit) from SystemSetting where SettingName = 'ENABLE_JOBS_TO_DO')
+Declare @EnableLeadToDoList bit=(select Cast(isnull(SettingValue,'FALSE') as bit) from SystemSetting where SettingName = 'ENABLE_LEADS_TO_DO')
+Declare @EnableDealToDoList bit=(select Cast(isnull(SettingValue,'FALSE') as bit) from SystemSetting where SettingName = 'ENABLE_DEALS_TO_DO')
+Declare @EnableQuoteToDoList bit=(select Cast(isnull(SettingValue,'FALSE') as bit) from SystemSetting where SettingName = 'ENABLE_QUOTE_TO_DO')
+Declare @EnableTicketToDoList bit=(select Cast(isnull(SettingValue,'FALSE') as bit) from SystemSetting where SettingName = 'ENABLE_TICKETS_TO_DO')
 
 Select
 	T.ToDoID,
@@ -67,7 +72,7 @@ join (
 			ON T.TicketType = TT.LookupID
 		Left Join Entity e 
 			ON T.EntityID = e.EntityID
-		where (@StartDate IS NULL OR CAST(T.DateCaptured as Date) >= CAST(@StartDate as date))
+		where @EnableTicketToDoList='true' and (@StartDate IS NULL OR CAST(T.DateCaptured as Date) >= CAST(@StartDate as date))
 		AND (@EndDate IS NULL OR CAST(T.DateCaptured as Date) <= CAST(@EndDate as date))
 		AND (@AssigneeIDs IS NULL OR CHARINDEX(','+ convert(varchar,T.userID) + ',' , ',' + @AssigneeIDs + ',',0) > 0)
 		union
@@ -100,7 +105,7 @@ join (
 			ON T.StatusID = L.LookupID
 		Left Join Entity e 
 			ON T.EntityID = e.EntityID
-		where isnull(T.isDeal,0)=0  and (@AssigneeIDs IS NULL OR CHARINDEX(','+ convert(varchar,U.UserID) + ',' , ',' + @AssigneeIDs + ',',0) > 0)
+		where @EnableLeadToDoList='true' and isnull(T.isDeal,0)=0  and (@AssigneeIDs IS NULL OR CHARINDEX(','+ convert(varchar,U.UserID) + ',' , ',' + @AssigneeIDs + ',',0) > 0)
 		AND (@StartDate IS NULL OR CAST(T.DateCreated as Date) >= CAST(@StartDate as date))
 		AND (@EndDate IS NULL OR CAST(T.DateCreated as Date) <= CAST(@EndDate as date))
 		union
@@ -133,7 +138,7 @@ join (
 			ON T.StatusID = L.LookupID
 		Left Join Entity e 
 			ON T.EntityID = e.EntityID
-		where isnull(T.isDeal,0)=1  and (@AssigneeIDs IS NULL OR CHARINDEX(','+ convert(varchar,U.UserID) + ',' , ',' + @AssigneeIDs + ',',0) > 0)
+		where @EnableDealToDoList='true' and isnull(T.isDeal,0)=1  and (@AssigneeIDs IS NULL OR CHARINDEX(','+ convert(varchar,U.UserID) + ',' , ',' + @AssigneeIDs + ',',0) > 0)
 		AND (@StartDate IS NULL OR CAST(T.DateCreated as Date) >= CAST(@StartDate as date))
 		AND (@EndDate IS NULL OR CAST(T.DateCreated as Date) <= CAST(@EndDate as date))
 		union
@@ -178,7 +183,7 @@ join (
 		From V_JOB_LIST T
 		Left Join Lookup TT
 			ON T.JobTypeID = TT.LookupID
-		where (@StartDate IS NULL OR CAST(T.DateCreated as Date) >= CAST(@StartDate as date))
+		where @EnableJobToDoList='true' and (@StartDate IS NULL OR CAST(T.DateCreated as Date) >= CAST(@StartDate as date))
 		AND (@EndDate IS NULL OR CAST(T.DateCreated as Date) <= CAST(@EndDate as date))
 		AND (@AssigneeIDs IS NULL OR T.JobID in (select AA.ProjectID from JobTechnician AA
 			Left Join Staff S
@@ -214,7 +219,7 @@ join (
 			ON U.StaffID = S.StaffID
 		Left Join Lookup TT
 			ON T.QuoteType = TT.LookupID
-		where (@StartDate IS NULL OR CAST(T.DateCreated as Date) >= CAST(@StartDate as date))
+		where @EnableQuoteToDoList='true' and (@StartDate IS NULL OR CAST(T.DateCreated as Date) >= CAST(@StartDate as date))
 		AND (@EndDate IS NULL OR CAST(T.DateCreated as Date) <= CAST(@EndDate as date))
 		AND (@AssigneeIDs IS NULL OR CHARINDEX(','+ convert(varchar,T.SalesRepID) + ',' , ',' + @AssigneeIDs + ',',0) > 0)
 		union
@@ -259,7 +264,7 @@ join (
 		From V_ACTION_LIST T
 		Left Join Lookup TT
 			ON T.ActivityTypeID = TT.LookupID
-		where (@StartDate IS NULL OR CAST(T.DateAdded as Date) >= CAST(@StartDate as date))
+		where @EnableActionToDoList='true' and (@StartDate IS NULL OR CAST(T.DateAdded as Date) >= CAST(@StartDate as date))
 		AND (@EndDate IS NULL OR CAST(T.DateAdded as Date) <= CAST(@EndDate as date))
 		AND (@AssigneeIDs IS NULL OR  T.ActivityID in(select ActivityID from ActivityAssignee AA
 			Left Join Users U
@@ -299,7 +304,7 @@ join (
 			ON T.TaskTypeID = TY.LookupID
 		Left Join Entity e 
 			ON T.EntityID = e.EntityID
-		where (@StartDate IS NULL OR CAST(T.DateAdded as Date) >= CAST(@StartDate as date))
+		where @EnableActionTaskToDoList='true' and (@StartDate IS NULL OR CAST(T.DateAdded as Date) >= CAST(@StartDate as date))
 		AND (@EndDate IS NULL OR CAST(T.DateAdded as Date) <= CAST(@EndDate as date))
 		AND (@AssigneeIDs IS NULL OR CHARINDEX(','+ convert(varchar,T.AssignedTo) + ',' , ',' + @AssigneeIDs + ',',0) > 0)
 ) dd
