@@ -95,7 +95,7 @@ END
 IF(@ODOHoursStartDate IS NOT NULL AND @ODOHoursEndDate IS NOT NULL)
 BEGIN
 	insert into @FleetIDs
-	select FleetID from FleetODOAndHours where CAST(CaptureDate as date) >= CAST(@ODOHoursStartDate as date)  AND CAST(CaptureDate as date) <= CAST(@ODOHoursEndDate as date)
+	select FleetID from FleetODOAndHours where CAST(ReadingDate as date) >= CAST(@ODOHoursStartDate as date)  AND CAST(ReadingDate as date) <= CAST(@ODOHoursEndDate as date)
 END
 
 	Declare @ServiceTypeID int=(select Top 1 LookupID from Lookup where Class='FleetServiceType' and Value='Service')
@@ -106,7 +106,7 @@ END
 	;WITH cte AS
 	(
 	   SELECT fh.*,
-			 ROW_NUMBER() OVER (PARTITION BY fh.FleetID ORDER BY fh.CaptureDate DESC) AS rn
+			 ROW_NUMBER() OVER (PARTITION BY fh.FleetID ORDER BY fh.ReadingDate DESC) AS rn
 	   FROM FleetODOAndHours fh
 	   join ODODescription od on fh.Description=od.Description
 	   where od.ODODescTypeID=@VehicleTypeID
@@ -118,7 +118,7 @@ END
 	;WITH cte AS
 	(
 	   SELECT fh.*,
-			 ROW_NUMBER() OVER (PARTITION BY fh.FleetID ORDER BY fh.CaptureDate DESC) AS rn
+			 ROW_NUMBER() OVER (PARTITION BY fh.FleetID ORDER BY fh.ReadingDate DESC) AS rn
 	   FROM FleetODOAndHours fh
 	   join ODODescription od on fh.Description=od.Description
 	   where od.ODODescTypeID=@FridgeTypeID

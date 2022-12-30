@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-Create Procedure [dbo].[SP_GetODODescription]
+CREATE Procedure [dbo].[SP_GetODODescription]
 (
 	@FleetID int
 	,@IsActive bit
@@ -10,7 +10,7 @@ BEGIN
 ;WITH cte AS
 	(
 	   SELECT od.ODODescTypeID,fh.CloseReadingNum,
-			 ROW_NUMBER() OVER (PARTITION BY fh.FleetID,od.ODODescTypeID ORDER BY fh.CaptureDate DESC) AS rn
+			 ROW_NUMBER() OVER (PARTITION BY fh.FleetID,od.ODODescTypeID ORDER BY fh.ReadingDate DESC) AS rn
 	   FROM FleetODOAndHours fh
 	   join ODODescription od on fh.Description=od.Description
 	   where fh.FleetID=@FleetID
