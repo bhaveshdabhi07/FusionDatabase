@@ -1,7 +1,7 @@
 ﻿CREATE TABLE [dbo].[FleetODOAndHours] (
   [ODOHourID] [int] IDENTITY,
   [FleetID] [int] NULL,
-  [Description] [varchar](max) NULL,
+  [Description] [nvarchar](max) NULL,
   [ODODescriptionID] [int] NULL,
   [Status] [int] NULL,
   [ReadingDate] [datetime] NULL,
