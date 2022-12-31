@@ -12,7 +12,7 @@ BEGIN
 	   SELECT od.ODODescTypeID,fh.CloseReadingNum,
 			 ROW_NUMBER() OVER (PARTITION BY fh.FleetID,od.ODODescTypeID ORDER BY fh.ReadingDate DESC) AS rn
 	   FROM FleetODOAndHours fh
-	   join ODODescription od on fh.Description=od.Description
+	   join ODODescription od on fh.ODODescriptionID=od.ODODescriptionID
 	   where fh.FleetID=@FleetID
 	)
 	SELECT * into #LastODOKms
