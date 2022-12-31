@@ -2,6 +2,7 @@
   [ODOHourID] [int] IDENTITY,
   [FleetID] [int] NULL,
   [Description] [varchar](max) NULL,
+  [ODODescriptionID] [int] NULL,
   [Status] [int] NULL,
   [ReadingDate] [datetime] NULL,
   [CloseReadingNum] [int] NULL,

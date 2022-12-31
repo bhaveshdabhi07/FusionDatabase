@@ -19,9 +19,9 @@ Comments		  :
 	;WITH cte AS
 	(
 	   SELECT fh.*,
-			 ROW_NUMBER() OVER (PARTITION BY fh.FleetID ORDER BY fh.CaptureDate DESC) AS rn
+			 ROW_NUMBER() OVER (PARTITION BY fh.FleetID ORDER BY fh.ReadingDate DESC) AS rn
 	   FROM FleetODOAndHours fh
-	   join ODODescription od on fh.Description=od.Description
+	   join ODODescription od on fh.ODODescriptionID=od.ODODescriptionID
 	   where od.ODODescTypeID=@VehicleTypeID
 	)
 	SELECT * into #LastODOKms
@@ -31,9 +31,9 @@ Comments		  :
 	;WITH cte AS
 	(
 	   SELECT fh.*,
-			 ROW_NUMBER() OVER (PARTITION BY fh.FleetID ORDER BY fh.CaptureDate DESC) AS rn
+			 ROW_NUMBER() OVER (PARTITION BY fh.FleetID ORDER BY fh.ReadingDate DESC) AS rn
 	   FROM FleetODOAndHours fh
-	   join ODODescription od on fh.Description=od.Description
+	   join ODODescription od on fh.ODODescriptionID=od.ODODescriptionID
 	   where od.ODODescTypeID=@FridgeTypeID
 	)
 	SELECT * into #LastODOHrs
