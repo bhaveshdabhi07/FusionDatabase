@@ -1,6 +1,13 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE PROCEDURE [dbo].[SP_Process_Flow_Trigger_Online] (@TriggerArea varchar(500), @TriggerID bigint, @TriggerField varchar(500), @TriggerValue varchar(4000),  @TriggerUserID int)
+CREATE PROCEDURE [dbo].[SP_Process_Flow_Trigger_Online] 
+(
+@TriggerArea varchar(500),
+@TriggerID bigint,
+@TriggerField varchar(500),
+@TriggerValue varchar(4000),
+@TriggerUserID int
+)
 AS
 
 --Created by		:      Bhavesh Dabhi
@@ -1192,7 +1199,7 @@ DT.Bcc,ISNULL(DT.ModuleID,ST.ModuleID) as ModuleID,
 isnull(PF.NotifyLinkedTicket ,0)
 FROM @Trigger T
 JOIN (SELECT * FROM ProcessFlow) PF
-	ON T.TriggerArea like PF.TriggerArea and T.TriggerField like PF.Triggerfield AND (T.TriggerValue like PF.TriggerValue OR ISNULL(PF.TriggerValue,'') = '') AND (T.DivisionID = PF.DivisionID  OR PF.DivisionID = 0)
+	ON T.TriggerArea = PF.TriggerArea and T.TriggerField = PF.Triggerfield AND (ISNULL(T.TriggerValue,'') = '' OR T.TriggerValue = PF.TriggerValue) AND (T.DivisionID = PF.DivisionID  OR PF.DivisionID = 0)
 LEFT JOIN (SELECT * FROM DocumentTemplate where TemplateType = 6) DT
 	ON PF.EmailTemplateID = DT.ID AND isnull(PF.SendEmail,0) = 1
 LEFT JOIN (SELECT * FROM DocumentTemplate where TemplateType = 5) ST

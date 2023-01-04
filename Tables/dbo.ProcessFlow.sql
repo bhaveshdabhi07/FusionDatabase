@@ -41,6 +41,13 @@
   [ActionGroupID] [int] NULL,
   [ActionStatusID] [int] NULL,
   [NotifyLinkedTicket] [bit] NULL,
+  [TempID] [int] NULL,
+  [EscalateEmailTemplateID] [int] NULL,
+  [EscalateSMSTemplateID] [int] NULL,
+  [EscalateDescription] [nvarchar](max) NULL,
+  [ExcludePublicHolidays] [bit] NULL,
+  [ExcludeSaturdays] [bit] NULL,
+  [ExcludeSundays] [bit] NULL,
   CONSTRAINT [PK_ProcessFlow] PRIMARY KEY CLUSTERED ([ProcessFlowID])
 )
 ON [PRIMARY]

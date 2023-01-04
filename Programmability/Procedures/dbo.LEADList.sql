@@ -44,7 +44,7 @@ CREATE PROCEDURE [dbo].[LEADList]
 @TimelineDateTo datetime = null,
 @LeadIDs nvarchar(max)=null,
 @RejectReasonIDs nvarchar(max)=null,
-@CreatedBy varchar(max) = null
+@CreatedBy nvarchar(max) = '0'
 )
 AS
 /***************************************************************************
