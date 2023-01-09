@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_Get_Escalation_Details] 
 AS
 
@@ -38,10 +37,15 @@ ModuleID int,
 [TriggerValue] nvarchar(max),
 [TriggerValueID] int,
 [EscalateType] int,
-[EscalateTime] int
+[EscalateTime] int,
+[EscalateToID] int,
+EscalationCountry int,
+ExcludePublicHoliday bit,
+ExcludeSaturday bit,
+ExcludeSunday bit
 )
 INSERT INTO @Escalation (ProcessFlowID, [MessageSubject],[MessageContent], MessageBody,SMSBody ,BCCTo,ModuleID,TriggerArea,
-TriggerField,TriggerValue,TriggerValueID,EscalateType,EscalateTime)
+TriggerField,TriggerValue,TriggerValueID,EscalateType,EscalateTime,EscalateToID,EscalationCountry,ExcludePublicHoliday,ExcludeSaturday,ExcludeSunday)
 SELECT PF.ProcessFlowID, 
 DT.Subject, 
 '',
@@ -53,7 +57,12 @@ PF.TriggerField,
 PF.TriggerValue,
 PF.TempID,
 PF.EscalateOnlyTypeID,
-PF.EscalateAfterHoursElapsed
+PF.EscalateAfterHoursElapsed,
+PF.EscalateToID,
+PF.EscalationCountry,
+PF.ExcludePublicHolidays,
+PF.ExcludeSaturdays,
+PF.ExcludeSundays
 FROM ProcessFlow PF
 LEFT JOIN (SELECT * FROM DocumentTemplate where TemplateType = 6) DT
 	ON PF.EscalateEmailTemplateID = DT.ID
@@ -93,7 +102,13 @@ DECLARE @Trigger as TABLE
 [DocStatus] varchar(1000),
 [DocNotes] varchar (4000),
 [LastActivityDate] datetime,
-[StatusID] int
+[StatusID] int,
+[EscalateType] int,
+[EscalateTime] int,
+[EscalationCountry] int,
+ExcludePublicHoliday bit,
+ExcludeSaturday bit,
+ExcludeSunday bit
 )
 
 /*************************************************************************************************************************************************************************
@@ -103,13 +118,17 @@ DECLARE @Trigger as TABLE
 --TICKET
 IF (CharIndex(',' + 'Ticket' +',' ,  ',' + @TriggerAreas + ',') > 0) 
 BEGIN
-	INSERT INTO @Trigger ([ProcessFlowID],[TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes],LastActivityDate,StatusID)
+	INSERT INTO @Trigger ([ProcessFlowID],[TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],
+	[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],
+	[FormName],[DocNo], [DocStatus],[DocType],[DocNotes],LastActivityDate,StatusID,EscalateType,EscalateTime,EscalationCountry,ExcludePublicHoliday,
+	ExcludeSaturday,ExcludeSunday)
 	SELECT DISTINCT PF.ProcessFlowID, 'Ticket', T.ticketID, 'Status', LS.Value, null,
 	T.DivID  ,T.EntityID, TEC.EntityContactID, T.SupplierID, TSEC.TicketSupplierContactID,
 	T.UserID,T.LogByID, T.TicketManagerID  as [ManagerUserID], U.UserID as [ClientManagerUserID], 
 	'frmLogTicketnew' as [FormName], T.ticketID, LS.Value as [Status], LT.Value as [Type], T.Reference,
 	(CASE WHEN T.LastModifiedDate > T.DateCaptured THEN T.LastModifiedDate ELSE T.DateCaptured END) as LastActivityDate,
-	LS.LookupID
+	LS.LookupID,PF.EscalateType,PF.EscalateTime,PF.EscalationCountry,PF.ExcludePublicHoliday,
+	PF.ExcludeSaturday,PF.ExcludeSunday
 	FROM Tickets T
 	JOIN Lookup LS 
 		ON T.tStatus = LS.LookupID 
@@ -125,21 +144,26 @@ BEGIN
 	LEFT JOIN Lookup LT 
 		ON T.TicketType = LT.LookupID 
 	WHERE ISNULL(T.isComplete,0) = 0
-	AND (CASE WHEN PF.EscalateType = 1 THEN DateDiff(DAY, isnull((CASE WHEN ISNULL(T.LastModifiedDate,'2000/01/01') > T.DateCaptured THEN T.LastModifiedDate ELSE T.DateCaptured END) ,'2000/01/01'), getdate())
-	WHEN PF.EscalateType = 2 THEN DateDiff(HOUR, isnull((CASE WHEN ISNULL(T.LastModifiedDate,'2000/01/01') > T.DateCaptured THEN T.LastModifiedDate ELSE T.DateCaptured END) ,'2000/01/01'), getdate())
-	ELSE DateDiff(MINUTE, isnull((CASE WHEN ISNULL(T.LastModifiedDate,'2000/01/01') > T.DateCaptured THEN T.LastModifiedDate ELSE T.DateCaptured END) ,'2000/01/01'), getdate()) END)  >= isnull(PF.EscalateTime ,0) 
+	AND T.tStatus = PF.TriggerValueID
+	--AND (CASE WHEN PF.EscalateType = 1 THEN DateDiff(DAY, isnull((CASE WHEN ISNULL(T.LastModifiedDate,'2000/01/01') > T.DateCaptured THEN T.LastModifiedDate ELSE T.DateCaptured END) ,'2000/01/01'), getdate())
+	--WHEN PF.EscalateType = 2 THEN DateDiff(HOUR, isnull((CASE WHEN ISNULL(T.LastModifiedDate,'2000/01/01') > T.DateCaptured THEN T.LastModifiedDate ELSE T.DateCaptured END) ,'2000/01/01'), getdate())
+	--ELSE DateDiff(MINUTE, isnull((CASE WHEN ISNULL(T.LastModifiedDate,'2000/01/01') > T.DateCaptured THEN T.LastModifiedDate ELSE T.DateCaptured END) ,'2000/01/01'), getdate()) END)  >= isnull(PF.EscalateTime ,0) 
 END
 
 --JOB
 IF (CharIndex(',' + 'Job' +',' ,  ',' + @TriggerAreas + ',') > 0) 
 BEGIN
-	INSERT INTO @Trigger ([ProcessFlowID],[TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes],LastActivityDate,StatusID)
+	INSERT INTO @Trigger ([ProcessFlowID],[TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],
+	[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],
+	[FormName],[DocNo], [DocStatus],[DocType],[DocNotes],LastActivityDate,StatusID,EscalateType,EscalateTime,EscalationCountry,ExcludePublicHoliday,
+	ExcludeSaturday,ExcludeSunday)
 	SELECT DISTINCT PF.ProcessFlowID, 'Job', P.ProjectID, 'Status', LS.Value, null,
  P.DivID, P.EntityID, PEC.EntityContactID, P.SupplierID as [SupplierID], (select TOP 1 EntityContactID from EntityContact where EntityID = P.EntityID) as [SupplierContactID],
 	UJT.UserID  as [AssigneeID],P.CreatedBy, UPM.UserID  as [ManagerUserID],  USR.UserID as [ClientManagerUserID],
 	'frmJobDetails', P.ProjectID  , LS.Value as [Status], LT.Value as [Type], P.ProjectName,
  (CASE WHEN P.DateModified > P.DateAdded THEN P.DateModified ELSE P.DateAdded END) as LastActivityDate,
-	LS.LookupID
+	LS.LookupID,PF.EscalateType,PF.EscalateTime,PF.EscalationCountry,PF.ExcludePublicHoliday,
+	PF.ExcludeSaturday,PF.ExcludeSunday
 	FROM Projects P 
 	JOIN Lookup LS
 		ON P.ProjectStateID  = LS.LookupID 
@@ -158,22 +182,27 @@ BEGIN
 		ON P.ProjectTypeID  = LT.LookupID 
 	WHERE isnull(P.IsComplete,0) = 0
 	AND isnull(isJob,0) = 1
-	AND (CASE WHEN PF.EscalateType = 1 THEN DateDiff(DAY, isnull((CASE WHEN ISNULL(P.DateModified,'2000/01/01') > P.DateAdded THEN P.DateModified ELSE P.DateAdded END) ,'2000/01/01'), getdate())
-	WHEN PF.EscalateType = 2 THEN DateDiff(HOUR, isnull((CASE WHEN ISNULL(P.DateModified,'2000/01/01') > P.DateAdded THEN P.DateModified ELSE P.DateAdded END) ,'2000/01/01'), getdate())
-	ELSE DateDiff(MINUTE, isnull((CASE WHEN ISNULL(P.DateModified,'2000/01/01') > P.DateAdded THEN P.DateModified ELSE P.DateAdded END) ,'2000/01/01'), getdate()) END)  >= isnull(PF.EscalateTime ,0) 
+	AND P.ProjectStateID = PF.TriggerValueID
+	--AND (CASE WHEN PF.EscalateType = 1 THEN DateDiff(DAY, isnull((CASE WHEN ISNULL(P.DateModified,'2000/01/01') > P.DateAdded THEN P.DateModified ELSE P.DateAdded END) ,'2000/01/01'), getdate())
+	--WHEN PF.EscalateType = 2 THEN DateDiff(HOUR, isnull((CASE WHEN ISNULL(P.DateModified,'2000/01/01') > P.DateAdded THEN P.DateModified ELSE P.DateAdded END) ,'2000/01/01'), getdate())
+	--ELSE DateDiff(MINUTE, isnull((CASE WHEN ISNULL(P.DateModified,'2000/01/01') > P.DateAdded THEN P.DateModified ELSE P.DateAdded END) ,'2000/01/01'), getdate()) END)  >= isnull(PF.EscalateTime ,0) 
 END
 
 
 --LEAD
 IF (CharIndex(',' + 'Lead' +',' ,  ',' + @TriggerAreas + ',') > 0) 
 BEGIN
-	INSERT INTO @Trigger ([ProcessFlowID],[TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes],LastActivityDate,StatusID)
+	INSERT INTO @Trigger ([ProcessFlowID],[TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],
+	[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],
+	[FormName],[DocNo], [DocStatus],[DocType],[DocNotes],LastActivityDate,StatusID,EscalateType,EscalateTime,EscalationCountry,ExcludePublicHoliday,
+	ExcludeSaturday,ExcludeSunday)
 	SELECT DISTINCT PF.ProcessFlowID, 'Lead', LD.LeadID, 'Status', LS.Value, null,
  LD.DivisionID, LD.EntityID, LD.EntityContactID, null as [SupplierID], null as [SupplierContactID],  
 UA.UserID as [AssigneeID],(select TOP 1 UserID from LeadStatusLog where LeadID = LD.LeadID order by Date), null  as [ManagerUserID], LD.SalesConsID as [ClientManagerUserID],  
  'frmLeadDetails', LD.LeadID , LS.Value as [Status], LT.Value as [Type], LD.Notes,
  isnull(LSL.[Date], LD.DateCreated) as [LastActivityDate],
-	LS.LookupID
+	LS.LookupID,PF.EscalateType,PF.EscalateTime,PF.EscalationCountry,PF.ExcludePublicHoliday,
+	PF.ExcludeSaturday,PF.ExcludeSunday
 FROM LeadDetails LD  
  JOIN Lookup LS  
   ON LD.StatusID = LS.LookupID   
@@ -190,21 +219,26 @@ FROM LeadDetails LD
 	ON LD.LeadID = LSL.LeadID 
 	WHERE ISNULL(LD.Converted,0) = 0
 	AND isnull(isDeal,0) = 0
-	AND (CASE WHEN PF.EscalateType = 1 THEN DateDiff(DAY, isnull((isnull(LSL.[Date], LD.DateCreated)) ,'2000/01/01'), getdate())
-	WHEN PF.EscalateType = 2 THEN DateDiff(HOUR, isnull((isnull(LSL.[Date], LD.DateCreated)) ,'2000/01/01'), getdate())
-	ELSE DateDiff(MINUTE, isnull((isnull(LSL.[Date], LD.DateCreated)) ,'2000/01/01'), getdate()) END)  >= isnull(PF.EscalateTime ,0) 
+	AND LD.StatusID = PF.TriggerValueID
+	--AND (CASE WHEN PF.EscalateType = 1 THEN DateDiff(DAY, isnull((isnull(LSL.[Date], LD.DateCreated)) ,'2000/01/01'), getdate())
+	--WHEN PF.EscalateType = 2 THEN DateDiff(HOUR, isnull((isnull(LSL.[Date], LD.DateCreated)) ,'2000/01/01'), getdate())
+	--ELSE DateDiff(MINUTE, isnull((isnull(LSL.[Date], LD.DateCreated)) ,'2000/01/01'), getdate()) END)  >= isnull(PF.EscalateTime ,0) 
 END
 
 --DEAL
 IF (CharIndex(',' + 'Deal' +',' ,  ',' + @TriggerAreas + ',') > 0) 
 BEGIN
-	INSERT INTO @Trigger ([ProcessFlowID],[TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes],LastActivityDate,StatusID)
+	INSERT INTO @Trigger ([ProcessFlowID],[TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],
+	[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],
+	[FormName],[DocNo], [DocStatus],[DocType],[DocNotes],LastActivityDate,StatusID,EscalateType,EscalateTime,EscalationCountry,ExcludePublicHoliday,
+	ExcludeSaturday,ExcludeSunday)
 	SELECT DISTINCT PF.ProcessFlowID, 'Deal', LD.LeadID, 'Status', LS.Value, null,
  LD.DivisionID, LD.EntityID, LD.EntityContactID, null as [SupplierID], null as [SupplierContactID],  
 UA.UserID as [AssigneeID],(select TOP 1 UserID from LeadStatusLog where LeadID = LD.LeadID order by Date), null  as [ManagerUserID], LD.SalesConsID as [ClientManagerUserID],  
  'frmLeadDetails', LD.LeadID , LS.Value as [Status], LT.Value as [Type], LD.Notes,
  isnull(LSL.[Date], LD.DateCreated) as [LastActivityDate],
-	LS.LookupID
+	LS.LookupID,PF.EscalateType,PF.EscalateTime,PF.EscalationCountry,PF.ExcludePublicHoliday,
+	PF.ExcludeSaturday,PF.ExcludeSunday
 FROM LeadDetails LD  
  JOIN Lookup LS  
   ON LD.StatusID = LS.LookupID   
@@ -221,10 +255,92 @@ FROM LeadDetails LD
 	ON LD.LeadID = LSL.LeadID 
 	WHERE ISNULL(LD.Converted,0) = 0
 	AND isnull(isDeal,0) = 1
-	AND (CASE WHEN PF.EscalateType = 1 THEN DateDiff(DAY, isnull((isnull(LSL.[Date], LD.DateCreated)) ,'2000/01/01'), getdate())
-	WHEN PF.EscalateType = 2 THEN DateDiff(HOUR, isnull((isnull(LSL.[Date], LD.DateCreated)) ,'2000/01/01'), getdate())
-	ELSE DateDiff(MINUTE, isnull((isnull(LSL.[Date], LD.DateCreated)) ,'2000/01/01'), getdate()) END)  >= isnull(PF.EscalateTime ,0) 
+	AND LD.StatusID = PF.TriggerValueID
+	--AND (CASE WHEN PF.EscalateType = 1 THEN DateDiff(DAY, isnull((isnull(LSL.[Date], LD.DateCreated)) ,'2000/01/01'), getdate())
+	--WHEN PF.EscalateType = 2 THEN DateDiff(HOUR, isnull((isnull(LSL.[Date], LD.DateCreated)) ,'2000/01/01'), getdate())
+	--ELSE DateDiff(MINUTE, isnull((isnull(LSL.[Date], LD.DateCreated)) ,'2000/01/01'), getdate()) END)  >= isnull(PF.EscalateTime ,0) 
 END
+
+Declare @PublicHolidays Table
+(
+  PublicHolidayID int,
+  Description varchar(500),
+  Date datetime,
+  CompanyOpen bit,
+  thisYear bit,
+  CountryID int, 
+  IsWorkDay bit
+)
+
+DECLARE @TID int
+DECLARE @Date datetime
+DECLARE @UserID int
+DECLARE @EscalateType int
+DECLARE @EscalateTime int
+DECLARE @EscalationCountry int
+DECLARE @ExcludePublicHoliday bit
+DECLARE @ExcludeSaturday bit
+DECLARE @ExcludeSunday bit
+ 
+DECLARE DDCursor CURSOR FAST_FORWARD FOR
+select TriggerID,LastActivityDate,EscalationCountry,EscalateType,EscalateTime,EscalationCountry,ExcludePublicHoliday,ExcludeSaturday,ExcludeSunday from @Trigger
+ 
+OPEN DDCursor
+FETCH NEXT FROM DDCursor INTO @TID,@Date,@UserID,@EscalateType,@EscalateTime,@EscalationCountry,@ExcludePublicHoliday,@ExcludeSaturday,@ExcludeSunday
+ 
+WHILE @@FETCH_STATUS = 0
+BEGIN
+
+	IF(ISNULL(@ExcludePublicHoliday,0) = 1 OR ISNULL(@ExcludeSaturday,0) = 1 OR ISNULL(@ExcludeSunday,0) = 1)
+	BEGIN
+		DECLARE @SDATE DATETIME = @Date
+
+		IF(ISNULL(@ExcludeSaturday,0) = 1)
+		BEGIN
+			WHILE DATENAME(WEEKDAY, @SDATE) = 'Saturday'
+				SET @SDATE = DATEADD(DAY, 1, @SDATE)
+		END
+
+		IF(ISNULL(@ExcludeSunday,0) = 1)
+		BEGIN
+			WHILE DATENAME(WEEKDAY, @SDATE) = 'Sunday'
+				SET @SDATE = DATEADD(DAY, 1, @SDATE)
+		END
+
+		IF(ISNULL(@ExcludePublicHoliday,0) = 1)
+		BEGIN
+			SET DATEFIRST 1
+			DECLARE @STARTDATE DATETIME = @Date
+			DECLARE @EndDATE DATETIME = (CASE WHEN @EscalateType = 1 THEN DATEADD(DAY, @EscalateTime, @STARTDATE) WHEN @EscalateType = 2 THEN DATEADD(HOUR, @EscalateTime, @STARTDATE) ELSE DATEADD(MINUTE, @EscalateTime, @STARTDATE) END)
+			WHILE DATENAME(WEEKDAY, @EndDATE) = 'Saturday' OR DATENAME(WEEKDAY, @EndDATE) = 'Sunday'
+				SET @EndDATE = (CASE WHEN @EscalateType = 1 THEN DATEADD(DAY, @EscalateTime, @STARTDATE) WHEN @EscalateType = 2 THEN DATEADD(HOUR, @EscalateTime, @STARTDATE) ELSE DATEADD(MINUTE, @EscalateTime, @STARTDATE) END)
+			
+			delete from @PublicHolidays
+			insert into @PublicHolidays
+			EXEC GetPublicHolidayByCountry @STARTDATE,@EndDATE,@EscalationCountry
+
+			WHILE CAST(@SDATE as date) IN (select CAST([Date] as date) from @PublicHolidays)
+				SET @SDATE = DATEADD(DAY, 1, @SDATE)
+		END
+
+		IF(@SDATE < getdate())
+		BEGIN
+			delete from @Trigger where TriggerID = @TID
+		END
+	END
+	ELSE
+	BEGIN
+		IF((CASE WHEN @EscalateType = 1 THEN DateDiff(DAY, @Date, getdate())
+		WHEN @EscalateType = 2 THEN DateDiff(HOUR, @Date, getdate())
+		ELSE DateDiff(MINUTE, @Date, getdate()) END) < isnull(@EscalateTime ,0))
+		BEGIN
+			delete from @Trigger where TriggerID = @TID
+		END
+	END
+	FETCH NEXT FROM DDCursor INTO @TID,@Date,@UserID,@EscalateType,@EscalateTime,@EscalationCountry,@ExcludePublicHoliday,@ExcludeSaturday,@ExcludeSunday
+END
+CLOSE DDCursor
+DEALLOCATE DDCursor
 
 UPDATE @Trigger
 SET ManagerUserID =  SMU.UserID 
@@ -332,20 +448,21 @@ BEGIN
 	StatusID int
 	)
 	INSERT INTO  ticketStatus_log(EntityID,  TicketID, tStatus, UserID, CurrentStatus, [Date] )
-	SELECT t.EntityID, t.ticketID, ll.Value, null, E.TriggerValue, Getdate()
+	SELECT t.EntityID, t.ticketID, ll.Value, null, lll.Value, Getdate()
 	FROM Tickets t
 	JOIN Lookup ll on t.tStatus = ll.LookupID
 	JOIN (SELECT * FROM @Trigger where triggerArea = 'Ticket') TRG
 		ON TRG.Docno = t.ticketID 
 	JOIN (SELECT * FROM  @Escalation) E
 		ON TRG.ProcessFlowID = E.ProcessFlowID 
+	JOIN Lookup lll on E.EscalateToID = lll.LookupID
 	JOIN (SELECT * FROM ProcessFlow) PF
 		ON E.ProcessFlowID = PF.ProcessFlowID 
 	WHERE TRG.DocNo is not null
 
 	UPDATE Tickets  SET
 	LastModifiedDate = getdate(),
-	tStatus = E.TriggerValueID
+	tStatus = E.EscalateToID
 	Output inserted.ticketID, 0, inserted.tStatus
 	INTO @Updated
 	FROM Tickets T
@@ -379,20 +496,21 @@ BEGIN
 	StatusID int
 	)
 	INSERT INTO JobStatus_Log(EntityID,  JobID, StatusID,jStatus, UserID, CurrentStatus, [Date] )
-	SELECT p.EntityID, p.ProjectID,E.TriggerValueID, ll.Value, null, E.TriggerValue, Getdate()
+	SELECT p.EntityID, p.ProjectID,E.EscalateToID, ll.Value, null, lll.Value, Getdate()
 	FROM Projects p
 	JOIN Lookup ll on p.ProjectStateID = ll.LookupID
 	JOIN (SELECT * FROM @Trigger where triggerArea = 'Job') TRG
 		ON TRG.Docno = p.ProjectID 
 	JOIN (SELECT * FROM  @Escalation) E
 		ON TRG.ProcessFlowID = E.ProcessFlowID 
+	JOIN Lookup lll on E.EscalateToID = lll.LookupID
 	JOIN (SELECT * FROM ProcessFlow) PF
 		ON E.ProcessFlowID = PF.ProcessFlowID 
 	WHERE TRG.DocNo is not null AND ISNULL(p.isJob,0) = 1
 
 	UPDATE Projects  SET
 	DateModified = getdate(),
-	ProjectStateID = E.TriggerValueID
+	ProjectStateID = E.EscalateToID
 	Output inserted.ProjectID, 0, inserted.ProjectStateID
 	INTO @JobUpdated
 	FROM Projects p
@@ -425,19 +543,20 @@ BEGIN
 	StatusID int
 	)
 	INSERT INTO  LeadStatusLog(EntityID,  StatusID, StatusDescription, UserID, CurrentStatus, [Date] )
-	SELECT ld.EntityID, ld.StatusID, ll.Value, null, E.TriggerValue, Getdate()
+	SELECT ld.EntityID, E.EscalateToID, ll.Value, null, lll.Value, Getdate()
 	FROM LeadDetails ld
 	JOIN Lookup ll on ld.StatusID = ll.LookupID
 	JOIN (SELECT * FROM @Trigger where triggerArea = 'Lead') TRG
 		ON TRG.Docno = ld.LeadID 
 	JOIN (SELECT * FROM  @Escalation) E
 		ON TRG.ProcessFlowID = E.ProcessFlowID 
+	JOIN Lookup lll on E.EscalateToID = lll.LookupID
 	JOIN (SELECT * FROM ProcessFlow) PF
 		ON E.ProcessFlowID = PF.ProcessFlowID 
 	WHERE TRG.DocNo is not null AND ISNULL(isDeal,0) = 0
 
 	UPDATE LeadDetails  SET
-	StatusID = E.TriggerValueID
+	StatusID = E.EscalateToID
 	Output inserted.LeadID, 0, inserted.StatusID
 	INTO @LeadUpdated
 	FROM LeadDetails L
@@ -471,19 +590,20 @@ BEGIN
 	StatusID int
 	)
 	INSERT INTO  LeadStatusLog(EntityID,  StatusID, StatusDescription, UserID, CurrentStatus, [Date] )
-	SELECT ld.EntityID, ld.StatusID, ll.Value, null, E.TriggerValue, Getdate()
+	SELECT ld.EntityID, E.EscalateToID, ll.Value, null, lll.Value, Getdate()
 	FROM LeadDetails ld
 	JOIN Lookup ll on ld.StatusID = ll.LookupID
 	JOIN (SELECT * FROM @Trigger where triggerArea = 'Deal') TRG
 		ON TRG.Docno = ld.LeadID 
 	JOIN (SELECT * FROM  @Escalation) E
 		ON TRG.ProcessFlowID = E.ProcessFlowID 
+	JOIN Lookup lll on E.EscalateToID = lll.LookupID
 	JOIN (SELECT * FROM ProcessFlow) PF
 		ON E.ProcessFlowID = PF.ProcessFlowID 
 	WHERE TRG.DocNo is not null AND ISNULL(isDeal,0) = 1
 
 	UPDATE LeadDetails  SET
-	StatusID = E.TriggerValueID
+	StatusID = E.EscalateToID
 	Output inserted.LeadID, 0, inserted.StatusID
 	INTO @DealUpdated
 	FROM LeadDetails L

@@ -14,7 +14,7 @@
   [ReminderAssignee] [varchar](500) NULL,
   [ReminderDelayHours] [float] NULL,
   [EscalateAfterHoursElapsed] [float] NULL,
-  [EscalationAssignee] [varchar](255) NULL,
+  [EscalationAssignee] [int] NULL,
   [EscalateToID] [int] NULL,
   [EscalateOnlyTypeID] [int] NULL,
   [SendToCreator] [bit] NULL,
@@ -48,6 +48,7 @@
   [ExcludePublicHolidays] [bit] NULL,
   [ExcludeSaturdays] [bit] NULL,
   [ExcludeSundays] [bit] NULL,
+  [EscalationCountry] [int] NULL,
   CONSTRAINT [PK_ProcessFlow] PRIMARY KEY CLUSTERED ([ProcessFlowID])
 )
 ON [PRIMARY]
