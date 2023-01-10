@@ -21,7 +21,6 @@ Declare @EnableTicketToDoList bit=(select Cast(isnull(SettingValue,'FALSE') as b
 Select
 	T.ToDoID,
 	T.RecordID,
-	dd.StaffPicture,
 	dd.Staff,
 	IIF(T.SubModuleId is not null,ISNULL(USP.SubModuleName,''),ISNULL(UMP.DisplayLabel,UMP.Label)) as ModuleName,
 	T.CreatedDate,
@@ -37,16 +36,14 @@ Select
 	dd.TypeColor,
 	dd.StatusColor,
 	dd.DocType,
-	dd.Notes,
-	dd.IsMultipleAssignees
+	dd.Notes
 From ToDoList T
 join (
 		Select
 			(select  top 1 UserModuleId from UserModule where ModuleName='TicketReport') UserModuleId,
 			null SubModuleId,
 			'Ticket' as DocType,
-			S.StaffPicture,
-			concat(U.FirstName,' ',U.Surname) as [Staff],
+			U.FirstName +' '+ U.Surname +'~'+ ISNULL(S.StaffPicture,'') as [Staff],
 			T.ticketID as RecordID,
 			T.tSubj as [Subject],
 			T.tStatus as StatusID,
@@ -59,8 +56,7 @@ join (
 			T.ReminderDateTime as DueDate,
 			'' Notes,
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = T.tStatus AND isListStatus = 1 and ClassType = 'TicketStatus'),
-			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLeveID AND StatusID = T.tStatus AND isListStatus = 1and ClassType = 'TicketStatus'),'#000000')) as StatusColor,
-			cast(0 as bit) IsMultipleAssignees
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLeveID AND StatusID = T.tStatus AND isListStatus = 1and ClassType = 'TicketStatus'),'#000000')) as StatusColor
 		From Tickets T
 		Left Join Users U
 			ON T.UserID = U.UserID
@@ -80,8 +76,7 @@ join (
 			(select  top 1 UserModuleId from UserModule where ModuleName='MiLeads') UserModuleId,
 			null SubModuleId,
 			'Lead' as DocType,
-			S.StaffPicture,
-			concat(U.FirstName,' ',U.Surname) as [Staff],
+			U.FirstName +' '+ U.Surname +'~'+ ISNULL(S.StaffPicture,'') as [Staff],
 			T.LeadID as RecordID,
 			'' as [Subject],
 			T.StatusID as StatusID,
@@ -94,8 +89,7 @@ join (
 			'' as DueDate,
 			T.Notes as Notes,
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = T.StatusID AND isListStatus = 1 and ClassType = 'LeadStatus'),
-			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLeveID AND StatusID = T.StatusID AND isListStatus = 1and ClassType = 'LeadStatus'),'#000000')) as StatusColor,
-		cast(0 as bit)  IsMultipleAssignees
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLeveID AND StatusID = T.StatusID AND isListStatus = 1and ClassType = 'LeadStatus'),'#000000')) as StatusColor
 		From LeadDetails T
 		Left Join Staff S
 			ON T.SalesConsID = S.StaffID
@@ -113,8 +107,7 @@ join (
 		(select  top 1 UserModuleId from UserModule where ModuleName='MiDeals') UserModuleId,
 			null SubModuleId,
 			'Deal' as DocType,
-			S.StaffPicture,
-			concat(U.FirstName,' ',U.Surname) as [Staff],
+			U.FirstName +' '+ U.Surname +'~'+ ISNULL(S.StaffPicture,'') as [Staff],
 			T.LeadID as RecordID,
 			'' as [Subject],
 			T.StatusID as StatusID,
@@ -127,8 +120,7 @@ join (
 			'' as DueDate,
 			T.Notes as Notes,
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = T.StatusID AND isListStatus = 1 and ClassType = 'DealStatus'),
-			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLeveID AND StatusID = T.StatusID AND isListStatus = 1and ClassType = 'DealStatus'),'#000000')) as StatusColor,
-			cast(0 as bit)  IsMultipleAssignees
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLeveID AND StatusID = T.StatusID AND isListStatus = 1and ClassType = 'DealStatus'),'#000000')) as StatusColor
 		From LeadDetails T
 		Left Join Staff S
 			ON T.SalesConsID = S.StaffID
@@ -146,21 +138,10 @@ join (
 			(select  top 1 UserModuleId from UserModule where ModuleName='Jobs') UserModuleId,
 			null SubModuleId,
 			'Job' as DocType,
-			(select Top 1 StaffPicture from JobTechnician AA
-			Left Join Staff S
-			ON AA.StaffID = S.StaffID
-			Left Join Users U
-			ON S.StaffID = U.StaffID
-			where ProjectID=T.JOBID
-			ORDER BY U.FirstName,U.Surname) StaffPicture,
-			STUFF((select ',' + concat(U.FirstName,' ',U.Surname) from JobTechnician AA
-			Left Join Staff S
-			ON AA.StaffID = S.StaffID
-			Left Join Users U
-			ON S.StaffID = U.StaffID
-			where ProjectID=T.JOBID
-			ORDER BY U.FirstName,U.Surname
-			FOR XML PATH('')),1,1,'') AS [Staff],
+			[Staff] = JSON_VALUE(
+								REPLACE(
+									(Select _ = CAST(s.Firstname +' '+ s.Surname +'~'+ ISNULL(s.StaffPicture,'') AS VARCHAR(max)) From JobTechnician JT Left Join Staff S ON JT.StaffID = S.StaffID Where JT.ProjectID = T.JobID FOR JSON PATH)
+									,'"},{"_":"',', '),'$[0]._'),
 			T.JobID as RecordID,
 			'' as [Subject],
 			T.JobStatusID as StatusID,
@@ -173,13 +154,7 @@ join (
 			T.DueDate as DueDate,
 			'' Notes,
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = T.JobStatusID AND isListStatus = 1 and ClassType = 'ProjectState'),
-			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLeveID AND StatusID = T.JobStatusID AND isListStatus = 1and ClassType = 'ProjectState'),'#000000')) as StatusColor,
-			cast((select iif(count(AA.StaffID)>1,1,0) from JobTechnician AA
-			Left Join Staff S
-			ON AA.StaffID = S.StaffID
-			Left Join Users U
-			ON S.StaffID = U.StaffID
-			where ProjectID=T.JOBID) as bit)  IsMultipleAssignees
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLeveID AND StatusID = T.JobStatusID AND isListStatus = 1and ClassType = 'ProjectState'),'#000000')) as StatusColor
 		From V_JOB_LIST T
 		Left Join Lookup TT
 			ON T.JobTypeID = TT.LookupID
@@ -196,8 +171,7 @@ join (
 			(select  top 1 UserModuleId from UserModule where ModuleName='Quote') UserModuleId,
 			null SubModuleId,
 			'Quote' as DocType,
-			S.StaffPicture,
-			concat(U.FirstName,' ',U.Surname) as [Staff],
+			U.FirstName +' '+ U.Surname +'~'+ ISNULL(S.StaffPicture,'') as [Staff],
 			T.DocID as RecordID,
 			'' as [Subject],
 			T.DocStatusID as StatusID,
@@ -210,8 +184,7 @@ join (
 			T.DateCompleted as DueDate,
 			'' Notes,
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = 1 AND StatusID = T.DocStatusID AND isListStatus = 1 and ClassType = 'QuoteStatus'),
-			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = 1 AND StatusID = T.DocStatusID AND isListStatus = 1and ClassType = 'QuoteStatus'),'#000000')) as StatusColor,
-			cast(0 as bit)  IsMultipleAssignees
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = 1 AND StatusID = T.DocStatusID AND isListStatus = 1and ClassType = 'QuoteStatus'),'#000000')) as StatusColor
 		From V_QUOTE_LIST T
 		Left Join Users U
 			ON T.SalesRepID = U.UserID
@@ -227,21 +200,13 @@ join (
 			(select  top 1 UserModuleId from UserModule where ModuleName='Action') UserModuleId,
 			null SubModuleId,
 			'Action' as DocType,
-			(select TOP 1 S.StaffPicture from ActivityAssignee AA
-			Left Join Users U
-			ON AA.AssigneeID = U.UserID
+			[Staff] = JSON_VALUE(
+								REPLACE(
+									(Select _ = CAST(U.FirstName +' '+ U.Surname +'~'+ ISNULL(S.StaffPicture,'') AS VARCHAR(max)) From ActivityAssignee AA Left Join Users U ON AA.AssigneeID = U.UserID
 			Left Join Staff S
 			ON U.StaffID = S.StaffID
-			where ActivityID=T.ActivityID
-			ORDER BY U.FirstName,U.Surname) StaffPicture,
-			STUFF((select ',' + concat(U.FirstName,' ',U.Surname) from ActivityAssignee AA
-			Left Join Users U
-			ON AA.AssigneeID = U.UserID
-			Left Join Staff S
-			ON U.StaffID = S.StaffID
-			where ActivityID=T.ActivityID
-			ORDER BY U.FirstName,U.Surname
-			FOR XML PATH('')),1,1,'') AS [Staff],
+			Where AA.ActivityID = T.ActivityID FOR JSON PATH)
+									,'"},{"_":"',', '),'$[0]._'),
 			T.ActivityID as RecordID,
 			'' as [Subject],
 			T.ActivityOutcomeID as StatusID,
@@ -254,13 +219,8 @@ join (
 			T.DateNextAction as DueDate,
 			'' Notes,
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = 1 AND StatusID = T.ActivityOutcomeID AND isListStatus = 1 and ClassType = 'ActOutcome'),
-			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = 1 AND StatusID = T.ActivityOutcomeID AND isListStatus = 1and ClassType = 'ActOutcome'),'#000000')) as StatusColor,
-			cast((select iif(count(AA.AssigneeID)>1,1,0) from ActivityAssignee AA
-			Left Join Users U
-			ON AA.AssigneeID = U.UserID
-			Left Join Staff S
-			ON U.StaffID = S.StaffID
-			where ActivityID=T.ActivityID) as bit)  IsMultipleAssignees
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = 1 AND StatusID = T.ActivityOutcomeID AND isListStatus = 1and ClassType = 'ActOutcome'),'#000000')) as StatusColor
+			
 		From V_ACTION_LIST T
 		Left Join Lookup TT
 			ON T.ActivityTypeID = TT.LookupID
@@ -277,8 +237,7 @@ join (
 		(select  top 1 UserModuleId from UserModule where ModuleName='Action') UserModuleId,
 			(select  top 1 UserSubModuleID from ToDoSubModule where SubModuleName='Action Tasks') SubModuleId,
 			'Action Tasks' as DocType,
-			S.StaffPicture,
-			concat(U.FirstName,' ',U.Surname) as [Staff],
+			U.FirstName +' '+ U.Surname +'~'+ ISNULL(S.StaffPicture,'') as [Staff],
 			T.ActionTaskID as RecordID,
 			'' as [Subject],
 			T.Status as StatusID,
@@ -291,8 +250,7 @@ join (
 			T.DueDate as DueDate,
 			'' Notes,
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = 1 AND StatusID = T.Status AND isListStatus = 1 and ClassType = 'ActionTaskStatus'),
-			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = 1 AND StatusID = T.Status AND isListStatus = 1and ClassType = 'ActionTaskStatus'),'#000000')) as StatusColor,
-			cast(0 as bit)  IsMultipleAssignees
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = 1 AND StatusID = T.Status AND isListStatus = 1and ClassType = 'ActionTaskStatus'),'#000000')) as StatusColor
 		From ActionTask T
 		Left Join Users U
 			ON T.AssignedTo = U.UserID
