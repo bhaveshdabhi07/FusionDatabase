@@ -21,6 +21,7 @@ CREATE PROCEDURE [dbo].[SP_TICKET_LIST](
 @TypeList nvarchar(max),  
 @TicketSource nvarchar(max),  
 @TicketConfig nvarchar(max) = null,  
+@TicketDepartment nvarchar(max) = null, 
 @SubTypeList nvarchar(max),  
 @ProblemTypeListItems nvarchar(max),  
 @SerialNo nvarchar(max),  
@@ -399,7 +400,9 @@ where TicketID=T.ticketID
 	TSS.Value as SubStatus,
 	ISNULL(TSS.Colour,'#000000') as SubStatusColor,
 	TSSS.Value as SubSubStatus,
-	ISNULL(TSSS.Colour,'#000000') as SubSubStatusColor
+	ISNULL(TSSS.Colour,'#000000') as SubSubStatusColor,
+	T.DepartmentID,
+	dep.Value as Department
 From Tickets T WITH(NOLOCK)
 Left Join (Select MAX(EntityContactID) as EntityContactID, TicketID From TicketContacts Group By TicketID) TC
 ON T.TicketID = TC.TicketID
@@ -413,6 +416,8 @@ Left Join Lookup DIV
 ON T.DivID = DIV.LookupID
 left join Lookup ticksour
 on T.TicketSourceID = ticksour.LookupID 
+left join Lookup dep
+on T.DepartmentID = dep.LookupID 
 Left Join Users MODI
 ON T.LastModifiedBy = MODI.UserID
 Left Join Staff MODIS
@@ -498,6 +503,7 @@ and (ISNULL(@CreatedByList,'') = '' OR CharIndex(',' + convert(varchar,T.LogByID
 and (ISNULL(@TicketTypeList,'') = '' OR CharIndex(',' + convert(varchar,TT.LookupID) +',' ,  ',' + @TicketTypeList + ',') > 0)   
 and (ISNULL(@PriorityList,'') = '' OR CharIndex(',' + convert(varchar,T.PriorityID) +',' ,  ',' + @PriorityList + ',') > 0)  
 and (ISNULL(@DivisionList,'') = '' OR CharIndex(',' + convert(varchar,T.DivID ) +',' ,  ',' + @DivisionList + ',') > 0)  
+and (ISNULL(@TicketDepartment,'') = '' OR CharIndex(',' + convert(varchar,T.DepartmentID ) +',' ,  ',' + @TicketDepartment + ',') > 0)  
 and (ISNULL(@EmployeeList,'') = '' OR CharIndex(',' + convert(varchar,S.StaffID ) +',' ,  ',' + @EmployeeList + ',') > 0)  
 and (ISNULL(@ModifiedByList,'') = '' OR CharIndex(',' + convert(varchar,T.LastModifiedBy ) +',' ,  ',' + @ModifiedByList + ',') > 0)  
 and (ISNULL(@NotifyUsers,'') = '' OR T.TicketID IN (select TicketID from @TicketIDs))  
@@ -627,7 +633,9 @@ Select
 	TSS.Value as SubStatus,
 	ISNULL(TSS.Colour,'#000000') as SubStatusColor,
 	TSSS.Value as SubSubStatus,
-	ISNULL(TSSS.Colour,'#000000') as SubSubStatusColor
+	ISNULL(TSSS.Colour,'#000000') as SubSubStatusColor,
+	T.DepartmentID,
+	dep.Value as Department
 From Tickets T WITH(NOLOCK)
 Left Join (Select MAX(EntityContactID) as EntityContactID, TicketID From TicketContacts Group By TicketID) TC
 ON T.TicketID = TC.TicketID
@@ -641,6 +649,8 @@ Left Join Lookup DIV
 ON T.DivID = DIV.LookupID
 left join Lookup ticksour  
 on T.TicketSourceID = ticksour.LookupID 
+left join Lookup dep
+on T.DepartmentID = dep.LookupID 
 Left Join Users MODI
 ON T.LastModifiedBy = MODI.UserID
 Left Join Staff MODIS
@@ -721,6 +731,7 @@ and (ISNULL(@CreatedByList,'') = '' OR CharIndex(',' + convert(varchar,T.LogByID
 and (ISNULL(@TicketTypeList,'') = '' OR CharIndex(',' + convert(varchar,TT.LookupID) +',' ,  ',' + @TicketTypeList + ',') > 0)   
 and (ISNULL(@PriorityList,'') = '' OR CharIndex(',' + convert(varchar,T.PriorityID) +',' ,  ',' + @PriorityList + ',') > 0)  
 and (ISNULL(@DivisionList,'') = '' OR CharIndex(',' + convert(varchar,T.DivID ) +',' ,  ',' + @DivisionList + ',') > 0)  
+and (ISNULL(@TicketDepartment,'') = '' OR CharIndex(',' + convert(varchar,T.DepartmentID ) +',' ,  ',' + @TicketDepartment + ',') > 0)  
 and (ISNULL(@EmployeeList,'') = '' OR CharIndex(',' + convert(varchar,S.StaffID ) +',' ,  ',' + @EmployeeList + ',') > 0)  
 and (ISNULL(@ModifiedByList,'') = '' OR CharIndex(',' + convert(varchar,T.LastModifiedBy ) +',' ,  ',' + @ModifiedByList + ',') > 0)  
 and (ISNULL(@NotifyUsers,'') = '' OR T.TicketID IN (select TicketID from @TicketIDs))  

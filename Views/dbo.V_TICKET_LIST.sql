@@ -114,7 +114,8 @@ pr.Value as [Priority],
 ISNULL(pr.Colour,'#000000') as PriorityColor,
 a.projectID as ProjectID,
 a.SubStatusID,
-a.SubSubStatusID
+a.SubSubStatusID,
+a.DepartmentID
 from Tickets a
 left join TicketMachine tm
    on a.ticketID = tm.TicketID

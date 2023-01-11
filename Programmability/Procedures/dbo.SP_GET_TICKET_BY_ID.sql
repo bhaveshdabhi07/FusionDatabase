@@ -52,7 +52,8 @@ PriorityID,
 ProjectID,
 (CASE WHEN @ToDoCount > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded,
 LoggedBy,
-DateC
+DateC,
+DepartmentID
 from V_TICKET_LIST where TicketID=@TicketID
 
 DECLARE @History Table(
