@@ -211,7 +211,8 @@ IsToDoAdded bit,
 SubStatus nvarchar(max),
 SubStatusColor nvarchar(max),
 SubSubStatus nvarchar(max),
-SubSubStatusColor nvarchar(max)
+SubSubStatusColor nvarchar(max),
+Department varchar(max)
 )  
   
 Declare @RowCount int  
@@ -401,7 +402,6 @@ where TicketID=T.ticketID
 	ISNULL(TSS.Colour,'#000000') as SubStatusColor,
 	TSSS.Value as SubSubStatus,
 	ISNULL(TSSS.Colour,'#000000') as SubSubStatusColor,
-	T.DepartmentID,
 	dep.Value as Department
 From Tickets T WITH(NOLOCK)
 Left Join (Select MAX(EntityContactID) as EntityContactID, TicketID From TicketContacts Group By TicketID) TC
@@ -634,7 +634,6 @@ Select
 	ISNULL(TSS.Colour,'#000000') as SubStatusColor,
 	TSSS.Value as SubSubStatus,
 	ISNULL(TSSS.Colour,'#000000') as SubSubStatusColor,
-	T.DepartmentID,
 	dep.Value as Department
 From Tickets T WITH(NOLOCK)
 Left Join (Select MAX(EntityContactID) as EntityContactID, TicketID From TicketContacts Group By TicketID) TC
