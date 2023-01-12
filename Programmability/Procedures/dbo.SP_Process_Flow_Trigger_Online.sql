@@ -1199,7 +1199,7 @@ DT.Bcc,ISNULL(DT.ModuleID,ST.ModuleID) as ModuleID,
 isnull(PF.NotifyLinkedTicket ,0)
 FROM @Trigger T
 JOIN (SELECT * FROM ProcessFlow) PF
-	ON T.TriggerArea = PF.TriggerArea and T.TriggerField = PF.Triggerfield AND (ISNULL(T.TriggerValue,'') = '' OR T.TriggerValue = PF.TriggerValue) AND (T.DivisionID = PF.DivisionID  OR PF.DivisionID = 0)
+	ON T.TriggerArea = PF.TriggerArea and T.TriggerField = PF.Triggerfield AND (ISNULL(PF.TriggerValue,'') = '' OR T.TriggerValue = PF.TriggerValue) AND (T.DivisionID = PF.DivisionID  OR PF.DivisionID = 0)
 LEFT JOIN (SELECT * FROM DocumentTemplate where TemplateType = 6) DT
 	ON PF.EmailTemplateID = DT.ID AND isnull(PF.SendEmail,0) = 1
 LEFT JOIN (SELECT * FROM DocumentTemplate where TemplateType = 5) ST
