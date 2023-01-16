@@ -115,7 +115,8 @@ je.FirstName +' '+je.Surname as JobEngineer,
 proj.CreatedFromProjectID,
 hc.Company as HoldingCompany,
 proj.ProjPriority,
-pp.Value as PriorityName
+pp.Value as PriorityName,
+proj.LeadID
 from Projects proj
 Left Join JobTechnician JTT ON proj.ProjectID = JTT.ProjectID
 Left Join Staff S ON JTT.StaffID = S.StaffID
