@@ -69,8 +69,7 @@ LEFT JOIN (SELECT * FROM DocumentTemplate where TemplateType = 6) DT
 LEFT JOIN (SELECT * FROM DocumentTemplate where TemplateType = 5) ST
 	ON PF.EscalateSMSTemplateID = ST.ID
 WHERE PF.ProcessFlowID is not null AND ISNULL(PF.InActive,1) = 0 AND ISNULL(SendEscalation,0) = 1
-AND ISNULL(PF.TriggerValue,'') != '' AND PF.TriggerField = 'Status'
-
+AND ISNULL(PF.TriggerValue,'') != '' AND PF.TriggerField IN ('Status','Problem Type')
 
 DECLARE @TriggerAreas as nvarchar(max)
 set @TriggerAreas = JSON_VALUE(
@@ -122,17 +121,17 @@ BEGIN
 	[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],
 	[FormName],[DocNo], [DocStatus],[DocType],[DocNotes],LastActivityDate,StatusID,EscalateType,EscalateTime,EscalationCountry,ExcludePublicHoliday,
 	ExcludeSaturday,ExcludeSunday)
-	SELECT DISTINCT PF.ProcessFlowID, 'Ticket', T.ticketID, 'Status', LS.Value, null,
+	SELECT DISTINCT PF.ProcessFlowID, 'Ticket', T.ticketID, PF.TriggerField, PF.TriggerValue, null,
 	T.DivID  ,T.EntityID, TEC.EntityContactID, T.SupplierID, TSEC.TicketSupplierContactID,
 	T.UserID,T.LogByID, T.TicketManagerID  as [ManagerUserID], U.UserID as [ClientManagerUserID], 
-	'frmLogTicketnew' as [FormName], T.ticketID, LS.Value as [Status], LT.Value as [Type], T.Reference,
+	'frmLogTicketnew' as [FormName], T.ticketID, (CASE WHEN PF.TriggerField = 'Status' THEN LS.Value ELSE (CASE ISNUMERIC(T.ProbType) WHEN 1 THEN pt.Value ELSE T.ProbType END) END) as [Status], LT.Value as [Type], T.Reference,
 	(CASE WHEN T.LastModifiedDate > T.DateCaptured THEN T.LastModifiedDate ELSE T.DateCaptured END) as LastActivityDate,
-	LS.LookupID,PF.EscalateType,PF.EscalateTime,PF.EscalationCountry,PF.ExcludePublicHoliday,
+	(CASE WHEN PF.TriggerField = 'Status' THEN LS.LookupID ELSE pt.LookupID END),PF.EscalateType,PF.EscalateTime,PF.EscalationCountry,PF.ExcludePublicHoliday,
 	PF.ExcludeSaturday,PF.ExcludeSunday
 	FROM Tickets T
-	JOIN Lookup LS 
-		ON T.tStatus = LS.LookupID 
 	CROSS JOIN (select * from @Escalation where lower(TriggerArea) = 'ticket') PF
+	LEFT JOIN Lookup LS 
+		ON T.tStatus = LS.LookupID 
 	LEFT JOIN (SELECT * FROM TicketContacts) TEC
 		ON T.ticketID = TEC.TicketID 
 	LEFT JOIN (SELECT * FROM TicketSupplierContacts) TSEC
@@ -143,8 +142,10 @@ BEGIN
 		ON E.SalesConsID = U.StaffID 
 	LEFT JOIN Lookup LT 
 		ON T.TicketType = LT.LookupID 
+	left join Lookup pt
+		on (CASE ISNUMERIC(T.ProbType) WHEN 1 THEN Convert(int,T.ProbType) ELSE 0 END) = pt.LookupID
 	WHERE ISNULL(T.isComplete,0) = 0
-	AND T.tStatus = PF.TriggerValueID
+	AND ((PF.TriggerField = 'Status' AND T.tStatus = PF.TriggerValueID) OR (PF.TriggerField = 'Problem Type' AND (CASE ISNUMERIC(T.ProbType) WHEN 1 THEN pt.Value ELSE T.ProbType END) = PF.TriggerValue))
 	--AND (CASE WHEN PF.EscalateType = 1 THEN DateDiff(DAY, isnull((CASE WHEN ISNULL(T.LastModifiedDate,'2000/01/01') > T.DateCaptured THEN T.LastModifiedDate ELSE T.DateCaptured END) ,'2000/01/01'), getdate())
 	--WHEN PF.EscalateType = 2 THEN DateDiff(HOUR, isnull((CASE WHEN ISNULL(T.LastModifiedDate,'2000/01/01') > T.DateCaptured THEN T.LastModifiedDate ELSE T.DateCaptured END) ,'2000/01/01'), getdate())
 	--ELSE DateDiff(MINUTE, isnull((CASE WHEN ISNULL(T.LastModifiedDate,'2000/01/01') > T.DateCaptured THEN T.LastModifiedDate ELSE T.DateCaptured END) ,'2000/01/01'), getdate()) END)  >= isnull(PF.EscalateTime ,0) 
@@ -260,6 +261,8 @@ FROM LeadDetails LD
 	--WHEN PF.EscalateType = 2 THEN DateDiff(HOUR, isnull((isnull(LSL.[Date], LD.DateCreated)) ,'2000/01/01'), getdate())
 	--ELSE DateDiff(MINUTE, isnull((isnull(LSL.[Date], LD.DateCreated)) ,'2000/01/01'), getdate()) END)  >= isnull(PF.EscalateTime ,0) 
 END
+
+select * from @Trigger
 
 Declare @PublicHolidays Table
 (
@@ -445,7 +448,8 @@ BEGIN
 	(
 	ID bigint,
 	Updated bit,
-	StatusID int
+	StatusID int,
+	[Type] varchar(500)
 	)
 	INSERT INTO  ticketStatus_log(EntityID,  TicketID, tStatus, UserID, CurrentStatus, [Date] )
 	SELECT t.EntityID, t.ticketID, ll.Value, null, lll.Value, Getdate()
@@ -458,12 +462,13 @@ BEGIN
 	JOIN Lookup lll on E.EscalateToID = lll.LookupID
 	JOIN (SELECT * FROM ProcessFlow) PF
 		ON E.ProcessFlowID = PF.ProcessFlowID 
-	WHERE TRG.DocNo is not null
+	WHERE TRG.DocNo is not null AND E.TriggerField = 'Status'
 
-	UPDATE Tickets  SET
+	UPDATE Tickets 
+	SET
 	LastModifiedDate = getdate(),
 	tStatus = E.EscalateToID
-	Output inserted.ticketID, 0, inserted.tStatus
+	Output inserted.ticketID, 0, inserted.tStatus,E.TriggerField
 	INTO @Updated
 	FROM Tickets T
 	JOIN (SELECT * FROM @Trigger where triggerArea = 'Ticket') TRG
@@ -472,15 +477,34 @@ BEGIN
 		ON TRG.ProcessFlowID = E.ProcessFlowID 
 	JOIN (SELECT * FROM ProcessFlow) PF
 		ON E.ProcessFlowID = PF.ProcessFlowID 
-	WHERE TRG.DocNo is not null
+	WHERE TRG.DocNo is not null AND E.TriggerField = 'Status'
+
+	UPDATE Tickets 
+	SET
+	LastModifiedDate = getdate(),
+	ProbType = E.EscalateToID
+	Output inserted.ticketID, 0, inserted.ProbType,E.TriggerField
+	INTO @Updated
+	FROM Tickets T
+	JOIN (SELECT * FROM @Trigger where triggerArea = 'Ticket') TRG
+		ON TRG.Docno = T.TicketID 
+	JOIN (SELECT * FROM  @Escalation) E
+		ON TRG.ProcessFlowID = E.ProcessFlowID 
+	JOIN (SELECT * FROM ProcessFlow) PF
+		ON E.ProcessFlowID = PF.ProcessFlowID 
+	WHERE TRG.DocNo is not null AND E.TriggerField = 'Problem Type'
 	
 	
 	--Execute Process flow SP for each updated record sequencially
-	DECLARE @UpdateID AS Bigint = (SELECT MIN(ID) FROM @Updated WHERE Updated = 0)
+	DECLARE @UpdateID AS Bigint 
+	DECLARE @UpdatedType AS varchar(500)
+
+	SELECT @UpdateID = MIN(ID),@UpdatedType = MIN([Type]) FROM @Updated WHERE Updated = 0
+
 	DECLARE @UpdateStatus AS varchar(MAX) = (SELECT [Value] FROM Lookup WHERE LookupID = (SELECT StatusID FROM @Updated WHERE ID = @UpdateID))
 	While (SELECT MIN(ID) FROM @Updated WHERE Updated = 0) <= (SELECT MAX(ID) FROM @Updated WHERE Updated = 0)
 		BEGIN
-			EXEC [SP_Process_Flow_Trigger] 'Ticket', @UpdateID,'Status',@UpdateStatus,1
+			EXEC [SP_Process_Flow_Trigger] 'Ticket', @UpdateID,@UpdatedType,@UpdateStatus,1
 			UPDATE @Updated SET Updated = 1 WHERE ID = @UpdateID
 			SET @UpdateID = (SELECT MIN(ID) FROM @Updated WHERE Updated = 0)
 			SET @UpdateStatus = (SELECT [Value] FROM Lookup WHERE LookupID = (SELECT StatusID FROM @Updated WHERE ID = @UpdateID))

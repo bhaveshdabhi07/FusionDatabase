@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_MANAGE_LOOKUPS]
 (
 @Start AS INT,
@@ -59,7 +58,7 @@ FROM
 (
 select 
 ISNULL(l.Class, ISNULL(lll.class,'')) as Class,
-ISNULL(l.Value, ISNULL(lll.Value,'')) as Name,
+(CASE WHEN l.Class = 'DealStatus' AND sslink.LinkID IS NOT NULL THEN sb.Value + ' - ' ELSE '' END) + ISNULL(l.Value, ISNULL(lll.Value,'')) as Name,
 ISNULL(l.LookupID, lll.LinkLookupID) as ID,
 ll.ModuleID,
 ISNULL(l.info,'') as Info,
@@ -68,6 +67,8 @@ ISNULL(ll.IsLinkedLookup,0) as IsLinkedLookup
 from LinkedLookupModules ll
 left join Lookup l on ll.LookupClass = l.Class
 left join LinkLookup lll on ll.LookupClass = lll.class
+left join SalesBoardStatusLink sslink on l.LookupID = sslink.StatusID
+left join Lookup sb on sslink.SalesBoardID = sb.LookupID
 where (l.LookupID IS NOT NULL OR lll.LinkLookupID IS NOT NULL)
 AND (@ModuleID IS NULL OR ll.ModuleID = @ModuleID)
 AND (@Class IS NULL OR l.Class LIKE '%'+@Class+'%' OR lll.class LIKE '%'+@Class+'%')

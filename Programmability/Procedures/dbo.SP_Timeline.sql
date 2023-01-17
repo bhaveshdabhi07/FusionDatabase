@@ -723,6 +723,63 @@ from
 			and l.TicketID is not null 
 			and l.Type='Due Date'
 
+		UNION ALL --NOTIFY USERS LOG-- (2)
+
+		select 
+			CONVERT(varchar, l.ID) + '##NotifyUsersLog' AS [key], 
+			l.UserID, 
+			l.EntityID,
+			E.Company as Company, 
+			null as EntityContactID, 
+			'' AS EntityContactIDStr, 
+			'NotifyUsersLog' AS Expr1,
+			null as Looup, 
+			u.UserID as CreatedBy, 
+			isnull(stuff((
+				select ',' + s.Firstname+' '+s.Surname
+				from Users u
+				join Staff s
+				on u.StaffID= s.StaffID
+				where s.StaffID in (SELECT s FROM [dbo].[Split] (',',l.tStatus))
+				for xml path('')),1,1,'')
+				,'-') + ' => ' +
+			isnull(stuff((
+			select ',' + s.Firstname+' '+s.Surname
+			from Users u
+			join Staff s
+			on u.StaffID= s.StaffID
+			where s.StaffID in (SELECT s FROM [dbo].[Split] (
+			   ','
+			  ,l.CurrentStatus))
+			for xml path('')
+			),1,1,''),'-')
+			AS Description, 
+			'' AS Subject, 
+			l.Date as DateCreated, 
+			l.Date as Expr4,  
+			isnull(l.tStatus,'-') + ' => ' + l.CurrentStatus AS Expr6, 
+			null as DivID, 
+			U.FirstName + ' ' + U.Surname AS  Created_By, 
+			l.UserID as AssignedTo, 
+			0 AS Perc, 
+			CONVERT(int, l.ID) AS ID, 
+			l.Date AS StartDate, 
+			l.Date AS EndDate,
+			'' as LeadName, 
+			'' as DealName,
+			'' as Location,
+			'' as Comments
+		from ticketStatus_log l
+		left join Entity E 
+			ON l.EntityID = E.EntityID
+		Left Join Users u 
+			on l.UserID = u.UserID
+		left join Staff s 
+			on u.StaffID = s.StaffID
+		WHERE (l.TicketID = @TicketID OR ISNULL(l.TicketID,1) = ISNULL(@LinkedTicketID,0)) 
+			and l.TicketID is not null 
+			and l.Type='Notify Users'
+
 		UNION ALL --TICKET ASSIGNEE LOG-- (2)
 
 		select 
