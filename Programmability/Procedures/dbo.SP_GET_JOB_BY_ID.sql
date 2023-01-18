@@ -81,7 +81,8 @@ STUFF((SELECT Distinct ',' + pc.Value [text()]
          WHERE pc.Class = 'JobAdditional3' AND pc.LinkedTo = p.ProjectID  
          FOR XML PATH(''), TYPE)  
         .value('.','NVARCHAR(MAX)'),1,1,'') as AllAdditional3,
-u.FirstName + ' ' + u.Surname as CreatedBy
+u.FirstName + ' ' + u.Surname as CreatedBy,
+p.LeadID
 from Projects p   
 left join Entity e on p.EntityID = e.EntityID  
 left join Entity hc on e.AlternateCompanyID = hc.EntityID  

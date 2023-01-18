@@ -47,7 +47,8 @@ CREATE PROCEDURE [dbo].[DEALList]
 @DealIDs nvarchar(max)=null,
 @ProspectStage nvarchar(max)  = null,
 @Text nvarchar(max)  = null,
-@CreatedBy nvarchar(max)  = null
+@CreatedBy nvarchar(max)  = null,
+@isJoblink bit = null
 )
 AS
 /***************************************************************************
@@ -105,6 +106,7 @@ DECLARE @DealIDsParam nvarchar(max)=@DealIDs
 DECLARE @ProspectStageParam nvarchar(max)  = @ProspectStage
 DECLARE @CreatedByParam nvarchar(max)  = @CreatedBy
 DECLARE @TextParam nvarchar(max)  = @Text
+DECLARE @isJoblinkParam bit = @isJoblink
 
 BEGIN
 
@@ -366,7 +368,15 @@ OR
 (LD.LeadID NOT IN (SELECT PipelineLeadFromId FROM COST_ESTIMATE_MASTER WHERE PipelineLeadFromId IS NOT NULL))
 )
 ))
-
+AND (ISNULL(@isJoblinkParam, 0) = 0 OR
+(@isJoblinkParam = 1
+AND
+(
+LD.LeadID = ISNULL(@DealIdParam, 0)
+OR
+(LD.LeadID NOT IN (SELECT LeadID FROM Projects WHERE LeadID IS NOT NULL and isJob=1))
+)
+))
 AND (@RegionParam ='0' OR CharIndex(','+convert(varchar,LD.Sales_Region)+',',','+@RegionParam+',')>0)
 AND (@LeadNameParam IS NULL OR LD.LeadName like '%'+ @LeadNameParam + '%' OR CAST(LD.LeadID as varchar(50)) like '%'+ @LeadNameParam + '%')
 AND (@CompanyParam IS NULL OR EN.EntityID = @CompanyParam)
@@ -691,7 +701,15 @@ OR
 (LD.LeadID NOT IN (SELECT PipelineLeadFromId FROM COST_ESTIMATE_MASTER WHERE PipelineLeadFromId IS NOT NULL))
 )
 ))
-
+AND (ISNULL(@isJoblinkParam, 0) = 0 OR
+(@isJoblinkParam = 1
+AND
+(
+LD.LeadID = ISNULL(@DealIdParam, 0)
+OR
+(LD.LeadID NOT IN (SELECT LeadID FROM Projects WHERE LeadID IS NOT NULL))
+)
+))
 AND (@RegionParam ='0' OR CharIndex(','+convert(varchar,LD.Sales_Region)+',',','+@RegionParam+',')>0)
 AND (@LeadNameParam IS NULL OR LD.LeadName like '%'+ @LeadNameParam + '%' OR CAST(LD.LeadID as varchar(50)) like '%'+ @LeadNameParam + '%')
 AND (@CompanyParam IS NULL OR EN.EntityID = @CompanyParam)
