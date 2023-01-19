@@ -195,7 +195,8 @@ FROM
 	CONVERT(bit, 'false') AS isExpired,
 	P.DateAdded as CreatedDate,
 	E.Email,
-	(select TOP 1 Date from JobStatus_Log where JobID = P.ProjectID order by Date desc) as StatusDate
+	(select TOP 1 Date from JobStatus_Log where JobID = P.ProjectID order by Date desc) as StatusDate,
+	ISNULL(EA.Address1,'') + ISNULL(', ' + EA.Address2,'') + ISNULL(', ' + EA.City,'') + ISNULL(', ' + EA.Province, '') + ISNULL(', ' + EA.Country,'') as [CompanyAddress]
 	From Projects P
 	Left Join COST_ESTIMATE_MASTER CEM
 	ON P.CEDocID = CEM.DocID
@@ -207,6 +208,8 @@ FROM
 	on P.ProjectManagerID =stf.StaffID
 	Left Join Entity INVE
 	ON P.InvoiceEntityID = INVE.EntityID
+	LEFT JOIN (Select EntityID, MAX(Address1) as [Address1], MAX(Address2) as Address2, MAX(City) as City, MAX(Region) as Province, MAX(Country) as Country From EntityAddress Where AddressType LIKE '%Physical%' Group By EntityID) EA
+	ON P.EntityID = EA.EntityID
 	where P.IsJob = 1 AND P.ProjectStateID IS NOT NULL AND
 	(@IsAdmin = 1 OR @IsJobManager = 1 OR P.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))
 	and (@JobNo IS NULL OR Convert(varchar(50), P.ProjectID) LIKE '%'+@JobNo+'%' OR Convert(varchar(50), P.JobCode) LIKE '%'+@JobNo+'%')
