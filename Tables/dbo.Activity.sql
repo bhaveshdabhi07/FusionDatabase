@@ -41,3 +41,8 @@
 )
 ON [PRIMARY]
 GO
+
+CREATE INDEX [IX_Activity_ProjectID]
+  ON [dbo].[Activity] ([ProjectID], [isComplete], [DateAction], [UserID])
+  ON [PRIMARY]
+GO

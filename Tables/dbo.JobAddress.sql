@@ -24,3 +24,9 @@ CREATE INDEX [FK_JobAddress_ProjectID]
   ON [dbo].[JobAddress] ([ProjectID])
   ON [PRIMARY]
 GO
+
+CREATE INDEX [IX_Job_Address_ProjectID]
+  ON [dbo].[JobAddress] ([ProjectID], [AddressType])
+  INCLUDE ([Address1], [Address2], [Address3], [City], [Region], [Code], [Country], [Address4])
+  ON [PRIMARY]
+GO

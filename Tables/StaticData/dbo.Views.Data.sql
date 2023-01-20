@@ -42259,9 +42259,13 @@ Left Join (SELECT GLCodeID, convert(varchar,GLCode) + '' - '' + isnull(L.Value,'
 	on GL.GLCodeID=DM.OverrideGLCodeID
 LEFT JOIN AccStock STK
 	ON Stk.StockID = DM.StockID
+LEFT JOIN (SELECT * FROM Lookup where class like ''StockType'') ST
+	ON STK.StockType = ST.Lookupid
+LEFT JOIN (SELECT * FROM LinkLookup where class like ''StockSubType'') SST
+	ON STK.SubTypeID = SST.LinkLookupID
 {where}
 ORDER BY DocID Desc
-', 0, '2022-08-11 10:26:43.000', NULL, 0, 1, 'FUSIONDEV', 'Administrator')
+', 0, '2023-01-08 14:24:21.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (777, N'cv_Acc_Liquidity_Forecast', N'', N'SET NOCOUNT ON
 
 Declare @FromDate as datetime
@@ -45422,20 +45426,14 @@ dbo.fnFormatNumber([Total VAT]) as [Total VAT],
 dbo.fnFormatNumber([Total Incl. VAT]) as [Total Incl. VAT],
 dbo.fnFormatNumber([Est. Cost]) as [Est. Cost],
 dbo.fnFormatNumber([Profit]) as [Profit],
-
 dbo.fnFormatNumber(CASE [Est. Cost] WHEN 0 THEN 0 ELSE [Profit] / [Est. Cost] END * 100) as [Margin %],
-
 dbo.fnFormatNumber(
-
 CASE [Total Ex. VAT] WHEN 0 THEN 0 ELSE 
 (CASE [Est. Cost] WHEN 0 THEN 0 ELSE ([Total Ex. VAT] - [Est. Cost]) / [Total Ex. VAT] END * 100) 
-END
-
-) as [GP]
-
+END) as [GP]
 FROM 
 (
-    SELECT Convert(Varchar,DD.LineID) + ''#'' + DocType as [DocID], DocType as [Doc. Type], left(''00000000'', 8- len(DM.DocNo)) + convert(varchar,DM.DocNo) as [Doc. No.], 
+    SELECT Convert(Varchar,DD.LineID) as [DocID], DocType as [Doc. Type], left(''00000000'', 8- len(DM.DocNo)) + convert(varchar,DM.DocNo) as [Doc. No.], 
     DM.DivisionID as [DivisionID], DM.EntityID ,isnull(DM.UseEC,0) as [UseEC],
     [ClientPO], P.ProjectName  as [Project],    isnull(DM.Memo,'''') as Notes, 
     DateCreated as [Created],DateCompleted as [Doc. Date],DocStatus as [Status], DM.SalesRepID as [SalesRepID],DM.CreatedBy,
@@ -45478,7 +45476,67 @@ LEFT JOIN (SELECT EntityContactID, CASE WHEN isnull(Accountnum,'''') ='''' THEN 
 LEFT JOIN (SELECT lookupid,value FROM Lookup where class = ''salescons'') ExtSal
     ON E.SalesConsID = ExtSal.lookupid
 {where}
-', 0, NULL, NULL, NULL, 1, 'DYLAN-LAPTOP', 'dylana')
+
+union all
+
+select NULL,''Total'',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,
+dbo.fnFormatNumber(Sum(cast(isnull(replace([Total Ex. VAT], '','',''''), 0) as float))) as [Total Ex. VAT],
+dbo.fnFormatNumber(sum(cast(Isnull(replace([Total VAT], '','',''''),0) as float))) as [Total VAT], 
+dbo.fnFormatNumber(Sum(cast(Isnull(Replace([Total Incl. VAT], '','',''''), 0) as float))) as [Total Incl. VAT], 
+dbo.fnFormatNumber(Sum(cast(Isnull(Replace([Est. Cost], '','',''''), 0) as float))) as [Est. Cost], 
+dbo.fnFormatNumber(Sum(cast(Isnull(Replace(Profit, '','',''''), 0) as float))) as Profit, 
+dbo.fnFormatNumber(Sum(cast(Isnull(Replace((CASE [Est. Cost] WHEN 0 THEN 0 ELSE [Profit] / [Est. Cost] END * 100 ), '','',''''),0) as float))) as [Margin %], 
+dbo.fnFormatNumber(Sum(cast(Isnull(Replace((CASE [Total Ex. VAT] WHEN 0 THEN 0 ELSE 
+                    (CASE [Est. Cost] WHEN 0 THEN 0 ELSE ([Total Ex. VAT] - [Est. Cost]) / [Total Ex. VAT] END * 100) 
+                    END), '','',''''),0) as float))) as GP
+FROM 
+(
+    SELECT DD.LineID as [DocID], DocType as [Doc. Type], left(''00000000'', 8- len(DM.DocNo)) + convert(varchar,DM.DocNo) as [Doc. No.], 
+    DM.DivisionID as [DivisionID], DM.EntityID ,isnull(DM.UseEC,0) as [UseEC],
+    [ClientPO], P.ProjectName  as [Project],    isnull(DM.Memo,'''') as Notes, 
+    DateCreated as [Created],DateCompleted as [Doc. Date],DocStatus as [Status], DM.SalesRepID as [SalesRepID],DM.CreatedBy,
+    DM.Currency,convert(varchar,cast(DM.ROE as money),1) as [R.O.E.],DD.StockCode, DD.StockDescription, DD.Qty,
+    CASE doctype when ''Credit Note'' then -1 ELSE 1 END * ([Total Ex. VAT] / isnull(DM.ROE,1)) as [Total Ex. VAT], 
+    CASE doctype when ''Credit Note'' then -1 ELSE 1 END * (([Total Incl. VAT] - [Total Ex. VAT])  / isnull(DM.ROE,1)) as [Total VAT], 
+    CASE doctype when ''Credit Note'' then -1 ELSE 1 END * ([Total Incl. VAT]  / isnull(DM.ROE,1))  as [Total Incl. VAT],
+    CASE doctype when ''Credit Note'' then -1 ELSE 1 END * ([Est. Cost]  / isnull(DM.ROE,1))  as [Est. Cost],
+     (
+        CASE doctype when ''Credit Note'' then -1 ELSE 1 END * ([Total Ex. VAT] / isnull(DM.ROE,1))
+        -
+        CASE doctype when ''Credit Note'' then -1 ELSE 1 END * ([Est. Cost]  / isnull(DM.ROE,1))
+    ) as [Profit],
+    DM.Period, DM.BatchID
+    FROM DEBTOR_MASTER DM
+    LEFT JOIN (SELECT LineID, DocID, StockCode,StockDescription,Qty,
+                (PriceEx * Qty * ((100 - isnull(Discperc,0))/100)) as [Total Ex. VAT],
+                 (PriceEx * Qty * ((100 - isnull(Discperc,0))/100) * (isnull(Tax,0) /100 + 1) ) as [Total Incl. VAT], 
+                 Cast((isnull(CostPriceEx,0) * qty) as money) as [Est. Cost], 
+                 (PriceEx * Qty * (( isnull(Discperc,0) )/100)) as [Total Discount]
+                 FROM DEBTOR_DETAIL WHERE isnull(ComponentOfLineID,0) = 0 ) DD
+    ON DM.DocID = DD.Docid
+    LEFT JOIN (SELECT MAX(StockID) as [StockID], DocID, StockDescription FROM DEBTOR_DETAIL where  stockid = -5 group by docid, stockdescription ) SD
+    ON DM.DocID = SD.DocID
+    LEFT JOIN (SELECT ProjectID, ProjectName From Projects) P
+    ON DM.ProjectID = P.ProjectID
+        
+
+) A
+LEFT JOIN (SELECT UserID, isnull(Firstname,'''') + '' '' + isnull(Surname,'''') as [Consultant] FROM Users) U
+    On A.SalesRepID = U.UserID
+LEFT JOIN (SELECT LookupID, Value FROM Lookup where class =''Divisions'') LD
+    ON A.DivisionID = LD.LookupID
+LEFT JOIN (SELECT EntityID, CASE WHEN isnull(Accountnum,'''') ='''' THEN Convert(varchar,EntityID) ELSE Accountnum END as [AccountNum], Company,SalesConsID, AlternateCompanyID FROM Entity) E
+    ON A.EntityID = E.EntityID AND isnull(A.useEC,0) = 0
+LEFT JOIN (SELECT EntityID, CASE WHEN isnull(Accountnum,'''') ='''' THEN Convert(varchar,EntityID) ELSE Accountnum END as [AccountNum], Company,SalesConsID FROM Entity) EH
+    ON E.AlternateCompanyID = EH.EntityID AND isnull(A.useEC,0) = 0
+LEFT JOIN (SELECT EntityContactID, CASE WHEN isnull(Accountnum,'''') ='''' THEN Convert(varchar,EntityContactID) ELSE Accountnum END as [AccountNum],isnull(Firstname,'''') + '' '' + isnull(surname,'''') as [Contact] FROM EntityContact) EC
+    ON A.Entityid = EC.EntityContactID AND isnull(A.useEC,0) = 1
+LEFT JOIN (SELECT lookupid,value FROM Lookup where class = ''salescons'') ExtSal
+    ON E.SalesConsID = ExtSal.lookupid
+{where}
+
+
+', 0, '2023-01-11 14:36:13.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (814, N'cv_pop_years_sales', N'', N'SELECT 1, ''Jan '' + CONVERT(VARCHAR, YEAR(GETDATE()))
 UNION ALL 
 SELECT 2, ''Feb '' + CONVERT(VARCHAR, YEAR(GETDATE()))
@@ -46020,6 +46078,50 @@ AND D.ReqNum - (SELECT COUNT(*) FROM EntityDocument WHERE DocTypeID = D.DocTypeI
 
 order by ID, Keywords,[Name]', 0, '2021-03-15 08:43:43.000', NULL, 0, 1, 'FUSIONDEV', 'Arvindt')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (830, N'cv_PurchasesByProduct', N'', N'--cv_PurchasesByProduct
+
+IF OBJECT_ID (''tempdb..#tblExport'') IS NOT NULL
+	DROP TABLE #tblExport
+
+
+SET ANSI_WARNINGS OFF
+SET NOCOUNT ON 
+
+Create TABLE #tblExport
+(
+	DocID VARCHAR (131),
+	[Doc. Type] VARCHAR (100),
+	[Doc. No.] VARCHAR (38),
+	Division NVARCHAR (4000),
+	Account VARCHAR (50),
+	Supplier NVARCHAR (255),
+	[Holding Company] NVARCHAR (255),
+	[Ref. Number] VARCHAR (500),
+	Project VARCHAR (5258),
+	Notes VARCHAR (255),
+	Created VARCHAR (30),
+	[Doc. Date] VARCHAR (30),
+	Status VARCHAR (20),
+	Consultant VARCHAR (101),
+	Container VARCHAR (500),
+	Type NVARCHAR (4000),
+	[Sub Type] VARCHAR (500),
+	Code VARCHAR (255),
+	Description VARCHAR (8000),
+	Comments VARCHAR (2000),
+	[GL Group] NVARCHAR (4000),
+	Qty FLOAT,
+	Currency VARCHAR (50),
+	[R.O.E.] VARCHAR (30),
+	[Total Ex. VAT] FLOAT,
+	[Total VAT] FLOAT,
+	[Total Incl. VAT] FLOAT,
+	[Est. Cost] FLOAT,
+	Profit FLOAT,
+	[Margin %] FLOAT,
+	GP FLOAT
+	)
+
+Insert into  #tblExport
 SELECT
 	DocID
    ,[Doc. Type]
@@ -46048,30 +46150,26 @@ SELECT
    ,StockDescription AS [Description]
    ,A.[Comments]
    ,L.Value AS [GL Group]
-   ,dbo.fnFormatNumber([Qty]) AS [Qty]
+   ,[Qty]
    ,Currency
    ,[R.O.E.]
-   ,dbo.fnFormatNumber([Total Ex. VAT]) AS [Total Ex. VAT]
-   ,dbo.fnFormatNumber([Total VAT]) AS [Total VAT]
-   ,dbo.fnFormatNumber([Total Incl. VAT]) AS [Total Incl. VAT]
-   ,dbo.fnFormatNumber([Est. Cost]) AS [Est. Cost]
-   ,dbo.fnFormatNumber([Profit]) AS [Profit]
-   ,dbo.fnFormatNumber(CASE [Est. Cost]
+   ,[Total Ex. VAT]
+   ,[Total VAT]
+   ,[Total Incl. VAT]
+   ,[Est. Cost]
+   ,[Profit]
+   ,(CASE [Est. Cost]
 		WHEN 0 THEN 0
 		ELSE [Profit] / [Est. Cost]
 	END * 100) AS [Margin %]
-   ,dbo.fnFormatNumber(
-
+   ,
 	CASE [Total Ex. VAT]
 		WHEN 0 THEN 0
 		ELSE (CASE [Est. Cost]
 				WHEN 0 THEN 0
 				ELSE ([Total Ex. VAT] - [Est. Cost]) / [Total Ex. VAT]
 			END * 100)
-	END
-
-	) AS [GP]
-
+	END AS [GP]
 FROM (SELECT
 		CONVERT(VARCHAR, DD.LineID) + ''#'' + DocType AS [DocID]
 	   ,DocType AS [Doc. Type]
@@ -46255,7 +46353,7 @@ LEFT JOIN (SELECT
 		LookupID
 	   ,Value
 	FROM Lookup
-	WHERE class LIKE ''JournalType''
+	WHERE class LIKE ''JournalTpe''
 	UNION ALL
 	SELECT
 		-1
@@ -46325,9 +46423,21 @@ LEFT JOIN (SELECT
 		-18
 	   ,''OPENING BALANCE'') L
 	ON A.JournalID = L.LookupID
-
 {where}
-ORDER BY LLC.Value, A.[Type], A.[Sub Type], A.StockCode', 0, '2019-01-23 15:30:55.000', NULL, 0, 1, 'JOHAN-LAPTOP', 'JohanB')
+ORDER BY LLC.Value, A.[Type], A.[Sub Type], A.StockCode
+
+insert into #tblExport
+SELECT 
+''999999999999'',
+''Total'',
+NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,Sum(Isnull([Total Ex. VAT],0)) AS [Total Ex. VAT],Sum(Isnull([Total VAT],0)) AS [Total VAT],Sum(Isnull([Total Incl. VAT],0)) AS [Total Incl. VAT],Sum(Isnull([Est. Cost],0)) AS [Est. Cost],Sum(Isnull([Profit],0)) AS [Profit],Sum(Isnull([Margin %],0)) AS [Margin %],Sum(Isnull([GP],0)) AS [GP] FROM #tblExport
+
+SELECT 
+DocID, [Doc. Type], [Doc. No.], Division, Account, Supplier, [Holding Company], [Ref. Number],Project, Notes, Created, [Doc. Date], Status, Consultant, Container, Type, [Sub Type],Code, Description, Comments, [GL Group], Qty, Currency, [R.O.E.],dbo.fnFormatNumber([Total Ex. VAT]) AS[Total Ex. VAT],dbo.fnFormatNumber([Total VAT]) AS [Total VAT],dbo.fnFormatNumber([Total Incl. VAT]) AS [Total Incl. VAT],dbo.fnFormatNumber([Est. Cost]) AS [Est. Cost],dbo.fnFormatNumber([Profit]) AS [Profit],dbo.fnFormatNumber([Margin %]) AS [Margin %],dbo.fnFormatNumber([GP]) AS [GP] FROM #tblExport order by DocId
+
+SET ANSI_WARNINGS ON
+SET NOCOUNT OFF
+', 0, '2023-01-12 18:48:07.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (831, N'cv_Print_JobCard_Header_Doc_PickingSlip', N'', N'SELECT 
 
 {subtotal} As [<subtotal>],
@@ -153333,6 +153443,53 @@ Set @date = cast(''{date}'' as date)
 Select Count(AccPeriodID) from AccAccountingPeriod  where getdate() between StartDate and EndDate  and DivisionID = @DivisionID and @date between startdate and EndDate
 
 ', 0, '2022-12-14 12:50:04.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+GO
+SET IDENTITY_INSERT dbo.Views OFF
+GO
+SET IDENTITY_INSERT dbo.Views ON
+GO
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1969, N'cv_GetDaysName', N'', N'select * from (
+SELECT 1 AS ID, ''Monday'' AS [Day]
+UNION ALL 
+SELECT 2 AS ID, ''Tuesday'' AS [Day]
+UNION ALL 
+SELECT 3 AS ID, ''Wednesday'' AS [Day]
+UNION ALL 
+SELECT 4 AS ID, ''Thursday'' AS [Day]
+UNION ALL 
+SELECT 5 AS ID, ''Friday'' AS [Day]
+UNION ALL 
+SELECT 6 AS ID, ''Saturday'' AS [Day]
+UNION ALL 
+SELECT 7 AS ID, ''Sunday'' AS [Day]
+) t order by ID desc', 0, '2022-12-20 09:47:49.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1970, N'cv_debtor_openbal_allocation', N'', N'--cv_debtor_openbal_allocation
+DECLARE @DivisionID as varchar(max)
+DECLARE @Date as datetime
+DECLARE @EntityID bigint 
+
+set @Date = ''{date}''
+set @DivisionID = ''{divisionid}''
+set @EntityID = {entityid}
+
+SELECT * From (				
+		SELECT M.DocId, m.DocType, Convert(Varchar,M.DateCompleted,111) as Date,  dbo.fnFormatNumber(isnull(PaymentPortion,0)) as [Paid], isnull(SettlementDiscount,0) as [Discounted]  
+		FROM DEBTOR_MASTER M LEFT JOIN (SELECT PaymentPortion, InvoiceDocID, PaymentDocID, SettlementDiscount  FROM DEBTOR_PAYMENT) P ON M.DocID  = P.PaymentDocID 
+		WHERE DocType = ''Payment Receipt'' AND DocStatus = ''Completed'' AND (InvoiceDocID = -1) AND (DateCompleted < @Date)  AND (M.EntityID = @EntityID) AND (M.DivisionID = @DivisionID) 
+
+		UNION ALL
+
+		SELECT M.DocId, m.DocType, Convert(Varchar,M.DateCompleted,111) as Date,  dbo.fnFormatNumber(isnull(PaymentPortion,0)) as [Paid], isnull(SettlementDiscount,0) as [Discounted]  
+		FROM DEBTOR_MASTER M LEFT JOIN (SELECT PaymentPortion, InvoiceDocID, PaymentDocID, SettlementDiscount  FROM DEBTOR_PAYMENT) P ON M.DocID  = P.PaymentDocID 
+		WHERE DocType =''Credit Note''  AND isnull(M.PreviousDocID,0) = 0  AND DocStatus = ''Completed'' AND (InvoiceDocID = -1) AND (DateCompleted < @Date)  AND (M.EntityID = @EntityID) AND (M.DivisionID = @DivisionID) 
+
+		UNION ALL
+
+		SELECT  LAD.DocID, ''Inter-Ledger Transfer'', Convert(Varchar,LAD.AdjustDate,111) as Date, dbo.fnFormatNumber(isnull(Credit,0) - isnull(Debit,0)) as [TrnAllocated], null FROM LEDGER_ADJUST_DETAIL LAD 
+				WHERE isnull(LAD.InvoiceDocID, 0)  =-1 
+				AND (AdjustDate < @Date)
+				AND (LAD.EntityID = @EntityID) AND (LAD.DivisionID = @DivisionID)
+) Q1  order by date			', 0, '2022-12-21 18:23:07.000', 0, 0, 1, 'FUSIONDEV', 'YogeshA')
 GO
 SET IDENTITY_INSERT dbo.Views OFF
 GO

@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE PROCEDURE [dbo].[SP_GetPushNotification]
 (
 @PrevDate datetime,
@@ -17,6 +14,10 @@ as
 --Last modified by   :      Bhavesh Dabhi	
 --Last modified      :      2021/01/01
 --Comments		     :      resolved the toke replace issue in the SP
+
+--DECLARE @PrevDate as datetime  = '2023-01-11 09:38:38.297'
+--DECLARE @Date as datetime  ='2023-01-11 09:43:38.297'
+--DECLARE @NextDate as datetime  ='2023-01-11 09:48:38.297'
 
 DECLARE @Notifications AS TABLE
 (
@@ -294,7 +295,7 @@ REPLACE(
 REPLACE(
 REPLACE(
 REPLACE(
-[Message],'{Cell no}',ISNULL(EC.Phone1, ISNULL(e.Switchboard,''))),
+[Message] COLLATE SQL_Latin1_General_CP1_CI_AS,'{Cell no}',ISNULL(EC.Phone1, ISNULL(e.Switchboard,''))),
 '{Company Name}', ISNULL(e.Company,'')),
 '{Contact name}',ISNULL(Ec.FirstName,'')+' '+ISNULL(Ec.Surname,'')),
 '{Email}',ISNULL(Ec.Email,'')),
@@ -332,7 +333,7 @@ REPLACE(
 REPLACE(
 REPLACE(
 REPLACE(
-[Message],'{Cell no}',ISNULL(EC.Phone1, ISNULL(e.Switchboard,''))),
+[Message] COLLATE SQL_Latin1_General_CP1_CI_AS,'{Cell no}',ISNULL(EC.Phone1, ISNULL(e.Switchboard,''))),
 '{Company Name}', ISNULL(e.Company,'')),
 '{Contact name}',ISNULL(Ec.FirstName,'')+' '+ISNULL(Ec.Surname,'')),
 '{Email}',ISNULL(Ec.Email,'')),
@@ -379,7 +380,7 @@ REPLACE(
 REPLACE(
 REPLACE(
 REPLACE(
-[Message],'{Cell no}',ISNULL(EC.Phone1, ISNULL(e.Switchboard,''))),
+[Message] COLLATE SQL_Latin1_General_CP1_CI_AS,'{Cell no}',ISNULL(EC.Phone1, ISNULL(e.Switchboard,''))),
 '{Company Name}', ISNULL(e.Company,'')),
 '{Contact name}',ISNULL(Ec.FirstName,'')+' '+ISNULL(Ec.Surname,'')),
 '{Email}',ISNULL(Ec.Email,'')),
@@ -417,7 +418,7 @@ REPLACE(
 REPLACE(
 REPLACE(
 REPLACE(
-[Message],'{Cell no}',ISNULL(EC.Phone1, ISNULL(e.Switchboard,''))),
+[Message] COLLATE SQL_Latin1_General_CP1_CI_AS,'{Cell no}',ISNULL(EC.Phone1, ISNULL(e.Switchboard,''))),
 '{Company Name}', ISNULL(e.Company,'')),
 '{Contact name}',ISNULL(Ec.FirstName,'')+' '+ISNULL(Ec.Surname,'')),
 '{Email}',ISNULL(Ec.Email,'')),
@@ -896,7 +897,7 @@ REPLACE(
 REPLACE(
 REPLACE(
 REPLACE(
-[Message],'{ContactEmail}',ISNULL(ec.Email,'')),
+[Message] COLLATE SQL_Latin1_General_CP1_CI_AS,'{ContactEmail}',ISNULL(ec.Email,'')),
 '{ContactName}',ISNULL(ec.FirstName,'') +' '+ISNULL(ec.Surname,'')),
 '{Company}', ISNULL(e.Company,'')),
 '{ContactTel}',ISNULL(ec.Phone1,'')),

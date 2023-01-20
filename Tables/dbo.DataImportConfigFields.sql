@@ -9,6 +9,7 @@
   [IsLookup] [bit] NULL,
   [LookupSQL] [text] NULL,
   [LookupType] [varchar](20) NULL,
+  [DisplayOrder] [int] NULL,
   CONSTRAINT [PK_DataImportConfigFields] PRIMARY KEY CLUSTERED ([ImportFieldId])
 )
 ON [PRIMARY]

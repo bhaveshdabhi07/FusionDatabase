@@ -703,7 +703,7 @@ BEGIN
 		PriceEx * Qty * ((100 - isnull(discperc,0)) /100) * isnull(ROE,1) as [Dr],Null as [Cr],
 		PriceEx * Qty * ((100 - isnull(discperc,0)) /100)  as [ForeignDr],Null as [ForeignCr],
 		DM.Currency, DM.ROE,
-		DD.StockID,DM.ClientPO as [Ref], STK.JournalID as [JournalID],
+		DD.StockID,DM.ClientPO as [Ref], GL.GLCategoryID as [JournalID],
 		CASE WHEN isnull(STK.BalanceSheetOnly,0)  = 1 then null ELSE DD.ReportCategoryID END ,
 		DM.Memo, DD.Comments, isnull(DD.ProjectID,DM.ProjectID), DD.AssetID,
 		0 as [TaxTypeID], 0 as [isOutputTax], 0 as [IsTax], DM.EntityID, DD.JobDepartmentID

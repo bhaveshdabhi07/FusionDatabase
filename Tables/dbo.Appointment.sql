@@ -78,3 +78,8 @@
 ON [PRIMARY]
 TEXTIMAGE_ON [PRIMARY]
 GO
+
+CREATE INDEX [IX_Appointment_ProjectID]
+  ON [dbo].[Appointment] ([ProjectID], [Held], [ForUserID], [Date])
+  ON [PRIMARY]
+GO

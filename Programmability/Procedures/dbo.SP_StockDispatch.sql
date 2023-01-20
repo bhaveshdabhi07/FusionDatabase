@@ -6,15 +6,15 @@ AS
 
 --Created by: Hal Fynn
 --Created date: 2016/02/05 09:39
---Last modified by: Freddy Schlechter
---Last modified: 2020/06/25 10:38
---Comments: Changed return result
+--Last modified by: Jarod Hardouin
+--Last modified: 2023/01/18 13:25
+--Comments: Added a check for: 'Check if dispatch notice has already been completed'
 
 
 SET ANSI_WARNINGS OFF
 SET NOCOUNT ON
 
---DECLARE @DocID int = 41764
+--DECLARE @DocID int = 42952
 DECLARE @Error as varchar(8000)
 DECLARE @ValidPeriod as Integer
 DECLARE @AutoCreateInvoice as bit
@@ -62,6 +62,12 @@ ON DM.PreviousDocID = DDI.DocID AND DD.StockID = DDI.StockID
 where PreviousDocID = (SELECT Top 1 PreviousDocID FROM DEBTOR_MASTER WHERE DocID = @DocID) AND DM.DocType = 'Dispatch Note'
 GROUP BY DD.StockID, Invoiced, DD.StockCode  
 Having Invoiced < Sum(IsNull(DD.Qty, 0)) ),'')
+
+--Check if dispatch notice has already been completed
+SET @Error = isnull(@Error,'') + char(13) +
+isnull((SELECT Top 1  'This dispatch note has already been completed.'
+FROM DEBTOR_MASTER DM  
+where DocStatus = 'Completed' and DocID = @DocID), '')
 
 --Check for stock still requiring serial numbers
 SET @Error = isnull(@Error,'') + char(13) +

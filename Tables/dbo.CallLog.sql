@@ -105,6 +105,11 @@ CREATE INDEX [IX_CallLog_EntityContactID]
   ON [PRIMARY]
 GO
 
+CREATE INDEX [IX_CallLog_ProjectID]
+  ON [dbo].[CallLog] ([ProjectID], [isComplete], [UserID], [ApptDate])
+  ON [PRIMARY]
+GO
+
 CREATE INDEX [IX_CallLog_UserID]
   ON [dbo].[CallLog] ([UserID])
   ON [PRIMARY]

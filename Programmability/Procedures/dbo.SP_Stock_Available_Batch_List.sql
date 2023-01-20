@@ -36,6 +36,7 @@ where SC.stockid = @StockID
 AND SB.BatchNumber like '%' + @TextSearch + '%'
 AND isnull(SC.StockBatchID,0) > 0
 AND (ISNULL(@ContainerID,0) = 0 OR SC.ContainerID = @ContainerID)
+AND SC.AdjustDate <= @DateCompleted
 Group By SB.StockBatchID, SC.StockID, SC.StockBatchID,SB.BatchNumber,SB.MAnufacturedDate,SB.BestBeforeDate,SB.ExpiryDate, LSB.Value
 Having sum(Qty * ratio) > 0
 GO

@@ -25,7 +25,7 @@ DECLARE @UserID as int = 1
 --Created date : 2019/08/25 12:00
 --Last modified by : Freddy Schlechter
 --Last modified : 2020/12/03 08:02
---Comments		:	Removed Comment and DebtorDetail Join as this was causing Duplicates.
+--Comments : Removed Comment and DebtorDetail Join as this was causing Duplicates.
 
 Set @DateFrom = DateAdd(second,-1,@DateFrom)
 
@@ -73,7 +73,7 @@ AND Charindex( ',' + convert(varchar,isnull(G.DivisionID,0)) +',' , ',' + @Filte
 AND G.DivisionID IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserID)
 AND (Charindex(G.Type,@FilterGLTypes) > 0 OR @FilterGLTypes = '' )
 AND (Charindex(GC.ReportHeading ,@FilterReportHeading) > 0 OR @FilterReportHeading = '' )
-AND (Charindex( ',' + convert(varchar,isnull(G.ReportCategoryID,0)) +',' , ',' + @FilterReportCatgoryIDs + ','  ) > 0 OR @FilterReportCatgoryIDs ='')
+AND /*ISNULL(G.ReportCategoryID,0) = 0 OR*/ (Charindex( ',' + convert(varchar,isnull(G.ReportCategoryID,0)) +',' , ',' + @FilterReportCatgoryIDs + ','  ) > 0 /*OR @FilterReportCatgoryIDs =''*/)
 AND (Charindex( ',' + convert(varchar,isnull(G.JobDepartmentID,0)) +',' , ',' + @FilterBusinessUnitIDs + ','  ) > 0 OR @FilterBusinessUnitIDs ='')
 AND (isnull(P.ProjectNum + ' - ','') + isnull(P.ProjectName,'') like '%' + @FilterProject + '%' OR @FilterProject = '')
 AND (isnull(A.SerialNo,'') like '%' + @FilterAsset + '%' OR @FilterAsset = '')
@@ -121,7 +121,7 @@ AND Charindex( ',' + convert(varchar,isnull(G.DivisionID,0)) +',' , ',' + @Filte
 AND G.DivisionID IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserID)
 AND (Charindex(G.Type,@FilterGLTypes) > 0 OR @FilterGLTypes = '' )
 AND (Charindex(GC.ReportHeading ,@FilterReportHeading) > 0 OR @FilterReportHeading = '' )
-AND (Charindex( ',' + convert(varchar,isnull(G.ReportCategoryID,0)) +',' , ',' + @FilterReportCatgoryIDs + ','  ) > 0 OR @FilterReportCatgoryIDs ='')
+AND /*ISNULL(G.ReportCategoryID,0) = 0 OR*/ (Charindex( ',' + convert(varchar,isnull(G.ReportCategoryID,0)) +',' , ',' + @FilterReportCatgoryIDs + ','  ) > 0 /*OR @FilterReportCatgoryIDs =''*/)
 AND (Charindex( ',' + convert(varchar,isnull(G.JobDepartmentID,0)) +',' , ',' + @FilterBusinessUnitIDs + ','  ) > 0 OR @FilterBusinessUnitIDs ='')
 AND (isnull(P.ProjectNum + ' - ','') + isnull(P.ProjectName,'') like '%' + @FilterProject + '%' OR @FilterProject = '')
 AND (isnull(A.SerialNo,'') like '%' + @FilterAsset + '%' OR @FilterAsset = '')
@@ -270,7 +270,7 @@ AND Charindex( ',' + convert(varchar,isnull(G.DivisionID,0)) +',' , ',' + @Filte
 AND G.DivisionID IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserID)
 AND (Charindex(G.Type,@FilterGLTypes) > 0 OR @FilterGLTypes = '' )
 AND (Charindex(GC.ReportHeading ,@FilterReportHeading) > 0 OR @FilterReportHeading = '' )
-AND (Charindex( ',' + convert(varchar,isnull(G.ReportCategoryID,0)) +',' , ',' + @FilterReportCatgoryIDs + ','  ) > 0 OR @FilterReportCatgoryIDs ='')
+AND /*ISNULL(G.ReportCategoryID,0) = 0 OR*/ (Charindex( ',' + convert(varchar,isnull(G.ReportCategoryID,0)) +',' , ',' + @FilterReportCatgoryIDs + ','  ) > 0 /*OR @FilterReportCatgoryIDs =''*/)
 AND (Charindex( ',' + convert(varchar,isnull(G.JobDepartmentID,0)) +',' , ',' + @FilterBusinessUnitIDs + ','  ) > 0 OR @FilterBusinessUnitIDs ='')
 AND (isnull(P.ProjectNum + ' - ','') + isnull(P.ProjectName,'') like '%' + @FilterProject + '%' OR @FilterProject = '')
 AND (isnull(A.SerialNo,'') like '%' + @FilterAsset + '%' OR @FilterAsset = '')

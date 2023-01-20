@@ -64,7 +64,7 @@ SELECT
 	KSTL1.TempID AS TempID,
 	USK.TotalDays AS TotalDays
 FROM STAFF S
-LEFT JOIN UserSkill USK
+LEFT JOIN (select * from UserSkill where TotalDays is not null) USK
 	ON USK.StaffID = S.StaffID 
 LEFT JOIN Lookup KSTL1
 	ON USK.SkillTypeID = KSTL1.LookupID
