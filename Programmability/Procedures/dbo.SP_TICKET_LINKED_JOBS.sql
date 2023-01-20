@@ -1,12 +1,13 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_TICKET_LINKED_JOBS]
 (@Start AS BIGINT,
 @Length AS BIGINT,
 @SortBy as int ,
 @SortOrder as Nvarchar(max),
-@TicketID int
+@TicketID int,
+@RoleID AS INT,
+@UserID AS INT
 )
 AS
 BEGIN
@@ -19,6 +20,9 @@ BEGIN
 if @Length = -1 Set @Length = 9223372036854775807 
 
 Declare @Count int=0
+
+Declare @EnableJobTypeConfig varchar(50)
+set @EnableJobTypeConfig = (select SettingValue from SystemSetting where SettingName = 'LOAD_JOBS_BASED_ON_JOB_TYPES')
 
 Declare @JobList Table
 (
@@ -33,7 +37,8 @@ DateEnd datetime,
 DueDate datetime,
 JobType varchar(5000),
 JobStatus varchar(5000),
-JobStatusID int
+JobStatusID int,
+StatusColor varchar(5000)
 )
 
 INSERT INTO @JobList
@@ -61,7 +66,9 @@ p.DateEnd,
 p.CustomerDueDate,
 jt.Value as JobType,
 st.Value as JobStatus,
-p.ProjectStateID
+p.ProjectStateID,
+ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = P.ProjectStateID AND isListStatus = 1 AND ClassType = 'ProjectState' and ((@EnableJobTypeConfig = 'TRUE' AND CharIndex(',' + convert(varchar,LinkTo) +',' ,  ',' + p.ProjectTypeID + ',') > 0) OR (@EnableJobTypeConfig = 'FALSE' AND LinkTo IS NULL)) ),
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserID AND StatusID = P.ProjectStateID AND isListStatus = 1 AND ClassType = 'ProjectState' and ((@EnableJobTypeConfig = 'TRUE' AND CharIndex(',' + convert(varchar,LinkTo) +',' ,  ',' + p.ProjectTypeID + ',') > 0) OR (@EnableJobTypeConfig = 'FALSE' AND LinkTo IS NULL)) ),'#000000')) as StatusColor
 From Projects p
 left join lookup jt on p.ProjectTypeID = jt.LookupID
 left join lookup st on p.ProjectStateID = st.LookupID
