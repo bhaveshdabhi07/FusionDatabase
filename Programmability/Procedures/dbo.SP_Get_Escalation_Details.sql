@@ -262,8 +262,6 @@ FROM LeadDetails LD
 	--ELSE DateDiff(MINUTE, isnull((isnull(LSL.[Date], LD.DateCreated)) ,'2000/01/01'), getdate()) END)  >= isnull(PF.EscalateTime ,0) 
 END
 
-select * from @Trigger
-
 Declare @PublicHolidays Table
 (
   PublicHolidayID int,
