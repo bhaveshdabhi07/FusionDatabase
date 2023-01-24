@@ -50,7 +50,8 @@ CREATE PROCEDURE [dbo].[SP_TICKET_LIST](
 @TicketSubStatusList nvarchar(max) = null,
 @TicketSubSubStatusList nvarchar(max) = null,
 @Text nvarchar(max) = null,
-@CreatedByList nvarchar(max) = null
+@CreatedByList nvarchar(max) = null,
+@ShowStatusBlocks as BIT = 1
 )  
 
 AS 
@@ -843,6 +844,8 @@ DECLARE @StatusTotals as Table
 [Position] int  
 )  
   
+IF(ISNULL(@ShowStatusBlocks,1) = 1)
+BEGIN
 --Get hours based on timesheet status  
 INSERT INTO @StatusTotals ([StatusID], [Value], [Status], [Count])  
 SELECT L.LookupID,  
@@ -891,6 +894,7 @@ LEFT JOIN @StatusViewColumn SVC
 ON ST.StatusID = SVC.StatusID  
   
 DELETE FROM @StatusTotals where Position = -10  
+END
 SELECT * FROM @StatusTotals ORDER BY Position  
   
 DROP TABLE #TicketList

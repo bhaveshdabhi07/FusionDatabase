@@ -241,9 +241,9 @@ begin try
 end try
 begin catch
     rollback transaction
-	return 1
+	return 0
 end catch
 commit transaction
-return 0
+return @StaffID
 End
 GO
