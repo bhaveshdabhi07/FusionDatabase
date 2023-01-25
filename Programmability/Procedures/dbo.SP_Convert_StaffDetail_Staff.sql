@@ -14,10 +14,12 @@ begin try
 	DECLARE @DefaultUserLevel int
 	DECLARE @OnboardFormName varchar(500)
 	DECLARE @StaffFormName varchar(500)
+	DECLARE @StaffDefaultStatus varchar(500)
 	set @CreateUser = (select TOP 1 SettingValue from SystemSetting where SettingName = 'CREATE_USER_ON_CONVERT')
 	set @DefaultUserLevel = (select TOP 1 SettingValue from SystemSetting where SettingName = 'USER_PROFILE_WHEN_CONVERT')
 	set @OnboardFormName = (select TOP 1 SettingValue from SystemSetting where SettingName = 'UDF_ONBOARD_FORM_NAME')
 	set @StaffFormName = (select TOP 1 SettingValue from SystemSetting where SettingName = 'UDF_STAFF_FORM_NAME')
+	set @StaffDefaultStatus = (select TOP 1 SettingValue from SystemSetting where SettingName = 'STAFF_DEFAULT_STATUS')
 
 	set @StaffID = (select TOP 1 StaffID from Staff s join StaffDetails sd on s.Firstname = sd.Firstname AND s.Surname = sd.Surname AND 
 	s.IDNum = sd.IDNumber AND s.Email = sd.EmailAddress where sd.StaffDetailsID = @StaffDetailID)
@@ -38,7 +40,7 @@ begin try
 		s.NatureOfDisablility,s.MaritialStatusId,s.SpouseRelativeFirstName,s.SpouseRelativeSurname,s.SpouseRelativeTelNo1,
 		s.SpouseRelativeTelNo2,s.SpouseRelativeCellNo,s.StaffPicture,sb.BankID,sb.AccountHolderName,sb.AccountNumber,
 		sb.AccountTypeID,sb.Branch,sb.BrandCode,s.RaceID,od.TrailerExpId,od.HazchemExpId,od.OtherTraining,od.PDPTypeID,
-		od.PDPExpiryDate,s.TelNumber2,s.TelNumber3,s.TelNumber4,SARSTaxNo,Maidenname,@StaffDetailID,CAST(1 as bit),s.BirthDate,
+		od.PDPExpiryDate,s.TelNumber2,s.TelNumber3,s.TelNumber4,SARSTaxNo,Maidenname,@StaffDetailID,(CASE WHEN @StaffDefaultStatus = 'Active' THEN CAST(1 as bit) ELSE CAST(0 as bit) END),s.BirthDate,
 		s.StaffNum,ojd.DivisionID,p.JobDepartmentID
 		from StaffDetails s
 		left join StaffBankDetails sb on s.StaffDetailsID=sb.StaffDetailID
