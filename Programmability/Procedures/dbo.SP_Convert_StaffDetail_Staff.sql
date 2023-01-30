@@ -189,8 +189,8 @@ begin try
 	where StaffDetailsId=@StaffDetailID
 
 	--Insert Staff Document
-	Insert into CommonDocument(CommonId,CommonType,LabelName,FileName,Description,DocumentTypeId,DateAdded,AddedBy)
-	select @StaffID,'Staff',LabelName,FileName,Description,DocumentTypeId,DateAdded,@StaffID from StaffDoc
+	Insert into CommonDocument(CommonId,CommonType,LabelName,FileName,Description,DocumentTypeId,DateAdded,AddedBy,IsApproved)
+	select @StaffID,'Staff',LabelName,FileName,Description,DocumentTypeId,DateAdded,@StaffID,IsCorrect from StaffDoc
 	where StaffDetailId=@StaffDetailID
 
 	--Insert into Staff History
