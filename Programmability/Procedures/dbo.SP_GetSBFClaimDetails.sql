@@ -70,8 +70,8 @@ ISNULL(cm.ClaimAmount,0) as ClaimAmount,
 ISNULL(cp.PaymentAmount,0) as PayAmount,
 cp.PaymentDate,
 cm.Status,
-ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = (CASE cm.Status WHEN 'Open' THEN 1 WHEN 'Claim Processed' THEN 2 WHEN 'Declined' THEN 3 WHEN 'Process Payment' THEN 4 WHEN 'Completed' THEN 5 ELSE 0 END) AND isListStatus=1),
-			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleID AND StatusID = (CASE cm.Status WHEN 'Open' THEN 1 WHEN 'Claim Processed' THEN 2 WHEN 'Declined' THEN 3 WHEN 'Process Payment' THEN 4 WHEN 'Completed' THEN 5 ELSE 0 END) AND isListStatus=1),'#000000')) as StatusColor,
+ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = (select LookupID from Lookup where CLass = 'SBFClaimStatus' AND Value = cm.Status) AND isListStatus=1),
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleID AND StatusID = (select LookupID from Lookup where CLass = 'SBFClaimStatus' AND Value = cm.Status) AND isListStatus=1),'#000000')) as StatusColor,
 			cp.PaymentTo
 From SBF_CLAIM_MASTER cm
 Left Join Member m on cm.MemberID = m.MemberID
@@ -125,23 +125,6 @@ CASE WHEN @SortDir = 'desc' AND @SortColumn = 10 THEN B.PaymentTo END desc
 OFFSET     @Start ROWS       -- skip 10 rows
 FETCH NEXT @Length ROWS ONLY
 
-
-Declare @StatusDetails Table
-(
-StatusID int,
-Name varchar(5000),
-Count int,
-Value decimal(18,2)
-)
-
-insert into @StatusDetails
-values(1,'Open',(select COUNT(*) from @ClaimList where Status = 'Open'),(select SUM(ISNULL(ClaimAmount,0)) from @ClaimList where Status = 'Open')),
-(2,'Claim Processed',(select COUNT(*) from @ClaimList where Status = 'Claim Processed'),(select SUM(ISNULL(ClaimAmount,0)) from @ClaimList where Status = 'Claim Processed')),
-(3,'Declined',(select COUNT(*) from @ClaimList where Status = 'Declined'),(select SUM(ISNULL(ClaimAmount,0)) from @ClaimList where Status = 'Declined')),
-(4,'Process Payment',(select COUNT(*) from @ClaimList where Status = 'Process Payment'),(select SUM(ISNULL(ClaimAmount,0)) from @ClaimList where Status = 'Process Payment')),
-(5,'Completed',(select COUNT(*) from @ClaimList where Status = 'Completed'),(select SUM(ISNULL(ClaimAmount,0)) from @ClaimList where Status = 'Completed'))
-
-
 Declare @StatusViewColumn Table
 (
 StatusID int,
@@ -163,11 +146,19 @@ where RoleID=@RoleID and ClassType='SBFClaimStatus' and isListStatus=1 AND ISNUL
 END
 
 select SL.StatusID,
-UPPER(SL.Status) as Status,ISNULL(SL.Count, 0) as Count,SL.Value,
+UPPER(SL.Status) as Status,ISNULL(SLCOUNT.Count, 0) as Count,ISNULL(SLCOUNT.Value,0),
 REPLACE(ISNULL(SVC.Color,''),'','#333') AS Color,ISNULL(SVC.Position, 0) as Position from 
-(select StatusID,Count, Name as Status,Value from @StatusDetails) SL
+(select LookupID as StatusID,0 as Count, Value as Status,0 as Value from Lookup where Class = 'SBFClaimStatus') SL
 JOIN @StatusViewColumn SVC
 ON SL.StatusID = SVC.StatusID
+lEFT JOIN (
+	Select Count(cl.ClaimID) as Count,
+	SUM(cl.ClaimAmount) as Value
+	,cl.Status as Status 
+	from @ClaimList cl
+	Group by Status
+	) SLCOUNT
+	ON SL.Status=SLCOUNT.Status
 order by SVC.Position
 
 END

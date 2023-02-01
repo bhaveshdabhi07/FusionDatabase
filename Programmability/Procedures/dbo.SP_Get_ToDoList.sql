@@ -9,7 +9,12 @@ CREATE PROCEDURE [dbo].[SP_Get_ToDoList]
 )
 
 AS
-DECLARE @UserLeveID int = (select UserlevelID from Users where UserID = @UserID)
+DECLARE @UserLeveID int 
+DECLARE @IsTicketManager bit 
+DECLARE @IsJobManager bit 
+DECLARE @IsSalesManager bit 
+DECLARE @IsHRManager bit 
+select @UserLeveID = u.UserlevelID,@IsTicketManager = s.isTicketManager,@IsJobManager = s.isJobManager,@IsSalesManager = s.IsSalesManager,@IsHRManager = u.isHRManager from Users u join Staff s on u.StaffID = s.StaffID where UserID = @UserID
 Declare @EnableActionTaskToDoList bit=(select Cast(isnull(SettingValue,'FALSE') as bit) from SystemSetting where SettingName = 'ENABLE_ACTIONTASK_TO_DO')
 Declare @EnableActionToDoList bit=(select Cast(isnull(SettingValue,'FALSE') as bit) from SystemSetting where SettingName = 'ENABLE_ACTION_TO_DO')
 Declare @EnableJobToDoList bit=(select Cast(isnull(SettingValue,'FALSE') as bit) from SystemSetting where SettingName = 'ENABLE_JOBS_TO_DO')
@@ -277,7 +282,7 @@ join UserModulePermission UMP
 ON UM.UserModuleId = UMP.UserModuleId
 left join ToDoSubModule USP
 ON T.SubModuleID = USP.UserSubModuleID
-where T.UserID = @UserID
+where T.UserID =  (CASE WHEN @IsTicketManager = 1 THEN T.UserID WHEN @IsHRManager = 1 THEN T.UserID WHEN @IsSalesManager = 1 THEN T.UserID WHEN @IsHRManager = 1 THEN T.UserID ELSE @UserID END)
 AND UMP.ModuleURL IS NULL
 AND ISNULL(T.IsComplete,0) = 0
 order by t.ToDoID
