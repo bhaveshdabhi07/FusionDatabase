@@ -41,7 +41,8 @@ Select
 	dd.TypeColor,
 	dd.StatusColor,
 	dd.DocType,
-	dd.Notes
+	dd.Notes,
+	dd.Subject
 From ToDoList T
 join (
 		Select
@@ -83,12 +84,12 @@ join (
 			'Lead' as DocType,
 			U.FirstName +' '+ U.Surname +'~'+ ISNULL(S.StaffPicture,'') as [Staff],
 			T.LeadID as RecordID,
-			'' as [Subject],
+			T.LeadName as [Subject],
 			T.StatusID as StatusID,
 			L.Value as [Status],
 			CAST(T.LeadID as varchar(50)) as DocNo,
 			e.Company,
-			T.LeadName as Type,
+			'' as Type,
 			'#000000' as TypeColor,
 			T.DateCreated as DateC,
 			'' as DueDate,
@@ -114,12 +115,12 @@ join (
 			'Deal' as DocType,
 			U.FirstName +' '+ U.Surname +'~'+ ISNULL(S.StaffPicture,'') as [Staff],
 			T.LeadID as RecordID,
-			'' as [Subject],
+			T.LeadName as [Subject],
 			T.StatusID as StatusID,
 			L.Value as [Status],
 			CAST(T.LeadID as varchar(50)) as DocNo,
 			e.Company,
-			T.LeadName as Type,
+			'' as Type,
 			'#000000' as TypeColor,
 			T.DateCreated as DateC,
 			'' as DueDate,
@@ -148,7 +149,7 @@ join (
 									(Select _ = CAST(s.Firstname +' '+ s.Surname +'~'+ ISNULL(s.StaffPicture,'') AS VARCHAR(max)) From JobTechnician JT Left Join Staff S ON JT.StaffID = S.StaffID Where JT.ProjectID = T.JobID FOR JSON PATH)
 									,'"},{"_":"',', '),'$[0]._'),
 			T.JobID as RecordID,
-			'' as [Subject],
+			T.ProjectName as [Subject],
 			T.JobStatusID as StatusID,
 			T.JobStatus as [Status],
 			CAST(T.JobID as varchar(50)) as DocNo,
@@ -178,7 +179,7 @@ join (
 			'Quote' as DocType,
 			U.FirstName +' '+ U.Surname +'~'+ ISNULL(S.StaffPicture,'') as [Staff],
 			T.DocID as RecordID,
-			'' as [Subject],
+			T.Descr as [Subject],
 			T.DocStatusID as StatusID,
 			T.DocStatus as [Status],
 			CAST(T.DocID as varchar(50)) as DocNo,
@@ -213,7 +214,7 @@ join (
 			Where AA.ActivityID = T.ActivityID FOR JSON PATH)
 									,'"},{"_":"',', '),'$[0]._'),
 			T.ActivityID as RecordID,
-			'' as [Subject],
+			T.Comments as [Subject],
 			T.ActivityOutcomeID as StatusID,
 			T.ActivityOutcome as [Status],
 			CAST(T.ActivityID as varchar(50)) as DocNo,

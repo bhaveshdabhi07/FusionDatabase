@@ -1518,7 +1518,40 @@ from
 		WHERE s.StaffID = @StaffID
 			and s.TerminationDate is not null
 
-		UNION ALL --Staff Termination Log--
+		UNION ALL --Staff Dates Log--
+
+		select
+			CONVERT(varchar, s.StaffID) + '##StaffDate' AS [key],
+			s.StaffID as CreatedBy, 
+			null as EntityID,
+			'' as Company,
+			null as EntityContactID, 
+			'' AS EntityContactIDStr,
+			'StaffDate' AS Expr1,
+			'' as Looup, 
+			u.UserID as AssignedTo,
+			CONVERT(varchar,s.Date,103) AS Description, 
+			'' AS Subject, 
+			s.DateAdded as DateCreated, 
+			s.DateAdded as Expr4,
+			'' AS Expr6, 
+			null as DivID, 
+			u.Firstname + ' ' + u.Surname AS  Created_By, 
+			u.UserID as AssignedTo,
+			0 AS Perc, 
+			CONVERT(int, s.StaffID) AS ID, 
+			s.Date AS StartDate, 
+			s.Date AS EndDate,
+			'' as LeadName, 
+			'' as DealName,
+			'' as Location,
+			'' as Comments
+		from StaffDates s
+		LEFt JOIn Users u 
+			on (s.AddedBy= u.UserID)
+		WHERE s.StaffID = @StaffID
+
+		UNION ALL --Common Audit Log--
 
 		select
 			CONVERT(varchar, s.TableID) + '##CommonAuditLog' AS [key],
