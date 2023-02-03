@@ -161,7 +161,7 @@ Declare @StatusViewColumn Table
 	insert into @StatusViewColumn
 	select StatusID,l.Value,StatusColor,Position,UseCustomColor from StatusViewColumn
 	JOIN Lookup l on StatusID = l.LookupID
-	where UserID=@UserId and ClassType='ProjectState' and ISNULL(isListStatus,0)=0 AND ISNULL(isHidden,0) !=1 AND LinkTo = (CASE WHEN @EnableJobTypeConfig = 'TRUE' THEN @JobTypeID ELSE NULL END)
+	where UserID=@UserId and ClassType='ProjectState' and ISNULL(isListStatus,0)=0 AND ISNULL(isHidden,0) !=1 AND ((@EnableJobTypeConfig = 'TRUE' AND CharIndex(',' + convert(varchar,LinkTo) +',' ,  ',' + @JobTypeID + ',') > 0) OR (@EnableJobTypeConfig = 'FALSE' AND LinkTo IS NULL))
 	 
 	Declare @UserCount int=0
 	set @UserCount=(SELECT COUNT(*) FROM @StatusViewColumn)
@@ -170,7 +170,7 @@ Declare @StatusViewColumn Table
 	insert into @StatusViewColumn
 	select StatusID,l.Value,StatusColor,Position,UseCustomColor from StatusViewColumn
 	JOIN Lookup l on StatusID = l.LookupID
-	where RoleID=@RoleID and ClassType='ProjectState' and ISNULL(isListStatus,0)=0 AND ISNULL(isHidden,0)!=1 AND LinkTo = (CASE WHEN @EnableJobTypeConfig = 'TRUE' THEN @JobTypeID ELSE NULL END)
+	where RoleID=@RoleID and ClassType='ProjectState' and ISNULL(isListStatus,0)=0 AND ISNULL(isHidden,0)!=1 AND ((@EnableJobTypeConfig = 'TRUE' AND CharIndex(',' + convert(varchar,LinkTo) +',' ,  ',' + @JobTypeID + ',') > 0) OR (@EnableJobTypeConfig = 'FALSE' AND LinkTo IS NULL))
 	END
 
 	Select svc.StatusID,svc.Status Status,ISNULL(y.Count,0) Count,

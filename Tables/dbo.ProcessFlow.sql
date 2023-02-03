@@ -49,6 +49,7 @@
   [ExcludeSaturdays] [bit] NULL,
   [ExcludeSundays] [bit] NULL,
   [EscalationCountry] [int] NULL,
+  [SendToNotifyUsers] [bit] NULL,
   CONSTRAINT [PK_ProcessFlow] PRIMARY KEY CLUSTERED ([ProcessFlowID])
 )
 ON [PRIMARY]
