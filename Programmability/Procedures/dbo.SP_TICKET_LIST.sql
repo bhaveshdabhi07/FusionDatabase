@@ -51,7 +51,8 @@ CREATE PROCEDURE [dbo].[SP_TICKET_LIST](
 @TicketSubSubStatusList nvarchar(max) = null,
 @Text nvarchar(max) = null,
 @CreatedByList nvarchar(max) = null,
-@ShowStatusBlocks as BIT = 1
+@ShowStatusBlocks as BIT = 1,
+@ShowArchived as BIT = 0
 )  
 
 AS 
@@ -209,6 +210,7 @@ DaysInStatus int,
 ProjectID int,
 ProjectName nvarchar(max),
 IsToDoAdded bit,
+IsArchived bit,
 SubStatus nvarchar(max),
 SubStatusColor nvarchar(max),
 SubSubStatus nvarchar(max),
@@ -399,6 +401,7 @@ where TicketID=T.ticketID
 	T.projectID,
 	P.ProjectName,
 	(CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = T.ticketID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded,
+	T.IsArchived,
 	TSS.Value as SubStatus,
 	ISNULL(TSS.Colour,'#000000') as SubStatusColor,
 	TSSS.Value as SubSubStatus,
@@ -526,6 +529,7 @@ and (ISNULL(@SerialNo,'') = '' OR CharIndex(LOWER(@SerialNo),LOWER(MACHDET.Seria
 and (ISNULL(@Subject,'') = '' OR CharIndex(LOWER(@Subject),LOWER(T.tSubj)) > 0)  
 and (ISNULL(@CompanyName,'') = '' OR CharIndex(LOWER(@CompanyName),LOWER(E.Company)) > 0)  
 and (ISNULL(@MachineID,'') = '' OR MACHDET.MachineConfigID = @MachineID)  
+and (@ShowArchived = 0 OR (@ShowArchived = 1 AND ISNULL(T.IsArchived,0) = 1))
 and (@EntityID is Null OR E.EntityID = @EntityID) 
 and (@ProjectID is Null OR T.projectID = @ProjectID OR p.ProjectID = @ProjectID) 
 and (@ResolutionTypeList is null or @ResolutionTypeList = '' OR CharIndex(',' + convert(varchar,T.ResolutionType) +',' ,  ',' + @ResolutionTypeList + ',') > 0)
@@ -631,6 +635,7 @@ Select
 	T.projectID,
 	P.ProjectName,
 	(CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = T.ticketID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded,
+	T.IsArchived,
 	TSS.Value as SubStatus,
 	ISNULL(TSS.Colour,'#000000') as SubStatusColor,
 	TSSS.Value as SubSubStatus,
@@ -753,6 +758,7 @@ and (ISNULL(@SerialNo,'') = '' OR CharIndex(LOWER(@SerialNo),LOWER(MACHDET.Seria
 and (ISNULL(@Subject,'') = '' OR CharIndex(LOWER(@Subject),LOWER(T.tSubj)) > 0)  
 and (ISNULL(@CompanyName,'') = '' OR CharIndex(LOWER(@CompanyName),LOWER(E.Company)) > 0)  
 and (ISNULL(@MachineID,'') = '' OR MACHDET.MachineConfigID = @MachineID)  
+and (@ShowArchived = 0 OR (@ShowArchived = 1 AND ISNULL(T.IsArchived,0) = 1))
 and (@EntityID is Null OR E.EntityID = @EntityID) 
 and (@ProjectID is Null OR T.projectID = @ProjectID OR p.ProjectID = @ProjectID) 
 and (@ResolutionTypeList is null or @ResolutionTypeList = '' OR CharIndex(',' + convert(varchar,T.ResolutionType) +',' ,  ',' + @ResolutionTypeList + ',') > 0)
@@ -815,9 +821,11 @@ WHEN 39 THEN 'TicketID'
 WHEN 40 THEN 'TicketID' 
 WHEN 41 THEN 'TicketID' 
 WHEN 42 THEN 'TicketID' 
-WHEN 43 THEN 'TicketID' 
+WHEN 43 THEN 'IsToDoAdded' 
 WHEN 44 THEN 'SubStatus' 
 WHEN 45 THEN 'SubSubStatus' 
+WHEN 46 THEN 'Department' 
+WHEN 47 THEN 'IsArchived'
                      WHEN 0 THEN 'TicketID' END  
   
 SET @DynamicSQL = 'UPDATE #TicketList SET [RowNumber] = R FROM(SELECT TICKETID, ROW_NUMBER() OVER (ORDER BY ' + @Colname + ' ' + ISNULL(@SortOrder,'desc') + ') AS R FROM #TicketList) AS A WHERE A.TicketID = #TicketList.TicketID'  
