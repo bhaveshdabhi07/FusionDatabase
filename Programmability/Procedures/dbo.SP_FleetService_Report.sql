@@ -24,9 +24,9 @@ Comments		  :
 	   join ODODescription od on fh.ODODescriptionID=od.ODODescriptionID
 	   where od.ODODescTypeID=@VehicleTypeID
 	)
-	SELECT * into #LastODOKms
+	SELECT FleetID,ODODescriptionID,CloseReadingNum into #LastODOKms
 	FROM cte
-	WHERE rn = 1
+	WHERE rn =1
 
 	;WITH cte AS
 	(
@@ -40,6 +40,30 @@ Comments		  :
 	FROM cte
 	WHERE rn = 1
 
+	;WITH cte AS
+	(
+	   SELECT fh.*,
+			 ROW_NUMBER() OVER (PARTITION BY fh.FleetID,fh.ODODescriptionID ORDER BY fh.ReadingDate DESC) AS rn
+	   FROM FleetODOAndHours fh
+	   join ODODescription od on fh.ODODescriptionID=od.ODODescriptionID
+	   where od.ODODescTypeID=@VehicleTypeID
+	)
+	SELECT FleetID,ODODescriptionID,CloseReadingNum into #LastODODescKms
+	FROM cte
+	WHERE rn =1
+
+		;WITH cte AS
+	(
+	   SELECT fh.*,
+			 ROW_NUMBER() OVER (PARTITION BY fh.FleetID,fh.ODODescriptionID ORDER BY fh.ReadingDate DESC) AS rn
+	   FROM FleetODOAndHours fh
+	   join ODODescription od on fh.ODODescriptionID=od.ODODescriptionID
+	   where od.ODODescTypeID=@FridgeTypeID
+	)
+	SELECT FleetID,ODODescriptionID,CloseReadingNum into #LastODODescHrs
+	FROM cte
+	WHERE rn = 1
+
 	;WITH cte1 AS
 	(
 	   SELECT *,
@@ -47,9 +71,10 @@ Comments		  :
 	   FROM FleetServiceDetails
 	   where FleetServiceTypeID=@ServiceTypeID
 	)
-	SELECT * into #LastService
-	FROM cte1
-	WHERE rn = 1 
+	SELECT ls.FleetID,ls.FleetServiceID,ls.ServiceDate,(od.CloseReadingNum-ls.ServiceAt) ServiceAt,ls.ODODescriptionID into #LastService 
+	FROM cte1 ls
+	left join #LastODODescKms od on ls.FleetID=od.FleetID and ls.ODODescriptionID=od.ODODescriptionID
+	WHERE ls.rn = 1 
 
 	;WITH cte1 AS
 	(
@@ -58,8 +83,9 @@ Comments		  :
 	   FROM FleetServiceDetails
 	   where FleetServiceTypeID=@BrakeServiceTypeID
 	)
-	SELECT * into #LastBrakeService
-	FROM cte1
+	SELECT ls.FleetID,ls.FleetServiceID,ls.ServiceDate,(od.CloseReadingNum-ls.ServiceAt) ServiceAt,ls.ODODescriptionID into #LastBrakeService
+	FROM cte1 ls
+	left join #LastODODescHrs od on ls.FleetID=od.FleetID and ls.ODODescriptionID=od.ODODescriptionID
 	WHERE rn = 1 
 
 	;WITH cte1 AS
@@ -69,18 +95,32 @@ Comments		  :
 	   FROM FleetServiceDetails
 	   where FleetServiceTypeID=@FridgeServiceTypeID
 	)
-	SELECT * into #LastFridgeService
-	FROM cte1
+	SELECT ls.FleetID,ls.FleetServiceID,ls.ServiceDate,(od.CloseReadingNum-ls.ServiceAt) ServiceAt,ls.ODODescriptionID into #LastFridgeService
+	FROM cte1 ls
+	left join #LastODODescKms od on ls.FleetID=od.FleetID and ls.ODODescriptionID=od.ODODescriptionID
 	WHERE rn = 1 
-
 
 	select fd.ObjectID,st.Value StatusName,fd.RegNum,ls.ServiceDate,ls.ServiceAt,lb.ServiceDate BrakeServiceDate,lb.ServiceAt BrakeServiceAt,
 	lf.ServiceAt FridgeServiceAt,lf.ServiceDate FridgeServiceDate,ld.CloseReadingNum CloseReadingNum,lh.CloseReadingNum FridgeCloseReadingNum,fd.ServiceInterval,
-	fd.BrakesServInterval BrakeServiceInterval,fd.FridgeServiceInterval,isnull(ls.ServiceAt,0)+fd.ServiceInterval NextServiceReading,
-	(isnull(lb.ServiceAt,0)+fd.BrakesServInterval) NextBrakeServiceReading,(isnull(lf.ServiceAt,0)+fd.FridgeServiceInterval) NextFridgeServiceReading,
-	(isnull(ls.ServiceAt,0)+fd.ServiceInterval)-isnull(ld.CloseReadingNum,0) KMSunitNextServiceDue,
-	(isnull(lb.ServiceAt,0)+fd.BrakesServInterval)-isnull(ld.CloseReadingNum,0) KMSunitNextBrakeServiceDue,
-	(isnull(lf.ServiceAt,0)+fd.FridgeServiceInterval)-isnull(lh.CloseReadingNum,0) HrsunitNextFridgeServiceDue
+	fd.BrakesServInterval BrakeServiceInterval,fd.FridgeServiceInterval,
+	iif(ld.ODODescriptionID != ls.ODODescriptionID,
+	fd.ServiceInterval-isnull(ls.ServiceAt,0),
+	fd.ServiceInterval+isnull(ls.ServiceAt,0)) NextServiceReading,
+	iif(ld.ODODescriptionID != lb.ODODescriptionID,
+	fd.BrakesServInterval-isnull(ls.ServiceAt,0),
+	fd.BrakesServInterval+isnull(ls.ServiceAt,0)) NextBrakeServiceReading,
+	iif(lh.ODODescriptionID != lf.ODODescriptionID,
+	fd.FridgeServiceInterval-isnull(lf.ServiceAt,0),
+	fd.FridgeServiceInterval+isnull(lf.ServiceAt,0)) NextFridgeServiceReading,
+	iif(ld.ODODescriptionID != ls.ODODescriptionID,
+	fd.ServiceInterval-isnull(ls.ServiceAt,0)-isnull(ld.CloseReadingNum,0),
+	fd.ServiceInterval+isnull(ld.CloseReadingNum,0)) KMSunitNextServiceDue,
+	iif(ld.ODODescriptionID != lb.ODODescriptionID,
+	fd.BrakesServInterval-isnull(lb.ServiceAt,0)-isnull(ld.CloseReadingNum,0),
+	fd.BrakesServInterval+isnull(ld.CloseReadingNum,0)) KMSunitNextBrakeServiceDue,
+	iif(lh.ODODescriptionID != lf.ODODescriptionID,
+	fd.FridgeServiceInterval-isnull(lf.ServiceAt,0)-isnull(ld.CloseReadingNum,0),
+	fd.FridgeServiceInterval+isnull(lh.CloseReadingNum,0)) HrsunitNextFridgeServiceDue
 	from FleetDetails fd
 	left join Lookup st on fd.StatusID=st.LookupID
 	left join #LastODOKms ld on fd.fleetID=ld.FleetID

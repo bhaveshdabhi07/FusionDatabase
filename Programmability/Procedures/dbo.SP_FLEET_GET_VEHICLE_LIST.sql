@@ -103,6 +103,7 @@ END
 	Declare @FridgeServiceTypeID int=(select Top 1 LookupID from Lookup where Class='FleetServiceType' and Value='Fridge Service')
 	Declare @VehicleTypeID int=(select Top 1 LookupID from Lookup where Class='ODODescType' and Value='Vehicle')
 	Declare @FridgeTypeID int=(select Top 1 LookupID from Lookup where Class='ODODescType' and Value='Fridge')
+
 	;WITH cte AS
 	(
 	   SELECT fh.*,
@@ -111,9 +112,9 @@ END
 	   join ODODescription od on fh.ODODescriptionID=od.ODODescriptionID
 	   where od.ODODescTypeID=@VehicleTypeID
 	)
-	SELECT * into #LastODOKms
+	SELECT FleetID,ODODescriptionID,CloseReadingNum into #LastODOKms
 	FROM cte
-	WHERE rn = 1
+	WHERE rn =1
 
 	;WITH cte AS
 	(
@@ -127,6 +128,30 @@ END
 	FROM cte
 	WHERE rn = 1
 
+	;WITH cte AS
+	(
+	   SELECT fh.*,
+			 ROW_NUMBER() OVER (PARTITION BY fh.FleetID,fh.ODODescriptionID ORDER BY fh.ReadingDate DESC) AS rn
+	   FROM FleetODOAndHours fh
+	   join ODODescription od on fh.ODODescriptionID=od.ODODescriptionID
+	   where od.ODODescTypeID=@VehicleTypeID
+	)
+	SELECT FleetID,ODODescriptionID,CloseReadingNum into #LastODODescKms
+	FROM cte
+	WHERE rn =1
+
+		;WITH cte AS
+	(
+	   SELECT fh.*,
+			 ROW_NUMBER() OVER (PARTITION BY fh.FleetID,fh.ODODescriptionID ORDER BY fh.ReadingDate DESC) AS rn
+	   FROM FleetODOAndHours fh
+	   join ODODescription od on fh.ODODescriptionID=od.ODODescriptionID
+	   where od.ODODescTypeID=@FridgeTypeID
+	)
+	SELECT FleetID,ODODescriptionID,CloseReadingNum into #LastODODescHrs
+	FROM cte
+	WHERE rn = 1
+
 	;WITH cte1 AS
 	(
 	   SELECT *,
@@ -134,9 +159,10 @@ END
 	   FROM FleetServiceDetails
 	   where FleetServiceTypeID=@ServiceTypeID
 	)
-	SELECT * into #LastService
-	FROM cte1
-	WHERE rn = 1 
+	SELECT ls.FleetID,ls.FleetServiceID,ls.ServiceDate,(od.CloseReadingNum-ls.ServiceAt) ServiceAt,ls.ODODescriptionID into #LastService 
+	FROM cte1 ls
+	left join #LastODODescKms od on ls.FleetID=od.FleetID and ls.ODODescriptionID=od.ODODescriptionID
+	WHERE ls.rn = 1 
 
 	;WITH cte1 AS
 	(
@@ -145,8 +171,9 @@ END
 	   FROM FleetServiceDetails
 	   where FleetServiceTypeID=@BrakeServiceTypeID
 	)
-	SELECT * into #LastBrakeService
-	FROM cte1
+	SELECT ls.FleetID,ls.FleetServiceID,ls.ServiceDate,(od.CloseReadingNum-ls.ServiceAt) ServiceAt,ls.ODODescriptionID into #LastBrakeService
+	FROM cte1 ls
+	left join #LastODODescHrs od on ls.FleetID=od.FleetID and ls.ODODescriptionID=od.ODODescriptionID
 	WHERE rn = 1 
 
 	;WITH cte1 AS
@@ -156,16 +183,23 @@ END
 	   FROM FleetServiceDetails
 	   where FleetServiceTypeID=@FridgeServiceTypeID
 	)
-	SELECT * into #LastFridgeService
-	FROM cte1
+	SELECT ls.FleetID,ls.FleetServiceID,ls.ServiceDate,(od.CloseReadingNum-ls.ServiceAt) ServiceAt,ls.ODODescriptionID into #LastFridgeService
+	FROM cte1 ls
+	left join #LastODODescKms od on ls.FleetID=od.FleetID and ls.ODODescriptionID=od.ODODescriptionID
 	WHERE rn = 1 
 
-select fd.fleetID,
-(isnull(ls.ServiceAt,0)+fd.ServiceInterval)-isnull(ld.CloseReadingNum,0) KMSunitNextServiceDue,
-	(isnull(lb.ServiceAt,0)+fd.BrakesServInterval)-isnull(ld.CloseReadingNum,0) KMSunitNextBrakeServiceDue,
-	(isnull(lf.ServiceAt,0)+fd.FridgeServiceInterval)-isnull(lh.CloseReadingNum,0) HrsunitNextFridgeServiceDue
-	into #KmNextServices
+	select fd.fleetID,
+	iif(ld.ODODescriptionID != ls.ODODescriptionID,
+	fd.ServiceInterval-isnull(ls.ServiceAt,0)-isnull(ld.CloseReadingNum,0),
+	fd.ServiceInterval+isnull(ld.CloseReadingNum,0)) KMSunitNextServiceDue,
+	iif(ld.ODODescriptionID != lb.ODODescriptionID,
+	fd.BrakesServInterval-isnull(lb.ServiceAt,0)-isnull(ld.CloseReadingNum,0),
+	fd.BrakesServInterval+isnull(ld.CloseReadingNum,0)) KMSunitNextBrakeServiceDue,
+	iif(lh.ODODescriptionID != lf.ODODescriptionID,
+	fd.FridgeServiceInterval-isnull(lf.ServiceAt,0)-isnull(ld.CloseReadingNum,0),
+	fd.FridgeServiceInterval+isnull(lh.CloseReadingNum,0)) HrsunitNextFridgeServiceDue into #KmNextServices
 	from FleetDetails fd
+	left join Lookup st on fd.StatusID=st.LookupID
 	left join #LastODOKms ld on fd.fleetID=ld.FleetID
 	left join #LastODOHrs lh on fd.fleetID=lh.FleetID
 	left join #LastService ls on fd.fleetID=ls.FleetID
