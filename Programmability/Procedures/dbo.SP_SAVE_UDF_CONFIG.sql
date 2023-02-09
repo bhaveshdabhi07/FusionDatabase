@@ -76,7 +76,7 @@ BEGIN
 			DECLARE @PermID1 INT = IDENT_CURRENT('UDFPermission')
 
 			insert into UDFPermissionFields(CustomFieldID,UDFPermissionID,IsRequired,FieldPosition)
-			select uf.FieldID,@PermID,uf.IsRequired,uf.FieldPosition from
+			select uf.FieldID,@PermID1,uf.IsRequired,uf.FieldPosition from
 			@UDFields uf
 			FETCH NEXT FROM DDCursor INTO @ULevelID
 		END

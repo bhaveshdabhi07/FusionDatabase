@@ -50,7 +50,12 @@ DoctorsName varchar(5000),
 Status varchar(5000),  
 TypeColor varchar(5000),  
 SpecialityCodeColor varchar(5000),  
-IsNetworkProvider bit  
+IsNetworkProvider bit,
+BankName varchar(1000),
+AccountNumber varchar(1000),
+BranchNo varchar(1000),
+AccountName varchar(1000),
+AccountType varchar(1000)
 )  
   
   
@@ -70,9 +75,16 @@ IsNetworkProvider bit
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = p.MedicalTypeID AND isListStatus=1),  
 			   ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleID AND StatusID = p.MedicalTypeID AND isListStatus=1),'#000000')) as TypeColor,  
 			'#000000' as SpecialityCodeColor,  
-			p.IsNetworkProvider  
+			p.IsNetworkProvider,
+			b.Value as BankName,
+			p.AccountNumber,
+			p.BranchNo,
+			p.AccountName,
+			acct.Value as AccountType
 			From Practitioner p  
 			left join Lookup mt on p.MedicalTypeID = mt.LookupID  
+			left join Lookup b on p.BankID = b.LookupID
+			left join Lookup acct on p.AccountType = acct.LookupID
 			left join LinkLookup ms on p.MedicalSpecialityID = ms.LinkLookupID  
 			Where (@BasicData IS NULL OR p.PractitionerCode LIKE '%'+@BasicData+'%' OR p.PracticeName LIKE '%'+@BasicData+'%' OR p.DoctorsName LIKE '%'+@BasicData+'%')  
 			AND (@Type is null OR CharIndex(',' + convert(varchar,p.MedicalTypeID) +',' ,  ',' + @Type + ',') > 0)  
@@ -97,9 +109,16 @@ Else
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = p.MedicalTypeID AND isListStatus=1),  
 			   ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleID AND StatusID = p.MedicalTypeID AND isListStatus=1),'#000000')) as TypeColor,  
 			'#000000' as SpecialityCodeColor,  
-			p.IsNetworkProvider  
+			p.IsNetworkProvider,
+			b.Value as BankName,
+			p.AccountNumber,
+			p.BranchNo,
+			p.AccountName,
+			acct.Value as AccountType
 			From Practitioner p  
 			left join Lookup mt on p.MedicalTypeID = mt.LookupID  
+			left join Lookup b on p.BankID = b.LookupID
+			left join Lookup acct on p.AccountType = acct.LookupID
 			left join LinkLookup ms on p.MedicalSpecialityID = ms.LinkLookupID  
 			Where (@BasicData IS NULL OR p.PractitionerCode LIKE '%'+@BasicData+'%' OR p.PracticeName LIKE '%'+@BasicData+'%' OR p.DoctorsName LIKE '%'+@BasicData+'%')  
 
@@ -137,8 +156,18 @@ CASE WHEN @SortOrder = 'asc' AND @SortBy = 5 THEN B.DoctorsName END,
 CASE WHEN @SortOrder = 'desc' AND @SortBy = 5 THEN B.DoctorsName END desc,  
 CASE WHEN @SortOrder = 'asc' AND @SortBy = 6 THEN B.Status END,  
 CASE WHEN @SortOrder = 'desc' AND @SortBy = 6 THEN B.Status END desc,  
-CASE WHEN @SortOrder = 'asc' AND @SortBy = 7 THEN B.IsNetworkProvider END,  
-CASE WHEN @SortOrder = 'desc' AND @SortBy = 7 THEN B.IsNetworkProvider END desc  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 7 THEN B.BankName END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 7 THEN B.BankName END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 8 THEN B.AccountNumber END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 8 THEN B.AccountNumber END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 9 THEN B.BranchNo END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 9 THEN B.BranchNo END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 10 THEN B.AccountName END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 10 THEN B.AccountName END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 11 THEN B.AccountType END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 11 THEN B.AccountType END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 12 THEN B.IsNetworkProvider END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 12 THEN B.IsNetworkProvider END desc 
 OFFSET     @Start ROWS       -- skip 10 rows  
 FETCH NEXT @Length ROWS ONLY  
   
