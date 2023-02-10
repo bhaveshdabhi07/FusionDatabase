@@ -92,6 +92,7 @@
   [AcceptedBy] [int] NULL,
   [AcceptDate] [datetime] NULL,
   [IsLoanUnit] [bit] NULL,
+  [UOM] [int] NULL,
   CONSTRAINT [PK_AccExpenditure] PRIMARY KEY CLUSTERED ([DocID])
 )
 ON [PRIMARY]

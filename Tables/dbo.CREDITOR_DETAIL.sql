@@ -42,6 +42,7 @@
   [PageNum] [int] NULL,
   [LineNum] [int] NULL,
   [MultiBillingLineID] [bigint] NULL,
+  [UOM] [int] NULL,
   CONSTRAINT [PK_CREDITOR_DETAIL] PRIMARY KEY CLUSTERED ([LineID])
 )
 ON [PRIMARY]

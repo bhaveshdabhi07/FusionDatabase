@@ -125,9 +125,9 @@ SC.SerialNumber,
 (SC.Qty * SC.Ratio)  as [QtyOnSalesOrder],
 -(SC.Qty * SC.Ratio)  as [QtyAvailable],
 SC.SplitQty,
-SC.[Length],
-SC.[Width],
-SC.[Height],
+ISNULL(SC.[Length],0) as [Length],
+ISNULL(SC.[Width],0) as [Width],
+ISNULL(SC.[Height],0) as [Height],
 0,
 isnull(LLB.Value, '') AS [Bin]
 FROM AccStockControl SC

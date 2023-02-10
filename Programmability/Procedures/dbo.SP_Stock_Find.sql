@@ -47,6 +47,7 @@ SET ANSI_WARNINGS OFF
 
 DECLARE @SupplierVatSettingValue varchar(10) = (Select SettingValue From SystemSetting Where SettingName = 'GET_VAT_FROM_SUPPLIER_LINKED_TO_JOB')
 DECLARE @SupplierVatSetting bit = (Select CASE WHEN @SupplierVatSettingValue = 'FALSE' THEN 0 ELSE 1 END)
+DECLARE @StockIDInt int = NULL
 
 IF (@SupplierVatSetting = 1 AND @ProjectID IS NOT NULL)
 BEGIN
@@ -64,6 +65,16 @@ DECLARE @SupplierTaxPerc decimal(18,2) = (Select Convert(decimal(18,2),TaxPercen
 DECLARE @SupplierTaxName varchar(100) = (Select TaxTypeName From AccTaxType Where TaxTypeID = @SupplierTaxType)
 END
 
+IF OBJECT_ID('tempdb..#StockIDTable') IS NOT NULL DROP TABLE #StockIDTable  
+
+SELECT value INTO #StockIDTable
+From STRING_SPLIT(@StockIDs, ',')
+Where RTRIM(value) <> ''
+
+IF ((Select COUNT(*) From #StockIDTable) = 1)
+BEGIN
+SET @StockIDInt = (Select Top 1 value from #StockIDTable)
+END
 
  
 DECLARE @Count bigint = CASE WHEN @IsSearch = 1 THEN 50 ELSE 9223372036854775807 END  
@@ -138,7 +149,7 @@ IF @Page <> 'POS'
 BEGIN
 --Get a temp table of available stock  
 INSERT INTO #Stock  
-EXEC SP_Stock_Availability @Date,0,1,1,1,0,''  
+EXEC SP_Stock_Availability @Date,0,1,1,1,0,'',@StockIDInt
   
 
 IF @IgnoreDiscounts = 0  

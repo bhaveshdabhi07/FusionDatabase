@@ -49,6 +49,7 @@
   [IsDelivered] [bit] NULL,
   [QtyRecieved] [float] NULL,
   [MultiBillingLineID] [bigint] NULL,
+  [UOM] [int] NULL,
   CONSTRAINT [PK_DEBTOR_DETAIL] PRIMARY KEY CLUSTERED ([LineID])
 )
 ON [PRIMARY]

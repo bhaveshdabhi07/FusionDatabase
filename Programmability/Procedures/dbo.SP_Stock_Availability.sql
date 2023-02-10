@@ -79,6 +79,7 @@ AND DM.DocStatus in ( 'Accepted', 'Completed')
 AND DM.DateCompleted <= @Date
 AND isnull(DM.Archived,0) = 0
 AND ISNULL(DD.ComponentOfLineID,0) = 0
+AND (ISNULL(@StockID,0) = 0 OR DD.StockID = @StockID)
 
 --Get Dispatch Note quantities (Only want linked dispatch notes, not ad-hoc ones, since this is used to determine oustanding sales order quantities)
 INSERT INTO #StockCount (DocID, DocType,StockID,ContainerID,QtyOnDispatchNote,ProjectID,StockBatchID, SplitQty,SplitLength, SplitWidth, SplitHeight)
@@ -101,6 +102,7 @@ WHEN DMP2.DocType = 'Sales Order' THEN DMP2.DocID
 WHEN DMP1.DocType = 'Sales Order' THEN DMP1.DocID
 END,-1) IN (SELECT DocID FROM #StockCount WHERE DocType = 'Sales Order')
 AND isnull(DM.Archived,0) = 0
+AND (ISNULL(@StockID,0) = 0 OR DD.StockID = @StockID)
 
 
 --Get Job quantities (Only want linked jobs, not ad-hoc ones, since this is used to determine oustanding sales order quantities)
@@ -118,6 +120,7 @@ AND DM.AdjustDate  <= @Date
 AND P.FromDocID is not null
 AND S.DocID is not null
 AND isnull(P.Archived,0) = 0
+AND (ISNULL(@StockID,0) = 0 OR DD.StockID = @StockID)
 
 -------------------------------------------------------------------------
 --Get Contract quantities
@@ -128,6 +131,7 @@ LEFT JOIN Contract_Detail DD ON DM.ProjectID = DD.DocID
 WHERE DM.IsContract = 1
 AND DM.DateCompleted <= @Date
 AND isnull(DM.Archived,0) = 0
+AND (ISNULL(@StockID,0) = 0 OR DD.StockID = @StockID)
 ----------------------------------------------------------------------------
 
 --Get Purchase Order quantities
@@ -148,6 +152,7 @@ AND DM.DocStatus in ( 'Accepted', 'Completed')
 AND DM.DateCompleted <= @Date
 AND isnull(DM.Archived,0) = 0
 AND ISNULL(UD.Cancelled,0) = 0
+AND (ISNULL(@StockID,0) = 0 OR DD.StockID = @StockID)
 
 
 --Get Goods Received Note quantities (Only want linked Goods Received Notes, not ad-hoc ones, since this is used to determine oustanding purchase order quantities)
@@ -174,6 +179,7 @@ WHEN DMP2.DocType = 'Purchase Order' THEN DMP2.DocID
 WHEN DMP1.DocType = 'Purchase Order' THEN DMP1.DocID
 END,-1) IN (SELECT DocID FROM #StockCount WHERE DocType = 'Purchase Order')
 AND isnull(DM.Archived,0) = 0
+AND (ISNULL(@StockID,0) = 0 OR DD.StockID = @StockID)
 
 
 --Get Regular Manufacturing job quantities (in and out)
@@ -191,6 +197,7 @@ AND isnull(M.DateCompleted,getdate()) >=  DateAdd(Month,-12, getdate())
 AND isnull(M.IsSplitManufacturing,0) = 0
 AND isnull(M.Archived,0) = 0
 AND isnull(MM.RepairsCompleted,0) = 0
+AND (ISNULL(@StockID,0) = 0 OR MM.StockID = @StockID)
 
 --Get Split Manufacturing job quantities (in and out)
 INSERT INTO #StockCount (DocID, DocType, StockID,ContainerID, QtyBeingManufactured, QtyNeededForManufacture,ProjectID,StockBatchID, SplitQty,SplitLength, SplitWidth, SplitHeight)
@@ -207,6 +214,7 @@ AND isnull(M.DateCompleted,getdate()) >=  DateAdd(Month,-12, getdate())
 AND isnull(M.IsSplitManufacturing,0) = 1
 AND isnull(M.Archived,0) = 0
 AND isnull(MM.RepairsCompleted,0) = 0
+AND (ISNULL(@StockID,0) = 0 OR MM.StockID = @StockID)
 
 --Get actual quantities in containers  (Non-Splittable Items)
 INSERT INTO #StockCount (StockID,ContainerID, QtyInContainer ,ProjectID,StockBatchID, SerialNumber)
@@ -216,6 +224,7 @@ LEFT JOIN (SELECT StockID, IsSplittable, SplitType  FROM AccStock) STK
 ON isnull(SC.StockID,0) = isnull(STK.StockID ,0)
 WHERE SC.AdjustDate  <= @Date
 AND isnull(STK.IsSplittable,0) = 0
+AND (ISNULL(@StockID,0) = 0 OR SC.StockID = @StockID)
 GROUP BY SC.StockID,ContainerID,SC.ProjectID, SC.StockBatchID, SC.SerialNumber
 
 
@@ -229,6 +238,7 @@ LEFT JOIN (SELECT StockID, IsSplittable, SplitType  FROM AccStock) STK
 ON isnull(SC.StockID,0) = isnull(STK.StockID ,0)
 WHERE SC.AdjustDate  <= @Date
 AND isnull(STK.IsSplittable,0) <> 0
+AND (ISNULL(@StockID,0) = 0 OR SC.StockID = @StockID)
 GROUP BY SC.StockID,ContainerID,SC.ProjectID, SC.StockBatchID, SC.SerialNumber,
 [Width], [Height]
 
@@ -242,6 +252,7 @@ SELECT StockID, ContainerID, Qty, isnull(DD.ProjectID,DM.ProjectID), DD.StockBat
 FROM COST_ESTIMATE_MASTER DM
 LEFT JOIN COST_ESTIMATE_DETAIL DD ON isnull(DM.DocID,0) = isnull(DD.DocID,0)
 WHERE DM.DocID = @DocID AND ISNULL(DD.ComponentOfLineID,0) = 0
+AND (ISNULL(@StockID,0) = 0 OR DD.StockID = @StockID)
 END
 IF isnull(@DocID,0) <> 0 AND isnull(@DocType,'') in ('Sales Order', 'Invoice', 'Credit Note', 'Dispatch Note')
 BEGIN
@@ -250,6 +261,7 @@ SELECT StockID, ContainerID, Qty, isnull(DD.ProjectID,DM.ProjectID), DD.StockBat
 FROM DEBTOR_MASTER DM
 LEFT JOIN DEBTOR_DETAIL DD ON isnull(DM.DocID,0) = isnull(DD.DocID,0)
 WHERE DM.DocID = @DocID  AND ISNULL(DD.ComponentOfLineID,0) = 0
+AND (ISNULL(@StockID,0) = 0 OR DD.StockID = @StockID)
 END
 IF  isnull(@DocID,0) <> 0 AND isnull(@DocType,'') in ('Manufacturing')
 BEGIN
@@ -262,6 +274,7 @@ FROM AccMANUFACTURE M
 LEFT JOIN AccMANUFACTURE_MATERIALS MM
 ON isnull(M.DocID,0) = isnull(MM.DocID,0)
 WHERE M.DocID = @DocID AND isnull(MM.ComponentOfLineID,0) <> 0
+AND (ISNULL(@StockID,0) = 0 OR MM.StockID = @StockID)
 END
 IF  isnull(@DocID,0) <> 0 AND isnull(@DocType,'') in ('Project', 'Job')
 BEGIN
@@ -270,6 +283,7 @@ SELECT StockID, DD.ContainerID, Qty, isnull(DD.ProjectID,DM.ProjectID), DD.Stock
 FROM Projects DM
 LEFT JOIN Job_Stock DD ON isnull(DM.ProjectID,0) = isnull(DD.DocID,0)
 WHERE DM.ProjectID = @DocID  AND ISNULL(DD.ComponentOfLineID,0) = 0
+AND (ISNULL(@StockID,0) = 0 OR DD.StockID = @StockID)
 END
 --------------------------------------------------------------------------------------------------------------
 IF  isnull(@DocID,0) <> 0 AND isnull(@DocType,'') in ('Contract')
@@ -279,6 +293,7 @@ SELECT StockID, DD.ContainerID, Qty, isnull(DD.ProjectID,DM.ProjectID), DD.Stock
 FROM Projects DM
 LEFT JOIN Contract_Detail DD ON isnull(DM.ProjectID,0) = isnull(DD.DocID,0)
 WHERE DM.ProjectID = @DocID  AND ISNULL(DD.ComponentOfLineID,0) = 0
+AND (ISNULL(@StockID,0) = 0 OR DD.StockID = @StockID)
 END
 -------------------------------------------------------------------------------------------------------------------
 IF  isnull(@DocID,0) <> 0 AND isnull(@DocType,'') in ('Requisition', 'Stock Transfer','Stock Disbursement', 'Expense Claim')
@@ -287,6 +302,7 @@ INSERT INTO #StockCount (StockID,ContainerID,QtyRequiredOnThisDoc,ProjectID,Stoc
 SELECT DM.StockID, DM.FromContainerID, DM.Qty , DM.ProjectID, DM.StockBatchID, SplitQty,SplitLength, SplitWidth, SplitHeight, DM.DocID, DM.PriceCategoryID
 FROM EXPENDITURE_MASTER  DM
 WHERE DM.ProjectID = @DocID
+AND (ISNULL(@StockID,0) = 0 OR DM.StockID = @StockID)
 END
 -------------------------------------------------------------------------------------------------------------------
 IF  isnull(@DocID,0) <> 0 AND isnull(@DocType,'') in ('Stock Transfer')
@@ -295,6 +311,7 @@ INSERT INTO #StockCount (StockID,ContainerID,QtyRequiredOnThisDoc,ProjectID,Stoc
 SELECT DM.StockID, DM.FromContainerID, DM.Qty , DM.ProjectID, DM.StockBatchID, SplitQty,SplitLength, SplitWidth, SplitHeight, DM.DocID, DM.PriceCategoryID
 FROM EXPENDITURE_MASTER  DM
 WHERE DM.DocID = @DocID
+AND (ISNULL(@StockID,0) = 0 OR DM.StockID = @StockID)
 END
 
 --Ensure serial numbers are never blanks
