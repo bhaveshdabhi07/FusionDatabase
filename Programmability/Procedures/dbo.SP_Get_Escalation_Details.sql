@@ -288,7 +288,7 @@ select TriggerID,LastActivityDate,EscalationCountry,EscalateType,EscalateTime,Es
  
 OPEN DDCursor
 FETCH NEXT FROM DDCursor INTO @TID,@Date,@UserID,@EscalateType,@EscalateTime,@EscalationCountry,@ExcludePublicHoliday,@ExcludeSaturday,@ExcludeSunday
- 
+
 WHILE @@FETCH_STATUS = 0
 BEGIN
 
@@ -307,7 +307,6 @@ BEGIN
 			WHILE DATENAME(WEEKDAY, @SDATE) = 'Sunday'
 				SET @SDATE = DATEADD(DAY, 1, @SDATE)
 		END
-
 		IF(ISNULL(@ExcludePublicHoliday,0) = 1)
 		BEGIN
 			SET DATEFIRST 1
@@ -323,7 +322,6 @@ BEGIN
 			WHILE CAST(@SDATE as date) IN (select CAST([Date] as date) from @PublicHolidays)
 				SET @SDATE = DATEADD(DAY, 1, @SDATE)
 		END
-
 		IF(@SDATE < getdate())
 		BEGIN
 			delete from @Trigger where TriggerID = @TID
@@ -694,17 +692,24 @@ LEFT JOIN DocumentTemplate DT
 LEFT JOIN (SELECT EntityID, replace(replace(replace(replace(Company,' ','_'), '/', ''),'\',''),'.','') as [Company] FROM Entity) E
 	ON isnull(T.ClientID, T.SupplierID) = E.EntityID 
 LEFT JOIN (
-		SELECT ProcessFlowID, CreatorEmail as [Email], CreatorCell as [Cell], 1 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager]  FROM @Escalation
+		SELECT ProcessFlowID, CreatorEmail as [Email], CreatorCell as [Cell], 1 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @Escalation
 		UNION ALL
-		SELECT ProcessFlowID, ClientEmail as [Email], ClientCell as [Cell], 0 as [SendToCreator], 1 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager]  FROM @Escalation
+		SELECT ProcessFlowID, ClientEmail as [Email], ClientCell as [Cell], 0 as [SendToCreator], 1 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @Escalation
 		UNION ALL
-		SELECT ProcessFlowID, SupplierEmail as [Email], SupplierCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  1 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager]  FROM @Escalation
+		SELECT ProcessFlowID, SupplierEmail as [Email], SupplierCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  1 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @Escalation
 		UNION ALL
-		SELECT ProcessFlowID, AssigneeEmail  as [Email], AssigneeCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  0 as [SendToSupplier], 1 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager]  FROM @Escalation
+		SELECT ProcessFlowID, AssigneeEmail  as [Email], AssigneeCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  0 as [SendToSupplier], 1 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @Escalation
 		UNION ALL
-		SELECT ProcessFlowID, ManagerEmail as [Email], ManagerCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 1 as [SendToManager], 0 as [SendToClientManager]  FROM @Escalation
+		SELECT ProcessFlowID, ManagerEmail as [Email], ManagerCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 1 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @Escalation
 		UNION ALL
-		SELECT ProcessFlowID, ClientManagerEmail as [Email], ClientManagerCell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 1 as [SendToClientManager]  FROM @Escalation
+		SELECT ProcessFlowID, ClientManagerEmail as [Email], ClientManagerCell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 1 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @Escalation
+		UNION ALL
+		SELECT PFF.ProcessFlowID, TRAS.Email as [Email], TRAS.Cell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],1 as [SendToNotifyUsers]  
+		FROM @Escalation PFF
+		JOIN @Trigger T ON PFF.ProcessFlowID = T.ProcessFlowID
+		JOIN TicketReportAssignee TRA ON T.DocNo = TRA.TicketID
+		JOIN Staff TRAS ON TRA.AssigneeID = TRAS.StaffID
+		where PFF.TriggerArea = 'Ticket'
 	) ST
 	ON  ST.ProcessFlowID  = T.ProcessFlowID
 	AND (
@@ -719,6 +724,8 @@ LEFT JOIN (
 		(isnull(PF.[SendToManager],0) = 1 AND isnull(ST.[SendToManager],0) =1)
 		OR 
 		(isnull(PF.[SendToClientManager],0) =1 AND isnull(ST.[SendToClientManager],0) =1)
+		OR 
+		(isnull(PF.[SendToNotifyUsers],0) =1 AND isnull(ST.[SendToNotifyUsers],0) =1)
 	)
 WHERE PF.EscalateEmailTemplateID IS NOT NULL
 AND isnull(ST.Email,'') like '%@%.%' OR P.BCCTo LIKE '%@%.%'
@@ -737,17 +744,24 @@ JOIN (SELECT * FROM ProcessFlow) PF
 LEFT JOIN DocumentTemplate SST
 	ON PF.EscalateSMSTemplateID = SST.ID
 LEFT JOIN (
-		SELECT ProcessFlowID, CreatorEmail as [Email], CreatorCell as [Cell], 1 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager]  FROM @Escalation
+		SELECT ProcessFlowID, CreatorEmail as [Email], CreatorCell as [Cell], 1 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @Escalation
 		UNION ALL
-		SELECT ProcessFlowID, ClientEmail as [Email], ClientCell as [Cell], 0 as [SendToCreator], 1 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager]  FROM @Escalation
+		SELECT ProcessFlowID, ClientEmail as [Email], ClientCell as [Cell], 0 as [SendToCreator], 1 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @Escalation
 		UNION ALL
-		SELECT ProcessFlowID, SupplierEmail as [Email], SupplierCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  1 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager]  FROM @Escalation
+		SELECT ProcessFlowID, SupplierEmail as [Email], SupplierCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  1 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @Escalation
 		UNION ALL
-		SELECT ProcessFlowID, AssigneeEmail  as [Email], AssigneeCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  0 as [SendToSupplier], 1 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager]  FROM @Escalation
+		SELECT ProcessFlowID, AssigneeEmail  as [Email], AssigneeCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  0 as [SendToSupplier], 1 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @Escalation
 		UNION ALL
-		SELECT ProcessFlowID, ManagerEmail as [Email], ManagerCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 1 as [SendToManager], 0 as [SendToClientManager]  FROM @Escalation
+		SELECT ProcessFlowID, ManagerEmail as [Email], ManagerCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 1 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @Escalation
 		UNION ALL
-		SELECT ProcessFlowID, ClientManagerEmail as [Email], ClientManagerCell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 1 as [SendToClientManager]  FROM @Escalation
+		SELECT ProcessFlowID, ClientManagerEmail as [Email], ClientManagerCell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 1 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @Escalation
+		UNION ALL
+		SELECT PFF.ProcessFlowID, TRAS.Email as [Email], TRAS.Cell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],1 as [SendToNotifyUsers]  
+		FROM @Escalation PFF
+		JOIN @Trigger T ON PFF.ProcessFlowID = T.ProcessFlowID
+		JOIN TicketReportAssignee TRA ON T.DocNo = TRA.TicketID
+		JOIN Staff TRAS ON TRA.AssigneeID = TRAS.StaffID
+		where PFF.TriggerArea = 'Ticket'
 	) ST
 	ON  ST.ProcessFlowID  = T.ProcessFlowID
 	AND (
@@ -762,6 +776,8 @@ LEFT JOIN (
 		(isnull(PF.[SendToManager],0) = 1 AND isnull(ST.[SendToManager],0) =1)
 		OR 
 		(isnull(PF.[SendToClientManager],0) =1 AND isnull(ST.[SendToClientManager],0) =1)
+		OR 
+		(isnull(PF.[SendToNotifyUsers],0) =1 AND isnull(ST.[SendToNotifyUsers],0) =1)
 	)
 WHERE PF.EscalateSMSTemplateID IS NOT NULL
 AND  len(isnull(ST.Cell,'')) > 9

@@ -20,7 +20,12 @@ CREATE PROCEDURE [dbo].[SP_GetMemberDetails]
 @JoinedStartDate datetime = null,
 @JoinedEndDate datetime = null,
 @TerminatedStartDate datetime = null,
-@TerminatedEndDate datetime = null
+@TerminatedEndDate datetime = null,
+@SalesConsultant NVARCHAR(MAX),
+@CardIssuedStartDate datetime = null,
+@CardIssuedEndDate datetime = null,
+@CardReIssuedStartDate datetime = null,
+@CardReIssuedEndDate datetime = null
 )
 AS
 ----------------------------------------------------------
@@ -73,7 +78,9 @@ BankName varchar(5000),
 BranchNo varchar(5000),
 AccountName varchar(5000),
 AccountNumber varchar(5000),
-AccountType varchar(5000)
+AccountType varchar(5000),
+SalesConsultant varchar(5000),
+SalesConsultantPicture varchar(5000)
 )
 
 INSERT INTO @MemberList
@@ -106,10 +113,14 @@ bn.Value as BankName,
 m.BranchNo,
 m.AccountName,
 m.AccountNumber,
-att.Value as AccountType
+att.Value as AccountType,
+SALREP.Firstname + ' ' + SALREP.Surname AS SalesConsultant,
+SALREP1.StaffPicture as SalesConsultantPicture
 From Member m
 Left Join EntityContact ec
 ON m.EntityContactID = ec.EntityContactID
+left join dbo.Users AS SALREP ON EC.SalesConsID = SALREP.StaffID
+left join dbo.Staff AS SALREP1 ON SALREP.StaffID = SALREP1.StaffID
 Left Join Lookup bn
 ON m.BankID = bn.LookupID
 Left Join Lookup att
@@ -121,12 +132,17 @@ AND (@IsActive IS NULL OR ISNULL(ec.InActive,0) <> @IsActive)
 AND (@MemberOfSickFund = 0 OR m.MemberOfSickFund = @MemberOfSickFund)
 AND (@MemberOfMedihelp = 0 OR m.MemberOfMedihelp = @MemberOfMedihelp)
 AND (@StandardMember = 0 OR m.StandardMember = @StandardMember)
-AND (@MembershipCardIssued = 0 OR m.MCardFirstTimeIssued = @MembershipCardIssued)
-AND (@MembershipCardReIssued = 0 OR m.MCardReIssued = @MembershipCardReIssued)
+AND (ISNULL(m.MCardFirstTimeIssued,0) = ISNULL(@MembershipCardIssued,0))
+AND (ISNULL(m.MCardReIssued,0) = ISNULL(@MembershipCardReIssued,0))
 AND (@JoinedStartDate IS NULL OR CAST(m.DateJoined as date) >= CAST(@JoinedStartDate as date))
 AND (@JoinedEndDate IS NULL OR CAST(m.DateJoined as date) <= CAST(@JoinedEndDate as date))
 AND (@TerminatedStartDate IS NULL OR CAST(m.DateTerminated as date) >= CAST(@TerminatedStartDate as date))
 AND (@TerminatedEndDate IS NULL OR CAST(m.DateTerminated as date) <= CAST(@TerminatedEndDate as date))
+AND (@CardIssuedStartDate IS NULL OR CAST(m.DateOfMCardFirstTimeIssued as date) >= CAST(@CardIssuedStartDate as date))
+AND (@CardIssuedEndDate IS NULL OR CAST(m.DateOfMCardFirstTimeIssued as date) <= CAST(@CardIssuedEndDate as date))
+AND (@CardReIssuedStartDate IS NULL OR CAST(m.DateOfMCardReIssued as date) >= CAST(@CardReIssuedStartDate as date))
+AND (@CardReIssuedEndDate IS NULL OR CAST(m.DateOfMCardReIssued as date) <= CAST(@CardReIssuedEndDate as date))
+AND (@SalesConsultant is null OR CharIndex(',' + convert(varchar,ec.SalesConsID) +',' ,  ',' + @SalesConsultant + ',') > 0)
 
 set @Count = (select COUNT(MemberID) from @MemberList)
 
@@ -187,7 +203,9 @@ CASE WHEN @SortDir = 'desc' AND @SortColumn = 23 THEN B.AccountName END desc,
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 24 THEN B.AccountNumber END,
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 24 THEN B.AccountNumber END desc,
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 25 THEN B.AccountType END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 25 THEN B.AccountType END desc
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 25 THEN B.AccountType END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 26 THEN B.SalesConsultant END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 26 THEN B.SalesConsultant END desc
 OFFSET     @Start ROWS       -- skip 10 rows
 FETCH NEXT @Length ROWS ONLY
 
