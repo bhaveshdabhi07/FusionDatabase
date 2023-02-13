@@ -141771,36 +141771,49 @@ SET ANSI_WARNINGS ON
 SET NOCOUNT OFF
 ', 0, '2019-08-27 12:12:59.000', NULL, 0, 1, 'HAL_LAPTOP', 'HalF')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1858, N'cv_Acc_Check_Required_Data_Debtors', N'', N'DECLARE @DocID as Bigint
-SET @DocID =  {docid}
+SET @DocID = {docid}
 
+IF object_id(''tempdb..#tbl'',''U'') IS NOT NULL
+	DROP TABLE tmptbl.#tbl
+
+
+SET ANSI_WARNINGS OFF
+SET NOCOUNT ON 
+
+SELECT * into #tbl FROM (
 SELECT 
-count(CustomCTRLID) as [LinesMissingData]
+DD.StockCode,
+CASE DD.CtrlName WHEN ''cboDivision'' THEN ''Division'' WHEN ''cboReportCategory'' THEN ''Report Category'' WHEN ''txtProject'' THEN ''Project'' WHEN ''cboProject'' THEN ''Project'' WHEN ''cboJobDepartment'' THEN ''Job Department'' WHEN ''cboAsset'' THEN ''Asset'' WHEN ''cboGroup'' THEN ''Group'' WHEN ''txtComments'' THEN ''Comments'' WHEN ''txtWaybillNum'' THEN ''Waybill Number''
+END CtrlName
 FROM CustomCTRL C 
 LEFT JOIN (
-			SELECT ''cboDivision'' as [CtrlName], LineID FROM DEBTOR_DETAIL where StockID  <> 0 AND DocID = @DocID AND isnull(ComponentOfLineID,0) = 0 AND isnull(RentalLineID,0) = 0 AND DivisionID is null
-			UNION ALL
-			SELECT ''cboReportCategory'', LineID FROM DEBTOR_DETAIL where StockID  <> 0 AND DocID = @DocID AND isnull(ComponentOfLineID,0) = 0  AND isnull(RentalLineID,0) = 0 AND ReportCategoryID is null
-			UNION ALL
-			SELECT ''cboProject'', LineID FROM DEBTOR_DETAIL where StockID  <> 0  AND DocID = @DocID AND isnull(ComponentOfLineID,0) = 0  AND isnull(RentalLineID,0) = 0 AND ProjectID  is null
-			UNION ALL
-			SELECT ''txtProject'', LineID FROM DEBTOR_DETAIL where StockID  <> 0  AND DocID = @DocID AND isnull(ComponentOfLineID,0) = 0  AND isnull(RentalLineID,0) = 0 AND ProjectID  is null
-			UNION ALL
-			SELECT ''cboJobDepartment'', LineID FROM DEBTOR_DETAIL where StockID  <> 0  AND DocID = @DocID AND isnull(ComponentOfLineID,0) = 0  AND isnull(RentalLineID,0) = 0 AND JobDepartmentID  is null
-			UNION ALL
-			SELECT ''cboAsset'', LineID FROM DEBTOR_DETAIL where StockID  <> 0  AND DocID = @DocID AND isnull(ComponentOfLineID,0) = 0  AND isnull(RentalLineID,0) = 0 AND AssetID  is null
-			UNION ALL
-			SELECT ''cboGroup'', LineID FROM DEBTOR_DETAIL where StockID  <> 0  AND DocID = @DocID AND isnull(ComponentOfLineID,0) = 0  AND isnull(RentalLineID,0) = 0 AND GroupName  is null
-			UNION ALL
-			SELECT ''txtComments'', LineID FROM DEBTOR_DETAIL where StockID  <> 0  AND DocID = @DocID AND isnull(ComponentOfLineID,0) = 0  AND isnull(RentalLineID,0) = 0 AND Comments  is null
-			UNION ALL
-			SELECT ''txtWaybillNum'', LineID FROM DEBTOR_DETAIL where StockID  <> 0  AND DocID = @DocID AND isnull(ComponentOfLineID,0) = 0  AND isnull(RentalLineID,0) = 0 AND WaybillNum  is null
-			) DD
-	ON C.CtrlName = DD.CtrlName 
+            SELECT ''cboDivision'' as [CtrlName], LineID, StockCode FROM DEBTOR_DETAIL where StockID  <> 0 AND DocID = @DocID AND isnull(ComponentOfLineID,0) = 0 AND isnull(RentalLineID,0) = 0 AND DivisionID is null
+            UNION ALL
+            SELECT ''cboReportCategory'', LineID, StockCode FROM DEBTOR_DETAIL where StockID  <> 0 AND DocID = @DocID AND isnull(ComponentOfLineID,0) = 0  AND isnull(RentalLineID,0) = 0 AND ReportCategoryID is null
+            UNION ALL
+            SELECT ''cboProject'', LineID, StockCode FROM DEBTOR_DETAIL where StockID  <> 0  AND DocID = @DocID AND isnull(ComponentOfLineID,0) = 0  AND isnull(RentalLineID,0) = 0 AND ProjectID  is null
+            UNION ALL
+            SELECT ''txtProject'', LineID, StockCode FROM DEBTOR_DETAIL where StockID  <> 0  AND DocID = @DocID AND isnull(ComponentOfLineID,0) = 0  AND isnull(RentalLineID,0) = 0 AND ProjectID  is null
+            UNION ALL
+            SELECT ''cboJobDepartment'', LineID,StockCode FROM DEBTOR_DETAIL where StockID  <> 0  AND DocID = @DocID AND isnull(ComponentOfLineID,0) = 0  AND isnull(RentalLineID,0) = 0 AND JobDepartmentID  is null
+            UNION ALL
+            SELECT ''cboAsset'', LineID, StockCode FROM DEBTOR_DETAIL where StockID  <> 0  AND DocID = @DocID AND isnull(ComponentOfLineID,0) = 0  AND isnull(RentalLineID,0) = 0 AND AssetID  is null
+            UNION ALL
+            SELECT ''cboGroup'', LineID, StockCode FROM DEBTOR_DETAIL where StockID  <> 0  AND DocID = @DocID AND isnull(ComponentOfLineID,0) = 0  AND isnull(RentalLineID,0) = 0 AND GroupName  is null
+            UNION ALL
+            SELECT ''txtComments'', LineID, StockCode FROM DEBTOR_DETAIL where StockID  <> 0  AND DocID = @DocID AND isnull(ComponentOfLineID,0) = 0  AND isnull(RentalLineID,0) = 0 AND Comments  is null
+            UNION ALL
+            SELECT ''txtWaybillNum'', LineID, StockCode FROM DEBTOR_DETAIL where StockID  <> 0  AND DocID = @DocID AND isnull(ComponentOfLineID,0) = 0  AND isnull(RentalLineID,0) = 0 AND WaybillNum  is null
+            ) DD
+    ON C.CtrlName = DD.CtrlName 
 where C.CtrlFormName = ''frmAccDebtorItem'' 
 AND C.IsRequired = 1
-AND DD.LineID is not null
+AND DD.LineID is not NULL ) t
+SELECT a.StockCode, Stuff((SELECT '','' + CtrlName FROM #tbl AS t WHERE t.StockCode = a.StockCode FOR XML path ('''')),1,1,'''') AS [CtrlName] FROM #tbl AS a GROUP BY StockCode 
 
-', 0, '2019-05-29 10:05:33.000', NULL, 0, 1, 'HAL_LAPTOP', 'HalF')
+SET ANSI_WARNINGS ON
+SET NOCOUNT OFF
+', 0, '2023-02-13 11:00:05.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1859, N'cv_Acc_Stock_Take_Variance', N'', N'--cv_Acc_Stock_Take_Variance
 
 DECLARE @DocID as bigint
