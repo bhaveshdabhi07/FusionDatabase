@@ -38,6 +38,8 @@
   [Status] [varchar](200) NULL,
   [BankID] [int] NULL,
   [IsNetworkProvider] [bit] NULL,
+  [BankingDetailsChecked] [bit] NULL,
+  [BankingDetailsCheckedBy] [int] NULL,
   CONSTRAINT [PK_Practitioner] PRIMARY KEY CLUSTERED ([PractitionerID])
 )
 ON [PRIMARY]
