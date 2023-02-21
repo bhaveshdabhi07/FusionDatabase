@@ -1,7 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
---dylan version
-
 CREATE Procedure [dbo].[SP_SAVE_UDF_CONFIG]
 @RoleID int = null,
 @IsAdmin BIT = null,
@@ -51,7 +49,7 @@ BEGIN
 		select UDFPermissionID 
 		from UDFPermission 
 		where (UserID IN (select UserID from @UserIDs) OR RoleID = @RoleID) 
-					AND StatusID = @StatusID 
+					AND ((@StatusID IS NULL AND StatusID IS NULL) OR (StatusID = @StatusID)) 
 					AND ModuleID = @ModuleID 
 					AND GroupID = @GroupID 
 					AND SubGroupID = @SubGroupID 
@@ -77,7 +75,7 @@ BEGIN
 		insert into @UDFPermissionList
 		select UDFPermissionID 
 		from UDFPermission 
-		where StatusID = @StatusID 
+		where ((@StatusID IS NULL AND StatusID IS NULL) OR (StatusID = @StatusID)) 
 				AND ModuleID = @ModuleID 
 				AND GroupID = @GroupID 
 				AND SubGroupID = @SubGroupID 
