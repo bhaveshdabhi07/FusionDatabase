@@ -83,7 +83,7 @@ Insert Into @DivTable (DivisionID)
 (Select Distinct DivisionID From UserDivisions Where UserID = @UserID)
 END
 
-Select Distinct
+Select Distinct TOP 15
 	'Entity' as [Section],
 	(select top 1 ISNULL(DisplayLabel,Label) from UserModulePermission where PermissionName = 'CRMCompany') as [ModuleName],
 	(select top 1 IconPath from UserModulePermission where PermissionName = 'CRM') as [Icon],
@@ -128,7 +128,7 @@ AND (@IsAdmin = 1 OR (E.EntityID IN (select EntityID from EntityDivision Where D
 
 UNION ALL
 
-Select Distinct
+Select Distinct TOP 15
 	'Entity Contact' as [Section],
 	(select top 1 ISNULL(DisplayLabel,Label) from UserModulePermission where PermissionName = 'CRMContact') as [ModuleName],
 	(select top 1 IconPath from UserModulePermission where PermissionName = 'CRM') as [Icon],
@@ -175,7 +175,7 @@ AND (@IsAdmin = 1 OR (EC.EntityContactID IN (select EntityContactID from EntityC
 
 UNION ALL
 
-Select 
+Select TOP 15
 	'Lead' as [Section],
 	(select top 1 ISNULL(DisplayLabel,Label) from UserModulePermission where PermissionName = 'MiLeads') as [ModuleName],
 	(select top 1 IconPath from UserModulePermission where PermissionName = 'MiLeads') as [Icon],
@@ -225,7 +225,7 @@ AND CharIndex(',MiLeads,' ,  ',' + @Modules + ',') > 0
 
 UNION ALL 
 
-Select 
+Select TOP 15
 	'Deal' as [Section],
 	(select top 1 ISNULL(DisplayLabel,Label) from UserModulePermission where PermissionName = 'MiDeals') as [ModuleName],
 	(select top 1 IconPath from UserModulePermission where PermissionName = 'MiDeals') as [Icon],
@@ -277,7 +277,7 @@ AND CharIndex(',MiDeals,' ,  ',' + @Modules + ',') > 0
 
 UNION ALL
 
-Select 
+Select TOP 15 
 	'Action' as [Section],
 	(select top 1 ISNULL(DisplayLabel,Label) from UserModulePermission where PermissionName = 'ACTION') as [ModuleName],
 		(select top 1 IconPath from UserModulePermission where PermissionName = 'ACTION') as [Icon],
@@ -328,7 +328,7 @@ AND CharIndex(',MiActivities,' ,  ',' + @Modules + ',') > 0
 
 UNION ALL
 
-Select
+Select TOP 15
 	'Quote' as [Section],
 	(select top 1 ISNULL(DisplayLabel,Label) from UserModulePermission where PermissionName = 'QUOTE') as [ModuleName],
 	(select top 1 IconPath from UserModulePermission where PermissionName = 'QUOTE') as [Icon],
@@ -381,7 +381,7 @@ AND CharIndex(',QUOTE,' ,  ',' + @Modules + ',') > 0
 
 UNION ALL
 
-Select
+Select TOP 15
 	'Job' as [Section],
 	(select top 1 ISNULL(DisplayLabel,Label) from UserModulePermission where PermissionName = 'JOBS') as [ModuleName],
 	(select top 1 IconPath from UserModulePermission where PermissionName = 'JOBS') as [Icon],
@@ -436,7 +436,7 @@ AND CharIndex(',JOBS,' ,  ',' + @Modules + ',') > 0
 
 UNION ALL
 
-Select
+Select TOP 15
 	'Ticket' as [Section],
 	(select top 1 ISNULL(DisplayLabel,Label) from UserModulePermission where PermissionName = 'TICKETREPORT') as [ModuleName],
 	(select top 1 IconPath from UserModulePermission where PermissionName = 'TICKETREPORT') as [Icon],
@@ -488,7 +488,7 @@ AND CharIndex(',TICKETREPORT,' ,  ',' + @Modules + ',') > 0
 
 UNION ALL
 
-Select
+Select TOP 15
 	'Staff' as [Section],
 	(select top 1 ISNULL(DisplayLabel,Label) from UserModulePermission where PermissionName = 'STAFF') as [ModuleName],
 	(select top 1 IconPath from UserModulePermission where PermissionName = 'STAFF') as [Icon],
