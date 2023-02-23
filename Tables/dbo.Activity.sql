@@ -37,9 +37,11 @@
   [PriorityID] [int] NULL,
   [DateCompleted] [datetime] NULL,
   [DepartmentID] [int] NULL,
+  [Subject] [varchar](max) NULL,
   CONSTRAINT [PK_Activity] PRIMARY KEY CLUSTERED ([ActivityID])
 )
 ON [PRIMARY]
+TEXTIMAGE_ON [PRIMARY]
 GO
 
 CREATE INDEX [IX_Activity_ProjectID]
