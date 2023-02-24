@@ -1,7 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
 CREATE PROCEDURE [dbo].[SP_LeaveVIEWCalc] (@Date Datetime, @Where VARCHAR(8000))
 AS
 
@@ -9,7 +7,7 @@ AS
 Created by		:	dylan
 Created date	:	2022/08/22 12:00
 Last modified by:	dylan	
-Last modified	:	2022/08/24 12:00
+Last modified	:	2023/02/16 12:00
 
 reworked view into SP as it is now too long for ERP views...
 ***************************************************************************/
@@ -25,7 +23,7 @@ DECLARE @SSQL as VARCHAR(8000)
 IF OBJECT_ID('tempdb..#Calendar') IS NOT NULL DROP TABLE #Calendar
 CREATE Table #Calendar 
 (
-CalDay datetime NOT NULL primary key
+	CalDay datetime NOT NULL primary key
 )
 SET @CalDay = (SELECT dateadd(yyyy,-1,Min(isnull(LeaveOBDate,DateEmployed))) FROM Staff WHERE isnull(LeaveProfileID,0) > 0)
 WHILE @CalDay < dateadd(yyyy,1,@Date) --go one year forward for future-dated leave
@@ -40,45 +38,46 @@ END
 IF OBJECT_ID('tempdb..#LeaveProfile') IS NOT NULL DROP TABLE #LeaveProfile
 CREATE TABLE #LeaveProfile 
 (
-LeaveProfileID int,
-CountryID int,
-WorkDays varchar(20),
-DaysWorkedPerWeek int,
-DaysWorkedPerYear float,
-HoursWorkedPerDay float,
-HoursWorkedPerWeek float,
-HoursWorkedPerYear float,
-AnnualLeavePerYear float,
-SickLeavePerYear float,
-CasualLeavePerYear float,
-FamilyLeavePerYear float,
-StudyLeavePerYear float,
-OvertimeLeavePerYear float,
-StatLeavePerYear float,
-NonStatLeavePerYear float,
-SickLeaveCycleMonths int, 
-SickLeaveAccrueMonths int,
-SickLeaveAccrueTerms int,
-StatLeaveCycleMonths int, 
-StatLeaveAccrueMonths int,
-StatLeaveAccrueTerms int,
-NonStatLeaveCycleMonths int, 
-NonStatLeaveAccrueMonths int,
-NonStatLeaveAccrueTerms int,
-CasualLeaveCycleMonths int, 
-CasualLeaveAccrueMonths int,
-CasualLeaveAccrueTerms int,
-AnnualIncrement float,
-MaxAccumMonths float,
-MaxAnnualLeavePerYear float,
-MaxNegativeLeavePerYear float,
-MaxPublicHolidays float,
-NextProfileID int,
-NextProfileYears float,
-FamilyLeaveAccrueMonths int,
-FamilyLeaveAccrueTerms int,
-StudyLeaveAccrueMonths int,
-StudyLeaveAccrueTerms int
+	LeaveProfileID int,
+	CountryID int,
+	WorkDays varchar(20),
+	DaysWorkedPerWeek int,
+	DaysWorkedPerYear float,
+	HoursWorkedPerDay float,
+	HoursWorkedPerWeek float,
+	HoursWorkedPerYear float,
+	AnnualLeavePerYear float,
+	SickLeavePerYear float,
+	CasualLeavePerYear float,
+	FamilyLeavePerYear float,
+	StudyLeavePerYear float,
+	OvertimeLeavePerYear float,
+	StatLeavePerYear float,
+	NonStatLeavePerYear float,
+	SickLeaveCycleMonths int, 
+	SickLeaveAccrueMonths int,
+	SickLeaveAccrueTerms int,
+	StatLeaveCycleMonths int, 
+	StatLeaveAccrueMonths int,
+	StatLeaveAccrueTerms int,
+	NonStatLeaveCycleMonths int, 
+	NonStatLeaveAccrueMonths int,
+	NonStatLeaveAccrueTerms int,
+	CasualLeaveCycleMonths int, 
+	CasualLeaveAccrueMonths int,
+	CasualLeaveAccrueTerms int,
+	AnnualIncrement float,
+	MaxAccumMonths float,
+	MaxAnnualLeavePerYear float,
+	MaxNegativeLeavePerYear float,
+	MaxPublicHolidays float,
+	NextProfileID int,
+	NextProfileYears float,
+	FamilyLeaveAccrueMonths int,
+	FamilyLeaveAccrueTerms int,
+	StudyLeaveAccrueMonths int,
+	StudyLeaveAccrueTerms int,
+	LeaveProfileRN INT
 )
 
 INSERT INTO #LeaveProfile (
@@ -116,7 +115,9 @@ INSERT INTO #LeaveProfile (
 		StatLeaveAccrueTerms,
 		NonStatLeaveCycleMonths, 
 		NonStatLeaveAccrueMonths,
-		NonStatLeaveAccrueTerms )
+		NonStatLeaveAccrueTerms,
+		LeaveProfileRN
+		)
 SELECT 
 	LeaveDefaultID, 
 	CountryID,
@@ -160,7 +161,8 @@ SELECT
 	isnull(StatLeaveAccrueTerm,0),
 	isnull(NonStatLeaveCycleMonths,0), 
 	isnull(NonStatLeaveAccrueMonths,0),
-	isnull(NonStatLeaveAccrueTerm,0) 
+	isnull(NonStatLeaveAccrueTerm,0),
+	ROW_NUMBER() OVER(ORDER BY CountryID,NextProfileYears)
 FROM LeaveProfileDetails
 
 --Calculate work hours and annual Leave
@@ -415,54 +417,57 @@ UPDATE #VStaff SET isWorkday = 0 where IsMandatoryHoliday = 1
 
 
 -- STEP 3.1 : Mark off the roll over leave profile IDs...
+-- supports leave profiles captured out of order now
 DECLARE @CurrentProfileID as int
 DECLARE @NextProfileID as int
+DECLARE @LeaveProfileRN as int
 SET @CurrentProfileID = 0
 SET @NextProfileID = 0
+SET @LeaveProfileRN = 0
 
 WHILE @CurrentProfileID is not null
 BEGIN
-	SET @CurrentProfileID = (SELECT Min(LeaveProfileID) FROM #LeaveProfile where LEaveProfileID > @CurrentProfileID AND isnull(NextProfileID,0) <> 0)
+	SET @LeaveProfileRN = (SELECT TOP 1 LeaveProfileRN FROM #LeaveProfile WHERE LeaveProfileRN > @LeaveProfileRN AND isnull(NextProfileID,0) <> 0)
+	SET @CurrentProfileID = (SELECT TOP 1 LeaveProfileID FROM #LeaveProfile WHERE LeaveProfileRN = @LeaveProfileRN)
 	SET @NextProfileID = (SELECT Top 1 nextProfileID FROM #LeaveProfile WHERE LeaveProfileID = @CurrentProfileID )
-		UPDATE #VStaff 	SET
-	LeaveProfileID = LP.LeaveProfileID,
-	SickLeaveCycleMonths = LP.SickLeaveCycleMonths,
-	CasualLeaveCycleMonths = LP.CasualLeaveCycleMonths ,
-	AnnualIncrement =LP.AnnualIncrement,
-	MaxAnnualLeavePerYear =LP.MaxAnnualLeavePerYear,
-	MaxNegativeLeavePerYear =LP.MaxNegativeLeavePerYear,
-	MaxAccumMonths =LP.MaxAccumMonths, 
-	AnnualLeavePerYear =LP.AnnualLeavePerYear,
-	SickLeavePerYear =LP.SickLeavePerYear,
-	CasualLeavePerYear =LP.CasualLeavePerYear,
-	FamilyLeavePerYear =LP.FamilyLeavePerYear,
-	StudyLeavePerYear =LP.StudyLeavePerYear,
-	OvertimeLeavePerYear =LP.OvertimeLeavePerYear,
-	SickLeaveAccrueTerms = LP.SickLeaveAccrueTerms,
-	CasualLeaveAccrueTerms = LP.CasualLeaveAccrueTerms,
-	StudyLeaveAccrueTerms = LP.StudyLeaveAccrueTerms,
-	FamilyLeaveAccrueTerms = LP.FamilyLeaveAccrueTerms,
-	CasualLeaveAccrueMonths= LP.CasualLeaveAccrueMonths,
-	StudyLeaveAccrueMonths = LP.StudyLeaveAccrueMonths,
-	FamilyLeaveAccrueMonths = LP.FamilyLeaveAccrueMonths,
-	StatLeaveCycleMonths = LP.StatLeaveCycleMonths, 
-	StatLeaveAccrueMonths = LP.StatLeaveAccrueMonths,
-	StatLeaveAccrueTerms = LP.StatLeaveAccrueTerms,
-	NonStatLeaveCycleMonths = LP.NonStatLeaveCycleMonths, 
-	NonStatLeaveAccrueMonths = LP.NonStatLeaveAccrueMonths,
-	NonStatLeaveAccrueTerms = LP.NonStatLeaveAccrueTerms,
-	StatLeavePerYear = LP.StatLeavePerYear,
-	NonStatLeavePerYear = LP.NonStatLeavePerYear,
-	NextProfileID = LP.NextProfileID,
-	NextProfileYears = LP.NextProfileYears,
-	HoursWorkedPerDay = LP.HoursWorkedPerDay,
-	LeaveProfileStartDate = DateAdd(month,ceiling(LP.NextProfileYears * 12.000000) , S.DateEmployed)
+
+	UPDATE #VStaff SET
+					LeaveProfileID = LP.LeaveProfileID,
+					SickLeaveCycleMonths = LP.SickLeaveCycleMonths,
+					CasualLeaveCycleMonths = LP.CasualLeaveCycleMonths ,
+					AnnualIncrement =LP.AnnualIncrement,
+					MaxAnnualLeavePerYear =LP.MaxAnnualLeavePerYear,
+					MaxNegativeLeavePerYear =LP.MaxNegativeLeavePerYear,
+					MaxAccumMonths =LP.MaxAccumMonths, 
+					AnnualLeavePerYear =LP.AnnualLeavePerYear,
+					SickLeavePerYear =LP.SickLeavePerYear,
+					CasualLeavePerYear =LP.CasualLeavePerYear,
+					FamilyLeavePerYear =LP.FamilyLeavePerYear,
+					StudyLeavePerYear =LP.StudyLeavePerYear,
+					OvertimeLeavePerYear =LP.OvertimeLeavePerYear,
+					SickLeaveAccrueTerms = LP.SickLeaveAccrueTerms,
+					CasualLeaveAccrueTerms = LP.CasualLeaveAccrueTerms,
+					StudyLeaveAccrueTerms = LP.StudyLeaveAccrueTerms,
+					FamilyLeaveAccrueTerms = LP.FamilyLeaveAccrueTerms,
+					CasualLeaveAccrueMonths= LP.CasualLeaveAccrueMonths,
+					StudyLeaveAccrueMonths = LP.StudyLeaveAccrueMonths,
+					FamilyLeaveAccrueMonths = LP.FamilyLeaveAccrueMonths,
+					StatLeaveCycleMonths = LP.StatLeaveCycleMonths, 
+					StatLeaveAccrueMonths = LP.StatLeaveAccrueMonths,
+					StatLeaveAccrueTerms = LP.StatLeaveAccrueTerms,
+					NonStatLeaveCycleMonths = LP.NonStatLeaveCycleMonths, 
+					NonStatLeaveAccrueMonths = LP.NonStatLeaveAccrueMonths,
+					NonStatLeaveAccrueTerms = LP.NonStatLeaveAccrueTerms,
+					StatLeavePerYear = LP.StatLeavePerYear,
+					NonStatLeavePerYear = LP.NonStatLeavePerYear,
+					NextProfileID = LP.NextProfileID,
+					NextProfileYears = LP.NextProfileYears,
+					HoursWorkedPerDay = LP.HoursWorkedPerDay,
+					LeaveProfileStartDate = DateAdd(month,ceiling(LP.NextProfileYears * 12.000000) , S.DateEmployed)
 	FROM #VStaff S
 	CROSS JOIN (SELECT * FROM #LeaveProfile WHERE LeaveProfileID = @NextProfileID ) LP
-	WHERE 
-	S.LeaveProfileID = @CurrentProfileID 
-	AND Calday >= DateAdd(month, ceiling(S.NextProfileYears * 12.000000), DateEmployed  ) 
-	
+	WHERE S.LeaveProfileID = @CurrentProfileID 
+			AND Calday >= DateAdd(month, ceiling(S.NextProfileYears * 12.000000), DateEmployed) 
 END
 
 UPDATE #VStaff 

@@ -4,6 +4,7 @@
   [EmailID] [varchar](max) NULL,
   [DateRecieved] [datetime] NULL,
   [ReplySent] [bit] NULL,
+  [FromSniffer] [varchar](100) NULL,
   CONSTRAINT [DealEmailMap_pk] PRIMARY KEY CLUSTERED ([DealMapID])
 )
 ON [PRIMARY]

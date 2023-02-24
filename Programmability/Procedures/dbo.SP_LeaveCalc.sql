@@ -1,19 +1,19 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
+--leave calc
 CREATE PROCEDURE [dbo].[SP_LeaveCalc] (@Date Datetime, @StaffID varchar(8000), @BusinessUnitID varchar(8000), @DivisionID as integer)
 AS
-
 /***************************************************************************
 Created by		:	Hal Fynn
 Created date	:	2015/01/01 00:00
 Last modified by:	Dylan Auton
-Last modified	:	2022/08/24 12:00
+Last modified	:	2023/02/16 12:00
 
 DO NOT MAKE A SINGLE CHANGE TO THIS VIEW!!! EVER!!!!
 ***************************************************************************/
 
---Declare @Date Datetime = '2022-08-17 00:00:00.000'
---Declare @StaffID varchar(8000) = '200253'
+--Declare @Date Datetime = '2023-01-30 00:00:00.000'
+--Declare @StaffID varchar(8000) = '200149'
 --Declare @BusinessUnitID varchar(8000) = '0'
 --Declare @DivisionID as integer = 0
 
@@ -56,21 +56,17 @@ DECLARE @LeaveProfile TABLE
 	FamilyLeavePerYear float,
 	StudyLeavePerYear float,
 	OvertimeLeavePerYear float,
-	--------------------------------\/
 	StatLeavePerYear float,
 	NonStatLeavePerYear float,
-	--------------------------------/\
 	SickLeaveCycleMonths int, 
 	SickLeaveAccrueMonths int,
 	SickLeaveAccrueTerms int,
-	--------------------------------\/
 	StatLeaveCycleMonths int, 
 	StatLeaveAccrueMonths int,
 	StatLeaveAccrueTerms int,
 	NonStatLeaveCycleMonths int, 
 	NonStatLeaveAccrueMonths int,
 	NonStatLeaveAccrueTerms int,
-	--------------------------------/\
 	CasualLeaveCycleMonths int, 
 	CasualLeaveAccrueMonths int,
 	CasualLeaveAccrueTerms int,
@@ -84,7 +80,8 @@ DECLARE @LeaveProfile TABLE
 	FamilyLeaveAccrueMonths int,
 	FamilyLeaveAccrueTerms int,
 	StudyLeaveAccrueMonths int,
-	StudyLeaveAccrueTerms int
+	StudyLeaveAccrueTerms int,
+	LeaveProfileRN INT
 )
 
 INSERT INTO @LeaveProfile (LeaveProfileID,
@@ -113,8 +110,6 @@ INSERT INTO @LeaveProfile (LeaveProfileID,
 							FamilyLeaveAccrueTerms,
 							StudyLeaveAccrueMonths,
 							StudyLeaveAccrueTerms,
-							
-							--------------------------------\/
 							StatLeavePerYear,
 							NonStatLeavePerYear,
 							StatLeaveCycleMonths, 
@@ -122,8 +117,8 @@ INSERT INTO @LeaveProfile (LeaveProfileID,
 							StatLeaveAccrueTerms,
 							NonStatLeaveCycleMonths, 
 							NonStatLeaveAccrueMonths,
-							NonStatLeaveAccrueTerms 
-							--------------------------------/\
+							NonStatLeaveAccrueTerms ,
+							LeaveProfileRN
 							)
 SELECT 
 	LeaveDefaultID, 
@@ -161,8 +156,6 @@ SELECT
 	isnull(FamilyLeaveAccrueTerm,1),
 	isnull(StudyLeaveAccrueMonths,0),
 	isnull(StudyLeaveAccrueTerm,1),
-
-	--------------------------------\/
 	isnull(StatLeave,0),
 	isnull(NonStatLeave,0),
 	isnull(StatLeaveCycleMonths,0), 
@@ -170,8 +163,8 @@ SELECT
 	isnull(StatLeaveAccrueTerm,0),
 	isnull(NonStatLeaveCycleMonths,0), 
 	isnull(NonStatLeaveAccrueMonths,0),
-	isnull(NonStatLeaveAccrueTerm,0) 
-	--------------------------------/\
+	isnull(NonStatLeaveAccrueTerm,0),
+	ROW_NUMBER() OVER(ORDER BY CountryID,NextProfileYears)
 FROM LeaveProfileDetails
 
 --Calculate work hours and annual Leave
@@ -224,14 +217,12 @@ CREATE TABLE  #Staff
 	SickCycleNo int,
 	SickCycleStart datetime,
 	SickCycleEnd datetime,
-	---------------------------------
 	StatCycleNo int,
 	StatCycleStart datetime,
 	StatCycleEnd datetime,
 	NonStatCycleNo int,
 	NonStatCycleStart datetime,
 	NonStatCycleEnd datetime,
-	---------------------------------
 	[LeaveApprover1] bigint,
 	[LeaveApprover2] bigint,
 	[LeaveApprover3] bigint,
@@ -324,7 +315,7 @@ CREATE TABLE  #Staff
 	NonStatLeaveDayReset float,
 	--expiry
 	AnnualLeaveToExpire FLOAT,
-	AnnualLeaveExpiryDate DATETIME
+	AnnualLeaveExpiryDate DATETIME,
 )
 
 
@@ -429,14 +420,18 @@ WHERE LP.LeaveProfileID is not null
 UPDATE #Staff SET isWorkday = 0 where IsMandatoryHoliday = 1
 
 -- STEP 3.1 : Mark off the roll over leave profile IDs...
+-- supports leave profiles captured out of order now
 DECLARE @CurrentProfileID as int
 DECLARE @NextProfileID as int
+DECLARE @LeaveProfileRN as int
 SET @CurrentProfileID = 0
 SET @NextProfileID = 0
+SET @LeaveProfileRN = 0
 
 WHILE @CurrentProfileID is not null
 BEGIN
-	SET @CurrentProfileID = (SELECT Min(LeaveProfileID) FROM @LeaveProfile where LEaveProfileID > @CurrentProfileID AND isnull(NextProfileID,0) <> 0)
+	SET @LeaveProfileRN = (SELECT TOP 1 LeaveProfileRN FROM @LeaveProfile WHERE LeaveProfileRN > @LeaveProfileRN AND isnull(NextProfileID,0) <> 0)
+	SET @CurrentProfileID = (SELECT TOP 1 LeaveProfileID FROM @LeaveProfile WHERE LeaveProfileRN = @LeaveProfileRN)
 	SET @NextProfileID = (SELECT Top 1 nextProfileID FROM @LeaveProfile WHERE LeaveProfileID = @CurrentProfileID )
 
 	UPDATE #Staff SET
