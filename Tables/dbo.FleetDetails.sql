@@ -98,6 +98,7 @@
   [MonthsInStock] [decimal](18, 2) NULL,
   [BoughtFrom] [nvarchar](500) NULL,
   [ResellValueInclVAT] [decimal](18, 2) NULL,
+  [VehicleOwnerGroupID] [int] NULL,
   CONSTRAINT [PK_FleetDetails] PRIMARY KEY CLUSTERED ([fleetID])
 )
 ON [PRIMARY]

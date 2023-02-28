@@ -38,7 +38,7 @@ DueDate datetime,
 JobType varchar(5000),
 JobStatus varchar(5000),
 JobStatusID int,
-StatusColor varchar(5000)
+StatusColour varchar(5000)
 )
 
 INSERT INTO @JobList
@@ -67,8 +67,8 @@ p.CustomerDueDate,
 jt.Value as JobType,
 st.Value as JobStatus,
 p.ProjectStateID,
-ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = P.ProjectStateID AND isListStatus = 1 AND ClassType = 'ProjectState' and ((@EnableJobTypeConfig = 'TRUE' AND CharIndex(',' + convert(varchar,LinkTo) +',' ,  ',' + p.ProjectTypeID + ',') > 0) OR (@EnableJobTypeConfig = 'FALSE' AND LinkTo IS NULL)) ),
-			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserID AND StatusID = P.ProjectStateID AND isListStatus = 1 AND ClassType = 'ProjectState' and ((@EnableJobTypeConfig = 'TRUE' AND CharIndex(',' + convert(varchar,LinkTo) +',' ,  ',' + p.ProjectTypeID + ',') > 0) OR (@EnableJobTypeConfig = 'FALSE' AND LinkTo IS NULL)) ),'#000000')) as StatusColor
+ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = P.ProjectStateID AND isListStatus = 1 AND ClassType = 'ProjectState' and ((@EnableJobTypeConfig = 'TRUE' AND LinkTo = p.ProjectTypeID ) OR (@EnableJobTypeConfig = 'FALSE' AND LinkTo IS NULL)) ),
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleID AND StatusID = P.ProjectStateID AND isListStatus = 1 AND ClassType = 'ProjectState' and ((@EnableJobTypeConfig = 'TRUE' AND LinkTo = p.ProjectTypeID) OR (@EnableJobTypeConfig = 'FALSE' AND LinkTo IS NULL)) ),'#000000')) as StatusColour
 From Projects p
 left join lookup jt on p.ProjectTypeID = jt.LookupID
 left join lookup st on p.ProjectStateID = st.LookupID
