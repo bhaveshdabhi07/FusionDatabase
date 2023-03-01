@@ -108,6 +108,8 @@ DECLARE @CreatedByParam nvarchar(max)  = @CreatedBy
 DECLARE @TextParam nvarchar(max)  = @Text
 DECLARE @isJoblinkParam bit = @isJoblink
 
+DECLARE @EnableSalesboard varchar(50) = (select TOP 1 SettingValue from SystemSetting where SettingName = 'ENABLE_SALES_BOARD')
+
 BEGIN
 
 if ISNULL(@RoleIdParam,0) = 0 Set @RoleIdParam = (Select UserlevelID From Users Where UserID = @UserIdParam)
@@ -295,8 +297,8 @@ FROM (SELECT CAST('<M>' + REPLACE(LD.ProductTypes, ',', '</M><M>') + '</M>' AS X
 ISNULL(sb.Value,'') as Salesboard,
 LD.SalesboardID,
 ISNULL(sb.Colour,'#373b3c') as SalesboardColor,
-ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserIdParam AND StatusID = LD.StatusID AND isListStatus = 1 AND ClassType = 'dealstatus'),
-			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleIdParam AND StatusID = LD.StatusID AND isListStatus = 1 AND ClassType = 'dealstatus'),'#000000')) as StatusColor,
+ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserIdParam AND StatusID = LD.StatusID AND isListStatus = 1 AND ClassType = 'dealstatus' AND ((@EnableSalesboard = 'FALSE' AND LinkTo IS NULL) OR (@EnableSalesboard = 'TRUE' AND LinkTo = LD.SalesboardID))),
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleIdParam AND StatusID = LD.StatusID AND isListStatus = 1 AND ClassType = 'dealstatus' AND ((@EnableSalesboard = 'FALSE' AND LinkTo IS NULL) OR (@EnableSalesboard = 'TRUE' AND LinkTo = LD.SalesboardID))),'#000000')) as StatusColor,
 			ISNULL(EA.Address1,'') + ISNULL(', ' + EA.Address2,'') + ISNULL(', ' + EA.City,'') + ISNULL(', ' + EA.Province, '') + ISNULL(', ' + EA.Country,'') as [Address],
 LD.Converted as IsConverted,
 ps.Value as ProspectStage,
@@ -626,8 +628,8 @@ FROM (SELECT CAST('<M>' + REPLACE(LD.ProductTypes, ',', '</M><M>') + '</M>' AS X
 ISNULL(sb.Value,'') as Salesboard,
 LD.SalesboardID,
 ISNULL(sb.Colour,'#373b3c') as SalesboardColor,
-ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserIdParam AND StatusID = LD.StatusID AND isListStatus = 1),
-			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleIdParam AND StatusID = LD.StatusID AND isListStatus = 1),'#000000')) as StatusColor,
+ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserIdParam AND StatusID = LD.StatusID AND isListStatus = 1 AND ClassType = 'dealstatus' AND ((@EnableSalesboard = 'FALSE' AND LinkTo IS NULL) OR (@EnableSalesboard = 'TRUE' AND LinkTo = LD.SalesboardID))),
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleIdParam AND StatusID = LD.StatusID AND isListStatus = 1 AND ClassType = 'dealstatus' AND ((@EnableSalesboard = 'FALSE' AND LinkTo IS NULL) OR (@EnableSalesboard = 'TRUE' AND LinkTo = LD.SalesboardID))),'#000000')) as StatusColor,
 			ISNULL(EA.Address1,'') + ISNULL(', ' + EA.Address2,'') + ISNULL(', ' + EA.City,'') + ISNULL(', ' + EA.Province, '') + ISNULL(', ' + EA.Country,'') as [Address],
 LD.Converted as IsConverted,
 ps.Value as ProspectStage,
