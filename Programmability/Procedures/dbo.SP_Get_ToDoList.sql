@@ -42,7 +42,8 @@ Select
 	dd.StatusColor,
 	dd.DocType,
 	dd.Notes,
-	dd.Subject
+	dd.Subject,
+	T.Priority
 From ToDoList T
 join (
 		Select
@@ -286,5 +287,5 @@ ON T.SubModuleID = USP.UserSubModuleID
 where T.UserID =  (CASE WHEN @IsTicketManager = 1 THEN T.UserID WHEN @IsHRManager = 1 THEN T.UserID WHEN @IsSalesManager = 1 THEN T.UserID WHEN @IsHRManager = 1 THEN T.UserID ELSE @UserID END)
 AND UMP.ModuleURL IS NULL
 AND ISNULL(T.IsComplete,0) = 0
-order by t.ToDoID
+order by t.Priority
 GO

@@ -57,7 +57,7 @@ CASE WHEN @SortDir = 'desc' AND @SortColumn = 2 THEN B.Info END desc
 FROM
 (
 select 
-ISNULL(l.Class, ISNULL(lll.class,'')) as Class,
+ISNULL(ll.DisplayName,ISNULL(l.Class, ISNULL(lll.class,''))) as Class,
 (CASE WHEN l.Class = 'DealStatus' AND sslink.LinkID IS NOT NULL THEN sb.Value + ' - ' ELSE '' END) + ISNULL(l.Value, ISNULL(lll.Value,'')) as Name,
 ISNULL(l.LookupID, lll.LinkLookupID) as ID,
 ll.ModuleID,
@@ -71,7 +71,7 @@ left join SalesBoardStatusLink sslink on l.LookupID = sslink.StatusID
 left join Lookup sb on sslink.SalesBoardID = sb.LookupID
 where (l.LookupID IS NOT NULL OR lll.LinkLookupID IS NOT NULL)
 AND (@ModuleID IS NULL OR ll.ModuleID = @ModuleID)
-AND (@Class IS NULL OR l.Class LIKE '%'+@Class+'%' OR lll.class LIKE '%'+@Class+'%')
+AND (@Class IS NULL OR ll.DisplayName LIKE '%'+@Class+'%' OR l.Class LIKE '%'+@Class+'%' OR lll.class LIKE '%'+@Class+'%')
 AND (@Value IS NULL OR l.Value LIKE '%'+@Value+'%' OR lll.Value LIKE '%'+@Value+'%')
 ) B
 ) outtbl
