@@ -23,6 +23,11 @@ Declare @EnableDealToDoList bit=(select Cast(isnull(SettingValue,'FALSE') as bit
 Declare @EnableQuoteToDoList bit=(select Cast(isnull(SettingValue,'FALSE') as bit) from SystemSetting where SettingName = 'ENABLE_QUOTE_TO_DO')
 Declare @EnableTicketToDoList bit=(select Cast(isnull(SettingValue,'FALSE') as bit) from SystemSetting where SettingName = 'ENABLE_TICKETS_TO_DO')
 
+Declare @LeadQualifiedStatus bigint = (select Cast(isnull(SettingValue,0) as bigint) from SystemSetting where SettingName = 'LEAD_QUALIFIED_STATUS')
+Declare @DealWonStatus bigint = (select Cast(isnull(SettingValue,0) as bigint) from SystemSetting where SettingName = 'DEAL_WON_STATUS')
+Declare @JobCompletedStatus bigint = (select Cast(isnull(SettingValue,0) as bigint) from SystemSetting where SettingName = 'JOB_COMPLETED_STATUS')
+Declare @QuoteCompletedStatus varchar(100) = (select SettingValue from SystemSetting where SettingName = 'QUOTE_COMPLETE_STATUS')
+
 Select
 	T.ToDoID,
 	T.RecordID,
@@ -43,7 +48,8 @@ Select
 	dd.DocType,
 	dd.Notes,
 	dd.Subject,
-	T.Priority
+	T.Priority,
+	CAST(dd.IsItemComplete as bit) as IsItemComplete
 From ToDoList T
 join (
 		Select
@@ -61,6 +67,7 @@ join (
 			ISNULL(TT.Colour,'#000000') as TypeColor,
 			T.DateCaptured as DateC,
 			T.ReminderDateTime as DueDate,
+			ISNULL(T.isComplete,0) as IsItemComplete,
 			'' Notes,
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = T.tStatus AND isListStatus = 1 and ClassType = 'TicketStatus'),
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLeveID AND StatusID = T.tStatus AND isListStatus = 1and ClassType = 'TicketStatus'),'#000000')) as StatusColor
@@ -94,6 +101,7 @@ join (
 			'#000000' as TypeColor,
 			T.DateCreated as DateC,
 			'' as DueDate,
+			(CASE WHEN T.StatusID = @LeadQualifiedStatus THEN CAST(1 as bit) ELSE CAST(0 as  bit) END) as IsItemComplete,
 			T.Notes as Notes,
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = T.StatusID AND isListStatus = 1 and ClassType = 'LeadStatus'),
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLeveID AND StatusID = T.StatusID AND isListStatus = 1and ClassType = 'LeadStatus'),'#000000')) as StatusColor
@@ -125,6 +133,7 @@ join (
 			'#000000' as TypeColor,
 			T.DateCreated as DateC,
 			'' as DueDate,
+			(CASE WHEN T.StatusID = @DealWonStatus THEN CAST(1 as bit) ELSE CAST(0 as  bit) END) as IsItemComplete,
 			T.Notes as Notes,
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = T.StatusID AND isListStatus = 1 and ClassType = 'DealStatus'),
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLeveID AND StatusID = T.StatusID AND isListStatus = 1and ClassType = 'DealStatus'),'#000000')) as StatusColor
@@ -159,6 +168,7 @@ join (
 			ISNULL(TT.Colour,'#000000') as TypeColor,
 			T.DateCreated as DateC,
 			T.DueDate as DueDate,
+			(CASE WHEN T.JobStatusID = @JobCompletedStatus THEN CAST(1 as bit) ELSE CAST(0 as  bit) END) as IsItemComplete,
 			'' Notes,
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = T.JobStatusID AND isListStatus = 1 and ClassType = 'ProjectState'),
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLeveID AND StatusID = T.JobStatusID AND isListStatus = 1and ClassType = 'ProjectState'),'#000000')) as StatusColor
@@ -189,6 +199,7 @@ join (
 			ISNULL(TT.Colour,'#000000') as TypeColor,
 			T.DateCreated as DateC,
 			T.DateCompleted as DueDate,
+			(CASE WHEN T.DocStatus = @QuoteCompletedStatus THEN CAST(1 as bit) ELSE CAST(0 as  bit) END) as IsItemComplete,
 			'' Notes,
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = 1 AND StatusID = T.DocStatusID AND isListStatus = 1 and ClassType = 'QuoteStatus'),
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = 1 AND StatusID = T.DocStatusID AND isListStatus = 1and ClassType = 'QuoteStatus'),'#000000')) as StatusColor
@@ -224,6 +235,7 @@ join (
 			ISNULL(TT.Colour,'#000000') as TypeColor,
 			T.DateAdded as DateC,
 			T.DateNextAction as DueDate,
+			ISNULL(T.isComplete,0) as IsItemComplete,
 			'' Notes,
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = 1 AND StatusID = T.ActivityOutcomeID AND isListStatus = 1 and ClassType = 'ActOutcome'),
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = 1 AND StatusID = T.ActivityOutcomeID AND isListStatus = 1and ClassType = 'ActOutcome'),'#000000')) as StatusColor
@@ -255,6 +267,7 @@ join (
 			ISNULL(TY.Colour,'#000000') as TypeColor,
 			T.DateAdded as DateC,
 			T.DueDate as DueDate,
+			0 as IsItemComplete,
 			'' Notes,
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = 1 AND StatusID = T.Status AND isListStatus = 1 and ClassType = 'ActionTaskStatus'),
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = 1 AND StatusID = T.Status AND isListStatus = 1and ClassType = 'ActionTaskStatus'),'#000000')) as StatusColor
