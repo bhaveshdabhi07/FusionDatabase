@@ -49,7 +49,10 @@ Select
 	dd.Notes,
 	dd.Subject,
 	T.Priority,
-	CAST(dd.IsItemComplete as bit) as IsItemComplete
+	CAST(dd.IsItemComplete as bit) as IsItemComplete,
+	dd.EntityID,
+	dd.EntityContactID,
+	Ec.FirstName + ' ' + EC.Surname as ContactName
 From ToDoList T
 join (
 		Select
@@ -62,6 +65,8 @@ join (
 			T.tStatus as StatusID,
 			L.Value as [Status],
 			CAST(T.ticketID as varchar(50)) as DocNo,
+			T.EntityID,
+			(select top 1 EntityContactID from TicketContacts where ticketID = T.ticketID) as EntityContactID,
 			e.Company,
 			TT.Value as Type,
 			ISNULL(TT.Colour,'#000000') as TypeColor,
@@ -96,6 +101,8 @@ join (
 			T.StatusID as StatusID,
 			L.Value as [Status],
 			CAST(T.LeadID as varchar(50)) as DocNo,
+			T.EntityID,
+			T.EntityContactID,
 			e.Company,
 			'' as Type,
 			'#000000' as TypeColor,
@@ -128,6 +135,8 @@ join (
 			T.StatusID as StatusID,
 			L.Value as [Status],
 			CAST(T.LeadID as varchar(50)) as DocNo,
+			T.EntityID,
+			T.EntityContactID,
 			e.Company,
 			'' as Type,
 			'#000000' as TypeColor,
@@ -163,6 +172,8 @@ join (
 			T.JobStatusID as StatusID,
 			T.JobStatus as [Status],
 			CAST(T.JobID as varchar(50)) as DocNo,
+			T.EntityID,
+			(select top 1 EntityContactID from ProjContacts where JobID = T.JobID) as EntityContactID,
 			T.Company,
 			T.JobType as Type,
 			ISNULL(TT.Colour,'#000000') as TypeColor,
@@ -194,6 +205,8 @@ join (
 			T.DocStatusID as StatusID,
 			T.DocStatus as [Status],
 			CAST(T.DocID as varchar(50)) as DocNo,
+			T.EntityID,
+			T.EntityContactID,
 			T.Company,
 			TT.Value as Type,
 			ISNULL(TT.Colour,'#000000') as TypeColor,
@@ -230,6 +243,8 @@ join (
 			T.ActivityOutcomeID as StatusID,
 			T.ActivityOutcome as [Status],
 			CAST(T.ActivityID as varchar(50)) as DocNo,
+			T.EntityID,
+			T.EntityContactID,
 			T.Company,
 			TT.Value as Type,
 			ISNULL(TT.Colour,'#000000') as TypeColor,
@@ -262,6 +277,8 @@ join (
 			T.Status as StatusID,
 			TT.Value as [Status],
 			CAST(T.ActionTaskID as varchar(50)) as DocNo,
+			T.EntityID,
+			T.EntityContactID,
 			e.Company,
 			TY.Value as Type,
 			ISNULL(TY.Colour,'#000000') as TypeColor,
@@ -291,6 +308,8 @@ Left Join Users U
 ON T.UserID = U.UserID
 Left Join Staff S
 ON U.StaffID = S.StaffID
+Left Join EntityContact EC
+ON dd.EntityContactID = EC.EntityContactID
 Join UserModule UM
 ON T.UserModuleID = UM.UserModuleId
 join UserModulePermission UMP
