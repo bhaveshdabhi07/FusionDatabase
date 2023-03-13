@@ -5,6 +5,7 @@
   [MaxLeave] [int] NULL,
   [isEnabled] [bit] NULL,
   [SelfCertiFileName] [varchar](5000) NULL,
+  [isEnforceAttachment] [bit] NULL,
   CONSTRAINT [PK_CountryLeavePermission] PRIMARY KEY CLUSTERED ([CountryLeaveID])
 )
 ON [PRIMARY]
