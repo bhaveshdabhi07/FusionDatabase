@@ -29,7 +29,7 @@ E.entitysubtypeid, EST.Value AS SubType,ISNULL(pt.Value,EC.Title) as Title,ISNUL
 (select top 1 EntityAddressID from EntityAddress a where ( a.AddressType = 'Postal') and EC.EntityID = a.EntityID) AS EntityAddressID1,
 (select top 1 EntityAddressID from EntityAddress a where (a.AddressType = 'GPS') and EC.EntityID = a.EntityID) AS EntityAddressID2,
 EC.LastContactedDate,EC.BirthDate,EC.AnniversaryDate,E.accountnum as AccountNumber,EC.Additional1 as SkypeID,EC.Additional2 as LinkedIn,
-EC.AccountNum
+EC.AccountNum,EC.DateAdded,EC.DateModified
 FROM            dbo.EntityContact AS EC LEFT OUTER JOIN
                          dbo.Entity AS E ON E.EntityID = EC.EntityID LEFT OUTER JOIN
                          dbo.Lookup AS ABC ON EC.ABCcatid = ABC.LookupID LEFT OUTER JOIN
