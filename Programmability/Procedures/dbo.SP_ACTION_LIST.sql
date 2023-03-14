@@ -26,7 +26,8 @@ CREATE PROCEDURE [dbo].[SP_ACTION_LIST](
 @ShowCompleted as BIT = 0,
 @ActionIDs  as varchar(max) = null,
 @IsExport as bit,
-@Departments as Nvarchar(max)
+@Departments as Nvarchar(max),
+@Subject as Nvarchar(max) = null
 )
 AS 
 --Created by : BHAVESH DABHI
@@ -102,7 +103,9 @@ CASE WHEN @SortDir = 'desc' AND @SortColumn = 16 THEN B.ModifiedUser END desc,
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 17 THEN B.PriorityName END,
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 17 THEN B.PriorityName END desc,
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 23 THEN B.Department END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 23 THEN B.Department END desc
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 23 THEN B.Department END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 25 THEN B.Subject END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 25 THEN B.Subject END desc
 --DateCreated
 ) AS [Key], *
 FROM
@@ -124,6 +127,7 @@ A.Company,
 A.Contact,
 A.ActivityOutcome as Outcome,
 A.Comments,
+A.Subject,
 A.AssignedTo,
 A.AddedBy,
 A.AddedByPicture,
@@ -164,6 +168,7 @@ OR (@OutComeList is not null AND CharIndex(',' + convert(varchar,A.ActivityOutco
 AND (@ActionSectionList IS NULL or CHARINDEX(','+ convert(varchar,A.ActionSectionID)+',',','+@ActionSectionList+',')>0)
 AND (@TypeList IS NULL or CHARINDEX(','+ convert(varchar,A.ActivityTypeID)+',',','+@TypeList+',')>0)
 AND (@Comments IS NULL OR A.Comments like '%' + @Comments + '%' OR Cast(A.ActivityID as varchar(50)) like '%' + @Comments + '%')
+AND (@Subject IS NULL OR A.Subject like '%' + @Subject + '%')
 AND (@DateFrom IS NULL OR CAST(A.ReminderDate as DATE) >= CAST(@DateFrom as DATE))
 AND (@DateTo IS NULL OR CAST(A.ReminderDate as DATE) <= CAST(@DateTo as DATE))
 AND (@DateAddedFrom IS NULL OR CAST(A.DateAdded as DATE) >= CAST(@DateAddedFrom as DATE))
