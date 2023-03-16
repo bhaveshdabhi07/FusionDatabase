@@ -383,7 +383,7 @@ AND (@RegionParam ='0' OR CharIndex(','+convert(varchar,LD.Sales_Region)+',',','
 AND (@LeadNameParam IS NULL OR LD.LeadName like '%'+ @LeadNameParam + '%' OR CAST(LD.LeadID as varchar(50)) like '%'+ @LeadNameParam + '%')
 AND (@CompanyParam IS NULL OR EN.EntityID = @CompanyParam)
 AND (@CompanyNameParam IS NULL OR EN.Company like '%' + @CompanyNameParam + '%' OR EC.Cell like '%' + @CompanyNameParam + '%' OR EC.Phone1 like '%' + @CompanyNameParam + '%' OR (EC.FirstName +' '+EC.Surname) like '%' + @CompanyNameParam + '%' OR EC.Email like '%' + @CompanyNameParam + '%')
-AND (@AreaCountryParam IS NULL OR EN.EntityID IN (select EntityID from EntityAddress where City LIKE '%'+@AreaCountryParam+'%' OR Country LIKE '%'+@AreaCountryParam+'%'))
+AND (@AreaCountryParam IS NULL OR EN.EntityID IN (select EntityID from EntityAddress where Address2 LIKE '%'+@AreaCountryParam+'%' OR  City LIKE '%'+@AreaCountryParam+'%' OR Country LIKE '%'+@AreaCountryParam+'%'))
 AND (@SalesRepParam = '0' OR CharIndex(',' + convert(varchar,LD.SalesConsID ) +',' ,  ',' + @SalesRepParam + ',') > 0)
 AND (@LeadFormParam ='0' OR CHARINDEX(','+convert(varchar,LD.LeadFromID)+',' , ',' +@LeadFormParam + ',')>0)
 AND (@ProbabilityParam = '0' OR CHARINDEX(','+convert(varchar,LD.ProbabilityID)+',',','+@ProbabilityParam+',')>0)
