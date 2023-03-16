@@ -29,7 +29,7 @@
   [DatePosted] [datetime] NULL,
   [StockManufTypeID] [bigint] NULL,
   [DocID] [bigint] NULL,
-  [OutookItemID] [char](250) NULL,
+  [OutookItemID] [varchar](225) NULL,
   CONSTRAINT [PK_Timesheet] PRIMARY KEY CLUSTERED ([TimesheetID])
 )
 ON [PRIMARY]
