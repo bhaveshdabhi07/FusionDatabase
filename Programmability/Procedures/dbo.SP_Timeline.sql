@@ -1118,7 +1118,7 @@ from
 		join Users usr 
 			on usr.UserID= e.SentByUserID
 		WHERE
-			(@Module = 'Ticket' AND e.ModuleName = 'Ticket' AND (e.DocID = @TicketID OR ISNULL(e.DocID,1) = ISNULL(@LinkedTicketID,0))) OR
+			(@Module = 'Ticket' AND e.ModuleName = 'Ticket' AND (e.DocID = @TicketID OR ISNULL(e.DocID,1) = @LinkedTicketID)) OR
 			(@Module = 'Deal' AND e.ModuleName = 'Deals' AND e.DocID = @LeadId) OR
 			(@Module = 'Lead' AND e.ModuleName = 'Leads' AND e.DocID = @LeadId) OR
 			(@Module = 'Job' AND e.ModuleName = 'Job' AND e.DocID = @ProjectID) OR
