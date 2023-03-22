@@ -8,7 +8,7 @@
   [LinkedContacttblID] [int] NULL,
   [LinkedQuoteID] [int] NULL,
   [CustomForm] [int] NULL,
-  [Value] [varchar](8000) NULL,
+  [Value] [nvarchar](max) NULL,
   [isText] [bit] NULL,
   [isList] [bit] NULL,
   [isDate] [bit] NULL,

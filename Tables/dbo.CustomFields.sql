@@ -6,7 +6,7 @@
   [Fieldname] [varchar](200) NULL,
   [FieldType] [varchar](50) NULL,
   [ControlType] [varchar](50) NULL,
-  [ListItems] [varchar](8000) NULL,
+  [ListItems] [nvarchar](max) NULL,
   [DefaultVal] [varchar](50) NULL,
   [qfSQL] [varchar](500) NULL,
   [qfType] [varchar](50) NULL,
@@ -22,6 +22,7 @@
   CONSTRAINT [PK_CustomFields] PRIMARY KEY CLUSTERED ([CustomFieldID])
 )
 ON [PRIMARY]
+TEXTIMAGE_ON [PRIMARY]
 GO
 
 CREATE INDEX [IX_CustomFields_GroupID]

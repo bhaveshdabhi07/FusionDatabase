@@ -779,7 +779,7 @@ AND EXTIC.TicketID IS NULL
 AND ISNULL(T.IsMiTask,0) = 0  
 AND (@IsAdmin = 1 OR (select COUNT(*) from @tblTicketTypes) = 0 OR WTT.TicketTypeID IS NOT NULL)  
 AND (@IsAdmin = 1 OR (select COUNT(*) from @tblTicketStatus) = 0 OR WTS.TicketStatusID IS NOT NULL) 
-AND ((@ShowCompleted = 1 AND ((T.isComplete = 1 AND ISNULL(ts.Value,'') LIKE '%complete%') OR ISNULL(ts.Value,'') LIKE '%close%'))  
+AND ((@ShowCompleted = 1 AND ((T.isComplete = 1 OR ISNULL(ts.Value,'') LIKE '%complete%') OR ISNULL(ts.Value,'') LIKE '%close%'))  
 OR (@ShowCancelled = 1 AND ISNULL(ts.Value,'') LIKE '%cancel%')  
 OR (@ShowCancelled = 0 AND @ShowCompleted = 0 AND (@TicketStatusList IS NULL OR @TicketStatusList = '') AND 
 ((@IncludeCompleted = 0 AND @IncludeCancelled = 1 AND ISNULL(T.isComplete,0) = 0 AND ISNULL(ts.Value,'') NOT LIKE '%complete%' AND ISNULL(ts.Value,'') NOT LIKE '%close%')
