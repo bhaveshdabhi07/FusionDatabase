@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE Procedure [dbo].[SP_SAVE_UDF_CONFIG_IMPORT]
 @GroupName nvarchar(max) = null,
 @SubGroupName nvarchar(max) = null,
@@ -98,6 +97,14 @@ BEGIN
 	values(@FormID,@GroupID,@SubGroupID,@Fieldname,@FieldType,@ControlType,@ListItems,@qfType,@DoNotPrint,@FieldDescription,@SignatureRequired,@ImageRequired)
 	set @CustomFieldID = IDENT_CURRENT('CustomFields')
 END
+ELSE
+BEGIN
+	update CustomFields
+	set Fieldname = @Fieldname,FieldType = @FieldType,ControlType = @ControlType,
+	ListItems = @ListItems,qfType = @qfType,DoNotPrint = @DoNotPrint,FieldDescription = @FieldDescription,SignatureRequired = @SignatureRequired,
+	ImageRequired = @ImageRequired
+	where CustomFieldID = @CustomFieldID
+END
 
 set @UDFPermissionID = 
 (select UDFPermissionID 
@@ -115,13 +122,24 @@ BEGIN
 	values(@GroupID,@Position,@UserLevelID,@SubGroupID,@formID,@isHidden,@ModuleID,@StatusID)
 	set @UDFPermissionID = IDENT_CURRENT('UDFPermission')
 END
-
+ELSE
+BEGIN
+	update UDFPermission
+	set Position = @Position,RoleID = @UserLevelID,IsHidden = @IsHidden,StatusID = @StatusID
+	where UDFPermissionID = @UDFPermissionID
+END
 
 set @UDFPermissionFieldID = (select top 1 FieldPermissionID from UDFPermissionFields where CustomFieldID = @CustomFieldID AND UDFPermissionID = @UDFPermissionID)
 IF(@UDFPermissionFieldID IS NULL)
 BEGIN
 	insert into UDFPermissionFields(CustomFieldID,UDFPermissionID,IsRequired,FieldPosition)
 	values(@CustomFieldID,@UDFPermissionID,@isRequired,@FieldPosition)
+END
+ELSE 
+BEGIN
+	update UDFPermissionFields
+	set IsRequired = @isRequired,FieldPosition = @FieldPosition
+	where FieldPermissionID = @UDFPermissionFieldID
 END
 
 	

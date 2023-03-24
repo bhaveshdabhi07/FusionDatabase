@@ -23,7 +23,7 @@ CREATE PROCEDURE [dbo].[SP_MACHINE_LIST]
 @JobDetails as Nvarchar(max),
 @StatusList as Nvarchar(max),
 @StaffMemberList as Nvarchar(max),
-@ProjectList as Nvarchar(max),
+@ProjectID as int,
 @IsLoanUnit as bit = 0,
 @Installed as bit = 0,
 @Details as Nvarchar(max),
@@ -211,7 +211,7 @@ AND (@MachineIDs IS NULL OR CharIndex(',' + convert(varchar,MD.MachineConfigID) 
 AND (@StaffMemberList IS NULL OR CharIndex(',' + convert(varchar,md.StaffMemberID) +',' ,  ',' + @StaffMemberList + ',') > 0)
 AND (@CurrentUserList IS NULL OR CharIndex(',' + convert(varchar,md.CurrentUserID) +',' ,  ',' + @CurrentUserList + ',') > 0)
 AND (@WarrentySupplierList IS NULL OR CharIndex(',' + convert(varchar,md.WarrentySupplierID) +',' ,  ',' + @WarrentySupplierList + ',') > 0)
-AND (@ProjectList IS NULL OR CharIndex(',' + convert(varchar,md.ProjectID) +',' ,  ',' + @ProjectList + ',') > 0)
+AND (@ProjectID IS NULL OR md.ProjectID = @ProjectID)
 AND (@JobDetails IS NULL OR MD.MachineConfigID IN (select MachineID from @tblMachineIDs))
 AND (@IsLoanUnit = 0 OR (@IsLoanUnit = 1 AND ISNULL(MD.IsLoanUnit,0) = 1))
 AND (@Installed = 0 OR (@Installed = 1 AND ISNULL(MD.Installed,0) = 1))
