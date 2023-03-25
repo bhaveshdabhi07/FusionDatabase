@@ -110,6 +110,18 @@ BEGIN
 		END
 		CLOSE DDCursor
 		DEALLOCATE DDCursor
+
+		insert into UDFPermission(GroupID,Position,RoleID,SubGroupID,FormID,IsHidden,ModuleID,StatusID)
+		OUTPUT inserted.UDFPermissionID INTO @PermID
+		values(@GroupID,@Position,null,@SubGroupID,@formID,@isHidden,@ModuleID,@StatusID)
+
+		SET @PermIDI = (SELECT TOP 1 PermissionID FROM @PermID)
+
+		insert into UDFPermissionFields(CustomFieldID,UDFPermissionID,IsRequired,FieldPosition)
+		select uf.FieldID,@PermIDI,uf.IsRequired,uf.FieldPosition from
+		@UDFields uf
+
+		DELETE FROM @PermID
 	END
 END
 ELSE
