@@ -24,14 +24,14 @@ BEGIN
 
 	IF(@Type = 'Label')
 	BEGIN
-		DECLARE @LabelCOUNT int = (select COUNT(*) from OnlineLabelSetupPermission where UserLevelID = @UserLevelID AND LabelID = @ID AND 
+		DECLARE @LabelCOUNT int = (select COUNT(*) from OnlineLabelSetupPermission where ((@UserLevelID IS NULL AND UserLevelID IS NULL) OR (@UserLevelID IS NOT NULL AND UserLevelID = @UserLevelID)) AND LabelID = @ID AND 
 		((@EnableJobTypeConfig = 'TRUE' AND @Module = 'JOBS' AND TypeID = @JobTypeID) OR TypeID IS NULL))
 		print @LabelCOUNT
 		IF(@LabelCOUNT > 0)
 		BEGIN
 			update OnlineLabelSetupPermission
 			set LableDescription = @Value,Color = @Color
-			where UserLevelID = @UserLevelID AND LabelID = @ID AND 
+			where ((@UserLevelID IS NULL AND UserLevelID IS NULL) OR (@UserLevelID IS NOT NULL AND UserLevelID = @UserLevelID)) AND LabelID = @ID AND 
 			((@EnableJobTypeConfig = 'TRUE' AND @Module = 'JOBS' AND TypeID = @JobTypeID) OR TypeID IS NULL)
 		END
 		ELSE
