@@ -72,7 +72,8 @@ SELECT Distinct  Top(@TotalCount) moda.ModuleID as ID, moda.ProjectID as Foreign
 	 End
 ) as Name,
 moda.TMComRequired,
-moda.TMrefRequired
+moda.TMrefRequired,
+moda.DisableBillingStatus
 FROM V_MOD_MODAS moda
 WHERE 
 ((@IsAll=0 and moda.ProjectID=@ProjectID) or   @IsAll=1)
@@ -138,5 +139,4 @@ AND
 	(@Type=2 and (CONVERT(varchar, moda.ModuleID)+ '-'+ isnull(moda.ModuleName,'')) like '%'+@Search+'%') 
 )
 ORDER BY Name
-
 GO

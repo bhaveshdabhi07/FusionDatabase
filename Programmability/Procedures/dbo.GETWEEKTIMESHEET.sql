@@ -38,7 +38,7 @@ DECLARE @PreviousCount int
 
 /* Getting Timesheet weekly*/
 SELECT T.TimesheetID,T.EntityID,T.DevApptID,T.NeedInvoice,T.TimesheetDate,T.DeveloperID,T.ProjectID,T.ModuleID,T.ProjectStatus,T.HoursDone,T.CapturedDate,T.UniqueGroupID,
-P.ProjectName,M.ModuleName,P.ProjectNum,
+P.ProjectName,M.ModuleName,P.ProjectNum,M.DisableBillingStatus,
 Cast(IIF(@IsRequiredBillable = 1,1,ISNULL(P.isBillable,0)) as bit) isBillable,P.BillingStatusID,LDS.[Status],M.TMcomRequired,M.TMrefRequired,
 (Case
 when  IsNull(M.UseDates,0) = 1
@@ -79,7 +79,8 @@ Else
 when  EndDate < MAEndDate then EndDate Else MAEndDate end)
 end)
 Else NULL end) as EndDate,
-UseDates,TMcomRequired,TMrefRequired
+UseDates,TMcomRequired,TMrefRequired,
+CAST(ISNULL(DisableBillingStatus,0) as bit) as DisableBillingStatus
 FROM V_MOD_MODAS where MAStaffID=@StaffID) M
 ON T.ModuleID= M.ModuleID
 LEFT JOIN (SELECT LookupID, Value as [Status] FROM Lookup) LDS

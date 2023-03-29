@@ -31,6 +31,7 @@
   [TMrefRequired] [bit] NULL,
   [DueDate] [datetime] NULL,
   [SkillGroup] [int] NULL,
+  [DisableBillingStatus] [bit] NULL,
   CONSTRAINT [PK_Modules] PRIMARY KEY CLUSTERED ([ModuleID])
 )
 ON [PRIMARY]
