@@ -2155,6 +2155,23 @@ FROM (
 		WHERE CMM.DocNo IS NOT NULL AND L.Value IS NOT NULL
 		AND L.LookupID <> DL.LookupID
         
+UNION ALL
+
+                SELECT LineID, LM.CreatedBy, LM.DateCreated, LM.DocID, ''GL Adjustment'' as DocType, LM.DocID as DocNo, null as StockDescription,
+		''GL Adjustment found with Debits and Credits not reflecting in the same Month, Trial Balance will reflect as out of balance when run for '' + format(Q1.AdjustDate , ''MMM-yyyy'') as [Possible Problem],
+		''Open GL Adjustment and correct dates to display in the same month'' as [Recommended Action],
+		(Select Lookup.Value from Lookup where Lookup.LookupID = Q1.ReportCategoryID and Lookup.Class = ''GLReportCategory'') as ReportCategory
+		From 
+		(
+
+		SELECT DISTINCT L1.LineID, L1.DOCID, L1.ReportCategoryID,iif(L1.AdjustDate < L2.AdjustDate, L1.AdjustDate, L2.AdjustDate) as AdjustDate
+		FROM LEDGER_ADJUST_DETAIL L1
+		LEFT JOIN LEDGER_ADJUST_DETAIL L2 ON L1.DocID = L2.DocID AND L1.LineID < L2.LineID  And DateDiff(month,L1.AdjustDate,L2.AdjustDate)<>0 	
+		Where L2.AdjustDate is not null 		
+		
+		) Q1 
+		INNER JOIN LEDGER_ADJUST_MASTER LM ON LM.DocID = Q1.DocID
+
     )A
     LEFT JOIN (SELECT userID, username FROM  USERS) U ON A.CreatedBy = U.USerID 
         LEFT JOIN (SELECT * from DataHealthAcceptedData) D ON 
@@ -2167,7 +2184,7 @@ FROM (
 {where}
 
 
-', 0, '2022-12-01 08:56:38.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
+', 0, '2023-03-29 13:21:13.000', 0, 0, 1, 'FUSIONDEV', 'YogeshA')
 
 GO
 SET IDENTITY_INSERT dbo.Views OFF
@@ -8643,7 +8660,7 @@ DECLARE @Date as Datetime
 DECLARE @Period as integer
 DECLARE @IsSupplier as bit
 DECLARE @UsePeriodic as bit 
-Set @Date =  ''{date}''
+Set @Date = ''{date}''
 Set @IsSupplier =1
 Set @UsePeriodic =  (SELECT top 1 isnull(selected,0) FROM CRMSetup where [Description] like ''GenAccSettings'' AND [Variable] Like ''UsePeriodicAgeing'')
 
@@ -8663,6 +8680,7 @@ SELECT
 	EA.Country, 
 	EA.Code as [Post Code],
 	convert(varchar,cast(isnull(E.CreditLimit,0) as money),1) as [Credit Limit],
+	N.Notes as [Creditor Note],
 	LP.Value as [Pmt. Terms], CASE WHEN isnull(E.SettlementDiscPerc,0) <> 0 THEN convert(varchar,isnull(E.SettlementDiscPerc,0)) +''% within '' + convert(varchar,isnull(E.SettlementDiscdays,0)) + '' days''  ELSE '''' END as [Settlement Discount],
 	(SELECT Top 1 Currency FROM ExchangeRates where IsDefault = 1) as [Currency], 
     CONVERT(VARCHAR,Sum(isnull([Current],0)),1) as [Current], 
@@ -9034,16 +9052,22 @@ LEFT JOIN (select lookupid,value from lookup) LP
 	on E.PaymentTerms= LP.LookupID
 LEFT JOIN (SELECT * FROM Lookup) LEC
 	ON e.EntityCategoryID = LEC.LookupID 
+Left Join (SELECT max(noteID) as NoteID, EntityID FROM Notes 
+WHERE NoteTypeID = (SELECT TOP 1 LookupID FROM Lookup WHERE Class LIKE ''notetype'' AND [Value] LIKE ''Creditor Note'') GROUP BY EntityID) DN
+	ON B.EntityID = DN.EntityID
+LEFT JOIN Notes N
+	ON N.NoteID = DN.NoteID
+
 {where}
 
 Group By E.Entityid, Account, Company,Currency, E.Switchboard,E.Email,AccEC.AccContact,ll.value,
  EA.[Postal Address], EA.City, EA.Region, EA.Country, EA.Code,E.CreditLimit,
- LP.Value,isnull(E.SettlementDiscPerc,0),isnull(E.SettlementDiscdays,0),LEC.Value
+ LP.Value,isnull(E.SettlementDiscPerc,0),isnull(E.SettlementDiscdays,0),LEC.Value, N.Notes
 
 {having}
 
 ORDER BY Company
-', 0, '2022-09-22 13:58:13.000', 0, 0, 1, 'FUSIONDEV', 'YogeshA')
+', 0, '2023-03-22 13:47:54.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (249, N'cv_Acc_Debtors_Control_Drill', N'', N'--cv_Acc_Debtors_Control_Drill
 DECLARE @Date as datetime
 DECLARE @Currency as varchar(100)
@@ -14433,7 +14457,10 @@ SELECT -18, ''OPENING BALANCE''
 ON STK.JournalID = L.LookupID
 WHERE SC.DocType = ''Stock Transfer''
 AND SC.AdjustDate between @StartDate and @EndDate', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (342, N'cv_Acc_GL_General_Journal', N'', N'SELECT 
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (342, N'cv_Acc_GL_General_Journal', N'', N'SET NOCOUNT ON 
+SET ANSI_WARNINGS OFF
+
+SELECT 
 newID(),
 LD.Value as [Division], convert(varchar,G.DateCompleted,111) as [Date],GC.ReportHeading as [Heading], GC.GLCode as [GL Code], G.GL , 
 G.Type, LRC.Value as [Report Category],G.[Description],G.Doc , 
@@ -14443,9 +14470,9 @@ isnull(P.ProjectNum + '' - '', '''') + P.ProjectName as [Project], isnull(A.Seri
 STKA.StockDescription as [Asset], G.Comments  ,e.accountNum as [Acc No],G.Notes,g.ref as [Ref No], 
 convert(varchar,cast(sum(G.Dr) as money),1) as [Dr], 
 convert(varchar,cast(sum(G.Cr) as money),1) as [Cr],
-convert(varchar,cast(sum(isnull(G.Dr,0)) - sum(isnull(G.Cr,0)) as money),1) as [Nett],
-convert(varchar,cast(sum(isnull(INV.Dr,0)) as money),1) as [VAT DR],
-convert(varchar,cast(sum(isnull(INV.CR,0)) as money),1) as [VAT CR]
+convert(varchar,cast(sum(isnull(G.Dr,0)) - sum(isnull(G.Cr,0)) as money),1) as [Nett]
+--convert(varchar,cast(sum(isnull(INV.Dr,0)) as money),1) as [VAT DR],
+--convert(varchar,cast(sum(isnull(INV.CR,0)) as money),1) as [VAT CR]
 FROM AccGL G
 LEFT JOIN ( SELECT DM.DocID,DM.DocNo ,DM.Period,DM.entityID,DM.ClientPO, DM.DocType,
 			CASE WHEN DMi.DocType like ''%Order%'' THEN DMi.DocNo ELSE CASE WHEN DMii.DocType like ''%Order%'' THEN DMii.DocNo ELSE Null END END as [OrderDocNo]
@@ -14484,8 +14511,8 @@ LEFT JOIN (SELECT * FROM Lookup where Class like ''GLReportCategory'' ) LRC
 ON G.ReportCategoryID = LRC.LookupID 
 LEFT JOIN [Lookup] LD
 ON G.DivisionID = LD.LookupID
-Left Join (Select * From AccGL Where GL = ''INPUT VAT CONTROL'' OR GL = ''OUTPUT VAT Control'') INV
-	ON G.Doc = INV.Doc AND INV.DocID = G.DocID AND G.DivisionID = INV.DivisionID AND G.LineID = INV.LineID
+--Left Join (Select * From AccGL Where GL = ''INPUT VAT CONTROL'' OR GL = ''OUTPUT VAT Control'') INV
+--	ON G.Doc = INV.Doc AND INV.DocID = G.DocID AND G.DivisionID = INV.DivisionID AND G.LineID = INV.LineID
 WHERE isnull(G.Ignore,0) = 0
 {where}
 
@@ -14495,7 +14522,13 @@ HAVING round(cast(sum(isnull(G.Dr,0)) as money) - cast(sum(isnull(G.Cr,0)) as mo
  --ORDER BY convert(varchar,G.DateCompleted,111),g.Doc,G.DocID--,G.Cr,G.Dr 
 {orderby}
 
-', 0, '2022-02-03 09:54:29.000', NULL, 0, 1, 'FUSIONDEV', 'FreddyS')
+
+
+
+SET NOCOUNT OFF
+SET ANSI_WARNINGS ON
+
+', 0, '2023-03-27 13:17:50.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (343, N'DELETE_cv_Acc_GL_STOCKMOVEMENT', N'', N'--*******************************************************************************************************************************************
 --Stock Takes********************************************************************************************************************************
 --*******************************************************************************************************************************************
@@ -46301,7 +46334,7 @@ FROM (SELECT
 	LEFT JOIN Lookup LAdd9
 		ON LAdd9.LookupID = STK.[Stock Additional 9]
 	LEFT JOIN Lookup LAdd10
-		ON LAdd10.LookupID = STK.[Stock Additional 10]) A
+		ON LAdd10.LookupID = STK.[Stock Additional 10] {stocktype}) A
 LEFT JOIN (SELECT
 		UserID
 	   ,ISNULL(Firstname, '''') + '' '' + ISNULL(Surname, '''') AS [Consultant]
@@ -46430,6 +46463,7 @@ LEFT JOIN (SELECT
 		-18
 	   ,''OPENING BALANCE'') L
 	ON A.JournalID = L.LookupID
+left join (Select entityid, entitytypeid, entitysubtypeid from Entity) as ee on A.EntityID = ee.EntityId
 {where}
 ORDER BY LLC.Value, A.[Type], A.[Sub Type], A.StockCode
 
@@ -46444,7 +46478,7 @@ DocID, [Doc. Type], [Doc. No.], Division, Account, Supplier, [Holding Company], 
 
 SET ANSI_WARNINGS ON
 SET NOCOUNT OFF
-', 0, '2023-01-12 18:48:07.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+', 0, '2023-03-31 13:50:10.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (831, N'cv_Print_JobCard_Header_Doc_PickingSlip', N'', N'SELECT 
 
 {subtotal} As [<subtotal>],
@@ -118353,8 +118387,10 @@ AND ISNULL(ea.EntityAddressID,0) <> 0', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dy
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1681, N'cv_AccStock_Find_Availability_StockTransferMultiple', N'', N'--cv_AccStock_Find_Availability_StockTransferMultiple
 DECLARE @UserID as int
 DECLARE @ProjectID as int 
+DECLARE @Date as DATETIME 
 SET @UserID =  {userid}
 SET @ProjectID =  {projectid}
+SET @Date = ''{date}''
 
 SELECT Distinct 
 A.[ID] + ''#'' + convert(varchar(50),newid()), 
@@ -118405,7 +118441,7 @@ FROM (
 	ON STK.SubTypeID = SST.LinkLookupID
 	CROSS JOIN (SELECT top 1 * FROM Lookup where class = ''PriceCategory'') PC
 	LEFT JOIN (SELECT top 1 Stockid, PriceCategoryID,SupplierID,SupplierStockCode FROM AccStockPrice 
-				Where getdate() between ValidFrom and ValidTo 
+				Where @Date between ValidFrom and ValidTo 
 				and isnull(IsContract,0) = 0
 				and divisionid in (SELECT DivisionID FROM UserDivisions where userid = @userID)) SP
 	ON STK.StockID = SP.StockID AND PC.LookupID = SP.PriceCategoryID
@@ -118421,7 +118457,7 @@ FROM (
 				FROM AccStockControl SC
 				LEFT JOIN (SELECT distinct ContainerID from  AccBondedWarehouse) BW
 				ON SC.ContainerID = BW.ContainerID 
-				WHERE AdjustDate <= getdate() AND (ISNULL(ProjectID,0) = @ProjectID OR @ProjectID = 0) 
+				WHERE AdjustDate <= @Date AND (ISNULL(ProjectID,0) = @ProjectID OR @ProjectID = 0)
 				Group by StockID,sc.ContainerID, ISNULL(SerialNumber,''''), 
 				Case when BW.ContainerID is null then null ELSE SC.ShippingContainerID end,
 				Case when BW.ContainerID is null then null ELSE SC.PageNum end,  
@@ -118486,7 +118522,7 @@ FROM (
 
 GROUP BY A.[ID], [Type], [Sub Type], [Code], [Description], [S/N], IndentNumber , PageNum, LineNum, Migratecode, DocID
 HAVING sum(Available) > 0 OR sum(Qty) > 0
-ORDER By [Code], [Description], [S/N] ', 0, '2022-10-07 10:09:45.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
+ORDER By [Code], [Description], [S/N] ', 0, '2023-03-27 16:46:09.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1682, N'CV_JobStockAdjust', N'', N'       
 
 SELECT 
@@ -120891,11 +120927,12 @@ SELECT 54 as [ID], ''Ledger Adjustment'' as [Doc] UNION ALL
 SELECT 55 as [ID], ''Payment Receipt'' as [Doc] UNION ALL
 SELECT 56 as [ID], ''Supplier Payment'' as [Doc] UNION ALL
 SELECT 57 as [ID], ''Back Order'' as [Doc] UNION ALL
-SELECT 58 as [ID], ''Return Note'' as [Doc] 
+SELECT 58 as [ID], ''Return Note'' as [Doc]  UNION ALL
+SELECT 59 as [ID], ''Payment Reminder Report''
 ORDER BY [Doc]
 
 
-', 0, '2022-11-19 18:19:22.000', 0, 0, 1, 'FUSIONDEV', 'YogeshA')
+', 0, '2023-04-05 17:45:06.000', 0, 0, 1, 'FUSIONDEV', 'YogeshA')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1700, N'cv_Acc_Export_RFQ', N'', N'SELECT 
 CASE WHEN isnull(CD.GroupName,'''') = '''' THEN isnull(StockCode,'''') ELSE '''' END as [Code], 
 CASE WHEN isnull(CD.GroupName,'''') = '''' THEN isnull(StockDescription,'''') ELSE CD.GroupName  END as [Description], 
@@ -123106,7 +123143,8 @@ SELECT
 			DM.PreviousDocID,
 			STK.Barcode,
 			UD.Cancelled,
-			DM.DocStatus
+			DM.DocStatus,
+			P.ProjectName
 		FROM CREDITOR_DETAIL DD
 		LEFT JOIN CREDITOR_MASTER DM
 			ON DD.DocID = DM.DocID
@@ -123126,6 +123164,8 @@ SELECT
 			  ON DM.DocType = UD.OriginDocType
 			  AND DD.DocID = UD.OriginDocID
 			  AND DD.LineID = UD.OriginLineID
+		LEFT JOIN (SELECT ProjectID,Projectname FROM Projects) P
+			ON P.ProjectID = DD.ProjectID
 		WHERE DM.DocType IN (''{basedoc}'', ''Goods Received Note'', ''Supplier Credit Note'',''Goods Returned Note'')
 			AND STK.IsTangible = 1 
 			AND isnull(DM.Archived,0) = 0
@@ -123134,7 +123174,7 @@ SELECT
 
 
 
-', 0, '2022-11-07 13:02:44.000', 0, 0, 1, 'FUSIONDEV', 'YogeshA')
+', 0, '2023-04-04 12:48:02.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1712, N'cv_Acc_RPT_Tangible_Summary', N'', N'--cv_Acc_RPT_Tangible_Summary
 
 SET ANSI_WARNINGS OFF
@@ -124268,9 +124308,8 @@ UPDATE glpTask SET DisplayName = ''Projects'' FROM glpTask where DisplayName = '
 UPDATE glpTask SET DisplayName = ''Human Resources'' FROM glpTask where DisplayName = ''HR Management'' AND isnull(TaskIDParent ,0) =0
 UPDATE glpTask SET DisplayName = ''Deals'' FROM glpTask where DisplayName = ''Deal Management'' AND isnull(TaskIDParent ,0) =0
 
-DELETE FROM glpTask where FormName in ( ''frmAccommodationMainCalender'', ''frmAccommodationMan'',''frmAccInventoryMovementAdvanced'',
-''frmAccBalanceSheet'',''frmAccBillingAnalysisMan'',''frmaggregatereportsman'',''frmCampersCountCalender'',''frmCanvassingMan'',''frmCompanyNoticeBoard'',
-''frmEntityStatusAudittrail'',''frmPMailer'',''frmDeliveryScheduleMan'',''frmAccGeneralJournal'',''frmAccGeneralLedger'',
+DELETE FROM glpTask where FormName in ( ''frmAccommodationMainCalender'', ''frmAccommodationMan'',''frmAccInventoryMovementAdvanced'',''frmAccBillingAnalysisMan'',''frmaggregatereportsman'',''frmCampersCountCalender'',''frmCanvassingMan'',''frmCompanyNoticeBoard'',
+''frmEntityStatusAudittrail'',''frmPMailer'',''frmDeliveryScheduleMan'',
 ''frmaccOffset'',''frmAccDebtorInvoiceReport'',''frmPMailer'',''frmspeopleman'',''frmPMailer'',''frmAccOrderIntakeReport'',''frmProcurementMan'',
 ''frmAccStockForecast'',''frmAccInventoryMovementRpt'',''frmSubscriptionMan'',''frmManStockTrack'', ''frmAccTrialBalance'', ''frmAccStockControlMan'')
 DELETE FROM  glpTask WHERE DisplayName in (''Activity Report (DO NOT USE)'', ''Overtime'',''MiSkills'',''MiSkills Detailed Search'', 
@@ -124435,7 +124474,7 @@ WHERE ISNUll((SELECT TOP 1 CustomCTRLID FROM CustomCtrl WHERE CtrlFormName = ''f
 /**********************************************************************************************************************************************
 yyyy/mm/dd -developer- vx.x Rev xxx
 description
-***********************************************************************************************************************************************/', 0, '2021-12-21 12:53:49.000', NULL, 0, 1, 'FUSIONDEV', 'FreddyS')
+***********************************************************************************************************************************************/', 0, '2023-03-23 13:47:45.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1716, N'cv_Acc_Shipping_Container_Docs', N'', N'SELECT 
 	CD.LineID, 
 	CM.DocType as [Document Type],
@@ -131469,8 +131508,9 @@ SELECT OPT.* FROM
 	SELECT ''Set Batch No.'', NULL, 0, ''frmAccExpenditureTransfer'', 3 UNION ALL 
 	SELECT ''Verify Serial Number'', NULL, 0, ''frmAccExpenditureTransfer'', 4 UNION ALL 
 	SELECT ''Reverse'', NULL, 0, ''frmAccGLAdjustmentDetails'', 1 UNION ALL 
-	SELECT ''Import'', NULL, 0, ''frmAccGLAdjustmentDetails'', 2 UNION ALL 
-	SELECT ''Export'', NULL, 0, ''frmAccGLAdjustmentDetails'', 3 UNION ALL 
+	SELECT ''Reverse At Current Date'', NULL, 0, ''frmAccGLAdjustmentDetails'', 2 UNION ALL 
+	SELECT ''Import'', NULL, 0, ''frmAccGLAdjustmentDetails'', 3 UNION ALL 
+	SELECT ''Export'', NULL, 0, ''frmAccGLAdjustmentDetails'', 4 UNION ALL 
 	SELECT ''Show GL Effect'', NULL, 0, ''frmAccInterLedgerTransaction'', 1 UNION ALL 
 	SELECT ''Auto-Allocate'', NULL, 0, ''frmAccInterLedgerTransaction'', 2 UNION ALL 
 	SELECT ''Show Linked Stock Documents'', NULL, 0, ''frmAccManufactureDetails'', 1 UNION ALL 
@@ -131948,7 +131988,7 @@ DELETE FROM CRMSetupOptionsAcc  WHERE FormName = ''frmAccReceiptStock''
 --Clear out any duplicates:
 DELETE FROM CRMSetupOptionsAcc WHERE AccOptionID in (SELECT MAX(AccOptionID)  FROM CRMSetupOptionsAcc Group By ltrim(rtrim(upper(OptionName))), ltrim(rtrim(Upper(FormName ))) HAVING Count(OptionName) > 1)
 
-UPDATE CRMSetupOptionsAcc SET isComplete = 0 WHERE OptionName like ''Inter-Division%''', 0, '2023-03-08 14:47:06.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
+UPDATE CRMSetupOptionsAcc SET isComplete = 0 WHERE OptionName like ''Inter-Division%''', 0, '2023-03-29 13:05:55.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1778, N'cv_Acc_Compare_Ordered_vs_Received', N'', N'DECLARE @DocID as BigInt
 SET @DocID  = {docid}
 
@@ -135501,6 +135541,7 @@ SELECT
  ,DM.DocType [Doc. Type]
  ,DM.DocNo AS [Doc. No.]
  ,DN.DocNo AS [Sales Order Doc. No.]
+ ,Max(i.DocNo) as [Invoice]
  ,DM.DocStatus AS [Status]
  ,EAZ.ZoneName
  ,DM.ClientPO AS [Client Order]
@@ -135579,6 +135620,8 @@ LEFT JOIN (SELECT LookupID, Value FROM Lookup) LD
   ON ISNULL(DD.DivisionID, DM.DivisionID) = LD.LookupID
 LEFT JOIN (SELECT UserID, ISNULL(Firstname, '''') + '' '' + ISNULL(SurName, '''') AS [Sales Rep] FROM Users) U
   ON DM.SalesRepID = U.UserID
+LEFT JOIN ( select DocNo, PreviousDocID from debtor_master where DocType = ''Invoice'' group by DocId,docno,PreviousDocID ) as i
+  ON i.PreviousDocID = DM.DocId
 WHERE DM.DocType = ''Dispatch Note''
 AND ISNULL(STK.IsTangible, 0) = 1
 AND ISNULL(DD.ComponentOfLineID, 0) = 0
@@ -135617,7 +135660,7 @@ GROUP BY DD.LineId
                 ,SST.[Value]
                 ,EAZ.ZoneName
 ORDER BY CONVERT(VARCHAR, ISNULL(DM.DueDate, DM.DateCompleted), 111) Desc, DM.DocNo
-', 0, '2022-07-13 12:37:18.000', NULL, 0, 1, 'FUSIONDEV', 'VishalS')
+', 0, '2023-04-04 11:25:34.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1820, N'cv_Acc_PickingSlip_Man_Picking', N'', N'--cv_Acc_PickingSlip_Man_Picking
 SELECT
 max(PSD.LineID) AS [LineID],
@@ -141866,8 +141909,8 @@ DECLARE @DocID as bigint
 DECLARE @Date as datetime
 SET @DocID = {docid}
 SET @Date = (SELECT Top 1 DateCounted FROM AccStockTakeMaster where DocID = @DocID )
-SELECT [Container], [Bin], [Code], [Description], [Serial Number], [Batch Number], [Qty On System], [Qty Counted],
-[Qty Confirmed], [Variance Over], [Variance Under], dbo.fnFormatNumber([Unit Cost]) AS [Unit Cost]  , dbo.fnFormatNumber([Variance Total Value Over]) AS [Variance Total Value Over], dbo.fnFormatNumber([Variance Total Value Under]) AS [Variance Total Value Under], dbo.fnFormatNumber([Total Stock Holding]) AS [Total Stock Holding], [Comments]
+SELECT [Container], [Bin], [Code], [Description], [Serial Number], [Batch Number], dbo.fnFormatNumber([Qty On System]), [Qty Counted],
+[Qty Confirmed], dbo.fnFormatNumber([Variance Over]), dbo.fnFormatNumber([Variance Under]), dbo.fnFormatNumber([Unit Cost]) AS [Unit Cost]  , dbo.fnFormatNumber([Variance Total Value Over]) AS [Variance Total Value Over], dbo.fnFormatNumber([Variance Total Value Under]) AS [Variance Total Value Under], dbo.fnFormatNumber([Total Stock Holding]) AS [Total Stock Holding], [Comments]
 FROM (
 SELECT 
 1 AS [Rank1],
@@ -141962,7 +142005,7 @@ WHERE ST.DocID = @DocID
 AND isnull(QtyConfirmed,0) - isnull(SC.[QtyOnSystem],0) <> 0
 
 ) A 
-ORDER BY  Rank1, Rank2 Desc ,A.[Container], A.Bin, A.Code', 0, '2022-05-23 09:34:13.000', NULL, 0, 1, 'FUSIONDEV', 'FreddyS')
+ORDER BY  Rank1, Rank2 Desc ,A.[Container], A.Bin, A.Code', 0, '2023-03-23 16:07:01.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1860, N'cv_MultiBilling_Stock_Bom', N'', N'SELECT DISTINCT
        REPLACE(LEFT(Main.Stock,Len(Main.Stock)-1),''&#x0D;'','''') As "CONTAINS:"
 FROM
@@ -153505,9 +153548,13 @@ Declare @DivisionID as bigint
 Set @DivisionID = {DivisionID}
 Declare @date as datetime
 Set @date = cast(''{date}'' as date)
-Select Count(AccPeriodID) from AccAccountingPeriod  where getdate() between StartDate and EndDate  and DivisionID = @DivisionID and @date between startdate and EndDate
+Select
+COUNT(AccPeriodID)
+From AccAccountingPeriod Where DivisionID = @DivisionID
+AND @date BETWEEN StartDate AND EndDate AND ISNULL(IsClosed,0) = 0
 
-', 0, '2022-12-14 12:50:04.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+', 0, '2023-03-20 09:23:51.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
+
 GO
 SET IDENTITY_INSERT dbo.Views OFF
 GO
@@ -154298,6 +154345,48 @@ SELECT l2.Class, l2.Value, l2.Isdefault from Lookup AS l1 RIGHT JOIN
 	SELECT ''DocStatus'', ''Canceled'', 0
 ) AS l2 ON l1.Class = l2.Class AND l1.Value = l2.Value
 WHERE l1.LookupID IS NULL ', 0, '2023-03-07 09:22:43.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+GO
+SET IDENTITY_INSERT dbo.Views OFF
+GO
+SET IDENTITY_INSERT dbo.Views ON
+GO
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1980, N'cv_bankImportdivision', N'', N'SELECT lookupid, value from lookup where class like ''divisions'' AND 
+LookupID in (select DivisionID from AccBankAccount as BA 
+left join UserAccount as UA on UA.BankAccountID = BA.BankAccountID 
+where BA.BankAccountID = {bankaccountid} and UA.UserID = {userid}) order by value', 0, '2023-03-23 08:00:05.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1982, N'cv_container', N'', N'SELECT Linklookupid, linklookup.[value] as [Container], 
+l.Value as [Division], l2.Value As Location , 
+Comments As [Description], 
+CASE WHEN isnull(BC.BondCount,0) > 0 THEN ''Yes'' ELSE ''No'' END as [Bonded], 
+IsNull(InActive,0) as [Inactive] 
+From LinkLookup 
+LEFT JOIN (SELECT Lookupid, Value, Class from Lookup) L ON linklookup.linkedto = L.lookupid 
+left join lookup l2 on linklookup.locationid = l2.lookupid 
+LEFT JOIN (SELECT Count(BondedWarehouseID) as [BondCount], ContainerID FROM AccBondedWarehouse GROUP BY ContainerID ) BC ON LinkLookup.LinkLookupID = BC.ContainerID 
+where linklookup.class like ''StockContainer'' {where} ORDER BY l.Value, linklookup.value', 0, '2023-04-03 09:13:28.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1983, N'cv_EntityContainer', N'', N'
+Select Ec.EntityContainerID,
+       DIV.Value as [Division],
+       CON.Value as [Container]
+From EntityContainer EC
+Left Join LinkLookup CON
+ON EC.ContainerID = CON.LinkLookupID
+Left Join Lookup DIV
+ON DIV.LookupID = CON.LinkedTo
+Where EntityID = {entityid}
+', 0, '2023-04-05 15:53:34.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1984, N'cv_EditEntityContainer', N'', N'Select Ec.EntityContainerID,
+	DIV.LookupId as [DivisionId],
+    DIV.Value as [Division],
+	EC.ContainerID as [ContainerId],
+    CON.Value as [Container]
+From EntityContainer EC
+Left Join LinkLookup CON
+ON EC.ContainerID = CON.LinkLookupID
+Left Join Lookup DIV
+ON DIV.LookupID = CON.LinkedTo
+Where EntityID = {entityid} And Ec.EntityContainerID = {entitycontainerid}
+', 0, '2023-04-05 16:13:56.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 GO
 SET IDENTITY_INSERT dbo.Views OFF
 GO

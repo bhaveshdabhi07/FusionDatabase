@@ -7,7 +7,7 @@ AS
 Created by		:	Hal Fynn
 Created date	:	2015/01/01 00:00
 Last modified by:	Dylan Auton
-Last modified	:	2023/02/16 12:00
+Last modified	:	2023/04/05 12:00
 
 DO NOT MAKE A SINGLE CHANGE TO THIS VIEW!!! EVER!!!!
 ***************************************************************************/
@@ -361,10 +361,10 @@ INSERT INTO #Staff (StaffID,
 SELECT 
 	S.StaffID, 
 	S.LeaveProfileID,
-	CASE ISNULL(UseLeaveStartDate,0) 
+	CONVERT(DATE,CASE ISNULL(UseLeaveStartDate,0) 
 		WHEN 0 THEN isnull(S.DateEmployed,getdate())
 		WHEN 1 THEN LeaveStartDate
-	END, 
+	END), 
 	C.CalDay,
 	CASE WHEN (charindex(convert(varchar,datepart(dw,C.CalDay)), LP.WorkDays) > 0)  THEN 1 ELSE 0 END as [IsWorkDay],
 	CASE WHEN isnull(PH.IsOptional,0) = 0 AND PH.[Date] is not null THEN 1 ELSE 0 END as [IsMandatoryHoliday],
@@ -405,8 +405,8 @@ FROM Staff S
 LEFT JOIN @LeaveProfile LP
 	ON S.LeaveProfileID = LP.LeaveProfileID
 LEFT JOIN #Calendar C
-	ON C.CalDay >= CASE ISNULL(UseLeaveStartDate,0) WHEN 0 THEN isnull(S.DateEmployed, GETDATE()) WHEN 1 THEN LeaveStartDate END
-	AND C.CalDay >= isnull(S.LeaveOBDate, '2000/01/01')
+	ON C.CalDay >= CONVERT(DATE,CASE ISNULL(UseLeaveStartDate,0) WHEN 0 THEN isnull(S.DateEmployed, GETDATE()) WHEN 1 THEN LeaveStartDate END)
+	AND C.CalDay >= CONVERT(DATE,isnull(S.LeaveOBDate, '2000/01/01'))
 LEFT JOIN (SELECT distinct [Date], ThisYear,CountryID, isOptional FROM PublicHoliday) PH
 	ON PH.CountryID = LP.CountryID  
 		AND ((CONVERT(DATE, C.CalDay) = CONVERT(DATE, PH.[Date]) AND isnull(ThisYear,0) = 1) 
@@ -952,7 +952,7 @@ SET CalDay = null
 FROM #Staff S
 LEFT JOIN (SELECT StaffID, LEaveOBDate FROM Staff ) SS
 	ON S.StaffID = SS.StaffID 
-WHERE CalDay < SS.LeaveOBDate
+WHERE CalDay < CONVERT(DATE,SS.LeaveOBDate)
 
 DELETE FROM #Staff where CalDay is null
 
