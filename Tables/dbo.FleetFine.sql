@@ -1,0 +1,25 @@
+﻿CREATE TABLE [dbo].[FleetFine] (
+  [FleetFineID] [int] IDENTITY,
+  [FleetID] [int] NOT NULL,
+  [FineDate] [datetime] NULL,
+  [FineNoticeDate] [datetime] NULL,
+  [FineDueDate] [datetime] NULL,
+  [FineTypeID] [int] NULL,
+  [FineAmount] [decimal](18, 2) NULL,
+  [FineStatusID] [int] NULL,
+  [IsPaidFull] [bit] NULL,
+  [LiablePersonID] [int] NULL,
+  [DriverName] [nvarchar](100) NULL,
+  [DriverStaffNum] [nvarchar](100) NULL,
+  [isDriverAODSigned] [bit] NULL,
+  [isDriverAODPaidFull] [bit] NULL,
+  [FineDetails] [nvarchar](max) NULL,
+  CONSTRAINT [PK_FleetFine] PRIMARY KEY CLUSTERED ([FleetFineID])
+)
+ON [PRIMARY]
+TEXTIMAGE_ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[FleetFine]
+  ADD CONSTRAINT [FK_FleetFine_FleetDetails] FOREIGN KEY ([FleetID]) REFERENCES [dbo].[FleetDetails] ([fleetID])
+GO
