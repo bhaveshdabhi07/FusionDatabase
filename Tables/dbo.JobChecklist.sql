@@ -35,6 +35,7 @@
   [TypeID] [int] NULL,
   [SubTypeID] [int] NULL,
   [StatusID] [int] NULL,
+  [FleetInspectionHistoryID] [int] NULL,
   CONSTRAINT [PK_JobChecklist] PRIMARY KEY CLUSTERED ([JobChecklistID])
 )
 ON [PRIMARY]
