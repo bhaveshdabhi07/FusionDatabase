@@ -1,7 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
 CREATE PROCEDURE [dbo].[SP_GET_CHECKLIST_REPORT]
 @Start AS INT,
 @Length AS INT,
@@ -18,8 +16,8 @@ as
 /***************************************************************************
 Created by        :     Bhavesh Dabhi
 Created date      :     2020-03-07
-Last modified by  :     
-Last modified     :     
+Last modified by  :     Mubin Saiyed
+Last modified     :     Fleet Inspection changes added
 Comments          :     
 
 ***************************************************************************/
@@ -86,6 +84,12 @@ FROM (
 			WHEN jc.StaffID IS NOT NULL THEN 'Staff'
 			WHEN jc.QuoteID IS NOT NULL THEN 'Quote'
 			WHEN jc.ActivityID IS NOT NULL THEN 'Action'
+			WHEN jc.StaffDetailID IS NOT NULL THEN 'Onboard'
+			WHEN jc.InvoiceID IS NOT NULL THEN 'Invoice'
+			WHEN jc.StaffDisciplinaryID IS NOT NULL THEN 'Disciplinary'
+			WHEN jc.MachineID IS NOT NULL THEN 'Machine'
+			WHEN jc.CourseID IS NOT NULL THEN 'LMS'
+			WHEN jc.FleetInspectionHistoryID IS NOT NULL THEN 'FleetInspection'
 			ELSE '' END) as Module,
 			
 			(CASE WHEN jc.TicketID IS NOT NULL THEN Convert(varchar(50),jc.TicketID)
@@ -95,6 +99,7 @@ FROM (
 			WHEN jc.StaffID IS NOT NULL THEN Convert(varchar(50),jc.StaffID)
 			WHEN jc.QuoteID IS NOT NULL THEN Convert(varchar(50),jc.QuoteID)
 			WHEN jc.ActivityID IS NOT NULL THEN Convert(varchar(50),jc.ActivityID)
+			WHEN jc.FleetInspectionHistoryID IS NOT NULL THEN Convert(varchar(50),fd.ObjectID)
 			ELSE '' END) as DocumentNo,
 			
 			(CASE WHEN jc.TicketID IS NOT NULL THEN t.EntityID
@@ -122,6 +127,8 @@ FROM (
 			LEFT JOIN (select AppointmentID,EntityID from Appointment) ap on jc.AppointmentID = ap.AppointmentID
 			LEFT JOIN (select DocID,EntityID from COST_ESTIMATE_MASTER) q on jc.QuoteID = q.DocID
 			LEFT JOIN (select ActivityID,EntityID from Activity) act on jc.ActivityID = act.ActivityID
+			LEFT JOIN (select fc.FleetInspectionHistoryID,fd.ObjectID from FleetInspectionHistory fc join 
+						FleetDetails fd on fc.FleetID=fd.fleetID) fd on jc.FleetInspectionHistoryID = fd.FleetInspectionHistoryID
 			LEFT JOIN Lookup l on jc.checklistTypeID = l.LookupID
 			LEFT JOIN Users u on jc.CreatedBy = u.UserID
 		) jchecklist
