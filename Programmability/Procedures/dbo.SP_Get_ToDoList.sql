@@ -22,6 +22,7 @@ Declare @EnableLeadToDoList bit=(select Cast(isnull(SettingValue,'FALSE') as bit
 Declare @EnableDealToDoList bit=(select Cast(isnull(SettingValue,'FALSE') as bit) from SystemSetting where SettingName = 'ENABLE_DEALS_TO_DO')
 Declare @EnableQuoteToDoList bit=(select Cast(isnull(SettingValue,'FALSE') as bit) from SystemSetting where SettingName = 'ENABLE_QUOTE_TO_DO')
 Declare @EnableTicketToDoList bit=(select Cast(isnull(SettingValue,'FALSE') as bit) from SystemSetting where SettingName = 'ENABLE_TICKETS_TO_DO')
+Declare @EnableProjectToDoList bit=(select Cast(isnull(SettingValue,'FALSE') as bit) from SystemSetting where SettingName = 'ENABLE_PROJECTS_TO_DO')
 
 Declare @LeadQualifiedStatus bigint = (select Cast(isnull(SettingValue,0) as bigint) from SystemSetting where SettingName = 'LEAD_QUALIFIED_STATUS')
 Declare @DealWonStatus bigint = (select Cast(isnull(SettingValue,0) as bigint) from SystemSetting where SettingName = 'DEAL_WON_STATUS')
@@ -189,6 +190,40 @@ join (
 		where @EnableJobToDoList='true' and (@StartDate IS NULL OR CAST(T.DateCreated as Date) >= CAST(@StartDate as date))
 		AND (@EndDate IS NULL OR CAST(T.DateCreated as Date) <= CAST(@EndDate as date))
 		AND (@AssigneeIDs IS NULL OR T.JobID in (select AA.ProjectID from JobTechnician AA
+			Left Join Staff S
+			ON AA.StaffID = S.StaffID
+			Left Join Users U
+			ON S.StaffID = U.StaffID
+			where CHARINDEX(','+ convert(varchar,AA.StaffID) + ',' , ',' + @AssigneeIDs + ',',0) > 0))
+			union
+		Select
+			(select  top 1 UserModuleId from UserModule where ModuleName='Projects') UserModuleId,
+			null SubModuleId,
+			'Project' as DocType,
+			[Staff] = JSON_VALUE(
+								REPLACE(
+									(Select _ = CAST(s.Firstname +' '+ s.Surname +'~'+ ISNULL(s.StaffPicture,'') AS VARCHAR(max)) From ProjectManagers JT Left Join Staff S ON JT.StaffID = S.StaffID Where JT.ProjectID = T.ProjectNo FOR JSON PATH)
+									,'"},{"_":"',', '),'$[0]._'),
+			T.ProjectNo as RecordID,
+			T.ProjectName as [Subject],
+			T.StatusID as StatusID,
+			T.Status as [Status],
+			CAST(T.ProjectNo as varchar(50)) as DocNo,
+			T.EntityID,
+			T.EntityContactID as EntityContactID,
+			T.Company,
+			T.ProjectType as Type,
+			'#000000' as TypeColor,
+			T.DateAdded as DateC,
+			T.CustomerDueDate as DueDate,
+			(CASE WHEN ISNULL(T.IsComplete,0) = 1 THEN CAST(1 as bit) ELSE CAST(0 as  bit) END) as IsItemComplete,
+			'' Notes,
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = T.StatusID AND isListStatus = 1 and ClassType = 'projectstatus'),
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLeveID AND StatusID = T.StatusID AND isListStatus = 1and ClassType = 'projectstatus'),'#000000')) as StatusColor
+		From V_OnlineProjects T
+		where @EnableJobToDoList='true' and (@StartDate IS NULL OR CAST(T.DateAdded as Date) >= CAST(@StartDate as date))
+		AND (@EndDate IS NULL OR CAST(T.DateAdded as Date) <= CAST(@EndDate as date))
+		AND (@AssigneeIDs IS NULL OR T.ProjectNo in (select AA.ProjectID from ProjectManagers AA
 			Left Join Staff S
 			ON AA.StaffID = S.StaffID
 			Left Join Users U

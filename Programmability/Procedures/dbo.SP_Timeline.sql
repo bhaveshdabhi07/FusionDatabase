@@ -21,7 +21,8 @@ CREATE PROCEDURE [dbo].[SP_Timeline]
 @MachineID Int = null,
 @OnboardingID Int = null,
 @TaskBillingID Int = null,
-@fleetID Int = null
+@fleetID Int = null,
+@QuoteID Int = null
 )
 AS
 /***************************************************************************
@@ -169,6 +170,7 @@ from
 			AND (@StaffID is NUll OR @StaffID=-1)
 			AND(@MachineID Is NUll OR @MachineID=-1)
 			AND(@fleetID is NUll OR @fleetID=-1)
+			AND(@QuoteID is NUll OR @QuoteID = -1)
 
 		UNION ALL
                           
@@ -337,6 +339,7 @@ from
 		AND (@StaffID is NUll OR @StaffID=-1)
 		AND(@MachineID Is NUll OR @MachineID=-1)
 		AND(@fleetID is NUll OR @fleetID=-1)
+		AND(@QuoteID is NUll OR N.QuoteID = @QuoteID)
 
 		  --UNION ALL
 
@@ -462,7 +465,41 @@ from
 		from COST_ESTIMATE_MASTER cm
 		LEFt JOIn Users ur 
 			on (cm.CreatedBy= ur.UserID)
-		WHERE  @IsDeal=1 and cm.PipelineLeadFromId=@LeadId
+		WHERE (@IsDeal=1 and cm.PipelineLeadFromId=@LeadId)
+		OR (cm.DocID = @QuoteID)
+
+		UNION ALL --QUOTE UPDATED--
+
+		select
+			CONVERT(varchar, cm.DocID) + '##QuoteUpdated' AS [key],
+			cm.CreatedBy as UserID, 
+			null as EntityID,
+			'' as Company, 
+			null as EntityContactID, 
+			'' AS EntityContactIDStr,
+			'QuoteUpdated' AS Expr1,
+			'' as Looup, 
+			ur.UserID as CreatedBy, 
+			'Quote ('+CONVERT(varchar, cm.DocID)+') Updated' AS Description, 
+			'' AS Subject, 
+			cm.LastUpdated as DateCreated, 
+			cm.LastUpdated as Expr4,  
+			'' AS Expr6, 
+			null as DivID, 
+			ur.Firstname + ' ' + ur.Surname AS  Created_By, 
+			null as AssignedTo, 
+			0 AS Perc, 
+			CONVERT(int, cm.DocID) AS ID,  
+			cm.LastUpdated AS StartDate,  
+			cm.LastUpdated AS EndDate,
+			'' as LeadName,
+			'' as DealName,
+			'' as Location,
+			'' as Comments
+		from COST_ESTIMATE_MASTER cm
+		LEFt JOIn Users ur 
+			on (cm.ModifiedBy= ur.UserID)
+		WHERE cm.DocID = @QuoteID
 
 		UNION ALL --JOB STATUS LOG--
 
@@ -541,8 +578,8 @@ from
 		LEFt JOIn Users ur 
 			on prj.CreatedBy= ur.UserID
 		WHERE isJob=1 
-			and @IsDeal=1 
-			and prj.LeadID=@LeadId
+			and ((@IsDeal=1 
+			and prj.LeadID=@LeadId) OR prj.ProjectID = @ProjectID)
 
 		UNION ALL --JOB STATUS LOG--
 
@@ -1045,6 +1082,7 @@ from
 		AND (@StaffID is NUll OR @StaffID=-1)
 		AND(@MachineID Is NUll OR @MachineID=-1)
 		AND(@fleetID is NUll OR @fleetID=-1)
+		AND(@QuoteID is NUll OR ed.LinkedCostEstimateDetailID = @QuoteID)
 
 		Union All --Timesheet Logs
 
@@ -1727,6 +1765,41 @@ from
 		left join Staff s 
 			on u.StaffID = s.StaffID
 		WHERE l.fleetID = @fleetID
+
+		UNION ALL --Quote STATUS LOG--
+
+		select
+			CONVERT(varchar, l.COST_ESTIMATE_STATUS_LOG_ID) + '##StatusLog' AS [key],
+			l.UserID, 
+			null as EntityID,
+			'' as Company, 
+			null as EntityContactID, 
+			'' AS EntityContactIDStr,
+		    'StatusLog' AS Expr1,
+			null as Looup, 
+			u.UserID as CreatedBy,
+			isnull(l.OldDocStatus,'-') +' => ' + l.NewDocStatus AS Description, 
+			'' AS Subject,
+			l.DateChanged as DateCreated, 
+			l.DateChanged as Expr4,  
+			isnull(l.OldDocStatus,'-') + ' => ' + l.NewDocStatus AS Expr6, 
+			null as DivID, 
+			U.FirstName + ' ' + U.Surname AS Created_By, 
+			l.UserID as AssignedTo, 
+			0 AS Perc, 
+			CONVERT(int, l.COST_ESTIMATE_STATUS_LOG_ID) AS ID, 
+			l.DateChanged AS StartDate, 
+			l.DateChanged AS EndDate,
+			'' as LeadName, 
+			'' as DealName,
+			'' as Location,
+			'' as Comments
+		from COST_ESTIMATE_STATUS_LOG l
+		Left Join Users u 
+			on l.UserID = u.UserID
+		left join Staff s 
+			on u.StaffID = s.StaffID
+		WHERE l.DocID = @QuoteID
 
 	) AS A_1
 	LEFT JOIN Lookup LD 
