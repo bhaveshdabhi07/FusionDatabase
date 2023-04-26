@@ -181,7 +181,7 @@ print 'Cost Price: ' + @CostPriceEx
 
 
 
-/*		
+
 INSERT INTO accstockprice (
 			[StockId] ,[DivisionId],[CostPriceEx]
            ,[SellingPriceEx] ,[MinSellingPriceEx],[CostPriceExBuffer],[RentalPriceEx]
@@ -216,8 +216,8 @@ INSERT INTO accstockprice (
 		   @UseLandedCost,CURRENT_TIMESTAMP,@PriceCategoryID,@ValidFromDate,
 		   @ValidToDate,@SupplierID,@IsContract,NULL,
 		   @Code, @WastePerc, @NeverExpire, NULL,@UseCostPlusMethod,NULL)
-		   */
-
+		   
+		   /*
 		   Select top 0 
 		   [StockId] ,[DivisionId],[CostPriceEx]
            ,[SellingPriceEx] ,[MinSellingPriceEx],[CostPriceExBuffer],[RentalPriceEx]
@@ -253,5 +253,5 @@ UNION selECT
 		   @PriceFromDocTotals,@CalcPriceUsing,@CalcPriceUsingPerc,
 		   @UseLandedCost,CURRENT_TIMESTAMP,@PriceCategoryID,@ValidFromDate,
 		   @ValidToDate,@SupplierID,@IsContract,NULL,
-		   @Code, @WastePerc, @NeverExpire, NULL,@UseCostPlusMethod,NULL
+		   @Code, @WastePerc, @NeverExpire, NULL,@UseCostPlusMethod,NULL*/
 GO

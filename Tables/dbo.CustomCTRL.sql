@@ -21,6 +21,7 @@
   [LogInAuditTrail] [bit] NULL,
   [CtrlFormFriendlyName] [varchar](500) NULL,
   [CtrlFriendlyName] [varchar](500) NULL,
+  [BringFront] [bit] NULL DEFAULT (0),
   CONSTRAINT [PK_CustomCTRL] PRIMARY KEY CLUSTERED ([CustomCtrlID])
 )
 ON [PRIMARY]
