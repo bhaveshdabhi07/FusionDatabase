@@ -8,6 +8,7 @@ CREATE PROCEDURE [dbo].[SP_API_DebtorsControl]
 	@Client varchar(max) = NULL,
 	@Division varchar(max) = NULL,
 	@Description varchar(max) = NULL,
+	@ReportCat varchar(max) = NULL,
 	@Start int = 0,
 	@Length int = 999
 )
@@ -20,7 +21,15 @@ AS
 --DECLARE @Start int = 0
 --DECLARE @Length int = 999
 
+IF (ISNULL(@Division,'') <> '')
+BEGIN
 DECLARE @DivisionID int = (Select Top 1 LookupID From Lookup where Class = 'Divisions' AND Value LIKE '%' + @Division + '%' Order By LookupID)
+END
+
+IF (ISNULL(@ReportCat,'') <> '')
+BEGIN
+DECLARE @ReportCatID int = (Select Top 1 LookupID From Lookup where Class = 'GLReportCategory' AND Value LIKE '%' + @ReportCat + '%' Order By LookupID)
+END
 
 Select
 	DIV.Value as [Division],
@@ -29,6 +38,7 @@ Select
 	DM.DocType,
 	DM.DocNo,
 	DM.Descr as [Description],
+	ISNULL(RC.Value,'') as [ReportCategory],
 	DM.DateCompleted,
 	ISNULL(DD.TotalExcl,0) as [TotalExcl],
 	ISNULL(ROUND(DD.TotalVAT,2),0) as [TotalVAT],
@@ -51,11 +61,14 @@ Left Join (Select A.DocID, ROUND(A.TotalExcl,2) as TotalExcl, ROUND(A.TotalIncl,
 ON DM.DocID = DD.DocID
 Left Join Lookup DIV
 ON DM.DivisionID = DIV.LookupID
+Left Join Lookup RC
+ON E.ReportCategoryID = RC.LookupID
 Where DM.DateCompleted BETWEEN @FromDate AND @EndDate
 AND (ISNULL(@DocNo,0) = 0 OR DM.DocNo = @DocNo)
 AND (ISNULL(@Client,'') = '' OR E.Company LIKE '%' + @Client + '%')
 AND (ISNULL(@Description,'') = '' OR DM.Descr LIKE '%' + @Description + '%')
 AND (ISNULL(@DivisionID,0) = 0 OR DM.DivisionID = @DivisionID)
+AND (ISNULL(@ReportCatID,0) = 0 OR E.ReportCategoryID = @ReportCatID)
 Order By DM.DateCompleted
 OFFSET @Start ROWS FETCH NEXT @Length ROWS ONLY
 GO
