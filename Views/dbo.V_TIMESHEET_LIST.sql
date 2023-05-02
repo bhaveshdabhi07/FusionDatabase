@@ -53,7 +53,10 @@ dev.Notes as Description,
 dev.GeneralDescription as ReferenceNo,
 lkp.Value as Status,
 dev.DevApptStatus,
-isnull(prj.ProjectNum,'') as ProjectNum, 
+isnull(prj.ProjectNum,'') as ProjectNum,
+prj.DivID as DivisionID,
+ div.Value as DivisionName,
+ div.value2 as DivisionLogo,
 lkpstf.Value as StaffPosition,
 lkpstf.LookupID as PositionID,
 acstc.StockCode as BillingCode,
@@ -72,6 +75,8 @@ join Staff sf
 on usr.StaffID = sf.StaffID
 join Projects prj
 on tm.ProjectID = prj.ProjectID
+ left join  Lookup div
+ on prj.DivID = div.LookupID
 join Entity ent
 on prj.EntityID = ent.EntityID
 join Modules mod
@@ -109,5 +114,4 @@ LEFT JOIN (SELECT COUNT(StaffID)  - 1 AS Others , projectID FROM ProjectManagers
 LEFT JOIN Staff ProjManStaff
 	On ProjManStaff.StaffID = projman.StaffID
 where lkp.Class='devapptstatus' and sf.isActive='true' and tm.HoursDone is not null
-
 GO

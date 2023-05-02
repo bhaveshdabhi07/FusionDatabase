@@ -1,85 +1,85 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE PROCEDURE [dbo].[SP_MANAGE_LOOKUPS]
-(
-@Start AS INT,
-@Length AS INT,
-@SortColumn as int ,
-@SortDir as Nvarchar(max),
-@ModuleName varchar(500),
-@Class varchar(500),
-@Value varchar(500)
-)
-AS
-----------------------------------------------------------
---Created By : Bhavesh Dabhi
---Created Date : 2021-05-06
---Modified By : Bhavesh Dabhi
---Modified Date : 2021-06-15
---Comments : Added filter for start date and enddate
-----------------------------------------------------------
-
-BEGIN
-
-if @Start IS NULL Set @Start = 0
-
-if @Length = 0 Set @Length = 2147483647
-
-if @SortDir IS NULL Set @SortDir = 'desc'
-
-if @SortColumn IS NULL Set @SortColumn = 0
-
-Declare @ModuleID int
-IF(ISNULL(@ModuleName,'') != '')
-BEGIN
-	IF(@ModuleName = 'Onboard')
-	BEGIN
-		set @ModuleName = 'Staff On Boarding'
-	END
-
-	set @ModuleID = (select UserModuleId from UserModule where ModuleName = @ModuleName)
-END
-
-
-SELECT outtbl.* into #tmptbl
-FROM (
-SELECT
-COUNT (*) OVER () AS ROW_COUNT,
-ROW_NUMBER() OVER (ORDER BY
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 0 THEN B.Class END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 0 THEN B.Class END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 1 THEN B.Name END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 1 THEN B.Name END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 2 THEN B.Info END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 2 THEN B.Info END desc
---DateCreated
-) AS [Key],*
-FROM
-(
-select 
-ISNULL(ll.DisplayName,ISNULL(l.Class, ISNULL(lll.class,''))) as Class,
-(CASE WHEN l.Class = 'DealStatus' AND sslink.LinkID IS NOT NULL THEN sb.Value + ' - ' ELSE '' END) + ISNULL(l.Value, ISNULL(lll.Value,'')) as Name,
-ISNULL(l.LookupID, lll.LinkLookupID) as ID,
-ll.ModuleID,
-ISNULL(l.info,'') as Info,
-ISNULL(l.info2,0) as Info2,
-ISNULL(ll.IsLinkedLookup,0) as IsLinkedLookup
-from LinkedLookupModules ll
-left join Lookup l on ll.LookupClass = l.Class
-left join LinkLookup lll on ll.LookupClass = lll.class
-left join SalesBoardStatusLink sslink on l.LookupID = sslink.StatusID
-left join Lookup sb on sslink.SalesBoardID = sb.LookupID
-where (l.LookupID IS NOT NULL OR lll.LinkLookupID IS NOT NULL)
-AND (@ModuleID IS NULL OR ll.ModuleID = @ModuleID)
-AND (@Class IS NULL OR ll.DisplayName LIKE '%'+@Class+'%' OR l.Class LIKE '%'+@Class+'%' OR lll.class LIKE '%'+@Class+'%')
-AND (@Value IS NULL OR l.Value LIKE '%'+@Value+'%' OR lll.Value LIKE '%'+@Value+'%')
-) B
-) outtbl
-
-SELECT C.*
-FROM #tmptbl C
-WHERE C.[Key] > @Start AND (C.[Key] <= (@length + @Start) OR @Length = -1)
-
-Drop Table #tmptbl
+CREATE PROCEDURE [dbo].[SP_MANAGE_LOOKUPS]  
+(  
+@Start AS INT,  
+@Length AS INT,  
+@SortColumn as int ,  
+@SortDir as Nvarchar(max),  
+@ModuleName varchar(500),  
+@Class varchar(500),  
+@Value varchar(500)  
+)  
+AS  
+----------------------------------------------------------  
+--Created By : Bhavesh Dabhi  
+--Created Date : 2021-05-06  
+--Modified By : Bhavesh Dabhi  
+--Modified Date : 2021-06-15  
+--Comments : Added filter for start date and enddate  
+----------------------------------------------------------  
+  
+BEGIN  
+  
+if @Start IS NULL Set @Start = 0  
+  
+if @Length = 0 Set @Length = 2147483647  
+  
+if @SortDir IS NULL Set @SortDir = 'desc'  
+  
+if @SortColumn IS NULL Set @SortColumn = 0  
+  
+Declare @ModuleID int  
+IF(ISNULL(@ModuleName,'') != '')  
+BEGIN  
+IF(@ModuleName = 'Onboard')  
+BEGIN  
+set @ModuleName = 'Staff On Boarding'  
+END  
+  
+set @ModuleID = (select UserModuleId from UserModule where ModuleName = @ModuleName)  
+END  
+  
+  
+SELECT outtbl.* into #tmptbl  
+FROM (  
+SELECT  
+COUNT (*) OVER () AS ROW_COUNT,  
+ROW_NUMBER() OVER (ORDER BY  
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 0 THEN B.Class END,  
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 0 THEN B.Class END desc,  
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 1 THEN B.Name END,  
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 1 THEN B.Name END desc,  
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 2 THEN B.Info END,  
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 2 THEN B.Info END desc  
+--DateCreated  
+) AS [Key],*  
+FROM  
+(  
+select distinct(l.LookupID) ,
+ISNULL(ll.DisplayName,ISNULL(l.Class, ISNULL(lll.class,''))) as Class,  
+(CASE WHEN l.Class = 'DealStatus' AND sslink.LinkID IS NOT NULL THEN sb.Value + ' - ' ELSE '' END) + ISNULL(l.Value, ISNULL(lll.Value,'')) as Name,  
+ISNULL(l.LookupID, lll.LinkLookupID) as ID,  
+ll.ModuleID,  
+ISNULL(l.info,'') as Info,  
+ISNULL(l.info2,0) as Info2,  
+ISNULL(ll.IsLinkedLookup,0) as IsLinkedLookup  
+from LinkedLookupModules ll  
+left join Lookup l on ll.LookupClass = l.Class  
+left join LinkLookup lll on ll.LookupClass = lll.class  
+left join SalesBoardStatusLink sslink on l.LookupID = sslink.StatusID  
+left join Lookup sb on sslink.SalesBoardID = sb.LookupID  
+where (l.LookupID IS NOT NULL OR lll.LinkLookupID IS NOT NULL)  
+AND (@ModuleID IS NULL OR ll.ModuleID = @ModuleID)  
+AND (@Class IS NULL OR ll.DisplayName LIKE '%'+@Class+'%' OR l.Class LIKE '%'+@Class+'%' OR lll.class LIKE '%'+@Class+'%')  
+AND (@Value IS NULL OR l.Value LIKE '%'+@Value+'%' OR lll.Value LIKE '%'+@Value+'%')  
+) B  
+) outtbl  
+  
+SELECT C.*  
+FROM #tmptbl C  
+WHERE C.[Key] > @Start AND (C.[Key] <= (@length + @Start) OR @Length = -1)  
+  
+Drop Table #tmptbl  
 END
 GO

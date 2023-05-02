@@ -27,7 +27,8 @@ CREATE PROCEDURE [dbo].[SP_TIMESHEET_LIST]
 @UserIDArray  AS  Varchar(8000),
 @PageType nvarchar(max)=null,
 @BillPeriodStart AS DATETime,        
-@BillPeriodEnd AS DATETime
+@BillPeriodEnd AS DATETime,
+@Divisions AS  Varchar(8000) = null
 )        
 AS        
 --Re-created by : Hal Fynn        
@@ -147,6 +148,7 @@ AND (@UserName IS NULL OR ISNULL(T.Firstname + ' ', '') + ISNULL(T.Surname, '') 
 AND (@ReferenceNo IS NULL OR isnull(T.ReferenceNo,'') like  '%' +isnull(@ReferenceNo,'')  + '%')        
 AND (@Statuses IS NULL OR isnull(T.Status,'') like  '%' +isnull(@Statuses,'')  + '%')
 AND (CHARINDEX( ','+ convert(varchar,isnull(T.NeedInvoice,0)) + ',' , ',' + isnull(@BillingStatusIDs,'') + ',',0)  > 0 OR  isnull(@BillingStatusIDs,'') = '')        
+AND (CHARINDEX( ','+ convert(varchar,isnull(T.DivisionID,0)) + ',' , ',' + isnull(@Divisions,'') + ',',0)  > 0 OR  isnull(@Divisions,'') = '')        
 AND (CHARINDEX( ','+ convert(varchar,isnull(T.ClientActivityName,0)) + ',' , ',' + isnull(@Tasks,'') + ',',0)  > 0 OR  isnull(@Tasks,'') = '')        
 AND (CHARINDEX( ','+ convert(varchar,isnull(T.ClientActivityItemName,0)) + ',' , ',' + isnull(@SubTasks,'') + ',',0)  > 0 OR  isnull(@SubTasks,'') = '')      
 AND (CHARINDEX( ','+ convert(varchar,isnull(T.foruserid,0)) + ',' , ',' + isnull(@UserIDArray,'') + ',',0)  > 0 OR  isnull(@UserIDArray,'') = '') 
