@@ -10,16 +10,16 @@ AS
 Created by : someone who doesnt like boiler plates
 Created date : fuck knows
 Last modified by: dylan
-Last modified : 2023/04/03 17:00
+Last modified : 2023/05/02 13:00
 
-made not shit.
+removed useless group by's
 ***************************************************************************/
 
 SELECT 
 	* 
 FROM 
 (
-	select
+	select DISTINCT
 	l.LookupID as ID,
 	l.Value as Name
 	from Lookup l
@@ -27,11 +27,10 @@ FROM
 	join StaffOnboardPositions sop on jd.OnboardJobDepID = sop.DepartmentID
 	where jd.IsActive = 1 AND sop.IsActive = 1
 		AND @DivisionID IS NULL AND @ProjectID IS NULL AND @ModuleID IS NULL
-	group by l.LookupID,l.Value
 
 	UNION ALL
 
-	select
+	select DISTINCT
 	p.ProjectID as ID,
 	p.ProjectName as Name
 	from Projects p
@@ -40,7 +39,6 @@ FROM
 	where jd.IsActive = 1 AND sop.IsActive = 1
 	AND jd.DivisionID = @DivisionID
 		AND @DivisionID IS NOT NULL AND @ProjectID IS NULL AND @ModuleID IS NULL
-	group by p.ProjectID,p.ProjectName
 	
 	UNION ALL
 
@@ -53,7 +51,6 @@ FROM
 	where jd.IsActive = 1 AND sop.IsActive = 1
 	AND jd.DivisionID = @DivisionID AND jd.ProjectID = @ProjectID
 		AND @DivisionID IS NOT NULL AND @ProjectID IS NOT NULL AND @ModuleID IS NULL
-	group by m.ModuleID,m.ModuleName
 	
 	UNION ALL
 
@@ -65,7 +62,6 @@ FROM
 	where jd.IsActive = 1 AND sop.IsActive = 1
 	AND jd.DivisionID = @DivisionID AND jd.ProjectID = @ProjectID AND jd.ModuleID = @ModuleID
 		AND @DivisionID IS NOT NULL AND @ProjectID IS NOT NULL AND @ModuleID IS NOT NULL
-	group by jd.OnboardJobDepID,jd.DepartmentName
 )A
 ORDER BY [Name]
 GO
