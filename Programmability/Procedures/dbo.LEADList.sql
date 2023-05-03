@@ -44,7 +44,8 @@ CREATE PROCEDURE [dbo].[LEADList]
 @TimelineDateTo datetime = null,
 @LeadIDs nvarchar(max)=null,
 @RejectReasonIDs nvarchar(max)=null,
-@CreatedBy nvarchar(max) = '0'
+@CreatedBy nvarchar(max) = '0',
+@JobTitle varchar(max) = null
 )
 AS
 /***************************************************************************
@@ -345,6 +346,7 @@ AND (@CommonSearch IS NULL OR (
 
 AND (ISNULL(@isQuotelink, 0) = 0 OR (@isQuotelink = 1 AND LD.LeadID = ISNULL(@DealId, 0)))
 AND (@Region ='0' OR CharIndex(','+convert(varchar,LD.Sales_Region)+',',',' +@Region+',')>0)
+AND (@JobTitle ='0' OR CharIndex(','+convert(varchar,EC.JobTitle)+',',',' +@JobTitle+',')>0)
 AND (@CreatedBy ='0' OR CharIndex(','+convert(varchar,LD.CreatedBy)+',',',' +@CreatedBy+',')>0)
 AND (@LeadName IS NULL OR LD.LeadName like '%'+ @LeadName + '%' OR CAST(LD.LeadID as varchar(50)) like '%'+ @LeadName + '%')
 AND (@Company IS NULL OR EN.EntityID = @Company)
@@ -613,6 +615,7 @@ AND (@CommonSearch IS NULL OR (
 
 AND (ISNULL(@isQuotelink, 0) = 0 OR (@isQuotelink = 1 AND LD.LeadID = ISNULL(@DealId, 0)))
 AND (@Region ='0' OR CharIndex(','+convert(varchar,LD.Sales_Region)+',',',' +@Region+',')>0)
+AND (@JobTitle ='0' OR CharIndex(','+convert(varchar,EC.JobTitle)+',',',' +@JobTitle+',')>0)
 AND (@CreatedBy = '0' OR CharIndex(','+convert(varchar,LD.CreatedBy)+',',',' +@CreatedBy+',')>0)
 AND (@LeadName IS NULL OR LD.LeadName like '%'+ @LeadName + '%' OR CAST(LD.LeadID as varchar(50)) like '%'+ @LeadName + '%')
 AND (@Company IS NULL OR EN.EntityID = @Company)
