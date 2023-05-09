@@ -225,22 +225,22 @@ begin try
 	update stf
 	set stf.SName = Nk1.FirstName,stf.SSurname = Nk1.Surname,stf.SCell = Nk1.Cell,stf.sTel = Nk1.Tel,stf.sEmail = Nk1.Email,stf.Relationship = Nk1.Relationship
 	from Staff stf
-	inner join StaffNextOfKin1 Nk1 on stf.StaffDetailID = Nk1.StaffDetailsID
+	inner join (select * from StaffNextOfKin where Type = 'Next Of Kin 1') Nk1 on stf.StaffDetailID = Nk1.StaffDetailsID
 	where stf.StaffID = @StaffID AND stf.StaffDetailID = @StaffDetailID
 
 	update stf
 	set stf.SName2 = Nk2.FirstName,stf.SSurname2 = Nk2.Surname,stf.SCell2 = Nk2.Cell,stf.sTel2 = Nk2.Tel,stf.sEmail2 = Nk2.Email,stf.Relationship2 = Nk2.Relationship
 	from Staff stf
-	inner join StaffNextOfKin2 Nk2 on stf.StaffDetailID = Nk2.StaffDetailsID
+	inner join (select * from StaffNextOfKin where Type = 'Next Of Kin 2') Nk2 on stf.StaffDetailID = Nk2.StaffDetailsID
 	where stf.StaffID = @StaffID AND stf.StaffDetailID = @StaffDetailID
 	
 	Insert into StaffAddress(AddressType,Address1,Address2,Address3,City,Region,Code,Country,StaffID)
-	select 'Next Of Kin Address1',Address1,Address2,Address3,City,Province,Code,Country,@StaffID from StaffNextOfKin1 
-	where StaffDetailsID=@StaffDetailID
+	select 'Next Of Kin Address1',Address1,Address2,Address3,City,Province,Code,Country,@StaffID from StaffNextOfKin 
+	where Type = 'Next Of Kin 1' AND StaffDetailsID=@StaffDetailID
 
 	Insert into StaffAddress(AddressType,Address1,Address2,Address3,City,Region,Code,Country,StaffID)
-	select 'Next Of Kin Address2',Address1,Address2,Address3,City,Province,Code,Country,@StaffID from StaffNextOfKin2 
-	where StaffDetailsID=@StaffDetailID
+	select 'Next Of Kin Address2',Address1,Address2,Address3,City,Province,Code,Country,@StaffID from StaffNextOfKin 
+	where Type = 'Next Of Kin 2' AND StaffDetailsID=@StaffDetailID
 
 	--updating IsConverted
 
