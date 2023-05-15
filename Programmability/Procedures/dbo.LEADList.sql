@@ -45,7 +45,7 @@ CREATE PROCEDURE [dbo].[LEADList]
 @LeadIDs nvarchar(max)=null,
 @RejectReasonIDs nvarchar(max)=null,
 @CreatedBy nvarchar(max) = '0',
-@JobTitle varchar(max) = null
+@JobTitle varchar(max) = '0'
 )
 AS
 /***************************************************************************
