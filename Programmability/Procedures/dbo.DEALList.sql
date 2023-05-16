@@ -218,6 +218,8 @@ CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 34 THEN B.ProspectStage E
 CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 34 THEN B.ProspectStage END desc,
 CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 35 THEN B.CreatedByName END,
 CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 35 THEN B.CreatedByName END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 41 THEN B.CreatedByName END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 41 THEN B.CreatedByName END desc,
 CASE WHEN @SortDirParam is null AND @SortColumnParam = 0 THEN B.DateCreated END desc
 --DateCreated
 ) AS [Key], *
@@ -309,7 +311,8 @@ CASE WHEN ISNULL(OVDUE.Overdue,0) = 0 AND ISNULL(FUT.Future,0) = 0 THEN 'Orange'
 	WHEN ISNULL(OVDUE.Overdue,0) > 0 AND ISNULL(FUT.Future,0) = 0 THEN 'Red'
 	ELSE 'Orange' END as LeadHasActivity,
 CB.FirstName + ' ' + CB.Surname as CreatedByName,
-CBS.StaffPicture as CreatedByPicture
+CBS.StaffPicture as CreatedByPicture,
+EC.FirstName + ' ' + EC.Surname AS ContactName
 FROM dbo.LeadDetails AS LD
 LEFT OUTER JOIN dbo.Entity AS EN ON LD.EntityID = EN.EntityID
 

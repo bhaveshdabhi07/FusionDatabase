@@ -14,30 +14,16 @@ CREATE Procedure [dbo].[SP_PROCESS_FLOW_LIST](
  BEGIN
 --Created by : MUBIN SAIYED
 --Created date : 2020/12/24
---Modified by : 
---Last modified : 
+--Modified by : MUBIN SAIYED
+--Last modified : 2023/05/10
 --Comments    : 
-
-	Declare @PROCESSCOUNT INT
-	--Count Query
-	select @PROCESSCOUNT=COUNT(ProcessFlowID) from ProcessFlow
-	where 
-	(@TriggerArea IS NULL OR CharIndex(',' + TriggerArea +',' ,  ',' + @TriggerArea + ',') > 0)
-	AND (@TriggerField IS NULL OR CharIndex(',' + TriggerField +',' ,  ',' + @TriggerField + ',') > 0)
-	AND (@TriggerValue IS NULL OR CharIndex(',' + TriggerValue +',' ,  ',' + @TriggerValue + ',') > 0)
-	AND (@TriggerSendTo IS NULL 
-	OR (CharIndex(',' + '1' +',' ,  ',' + @TriggerSendTo + ',') > 0 AND ISNULL(SendToCreator,0) = 1)
-	OR (CharIndex(',' + '2' +',' ,  ',' + @TriggerSendTo + ',') > 0 AND ISNULL(SendToSupplier,0) = 1)
-	OR (CharIndex(',' + '3' +',' ,  ',' + @TriggerSendTo + ',') > 0 AND ISNULL(SendToAssignee,0) = 1)
-	OR (CharIndex(',' + '4' +',' ,  ',' + @TriggerSendTo + ',') > 0 AND ISNULL(SendToClient,0) = 1)
-	OR (CharIndex(',' + '5' +',' ,  ',' + @TriggerSendTo + ',') > 0 AND ISNULL(SendToManager,0) = 1)
-    OR (CharIndex(',' + '6' +',' ,  ',' + @TriggerSendTo + ',') > 0 AND ISNULL(SendToClientManager,0) = 1))
-
-
-	--SP
-	select @PROCESSCOUNT [RowCount],p.ProcessFlowID,p.TriggerArea,p.DivisionID,isnull(dv.Value,'All') Division,p.TriggerField,
+	select p.ProcessFlowID,p.TriggerArea,p.DivisionID,isnull(dv.Value,'All') Division,p.TriggerField,
 	p.TriggerValue,p.SendToCreator,p.SendToSupplier,p.SendToAssignee,p.SendToClient,p.SendToManager,
-	p.SendToClientManager,p.SendViaService from ProcessFlow p
+	p.SendToClientManager,p.SendViaService,
+	iif(p.SendEmail=1,'Email,','')+iif(p.SendSMS=1,'SMS,','')+iif(p.SendAction=1,'Action,','')+
+	iif(p.SendReminder=1,'Reminder,','')+iif(p.SendEscalation=1,'Escalation,','')+iif(p.Iswhatsapp=1,'Whatsapp,','') ProcessFlowTypes
+	into #ProcessFlow
+	from ProcessFlow p
 	left join Lookup dv on p.DivisionID=dv.LookupID
 	where (@TriggerArea IS NULL OR CharIndex(',' + TriggerArea +',' ,  ',' + @TriggerArea + ',') > 0)
 	AND (@TriggerField IS NULL OR CharIndex(',' + TriggerField +',' ,  ',' + @TriggerField + ',') > 0)
@@ -49,15 +35,26 @@ CREATE Procedure [dbo].[SP_PROCESS_FLOW_LIST](
 	OR (CharIndex(',' + '4' +',' ,  ',' + @TriggerSendTo + ',') > 0 AND ISNULL(SendToClient,0) = 1)
 	OR (CharIndex(',' + '5' +',' ,  ',' + @TriggerSendTo + ',') > 0 AND ISNULL(SendToManager,0) = 1)
     OR (CharIndex(',' + '6' +',' ,  ',' + @TriggerSendTo + ',') > 0 AND ISNULL(SendToClientManager,0) = 1))
+	
+
+	Declare @PROCESSCOUNT INT
+	--Count Query
+	select @PROCESSCOUNT=COUNT(ProcessFlowID) from #ProcessFlow
+
+	--SP
+	select @PROCESSCOUNT [RowCount],p.ProcessFlowID,p.TriggerArea,p.DivisionID,p.Division,p.TriggerField,
+	p.TriggerValue,p.SendToCreator,p.SendToSupplier,p.SendToAssignee,p.SendToClient,p.SendToManager,
+	p.SendToClientManager,p.SendViaService,iif( LEN(p.ProcessFlowTypes)>0,SUBSTRING(p.ProcessFlowTypes, 1, LEN(p.ProcessFlowTypes)-1),'') ProcessFlowTypes
+	from #ProcessFlow p
 	order by
 	CASE WHEN @SortBy = 1 AND @SortOrder = 'ASC'
 				THEN p.TriggerArea END ASC,
 		  CASE WHEN @SortBy = 1 AND @SortOrder = 'DESC'
 				THEN p.TriggerArea END DESC,
 	CASE WHEN @SortBy = 2 AND @SortOrder = 'ASC'
-				THEN isnull(dv.Value,'All') END ASC,
+				THEN p.Division END ASC,
 		  CASE WHEN @SortBy = 2 AND @SortOrder = 'DESC'
-				THEN isnull(dv.Value,'All') END DESC,
+				THEN p.Division END DESC,
 	CASE WHEN @SortBy = 3 AND @SortOrder = 'ASC'
 				THEN p.TriggerField END ASC,
 		  CASE WHEN @SortBy = 3 AND @SortOrder = 'DESC'
@@ -94,6 +91,10 @@ CREATE Procedure [dbo].[SP_PROCESS_FLOW_LIST](
 				THEN p.SendViaService END ASC,
 		  CASE WHEN @SortBy = 11 AND @SortOrder = 'DESC'
 				THEN p.SendViaService END DESC,
+	CASE WHEN @SortBy = 15 AND @SortOrder = 'ASC'
+				THEN p.ProcessFlowTypes END ASC,
+		  CASE WHEN @SortBy = 15 AND @SortOrder = 'DESC'
+				THEN p.ProcessFlowTypes END DESC,
 	CASE WHEN @SortBy = 0
 				THEN p.ProcessFlowID END DESC
 	OFFSET     @Start ROWS       -- skip 10 rows
