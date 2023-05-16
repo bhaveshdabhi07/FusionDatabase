@@ -64,5 +64,9 @@ Select
 * 
 From @DocTracking
 Order By DocID
-OFFSET @Start ROWS FETCH NEXT @Length ROWS ONLY
+OFFSET @Start ROWS FETCH NEXT @Length ROWS ONLY  
+
+Select 
+COUNT(*) as [CNT] 
+From @DocTracking
 GO
