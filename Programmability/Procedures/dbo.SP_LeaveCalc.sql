@@ -7,7 +7,7 @@ AS
 Created by		:	Hal Fynn
 Created date	:	2015/01/01 00:00
 Last modified by:	Dylan Auton
-Last modified	:	2023/04/05 12:00
+Last modified	:	2023/05/12 12:00
 
 DO NOT MAKE A SINGLE CHANGE TO THIS VIEW!!! EVER!!!!
 ***************************************************************************/
@@ -1161,7 +1161,7 @@ SELECT
 	StatCycleNo,
 	StatCycleStart,
 	StatCycleEnd,
-	DateAdd(m, 6,StatCycleEnd) as [ExpiryDate], --yes im hard coding this for now
+	DateAdd(m, 12,StatCycleEnd) as [ExpiryDate], --yes im hard coding this for now
 	Sum(isnull(StatLeaveAccrued,0)) ,
 	sum(isnull(StatLeaveDayTaken ,0))  as [LeaveTaken]
 FROM #Staff 
@@ -1213,7 +1213,7 @@ UPDATE #Staff
 SET StatCarryOverLeave = LeaveCarriedOverToExpire
 FROM #Staff S
 LEFT JOIN (SELECT * FROM  #StatCarryOver where LeaveTaken is not null) CO
-	ON S.StaffID = CO.StaffID AND S.CalDay = dateadd(month,6,CO.StatCycleEnd)
+	ON S.StaffID = CO.StaffID AND S.CalDay = dateadd(month,12,CO.StatCycleEnd)
 WHERE CO.ID is not null 
 	and Calday <= @Date 
 	AND LeaveCarriedOverToExpire < 0

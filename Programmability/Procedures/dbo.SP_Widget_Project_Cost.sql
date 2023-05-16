@@ -22,7 +22,7 @@ DECLARE @ProjectIDs nvarchar(max) = NULL
 */    
     
 Select    
-Convert(decimal(18,2),SUM(ISNULL(T.HoursDone * RA.RateAmount,0))) as Hours,    
+Convert(decimal(18,2),SUM(ISNULL(T.HoursDone * ISNULL(S.CosttoCompany,RA.RateAmount),0))) as Hours,    
 M.ModuleName as ModuleName    
 From Timesheet T    
 Left Join (Select * From RateCardAmount Where IsCostToCompany = 0) RA    
@@ -42,7 +42,5 @@ CAST(T.TimesheetDate AS DATE) <= CAST(@EndDate AS DATE)
 
 AND (@ModuleIDs is null OR CharIndex(',' + convert(varchar,T.ModuleID) +',' ,  ',' + @ModuleIDs + ',') > 0)    
 AND T.ModuleID IS NOT NULL    
-group By M.ModuleName  
-
-
+group By M.ModuleName
 GO

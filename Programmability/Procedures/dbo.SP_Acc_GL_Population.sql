@@ -5,9 +5,9 @@ AS
 
 --Created by		: Hal Fynn
 --Created date		: 2016/10/19 20:47
---Last modified by	: Freddy Schlechter
---Last modified		: 2022/04/21 13:08
-
+--Last modified by	: Dylan
+--Last modified		: 2023/05/03 10:08
+--comment			: added serial numbers to group by for job stock
 /*
 DECLARE @StartDate as datetime
 DECLARE @EndDate as datetime
@@ -2907,7 +2907,8 @@ BEGIN
 		SELECT * FROM (
 
 		--Job Completed OR In Progress: Credit Inventory
-		SELECT SC.AdjustDate, SC.DocID, SC.LineID, Sc.DivisionID, 'Job' AS [Doc], upper(L.Value) as [GL], 'ASSET' as [Type], 
+		SELECT 
+		SC.AdjustDate, SC.DocID, SC.LineID, Sc.DivisionID, 'Job' AS [Doc], upper(L.Value) as [GL], 'ASSET' as [Type], 
 		'Job stock work-in-progress for: ' + Upper(E.[Company]) as [Description],
 		CASE WHEN SCV.qty > 0 THEN SCV.CalculatedValue ELSE  Null END as [Dr],
 		CASE WHEN SCV.Qty < 0 THEN SCV.CalculatedCost ELSE Null END as [Cr],
@@ -2918,7 +2919,7 @@ BEGIN
 		0 as [TaxTypeID], 0 as [isOutputTax], 0 as [isTax], DM.EntityID, null as [JobDepartmentID]
 		FROM  (	SELECT min(StockControlID) as [StockControlID], min(AdjustDate) as [AdjustDate], DocID, DocType, LineID, StockID, DivisionID, Qty
 				FROM  AccStockControl 
-				GROUP BY DocID, DocType, LineID,DivisionID, StockID, Qty ) SC
+				GROUP BY DocID, DocType, LineID,DivisionID, StockID, Qty, SerialNumber ) SC
 		LEFT JOIN (SELECT StockControlID,  CalculatedCost , LastUnitPrice * AdjustQty as [CalculatedValue], AdjustQty as [Qty] FROM AccStockControlValuation) SCV
 		ON SC.StockControlID = SCV.StockControlID AND SC.Qty = SCV.Qty
 		LEFT JOIN (SELECT ProjectID, 'Job' as [DocType], 'Completed' as [DocStatus], DateCompleted, UseEC,Entityid,DivID,ROE,clientpo, Currency,ContainerID, Container1ID,IsComplete  FROM Projects) DM
@@ -2951,7 +2952,7 @@ BEGIN
 		0 as [TaxTypeID], 0 as [isOutputTax], 0 as [isTax], DM.EntityID, null as [JobDepartmentID]
 		FROM  (	SELECT min(StockControlID) as [StockControlID], min(AdjustDate) as [AdjustDate], DocID, DocType, LineID, StockID, DivisionID, Qty
 				FROM  AccStockControl 
-				GROUP BY DocID, DocType, LineID,DivisionID, StockID, Qty ) SC
+				GROUP BY DocID, DocType, LineID,DivisionID, StockID, Qty, SerialNumber ) SC
 		LEFT JOIN (SELECT StockControlID,  CalculatedCost , LastUnitPrice * AdjustQty as [CalculatedValue], AdjustQty as [Qty] FROM AccStockControlValuation) SCV
 		ON SC.StockControlID = SCV.StockControlID AND SC.Qty = SCV.Qty
 		LEFT JOIN (SELECT ProjectID, 'Job' as [DocType], 'Completed' as [DocStatus], DateCompleted, UseEC,Entityid,DivID,ROE,clientpo, Currency,ContainerID, Container1ID,IsComplete  FROM Projects) DM
@@ -2985,7 +2986,7 @@ BEGIN
 		0 as [TaxTypeID], 0 as [isOutputTax], 0 as [isTax], DM.EntityID, null as [JobDepartmentID]
 		FROM  (	SELECT Max(StockControlID) as [StockControlID], max(AdjustDate) as [AdjustDate], DocID, DocType, LineID, StockID, DivisionID,qty
 				FROM  AccStockControl 
-				GROUP BY DocID, DocType, LineID,DivisionID, StockID, qty ) SC
+				GROUP BY DocID, DocType, LineID,DivisionID, StockID, qty, SerialNumber ) SC
 		LEFT JOIN (SELECT StockControlID,  CalculatedCost , LastUnitPrice * AdjustQty as [CalculatedValue],AdjustQty as [Qty] FROM AccStockControlValuation) SCV
 		ON SC.StockControlID = SCV.StockControlID and sc.qty = scv.qty 
 		LEFT JOIN (SELECT ProjectID, 'Job' as [DocType], 'Completed' as [DocStatus], DateCompleted, UseEC,Entityid,DivID,ROE,clientpo, Currency,ContainerID, Container1ID,IsComplete  FROM Projects) DM
@@ -3023,7 +3024,7 @@ BEGIN
 		0 as [TaxTypeID], 0 as [isOutputTax], 0 as [isTax], DM.EntityID, null as [JobDepartmentID]
 		FROM  (	SELECT Max(StockControlID) as [StockControlID], max(AdjustDate) as [AdjustDate], DocID, DocType, LineID, StockID, DivisionID, qty
 				FROM  AccStockControl 
-				GROUP BY DocID, DocType, LineID,DivisionID, StockID, qty ) SC
+				GROUP BY DocID, DocType, LineID,DivisionID, StockID, qty, SerialNumber ) SC
 		LEFT JOIN (SELECT StockControlID,  CalculatedCost , LastUnitPrice * AdjustQty as [CalculatedValue],AdjustQty as [Qty] FROM AccStockControlValuation) SCV
 		ON SC.StockControlID = SCV.StockControlID and sc.qty = scv.qty 
 		LEFT JOIN (SELECT LineID, DocID, Comments FROM Job_Stock ) JSTK
