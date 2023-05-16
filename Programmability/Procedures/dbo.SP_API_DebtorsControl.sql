@@ -37,6 +37,7 @@ Select
 	E.Company as [CustomerName],
 	DM.DocType,
 	DM.DocNo,
+	DM.DocStatus,
 	DM.Descr as [Description],
 	ISNULL(RC.Value,'') as [ReportCategory],
 	DM.DateCompleted,
