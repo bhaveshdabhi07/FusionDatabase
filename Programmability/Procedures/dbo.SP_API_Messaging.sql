@@ -31,7 +31,7 @@ SELECT * into #Messaging from
 	M.IsSent,
 	'M' as Type
 FROM Messaging M
-WHERE (@Sent = 0 AND M.IsSent = 0)
+WHERE (@Sent = 0 AND ISNULL(M.IsSent,0) = 0)
     AND ((@StartDate is null and  @EndDate is null) or (M.DateCreated BETWEEN @StartDate AND @EndDate))
     AND (@ToAddress is null or M.SendTo LIKE '%' + @ToAddress + '%')
     AND (@FromDocType is null or M.FromDocType = @FromDocType)

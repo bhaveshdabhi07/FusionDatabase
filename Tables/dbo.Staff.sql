@@ -259,9 +259,18 @@
   [ExportTimesheetReportsToCSV] [bit] NULL DEFAULT (1),
   [CanOverrideSOQty] [bit] NULL,
   [IsOverrideGoodsReceivedNotes] [bit] NULL DEFAULT (0),
-  [Additional1] [int] NULL,
-  [Additional2] [varchar](8000) NULL,
   [FunctionalDisciplineID] [int] NULL,
+  [Additional1] [varchar](500) NULL,
+  [Additional2] [varchar](500) NULL,
+  [Additional3] [varchar](500) NULL,
+  [Additional4] [varchar](500) NULL,
+  [Additional5] [int] NULL,
+  [Additional6] [int] NULL,
+  [Additional7] [varchar](500) NULL,
+  [Additional8] [varchar](500) NULL,
+  [Additional9] [int] NULL,
+  [Additional10] [int] NULL,
+  [WorkPermitExpiryDate] [datetime] NULL,
   CONSTRAINT [PK_Staff] PRIMARY KEY CLUSTERED ([StaffID])
 )
 ON [PRIMARY]
