@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE VIEW [dbo].[V_OnlineProjects]
+CREATE   VIEW [dbo].[V_OnlineProjects]
 AS
 
 WITH SetVal
@@ -47,7 +47,7 @@ SELECT ROW_NUMBER() OVER (ORDER BY P.ProjectID) AS [Key],
 	and tm.ProjectID = P.ProjectID) as ExceptBillCaptured,
 	(SELECT SUM(ISNULL(HoursDone, 0)) FROM Timesheet tm where tm.NeedInvoice = 1 OR tm.NeedInvoice = 4
 	and tm.ProjectID = P.ProjectID) as NonBillableHours,
-	STUFF((SELECT Distinct ', ' + CAST(s.Firstname +' '+ s.Surname +'~'+ ISNULL(s.StaffPicture,'') AS VARCHAR(max)) [text()]
+	STUFF((SELECT Distinct ', ' + CAST(s.Firstname +' '+ s.Surname +'~'+ ISNULL(s.StaffPicture,'') Collate database_default AS VARCHAR(max)) [text()]
          FROM ProjectManagers jt
 		join Staff s
 		ON jt.StaffID = s.StaffID
