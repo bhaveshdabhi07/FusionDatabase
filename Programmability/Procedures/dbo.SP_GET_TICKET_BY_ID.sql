@@ -32,6 +32,8 @@ IsNull(DateC,GETDATE()) as timeCaptured,
 IsNull(DateR,GETDATE()) as timeReminder,
 ProblemType,
 ProblemSubType,
+ReportedProblemType,
+ReportedProblemSubType,
 TicketSourceID,
 TicketSourceName,
 [LinkedTicketId] = JSON_VALUE(

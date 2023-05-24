@@ -53,7 +53,9 @@ CREATE PROCEDURE [dbo].[SP_TICKET_LIST](
 @Text nvarchar(max) = null,
 @CreatedByList nvarchar(max) = null,
 @ShowStatusBlocks as BIT = 1,
-@ShowArchived as BIT = 0
+@ShowArchived as BIT = 0,
+@ReportedProblemType nvarchar(max),  
+@ReportedProblemSubType nvarchar(max)
 )  
 AS 
 --DECLARE @Start int =0  
@@ -223,7 +225,9 @@ SubStatus nvarchar(max),
 SubStatusColor nvarchar(max),
 SubSubStatus nvarchar(max),
 SubSubStatusColor nvarchar(max),
-Department varchar(max)
+Department varchar(max),
+ReportedProblemTypeName varchar(max),
+ReportedProblemSubTypeName varchar(max)
 )  
   
 Declare @RowCount int  
@@ -414,7 +418,9 @@ where TicketID=T.ticketID
 	ISNULL(TSS.Colour,'#000000') as SubStatusColor,
 	TSSS.Value as SubSubStatus,
 	ISNULL(TSSS.Colour,'#000000') as SubSubStatusColor,
-	dep.Value as Department
+	dep.Value as Department,
+	RPT.Value as ReportedProblemTypeName,
+	RPST.Value as ReportedProblemSubTypeName
 From Tickets T WITH(NOLOCK)
 Left Join (Select MAX(EntityContactID) as EntityContactID, TicketID From TicketContacts Group By TicketID) TC
 	ON T.TicketID = TC.TicketID
@@ -477,7 +483,10 @@ Left Join (SELECT StockID,StockDescription FROM AccStock) AST
 	on MACHDET.StockID = AST.StockID 
 Left Join Lookup SEV  
 	on T.SeverityID = SEV.LookupID
-	AND SEV.Class = 'TicketSeverity'
+Left Join Lookup RPT  
+	on T.ReportedProblemType = RPT.LookupID
+Left Join LinkLookup RPST  
+	on T.ReportedProblemSubType = RPST.LinkLookupID
 Left Join (Select EntityID,MAX(ISNULL(Address1,'')) + MAX(ISNULL(Address2,'')) + MAX(ISNULL(Address3,'')) as [Address] From EntityAddress Group By EntityID) ENTADD
 	ON E.EntityID = ENTADD.EntityID
 left join Lookup PR  
@@ -543,6 +552,8 @@ and (ISNULL(@TicketConfig,'') = '' OR WT.TicketID IS NOT NULL)
 and (ISNULL(@SelectedIDs,'') = '' OR CharIndex(',' + convert(varchar,T.ticketID ) +',' ,  ',' + @SelectedIDs + ',') > 0)  
 and (ISNULL(@TypeList,'') = '' OR CharIndex(',' + convert(varchar,T.EntityTypeID ) +',' ,  ',' + @TypeList + ',') > 0)  
 and (ISNULL(@TicketSource,'') = '' OR CharIndex(',' + convert(varchar,T.TicketSourceID ) +',' ,  ',' + @TicketSource + ',') > 0)  
+and (ISNULL(@ReportedProblemType,'') = '' OR CharIndex(',' + convert(varchar,T.ReportedProblemType ) +',' ,  ',' + @ReportedProblemType + ',') > 0)  
+and (ISNULL(@ReportedProblemSubType,'') = '' OR CharIndex(',' + convert(varchar,T.ReportedProblemSubType ) +',' ,  ',' + @ReportedProblemSubType + ',') > 0) 
 and (ISNULL(@SubTypeList,'') = '' OR CharIndex(',' + convert(varchar,T.EntitySubtypeID ) +',' ,  ',' + @SubTypeList + ',') > 0)  
 and (ISNULL(@ProblemTypeListItems,'') = '' OR CharIndex(',' + convert(varchar,T.ProbType ) +',' ,  ',' + @ProblemTypeListItems + ',') > 0)  
 and (ISNULL(@DateCaptured_StartDate,'') = '' OR CAST(T.DateCaptured as Date) >= CAST(@DateCaptured_StartDate as Date))  
@@ -673,7 +684,9 @@ where TicketID=T.ticketID
 	ISNULL(TSS.Colour,'#000000') as SubStatusColor,
 	TSSS.Value as SubSubStatus,
 	ISNULL(TSSS.Colour,'#000000') as SubSubStatusColor,
-	dep.Value as Department
+	dep.Value as Department,
+	RPT.Value as ReportedProblemTypeName,
+	RPST.Value as ReportedProblemSubTypeName
 From Tickets T WITH(NOLOCK)
 Left Join (Select MAX(EntityContactID) as EntityContactID, TicketID From TicketContacts Group By TicketID) TC
 	ON T.TicketID = TC.TicketID
@@ -713,6 +726,10 @@ Left Join Lookup TT
 Left Join Lookup TS
 	ON T.tStatus = TS.LookupID
 	AND TS.Class = 'TicketStatus'
+Left Join Lookup RPT  
+	on T.ReportedProblemType = RPT.LookupID
+Left Join LinkLookup RPST  
+	on T.ReportedProblemSubType = RPST.LinkLookupID
 Left Join LinkLookup TSS
 	ON T.SubStatusID = TSS.LinkLookupID
 	AND TSS.Class = 'TicketSubStatus'
@@ -804,6 +821,8 @@ and (ISNULL(@TypeList,'') = '' OR CharIndex(',' + convert(varchar,T.EntityTypeID
 and (ISNULL(@TicketSource,'') = '' OR CharIndex(',' + convert(varchar,T.TicketSourceID ) +',' ,  ',' + @TicketSource + ',') > 0)  
 and (ISNULL(@SubTypeList,'') = '' OR CharIndex(',' + convert(varchar,T.EntitySubtypeID ) +',' ,  ',' + @SubTypeList + ',') > 0)  
 and (ISNULL(@ProblemTypeListItems,'') = '' OR CharIndex(',' + convert(varchar,T.ProbType ) +',' ,  ',' + @ProblemTypeListItems + ',') > 0)  
+and (ISNULL(@ReportedProblemType,'') = '' OR CharIndex(',' + convert(varchar,T.ReportedProblemType ) +',' ,  ',' + @ReportedProblemType + ',') > 0)  
+and (ISNULL(@ReportedProblemSubType,'') = '' OR CharIndex(',' + convert(varchar,T.ReportedProblemSubType ) +',' ,  ',' + @ReportedProblemSubType + ',') > 0) 
 and (ISNULL(@DateCaptured_StartDate,'') = '' OR CAST(T.DateCaptured as Date) >= CAST(@DateCaptured_StartDate as Date))  
 and (ISNULL(@DateCaptured_EndDate,'') = '' OR CAST(T.DateCaptured as Date) <= CAST(@DateCaptured_EndDate as Date))  
 and (ISNULL(@DateCompleted_StartDate,'') = '' OR (CAST(T.DateCompleted as Date) >= CAST(@DateCompleted_StartDate as Date) AND ((T.isComplete = 1 AND ISNULL(TS.Value,'') LIKE '%complete%') OR ISNULL(TS.Value,'') LIKE '%close%')))  
@@ -885,6 +904,8 @@ WHEN 44 THEN 'SubStatus'
 WHEN 45 THEN 'SubSubStatus' 
 WHEN 46 THEN 'Department' 
 WHEN 47 THEN 'IsArchived'
+WHEN 48 THEN 'ReportedProblemTypeName'
+WHEN 49 THEN 'ReportedProblemSubTypeName'
                      WHEN 0 THEN 'TicketID' END  
   
 SET @DynamicSQL = 'UPDATE #TicketList SET [RowNumber] = R FROM(SELECT TICKETID, ROW_NUMBER() OVER (ORDER BY ' + @Colname + ' ' + ISNULL(@SortOrder,'desc') + ') AS R FROM #TicketList) AS A WHERE A.TicketID = #TicketList.TicketID'  

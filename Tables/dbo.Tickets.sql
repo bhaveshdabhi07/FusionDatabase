@@ -81,6 +81,8 @@
   [SubSubStatusID] [int] NULL,
   [DepartmentID] [int] NULL,
   [IsArchived] [bit] NULL,
+  [ReportedProblemType] [int] NULL,
+  [ReportedProblemSubType] [int] NULL,
   CONSTRAINT [PK_Tickets] PRIMARY KEY CLUSTERED ([ticketID])
 )
 ON [PRIMARY]

@@ -19,7 +19,7 @@ CREATE Procedure [dbo].[SP_PROCESS_FLOW_LIST](
 --Comments    : 
 	select p.ProcessFlowID,p.TriggerArea,p.DivisionID,isnull(dv.Value,'All') Division,p.TriggerField,
 	p.TriggerValue,p.SendToCreator,p.SendToSupplier,p.SendToAssignee,p.SendToClient,p.SendToManager,
-	p.SendToClientManager,p.SendViaService,
+	p.SendToClientManager,p.SendViaService,p.InActive,
 	iif(p.SendEmail=1,'Email,','')+iif(p.SendSMS=1,'SMS,','')+iif(p.SendAction=1,'Action,','')+
 	iif(p.SendReminder=1,'Reminder,','')+iif(p.SendEscalation=1,'Escalation,','')+iif(p.Iswhatsapp=1,'Whatsapp,','') ProcessFlowTypes
 	into #ProcessFlow
@@ -44,7 +44,7 @@ CREATE Procedure [dbo].[SP_PROCESS_FLOW_LIST](
 	--SP
 	select @PROCESSCOUNT [RowCount],p.ProcessFlowID,p.TriggerArea,p.DivisionID,p.Division,p.TriggerField,
 	p.TriggerValue,p.SendToCreator,p.SendToSupplier,p.SendToAssignee,p.SendToClient,p.SendToManager,
-	p.SendToClientManager,p.SendViaService,iif( LEN(p.ProcessFlowTypes)>0,SUBSTRING(p.ProcessFlowTypes, 1, LEN(p.ProcessFlowTypes)-1),'') ProcessFlowTypes
+	p.SendToClientManager,p.SendViaService,p.InActive,iif( LEN(p.ProcessFlowTypes)>0,SUBSTRING(p.ProcessFlowTypes, 1, LEN(p.ProcessFlowTypes)-1),'') ProcessFlowTypes
 	from #ProcessFlow p
 	order by
 	CASE WHEN @SortBy = 1 AND @SortOrder = 'ASC'
@@ -95,6 +95,10 @@ CREATE Procedure [dbo].[SP_PROCESS_FLOW_LIST](
 				THEN p.ProcessFlowTypes END ASC,
 		  CASE WHEN @SortBy = 15 AND @SortOrder = 'DESC'
 				THEN p.ProcessFlowTypes END DESC,
+	CASE WHEN @SortBy = 16 AND @SortOrder = 'ASC'
+				THEN p.InActive END ASC,
+		  CASE WHEN @SortBy = 16 AND @SortOrder = 'DESC'
+				THEN p.InActive END DESC,
 	CASE WHEN @SortBy = 0
 				THEN p.ProcessFlowID END DESC
 	OFFSET     @Start ROWS       -- skip 10 rows

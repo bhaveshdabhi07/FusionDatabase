@@ -116,7 +116,9 @@ a.projectID as ProjectID,
 a.SubStatusID,
 a.SubSubStatusID,
 a.DepartmentID,
-a.IsArchived
+a.IsArchived,
+a.ReportedProblemType,
+a.ReportedProblemSubType
 from Tickets a
 left join TicketMachine tm
    on a.ticketID = tm.TicketID
