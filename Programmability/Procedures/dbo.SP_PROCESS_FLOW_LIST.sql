@@ -8,7 +8,8 @@ CREATE Procedure [dbo].[SP_PROCESS_FLOW_LIST](
 	@TriggerArea as Nvarchar(max),
 	@TriggerField as Nvarchar(max),
 	@TriggerValue as Nvarchar(max),
-	@TriggerSendTo as Nvarchar(max)
+	@TriggerSendTo as Nvarchar(max),
+	@ProcessFlowIDs as Nvarchar(max)
  )
  AS
  BEGIN
@@ -17,6 +18,8 @@ CREATE Procedure [dbo].[SP_PROCESS_FLOW_LIST](
 --Modified by : MUBIN SAIYED
 --Last modified : 2023/05/10
 --Comments    : 
+if @Length = -1 Set @Length = 2147483647  
+
 	select p.ProcessFlowID,p.TriggerArea,p.DivisionID,isnull(dv.Value,'All') Division,p.TriggerField,
 	p.TriggerValue,p.SendToCreator,p.SendToSupplier,p.SendToAssignee,p.SendToClient,p.SendToManager,
 	p.SendToClientManager,p.SendViaService,p.InActive,
@@ -28,6 +31,7 @@ CREATE Procedure [dbo].[SP_PROCESS_FLOW_LIST](
 	where (@TriggerArea IS NULL OR CharIndex(',' + TriggerArea +',' ,  ',' + @TriggerArea + ',') > 0)
 	AND (@TriggerField IS NULL OR CharIndex(',' + TriggerField +',' ,  ',' + @TriggerField + ',') > 0)
 	AND (@TriggerValue IS NULL OR CharIndex(',' + TriggerValue +',' ,  ',' + @TriggerValue + ',') > 0)
+	AND (@ProcessFlowIDs IS NULL OR CharIndex(',' + convert(varchar,p.ProcessFlowID ) +',' ,  ',' + @ProcessFlowIDs + ',') > 0)
 	AND (@TriggerSendTo IS NULL 
 	OR (CharIndex(',' + '1' +',' ,  ',' + @TriggerSendTo + ',') > 0 AND ISNULL(SendToCreator,0) = 1)
 	OR (CharIndex(',' + '2' +',' ,  ',' + @TriggerSendTo + ',') > 0 AND ISNULL(SendToSupplier,0) = 1)
