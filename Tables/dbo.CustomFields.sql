@@ -6,7 +6,7 @@
   [Fieldname] [varchar](200) NULL,
   [FieldType] [varchar](50) NULL,
   [ControlType] [varchar](50) NULL,
-  [ListItems] [nvarchar](max) NULL,
+  [ListItems] [nvarchar](max) COLLATE Latin1_General_BIN NULL,
   [DefaultVal] [varchar](50) NULL,
   [qfSQL] [varchar](500) NULL,
   [qfType] [varchar](50) NULL,

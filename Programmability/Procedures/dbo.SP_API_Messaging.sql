@@ -11,16 +11,11 @@ CREATE Procedure [dbo].[SP_API_Messaging]
 @EndDate DATETIME,
 @Sent BIT,
 @ToAddress VARCHAR(100),
-@FromDocType VARCHAR(100),
-@IDs as Nvarchar(max)
+@FromDocType VARCHAR(100)
 AS
 --Created by   : Dylan
 --Created Date : 2022/08/01 13:54
 Begin
-
-if @Length = -1 Set @Length = 2147483647
-
-
 Declare @Count int=0   
 SELECT * into #Messaging from
 (SELECT 
@@ -28,10 +23,9 @@ SELECT * into #Messaging from
     M.DateCreated Date,
     M.SendTo,
 	M.FromDocType,
-	M.IsSent,
-	'M' as Type
+	M.IsSent
 FROM Messaging M
-WHERE (@Sent = 0 AND ISNULL(M.IsSent,0) = 0)
+WHERE (@Sent = 0 AND M.IsSent = 0)
     AND ((@StartDate is null and  @EndDate is null) or (M.DateCreated BETWEEN @StartDate AND @EndDate))
     AND (@ToAddress is null or M.SendTo LIKE '%' + @ToAddress + '%')
     AND (@FromDocType is null or M.FromDocType = @FromDocType)
@@ -43,14 +37,12 @@ SELECT
     MA.LastAttemptDate Date,
     MA.SendTo,
 	MA.FromDocType,
-	MA.IsSent,
-	'MA' as Type
+	MA.IsSent
 FROM Messaging_Archive MA
 WHERE @Sent = 1
     AND ((@StartDate is null and  @EndDate is null) or (MA.LastAttemptDate BETWEEN @StartDate AND @EndDate))
     AND (@ToAddress is null or  MA.SendTo LIKE '%' + @ToAddress + '%')
-    AND (@FromDocType is null or MA.FromDocType = @FromDocType)
-	) ms
+    AND (@FromDocType is null or MA.FromDocType = @FromDocType)) ms
 
 set @Count = (select COUNT(MessagingID) from #Messaging) 
     

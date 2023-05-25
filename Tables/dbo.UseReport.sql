@@ -43,7 +43,7 @@
   [CEExpiredCounts] [int] NULL,
   [CEReconciledCounts] [int] NULL,
   [CEAllCounts] [int] NULL,
-  [CompanyName] [nvarchar](255) NULL,
+  [CompanyName] [nvarchar](255) COLLATE Latin1_General_BIN NULL,
   [RevisionNumber] [nvarchar](50) NULL,
   [UserName] [nvarchar](50) NULL,
   [creGoodsReturnedNotedCount] [int] NULL

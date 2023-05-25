@@ -36,9 +36,6 @@ BEGIN
 --Last modified     :     2020/10/14
 --Comments		  :		Added Timeline status and timeline date filters
 
-DECLARE @UserModuleID int
-SET @UserModuleID = (select TOP 1 UserModuleId from UserModule where ModuleName = 'Quote')
-
 SELECT outtbl.* into #tmptbl
 FROM (
 SELECT
@@ -156,8 +153,7 @@ GROUP  BY qtmaster.docid,
 )X
 ) outtbl
 
-SELECT C.*,
-(CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = C.DocID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
+SELECT C.*
 FROM #tmptbl C
 WHERE C.[Key] > @Start AND (C.[Key] <= (@end + @Start) OR @end = -1)
 

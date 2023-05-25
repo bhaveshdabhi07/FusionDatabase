@@ -115,8 +115,8 @@
   [CreditLimitOverridePerc] [decimal] NULL,
   [GracePeriod] [int] NULL,
   [TypeID] [int] NULL,
-  [ContainerId] [bigint] NULL,
   [IsHighPriority] [bit] NULL,
+  [ContainerId] [bigint] NULL,
   CONSTRAINT [PK_Entities] PRIMARY KEY CLUSTERED ([EntityID])
 )
 ON [PRIMARY]

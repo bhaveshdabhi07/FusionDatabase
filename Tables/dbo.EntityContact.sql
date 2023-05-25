@@ -26,7 +26,7 @@
   [HomePhone] [nvarchar](50) NULL,
   [Cell] [nvarchar](50) NULL,
   [Fax] [nvarchar](50) NULL,
-  [Email] [nvarchar](500) NULL,
+  [Email] [nvarchar](500) COLLATE Latin1_General_BIN NULL,
   [Ext] [nvarchar](50) NULL,
   [Department] [nvarchar](50) NULL,
   [Spouse] [nvarchar](50) NULL,

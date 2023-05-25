@@ -30,7 +30,7 @@
   [ClientRelID] [int] NULL,
   [Held] [bit] NULL,
   [NotHeld] [bit] NULL,
-  [Actions] [varchar](max) NULL,
+  [Actions] [varchar](max) COLLATE Latin1_General_BIN NULL,
   [Overtime] [bit] NULL,
   [ProjectID] [int] NULL,
   [Location] [varchar](255) NULL,

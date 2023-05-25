@@ -26,9 +26,6 @@ SET ARITHABORT ON
 
 BEGIN
 
-DECLARE @UserModuleID int
-SET @UserModuleID = (select TOP 1 UserModuleId from UserModule where ModuleName = 'Action')
-
 SELECT outtbl.* into #tmptbl
 FROM (
 SELECT
@@ -93,8 +90,7 @@ AND (@SalesConsID IS NULL OR A.ActivityID IN (select ActivityID from ActivityAss
 ) outtbl
 
 
-SELECT *,
-(CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = C.ActionId) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
+SELECT *
 FROM #tmptbl C
 WHERE C.[Key] > @Start AND (C.[Key] <= (@end + @Start) OR @end = -1)
 
