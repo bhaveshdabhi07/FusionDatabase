@@ -165,7 +165,7 @@
   [signatureDriversDate] [datetime] NULL,
   [signatureConsignors1Val] [varchar](max) NULL,
   [signatureConsignors1Date] [datetime] NULL,
-  [GeofenceRadius] [float] NULL DEFAULT (200),
+  [GeofenceRadius] [float] NULL CONSTRAINT [DF__Projects__Geofen__34812313] DEFAULT (200),
   [SupplierContactID] [int] NULL,
   [RepairStockID] [bigint] NULL,
   [SignedID] [int] NULL,
