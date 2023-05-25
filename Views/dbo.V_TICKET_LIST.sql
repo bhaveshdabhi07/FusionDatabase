@@ -116,7 +116,11 @@ a.projectID as ProjectID,
 a.SubStatusID,
 a.SubSubStatusID,
 a.DepartmentID,
-a.IsArchived
+a.IsArchived,
+a.ReportedProblemType,
+a.ReportedProblemSubType,
+RPT.Value as ReportedProblemTypeName,
+RPST.Value as ReportedProblemSubTypeName
 from Tickets a
 left join TicketMachine tm
    on a.ticketID = tm.TicketID
@@ -146,6 +150,11 @@ left join LinkLookup tss
 on a.SubStatusID = tss.LinkLookupID
 left join LinkLookup tsss
 on a.SubSubStatusID = tsss.LinkLookupID
+left join Lookup RPT
+	on a.ReportedProblemType = RPT.LookupID 
+	AND RPT.Class = 'ReportedProblemType'
+left join LinkLookup RPST
+	on a.ReportedProblemSubType = RPST.LinkLookupID 
 left join  Lookup t
 on ISNULL(a.EntityTypeID,ent.EntityTypeID) = t.LookupID
 left join LinkLookup st

@@ -9,7 +9,7 @@ CREATE Procedure [dbo].[SP_PROCESS_FLOW_LIST](
 	@TriggerField as Nvarchar(max),
 	@TriggerValue as Nvarchar(max),
 	@TriggerSendTo as Nvarchar(max),
-	@ProcessFlowIDs as Nvarchar(max)
+	@ProcessFlowIDs as Nvarchar(max) = null
  )
  AS
  BEGIN

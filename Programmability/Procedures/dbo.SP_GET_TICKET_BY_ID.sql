@@ -54,7 +54,9 @@ ProjectID,
 LoggedBy,
 DateC,
 DepartmentID,
-ISNULL(IsArchived,0) as IsArchived
+ISNULL(IsArchived,0) as IsArchived,
+ReportedProblemType,
+ReportedProblemSubType
 from V_TICKET_LIST where TicketID=@TicketID
 
 DECLARE @History Table(
