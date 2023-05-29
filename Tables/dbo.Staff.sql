@@ -269,6 +269,8 @@
   [Additional8] [varchar](500) NULL,
   [Additional9] [int] NULL,
   [Additional10] [int] NULL,
+  [FunctionalDisciplineID] [int] NULL,
+  [WorkPermitExpiryDate] [datetime] NULL,
   CONSTRAINT [PK_Staff] PRIMARY KEY CLUSTERED ([StaffID])
 )
 ON [PRIMARY]
