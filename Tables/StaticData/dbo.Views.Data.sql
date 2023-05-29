@@ -44219,7 +44219,7 @@ LEFT JOIN
 SELECT UserID, ISNULL(Firstname,'''') + '' '' + ISNULL(Surname,'''') as [Consultant],StaffID FROM Users) U 
 ON U.StaffID = MR.ConsultantID
  {where} 
-', 0, '2021-08-18 10:48:11.000', NULL, 0, 1, 'FUSIONDEV', 'FreddyS')
+', 0, '2023-05-29 11:41:40.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (796, N'cv_SetTimesheetInvoiceno', N'', N'Update t
 Set t.Invoiceno={wheres}
 FROM Timesheet T
