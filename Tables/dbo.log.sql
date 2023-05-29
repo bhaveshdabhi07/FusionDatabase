@@ -5,7 +5,7 @@
   [InnerException] [varchar](8000) NULL,
   [LogDate] [datetime] NOT NULL,
   [IsSent] [bit] NULL,
-  [LoggedBy] [varchar](4000) NOT NULL,
+  [LoggedBy] [varchar](4000) NULL,
   [EmailType] [int] NULL,
   [EmailSentLogID] [bigint] NULL,
   CONSTRAINT [PK_log] PRIMARY KEY CLUSTERED ([logId])

@@ -5,7 +5,7 @@
   [DocNo] [int] NULL,
   [IndNo] [int] NULL,
   [DateAccessed] [datetime] NULL,
-  [LogType] [varchar](20) NOT NULL CONSTRAINT [DF_TopN_LogType] DEFAULT (''),
+  [LogType] [varchar](20) NULL CONSTRAINT [DF_TopN_LogType] DEFAULT (''),
   CONSTRAINT [PK_TopN] PRIMARY KEY CLUSTERED ([UserID], [Company], [Rank])
 )
 ON [PRIMARY]

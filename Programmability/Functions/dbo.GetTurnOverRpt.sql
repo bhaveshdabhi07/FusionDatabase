@@ -2,7 +2,7 @@
 GO
 CREATE Function [dbo].[GetTurnOverRpt](@Date datetime)
 Returns @Result TABLE
-([Month] Varchar(50),
+([Month] Varchar(50)COLLATE Latin1_General_CI_AS,
 Turnover money)
 AS
 Begin

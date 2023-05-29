@@ -1,6 +1,6 @@
 ﻿CREATE TABLE [dbo].[AccGLCodeReportHeading] (
   [GLCodeReportHeadingID] [int] IDENTITY,
-  [ReportHeading] [varchar](500) NOT NULL,
+  [ReportHeading] [varchar](500) NULL,
   [IFRSCode] [varchar](50) NULL,
   [IsIncomeStatement] [bit] NULL,
   [IsReclassifiable] [bit] NULL,

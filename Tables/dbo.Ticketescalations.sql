@@ -1,8 +1,8 @@
 ﻿CREATE TABLE [dbo].[Ticketescalations] (
   [TicketIDs] [int] IDENTITY,
-  [Severenity] [varchar](50) NOT NULL,
+  [Severenity] [varchar](50) NULL,
   [TimeEsc] [int] NOT NULL,
-  [stafflist] [varchar](50) NOT NULL,
+  [stafflist] [varchar](50) NULL,
   [Severenityid] [int] NOT NULL,
   PRIMARY KEY CLUSTERED ([TicketIDs])
 )

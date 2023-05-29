@@ -1,6 +1,6 @@
 ﻿CREATE TABLE [dbo].[BusinessCategoryHistory] (
   [IDBuscat] [int] IDENTITY,
-  [Formname] [varchar](50) NOT NULL,
+  [Formname] [varchar](50) NULL,
   [ChangedFrom] [int] NOT NULL,
   [ChangedTo] [int] NOT NULL,
   [ChangedBy] [int] NOT NULL,

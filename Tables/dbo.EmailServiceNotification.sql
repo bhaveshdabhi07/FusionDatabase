@@ -4,7 +4,7 @@
   [Source] [varchar](50) NULL,
   [SourceID] [bigint] NULL,
   [Subject] [varchar](300) NULL,
-  [Message] [nvarchar](max) NOT NULL,
+  [Message] [nvarchar](max) NULL,
   [ToEmail] [nvarchar](max) NULL,
   [FromEmail] [nvarchar](500) NULL,
   [IsSent] [bit] NULL,

@@ -2,7 +2,7 @@
 GO
 CREATE Function [dbo].[GetDebtorsRpt](@Date datetime)
 Returns @Result TABLE
-([Month] Varchar(50),
+([Month] Varchar(50) COLLATE Latin1_General_CI_AS,
 Total money)
 AS
 Begin
@@ -22,5 +22,5 @@ BEGIN
 END
 
 Return
-END
+END;
 GO

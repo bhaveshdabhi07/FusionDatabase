@@ -1,5 +1,5 @@
 ﻿CREATE TABLE [dbo].[sysdiagrams] (
-  [name] [nvarchar](128) NOT NULL,
+  [name] [nvarchar](128) NULL,
   [principal_id] [int] NOT NULL,
   [diagram_id] [int] IDENTITY,
   [version] [int] NULL,

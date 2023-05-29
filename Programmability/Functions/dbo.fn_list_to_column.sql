@@ -1,13 +1,12 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE FUNCTION [dbo].[fn_list_to_column] (
     @string NVARCHAR(MAX),
     @delimiter CHAR(1)
     )
 RETURNS @out_put TABLE (
     [column_id] INT IDENTITY(1, 1) NOT NULL,
-    [value] NVARCHAR(MAX)
+    [value] NVARCHAR(MAX) COLLATE Latin1_General_CI_AS
     )
 AS
 BEGIN
@@ -33,5 +32,5 @@ BEGIN
     END
 
     RETURN
-END
+END;
 GO

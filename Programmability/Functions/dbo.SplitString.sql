@@ -1,16 +1,12 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
-
 CREATE FUNCTION [dbo].[SplitString]
 (    
       @Input NVARCHAR(MAX),
       @Character CHAR(1)
 )
 RETURNS @Output TABLE (
-      Item NVARCHAR(1000)
+      Item NVARCHAR(1000)COLLATE Latin1_General_CI_AS
 )
 AS
 BEGIN

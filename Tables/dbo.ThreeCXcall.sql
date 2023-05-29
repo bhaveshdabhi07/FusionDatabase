@@ -1,6 +1,6 @@
 ﻿CREATE TABLE [dbo].[ThreeCXcall] (
   [UserID] [int] NOT NULL,
-  [Direction] [varchar](500) NOT NULL,
+  [Direction] [varchar](500) NULL,
   [Active] [bit] NOT NULL,
   [CallID] [int] NOT NULL,
   [PhoneNumber] [varchar](500) NULL,

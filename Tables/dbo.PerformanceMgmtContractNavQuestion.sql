@@ -1,6 +1,6 @@
 ﻿CREATE TABLE [dbo].[PerformanceMgmtContractNavQuestion] (
   [ID] [int] IDENTITY,
-  [Question] [varchar](max) NOT NULL,
+  [Question] [varchar](max) NULL,
   [NavID] [int] NULL,
   [InterimShowComment] [bit] NOT NULL CONSTRAINT [DF_PerformanceMgmtContractNavQuestion_InterimShowComment] DEFAULT (1),
   [InterimDisControl] [bit] NOT NULL CONSTRAINT [DF_PerformanceMgmtContractNavQuestion_InterimDisControl] DEFAULT (1),

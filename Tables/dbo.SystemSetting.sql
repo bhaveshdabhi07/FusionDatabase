@@ -1,6 +1,6 @@
 ﻿CREATE TABLE [dbo].[SystemSetting] (
   [Id] [int] IDENTITY,
-  [SettingName] [nvarchar](100) NOT NULL,
+  [SettingName] [nvarchar](100) NULL,
   [SettingValue] [nvarchar](max) NULL,
   [SettingType] [nvarchar](4000) NULL,
   [SettingModule] [nvarchar](4000) NULL,

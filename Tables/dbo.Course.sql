@@ -7,7 +7,7 @@
   [Materials] [varchar](255) NULL,
   [course] [varchar](50) NULL,
   [learnerprogid] [int] NULL,
-  [description] [varchar](255) NOT NULL,
+  [description] [varchar](255) NULL,
   [duration] [varchar](50) NULL,
   [NQFLevel] [varchar](50) NULL,
   [SDP] [varchar](50) NULL,

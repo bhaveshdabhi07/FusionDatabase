@@ -1,28 +1,21 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
--- ================================================
--- Template generated from Template Explorer using:
--- Create Inline Function (New Menu).SQL
---
--- Use the Specify Values for Template Parameters 
--- command (Ctrl-Shift-M) to fill in the parameter 
 CREATE FUNCTION [dbo].[fn_GL_Report]()
 Returns @tblGL Table
 (	[DateCompleted] Datetime,
     [DocID] Int,
     [DivisionID] Int, 
-    [Doc] Varchar(500),
-    [GL]  Varchar(500),
-    [Type] Varchar(100),
-    [Description] Varchar(1000),
+    [Doc] Varchar(500)COLLATE Latin1_General_CI_AS ,
+    [GL]  Varchar(500)COLLATE Latin1_General_CI_AS ,
+    [Type] Varchar(100)COLLATE Latin1_General_CI_AS ,
+    [Description] Varchar(1000)COLLATE Latin1_General_CI_AS ,
     [DR] Money,
     [CR] Money,
     [StockID] Int,
-    [Ref] Varchar(500),
+    [Ref] Varchar(500)COLLATE Latin1_General_CI_AS ,
     [JournalID] Int,
     [ReportCategoryID] Int,
-    [Notes]  Varchar(1000),
+    [Notes]  Varchar(1000)COLLATE Latin1_General_CI_AS ,
     [ProjectID] Int)
 AS
 BEGIN

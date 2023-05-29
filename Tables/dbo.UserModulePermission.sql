@@ -1,7 +1,7 @@
 ﻿CREATE TABLE [dbo].[UserModulePermission] (
   [UserModulePermissionId] [int] IDENTITY,
   [UserModuleId] [int] NOT NULL,
-  [PermissionName] [nvarchar](100) NOT NULL,
+  [PermissionName] [nvarchar](100) NULL,
   [ModuleURL] [nvarchar](100) NULL,
   [Position] [nvarchar](50) NULL,
   [Description] [nvarchar](max) NULL,

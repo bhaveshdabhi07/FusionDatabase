@@ -1,6 +1,6 @@
 ﻿CREATE TABLE [dbo].[PerformanceMgmtHelp] (
   [ID] [int] IDENTITY,
-  [Name] [varchar](max) NOT NULL,
+  [Name] [varchar](max) NULL,
   [Active] [bit] NOT NULL CONSTRAINT [DF_PerformanceMgmtHelp_Active] DEFAULT (1),
   [PageHeading] [varchar](max) NULL,
   [Contents] [text] NULL,

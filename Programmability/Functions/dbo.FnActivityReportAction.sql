@@ -1,7 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-/* ------------------ Action ---------------------- */ 
-
 CREATE FUNCTION [dbo].[FnActivityReportAction]
 (@UserID INT, @IsAdmin INT, @DivID nvarchar(max),
  @AddedByID nvarchar(max), 
@@ -16,33 +14,33 @@ CREATE FUNCTION [dbo].[FnActivityReportAction]
  @EndDate datetime,
  @KeyList nvarchar(max))
 RETURNS @ReturnTable TABLE (
-	[key] varchar(max),
+	[key] varchar(max)COLLATE Latin1_General_CI_AS,
 	[DivID] int null,
 	[DateCreated] DateTime null,
-	[Type] varchar(max) null,
-	[SubType] varchar(max) null,
-	[Description] varchar(max) null,
-	[Subject] varchar(max) null,
-	[Assignee] varchar(max) null,
-	[Next Date] varchar(max) null,
-	[Status] varchar(max) null,
-	[StatusColor] varchar(max) null,
-	[Created By] varchar(max) null,
+	[Type] varchar(max)COLLATE Latin1_General_CI_AS null,
+	[SubType] varchar(max)COLLATE Latin1_General_CI_AS null,
+	[Description] varchar(max)COLLATE Latin1_General_CI_AS null,
+	[Subject] varchar(max)COLLATE Latin1_General_CI_AS null,
+	[Assignee] varchar(max)COLLATE Latin1_General_CI_AS null,
+	[Next Date] varchar(max)COLLATE Latin1_General_CI_AS null,
+	[Status] varchar(max)COLLATE Latin1_General_CI_AS null,
+	[StatusColor] varchar(max)COLLATE Latin1_General_CI_AS null,
+	[Created By] varchar(max)COLLATE Latin1_General_CI_AS null,
 	[EntityID] int null,
 	[EntityContactID] int null,
-	[EntityContactIDStr] varchar(max) null,
+	[EntityContactIDStr] varchar(max)COLLATE Latin1_General_CI_AS null,
 	[Perc] int null,
 	[ID] int null,
 	[StartDate] DateTime null,
 	[EndDate] DateTime null,
 	[AssignedTo] int null,
-	[LeadName] varchar(max) null,
-	[DealName] varchar(max) null,
+	[LeadName] varchar(max)COLLATE Latin1_General_CI_AS null,
+	[DealName] varchar(max)COLLATE Latin1_General_CI_AS null,
 	[CreatedBy] int null,
 	[JobDepartment] int null,
 	[IsCompleted] bit null,
-	[Location] nvarchar(max),
-	[EntityContactIDs] nvarchar(max),
+	[Location] nvarchar(max)COLLATE Latin1_General_CI_AS,
+	[EntityContactIDs] nvarchar(max)COLLATE Latin1_General_CI_AS,
 	[SubTypeID] int null,
 	[LeadID] int null
 )
