@@ -22,22 +22,19 @@ DECLARE @ProjectIDs nvarchar(max) = NULL
 */    
     
 Select    
-Convert(decimal(18,2),SUM(ISNULL(T.HoursDone * ISNULL(S.CosttoCompany,RA.RateAmount),0))) as Hours,    
+Convert(decimal(18,2),SUM(ISNULL(T.HoursDone * ISNULL(SCTC.EstHourlyCost,S.CosttoCompany),0))) as Hours,    
 M.ModuleName as ModuleName    
-From Timesheet T    
-Left Join (Select * From RateCardAmount Where IsCostToCompany = 0) RA    
-ON T.ProjectID = RA.ProjectID    
-AND T.ModuleID = RA.ModuleID    
-AND T.DeveloperID = RA.ConsultantID    
-AND T.TimesheetDate BETWEEN RA.ValidFrom AND RA.ValidTo    
+From Timesheet T  
 Left Join Users U    
 ON T.DeveloperID = U.USerID    
 Left Join Staff S    
-ON U.StaffID = S.StaffID    
+ON U.StaffID = S.StaffID  
+LEFT JOIN (SELECT StaffID, ValidFrom , ValidTo, EstHourlyCost FROM StaffCost ) SCTC
+ON S.StaffID = SCTC.StaffID AND T.TimesheetDate BETWEEN SCTC.ValidFrom AND SCTC.ValidTo 
 Left Join Modules M    
 ON T.ModuleID = M.ModuleID    
 Where
-CAST(T.TimesheetDate AS DATE)  >=  CAST(@StartDate AS DATE)  AND
+CAST(T.TimesheetDate AS DATE) >=  CAST(@StartDate AS DATE)  AND
 CAST(T.TimesheetDate AS DATE) <= CAST(@EndDate AS DATE)    
 
 AND (@ModuleIDs is null OR CharIndex(',' + convert(varchar,T.ModuleID) +',' ,  ',' + @ModuleIDs + ',') > 0)    
