@@ -8,7 +8,7 @@
   [LinkedContacttblID] [int] NULL,
   [LinkedQuoteID] [int] NULL,
   [CustomForm] [int] NULL,
-  [Value] [nvarchar](max) COLLATE Latin1_General_BIN NULL,
+  [Value] [nvarchar](max) NULL,
   [isText] [bit] NULL,
   [isList] [bit] NULL,
   [isDate] [bit] NULL,

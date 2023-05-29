@@ -6,7 +6,7 @@
   [LoadingDate] [datetime] NULL,
   [StatusID] [int] NULL,
   [VehicleID] [int] NULL,
-  [TripName] [varchar](500) COLLATE Latin1_General_BIN NULL,
+  [TripName] [varchar](500) NULL,
   [TypeID] [int] NULL,
   [DateCreated] [datetime] NULL,
   [CreatedBy] [int] NULL,

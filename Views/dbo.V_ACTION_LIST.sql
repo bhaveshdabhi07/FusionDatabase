@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE   View [dbo].[V_ACTION_LIST]
+CREATE View [dbo].[V_ACTION_LIST]
 as
 select
 a.ActivityID as ActivityID ,
@@ -26,7 +26,7 @@ AssignedTo = STUFF((
     WHERE act.ActivityID = a.ActivityID
     FOR XML PATH(''), TYPE).value('.[1]', 'nvarchar(max)'), 1, 2, ''),
 AssignedToImages = STUFF((
-    SELECT ', ' + CONVERT(varchar(50),act.AssigneeID) + '|' + usr.FirstName +' '+ usr.Surname + '~'+ ISNULL(s.StaffPicture,'') Collate database_default FROM ActivityAssignee act left join Users usr on act.AssigneeID = usr.UserID
+    SELECT ', ' + CONVERT(varchar(50),act.AssigneeID) + '|' + usr.FirstName +' '+ usr.Surname + '~'+ ISNULL(s.StaffPicture,'') FROM ActivityAssignee act left join Users usr on act.AssigneeID = usr.UserID
 left join Staff s on usr.StaffID = s.StaffID
     WHERE act.ActivityID = a.ActivityID
     FOR XML PATH(''), TYPE).value('.[1]', 'nvarchar(max)'), 1, 2, ''),
