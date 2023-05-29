@@ -105,7 +105,7 @@ a.SeverityID,
 a.ticketIDLink,
 stf.FirstName + ' ' + stf.Surname as assignUser,
 stf.StaffPicture as assignUserImage,
-(select TOP 1 uu.FirstName COLLATE SQL_Latin1_General_CP1_CI_AS +' '+uu.Surname COLLATE SQL_Latin1_General_CP1_CI_AS + (CASE WHEN ss.StaffPicture IS NOT NULL THEN '~' + ss.StaffPicture ELSE '' END) COLLATE SQL_Latin1_General_CP1_CI_AS 
+(select TOP 1 uu.FirstName  +' '+uu.Surname + (CASE WHEN ss.StaffPicture IS NOT NULL THEN '~' + ss.StaffPicture ELSE '' END) 
 from ticketStatus_log tsl join Users uu on tsl.userID = uu.UserID left join Staff ss on uu.StaffID = ss.StaffID where tsl.TicketID=a.ticketID order by tsl.Date) as CreatedBy,
 a.DateCompleted,
 (CASE WHEN a.ResolutionType IS NOT NULL THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsResolutionEnable,
