@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE procedure [dbo].[SP_GetJobCardDetails]
 @ProjectID int 
 AS
@@ -10,9 +7,9 @@ AS
 -- Created By:			Unknown
 -- Date Created:		Unknown
 
--- Last Modified By:	Bhavesh Dabhi
--- Last Modified Date:  2020-04-09
--- Comments			:	Change UserID to StaffID for Job Manager
+-- Last Modified By:	Mubin Saiyed
+-- Last Modified Date:  2023-05-24
+-- Comments			:	Added ReleaseDate,DateManufactured columns
 
 SELECT getdate() AS [datetime]
      , convert(VARCHAR, getdate(), 106) AS docdate
@@ -47,8 +44,8 @@ SELECT getdate() AS [datetime]
      , isnull(P.ProjectNotes, '') AS notes
      , isnull(P.ProjectNotes, '') AS notes1
      , P.CompletionNotes AS completionnotes
-     , convert(VARCHAR, P.ReleaseDate, 103) + ' ' + convert(VARCHAR, P.ReleaseDate, 108) AS startdate
-     , convert(VARCHAR, P.DateManufactured, 103) + ' ' + convert(VARCHAR, P.DateManufactured, 108) AS enddate
+     , convert(VARCHAR, P.DateStart, 103) + ' ' + convert(VARCHAR, P.DateStart, 108) AS startdate
+     , convert(VARCHAR, P.DateEnd, 103) + ' ' + convert(VARCHAR, P.DateEnd, 108) AS enddate
      , dbo.fnFormatNumber(ISNULL(P.ManufacturingTime,0.00)) AS jobtime
      , CONVERT(VARCHAR, P.CustomerDueDate, 103) AS CustomerDueDate
      , PS.value AS [status]
@@ -148,6 +145,8 @@ SELECT getdate() AS [datetime]
 	 , ISNULL(UM.Firstname,'') + ' ' + ISNULL(UM.Surname,'') AS modifiedby
 	 , P.DateModified
 	 ,'' as Signature -- For Setting Signature on server method
+	 , convert(VARCHAR, P.ReleaseDate, 103) + ' ' + convert(VARCHAR, P.ReleaseDate, 108) AS datereleased
+     , convert(VARCHAR, P.DateManufactured, 103) + ' ' + convert(VARCHAR, P.DateManufactured, 108) AS datemanufactured
 /*{signature}*/
 FROM  Projects P
 LEFT JOIN (SELECT EntityID, Company, VatNum, Switchboard, Fax, AccountNum, TaxTypeID, SalesConsID, compregnum FROM  Entity) E
@@ -245,4 +244,7 @@ DS.Terms, DS.Banking, DS.Footer, DS.URL, TT.TaxTypeName, JA.Address1, JA.Address
 JA.Country, CEB.DocID, DM2.[Doc. No.], P.CustomerDueDate, JS.TotalEx,JS.TotalDiscount, SSales.Firstname, SSales.Surname, SSales.Email, 
 SSales.BusinessEmail, SSales.BusinessEmail2 ,Pmod.ModuleName ,MProj.ProjectName  ,P.JobWeight , MDS.MachineDescription, P.DateCompleted,
 ISNULL(UC.Firstname,'') + ' ' + ISNULL(UC.Surname,''), P.DateAdded, P.DateStart, P.DateEnd, ISNULL(UM.Firstname,'') + ' ' + ISNULL(UM.Surname,''), P.DateModified
+
+
+
 GO
