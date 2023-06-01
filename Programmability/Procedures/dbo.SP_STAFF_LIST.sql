@@ -136,7 +136,7 @@ CREATE TABLE #TEMP
 	position int,
 	PositionName varchar(4000),
 	AccountNum varchar(4000),
-	MiSkillLastUpdate datetime,
+	MiSkillsLastUpdate datetime,
 	Citizenship int,
 	CitizenshipString  varchar(4000), 
 	PhysicallyDisabledString  varchar(4000),
@@ -253,7 +253,7 @@ CREATE TABLE #StaffView
 	position int,
 	PositionName varchar(4000),
 	AccountNum varchar(4000),
-	MiSkillLastUpdate datetime,
+	MiSkillsLastUpdate datetime,
 	Citizenship int,
 	CitizenshipString  varchar(4000), 
 	PhysicallyDisabledString  varchar(4000),
@@ -474,7 +474,7 @@ insert into #StaffView
 POAddress3,POCode,POCityID,POStateID,POCountryID,JobDiscr,SendEmail,SendSMS,title ,location ,reviewername,JobDepartmentString,MaritalStatusString,BusCell,Dependants,
 Appr1,Appr1String,Appr2,Appr2String,Appr3,Appr3String,Appr1ClaimsString,Appr2ClaimsString,Appr3ClaimsString,NickName,TaxOffice,TaxRefNo ,NKAddress1,NKAddress2,
 NKAddress3,NKCode,NKCityID,NKStateID,NKCountryID,CountryOfIssue,CountryOfIssueString,MaritalStatus,SpouseName,BusinessEmail,BusinessEmail2,JobDepartment,OccCat,
-OccCatString,OccLevelString,OccLevel,PassportNum,DateEmployed,Departmentid,DepName,position,PositionName,AccountNum,MiSkillLastUpdate,Citizenship,
+OccCatString,OccLevelString,OccLevel,PassportNum,DateEmployed,Departmentid,DepName,position,PositionName,AccountNum,MiSkillsLastUpdate,Citizenship,
 CitizenshipString,PhysicallyDisabledString,Ethnicity,EthnicityString,Gender,GenderString,isContract,ModifiedBy,NoOfChildren,Relationship,PhysicallyDisabled,SupplierID,
 TerminationDate,SName,SName2,SCell,sCell2,sEmail,sEmail2,BirthDate,DateCreated,DateModified,isActive,StaffPic,StaffSilo,StaffType,Appr1Picture,Appr2Picture,Appr3Picture,
 CAppr1Picture,CAppr2Picture,CAppr3Picture,PaypointName,Accountname,BranchName,BranchCode,AccountType)
@@ -483,7 +483,7 @@ StaffNum,Active,IDNum,Tel,Cell,Email,Address1,Address2,Address3,Code,CityID,Stat
 POAddress2,POAddress3,POCode,POCityID,POStateID,POCountryID,JobDiscr,SendEmail,SendSMS,title,location,reviewername,JobDepartmentString,MaritalStatusString,
 BusCell,Dependants,Appr1,Appr1String,Appr2,Appr2String,Appr3,Appr3String,Appr1ClaimsString,Appr2ClaimsString,Appr3ClaimsString,NickName,TaxOffice,TaxRefNo,
 NKAddress1,NKAddress2,NKAddress3,NKCode,NKCityID,NKStateID,NKCountryID,CountryOfIssue,CountryOfIssueString,MaritalStatus,SpouseName,BusinessEmail,BusinessEmail2,
-JobDepartment,OccCat,OccCatString,OccLevelString,OccLevel,PassportNum,DateEmployed,Departmentid,DepName,position,PositionName,AccountNum,MiSkillLastUpdate,
+JobDepartment,OccCat,OccCatString,OccLevelString,OccLevel,PassportNum,DateEmployed,Departmentid,DepName,position,PositionName,AccountNum,MiSkillsLastUpdate,
 Citizenship,CitizenshipString, PhysicallyDisabledString,Ethnicity,EthnicityString,Gender,GenderString,isContract,ModifiedBy,NoOfChildren,Relationship,
 PhysicallyDisabled,SupplierID,TerminationDate,SName,SName2,SCell,sCell2,sEmail,sEmail2,BirthDate,DateCreated,DateModified,isActive,StaffPic,
 StaffSilo,StaffType,Appr1Picture,Appr2Picture,Appr3Picture,CAppr1Picture,CAppr2Picture,CAppr3Picture,PaypointName,Accountname,BranchName,BranchCode,AccountType
@@ -537,7 +537,7 @@ CASE ISNULL(@SortBy,0)
 					 WHEN 38 THEN 'JobDiscr'
 					 WHEN 39 THEN 'location'
 					 WHEN 40 THEN 'MaritalStatusString'
-					 WHEN 41 THEN 'MiSkillLastUpdate'
+					 WHEN 41 THEN 'MiSkillsLastUpdate'
 					 WHEN 42 THEN 'ModifiedBy'
 					 WHEN 43 THEN 'NKAddress1'
 					 WHEN 44 THEN 'NKAddress2'
