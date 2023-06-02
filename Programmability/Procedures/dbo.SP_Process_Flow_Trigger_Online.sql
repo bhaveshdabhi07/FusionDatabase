@@ -1197,7 +1197,7 @@ CASE WHEN PF.SendSMS = 1 THEN  ST.Data ELSE NULL END,
 CASE WHEN PF.Iswhatsapp = 1 THEN WT.Data ELSE NULL END, 
 CASE WHEN PF.SendAction = 1 THEN  PF.ActionComments  ELSE null END, 
 isnull(PF.AttachDocument ,0),
-DT.Bcc,ISNULL(DT.ModuleID,ST.ModuleID) as ModuleID,
+DT.Bcc,ISNULL(DT.ModuleID,ISNULL(ST.ModuleID,WT.ModuleID)) as ModuleID,
 isnull(PF.NotifyLinkedTicket ,0)
 FROM @Trigger T
 JOIN (SELECT * FROM ProcessFlow) PF
@@ -1464,9 +1464,12 @@ DocID bigint,
 DocType varchar(max)
 )
 
+DECLARE @FromDisplayName varchar(500)
+set @FromDisplayName = (select SettingValue from SystemSetting where SettingName = 'PROCESSFLOW_EMAIL_DISPLAY_NAME')
+
 --EMAILS
 INSERT INTO @MessageList (SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService, CreatedByUserID, AttachDocument, AttachmentFiles,BccTo,ModuleID,TemplateName,TemplateID,DocID,DocType)
-SELECT distinct  1 as [SendEmail],  0 as [SendSMS],  0 as [SendWhatsApp], ST.Email  as [SendTo], null as [SentFrom],
+SELECT distinct  1 as [SendEmail],  0 as [SendSMS],  0 as [SendWhatsApp], ST.Email  as [SendTo], @FromDisplayName as [SentFrom],
 P.MessageSubject as MessageSubject, P.MessageBody, @CUrrentDate as DateCreated, PF.SendViaService,@TriggerUserID as CreatedByUserID, P.AttachDocument as AttachDocument,
 '' as AttachmentFiles,
 P.BCCTo,P.ModuleID,DT.UniqueTemplateName as TemplateName,DT.ID,T.TriggerID,T.TriggerArea
@@ -1519,7 +1522,7 @@ AND isnull(ST.Email,'') like '%@%.%' OR P.BCCTo LIKE '%@%.%'
 
 
 INSERT INTO @MessageList (SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService, CreatedByUserID, AttachDocument, AttachmentFiles,BccTo,ModuleID,TemplateName,TemplateID,DocID,DocType)
-SELECT distinct  1 as [SendEmail],  0 as [SendSMS],  0 as [SendWhatsApp], ST.Email  as [SendTo], null as [SentFrom],
+SELECT distinct  1 as [SendEmail],  0 as [SendSMS],  0 as [SendWhatsApp], ST.Email  as [SendTo], @FromDisplayName as [SentFrom],
 P.MessageSubject as MessageSubject, P.MessageBody, @CUrrentDate as DateCreated, PF.SendViaService,@TriggerUserID as CreatedByUserID, P.AttachDocument as AttachDocument,
 '' as AttachmentFiles,
 P.BCCTo,P.ModuleID,DT.UniqueTemplateName as TemplateName,DT.ID,T.TriggerID,T.TriggerArea
@@ -1540,10 +1543,10 @@ WHERE PF.SendEmail = 1 AND ISNULL(P.NotifyLinkedTicket,0) = 1
 AND ST.Email IS NOT NULL AND isnull(ST.Email,'') like '%@%.%' OR P.BCCTo LIKE '%@%.%'
 
 --SMS 
-INSERT INTO @MessageList (SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService ,CreatedByUserID,ModuleID,TemplateName,TemplateID,DocID,DocType)
+INSERT INTO @MessageList (SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService ,CreatedByUserID,ModuleID,TemplateName,TemplateID,DocID,DocType,AttachDocument,AttachmentFiles)
 SELECT distinct 0 as [SendEmail],  1 as [SendSMS],  0 as [SendWhatsApp], ST.Cell  as [SendTo], null as [SentFrom],
 P.MessageSubject, P.SMSBody , @CUrrentDate, PF.SendViaService, @TriggerUserID ,
-P.ModuleID, SST.UniqueTemplateName as TemplateName,SST.ID,T.TriggerID,T.TriggerArea
+P.ModuleID, SST.UniqueTemplateName as TemplateName,SST.ID,T.TriggerID,T.TriggerArea,0,''
 FROM @Trigger T
 JOIN (SELECT * FROM @ProcessFlow) P
 	ON T.ID = P.ID
@@ -1592,10 +1595,10 @@ AND  len(isnull(ST.Cell,'')) > 9
 
 
 --Whatsapp 
-INSERT INTO @MessageList (SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService ,CreatedByUserID,ModuleID,TemplateName,TemplateID,DocID,DocType)
+INSERT INTO @MessageList (SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService ,CreatedByUserID,ModuleID,TemplateName,TemplateID,DocID,DocType,AttachDocument,AttachmentFiles)
 SELECT distinct 0 as [SendEmail],  0 as [SendSMS],  1 as [SendWhatsApp], ST.Cell  as [SendTo], null as [SentFrom],
 P.MessageSubject, P.WhatsAppBody , @CUrrentDate, PF.SendViaService, @TriggerUserID ,
-P.ModuleID, WT.UniqueTemplateName as TemplateName,WT.ID,T.TriggerID,T.TriggerArea
+P.ModuleID, WT.UniqueTemplateName as TemplateName,WT.ID,T.TriggerID,T.TriggerArea,0,''
 FROM @Trigger T
 JOIN (SELECT * FROM @ProcessFlow) P
 	ON T.ID = P.ID
