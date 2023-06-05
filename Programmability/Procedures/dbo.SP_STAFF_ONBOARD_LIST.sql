@@ -32,7 +32,8 @@ CREATE PROCEDURE [dbo].[SP_STAFF_ONBOARD_LIST](
 @ProjectIDList as Nvarchar(max),  
 @HowHereAboutUs nvarchar(max) = null,
 @ShowConverted as BIT = 0,  
-@ShowRejected as BIT = 0
+@ShowRejected as BIT = 0,
+@AssignedToList as Nvarchar(max) = null
 )  
 as  
 BEGIN  
@@ -133,7 +134,8 @@ select @TotalCount=COUNT(s.StaffDetailsID)
   and (@HowHereAboutUs is null or @HowHereAboutUs = '' OR CharIndex(',' + convert(varchar,r.HowDidYouHereAboutUs ) +',' ,  ',' + @HowHereAboutUs + ',') > 0)  
   and (@OnboardStatusList is null or @OnboardStatusList = '' OR CharIndex(',' + convert(varchar,s.OnboardStaffStatusID ) +',' ,  ',' + @OnboardStatusList + ',') > 0)  
   and (@RegionList is null or @RegionList = '' OR CharIndex(',' + convert(varchar,sopa.Region) +',' ,  ',' + @RegionList + ',') > 0  
-   OR CharIndex(',' + convert(varchar,sopoa.Region) +',' ,  ',' + @RegionList + ',') > 0)  
+   OR CharIndex(',' + convert(varchar,sopoa.Region) +',' ,  ',' + @RegionList + ',') > 0) 
+    and (@AssignedToList is null or @AssignedToList = '' OR CharIndex(',' + convert(varchar,ob.AssignedTo) +',' ,  ',' + @AssignedToList + ',') > 0) 
   and (@InterviewBoardList is null or @InterviewBoardList = '' OR CharIndex(',' + convert(varchar,ob.InterviewBoardID ) +',' ,  ',' + @InterviewBoardList + ',') > 0)  
   and (@InterviewStatusList is null or @InterviewStatusList = '' OR CharIndex(',' + convert(varchar,ob.StatusID ) +',' ,  ',' + @InterviewStatusList + ',') > 0)  
   and (@DepartmentList is null or @DepartmentList = '' OR ojd.DepartmentName LIKE '%' + @DepartmentList+ '%')  
@@ -184,6 +186,7 @@ select @Count=COUNT(s.StaffDetailsID)
   and (@OnboardStatusList is null or @OnboardStatusList = '' OR CharIndex(',' + convert(varchar,s.OnboardStaffStatusID ) +',' ,  ',' + @OnboardStatusList + ',') > 0)  
   and (@RegionList is null or @RegionList = '' OR CharIndex(',' + convert(varchar,sopa.Region) +',' ,  ',' + @RegionList + ',') > 0  
    OR CharIndex(',' + convert(varchar,sopoa.Region) +',' ,  ',' + @RegionList + ',') > 0)  
+and (@AssignedToList is null or @AssignedToList = '' OR CharIndex(',' + convert(varchar,ob.AssignedTo) +',' ,  ',' + @AssignedToList + ',') > 0)  
   and (@InterviewBoardList is null or @InterviewBoardList = '' OR CharIndex(',' + convert(varchar,ob.InterviewBoardID ) +',' ,  ',' + @InterviewBoardList + ',') > 0)  
   and (@InterviewStatusList is null or @InterviewStatusList = '' OR CharIndex(',' + convert(varchar,ob.StatusID ) +',' ,  ',' + @InterviewStatusList + ',') > 0)  
   and (@DepartmentList is null or @DepartmentList = '' OR ojd.DepartmentName LIKE '%' + @DepartmentList+ '%')  
@@ -280,7 +283,10 @@ s.WorkPermitNo,
  ISNULL(sopa.Region,sopoa.Region) as Region,ob.OnboardingID,  
  (select COUNT(*) from Lookup where Class = 'StaffDoc' AND value2 LIKE '%Onboard%') as TotalDoc,  
  (select COUNT(*) from StaffDoc where StaffDetailId = s.StaffDetailsID AND OnboardingID = ob.OnboardingID) as UploadedDoc,  
- hh.Value as HowDidYouHereAboutUsString,ob.IsConverted  
+ hh.Value as HowDidYouHereAboutUsString,ob.IsConverted,
+ ass.FirstName + ' ' + ass.Surname as AssignedToName,
+ ob.AssignedTo,
+ assstf.StaffPicture as AssignedToPicture
  from StaffDetails s   
  Left Join (Select MAX(Date) as [Date], StaffDetailID From OnboardStatus_Log Where StatusType = 'OnboardStaff' Group by StaffDetailID) OSSDC
  ON S.StaffDetailsID = OSSDC.StaffDetailID
@@ -327,6 +333,10 @@ s.WorkPermitNo,
  on ob.InterviewerID=iv.UserID  
  left join Staff stf  
  on iv.StaffID=stf.StaffID  
+  left join Users ass  
+ on ob.AssignedTo=ass.UserID  
+  left join Staff assstf  
+ on ass.StaffID=assstf.StaffID
  left join OnboardJobDeparment ojd  
  on ob.DepartmentID = ojd.OnboardJobDepID  
  left join Entity en  
@@ -354,6 +364,7 @@ s.WorkPermitNo,
   and (@OnboardStatusList is null or @OnboardStatusList = '' OR CharIndex(',' + convert(varchar,s.OnboardStaffStatusID ) +',' ,  ',' + @OnboardStatusList + ',') > 0)  
   and (@RegionList is null or @RegionList = '' OR CharIndex(',' + convert(varchar,sopa.Region) +',' ,  ',' + @RegionList + ',') > 0  
    OR CharIndex(',' + convert(varchar,sopoa.Region) +',' ,  ',' + @RegionList + ',') > 0)  
+   and (@AssignedToList is null or @AssignedToList = '' OR CharIndex(',' + convert(varchar,ob.AssignedTo) +',' ,  ',' + @AssignedToList + ',') > 0)  
   and (@InterviewBoardList is null or @InterviewBoardList = '' OR CharIndex(',' + convert(varchar,ob.InterviewBoardID ) +',' ,  ',' + @InterviewBoardList + ',') > 0)  
   and (@InterviewStatusList is null or @InterviewStatusList = '' OR CharIndex(',' + convert(varchar,ob.StatusID ) +',' ,  ',' + @InterviewStatusList + ',') > 0)  
   and (@DepartmentList is null or @DepartmentList = '' OR ojd.DepartmentName LIKE '%' + @DepartmentList+ '%')  
@@ -526,6 +537,10 @@ CASE WHEN @SortBy = 23 AND @SortOrder = 'ASC'
             THEN hh.Value END ASC,  
       CASE WHEN @SortBy = 43 AND @SortOrder = 'DESC'  
   THEN hh.Value END DESC,  
+   CASE WHEN @SortBy = 44 AND @SortOrder = 'ASC'  
+            THEN ass.FirstName + ' ' + ass.Surname END ASC,  
+      CASE WHEN @SortBy = 44 AND @SortOrder = 'DESC'  
+  THEN ass.FirstName + ' ' + ass.Surname END DESC,  
    CASE WHEN @SortBy = 0    
             THEN s.Firstname+' '+s.Surname  END   
  OFFSET     @Start ROWS       -- skip 10 rows  
@@ -589,6 +604,7 @@ left join Onboarding ob
   and (@OnboardStatusList is null or @OnboardStatusList = '' OR CharIndex(',' + convert(varchar,s.OnboardStaffStatusID ) +',' ,  ',' + @OnboardStatusList + ',') > 0)  
   and (@RegionList is null or @RegionList = '' OR CharIndex(',' + convert(varchar,sopa.Region) +',' ,  ',' + @RegionList + ',') > 0  
    OR CharIndex(',' + convert(varchar,sopoa.Region) +',' ,  ',' + @RegionList + ',') > 0)  
+and (@AssignedToList is null or @AssignedToList = '' OR CharIndex(',' + convert(varchar,ob.AssignedTo) +',' ,  ',' + @AssignedToList + ',') > 0)  
   and (@InterviewBoardList is null or @InterviewBoardList = '' OR CharIndex(',' + convert(varchar,ob.InterviewBoardID ) +',' ,  ',' + @InterviewBoardList + ',') > 0)  
   and (@InterviewStatusList is null or @InterviewStatusList = '' OR CharIndex(',' + convert(varchar,ob.StatusID ) +',' ,  ',' + @InterviewStatusList + ',') > 0)  
   and (@DepartmentList is null or @DepartmentList = '' OR ojd.DepartmentName LIKE '%' + @DepartmentList+ '%')  

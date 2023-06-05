@@ -13,6 +13,7 @@
   [DivID] [int] NULL,
   [IsIDNumberValid] [bit] NULL,
   [TermsCondition] [bit] NULL,
+  [AssignedTo] [int] NULL,
   CONSTRAINT [PK_Onboarding] PRIMARY KEY CLUSTERED ([OnboardingID])
 )
 ON [PRIMARY]

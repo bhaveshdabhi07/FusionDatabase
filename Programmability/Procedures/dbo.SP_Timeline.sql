@@ -228,6 +228,7 @@ from
   AND(@StaffDisciplinaryID Is NUll OR @StaffDisciplinaryID=-1)  
   AND (@StaffID is NUll OR @StaffID=-1)  
   AND(@MachineID Is NUll OR @MachineID=-1)  
+   AND(@QuoteID Is NUll OR @QuoteID=-1) 
                             
   UNION ALL  
                             
@@ -288,6 +289,7 @@ from
   AND(@StaffDisciplinaryID Is NUll OR @StaffDisciplinaryID=-1)  
   AND (@StaffID is NUll OR @StaffID=-1)  
   AND(@MachineID Is NUll OR @MachineID=-1)  
+  AND(@QuoteID Is NUll OR @QuoteID=-1) 
   
   UNION ALL  
                             
@@ -398,6 +400,7 @@ from
    and ( @EntityId IS NULL OR ISNULL(l.EntityID, 0) = @EntityId)  
    AND (@IsDeal Is NUll OR  
  ((@IsDeal = 0 AND l.LeadID = @LeadId) OR (@IsDeal = 1 AND l.LeadID = @LeadId))) 
+ AND (@QuoteID IS NULL OR @QuoteID = -1)
   
   UNION ALL  
   
@@ -1165,7 +1168,8 @@ from
    (@Module = 'Company' AND e.ModuleName = 'CRMCompanies' AND e.DocID = @EntityId) OR  
    (@Module = 'Onboard' AND e.ModuleName = 'Onboard' AND e.DocID = @StaffDetailID) OR  
    (@Module = 'Disciplinary' AND e.ModuleName = 'Disciplinary' AND e.DocID = @StaffDisciplinaryID) OR  
-   (@Module = 'Machine' AND e.ModuleName = 'Machine' AND e.DocID = @MachineID)  
+   (@Module = 'Machine' AND e.ModuleName = 'Machine' AND e.DocID = @MachineID)  OR
+   (@Module = 'Quote' AND e.ModuleName = 'Quote' AND e.DocID = @QuoteID)  
   
   UNION ALL  
   
@@ -1207,7 +1211,8 @@ from
    (@Module = 'Company' AND s.Module = 'CRMCompanies' AND s.DocID = @EntityId) OR  
    (@Module = 'Onboard' AND s.Module = 'Onboard' AND s.DocID = @StaffDetailID) OR   
    (@Module = 'Disciplinary' AND s.Module = 'Disciplinary' AND s.DocID = @StaffDisciplinaryID) OR   
-   (@Module = 'Machine' AND s.Module = 'Machine' AND s.DocID = @MachineID)  
+   (@Module = 'Machine' AND s.Module = 'Machine' AND s.DocID = @MachineID)  OR
+    (@Module = 'Quote' AND s.Module = 'Quote' AND s.DocID = @QuoteID)  
   
   UNION ALL --ONBOARD STATUS LOG--  
   

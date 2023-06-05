@@ -19,7 +19,8 @@ CREATE PROCEDURE [dbo].[OnboardPipelineList]
 @PassportNumber as Nvarchar(max),
 @RefNo as Nvarchar(max),
 @Regions as Nvarchar(max),
-@Positions as Nvarchar(max)
+@Positions as Nvarchar(max),
+@AssignedToList as Nvarchar(max) = null
 )
 AS
 /***************************************************************************
@@ -69,7 +70,8 @@ FROM
 select s.StaffDetailsID,st.Value Status,ob.StatusID,isnull(s.Firstname,'')+' '+isnull(s.Surname,'') Name,inttyp.Value InterviewType,ob.OnboardNextDate,s.EmailAddress,
 s.TelNumber1 as MobileNo,s.StaffPicture as StaffPic,ojd.DepartmentName Department,pl.InterviewName InterviewName,isnull(usr.Firstname,'')+' '+isnull(usr.Surname,'') Interviewer,
 istf.StaffPicture InterviewerPic,ojd.ProjectID,ojd.ModuleID,ojd.EntityID,ojd.SiteManagerID,
-p.ProjectName, m.ModuleName,manager.Firstname+ ' ' + manager.Surname as SiteManagerName,e.Company,ob.OnboardingID
+p.ProjectName, m.ModuleName,manager.Firstname+ ' ' + manager.Surname as SiteManagerName,e.Company,ob.OnboardingID,
+ob.AssignedTo,assstf.StaffPicture as AssignToStaffPic,ass.FirstName + ' ' + ass.Surname as AssignedToName
 	from StaffDetails s 
 	left join Onboarding ob
 	on s.StaffDetailsID=ob.StaffDetailID 
@@ -81,6 +83,10 @@ p.ProjectName, m.ModuleName,manager.Firstname+ ' ' + manager.Surname as SiteMana
 	on ob.InterviewerID=usr.UserID
 	left join Staff istf
 	on istf.StaffID=usr.StaffID
+	left join Users ass
+	on ob.AssignedTo=ass.UserID
+	left join Staff assstf
+	on ass.StaffID=assstf.StaffID
 	left join OnboardJobDeparment ojd
 	on ob.DepartmentID=ojd.OnboardJobDepID
 	left join @PositionList pl
@@ -107,6 +113,7 @@ p.ProjectName, m.ModuleName,manager.Firstname+ ' ' + manager.Surname as SiteMana
 	and (@InterviewTypeIDs is null or @InterviewTypeIDs = '' OR CharIndex(',' + convert(varchar,ob.InterviewTypeID) +',' ,  ',' + @InterviewTypeIDs + ',') > 0)
 	and (@InterviewerIDs is null or @InterviewerIDs = '' OR CharIndex(',' + convert(varchar,ob.InterviewerID) +',' ,  ',' + @InterviewerIDs + ',') > 0)
 	and (@InterviewLocationIDs is null or @InterviewLocationIDs = '' OR CharIndex(',' + convert(varchar,ob.InterviewLocationID) +',' ,  ',' + @InterviewLocationIDs + ',') > 0)
+	and (@AssignedToList is null or @AssignedToList = '' OR CharIndex(',' + convert(varchar,ob.AssignedTo) +',' ,  ',' + @AssignedToList + ',') > 0)
 	and (@Positions is null or @Positions = '' OR CharIndex(',' + convert(varchar,pl.PositionID) +',' ,  ',' + @Positions + ',') > 0)
 	and (@InterviewNameIDs is null or @InterviewNameIDs = '' OR 
 	s.StaffDetailsID in (select StaffID from PreAssessmentStatus 

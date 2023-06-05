@@ -142,9 +142,9 @@ BEGIN
 	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes], [Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode])
 	SELECT DISTINCT  @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
 	UA.DefaultdivisionID ,Act.EntityID, Act.EntityContactID, null as [SupplierID], null as [SupplierContactID],
-	Act.UserID,null as CreatorUserID, null  as [ManagerUserID], U.UserID as [ClientManagerUserID], 
+	Act.UserID,Act.AddedByID as CreatorUserID, null  as [ManagerUserID], U.UserID as [ClientManagerUserID], 
 	'frmapptdetails' as [FormName], Act.ActivityID as [DocNo], 
-	LS.Value as [Status],
+	LS.Value + '-'+LBS.Value as [Status],
 	ATT.Value as [Type], Act.Comments , A.[Address] as [Address],
 	0 as [RequiresDelivery], A.[DeliveryAddress], A.City, A.Region, A.Country, A.Code 
 	FROM Activity Act
@@ -156,6 +156,8 @@ BEGIN
 		ON Act.UserID = UA.UserID
 	LEFT JOIN Lookup LS 
 		ON Act.ActivityOutcomeID = LS.LookupID 
+		LEFT JOIN Lookup LBS 
+		ON LS.TempID = LBS.LookupID 
 	LEFT JOIN Lookup ATT 
 		ON Act.ActivityTypeID = ATT.LookupID 
 	LEFT JOIN (SELECT EntityID, MAx(EntityAddressID) as [EntityAddressID] FROM EntityAddress where AddressType like '%Phys%' or AddressType like '%deliver%' OR AddressType like '%street%' Group By EntityID ) EA
@@ -165,6 +167,38 @@ BEGIN
 				FROM EntityAddress ) A
 		ON  EA.EntityAddressID = A.EntityAddressID 
 	WHERE Act.ActivityID  = @TriggerID 
+END
+
+
+--ActionTasks
+IF lower(@TriggerArea) = 'actiontask' 
+BEGIN
+	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes], [Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode])
+	SELECT DISTINCT  @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
+	UA.DefaultdivisionID ,Act.EntityID, Act.EntityContactID, null as [SupplierID], null as [SupplierContactID],
+	Act.AssignedTo,Act.createbyid as CreatorUserID, null  as [ManagerUserID], U.UserID as [ClientManagerUserID], 
+	'frmapptdetails' as [FormName], Act.ActivityID as [DocNo], 
+	LS.Value as [Status],
+	ATT.Value as [Type], Act.Description , A.[Address] as [Address],
+	0 as [RequiresDelivery], A.[DeliveryAddress], A.City, A.Region, A.Country, A.Code 
+	FROM ActionTask Act
+	LEFT JOIN (SELECT EntityID, SalesConsID FROM Entity) E
+		ON Act.EntityID = E.EntityID 
+	LEFT JOIN (SELECT UserID, StaffID FROM Users) U
+		ON E.SalesConsID = U.StaffID 
+	LEFT JOIN (SELECT UserID, StaffID, DefaultdivisionID  FROM Users) UA
+		ON Act.AssignedTo = UA.UserID
+	LEFT JOIN Lookup LS 
+		ON Act.Status = LS.LookupID 
+	LEFT JOIN Lookup ATT 
+		ON Act.TaskTypeID = ATT.LookupID 
+	LEFT JOIN (SELECT EntityID, MAx(EntityAddressID) as [EntityAddressID] FROM EntityAddress where AddressType like '%Phys%' or AddressType like '%deliver%' OR AddressType like '%street%' Group By EntityID ) EA
+		ON E.EntityID = EA.EntityID 
+	LEFT JOIN (SELECT EntityAddressID,[EntityID], (isnull(Address1,'') + isnull(' ' + Address2,'') + isnull(' ' + Address3,'') + isnull(', ' + City,'') + isnull(', ' + Region,'')) as [Address] ,
+				isnull(Address1,'') + isnull(' ' + Address2,'') + isnull(' ' + Address3,'') as [DeliveryAddress], City, Region, Country, Code 
+				FROM EntityAddress ) A
+		ON  EA.EntityAddressID = A.EntityAddressID 
+	WHERE Act.ActionTaskID  = @TriggerID 
 END
 
 --Calllog

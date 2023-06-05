@@ -21,7 +21,8 @@ CREATE PROCEDURE [dbo].[SP_OnboardPipelineStatusCount]
 @PassportNumber as Nvarchar(max),
 @RefNo as Nvarchar(max),
 @Regions as Nvarchar(max),
-@Positions as Nvarchar(max)
+@Positions as Nvarchar(max),
+@AssignedToList as Nvarchar(max) = null
 )
 AS
 /***************************************************************************
@@ -109,6 +110,7 @@ Declare @StatusViewColumn Table
 	and (@InterviewTypeIDs is null or @InterviewTypeIDs = '' OR CharIndex(',' + convert(varchar,ob.InterviewTypeID) +',' ,  ',' + @InterviewTypeIDs + ',') > 0)
 	and (@InterviewerIDs is null or @InterviewerIDs = '' OR CharIndex(',' + convert(varchar,ob.InterviewerID) +',' ,  ',' + @InterviewerIDs + ',') > 0)
 	and (@InterviewLocationIDs is null or @InterviewLocationIDs = '' OR CharIndex(',' + convert(varchar,ob.InterviewLocationID) +',' ,  ',' + @InterviewLocationIDs + ',') > 0)
+	and (@AssignedToList is null or @AssignedToList = '' OR CharIndex(',' + convert(varchar,ob.AssignedTo) +',' ,  ',' + @AssignedToList + ',') > 0)
 	and (@Positions is null or @Positions = '' OR ob.StaffDetailID IN (select StaffDetailID from @StaffDetailIDs))
 	and (@InterviewNameIDs is null or @InterviewNameIDs = '' OR 
 	s.StaffDetailsID in (select StaffID from PreAssessmentStatus 
