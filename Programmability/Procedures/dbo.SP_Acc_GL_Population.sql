@@ -1735,8 +1735,8 @@ BEGIN
 		FROM DEBTOR_PAYMENT DP
 		LEFT JOIN (SELECT DocID, DocType, DocStatus, DateCompleted, UseEC,Entityid,DivisionID,BankAccountID,ROE,clientpo, Memo, Currency FROM DEBTOR_MASTER) DM
 		ON DP.PaymentDocID = DM.DocID
-		LEFT JOIN (SELECT Entityid, UseEC, ROE FROM AccOpeningBalance) DM2
-		ON DM.Entityid = DM2.Entityid AND isnull(DM.UseEc,0) = isnull(DM2.UseEC,0)
+		LEFT JOIN (SELECT Entityid, UseEC, ROE, DivisionID FROM AccOpeningBalance) DM2
+		ON DM.Entityid = DM2.Entityid AND isnull(DM.UseEc,0) = isnull(DM2.UseEC,0) AND DM.DivisionID = DM2.DivisionID
 		LEFT JOIN (SELECT BankAccountID, AccName FROM ACCBankAccount) BNK
 		ON DM.BankAccountID = BNK.BankAccountID
 		LEFT JOIN (SELECT EntityID, Company FROM Entity) E
@@ -1766,8 +1766,8 @@ BEGIN
 		FROM DEBTOR_PAYMENT DP
 		LEFT JOIN (SELECT DocID, DocType, DocStatus, DateCompleted, UseEC,Entityid,DivisionID,BankAccountID,ROE,clientpo,Memo, Currency FROM DEBTOR_MASTER) DM
 		ON DP.PaymentDocID = DM.DocID
-		LEFT JOIN (SELECT Entityid, UseEC, ROE FROM AccOpeningBalance) DM2
-		ON DM.Entityid = DM2.Entityid AND isnull(DM.UseEc,0) = isnull(DM2.UseEC,0)
+		LEFT JOIN (SELECT Entityid, UseEC, ROE, DivisionID FROM AccOpeningBalance) DM2
+		ON DM.Entityid = DM2.Entityid AND isnull(DM.UseEc,0) = isnull(DM2.UseEC,0) AND DM.DivisionID = DM2.DivisionID
 		LEFT JOIN (SELECT BankAccountID, AccName FROM ACCBankAccount) BNK
 		ON DM.BankAccountID = BNK.BankAccountID
 		LEFT JOIN (SELECT EntityID, Company FROM Entity) E

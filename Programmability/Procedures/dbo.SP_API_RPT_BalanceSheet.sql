@@ -173,8 +173,8 @@ FROM
 		(cast(CASE WHEN G.DateCompleted BETWEEN @FinYearStartDate AND @DateTo  THEN isnull(Dr,0) ELSE 0 END as money)) as [YTD Dr], 
 		(cast(CASE WHEN G.DateCompleted BETWEEN @FinYearStartDate AND @DateTo  THEN isnull(CR,0) ELSE 0 END as money)) as [YTD Cr], 
 
-		(cast(CASE WHEN G.DateCompleted BETWEEN DateAdd(year,-1,@FinYearStartDate) AND DateAdd(year,-1,@DateTo)  THEN isnull(Dr,0) ELSE 0 END as money)) as [Prior YTD Dr], 
-		(cast(CASE WHEN G.DateCompleted BETWEEN DateAdd(year,-1,@FinYearStartDate) AND DateAdd(year,-1,@DateTo)  THEN isnull(CR,0) ELSE 0 END as money)) as [Prior YTD Cr], 
+		(cast(CASE WHEN G.DateCompleted <= DateAdd(year,-1,@DateTo)  THEN isnull(Dr,0) ELSE 0 END as money)) as [Prior YTD Dr], 
+		(cast(CASE WHEN G.DateCompleted <= DateAdd(year,-1,@DateTo)  THEN isnull(CR,0) ELSE 0 END as money)) as [Prior YTD Cr], 
 
 		(cast((isnull(Dr,0)) - (isnull(Cr,0)) as money)) as [LTD Nett]
 		FROM AccGL G

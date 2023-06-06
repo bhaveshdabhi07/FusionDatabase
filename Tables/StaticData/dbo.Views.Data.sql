@@ -35387,6 +35387,7 @@ ISNULL(DM.CEDocID,null) AS [<linkedquote>],
 CASE WHEN DMP2.DocType = ''Sales Order'' THEN DMP2.DocNo ELSE CASE WHEN DMP1.DocType = ''Sales Order'' THEN DMP1.DocNo ELSE CASE WHEN DMP.DocType = ''Sales Order'' THEN DMP.DocType ELSE CASE WHEN DM.DocType = ''Sales Order'' THEN Convert(varchar,DM.DocNo) END END END END AS [<linkedsalesorder>],
 CASE WHEN DMP2.DocType = ''Invoice'' THEN DMP2.DocNo ELSE CASE WHEN DMP1.DocType = ''Invoice'' THEN DMP1.DocNo ELSE CASE WHEN DMP.DocType = ''Invoice'' THEN DMP.DocType ELSE CASE WHEN DM.DocType = ''Invoice'' THEN Convert(varchar,DM.DocNo) END END END END AS [<linkedinvoice>],
 CASE WHEN DMP2.DocType = ''Dispatch Note'' THEN DMP2.DocNo ELSE CASE WHEN DMP1.DocType = ''Dispatch Note'' THEN DMP1.DocNo ELSE CASE WHEN DMP.DocType = ''Dispatch Note'' THEN DMP.DocType ELSE CASE WHEN DM.DocType = ''Dispatch Note'' THEN Convert(varchar,DM.DocNo) END END END END AS [<linkeddispatchnote>],
+CASE WHEN DMP2.DocType = ''Credit Note'' THEN DMP2.DocNo ELSE CASE WHEN DMP1.DocType = ''Credit Note'' THEN DMP1.DocNo ELSE CASE WHEN DMP.DocType = ''Credit Note'' THEN DMP.DocType ELSE CASE WHEN DM.DocType = ''Credit Note'' THEN Convert(varchar,DM.DocNo) ELSE CASE WHEN DMI2.DocType = ''Credit Note'' THEN DMI2.DocNo ELSE CASE WHEN DMI1.DocType = ''Credit Note'' THEN DMI1.DocNo ELSE CASE WHEN DMI.DocType = ''Credit Note'' THEN DMI.DocNo ELSE CASE WHEN DM.DocType = ''Credit Note'' THEN Convert(varchar,DM.DocNo) END END END END END END END END AS [<linkedcreditnote>],
 
 --Debtor Payment Details
 CASE WHEN isnumeric(replace(REPLACE(ISNULL(LPT.value,''''),''days'',''''),''Net'','''')) = 1 THEN  convert(varchar,DATEADD(day, cast(replace(REPLACE(ISNULL(LPT.value,''''),''days'',''''),''Net'','''') AS int),DM.DateCompleted),103)  ELSE CONVERT(varchar,dm.DateCompleted,103) END  as [<pmtduedate>],
@@ -35538,7 +35539,13 @@ LEFT JOIN (SELECT DocID, convert(varchar,DocNo) as [DocNo], DocType,PreviousDocI
 LEFT JOIN (SELECT DocID,  convert(varchar,DocNo) as [DocNo], DocType,PreviousDocID FROM DEBTOR_MASTER) DMP1
     ON DMP.PreviousDocID = DMP1.DocID       
 LEFT JOIN (SELECT DocID,  convert(varchar,DocNo) as [DocNo], DocType, PreviousDocID FROM DEBTOR_MASTER) DMP2
-    ON DMP1.PreviousDocID = DMP2.DocID            
+    ON DMP1.PreviousDocID = DMP2.DocID        
+LEFT JOIN (SELECT DocID, convert(varchar,DocNo) as [DocNo], DocType,PreviousDocID FROM DEBTOR_MASTER) DMI
+    ON DMI.PreviousDocID = DM.DocID
+LEFT JOIN (SELECT DocID,  convert(varchar,DocNo) as [DocNo], DocType,PreviousDocID FROM DEBTOR_MASTER) DMI1
+    ON DMI1.PreviousDocID = DMI.DocID       
+LEFT JOIN (SELECT DocID,  convert(varchar,DocNo) as [DocNo], DocType, PreviousDocID FROM DEBTOR_MASTER) DMI2
+    ON DMI2.PreviousDocID = DMI1.DocID  
 LEFT JOIN (SELECT * FROM AccPrintoutPrefix) POP
     ON  CASE WHEN DM.DocType = ''Invoice'' and DM.DocStatus <> ''Completed'' THEN ''Proforma Invoice'' ELSE DM.DocType END = Pop.DocType
 LEFT JOIN (SELECT * FROM AccPrintoutPrefix) PPOP
@@ -35624,7 +35631,7 @@ WHERE DM.DocID = @DocID
 DROP TABLE #TempLines
 
 SET NoCount OFF
-SET ANSI_WARNINGS ON', 0, '2022-09-22 17:16:49.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+SET ANSI_WARNINGS ON', 0, '2023-05-29 18:36:28.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (663, N'cv_Print_JobCard_Header_Doc', N'', N'SELECT getdate() AS [<datetime>]
      , convert(VARCHAR, getdate(), 111) AS [<docdate>]
      , convert(VARCHAR, getdate(), 111) AS [<todaydate>]
@@ -135702,7 +135709,7 @@ SELECT
  ,DM.DocType [Doc. Type]
  ,DM.DocNo AS [Doc. No.]
  ,DN.DocNo AS [Sales Order Doc. No.]
- ,Max(i.DocNo) as [Invoice]
+ ,dbo.GetRelativeDocNO (''Dispatch Note'', DM.DocNo, ''invoice'') as [Invoice]
  ,DM.DocStatus AS [Status]
  ,EAZ.ZoneName
  ,DM.ClientPO AS [Client Order]
@@ -135821,7 +135828,7 @@ GROUP BY DD.LineId
                 ,SST.[Value]
                 ,EAZ.ZoneName
 ORDER BY CONVERT(VARCHAR, ISNULL(DM.DueDate, DM.DateCompleted), 111) Desc, DM.DocNo
-', 0, '2023-04-04 11:25:34.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+', 0, '2023-06-02 09:20:04.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1820, N'cv_Acc_PickingSlip_Man_Picking', N'', N'
 --cv_Acc_PickingSlip_Man_Picking
 SELECT
@@ -154566,6 +154573,23 @@ WHERE {DocType} AND
 CHARINDEX(isnull(CAST(DM.DocID AS VARCHAR(50)), 0), @DocID) > 0 GROUP BY DM.DocID, DP.DocNo
 ) TK ORDER BY DocId, ID 
 ', 0, '2023-05-15 15:17:25.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+GO
+SET IDENTITY_INSERT dbo.Views OFF
+GO
+SET IDENTITY_INSERT dbo.Views ON
+GO
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1989, N'cv_POLineItemsFromManufacturing', N'', N'SELECT DD.*, DD.FromContainerID as [ContainerID] , null as [ReportCategoryID], DM.ProjectID, SP.CostPriceEx,STK.MinReOrderAmt, 1 as [MainLineQty] , STK.SoldByToPurchasedByRatio, DM.DivisionID, ISNULL(SD.PriceCategoryID,ASP.PriceCategoryID) AS [PriceCategoryID], (SELECT TaxTypeID FROM AccTaxType WHERE IsDefault = 1) AS [TaxTypeID], (SELECT TaxPercentage FROM AccTaxType WHERE IsDefault = 1) AS [TAX] 
+ FROM AccMANUFACTURE_MATERIALS DD 
+ LEFT JOIN (SELECT DocID, DivisionID, ProjectID FROM AccManufacture) DM 
+ ON DD.DocID = DM.DocID 
+ LEFT JOIN (SELECT PriStockID, DepStockID, max(PriceCategoryID) as [PriceCategoryID] FROM AccStock_Dep Group By PriStockID, DepStockID ) SD  
+ ON DD.StockID = SD.DepStockID AND DD.StockID = SD.PriStockID  
+ LEFT JOIN (SELECT StockID, SoldByToPurchasedByRatio,MinReOrderAmt FROM AccStock) STK  
+ ON DD.StockID = STK.StockID 
+ LEFT JOIN (SELECT * FROM AccStockPrice WHERE getdate() BETWEEN  ValidFrom AND ValidTo  ) SP 
+ ON DD.StockID = SP.StockID AND DM.DivisionID = SP.DivisionID AND SD.PriceCategoryID = SP.PriceCategoryID 
+ LEFT JOIN (SELECT MAX(PriceCategoryID) as [PriceCategoryID],StockID FROM AccStockPrice WHERE ISNULL(PriceCategoryID,0) <> 0 GROUP BY StockId) ASP ON ASP.StockId = DD.StockID 
+ where DD.DocID = {docid} AND DD.SupplierID = {supplierid} AND DD.LineID in ({lnarray})', 0, '2023-05-29 15:04:43.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 GO
 SET IDENTITY_INSERT dbo.Views OFF
 GO

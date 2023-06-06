@@ -26,6 +26,10 @@ AS
 --DECLARE @DocType varchar(max) = 'Invoice'
 
 
+SET @EndDate = DateAdd(day,1,@EndDate)
+SET @EndDate = DateAdd(second,-1,@EndDate)
+
+
 
 DECLARE @DivisionID int = (Select Top 1 LookupID From Lookup where Class = 'Divisions' AND Value LIKE '%' + @Division + '%' Order By LookupID)
 DECLARE @ReportCatID int = (Select Top 1 LookupID From Lookup where Class = 'GLReportCategory' AND Value = @ReportCat Order By LookupID)
