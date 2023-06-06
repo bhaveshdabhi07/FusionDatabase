@@ -54,7 +54,10 @@ CREATE PROCEDURE [dbo].[SP_FLEET_GET_VEHICLE_LIST] --@RoleID = 1, @UserID =1,@St
 @ODOHoursStartDate AS datetime,
 @ODOHoursEndDate AS datetime,
 @PermitExpiryStartDate AS datetime,
-@PermitExpiryEndDate AS datetime
+@PermitExpiryEndDate AS datetime,
+@CertificateStatusList AS NVARCHAR(MAX) = null,
+@CertificateStartDate AS datetime = null,
+@CertificateEndDate AS datetime = null
 )
 AS
 /***************************************************************************
@@ -104,15 +107,26 @@ END
 	Declare @VehicleTypeID int=(select Top 1 LookupID from Lookup where Class='ODODescType' and Value='Vehicle')
 	Declare @FridgeTypeID int=(select Top 1 LookupID from Lookup where Class='ODODescType' and Value='Fridge')
 
+
 	;WITH cte AS
 	(
-	   SELECT fh.*,
+	   SELECT fcert.*,
+			 ROW_NUMBER() OVER (PARTITION BY fcert.FleetID ORDER BY fcert.EndDate DESC) AS rn
+	   FROM FleetDetailCertificates fcert
+	)
+	SELECT FleetID,StartDate,EndDate,FleetCertificateStatusID into #LatestFleetCertificate
+	FROM cte
+	WHERE rn =1
+
+	;WITH cte AS
+	(
+	   SELECT fh.*,od.Description as ODODescription,
 			 ROW_NUMBER() OVER (PARTITION BY fh.FleetID ORDER BY fh.ReadingDate DESC) AS rn
 	   FROM FleetODOAndHours fh
 	   join ODODescription od on fh.ODODescriptionID=od.ODODescriptionID
 	   where od.ODODescTypeID=@VehicleTypeID
 	)
-	SELECT FleetID,ODODescriptionID,CloseReadingNum into #LastODOKms
+	SELECT FleetID,ODODescriptionID,CloseReadingNum,ReadingDate,ODODescription into #LastODOKms
 	FROM cte
 	WHERE rn =1
 
@@ -253,7 +267,15 @@ LicenseExp datetime,
 ObjectID varchar(5000),
 KMSunitNextServiceDue int,
 KMSunitNextBrakeServiceDue int,
-HrsunitNextFridgeServiceDue int
+HrsunitNextFridgeServiceDue int,
+CertificateStartDate datetime,
+CertificateEndDate datetime,
+FleetCertificateStatusID int,
+CertificateStatusName varchar(5000),
+CertificateStatusColor varchar(5000),
+ReadingDate datetime,
+ODODescription varchar(5000),
+CloseReadingNum int
 )
 
 
@@ -303,7 +325,15 @@ bd.LicenseExp,
 bd.ObjectID,
 ns.KMSunitNextServiceDue,
 ns.KMSunitNextBrakeServiceDue,
-ns.HrsunitNextFridgeServiceDue
+ns.HrsunitNextFridgeServiceDue,
+fcert.StartDate as CertificateStartDate,
+fcert.EndDate as CertificateEndDate,
+fcert.FleetCertificateStatusID,
+fcertst.Value as CertificateStatusName,
+ISNULL(fcertst.Colour,'#000000') as CertificateStatusColor,
+odokm.ReadingDate,
+odokm.ODODescription,
+odokm.CloseReadingNum
 from FleetDetails bd
 left join Users u on bd.ModifiedBy = u.UserID
 LEFT join Staff stf on u.StaffID = stf.StaffID
@@ -318,7 +348,10 @@ left join Lookup bt on bd.BodyTypeID = bt.LookupID
 left join Lookup td on bd.TrackingDeviceID = td.LookupID
 left join Lookup sr on bd.ShortRangeFuelTankID = sr.LookupID
 left join Lookup lr on bd.LongRangeFuelTankID = lr.LookupID
+left join #LastODOKms odokm on bd.fleetID = odokm.fleetID
 left join #KmNextServices ns on bd.fleetID = ns.fleetID
+left join #LatestFleetCertificate fcert on bd.fleetID = fcert.FleetID
+left join Lookup fcertst on fcert.FleetCertificateStatusID = fcertst.LookupID
 where 
 (@Category IS NULL OR CharIndex(',' + convert(varchar,bd.CategoryID) +',' ,  ',' + @Category + ',') > 0) AND
 (@Segmets IS NULL OR CharIndex(',' + convert(varchar,bd.SegmentID) +',' ,  ',' + @Segmets + ',') > 0) AND
@@ -359,6 +392,8 @@ where
 (@NrOfCameras IS NULL OR CharIndex(',' + convert(varchar,bd.NrOfCameras) +',' ,  ',' + @NrOfCameras + ',') > 0) AND
 (@FleetIDList IS NULL OR CharIndex(',' + convert(varchar,bd.fleetID) +',' ,  ',' + @FleetIDList + ',') > 0) AND
 (@Eurospec IS NULL OR CharIndex(',' + convert(varchar,bd.Eurospec) +',' ,  ',' + @Eurospec + ',') > 0) AND
+(@CertificateStatusList IS NULL OR CharIndex(',' + convert(varchar,fcert.FleetCertificateStatusID) +',' ,  ',' + @CertificateStatusList + ',') > 0) AND
+((@CertificateStartDate IS NULL AND @CertificateEndDate IS NULL) OR (CAST(fcert.StartDate as date) >= CAST(@CertificateStartDate as date) AND CAST(fcert.EndDate as date) <= CAST(@CertificateEndDate as date))) AND
 ((@ManufactureStartDate IS NULL AND @ManufactureEndDate IS NULL) OR (CAST(bd.ManufactureDate as date) >= CAST(@ManufactureStartDate as date) AND CAST(bd.ManufactureDate as date) <= CAST(@ManufactureEndDate as date))) AND
 ((@LicenseExpStartDate IS NULL AND @LicenseExpEndDate IS NULL) OR (CAST(bd.LicenseExp as date) >= CAST(@LicenseExpStartDate as date) AND CAST(bd.LicenseExp as date) <= CAST(@LicenseExpEndDate as date)))
 
@@ -453,6 +488,12 @@ CASE WHEN @SortOrder = 'asc' AND @SortBy = 45 THEN B.KMSunitNextBrakeServiceDue 
 CASE WHEN @SortOrder = 'desc' AND @SortBy = 45 THEN B.KMSunitNextBrakeServiceDue END desc,
 CASE WHEN @SortOrder = 'asc' AND @SortBy = 46 THEN B.HrsunitNextFridgeServiceDue END,
 CASE WHEN @SortOrder = 'desc' AND @SortBy = 46 THEN B.HrsunitNextFridgeServiceDue END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 47 THEN B.CertificateStartDate END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 47 THEN B.CertificateStartDate END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 48 THEN B.CertificateEndDate END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 48 THEN B.CertificateEndDate END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 49 THEN B.CertificateStatusName END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 49 THEN B.CertificateStatusName END desc,
 CASE WHEN @SortOrder is null AND @SortBy = 0 THEN B.ModifiedDate END desc
 OFFSET     @Start ROWS       -- skip 10 rows
 FETCH NEXT @Length ROWS ONLY
