@@ -13,6 +13,7 @@
   [RegionID] [int] NULL,
   [DepartmentID] [int] NULL,
   [HowDidYouHereAboutUs] [int] NULL,
+  [WelcomeDisplayed] [bit] NULL,
   CONSTRAINT [PK_Register] PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
