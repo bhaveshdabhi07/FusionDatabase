@@ -30,6 +30,8 @@
   [TableBorderStyle] [int] NULL,
   [TableBorderColor] [varchar](500) NULL,
   [UniqueTemplateName] [varchar](5000) NULL,
+  [BodyFontSize] [int] NULL,
+  [BodyFontColor] [varchar](100) NULL,
   CONSTRAINT [PK_DocumentTemplate] PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
