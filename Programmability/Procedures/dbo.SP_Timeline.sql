@@ -614,13 +614,14 @@ from
    l.GeoLocation as Location,  
    l.Comments as Comments  
   from JobStatus_Log l  
+  join Projects p on l.JobID = p.ProjectID
   left join Entity E   
    ON l.EntityID = E.EntityID  
   Left Join Users u   
    on l.UserID = u.UserID  
   left join Staff s   
    on u.StaffID = s.StaffID  
-  WHERE ISNULL(@IsJob,0) = 1   
+  WHERE ((ISNULL(@IsJob,0) = 1 AND ISNULL(p.isJob,0) = 1) OR (ISNULL(@IsJob,0) = 0 AND ISNULL(p.isJob,0) = 0))   
    and l.JobID = @ProjectID  
   
   UNION ALL --JOB STATUS LOG--  
