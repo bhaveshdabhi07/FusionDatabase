@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE PROCEDURE [dbo].[SP_Process_Flow_Trigger_Online] 
+CREATE PROCEDURE [dbo].[SP_Process_Flow_Trigger_Online]
 (
 @TriggerArea varchar(500),
 @TriggerID bigint,
@@ -711,9 +711,52 @@ BEGIN
 END
 
 --LEAVE
-IF lower(@TriggerArea) = 'leave'  
+IF lower(@TriggerArea) = 'leave' and LOWER(@TriggerValue)='pending'  
 BEGIN
 	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes], [Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode])
+	SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
+	L.DivID, null as [ClientID], null as [ContactID],null as [SupplierID], null as [SupplierContactID],
+	U.StaffID as [AssigneeID],null as [CreatorUserID],  
+	CASE WHEN ISNULL(L.Appr1,0) > 0 AND ISNULL(L.isAppr1,0) = 0 THEN Appr1.UserID
+		WHEN ISNULL(L.Appr2,0) > 0 AND ISNULL(L.isAppr1,0) = 1 AND ISNULL(L.isAppr2,0) = 0 THEN Appr2.UserID
+		WHEN ISNULL(L.Appr3,0) > 0 AND ISNULL(L.isAppr1,0) = 1 AND ISNULL(L.isAppr2,0) = 1 AND ISNULL(L.IsAppr3,0) = 0 THEN Appr3.UserID
+		ELSE Appr1.UserID END as [ManagerUserID], 
+	null  as [ClientManagerUserID],
+	'frmLeaveRequest', L.LeaveID, 
+	CASE WHEN ISNULL(L.IsRejected,0) =1 THEN 'Rejected' ELSE CASE WHEN isnull(L.isGranted,0) = 1 THEN 'Approved' ELSE 'Pending' END END  as [Status], 
+	LT.LeaveType as [Type], convert(varchar,L.StartDate,103) + ' to ' + convert(varchar,L.EndDate,103)    as [Notes], S.[Address],
+	0 as [RequiresDelivery], A.DeliveryAddress , isnull(  A.City,''), isnull(A.Region,''), A.Country  , A.Code 
+	FROM Leave L
+	LEFT JOIN (SELECT StaffID, UserID FROM USers) U
+		ON L.UserID  = U.StaffID 
+	LEFT JOIN (SELECT StaffID, Appr1, Appr2, Appr3, (isnull(Address1,'') + isnull(' ' + Address2,'') + isnull(' ' + Address3,'') + isnull(', ' + CityID,'') + isnull(', ' + StateID ,'')) as [Address] FROM Staff) S
+		ON L.UserID = S.StaffID 
+	LEFT JOIN (SELECT StaffID, UserID FROM USers) Appr1
+		ON S.Appr1 = Appr1.StaffID  
+	Left Join (Select StaffID, UserID From Users) Appr2
+		ON S.Appr2 = Appr2.StaffID
+	Left Join (Select StaffID, UserID From Users) Appr3
+	ON S.Appr3 = Appr3.StaffID
+	LEFT JOIN (SELECT * FROM LeaveType) LT
+		ON L.LeaveTypeID = LT.LeaveTypeID 
+	LEFT JOIN (SELECT StaffID, MAx(StaffAddressID) as [StaffAddressID] FROM StaffAddress where AddressType like '%Phys%' or AddressType like '%deliver%' OR AddressType like '%street%' Group By StaffID ) EA
+		ON S.StaffID = EA.StaffID  
+	LEFT JOIN (SELECT StaffAddressID,[StaffID], (isnull(Address1,'') + isnull(' ' + Address2,'') + isnull(' ' + Address3,'') + isnull(', ' + City,'') + isnull(', ' + Region,'')) as [Address] ,
+				isnull(Address1,'') + isnull(' ' + Address2,'') + isnull(' ' + Address3,'') as [DeliveryAddress], City, Region, Country, Code 
+				FROM StaffAddress ) A
+		ON  EA.StaffAddressID = A.StaffAddressID 
+	WHERE L.LeaveID  = @TriggerID 
+END
+
+IF lower(@TriggerArea) = 'leave' and LOWER(@TriggerValue)!='pending'  
+BEGIN
+	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],
+	[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],
+	[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],
+	[FormName],[DocNo], 
+	[DocStatus],
+	[DocType],[DocNotes], [Address], 
+	[RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode])
 	SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
 	L.DivID, null as [ClientID], null as [ContactID],null as [SupplierID], null as [SupplierContactID],
 	U.StaffID as [AssigneeID],null as [CreatorUserID],  UM.UserID   as [ManagerUserID], null  as [ClientManagerUserID],
@@ -1041,21 +1084,57 @@ BEGIN
 END
 
 --EXPENSE CLAIM
-IF lower(@TriggerArea) = 'expense claim'  
+IF lower(@TriggerArea) = 'expense claim' and LOWER(@TriggerValue)='pending'  
 BEGIN
 	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes])
+    SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
+    M.DivisionID, M.ClientID  as [ClientID], E.InvoiceTo as [ContactID], M.SupplierID as [SupplierID], S.InvoiceTo  as [SupplierContactID],
+    M.CreatedBy as [AssigneeID],M.CreatedBy,
+    CASE WHEN ISNULL(M.Appr1,0) > 0 AND ISNULL(M.isAppr1,0) = 0 THEN Appr1.UserID
+        WHEN ISNULL(M.Appr2,0) > 0 AND ISNULL(M.isAppr1,0) = 1 AND ISNULL(M.isAppr2,0) = 0 THEN Appr2.UserID
+        WHEN ISNULL(M.Appr3,0) > 0 AND ISNULL(M.isAppr1,0) = 1 AND ISNULL(M.isAppr2,0) = 1 AND ISNULL(M.IsAppr3,0) = 0 THEN Appr3.UserID
+        ELSE Appr1.UserID END as [ManagerUserID],USR.UserID   as [ClientManagerUserID],
+    'frmAccExpenditureClaim', M.DocNo , M.DocStatus as [Status], @TriggerArea as [Type], M.ClientPO   as [Notes]
+    FROM EXPENDITURE_MASTER M
+    LEFT JOIN (SELECT EntityID, InvoiceTo, SalesConsID  FROM Entity ) E
+        ON M.ClientID = E.EntityID 
+    LEFT JOIN (SELECT StaffID, UserID FROM USers) Appr1
+        ON M.Appr1 = Appr1.StaffID
+    Left Join (Select StaffID, UserID From Users) Appr2
+        ON M.Appr2 = Appr2.StaffID
+    Left Join (Select StaffID, UserID From Users) Appr3
+    ON M.Appr3 = Appr3.StaffID
+    LEFT JOIN (SELECT StaffID, UserID FROM Users) USR
+        ON E.SalesConsID = USR.StaffID 
+    LEFT JOIN (SELECT EntityID, InvoiceTo  FROM Entity ) S
+        ON M.SupplierID = S.EntityID 
+    WHERE M.DocID = @TriggerID 
+END
+
+IF lower(@TriggerArea) = 'expense claim' and LOWER(@TriggerValue)!='pending'  
+BEGIN
+	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],
+	[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],
+	[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],
+	[FormName],[DocNo], [DocStatus],[DocType],[DocNotes])
 	SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
-	M.DivisionID, M.ClientID  as [ClientID], E.InvoiceTo as [ContactID], M.SupplierID as [SupplierID], S.InvoiceTo  as [SupplierContactID],
-	M.CreatedBy as [AssigneeID],M.CreatedBy,   M.ProcessedBy  as [ManagerUserID], USR.UserID   as [ClientManagerUserID],
-	'frmAccExpenditureClaim', M.DocNo , M.DocStatus as [Status], @TriggerArea as [Type], M.ClientPO   as [Notes]
-	FROM EXPENDITURE_MASTER M
-	LEFT JOIN (SELECT EntityID, InvoiceTo, SalesConsID  FROM Entity ) E
-		ON M.ClientID = E.EntityID 
-	LEFT JOIN (SELECT StaffID, UserID FROM Users) USR
-		ON E.SalesConsID = USR.StaffID 
-	LEFT JOIN (SELECT EntityID, InvoiceTo  FROM Entity ) S
-		ON M.SupplierID = S.EntityID 
-	WHERE M.DocID = @TriggerID 
+    M.DivisionID, M.ClientID  as [ClientID], E.InvoiceTo as [ContactID], M.SupplierID as [SupplierID], EN.InvoiceTo  as [SupplierContactID],
+    M.CreatedBy as [AssigneeID],M.CreatedBy,UM.UserID   as [ManagerUserID],null   as [ClientManagerUserID],
+    'frmAccExpenditureClaim', M.DocNo , M.DocStatus as [Status], @TriggerArea as [Type], M.ClientPO   as [Notes]
+    FROM EXPENDITURE_MASTER M
+    LEFT JOIN (SELECT EntityID, InvoiceTo, SalesConsID  FROM Entity ) E
+        ON M.ClientID = E.EntityID 
+	LEFT JOIN (SELECT StaffID, UserID FROM USers) CB
+	ON M.CreatedBy=CB.UserID
+	LEFT JOIN (SELECT StaffID, Appr1, Appr2, Appr3, (isnull(Address1,'') + isnull(' ' + Address2,'') + isnull(' ' + Address3,'') + isnull(', ' + CityID,'') + isnull(', ' + StateID ,'')) as [Address] FROM Staff) S
+		ON CB.UserID = S.StaffID 
+	LEFT JOIN (SELECT StaffID, UserID FROM USers) UM
+		ON S.Appr1 = UM.StaffID OR S.Appr2 = UM.StaffID OR S.Appr3 = UM.StaffID 
+    LEFT JOIN (SELECT StaffID, UserID FROM Users) USR
+        ON E.SalesConsID = USR.StaffID 
+    LEFT JOIN (SELECT EntityID, InvoiceTo  FROM Entity ) EN
+        ON M.SupplierID = EN.EntityID 
+    WHERE M.DocID = @TriggerID 
 END
 
 --PURCHASE
