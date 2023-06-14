@@ -12,7 +12,8 @@ as
 Begin
 select odo.ODOHourID,odo.FleetID,isnull(odd.Description,odo.Description) as Description ,odo.CloseReadingNum,
 isnull(ods.Value,(select value from lookup where LookupID=odo.Status )) as StatusName,
-isnull(ods.Colour,'#000000') StatusColor,odo.ReadingDate into #FleetODOHours
+isnull(ods.Colour,'#000000') StatusColor,odo.ReadingDate,
+LAG(odo.CloseReadingNum) OVER (ORDER BY odo.ODOHourID) PreviousReading into #FleetODOHours
 from FleetODOAndHours odo
 left join ODODescription odd on odo.ODODescriptionID=odd.ODODescriptionID
 left join Lookup ods on odd.ODODescStatusID=ods.LookupID

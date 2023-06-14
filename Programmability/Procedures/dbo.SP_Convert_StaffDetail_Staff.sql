@@ -29,13 +29,13 @@ begin try
 	IF(@StaffID IS NULL)
 	BEGIN
 		--Insert into Staff Details,Bank Details
-		Insert into Staff(Initials,Firstname,Surname,FullName,title,Gender,IDNum,
+		Insert into Staff(Initials,Firstname,Surname,FullName,title,Gender,IDNum,NickName,Profile,
 		PassportNum,WorkPermitNo,CountryOfIssue,ExpiryDate,Citizenship,Tel,Email,PhysicallyDisabled,
 		NatureOfDisablity,MaritalStatus,SpouseName,SpouseSurname,SpouseTelNo1,
 		SpouseTelNo2,SpouseCellNo,StaffPicture,BankID,Accountname,AccountNum,
 		AccountTypeID,BranchName,BranchCode,Ethnicity,TrailerExpId,HazchemExpId,OtherTraining,PDPTypeID,
 		PDPExpiryDate,sTel,sTel2,Ext,TaxRefNo,Maidenname,StaffDetailID,isActive,BirthDate,StaffNum,Departmentid,JobDepartment)
-		select s.Intials,s.Firstname,s.Surname,isnull(s.Firstname,'')+' '+ISNULL(s.Surname,''),s.TitleID,s.GenderID,s.IDNumber,
+		select s.Intials,s.Firstname,s.Surname,isnull(s.Firstname,'')+' '+ISNULL(s.Surname,''),s.TitleID,s.GenderID,s.IDNumber,s.NickName,s.Profile,
 		s.PassportNo,s.WorkPermitNo,s.IssuedCountryID,s.ExpiryDate,s.CitizenshipID,s.TelNumber1,s.EmailAddress,s.Disability,
 		s.NatureOfDisablility,s.MaritialStatusId,s.SpouseRelativeFirstName,s.SpouseRelativeSurname,s.SpouseRelativeTelNo1,
 		s.SpouseRelativeTelNo2,s.SpouseRelativeCellNo,s.StaffPicture,sb.BankID,sb.AccountHolderName,sb.AccountNumber,
@@ -58,6 +58,8 @@ begin try
 		DECLARE @Firstname as varchar(50)
 		DECLARE @Surname as varchar(50)
 		DECLARE @FullName as varchar(50)
+		DECLARE @NickName as varchar(50)
+		DECLARE @Profile as nvarchar(max)
 		DECLARE @title as varchar(50)
 		DECLARE @Gender as int
 		DECLARE @IDNum as varchar(50)
@@ -112,7 +114,7 @@ begin try
 		@HazchemExpId = od.HazchemExpId,@OtherTraining = od.OtherTraining,@PDPTypeID = od.PDPTypeID,
 		@PDPExpiryDate = od.PDPExpiryDate,@sTel = s.TelNumber2,@sTel2 = s.TelNumber3,@Ext = s.TelNumber4,@TaxRefNo = SARSTaxNo,
 		@Maidenname = Maidenname,@StaffDetailID1 = @StaffDetailID,@BirthDate = BirthDate,@DepartmentID = ojd.DivisionID,
-		@BusinessUnitID = p.JobDepartmentID
+		@BusinessUnitID = p.JobDepartmentID,@NickName = s.NickName,@Profile = s.Profile
 		from StaffDetails s
 		left join StaffBankDetails sb on s.StaffDetailsID=sb.StaffDetailID
 		left join OtherDetails od on s.StaffDetailsID=od.StaffDetailId
@@ -130,7 +132,8 @@ begin try
 		Accountname = @Accountname,AccountNum = @AccountNum,Departmentid = @DepartmentID,JobDepartment = @BusinessUnitID,
 		AccountTypeID = @AccountTypeID,BranchName = @BranchName,BranchCode = @BranchCode,Ethnicity = @Ethnicity,TrailerExpId = @TrailerExpId,
 		HazchemExpId = @HazchemExpId,OtherTraining = @OtherTraining,PDPTypeID = @PDPTypeID,BirthDate = @BirthDate,
-		PDPExpiryDate = @PDPExpiryDate,sTel = @sTel,sTel2 = @sTel2,Ext = @Ext,TaxRefNo = @TaxRefNo,Maidenname = @Maidenname,StaffDetailID = @StaffDetailID1
+		PDPExpiryDate = @PDPExpiryDate,sTel = @sTel,sTel2 = @sTel2,Ext = @Ext,TaxRefNo = @TaxRefNo,Maidenname = @Maidenname,StaffDetailID = @StaffDetailID1,
+		NickName = @NickName,Profile = @Profile
 		where StaffID = @StaffID
 	END
 

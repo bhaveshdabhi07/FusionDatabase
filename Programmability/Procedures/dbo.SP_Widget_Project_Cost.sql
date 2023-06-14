@@ -4,7 +4,8 @@ CREATE PROCEDURE [dbo].[SP_Widget_Project_Cost]
 (    
 @StartDate datetime,    
 @EndDate datetime,    
-@ModuleIDs nvarchar(max)    
+@ModuleIDs nvarchar(max),
+@UserID nvarchar(max) = null
 )    
     
 AS    
@@ -36,7 +37,7 @@ ON T.ModuleID = M.ModuleID
 Where
 CAST(T.TimesheetDate AS DATE) >=  CAST(@StartDate AS DATE)  AND
 CAST(T.TimesheetDate AS DATE) <= CAST(@EndDate AS DATE)    
-
+AND (@UserID IS NULL OR CharIndex(',' + convert(varchar,U.UserID) +',' ,  ',' + @UserID + ',') > 0)
 AND (@ModuleIDs is null OR CharIndex(',' + convert(varchar,T.ModuleID) +',' ,  ',' + @ModuleIDs + ',') > 0)    
 AND T.ModuleID IS NOT NULL    
 group By M.ModuleName

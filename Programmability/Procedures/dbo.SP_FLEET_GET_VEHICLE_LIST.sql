@@ -120,13 +120,15 @@ END
 
 	;WITH cte AS
 	(
-	   SELECT fh.*,od.Description as ODODescription,
+	   SELECT fh.*,
+	   LAG(fh.CloseReadingNum) OVER (ORDER BY fh.ODOHourID) as PreviousReading,
+	   od.Description as ODODescription,
 			 ROW_NUMBER() OVER (PARTITION BY fh.FleetID ORDER BY fh.ReadingDate DESC) AS rn
 	   FROM FleetODOAndHours fh
 	   join ODODescription od on fh.ODODescriptionID=od.ODODescriptionID
 	   where od.ODODescTypeID=@VehicleTypeID
 	)
-	SELECT FleetID,ODODescriptionID,CloseReadingNum,ReadingDate,ODODescription into #LastODOKms
+	SELECT FleetID,ODODescriptionID,CloseReadingNum,ReadingDate,ODODescription,PreviousReading into #LastODOKms
 	FROM cte
 	WHERE rn =1
 
@@ -333,7 +335,8 @@ fcertst.Value as CertificateStatusName,
 ISNULL(fcertst.Colour,'#000000') as CertificateStatusColor,
 odokm.ReadingDate,
 odokm.ODODescription,
-odokm.CloseReadingNum
+odokm.CloseReadingNum,
+odokm.PreviousReading
 from FleetDetails bd
 left join Users u on bd.ModifiedBy = u.UserID
 LEFT join Staff stf on u.StaffID = stf.StaffID
