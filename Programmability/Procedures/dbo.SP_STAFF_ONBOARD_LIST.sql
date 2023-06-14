@@ -33,7 +33,8 @@ CREATE PROCEDURE [dbo].[SP_STAFF_ONBOARD_LIST](
 @HowHereAboutUs nvarchar(max) = null,
 @ShowConverted as BIT = 0,  
 @ShowRejected as BIT = 0,
-@AssignedToList as Nvarchar(max) = null
+@AssignedToList as Nvarchar(max) = null,
+@ShowArchived as BIT = 0
 )  
 as  
 BEGIN  
@@ -129,6 +130,7 @@ select @TotalCount=COUNT(s.StaffDetailsID)
   and (@RefNo IS NULL OR Cast(s.StaffDetailsID as nvarchar(max)) like '%'+ @RefNo + '%')  
   AND ((@ShowConverted = 1 AND ob.IsConverted = 1) OR @ShowConverted = 0)  
   AND ((@ShowRejected = 1 AND ob.IsConverted = 0) OR @ShowRejected = 0)  
+   AND ((@ShowArchived = 1 AND ob.IsArchived = 1) OR (@ShowArchived = 0 AND ISNULL(ob.IsArchived,0) = 0))  
   and (@PassportNo IS NULL OR s.PassportNo like '%'+ @PassportNo + '%' OR s.IDNumber like '%'+ @PassportNo + '%')  
   and (@RaceList is null or @RaceList = '' OR CharIndex(',' + convert(varchar,s.RaceID ) +',' ,  ',' + @RaceList + ',') > 0)  
   and (@HowHereAboutUs is null or @HowHereAboutUs = '' OR CharIndex(',' + convert(varchar,r.HowDidYouHereAboutUs ) +',' ,  ',' + @HowHereAboutUs + ',') > 0)  
@@ -180,6 +182,7 @@ select @Count=COUNT(s.StaffDetailsID)
   and (@RefNo IS NULL OR Cast(s.StaffDetailsID as nvarchar(max)) like '%'+ @RefNo + '%')  
    AND ((@ShowConverted = 1 AND ob.IsConverted = CAST(1 as bit)) OR @ShowConverted = 0)  
   AND ((@ShowRejected = 1 AND ob.IsConverted = CAST(0 as bit)) OR @ShowRejected = 0)  
+     AND ((@ShowArchived = 1 AND ob.IsArchived = 1) OR (@ShowArchived = 0 AND ISNULL(ob.IsArchived,0) = 0))  
   and (@PassportNo IS NULL OR s.PassportNo like '%'+ @PassportNo + '%' OR s.IDNumber like '%'+ @PassportNo + '%')  
   and (@RaceList is null or @RaceList = '' OR CharIndex(',' + convert(varchar,s.RaceID ) +',' ,  ',' + @RaceList + ',') > 0)  
   and (@HowHereAboutUs is null or @HowHereAboutUs = '' OR CharIndex(',' + convert(varchar,r.HowDidYouHereAboutUs ) +',' ,  ',' + @HowHereAboutUs + ',') > 0)  
@@ -358,6 +361,7 @@ s.WorkPermitNo,
   and (@RefNo IS NULL OR Cast(s.StaffDetailsID as nvarchar(max)) like '%'+ @RefNo + '%')  
     AND ((@ShowConverted = 1 AND ob.IsConverted = CAST(1 as bit)) OR @ShowConverted = 0)  
   AND ((@ShowRejected = 1 AND ob.IsConverted = CAST(0 as bit)) OR @ShowRejected = 0)  
+     AND ((@ShowArchived = 1 AND ob.IsArchived = 1) OR (@ShowArchived = 0 AND ISNULL(ob.IsArchived,0) = 0))  
   and (@PassportNo IS NULL OR s.PassportNo like '%'+ @PassportNo + '%' OR s.IDNumber like '%'+ @PassportNo + '%')  
   and (@RaceList is null or @RaceList = '' OR CharIndex(',' + convert(varchar,s.RaceID ) +',' ,  ',' + @RaceList + ',') > 0)   
   and (@HowHereAboutUs is null or @HowHereAboutUs = '' OR CharIndex(',' + convert(varchar,r.HowDidYouHereAboutUs ) +',' ,  ',' + @HowHereAboutUs + ',') > 0)  
@@ -598,6 +602,7 @@ left join Onboarding ob
   and (@RefNo IS NULL OR Cast(s.StaffDetailsID as nvarchar(max)) like '%'+ @RefNo + '%')  
     AND ((@ShowConverted = 1 AND ob.IsConverted = 1) OR @ShowConverted = 0)  
   AND ((@ShowRejected = 1 AND ob.IsConverted = 0) OR @ShowRejected = 0)  
+     AND ((@ShowArchived = 1 AND ob.IsArchived = 1) OR (@ShowArchived = 0 AND ISNULL(ob.IsArchived,0) = 0))  
   and (@PassportNo IS NULL OR s.PassportNo like '%'+ @PassportNo + '%' OR s.IDNumber like '%'+ @PassportNo + '%')  
   and (@RaceList is null or @RaceList = '' OR CharIndex(',' + convert(varchar,s.RaceID ) +',' ,  ',' + @RaceList + ',') > 0)   
   and (@HowHereAboutUs is null or @HowHereAboutUs = '' OR CharIndex(',' + convert(varchar,r.HowDidYouHereAboutUs ) +',' ,  ',' + @HowHereAboutUs + ',') > 0)  

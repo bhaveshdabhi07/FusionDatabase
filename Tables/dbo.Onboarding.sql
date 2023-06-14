@@ -14,6 +14,7 @@
   [IsIDNumberValid] [bit] NULL,
   [TermsCondition] [bit] NULL,
   [AssignedTo] [int] NULL,
+  [IsArchived] [bit] NULL,
   CONSTRAINT [PK_Onboarding] PRIMARY KEY CLUSTERED ([OnboardingID])
 )
 ON [PRIMARY]
