@@ -42,7 +42,7 @@
   [DepartmentID] [int] NULL,
   [BirthDate] [datetime] NULL,
   [StaffNum] [varchar](500) NULL,
-  [NickName] [varchar](5000) NULL,
+  [NickName] [varchar](50) NULL,
   [Profile] [nvarchar](max) NULL,
   CONSTRAINT [PK_StaffDetails] PRIMARY KEY CLUSTERED ([StaffDetailsID])
 )

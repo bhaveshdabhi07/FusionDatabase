@@ -277,7 +277,8 @@ CertificateStatusName varchar(5000),
 CertificateStatusColor varchar(5000),
 ReadingDate datetime,
 ODODescription varchar(5000),
-CloseReadingNum int
+CloseReadingNum int,
+PreviousReading int
 )
 
 

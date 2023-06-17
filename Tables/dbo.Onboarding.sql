@@ -15,6 +15,9 @@
   [TermsCondition] [bit] NULL,
   [AssignedTo] [int] NULL,
   [IsArchived] [bit] NULL,
+  [StartDate] [datetime] NULL,
+  [StartLocation] [int] NULL,
+  [ReportingTo] [int] NULL,
   CONSTRAINT [PK_Onboarding] PRIMARY KEY CLUSTERED ([OnboardingID])
 )
 ON [PRIMARY]

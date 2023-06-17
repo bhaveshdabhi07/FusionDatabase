@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE     View [dbo].[V_TICKET_LIST]
+CREATE       View [dbo].[V_TICKET_LIST]
 as
 select 
 a.ticketID as TicketID ,
@@ -59,7 +59,7 @@ on t1.AssigneeID =t2.StaffID
 where t1.TicketID = a.ticketID
 order by t2.Firstname,t2.Surname
 FOR XML PATH ('')), 1, 1, '') as AssigntoNames,
-STUFF((SELECT ',' + (t2.Firstname+' '+t2.Surname + '~'+t2.StaffPicture)
+STUFF((SELECT ',' + (t2.Firstname+' '+t2.Surname + '~'+ ISNULL(t2.StaffPicture,''))
 FROM TicketReportAssignee t1
 join Staff t2
 on t1.AssigneeID =t2.StaffID
