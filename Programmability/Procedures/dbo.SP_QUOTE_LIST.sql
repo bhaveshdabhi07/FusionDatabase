@@ -51,8 +51,10 @@ BEGIN
 if @Length = -1 Set @Length = 9223372036854775807     
 
 DECLARE @StaffID int
+DECLARE @IsSalesManager bit
 DECLARE @FilterClientSettingVal varchar(50)
 set @StaffID = (select StaffID from Users where UserID = @UserID)
+set @IsSalesManager = (select ISNULL(IsSalesManager,0) from Staff where StaffID = @StaffID)
 set @FilterClientSettingVal = (select SettingValue from SystemSetting where SettingName = 'QUOTE_FILTER_CLIENTS_TO_LOGGED_IN_SALES_REP')
 
 DECLARE @HideQuoteType int = null    
@@ -378,7 +380,7 @@ and (@QuoteSourceList is null or @QuoteSourceList = '' OR CharIndex(',' + conver
 AND ((@ShowLatestRevised = 1 and (qtmaster.DocID in (select DOCID from COST_ESTIMATE_MASTER where Revision is null) OR    
 qtmaster.DocID IN (select MAX(DOCID) from COST_ESTIMATE_MASTER where RevisedToDoc is not null group by RevisedToDoc)))    
 OR ISNULL(@ShowLatestRevised,0) = 0)  
-AND ((@FilterClientSettingVal = 'TRUE' AND ent.SalesConsID = @StaffID) OR @FilterClientSettingVal != 'TRUE')
+AND ((@IsAdmin = 1 OR (@IsAdmin = 0 AND @IsSalesManager = 1) OR (@IsAdmin = 0 AND @IsSalesManager = 0 AND (@FilterClientSettingVal = 'TRUE' AND ent.SalesConsID = @StaffID) OR @FilterClientSettingVal != 'TRUE')))
 AND ((ISNULL(@IsDeallink, 0) = 0 AND (@DocID IS NULL OR qtmaster.DocID = @DocID OR qtmaster.RevisedToDoc = @DocID)) OR    
 (@IsDeallink = 1    
 AND    

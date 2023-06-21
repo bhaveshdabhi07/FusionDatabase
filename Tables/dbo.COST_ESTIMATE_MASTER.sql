@@ -83,6 +83,7 @@
   [ExportedOrderStatus] [varchar](500) NULL,
   [OrderTypeID2] [int] NULL,
   [ZoneID] [int] NULL,
+  [IsQlinkEdit] [bit] NULL,
   CONSTRAINT [PK_COST_ESTIMATE_MASTER] PRIMARY KEY CLUSTERED ([DocID])
 )
 ON [PRIMARY]

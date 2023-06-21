@@ -82,7 +82,8 @@ qtmaster.SolutionRepID,
 qtmaster.OrderTypeID,
 qtmaster.OrderTypeID2,
 OT.Value as OrderType,
-OTT.Value as OrderType2
+OTT.Value as OrderType2,
+qtmaster.IsQlinkEdit
 from COST_ESTIMATE_MASTER qtmaster
 join  Entity ent
 on qtmaster.EntityID = ent.EntityID
@@ -178,5 +179,6 @@ OT.Value,
 OTT.Value,
 SALCO.StaffID,
 SALCO.Firstname,
-SALCO.Surname
+SALCO.Surname,
+qtmaster.IsQlinkEdit
 GO
