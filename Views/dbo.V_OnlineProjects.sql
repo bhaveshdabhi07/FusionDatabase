@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE VIEW [dbo].[V_OnlineProjects]
+CREATE   VIEW [dbo].[V_OnlineProjects]
 AS
 
 WITH SetVal
@@ -58,7 +58,8 @@ SELECT ROW_NUMBER() OVER (ORDER BY P.ProjectID) AS [Key],
 		prc.Value as ProjectReportCategory,
 		P.AdditionalDate1,
 		P.AdditionalDate2,
-		P.AdditionalDate3
+		P.AdditionalDate3,
+		P.ProjectNotes
 FROM Projects P
 	LEFT JOIN Entity EN ON P.EntityID = EN.EntityID
 	LEFT JOIN EntityContact EC ON P.EntityContactID = EC.EntityContactID 
