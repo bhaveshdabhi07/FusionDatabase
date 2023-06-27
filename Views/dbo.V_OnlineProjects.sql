@@ -30,8 +30,10 @@ SELECT ROW_NUMBER() OVER (ORDER BY P.ProjectID) AS [Key],
 	P.isJob, 
 	P.DateStart AS DateValue, 
 	P.DateEnd AS EndValue,
-	P.PONum, ISNULL(P.HoursSpent, 0) As HoursSpent
+	P.PONum, ISNULL(P.HoursSpent, 0) As HoursSpent,
+	P.ProjectTypeID
 	,lpty.value as ProjectType, 
+	ISNULL(lpty.Colour,'#000000') as ProjectTypeColor,
 	dbo.FN_Color_Time_Per_Project(1, P.ProjectID) AS TimeStatus, 
 	dbo.FN_Color_Time_Per_Project(0, P.ProjectID) AS TimeLapsed,
 	dbo.[FN_Lap_Per_Project](0, P.ProjectID) AS TimeLapseDays,
@@ -59,7 +61,11 @@ SELECT ROW_NUMBER() OVER (ORDER BY P.ProjectID) AS [Key],
 		P.AdditionalDate1,
 		P.AdditionalDate2,
 		P.AdditionalDate3,
-		P.ProjectNotes
+		P.ProjectNotes,
+	[ManagerIDS] = JSON_VALUE(  
+       REPLACE(  
+        (Select _ = CONVERT(varchar,JT.StaffID) From ProjectManagers JT Where JT.ProjectID = P.ProjectID FOR JSON PATH)  
+        ,'"},{"_":"',','),'$[0]._') 
 FROM Projects P
 	LEFT JOIN Entity EN ON P.EntityID = EN.EntityID
 	LEFT JOIN EntityContact EC ON P.EntityContactID = EC.EntityContactID 

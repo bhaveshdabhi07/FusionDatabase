@@ -687,6 +687,42 @@ from
    on u.StaffID = s.StaffID  
   WHERE ISNULL(@IsJob,0) = 1   
    and (l.JobId = @ProjectID)  
+
+   UNION ALL --Project Dates LOG--  
+  
+  select   
+   CONVERT(varchar, l.[ID]) + '##ProjectDatesLog' AS [key],   
+   l.UserID,   
+   null as EntityID,  
+   '' as Company,   
+   null as EntityContactID,   
+   '' AS EntityContactIDStr,   
+   l.[Type] AS Expr1,  
+   null as Looup,   
+   u.UserID as CreatedBy,  
+   isnull(l.OldValue,'-') + ' => ' + isnull(l.NewValue,'-') AS Description,  
+   '' AS Subject,   
+   l.Date as DateCreated,   
+   l.Date as Expr4,    
+   isnull(l.OldValue,'-') + ' => ' + isnull(l.NewValue,'-') AS Expr6,   
+   null as DivID,  
+   U.FirstName + ' ' + U.Surname AS Created_By,   
+   l.UserID as AssignedTo,  
+   0 AS Perc,   
+   CONVERT(int, l.ID) AS ID,   
+   l.Date AS StartDate,   
+   l.Date AS EndDate,  
+   '' as LeadName,  
+   '' as DealName,  
+   '' as Location,  
+   '' as Comments  
+  from JobDetailLog l  
+  Left Join Users u   
+   on l.UserID = u.UserID  
+  left join Staff s   
+   on u.StaffID = s.StaffID  
+  WHERE ISNULL(@IsJob,0) = 0   
+   and (l.JobId = @ProjectID)  
   
   UNION ALL --TICKET STATUS LOG-- (2)  
   
