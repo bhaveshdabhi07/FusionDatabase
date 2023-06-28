@@ -57,15 +57,16 @@ CREATE PROCEDURE [dbo].[SP_FLEET_GET_VEHICLE_LIST] --@RoleID = 1, @UserID =1,@St
 @PermitExpiryEndDate AS datetime,
 @CertificateStatusList AS NVARCHAR(MAX) = null,
 @CertificateStartDate AS datetime = null,
-@CertificateEndDate AS datetime = null
+@CertificateEndDate AS datetime = null,
+@AtClientList AS NVARCHAR(MAX) = null
 )
 AS
 /***************************************************************************
 Created by        :     Jignesh Patel
 Created date      :     2022/04/04
 Last modified by  :     Mubin Saiyed
-Last modified     :     2022/12/16
-Comments		  :		Service Fields Added
+Last modified     :     2023/06/28
+Comments		  :		AtClient field added
 ***************************************************************************/
 BEGIN
 if @Length = -1 Set @Length = 9223372036854775807 
@@ -278,7 +279,9 @@ CertificateStatusColor varchar(5000),
 ReadingDate datetime,
 ODODescription varchar(5000),
 CloseReadingNum int,
-PreviousReading int
+PreviousReading int,
+AtClientID int,
+AtClientName varchar(5000)
 )
 
 
@@ -337,7 +340,9 @@ ISNULL(fcertst.Colour,'#000000') as CertificateStatusColor,
 odokm.ReadingDate,
 odokm.ODODescription,
 odokm.CloseReadingNum,
-odokm.PreviousReading
+odokm.PreviousReading,
+bd.AtClientID,
+ac.Value AtClientName
 from FleetDetails bd
 left join Users u on bd.ModifiedBy = u.UserID
 LEFT join Staff stf on u.StaffID = stf.StaffID
@@ -356,6 +361,7 @@ left join #LastODOKms odokm on bd.fleetID = odokm.fleetID
 left join #KmNextServices ns on bd.fleetID = ns.fleetID
 left join #LatestFleetCertificate fcert on bd.fleetID = fcert.FleetID
 left join Lookup fcertst on fcert.FleetCertificateStatusID = fcertst.LookupID
+left join Lookup ac on bd.AtClientID = ac.LookupID
 where 
 (@Category IS NULL OR CharIndex(',' + convert(varchar,bd.CategoryID) +',' ,  ',' + @Category + ',') > 0) AND
 (@Segmets IS NULL OR CharIndex(',' + convert(varchar,bd.SegmentID) +',' ,  ',' + @Segmets + ',') > 0) AND
@@ -399,7 +405,8 @@ where
 (@CertificateStatusList IS NULL OR CharIndex(',' + convert(varchar,fcert.FleetCertificateStatusID) +',' ,  ',' + @CertificateStatusList + ',') > 0) AND
 ((@CertificateStartDate IS NULL AND @CertificateEndDate IS NULL) OR (CAST(fcert.StartDate as date) >= CAST(@CertificateStartDate as date) AND CAST(fcert.EndDate as date) <= CAST(@CertificateEndDate as date))) AND
 ((@ManufactureStartDate IS NULL AND @ManufactureEndDate IS NULL) OR (CAST(bd.ManufactureDate as date) >= CAST(@ManufactureStartDate as date) AND CAST(bd.ManufactureDate as date) <= CAST(@ManufactureEndDate as date))) AND
-((@LicenseExpStartDate IS NULL AND @LicenseExpEndDate IS NULL) OR (CAST(bd.LicenseExp as date) >= CAST(@LicenseExpStartDate as date) AND CAST(bd.LicenseExp as date) <= CAST(@LicenseExpEndDate as date)))
+((@LicenseExpStartDate IS NULL AND @LicenseExpEndDate IS NULL) OR (CAST(bd.LicenseExp as date) >= CAST(@LicenseExpStartDate as date) AND CAST(bd.LicenseExp as date) <= CAST(@LicenseExpEndDate as date))) AND
+(@AtClientList IS NULL OR CharIndex(',' + convert(varchar,bd.AtClientID) +',' ,  ',' + @AtClientList + ',') > 0)
 
 set @Count = (select COUNT(FleetID) from @List)
 
@@ -498,6 +505,14 @@ CASE WHEN @SortOrder = 'asc' AND @SortBy = 48 THEN B.CertificateEndDate END,
 CASE WHEN @SortOrder = 'desc' AND @SortBy = 48 THEN B.CertificateEndDate END desc,
 CASE WHEN @SortOrder = 'asc' AND @SortBy = 49 THEN B.CertificateStatusName END,
 CASE WHEN @SortOrder = 'desc' AND @SortBy = 49 THEN B.CertificateStatusName END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 50 THEN B.ReadingDate END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 50 THEN B.ReadingDate END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 51 THEN B.ODODescription END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 51 THEN B.ODODescription END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 52 THEN B.CloseReadingNum END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 52 THEN B.CloseReadingNum END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 53 THEN B.AtClientName END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 53THEN B.AtClientName END desc,
 CASE WHEN @SortOrder is null AND @SortBy = 0 THEN B.ModifiedDate END desc
 OFFSET     @Start ROWS       -- skip 10 rows
 FETCH NEXT @Length ROWS ONLY
