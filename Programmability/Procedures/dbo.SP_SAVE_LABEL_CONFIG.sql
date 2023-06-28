@@ -6,7 +6,7 @@ CREATE Procedure [dbo].[SP_SAVE_LABEL_CONFIG]
 @IsQLink INT = null,
 @Module varchar(100) = null,
 @ID int = null,
-@Value varchar(100) = null,
+@Value nvarchar(max) = null,
 @Color varchar(100) = null,
 @Type varchar(100) = null
 as
