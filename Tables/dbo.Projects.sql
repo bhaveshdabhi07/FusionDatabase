@@ -153,7 +153,7 @@
   [SignOffJobTypeName] [varchar](250) NULL,
   [SignOffJobTitle] [varchar](250) NULL,
   [SignOffContactNo] [varchar](250) NULL,
-  [SignOffComments] [varchar](250) NULL,
+  [SignOffComments] [varchar](2000) NULL,
   [IsClientSignature] [bit] NULL,
   [InvoiceEntityID] [int] NULL,
   [signatureConsignors0] [image] NULL,
