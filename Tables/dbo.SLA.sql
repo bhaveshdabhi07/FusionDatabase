@@ -10,6 +10,7 @@
   [IsAllProjects] [bit] NULL,
   [IsAllTaskTypes] [bit] NULL,
   [SLADescription] [varchar](250) NULL,
+  [MultiBillingLineID] [int] NULL,
   CONSTRAINT [PK_SLA] PRIMARY KEY CLUSTERED ([SLAID])
 )
 ON [PRIMARY]

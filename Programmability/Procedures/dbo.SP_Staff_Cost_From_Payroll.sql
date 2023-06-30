@@ -1,14 +1,12 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE procedure [dbo].[SP_Staff_Cost_From_Payroll] As
 
 
 --Created by	:	Hal Fynn
 --Created date	:	2017/03/28 17:12
---Last modified	:	2020/04/06 17:06
+--Modified by	:   Dylan
+--Last modified	:	2023/06/09 07:06
 
 
 
@@ -16,13 +14,29 @@ INSERT INTO StaffCost (StaffID, ValidFrom, ValidTo, IsHourlyContractor, HoursPer
 ExchangeRateID, AnnualPayrollCosts, AnnualExpenseClaims, AnnualOverheadCosts,AnnualBonusProvisions, AdditionalCostPerBillingHour, EstAnnualCost, EstMonthlyCost, EstHourlyCost, OverrideEstHourlyCost)
 
 SELECT 
-StaffID, ValidFrom, ValidTo, IsHourlyContractor, HoursPerDay, AnnualWorkDays, AnnualLeaveDays, ClientPaidAnnualLeaveDays,AnnualSickLeaveDays, IdleDays, EstAnnualWorkDays, EstWorkHours, 
-ExchangeRateID, AnnualPayrollCosts, AnnualExpenseClaims, AnnualOverheadCosts,AnnualBonusProvisions, AdditionalCostPerBillingHour, 
-AnnualPayrollCosts + AnnualExpenseClaims + AnnualOverheadCosts + AnnualBonusProvisions + (AdditionalCostPerBillingHour * EstWorkHours) as [EstAnnualCost], 
-(AnnualPayrollCosts + AnnualExpenseClaims + AnnualOverheadCosts + AnnualBonusProvisions + (AdditionalCostPerBillingHour * EstWorkHours)) / 12.0 as [EstMonthlyCost], 
---(AnnualPayrollCosts + AnnualExpenseClaims + AnnualOverheadCosts + AnnualBonusProvisions + (AdditionalCostPerBillingHour * EstWorkHours)) / EstWorkHours as  [EstHourlyCost],
-(AnnualPayrollCosts + AnnualExpenseClaims + AnnualOverheadCosts + AnnualBonusProvisions + (AdditionalCostPerBillingHour * EstWorkHours)) /12 / (SELECT  sum(isnull(HoursDone,0)) FROM Timesheet WHERE DeveloperID = A.UserID AND TimesheetDate BETWEEN A.ValidFrom AND A.ValidTo )  as  [ActualHourlyCost],
-1 as [OverrideEstHourlyCost]
+	StaffID, 
+	ValidFrom, 
+	ValidTo, 
+	IsHourlyContractor, 
+	HoursPerDay, 
+	AnnualWorkDays, 
+	AnnualLeaveDays, 
+	ClientPaidAnnualLeaveDays,
+	AnnualSickLeaveDays, 
+	IdleDays, 
+	EstAnnualWorkDays, 
+	EstWorkHours, 
+	ExchangeRateID, 
+	AnnualPayrollCosts, 
+	AnnualExpenseClaims, 
+	AnnualOverheadCosts,
+	AnnualBonusProvisions, 
+	AdditionalCostPerBillingHour, 
+	AnnualPayrollCosts + AnnualExpenseClaims + AnnualOverheadCosts + AnnualBonusProvisions + (AdditionalCostPerBillingHour * EstWorkHours) as [EstAnnualCost], 
+	(AnnualPayrollCosts + AnnualExpenseClaims + AnnualOverheadCosts + AnnualBonusProvisions + (AdditionalCostPerBillingHour * EstWorkHours)) / 12.0 as [EstMonthlyCost], 
+	--(AnnualPayrollCosts + AnnualExpenseClaims + AnnualOverheadCosts + AnnualBonusProvisions + (AdditionalCostPerBillingHour * EstWorkHours)) / EstWorkHours as  [EstHourlyCost],
+	CASE SUM(HoursDone) WHEN 0 THEN 0 ELSE (AnnualPayrollCosts + AnnualExpenseClaims + AnnualOverheadCosts + AnnualBonusProvisions + (AdditionalCostPerBillingHour * EstWorkHours)) /12 / SUM(HoursDone) END  as  [ActualHourlyCost],
+	1 as [OverrideEstHourlyCost]
 FROM (
 		SELECT AP.StaffID,U.UserID, 
 		CASE WHEN  Day(AP.FromDate) < 15 THEN
@@ -55,32 +69,57 @@ FROM (
 		null as [EstHourlyCost]
 		FROM AccPayroll AP
 		LEFT JOIN (SELECT DocID, sum(Amount) as [EarnAndBenefit] FROM AccPayrollEarnings WHERE isnull(IsBenefit,0) = 0 Group By DocID) PE
-		ON AP.DocID = PE.DocID
+			ON AP.DocID = PE.DocID
 		LEFT JOIN (SELECT DocID, sum(Amount) as [CompanyContribution] FROM AccPayrollDeductions WHERE isnull(IsEmployerDeduction,0) = 1 GROUP BY DocID) PD
-		ON AP.DocID = PD.DocID
+			ON AP.DocID = PD.DocID
 		LEFT JOIN (SELECT Max(StaffCostID) as [LastStaffCostID], StaffID FROM StaffCost GROUP BY StaffID) LSC
-		ON AP.StaffID = LSC.StaffID
+			ON AP.StaffID = LSC.StaffID
 		LEFT JOIN (SELECT * FROM StaffCost) SC
-		ON LSC.LastStaffCostID = SC.StaffCostID
+			ON LSC.LastStaffCostID = SC.StaffCostID
 		LEFT JOIN (SELECT StaffID, IsContractor, LeaveProfileID FROM Staff) S
-		ON AP.StaffID = S.StaffID
+			ON AP.StaffID = S.StaffID
 		LEFT JOIN (SELECT * FROM LeaveProfileDetails) LPD
-		ON S.LEaveProfileID = LPD.LeaveDefaultID
+			ON S.LEaveProfileID = LPD.LeaveDefaultID
 		LEFT JOIN (SELECT Count(PublicHolidayID) as [HolidayCount], CountryID FROM PublicHoliday where (isnull(thisYear,0) = 0 OR (isnull(thisYear,0) = 1 and year([Date]) = year(getdate()))) GROUP BY CountryID ) PH
-		ON LPD.CountryID =  PH.CountryID
+			ON LPD.CountryID =  PH.CountryID
 		LEFT JOIN (SELECT * FROM StaffCostOverhead) SCO
-		ON dateadd(day,10,SCO.Period ) between AP.FromDate AND  AP.ToDate
+			ON dateadd(day,10,SCO.Period ) between AP.FromDate AND  AP.ToDate
 		LEFT JOIN (SELECT StaffID, ValidFrom, ValidTo FROM StaffCost) SCExists
-		ON AP.StaffID = SCExists.StaffID AND  (AP.FromDate BETWEEN SCExists.[ValidFrom] AND SCExists.[ValidTo] OR AP.TODate BETWEEN SCExists.[ValidFrom] AND SCExists.[ValidTo] OR (AP.FromDate <= SCExists.[ValidFrom] AND AP.ToDate >= SCExists.[ValidTo]))
+			ON AP.StaffID = SCExists.StaffID AND  (AP.FromDate BETWEEN SCExists.[ValidFrom] AND SCExists.[ValidTo] OR AP.TODate BETWEEN SCExists.[ValidFrom] AND SCExists.[ValidTo] OR (AP.FromDate <= SCExists.[ValidFrom] AND AP.ToDate >= SCExists.[ValidTo]))
 		LEFT JOIN (SELECT UserID, StaffID FROM users) U
-		ON S.StaffID = U.StaffID
+			ON S.StaffID = U.StaffID
 		WHERE 
 		isnull(S.StaffID,0) <> 0
 		AND SCExists.StaffID is null
 		
 	) A
+LEFT JOIN (SELECT DeveloperID,TimesheetDate,sum(isnull(HoursDone,0)) as HoursDone FROM Timesheet GROUP BY DeveloperID,TimesheetDate) SHours
+			ON SHours.DeveloperID = A.UserID
+				AND SHours.TimesheetDate BETWEEN A.ValidFrom AND A.ValidTo 
+
+GROUP BY StaffID, 
+	ValidFrom, 
+	ValidTo, 
+	IsHourlyContractor, 
+	HoursPerDay, 
+	AnnualWorkDays, 
+	AnnualLeaveDays, 
+	ClientPaidAnnualLeaveDays,
+	AnnualSickLeaveDays, 
+	IdleDays, 
+	EstAnnualWorkDays, 
+	EstWorkHours, 
+	ExchangeRateID, 
+	AnnualPayrollCosts, 
+	AnnualExpenseClaims, 
+	AnnualOverheadCosts,
+	AnnualBonusProvisions, 
+	AdditionalCostPerBillingHour
 
 ORDER BY A.StaffID, A.ValidFrom
+
+
+
 
 
 UPDATE Staff SET

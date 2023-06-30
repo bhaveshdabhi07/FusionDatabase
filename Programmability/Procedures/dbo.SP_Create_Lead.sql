@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE procedure [dbo].[SP_Create_Lead] (@Company VARCHAR(100), @FirstName VARCHAR(100), @Surname VARCHAR(100),
 										@Email VARCHAR(100), @Tel VARCHAR(100), @Notes VARCHAR(500), @IsAllDiv INT,
 										@Converted INT, @InActive INT, @Subject VARCHAR(200), @LeadStatusValue VARCHAR(50), @LeadFromValue VARCHAR(50))
@@ -8,8 +7,8 @@ AS
 /***************************************************************************
 Created by        :     Ntombi Sikhosana
 Created date      :     2019/03/18
-Last modified by  :     Ntombi Sikhosana
-Last modified     :     2019/04/05 07:12
+Last modified by  :     Freddy
+Last modified     :     2023/06/22
 
 ***************************************************************************/
 BEGIN
@@ -47,13 +46,34 @@ BEGIN
 			SELECT 'ERROR! LEAD FROM ID NOT FOUND.'
 		END
 
+		declare @entity_id INT = 0
+		set @entity_id = (Select Top 1 EntityID From Entity Where Company = @Company)
+
+		IF (ISNULL(@entity_id,0) = 0)
+		BEGIN
+			SET @entity_id = (Select Top 1 EntityID From EntityContact Where Email = @Email)
+		END
+
+		IF (ISNULL(@entity_id,0) = 0)
+		BEGIN
+			SET @entity_id = (Select Top 1 EntityID From Entity Where Switchboard = @Tel)
+		END
+
+		IF (ISNULL(@entity_id,0) = 0)
+		BEGIN
+			SET @entity_id = (Select Top 1 EntityID From EntityContact Where Phone1 = @Tel OR Cell = @Tel)
+		END
+
+
 	IF @flag = 0
 		BEGIN
-			INSERT INTO Entity(Company, InActive, DateAdded, DateModified) 
-				VALUES (@Company, @InActive, @date, @date) 
+			IF (ISNULL(@entity_id,0) = 0)
+			BEGIN
+				INSERT INTO Entity(Company, InActive, DateAdded, DateModified) 
+					VALUES (@Company, @InActive, @date, @date) 
 
-			declare @entity_id INT = SCOPE_IDENTITY()
-
+				SET @entity_id = SCOPE_IDENTITY()
+			END
 			INSERT INTO EntityContact(EntityID, FirstName, Surname, Phone1, Email, InActive, DateAdded, DateModified)
 				VALUES (@entity_id, @FirstName, @Surname, @Tel, @Email, @InActive, @date, @date)
 

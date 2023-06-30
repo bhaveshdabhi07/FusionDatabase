@@ -100,6 +100,11 @@ begin
 	THROW 51000, @msg , 1
 end
 
+if(@Markup is not null)
+begin
+	set @Markup = convert(varchar(max),convert(decimal(19,2) , @Markup)/100);
+end
+
 if(isnull(@UseLandedCost,0) = 1)
 begin
 	-- Landed cost Logic
@@ -142,7 +147,7 @@ begin
 			SET @Markup = (@TotalSellingPrice / IIf(@CostPriceEx = 0, 1, @CostPriceEx) - 1) * 100		
 	end
 end
-print 'Cost Price: ' + @CostPriceEx
+	print 'Cost Price: ' + @CostPriceEx
 	--- CalcPrice Logic
 
 	SELECT Top 1 @Ratio = isnull(SoldByToPurchasedByRatio,1) From AccStock where stockid = @StockID

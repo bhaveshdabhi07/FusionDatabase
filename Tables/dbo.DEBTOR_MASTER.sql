@@ -81,6 +81,7 @@
   [TripID] [int] NULL,
   [LiabilityID] [bigint] NULL,
   [RentalID] [int] NULL,
+  [CollectionAddressID] [bigint] NULL,
   CONSTRAINT [PK_DEBTOR_MASTER] PRIMARY KEY CLUSTERED ([DocID])
 )
 ON [PRIMARY]

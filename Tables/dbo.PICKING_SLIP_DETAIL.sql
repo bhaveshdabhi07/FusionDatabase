@@ -14,6 +14,8 @@
   [CancelledDate] [datetime] NULL,
   [CancelledReason] [varchar](500) NULL,
   [IsPrinted] [bit] NULL,
+  [QtyDebriefed] [int] NULL,
+  [DebriefType] [varchar](50) NULL,
   CONSTRAINT [PK_PICKING_SLIP_DETAIL] PRIMARY KEY CLUSTERED ([LineID])
 )
 ON [PRIMARY]

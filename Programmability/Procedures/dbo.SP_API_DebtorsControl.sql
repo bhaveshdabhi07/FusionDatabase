@@ -2,8 +2,8 @@
 GO
 CREATE PROCEDURE [dbo].[SP_API_DebtorsControl]
 (
-	@FromDate datetime,
-	@EndDate datetime,
+	@FromDate datetime = NULL,
+	@EndDate datetime = NULL,
 	@DocNo bigint = NULL,
 	@Client varchar(max) = NULL,
 	@Division varchar(max) = NULL,
@@ -11,9 +11,19 @@ CREATE PROCEDURE [dbo].[SP_API_DebtorsControl]
 	@ReportCat varchar(max) = NULL,
 	@Start int = 0,
 	@Length int = 999,
-	@DocType varchar(max) = NULL
+	@DocType varchar(max) = NULL,
+	@FromDateCreated datetime = NULL,
+	@EndDateCreated datetime = NULL
 )
 AS
+
+--Created by		: ¯\_(ツ)_/¯
+--Created date		: ¯\_(ツ)_/¯
+--Last modified by	: Jarod
+--Last modified		: 2023/06/26 13:40
+--Comment			: Changed Division from wildcard search to an explicit search
+
+
 --DECLARE @FromDate datetime = '2021/01/01 00:00:00'
 --DECLARE @EndDate datetime = '2023/04/25 00:00:00'
 --DECLARE @DocNo bigint = 0
@@ -26,12 +36,11 @@ AS
 --DECLARE @DocType varchar(max) = 'Invoice'
 
 
-SET @EndDate = DateAdd(day,1,@EndDate)
-SET @EndDate = DateAdd(second,-1,@EndDate)
 
-
-
-DECLARE @DivisionID int = (Select Top 1 LookupID From Lookup where Class = 'Divisions' AND Value LIKE '%' + @Division + '%' Order By LookupID)
+--Jarod - 2023/06/26 - This was changed from a wildcard search to an explicit search
+--This was due to PPLE having a division 'Pple Hospitality'(ID 23039) and 'Hospitality'(ID 32735)
+--Results were not being displayed due to the incorrect division being selected
+DECLARE @DivisionID int = (Select Top 1 LookupID From Lookup where Class = 'Divisions' AND Value = @Division Order By LookupID)
 DECLARE @ReportCatID int = (Select Top 1 LookupID From Lookup where Class = 'GLReportCategory' AND Value = @ReportCat Order By LookupID)
 
 
@@ -43,7 +52,9 @@ Select
 	DM.DocNo,
 	DM.DocStatus,
 	DM.Descr as [Description],
+	DM.ClientPO as [OrderNumber],
 	ISNULL(RC.Value,'') as [ReportCategory],
+	DM.DateCreated,
 	DM.DateCompleted,
 	ISNULL(DD.TotalExcl,0) as [TotalExcl],
 	ISNULL(ROUND(DD.TotalVAT,2),0) as [TotalVAT],
@@ -68,7 +79,8 @@ Left Join Lookup DIV
 ON DM.DivisionID = DIV.LookupID
 Left Join Lookup RC
 ON E.ReportCategoryID = RC.LookupID
-Where DM.DateCompleted BETWEEN @FromDate AND @EndDate
+Where (DM.DateCompleted BETWEEN @FromDate AND @EndDate or isnull(@FromDate, '') = '' or isnull(@EndDate, '') = '')
+AND (DM.DateCreated BETWEEN @FromDateCreated AND @EndDateCreated or isnull(@FromDateCreated, '') = '' or isnull(@EndDateCreated, '') = '')
 AND (ISNULL(@DocNo,0) = 0 OR DM.DocNo = @DocNo)
 AND (ISNULL(@Client,'') = '' OR E.Company LIKE '%' + @Client + '%')
 AND (ISNULL(@Description,'') = '' OR DM.Descr LIKE '%' + @Description + '%')
@@ -102,7 +114,8 @@ Left Join Lookup DIV
 ON DM.DivisionID = DIV.LookupID
 Left Join Lookup RC
 ON E.ReportCategoryID = RC.LookupID
-Where DM.DateCompleted BETWEEN @FromDate AND @EndDate
+Where (DM.DateCompleted BETWEEN @FromDate AND @EndDate or isnull(@FromDate, '') = '' or isnull(@EndDate, '') = '')
+AND (DM.DateCreated BETWEEN @FromDateCreated AND @EndDateCreated or isnull(@FromDateCreated, '') = '' or isnull(@EndDateCreated, '') = '')
 AND (ISNULL(@DocNo,0) = 0 OR DM.DocNo = @DocNo)
 AND (ISNULL(@Client,'') = '' OR E.Company LIKE '%' + @Client + '%')
 AND (ISNULL(@Description,'') = '' OR DM.Descr LIKE '%' + @Description + '%')
@@ -142,7 +155,8 @@ Left Join Lookup DIV
 ON DM.DivisionID = DIV.LookupID
 Left Join Lookup RC
 ON E.ReportCategoryID = RC.LookupID
-Where DM.DateCompleted BETWEEN @FromDate AND @EndDate
+Where (DM.DateCompleted BETWEEN @FromDate AND @EndDate or isnull(@FromDate, '') = '' or isnull(@EndDate, '') = '')
+AND (DM.DateCreated BETWEEN @FromDateCreated AND @EndDateCreated or isnull(@FromDateCreated, '') = '' or isnull(@EndDateCreated, '') = '')
 AND (ISNULL(@DocNo,0) = 0 OR DM.DocNo = @DocNo)
 AND (ISNULL(@Client,'') = '' OR E.Company LIKE '%' + @Client + '%')
 AND (ISNULL(@Description,'') = '' OR DM.Descr LIKE '%' + @Description + '%')

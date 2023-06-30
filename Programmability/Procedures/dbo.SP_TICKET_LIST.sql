@@ -480,8 +480,8 @@ Left Join Lookup ET
 Left Join LinkLookup EST  
 	on ISNULL(T.EntitySubtypeID,E.entitysubtypeid) = EST.LinkLookupID 
 	AND EST.class = 'EntitySubType'
-Left Join (SELECT TicketID,MachineID FROM TicketMachine) TICMACH  
-	on T.ticketID = TICMACH.TicketID  
+Left Join (SELECT TicketID,MachineID FROM TicketMachine where TicketID is not null) TICMACH  
+	on T.ticketID = TICMACH.TicketID
 Left Join (Select (ISNULL(MachineNumber,'') + ISNULL((' - ' + MachineDescription),'')) as MacDetails, * From MachineDetails) MACHDET  
 	on TICMACH.MachineID = MACHDET.MachineConfigID
 Left Join (SELECT StockID,StockDescription FROM AccStock) AST 
@@ -748,8 +748,8 @@ Left Join Lookup ET
 Left Join LinkLookup EST  
 	on ISNULL(T.EntitySubtypeID,E.entitysubtypeid) = EST.LinkLookupID 
 	AND EST.class = 'EntitySubType'
-Left Join (SELECT TicketID,MachineID FROM TicketMachine) TICMACH  
-	on T.ticketID = TICMACH.TicketID  
+Left Join (SELECT TicketID,MachineID FROM TicketMachine where TicketID is not null) TICMACH  
+	on T.ticketID = TICMACH.TicketID
 Left Join (Select (ISNULL(MachineNumber,'') + ISNULL((' - ' + MachineDescription),'')) as MacDetails, * From MachineDetails) MACHDET  
 	on TICMACH.MachineID = MACHDET.MachineConfigID
 Left Join (SELECT StockID,StockDescription FROM AccStock) AST 

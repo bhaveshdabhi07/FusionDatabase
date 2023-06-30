@@ -7,7 +7,7 @@ AS
 Created by		:	Hal Fynn
 Created date	:	2015/01/01 00:00
 Last modified by:	Dylan Auton
-Last modified	:	2023/05/12 12:00
+Last modified	:	2023/06/08 12:00
 
 DO NOT MAKE A SINGLE CHANGE TO THIS VIEW!!! EVER!!!!
 ***************************************************************************/
@@ -963,7 +963,7 @@ SET
 	SickLeaveAccrued = isnull(OB.[SickOB],0) + isnull(SickLeaveAccrued,0), 
 	CasualLeaveAccrued = isnull(OB.[CasualOB],0) + isnull(CasualLeaveAccrued,0), 
 	FamilyLeaveAccrued = isnull(OB.[FamilyOB],0) ,
-	StudyLeaveAccrued = isnull(OB.[StudyOB],0),
+	StudyLeaveAccrued = isnull(OB.[StudyOB],0) + ISNULL(StudyLeaveAccrued,0),
 	OvertimeLeaveAccrued = isnull(OB.[OvertimeOB],0) ,
 	--non-accruing leave (comes off of the leave taken):
 	DiscretionaryLeaveDayTaken = - isnull(OB.[DiscretionaryOB],0),
