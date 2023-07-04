@@ -12,7 +12,7 @@ CREATE Procedure [dbo].[sp_API_DataImport_Prices]
 	 @NeverExpire	 	bit,
 	 @IsMarginBased	 	bit,
 	 @CalcPriceUsing  	varchar(max),
-	 @Markup 		 	varchar(max), --decimal(19,2),
+	 @Markup 		 	money, --decimal(19,2),
 	 @PriceCategoryID 	bigint ,
 	 @SupplierID 	 	bigint ,
 	 @UseLandedCost 	 	bit ,
@@ -54,8 +54,6 @@ declare @ForexBasePrice		money;
 declare @PriceFromDocTotals bit 
 declare @CalcPriceUsingPerc decimal;
 */
-
-
 
 declare @StockID bigint  ;
 declare @ForExMultiplier decimal;
@@ -100,10 +98,16 @@ begin
 	THROW 51000, @msg , 1
 end
 
-if(@Markup is not null)
-begin
-	set @Markup = convert(varchar(max),convert(decimal(19,2) , @Markup)/100);
-end
+	if (ISNULL(@sellingpriceEx,0) <> 0 OR ISNULL(@CostPriceEx,0) <> 0)
+	begin
+		SET @Markup = CASE WHEN ISNULL(@CostPriceEx,0) = 0 THEN @sellingpriceEx ELSE ISNULL(@sellingpriceEx,0) / @CostPriceEx END
+	end
+
+
+--if(@Markup is not null)
+--begin
+--	set @Markup = convert(varchar(max),convert(decimal(19,2) , @Markup)/100);
+--end
 
 if(isnull(@UseLandedCost,0) = 1)
 begin

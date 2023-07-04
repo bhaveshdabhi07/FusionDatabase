@@ -41,7 +41,7 @@ BEGIN
 SET @TableName = (Select TableName From #FieldList Where ID = @Min)
 SET @FieldName = (Select FieldName From #FieldList Where ID = @Min)
 SET @DymamicSQL = 'Update ' + @TableName + '
-    SET ' + @FieldName + '  = ' + @EntityIDToRemain + '
+    SET ' + @FieldName + '  = ' + CONVERT(varchar,@EntityIDToRemain) + '
     WHERE ' + @FieldName + ' in ( ' + @EntityIDToRemove + ' )'
 
 exec (@DymamicSQL)
