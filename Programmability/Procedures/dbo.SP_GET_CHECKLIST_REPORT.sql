@@ -10,7 +10,8 @@ CREATE PROCEDURE [dbo].[SP_GET_CHECKLIST_REPORT]
 @ChecklistIDs as Nvarchar(max),
 @QuestionType as varchar(5000),
 @Question as varchar(5000),
-@Result as varchar(50)
+@Result as varchar(50),
+@DocNo as varchar(50)
 as
 
 /***************************************************************************
@@ -138,6 +139,7 @@ FROM (
 		(@QuestionType IS NULL OR jchecklist.QuestionType LIKE '%'+@QuestionType+'%') AND
 		(@Modules = '0' OR CharIndex(','+convert(varchar,jchecklist.Module)+',',','+@Modules+',')>0) AND
 		(@ChecklistIDs = '0' OR CharIndex(','+convert(varchar,jchecklist.ChecklistID)+',',','+@ChecklistIDs+',')>0) AND
+		(@DocNo IS NULL OR jchecklist.DocumentNo LIKE '%'+@DocNo+'%') AND
 		(@Question IS NULL OR jchecklist.Question LIKE '%'+@Question+'%') AND
 		(@Result IS NULL OR jchecklist.Result LIKE '%'+@Result+'%')
 	) B
