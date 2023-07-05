@@ -12,9 +12,9 @@ AS
 
 --Created by		:      Bhavesh Dabhi
 --Created date      :      2021/06/24 13:10
---Modified by		:      
---Last modified     :      
---Comment			:	   
+--Modified by		:      Mubin Saiyed
+--Last modified     :      2023/07/04
+--Comment			:	   solve same email issue for different type
 
 /*
 --SP Test Params
@@ -1325,7 +1325,6 @@ WHERE PF.ProcessFlowID is not null AND ISNULL(PF.InActive,1) = 0
 
 DELETE FROM @Trigger WHERE ID not in (SELECT ID FROM @ProcessFlow )
 
-
 UPDATE @Trigger
 SET ManagerUserID =  SMU.UserID 
 FROM @Trigger T
@@ -1557,6 +1556,7 @@ WHERE isnull(P.AttachDocument,0) = 1
 
 DECLARE @MessageList as TABLE
 (
+MessageType int,
 SendEmail bit,
 SendSMS bit,
 SendWhatsApp bit,
@@ -1581,8 +1581,8 @@ DECLARE @FromDisplayName varchar(500)
 set @FromDisplayName = (select SettingValue from SystemSetting where SettingName = 'PROCESSFLOW_EMAIL_DISPLAY_NAME')
 
 --EMAILS
-INSERT INTO @MessageList (SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService, CreatedByUserID, AttachDocument, AttachmentFiles,BccTo,ModuleID,TemplateName,TemplateID,DocID,DocType)
-SELECT distinct  1 as [SendEmail],  0 as [SendSMS],  0 as [SendWhatsApp], ST.Email  as [SendTo], @FromDisplayName as [SentFrom],
+INSERT INTO @MessageList (MessageType,SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService, CreatedByUserID, AttachDocument, AttachmentFiles,BccTo,ModuleID,TemplateName,TemplateID,DocID,DocType)
+SELECT DISTINCT ST.[Type],1 as [SendEmail],  0 as [SendSMS],  0 as [SendWhatsApp], ST.Email  as [SendTo], @FromDisplayName as [SentFrom],
 P.MessageSubject as MessageSubject, P.MessageBody, @CUrrentDate as DateCreated, PF.SendViaService,@TriggerUserID as CreatedByUserID, P.AttachDocument as AttachDocument,
 '' as AttachmentFiles,
 P.BCCTo,P.ModuleID,DT.UniqueTemplateName as TemplateName,DT.ID,T.TriggerID,T.TriggerArea
@@ -1596,19 +1596,19 @@ LEFT JOIN DocumentTemplate DT
 LEFT JOIN (SELECT EntityID, replace(replace(replace(replace(Company,' ','_'), '/', ''),'\',''),'.','') as [Company] FROM Entity) E
 	ON isnull(T.ClientID, T.SupplierID) = E.EntityID 
 LEFT JOIN (
-		SELECT ID, CreatorEmail as [Email], CreatorCell as [Cell], 1 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
+		SELECT 1 [Type],ID, CreatorEmail as [Email], CreatorCell as [Cell], 1 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
 		UNION ALL
-		SELECT ID, ClientEmail as [Email], ClientCell as [Cell], 0 as [SendToCreator], 1 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
+		SELECT 2 [Type],ID, ClientEmail as [Email], ClientCell as [Cell], 0 as [SendToCreator], 1 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
 		UNION ALL
-		SELECT ID, SupplierEmail as [Email], SupplierCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  1 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
+		SELECT 3 [Type],ID, SupplierEmail as [Email], SupplierCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  1 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
 		UNION ALL
-		SELECT ID, AssigneeEmail  as [Email], AssigneeCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  0 as [SendToSupplier], 1 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
+		SELECT 4 [Type],ID, AssigneeEmail  as [Email], AssigneeCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  0 as [SendToSupplier], 1 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
 		UNION ALL
-		SELECT ID, ManagerEmail as [Email], ManagerCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 1 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
+		SELECT 5 [Type],ID, ManagerEmail as [Email], ManagerCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 1 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
 		UNION ALL
-		SELECT ID, ClientManagerEmail as [Email], ClientManagerCell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 1 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
+		SELECT 6 [Type],ID, ClientManagerEmail as [Email], ClientManagerCell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 1 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
 		UNION ALL
-		SELECT ID, TRAS.Email as [Email], TRAS.Cell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],1 as [SendToNotifyUsers]  
+		SELECT 7 [Type],ID, TRAS.Email as [Email], TRAS.Cell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],1 as [SendToNotifyUsers]  
 		FROM @ProcessFlow PFF 
 		JOIN TicketReportAssignee TRA ON PFF.TriggerID = TRA.TicketID
 		JOIN Staff TRAS ON TRA.AssigneeID = TRAS.StaffID
@@ -1634,8 +1634,8 @@ WHERE PF.SendEmail = 1
 AND isnull(ST.Email,'') like '%@%.%' OR P.BCCTo LIKE '%@%.%'
 
 
-INSERT INTO @MessageList (SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService, CreatedByUserID, AttachDocument, AttachmentFiles,BccTo,ModuleID,TemplateName,TemplateID,DocID,DocType)
-SELECT distinct  1 as [SendEmail],  0 as [SendSMS],  0 as [SendWhatsApp], ST.Email  as [SendTo], @FromDisplayName as [SentFrom],
+INSERT INTO @MessageList (MessageType,SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService, CreatedByUserID, AttachDocument, AttachmentFiles,BccTo,ModuleID,TemplateName,TemplateID,DocID,DocType)
+SELECT  ST.[Type],1 as [SendEmail],  0 as [SendSMS],  0 as [SendWhatsApp], ST.Email  as [SendTo], @FromDisplayName as [SentFrom],
 P.MessageSubject as MessageSubject, P.MessageBody, @CUrrentDate as DateCreated, PF.SendViaService,@TriggerUserID as CreatedByUserID, P.AttachDocument as AttachDocument,
 '' as AttachmentFiles,
 P.BCCTo,P.ModuleID,DT.UniqueTemplateName as TemplateName,DT.ID,T.TriggerID,T.TriggerArea
@@ -1647,17 +1647,17 @@ JOIN (SELECT * FROM ProcessFlow) PF
 LEFT JOIN DocumentTemplate DT
 	ON PF.EmailTemplateID = DT.ID
 LEFT JOIN (
-		select act.ActivityID as ID, sss.Email from Activity act join Tickets ttt on act.TicketID = ttt.ticketID join Users uuu on ttt.userID = uuu.UserID join Staff sss on uuu.StaffID = sss.StaffID
+		select DISTINCT 8 [Type],act.ActivityID as ID, sss.Email from Activity act join Tickets ttt on act.TicketID = ttt.ticketID join Users uuu on ttt.userID = uuu.UserID join Staff sss on uuu.StaffID = sss.StaffID
 		UNION ALL
-		select act.ActivityID as ID, sss.Email from Activity act join TicketReportAssignee taa on act.TicketID = taa.ticketID join Staff sss on taa.AssigneeID = sss.StaffID
+		select DISTINCT 9 [Type],act.ActivityID as ID, sss.Email from Activity act join TicketReportAssignee taa on act.TicketID = taa.ticketID join Staff sss on taa.AssigneeID = sss.StaffID
 	) ST
 	ON  ST.ID  = T.TriggerID
 WHERE PF.SendEmail = 1 AND ISNULL(P.NotifyLinkedTicket,0) = 1
 AND ST.Email IS NOT NULL AND isnull(ST.Email,'') like '%@%.%' OR P.BCCTo LIKE '%@%.%'
 
 --SMS 
-INSERT INTO @MessageList (SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService ,CreatedByUserID,ModuleID,TemplateName,TemplateID,DocID,DocType,AttachDocument,AttachmentFiles)
-SELECT distinct 0 as [SendEmail],  1 as [SendSMS],  0 as [SendWhatsApp], ST.Cell  as [SendTo], null as [SentFrom],
+INSERT INTO @MessageList (MessageType,SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService ,CreatedByUserID,ModuleID,TemplateName,TemplateID,DocID,DocType,AttachDocument,AttachmentFiles)
+SELECT ST.[Type],0 as [SendEmail],  1 as [SendSMS],  0 as [SendWhatsApp], ST.Cell  as [SendTo], null as [SentFrom],
 P.MessageSubject, P.SMSBody , @CUrrentDate, PF.SendViaService, @TriggerUserID ,
 P.ModuleID, SST.UniqueTemplateName as TemplateName,SST.ID,T.TriggerID,T.TriggerArea,0,''
 FROM @Trigger T
@@ -1668,19 +1668,19 @@ JOIN (SELECT * FROM ProcessFlow) PF
 LEFT JOIN DocumentTemplate SST
 	ON PF.SMSTemplateID = SST.ID
 LEFT JOIN (
-		SELECT ID, CreatorEmail as [Email], CreatorCell as [Cell], 1 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
+		SELECT DISTINCT 1 [Type],ID, CreatorEmail as [Email], CreatorCell as [Cell], 1 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
 		UNION ALL
-		SELECT ID, ClientEmail as [Email], ClientCell as [Cell], 0 as [SendToCreator], 1 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
+		SELECT DISTINCT 2 [Type],ID, ClientEmail as [Email], ClientCell as [Cell], 0 as [SendToCreator], 1 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
 		UNION ALL
-		SELECT ID, SupplierEmail as [Email], SupplierCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  1 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
+		SELECT DISTINCT 3 [Type],ID, SupplierEmail as [Email], SupplierCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  1 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
 		UNION ALL
-		SELECT ID, AssigneeEmail  as [Email], AssigneeCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  0 as [SendToSupplier], 1 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
+		SELECT DISTINCT 4 [Type],ID, AssigneeEmail  as [Email], AssigneeCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  0 as [SendToSupplier], 1 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
 		UNION ALL
-		SELECT ID, ManagerEmail as [Email], ManagerCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 1 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
+		SELECT DISTINCT 5 [Type],ID, ManagerEmail as [Email], ManagerCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 1 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
 		UNION ALL
-		SELECT ID, ClientManagerEmail as [Email], ClientManagerCell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 1 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
+		SELECT DISTINCT 6 [Type],ID, ClientManagerEmail as [Email], ClientManagerCell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 1 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
 		UNION ALL
-		SELECT ID, TRAS.Email as [Email], TRAS.Cell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],1 as [SendToNotifyUsers]  
+		SELECT DISTINCT 7 [Type],ID, TRAS.Email as [Email], TRAS.Cell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],1 as [SendToNotifyUsers]  
 		FROM @ProcessFlow PFF 
 		JOIN TicketReportAssignee TRA ON PFF.TriggerID = TRA.TicketID
 		JOIN Staff TRAS ON TRA.AssigneeID = TRAS.StaffID
@@ -1708,8 +1708,8 @@ AND  len(isnull(ST.Cell,'')) > 9
 
 
 --Whatsapp 
-INSERT INTO @MessageList (SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService ,CreatedByUserID,ModuleID,TemplateName,TemplateID,DocID,DocType,AttachDocument,AttachmentFiles)
-SELECT distinct 0 as [SendEmail],  0 as [SendSMS],  1 as [SendWhatsApp], ST.Cell  as [SendTo], null as [SentFrom],
+INSERT INTO @MessageList (MessageType,SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService ,CreatedByUserID,ModuleID,TemplateName,TemplateID,DocID,DocType,AttachDocument,AttachmentFiles)
+SELECT ST.[Type],0 as [SendEmail],  0 as [SendSMS],  1 as [SendWhatsApp], ST.Cell  as [SendTo], null as [SentFrom],
 P.MessageSubject, P.WhatsAppBody , @CUrrentDate, PF.SendViaService, @TriggerUserID ,
 P.ModuleID, WT.UniqueTemplateName as TemplateName,WT.ID,T.TriggerID,T.TriggerArea,0,''
 FROM @Trigger T
@@ -1720,19 +1720,19 @@ JOIN (SELECT * FROM ProcessFlow) PF
 LEFT JOIN DocumentTemplate WT
 	ON PF.WhatsAppTemplateID = WT.ID
 LEFT JOIN (
-		SELECT ID, CreatorEmail as [Email], CreatorCell as [Cell], 1 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
+		SELECT DISTINCT 1 [Type],ID, CreatorEmail as [Email], CreatorCell as [Cell], 1 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
 		UNION ALL
-		SELECT ID, ClientEmail as [Email], ClientCell as [Cell], 0 as [SendToCreator], 1 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
+		SELECT DISTINCT 2 [Type],ID, ClientEmail as [Email], ClientCell as [Cell], 0 as [SendToCreator], 1 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
 		UNION ALL
-		SELECT ID, SupplierEmail as [Email], SupplierCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  1 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
+		SELECT DISTINCT 3 [Type],ID, SupplierEmail as [Email], SupplierCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  1 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
 		UNION ALL
-		SELECT ID, AssigneeEmail  as [Email], AssigneeCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  0 as [SendToSupplier], 1 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
+		SELECT DISTINCT 4 [Type],ID, AssigneeEmail  as [Email], AssigneeCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  0 as [SendToSupplier], 1 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
 		UNION ALL
-		SELECT ID, ManagerEmail as [Email], ManagerCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 1 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
+		SELECT DISTINCT 5 [Type],ID, ManagerEmail as [Email], ManagerCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 1 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
 		UNION ALL
-		SELECT ID, ClientManagerEmail as [Email], ClientManagerCell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 1 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
+		SELECT DISTINCT 6 [Type],ID, ClientManagerEmail as [Email], ClientManagerCell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 1 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
 		UNION ALL
-		SELECT ID, TRAS.Email as [Email], TRAS.Cell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],1 as [SendToNotifyUsers]  
+		SELECT DISTINCT 7 [Type],ID, TRAS.Email as [Email], TRAS.Cell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],1 as [SendToNotifyUsers]  
 		FROM @ProcessFlow PFF 
 		JOIN TicketReportAssignee TRA ON PFF.TriggerID = TRA.TicketID
 		JOIN Staff TRAS ON TRA.AssigneeID = TRAS.StaffID
