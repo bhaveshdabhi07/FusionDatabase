@@ -386,6 +386,10 @@ CREATE TABLE #TEMP
 	AdditionalDate3 datetime,
 	Additional1 VARCHAR(4000),
 	Additional2 VARCHAR(4000),
+	 ShippedWithID int,  
+	  WarrentySupplierID int,  
+	   TechnicianDroppedOffID int,  
+	    TechnicianReceivedID int 
 )  
   
 Insert Into #TEMP  
@@ -532,7 +536,11 @@ P.Vehicle,
  P.AdditionalDate2,
  P.AdditionalDate3,
  P.Additional1,
-P.Additional2
+P.Additional2,
+P.ShippedWith,
+P.WarrentySupplierID,
+P.TechDroppedOff,
+P.TechReceived
 From Projects P  
 Left Join Lookup LSTAT  
  ON P.ProjectStateID = LSTAT.LookupID  
