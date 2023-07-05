@@ -378,7 +378,12 @@ CREATE TABLE #TEMP
     ClientType VARCHAR(4000),  
        ClientSubType VARCHAR(4000),  
     AccountNumber VARCHAR(4000),  
-    QuoteForName VARCHAR(4000)  
+    QuoteForName VARCHAR(4000),
+	AdditionalDate1 datetime,
+	AdditionalDate2 datetime,
+	AdditionalDate3 datetime,
+	Additional1 VARCHAR(4000),
+	Additional2 VARCHAR(4000),
 )  
   
 Insert Into #TEMP  
@@ -518,7 +523,12 @@ Select
  typ.Value as ClientType,  
  styp.Value as ClientSubType,  
  E.accountnum,  
- QF.Value  
+ QF.Value,
+ P.AdditionalDate1,
+ P.AdditionalDate2,
+ P.AdditionalDate3,
+ P.Additional1,
+P.Additional2
 From Projects P  
 Left Join Lookup LSTAT  
  ON P.ProjectStateID = LSTAT.LookupID  
