@@ -335,8 +335,10 @@ CREATE TABLE #TEMP
     isChecklistCaptured bit,  
     SupplierID INT,  
     Supplier VARCHAR(4000),  
+	SupplierContactID int,
     AssetName VARCHAR(4000),  
     MachineSerialNumbers NVARCHAR(MAX),  
+	VehicleID int,
     VehicleName VARCHAR(4000),  
     InvoiceEntity VARCHAR(4000),  
     ClientPO Nvarchar(4000),  
@@ -436,11 +438,13 @@ Select
  CASE WHEN jc.JobChecklistID > 0 THEN 1 ELSE 0 END as [isChecklistCaptured],  
  SUPPL.EntityID as [SupplierID],  
  SUPPL.Company as [Supplier],  
+ P.SupplierContactID,
  ISNULL(ISNULL(ASS.SerialNo,'') + ' - ' + ISNULL(AST.StockDescription,''),'') as [AssetName],  
  [MachineSerialNumbers] = JSON_VALUE(  
         REPLACE(  
          (Select _ = MD.Serialno From JobMachine JM Left Join MachineDetails MD ON JM.MachineID = MD.MachineConfigID Where JM.JOBID = P.ProjectID FOR JSON PATH)  
          ,'"},{"_":"',', '),'$[0]._'),  
+P.Vehicle,
  A.SerialNo + ISNULL(' - ' + LM.Value,'') + ISNULL(' - ' + FD.VehicleModel,'') as [VehicleName],  
  INVENT.Company as [InvoiceEntity],  
  P.ClientPO as [ClientPO],  
