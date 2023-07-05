@@ -18,6 +18,7 @@
   [StartDate] [datetime] NULL,
   [StartLocation] [int] NULL,
   [ReportingTo] [int] NULL,
+  [Feedback] [nvarchar](max) NULL,
   CONSTRAINT [PK_Onboarding] PRIMARY KEY CLUSTERED ([OnboardingID])
 )
 ON [PRIMARY]
