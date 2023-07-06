@@ -336,6 +336,7 @@ CREATE TABLE #TEMP
     SupplierID INT,  
     Supplier VARCHAR(4000),  
 	SupplierContactID int,
+	 SupplierContactName VARCHAR(4000),  
     AssetName VARCHAR(4000),  
     MachineSerialNumbers NVARCHAR(MAX),  
 	VehicleID int,
@@ -443,6 +444,7 @@ Select
  SUPPL.EntityID as [SupplierID],  
  SUPPL.Company as [Supplier],  
  P.SupplierContactID,
+ SUPPLCONT.FirstName + ' ' + SUPPLCONT.Surname as SupplierContactName,
  ISNULL(ISNULL(ASS.SerialNo,'') + ' - ' + ISNULL(AST.StockDescription,''),'') as [AssetName],  
  [MachineSerialNumbers] = JSON_VALUE(  
         REPLACE(  
@@ -592,6 +594,8 @@ Left Join (Select MAX(DATE) as [Date], JobID From JobStatus_Log Group By JobID) 
  ON P.ProjectID = JSL.JobID  
 Left Join Entity SUPPL  
  ON P.SupplierID = SUPPL.EntityID  
+ Left Join EntityContact SUPPLCONT
+ ON P.SupplierContactID = SUPPLCONT.EntityContactID  
 Left Join AccAsset ASS  
  ON P.MasterAssetID = ASS.AssetID  
 Left Join AccStock AST  
