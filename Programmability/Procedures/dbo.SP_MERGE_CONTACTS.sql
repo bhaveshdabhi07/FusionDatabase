@@ -22,11 +22,15 @@ c.name as [FieldName]
 FROM Syscolumns c 
 left join sysobjects o 
 on c.id = o.id 
+INNER JOIN  
+    sys.types ty ON c.xusertype = ty.user_type_id
 where c.xtype = 56
 and o.name <> 'EntityContact' 
 AND o.name not like 'vw%' 
 AND (c.name like 'EntityContactID' OR c.name like 'ContactID' OR c.name like 'AttentionOf'  )
-and o.xtype <> 'V'
+and o.xtype NOT IN ('V','TF','TT') 
+and ty.name = 'int'
+and c.colstat = 0
 
 
 DECLARE @TableName VARCHAR(1000)
@@ -41,13 +45,13 @@ BEGIN
 SET @TableName = (Select TableName From #ContactFieldList Where ID = @Min)
 SET @FieldName = (Select FieldName From #ContactFieldList Where ID = @Min)
 SET @DymamicSQL = 'Update ' + @TableName + '
-    SET ' + @FieldName + '  = ' + CONVERT(varchar,@EntityContactIDToRemain) + '
-    WHERE ' + @FieldName + ' in ( ' + @EntityIDContactToRemove + ' )'
+	SET ' + @FieldName + '  = ' + CONVERT(varchar,@EntityContactIDToRemain) + '
+    WHERE CharIndex('','' + convert(varchar,'+@FieldName+') +'','' ,  '','+ @EntityIDContactToRemove+ ','') > 0'
 
 exec (@DymamicSQL)
 
 SET @Min = (Select Min(ID) From #ContactFieldList Where ID > @Min)
 END
 
-Delete From EntityContact Where EntityID IN (@EntityIDContactToRemove)
+Delete From EntityContact Where CharIndex(',' + convert(varchar,EntityContactID) +',' ,  ',' + @EntityIDContactToRemove + ',') > 0
 GO
