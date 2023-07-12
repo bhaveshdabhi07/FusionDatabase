@@ -44,6 +44,7 @@
   [StaffNum] [varchar](500) NULL,
   [NickName] [varchar](50) NULL,
   [Profile] [nvarchar](max) NULL,
+  [WorkPermitExpiryDate] [datetime] NULL,
   CONSTRAINT [PK_StaffDetails] PRIMARY KEY CLUSTERED ([StaffDetailsID])
 )
 ON [PRIMARY]
