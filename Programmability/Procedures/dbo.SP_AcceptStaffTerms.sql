@@ -2,7 +2,8 @@
 GO
 CREATE Procedure [dbo].[SP_AcceptStaffTerms]
 (@StaffDetailID int,
-@OnboardingID int)
+@OnboardingID int,
+@Feedback nvarchar(max))
 as
 begin
 	Update StaffDetails set TermsCondition=1,
@@ -11,7 +12,7 @@ begin
 
 	IF(@OnboardingID IS NOT NULL)
 	BEGIN
-	Update Onboarding set TermsCondition=1
+	Update Onboarding set TermsCondition=1,Feedback = @Feedback
 	where OnboardingID=@OnboardingID
 	END
 end
