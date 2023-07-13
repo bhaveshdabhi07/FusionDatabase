@@ -137,7 +137,9 @@ cb.FirstName + ' ' + cb.Surname as CreatedByName,
 (select top 1 ISNULL(IPAddress,'') from COST_ESTIMATE_STATUS_LOG cesl 
 where cesl.DocID = d.DocID AND IPAddress IS NOT NULL order by cesl.DateChanged desc) as IPAddress,
 d.SignOffDate,
-d.FullName
+d.FullName,
+cl.compregnum CoRegistrationNo,
+cl.URL CoURL
 from COST_ESTIMATE_MASTER d          
 join Entity cl on d.EntityID = cl.EntityID  
 left join Users ps on cl.SalesValueID = ps.StaffID  
