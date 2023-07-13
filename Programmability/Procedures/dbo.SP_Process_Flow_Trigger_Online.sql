@@ -1269,6 +1269,22 @@ BEGIN
 	WHERE O.OnboardingID = @TriggerID 
 END
 
+--REQUISITION
+IF lower(@TriggerArea) = 'fleet'  
+BEGIN
+	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes])
+	SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
+	M.DivisionID, null  as [ClientID], null as [ContactID], M.ServicePartnerID as [SupplierID], S.InvoiceTo  as [SupplierContactID],
+	null as [AssigneeID],null as CreatedBy,  null  as [ManagerUserID], null   as [ClientManagerUserID],
+	'frmFleet',null DocNo , LS.Value as [Status], @TriggerArea as [Type], null   as [Notes]
+	FROM FleetDetails M
+	LEFT JOIN (SELECT EntityID, InvoiceTo  FROM Entity ) S
+		ON M.ServicePartnerID = S.EntityID 
+	LEFT JOIN Lookup LS
+		ON LS.LookupID = M.StatusID
+	WHERE M.fleetID = @TriggerID 
+END
+
 /*************************************************************************************************************************************************************************
 --Filter based on whether or not there is a matching Process Flow rule for the passed record (also get message templates at the same time:
 *************************************************************************************************************************************************************************/

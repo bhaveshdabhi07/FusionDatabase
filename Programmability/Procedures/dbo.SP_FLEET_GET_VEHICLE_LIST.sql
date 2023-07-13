@@ -122,14 +122,14 @@ END
 	;WITH cte AS
 	(
 	   SELECT fh.*,
-	   LAG(fh.CloseReadingNum) OVER (ORDER BY fh.ODOHourID) as PreviousReading,
+	   LAG(fh.CloseReadingNum) OVER (PARTITION BY isnull(od.Description,fh.Description) ORDER BY fh.ReadingDate asc,fh.CloseReadingNum asc) as PreviousReading,
 	   od.Description as ODODescription,
 			 ROW_NUMBER() OVER (PARTITION BY fh.FleetID ORDER BY fh.ReadingDate DESC) AS rn
 	   FROM FleetODOAndHours fh
 	   join ODODescription od on fh.ODODescriptionID=od.ODODescriptionID
 	   where od.ODODescTypeID=@VehicleTypeID
 	)
-	SELECT FleetID,ODODescriptionID,CloseReadingNum,ReadingDate,ODODescription,PreviousReading into #LastODOKms
+	SELECT FleetID,ODODescriptionID,CloseReadingNum,ReadingDate,ODODescription,PreviousReading,CloseReadingNum-isnull(PreviousReading,0) LatestDistance into #LastODOKms
 	FROM cte
 	WHERE rn =1
 
@@ -281,7 +281,8 @@ ODODescription varchar(5000),
 CloseReadingNum int,
 PreviousReading int,
 AtClientID int,
-AtClientName varchar(5000)
+AtClientName varchar(5000),
+LatestDistance int
 )
 
 
@@ -342,7 +343,8 @@ odokm.ODODescription,
 odokm.CloseReadingNum,
 odokm.PreviousReading,
 bd.AtClientID,
-ac.Value AtClientName
+ac.Value AtClientName,
+odokm.LatestDistance
 from FleetDetails bd
 left join Users u on bd.ModifiedBy = u.UserID
 LEFT join Staff stf on u.StaffID = stf.StaffID
@@ -512,7 +514,9 @@ CASE WHEN @SortOrder = 'desc' AND @SortBy = 51 THEN B.ODODescription END desc,
 CASE WHEN @SortOrder = 'asc' AND @SortBy = 52 THEN B.CloseReadingNum END,
 CASE WHEN @SortOrder = 'desc' AND @SortBy = 52 THEN B.CloseReadingNum END desc,
 CASE WHEN @SortOrder = 'asc' AND @SortBy = 53 THEN B.AtClientName END,
-CASE WHEN @SortOrder = 'desc' AND @SortBy = 53THEN B.AtClientName END desc,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 53 THEN B.AtClientName END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 54 THEN B.LatestDistance END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 43 THEN B.LatestDistance END desc,
 CASE WHEN @SortOrder is null AND @SortBy = 0 THEN B.ModifiedDate END desc
 OFFSET     @Start ROWS       -- skip 10 rows
 FETCH NEXT @Length ROWS ONLY
