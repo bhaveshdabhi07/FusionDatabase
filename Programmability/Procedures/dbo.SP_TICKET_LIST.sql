@@ -310,9 +310,17 @@ Begin
        select TicketID from TicketReportAssignee  
    where CharIndex(',' + convert(varchar,AssigneeID) +',' ,  ',' + @NotifyUsers + ',') > 0  
 End  
-  
+ 
+IF(@TicketID IS NOT NULL)
+BEGIN
 Insert into @ExistingTicketIDs  
-select ticketIDLink from Tickets jt WITH(NOLOCK) where jt.ticketIDLink IS NOT NULL  
+select ticketIDLink from Tickets jt WITH(NOLOCK) where jt.ticketIDLink IS NOT NULL AND jt.ticketIDLink != @TicketID 
+END
+ELSE
+BEGIN
+Insert into @ExistingTicketIDs  
+select ticketIDLink from Tickets jt WITH(NOLOCK) where jt.ticketIDLink IS NOT NULL
+END
   
 
 IF (ISNULL(@ShowCompleted,0) = 0 AND ISNULL(@ShowCancelled,0) = 0)

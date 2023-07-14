@@ -202,7 +202,7 @@ BEGIN
 END
 
 --Calllog
-IF lower(@TriggerArea) = 'Calllog' 
+IF lower(@TriggerArea) = 'calllog' 
 BEGIN
 	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes], [Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode])
 	SELECT DISTINCT  @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
@@ -232,6 +232,37 @@ BEGIN
 				FROM EntityAddress ) A
 		ON  EA.EntityAddressID = A.EntityAddressID 
 	WHERE cl.CallLogID  = @TriggerID 
+END
+
+--Note
+IF lower(@TriggerArea) = 'note' 
+BEGIN
+	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes], [Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode])
+	SELECT DISTINCT  @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
+	N.DivID ,E.EntityID, EC.EntityContactID, null as [SupplierID], null as [SupplierContactID],
+	null,N.CreateByID , null  as [ManagerUserID], U.UserID as [ClientManagerUserID], 
+	'frmnotedetails' as [FormName], N.NoteID as [DocNo], 
+	CASE WHEN isnull(N.isComplete,0) = 1 THEN 'Completed' 
+	ELSE 'Pending'
+	END   as [Status], 
+	NT.Value as [Type], N.Subject , A.[Address] as [Address],
+	0 as [RequiresDelivery], A.[DeliveryAddress], A.City, A.Region, A.Country, A.Code 
+	FROM Notes N
+	LEFT JOIN (SELECT EntityContactID, EntityID FROM EntityContact) EC
+		ON N.EntityContactID = EC.EntityID 
+	LEFT JOIN (SELECT EntityID, SalesConsID FROM Entity) E
+		ON EC.EntityID = E.EntityID 
+	LEFT JOIN (SELECT UserID, StaffID FROM Users) U
+		ON E.SalesConsID = U.StaffID 
+	LEFT JOIN Lookup NT 
+		ON N.NoteTypeID = NT.LookupID 
+	LEFT JOIN (SELECT EntityID, MAx(EntityAddressID) as [EntityAddressID] FROM EntityAddress where AddressType like '%Phys%' or AddressType like '%deliver%' OR AddressType like '%street%' Group By EntityID ) EA
+		ON E.EntityID = EA.EntityID 
+	LEFT JOIN (SELECT EntityAddressID,[EntityID], (isnull(Address1,'') + isnull(' ' + Address2,'') + isnull(' ' + Address3,'') + isnull(', ' + City,'') + isnull(', ' + Region,'')) as [Address] ,
+				isnull(Address1,'') + isnull(' ' + Address2,'') + isnull(' ' + Address3,'') as [DeliveryAddress], City, Region, Country, Code 
+				FROM EntityAddress ) A
+		ON  EA.EntityAddressID = A.EntityAddressID 
+	WHERE N.NoteID  = @TriggerID 
 END
 
 --Timesheet
@@ -1284,6 +1315,7 @@ BEGIN
 		ON LS.LookupID = M.StatusID
 	WHERE M.fleetID = @TriggerID 
 END
+
 
 /*************************************************************************************************************************************************************************
 --Filter based on whether or not there is a matching Process Flow rule for the passed record (also get message templates at the same time:
