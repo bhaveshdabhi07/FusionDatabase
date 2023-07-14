@@ -2,14 +2,18 @@
 GO
 CREATE PROCEDURE [dbo].[SP_FLEET_COF_REPORTS]
 (
-	@ReportType AS nvarchar(max)
+	@ReportType AS nvarchar(max),
+	@FromDate AS datetime,
+	@ToDate AS datetime,
+	@CostCentreIDs as nvarchar(max),
+	@CertificateStatusID AS nvarchar(max)
 )
 AS
 /***************************************************************************
 Created by        :     Mubin Saiyed
 Created date      :     2022/04/06
-Last modified by  :     
-Last modified     :     
+Last modified by  :     Mubin Saiyed
+Last modified     :     Added Search for Active and Expire COF Report
 Comments		  :		
 ***************************************************************************/
 BEGIN
@@ -22,12 +26,14 @@ BEGIN
 	;WITH cte AS
 	(
 	   SELECT fh.*,
+	   LAG(fh.CloseReadingNum) OVER (PARTITION BY isnull(od.Description,fh.Description) ORDER BY fh.ReadingDate asc,fh.CloseReadingNum asc) as PreviousReading,
+	   od.Description as ODODescription,
 			 ROW_NUMBER() OVER (PARTITION BY fh.FleetID ORDER BY fh.ReadingDate DESC) AS rn
 	   FROM FleetODOAndHours fh
 	   join ODODescription od on fh.ODODescriptionID=od.ODODescriptionID
 	   where od.ODODescTypeID=@VehicleTypeID
 	)
-	SELECT FleetID,ODODescriptionID,CloseReadingNum into #LastODOKms
+	SELECT FleetID,ODODescriptionID,CloseReadingNum,ReadingDate,ODODescription,PreviousReading,CloseReadingNum-isnull(PreviousReading,0) LatestDistance into #LastODOKms
 	FROM cte
 	WHERE rn =1
 
@@ -169,7 +175,14 @@ BEGIN
 	ns.HrsunitNextFridgeServiceDue,
 	fc.StartDate CertificateStartDate,
 	fc.EndDate CertificateEndDate,
-	cs.Value CertificateStatusName
+	cs.Value CertificateStatusName,
+	odokm.ReadingDate,
+	odokm.ODODescription,
+	odokm.CloseReadingNum,
+	odokm.PreviousReading,
+	bd.AtClientID,
+	ac.Value AtClientName,
+	odokm.LatestDistance
 	from FleetDetails bd
 	left join Users u on bd.ModifiedBy = u.UserID
 	LEFT join Staff stf on u.StaffID = stf.StaffID
@@ -184,12 +197,16 @@ BEGIN
 	left join Lookup td on bd.TrackingDeviceID = td.LookupID
 	left join Lookup sr on bd.ShortRangeFuelTankID = sr.LookupID
 	left join Lookup lr on bd.LongRangeFuelTankID = lr.LookupID
+	left join #LastODOKms odokm on bd.fleetID = odokm.fleetID
 	left join #KmNextServices ns on bd.fleetID = ns.fleetID
 	left join FleetDetailCertificates fc on bd.fleetID=fc.FleetID
 	left join Lookup cs on fc.FleetCertificateStatusID = cs.LookupID
+	left join Lookup ac on bd.AtClientID = ac.LookupID
 	where ((@ReportType='FLEET MISSING COF' AND fc.FleetDetailCertificateID IS NULL) or
 	(@ReportType='COF EXPIRED' AND fc.EndDate<cast(getdate() as date)) or
 	(@ReportType='ACTIVE COF' AND fc.StartDate<=cast(getdate() as date) AND fc.EndDate>=cast(getdate() as date)))
-
+	and (isnull(@CostCentreIDs,'')='' OR CharIndex(',' + convert(varchar,bd.CostCentreID) +',' ,  ',' + @CostCentreIDs + ',') > 0) and
+	(@FromDate is null or fc.StartDate>=@FromDate) and (@ToDate is null or fc.EndDate<=@ToDate) and
+	(@CertificateStatusID is null or fc.FleetCertificateStatusID=@CertificateStatusID)
 END
 GO
