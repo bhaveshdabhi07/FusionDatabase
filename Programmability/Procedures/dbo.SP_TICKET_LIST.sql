@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
---clean
 CREATE PROCEDURE [dbo].[SP_TICKET_LIST](
 @Start AS INT,  
 @Length AS INT,  
@@ -158,7 +157,8 @@ TicketSourceName nvarchar(max),
 ModifiedBy int,  
 ModifiedUser nvarchar(max),  
 ModifiedByPicture nvarchar(max),  
-TicketDuration int,  
+TicketDuration int, 
+TicketWorkDaysDuration int, 
 BillingStatusName nvarchar(max),  
 TotalHours decimal(18,2),  
 LastModifiedDate datetime,  
@@ -354,7 +354,12 @@ Select
 	T.LastModifiedBy as ModifiedBy,
 	MODIS.FirstName + ' ' + MODIS.Surname AS [ModifiedUser],
 	MODIS.StaffPicture as ModifiedByPicture,
-	DATEDIFF(d,T.DateCaptured,ISNULL(T.DateCompleted,GETDATE())) as TicketDuration,
+	DATEDIFF(d,T.DateCaptured,ISNULL(T.DateCompleted,GETDATE())) 
+	as TicketDuration,
+	(DATEDIFF(dd, T.DateCaptured, ISNULL(T.DateCompleted,GETDATE())) - (datediff(wk, T.DateCaptured, ISNULL(T.DateCompleted,GETDATE())) * 2) -
+       (case when datepart(dw, T.DateCaptured) = 1 then 1 else 0 end) +
+      case when datepart(dw, ISNULL(T.DateCompleted,GETDATE())) = 1 then 1 else 0 end)
+	as TicketWorkDaysDuration,
 	CASE WHEN T.BillingStatus = 0 THEN 'Billable' WHEN T.BillingStatus = 1 THEN 'Non-Billable' ELSE billstat.Value end as BillingStatusName,
 	TIM.HoursDone as TotalHours,
 	T.LastModifiedDate as LastModifiedDate,
@@ -623,6 +628,10 @@ Select
 	MODIS.FirstName + ' ' + MODIS.Surname AS [ModifiedUser],
 	MODIS.StaffPicture as ModifiedByPicture,
 	DATEDIFF(d,T.DateCaptured,ISNULL(T.DateCompleted,GETDATE())) as TicketDuration,
+	(DATEDIFF(dd, T.DateCaptured, ISNULL(T.DateCompleted,GETDATE())) - (datediff(wk, T.DateCaptured, ISNULL(T.DateCompleted,GETDATE())) * 2) -
+       (case when datepart(dw, T.DateCaptured) = 1 then 1 else 0 end) +
+      case when datepart(dw, ISNULL(T.DateCompleted,GETDATE())) = 1 then 1 else 0 end)
+	as TicketWorkDaysDuration,
 	CASE WHEN T.BillingStatus = 0 THEN 'Billable' WHEN T.BillingStatus = 1 THEN 'Non-Billable' ELSE billstat.Value end as BillingStatusName,
 	TIM.HoursDone as TotalHours,
 	T.LastModifiedDate as LastModifiedDate,
@@ -917,6 +926,7 @@ WHEN 46 THEN 'Department'
 WHEN 47 THEN 'IsArchived'
 WHEN 48 THEN 'ReportedProblemTypeName'
 WHEN 49 THEN 'RrportedProblemSubTypeName'
+WHEN 50 THEN 'TicketWorkDaysDuration'
                      WHEN 0 THEN 'TicketID' END  
   
 SET @DynamicSQL = 'UPDATE #TicketList SET [RowNumber] = R FROM(SELECT TICKETID, ROW_NUMBER() OVER (ORDER BY ' + @Colname + ' ' + ISNULL(@SortOrder,'desc') + ') AS R FROM #TicketList) AS A WHERE A.TicketID = #TicketList.TicketID'  
