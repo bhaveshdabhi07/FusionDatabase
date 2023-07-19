@@ -10,11 +10,13 @@ CREATE Procedure [dbo].[SP_FLEET_ODOHOUR_LIST]
 )
 as
 Begin
-select odo.ODOHourID,odo.FleetID,isnull(odd.Description,odo.Description) as Description ,odo.CloseReadingNum,
+Declare @VehicleTypeID int=(select Top 1 LookupID from Lookup where Class='ODODescType' and Value='Vehicle')
+select odo.ODOHourID,odo.FleetID,od.ODODescTypeID,isnull(odd.Description,odo.Description) as Description ,odo.CloseReadingNum,
 isnull(ods.Value,(select value from lookup where LookupID=odo.Status )) as StatusName,
 isnull(ods.Colour,'#000000') StatusColor,odo.ReadingDate,
 LAG(odo.CloseReadingNum) OVER (PARTITION BY isnull(odd.Description,odo.Description) ORDER BY odo.ReadingDate asc,odo.CloseReadingNum asc) PreviousReading into #FleetODOHours
 from FleetODOAndHours odo
+join ODODescription od on odo.ODODescriptionID=od.ODODescriptionID
 left join ODODescription odd on odo.ODODescriptionID=odd.ODODescriptionID
 left join Lookup ods on odd.ODODescStatusID=ods.LookupID
 where odo.FleetID=@FleetID
@@ -24,6 +26,7 @@ select @Count=COUNT(ODOHourID) from #FleetODOHours
 
 Declare @Distance int=0
 select TOP 1  @Distance= (CloseReadingNum-isnull(PreviousReading,0)) from #FleetODOHours
+where ODODescTypeID=@VehicleTypeID
 order by ReadingDate desc,CloseReadingNum desc
 
 select @Count [RowCount],@Distance [Total],*,CloseReadingNum-isnull(PreviousReading,0) Distance from #FleetODOHours

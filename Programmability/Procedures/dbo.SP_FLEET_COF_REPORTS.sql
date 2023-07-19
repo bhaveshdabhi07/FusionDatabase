@@ -26,9 +26,9 @@ BEGIN
 	;WITH cte AS
 	(
 	   SELECT fh.*,
-	   LAG(fh.CloseReadingNum) OVER (PARTITION BY isnull(od.Description,fh.Description) ORDER BY fh.ReadingDate asc,fh.CloseReadingNum asc) as PreviousReading,
+	   LAG(fh.CloseReadingNum) OVER (PARTITION BY fh.ODODescriptionID ORDER BY fh.ReadingDate asc,fh.CloseReadingNum asc) as PreviousReading,
 	   od.Description as ODODescription,
-			 ROW_NUMBER() OVER (PARTITION BY fh.FleetID ORDER BY fh.ReadingDate DESC) AS rn
+			 ROW_NUMBER() OVER (PARTITION BY fh.FleetID ORDER BY fh.ReadingDate desc,fh.CloseReadingNum desc) AS rn
 	   FROM FleetODOAndHours fh
 	   join ODODescription od on fh.ODODescriptionID=od.ODODescriptionID
 	   where od.ODODescTypeID=@VehicleTypeID
@@ -40,36 +40,14 @@ BEGIN
 	;WITH cte AS
 	(
 	   SELECT fh.*,
-			 ROW_NUMBER() OVER (PARTITION BY fh.FleetID ORDER BY fh.ReadingDate DESC) AS rn
+	   LAG(fh.CloseReadingNum) OVER (PARTITION BY fh.ODODescriptionID ORDER BY fh.ReadingDate asc,fh.CloseReadingNum asc) as PreviousReading,
+	   od.Description as ODODescription,
+			 ROW_NUMBER() OVER (PARTITION BY fh.FleetID ORDER BY fh.ReadingDate desc,fh.CloseReadingNum DESC) AS rn
 	   FROM FleetODOAndHours fh
 	   join ODODescription od on fh.ODODescriptionID=od.ODODescriptionID
 	   where od.ODODescTypeID=@FridgeTypeID
 	)
 	SELECT * into #LastODOHrs
-	FROM cte
-	WHERE rn = 1
-
-	;WITH cte AS
-	(
-	   SELECT fh.*,
-			 ROW_NUMBER() OVER (PARTITION BY fh.FleetID,fh.ODODescriptionID ORDER BY fh.ReadingDate DESC) AS rn
-	   FROM FleetODOAndHours fh
-	   join ODODescription od on fh.ODODescriptionID=od.ODODescriptionID
-	   where od.ODODescTypeID=@VehicleTypeID
-	)
-	SELECT FleetID,ODODescriptionID,CloseReadingNum into #LastODODescKms
-	FROM cte
-	WHERE rn =1
-
-		;WITH cte AS
-	(
-	   SELECT fh.*,
-			 ROW_NUMBER() OVER (PARTITION BY fh.FleetID,fh.ODODescriptionID ORDER BY fh.ReadingDate DESC) AS rn
-	   FROM FleetODOAndHours fh
-	   join ODODescription od on fh.ODODescriptionID=od.ODODescriptionID
-	   where od.ODODescTypeID=@FridgeTypeID
-	)
-	SELECT FleetID,ODODescriptionID,CloseReadingNum into #LastODODescHrs
 	FROM cte
 	WHERE rn = 1
 
@@ -80,9 +58,8 @@ BEGIN
 	   FROM FleetServiceDetails
 	   where FleetServiceTypeID=@ServiceTypeID
 	)
-	SELECT ls.FleetID,ls.FleetServiceID,ls.ServiceDate,(od.CloseReadingNum-ls.ServiceAt) ServiceAt,ls.ODODescriptionID into #LastService 
+	SELECT ls.FleetID,ls.FleetServiceID,ls.ServiceDate,ls.ServiceAt,ls.ODODescriptionID into #LastService 
 	FROM cte1 ls
-	left join #LastODODescKms od on ls.FleetID=od.FleetID and ls.ODODescriptionID=od.ODODescriptionID
 	WHERE ls.rn = 1 
 
 	;WITH cte1 AS
@@ -92,9 +69,8 @@ BEGIN
 	   FROM FleetServiceDetails
 	   where FleetServiceTypeID=@BrakeServiceTypeID
 	)
-	SELECT ls.FleetID,ls.FleetServiceID,ls.ServiceDate,(od.CloseReadingNum-ls.ServiceAt) ServiceAt,ls.ODODescriptionID into #LastBrakeService
+	SELECT ls.FleetID,ls.FleetServiceID,ls.ServiceDate,ls.ServiceAt,ls.ODODescriptionID into #LastBrakeService
 	FROM cte1 ls
-	left join #LastODODescHrs od on ls.FleetID=od.FleetID and ls.ODODescriptionID=od.ODODescriptionID
 	WHERE rn = 1 
 
 	;WITH cte1 AS
@@ -104,35 +80,91 @@ BEGIN
 	   FROM FleetServiceDetails
 	   where FleetServiceTypeID=@FridgeServiceTypeID
 	)
-	SELECT ls.FleetID,ls.FleetServiceID,ls.ServiceDate,(od.CloseReadingNum-ls.ServiceAt) ServiceAt,ls.ODODescriptionID into #LastFridgeService
+	SELECT ls.FleetID,ls.FleetServiceID,ls.ServiceDate,ls.ServiceAt,ls.ODODescriptionID into #LastFridgeService
 	FROM cte1 ls
-	left join #LastODODescKms od on ls.FleetID=od.FleetID and ls.ODODescriptionID=od.ODODescriptionID
 	WHERE rn = 1 
 
 	select fd.fleetID,
-	iif(ld.ODODescriptionID != ls.ODODescriptionID,
-	fd.ServiceInterval-isnull(ls.ServiceAt,0)-isnull(ld.CloseReadingNum,0),
-	fd.ServiceInterval+isnull(ld.CloseReadingNum,0)) KMSunitNextServiceDue,
-	iif(ld.ODODescriptionID != lb.ODODescriptionID,
-	fd.BrakesServInterval-isnull(lb.ServiceAt,0)-isnull(ld.CloseReadingNum,0),
-	fd.BrakesServInterval+isnull(ld.CloseReadingNum,0)) KMSunitNextBrakeServiceDue,
-	iif(lh.ODODescriptionID != lf.ODODescriptionID,
-	fd.FridgeServiceInterval-isnull(lf.ServiceAt,0)-isnull(ld.CloseReadingNum,0),
-	fd.FridgeServiceInterval+isnull(lh.CloseReadingNum,0)) HrsunitNextFridgeServiceDue into #KmNextServices
+	((isnull(ls.ServiceAt,0)+isnull(fd.ServiceInterval,0))-ld.CloseReadingNum) KMSunitNextServiceDue,
+	((isnull(lb.ServiceAt,0)+isnull(fd.BrakesServInterval,0))-ld.CloseReadingNum) KMSunitNextBrakeServiceDue,
+	((isnull(lf.ServiceAt,0)+isnull(fd.FridgeServiceInterval,0))-lh.CloseReadingNum) HrsunitNextFridgeServiceDue 
+	into #KmNextServices
 	from FleetDetails fd
 	left join Lookup st on fd.StatusID=st.LookupID
 	left join #LastODOKms ld on fd.fleetID=ld.FleetID
 	left join #LastODOHrs lh on fd.fleetID=lh.FleetID
-	left join #LastService ls on fd.fleetID=ls.FleetID
-	left join #LastBrakeService lb on fd.fleetID=lb.FleetID
-	left join #LastFridgeService lf on fd.fleetID=lf.FleetID
+	left join #LastService ls on fd.fleetID=ls.FleetID and ld.ODODescriptionID=ls.ODODescriptionID
+	left join #LastBrakeService lb on fd.fleetID=lb.FleetID and ld.ODODescriptionID=lb.ODODescriptionID
+	left join #LastFridgeService lf on fd.fleetID=lf.FleetID and lh.ODODescriptionID=lf.ODODescriptionID
 
-	select 
-	bd.fleetID,
-	0,
+	Declare @List Table
+	(
+		FleetID int,
+		[RowCount] int,
+		SegmentName  varchar(5000),
+		GroupName  varchar(5000),
+		RegistrationNo  varchar(5000),
+		EngineNumber varchar(5000),
+		ObjectTypeName varchar(5000),
+		CostCentreName varchar(5000),
+		Manufacturer varchar(5000),
+		BodyType varchar(5000),
+		ManufactureDate datetime null,
+		ModifiedByName varchar(2000),
+		ModifiedByPic varchar(max),
+		ModifiedDate  datetime null,
+		CategoryName varchar(5000),
+		StatusID int null,
+		StatusName varchar(5000),
+		FullDescription varchar(max),
+		TagAxle bit,
+		TyreSize varchar(5000),
+		Tare decimal(18,2),
+		Length decimal(18,2),
+		Width decimal(18,2),
+		Height decimal(18,2),
+		Volume decimal(18,2),
+		GVM decimal(18,2),
+		Payload decimal(18,2),
+		Service varchar(5000),
+		BrakesServIntvls varchar(5000),
+		ShortRangeFuelTank varchar(5000),
+		LongRangeFuelTank varchar(5000),
+		ETag decimal(18,2),
+		LeaseAccNo varchar(5000),
+		ChassisNo varchar(5000),
+		FuelSaver bit,
+		CarrierType varchar(5000),
+		TrackingDevice varchar(5000),
+		LicenceType varchar(5000),
+		NrOfCameras int,
+		Eurospec int,
+		LicenseExp datetime,
+		ObjectID varchar(5000),
+		KMSunitNextServiceDue int,
+		KMSunitNextBrakeServiceDue int,
+		HrsunitNextFridgeServiceDue int,
+		CertificateStartDate datetime,
+		CertificateEndDate datetime,
+		FleetCertificateStatusID int,
+		CertificateStatusName varchar(5000),
+		CertificateStatusColor varchar(5000),
+		ReadingDate datetime,
+		ODODescription varchar(5000),
+		CloseReadingNum int,
+		PreviousReading int,
+		AtClientID int,
+		AtClientName varchar(5000),
+		LatestDistance int
+	)
+
+	insert into @List
+		select 
+		bd.fleetID,
+	0 [RowCount],
 	s.Value as SegmentName,
 	g.Value as GroupName,
-	bd.RegNum as RegistrationNo,
+	bd.RegNum,
 	bd.EngineNumber,
 	ot.Value as ObjectTypeName,
 	rc.Value as CostCentreName,
@@ -141,7 +173,7 @@ BEGIN
 	bd.ManufactureDate,
 	u.FirstName +' '+u.Surname as ModifiedByName,
 	stf.StaffPicture,
-	bd.ModiifiedDate ModifiedDate,
+	bd.ModiifiedDate,
 	c.Value as CategoryName,
 	bd.StatusID,
 	st.Value as StatusName,
@@ -173,9 +205,11 @@ BEGIN
 	ns.KMSunitNextServiceDue,
 	ns.KMSunitNextBrakeServiceDue,
 	ns.HrsunitNextFridgeServiceDue,
-	fc.StartDate CertificateStartDate,
-	fc.EndDate CertificateEndDate,
-	cs.Value CertificateStatusName,
+	fc.StartDate as CertificateStartDate,
+	fc.EndDate as CertificateEndDate,
+	fc.FleetCertificateStatusID,
+	cs.Value as CertificateStatusName,
+	ISNULL(cs.Colour,'#000000') as CertificateStatusColor,
 	odokm.ReadingDate,
 	odokm.ODODescription,
 	odokm.CloseReadingNum,
@@ -183,30 +217,32 @@ BEGIN
 	bd.AtClientID,
 	ac.Value AtClientName,
 	odokm.LatestDistance
-	from FleetDetails bd
-	left join Users u on bd.ModifiedBy = u.UserID
-	LEFT join Staff stf on u.StaffID = stf.StaffID
-	left join Lookup c on bd.CategoryID = c.LookupID
-	left join Lookup ot on bd.ObjectTypeID = ot.LookupID
-	left join Lookup rc on bd.CostCentreID = rc.LookupID
-	left join Lookup g on bd.GroupID = g.LookupID
-	left join Lookup s on bd.SegmentID = s.LookupID
-	left join Lookup st on bd.StatusID = st.LookupID
-	left join Lookup m on bd.ManufacturerID = m.LookupID
-	left join Lookup bt on bd.BodyTypeID = bt.LookupID
-	left join Lookup td on bd.TrackingDeviceID = td.LookupID
-	left join Lookup sr on bd.ShortRangeFuelTankID = sr.LookupID
-	left join Lookup lr on bd.LongRangeFuelTankID = lr.LookupID
-	left join #LastODOKms odokm on bd.fleetID = odokm.fleetID
-	left join #KmNextServices ns on bd.fleetID = ns.fleetID
-	left join FleetDetailCertificates fc on bd.fleetID=fc.FleetID
-	left join Lookup cs on fc.FleetCertificateStatusID = cs.LookupID
-	left join Lookup ac on bd.AtClientID = ac.LookupID
-	where ((@ReportType='FLEET MISSING COF' AND fc.FleetDetailCertificateID IS NULL) or
-	(@ReportType='COF EXPIRED' AND fc.EndDate<cast(getdate() as date)) or
-	(@ReportType='ACTIVE COF' AND fc.StartDate<=cast(getdate() as date) AND fc.EndDate>=cast(getdate() as date)))
-	and (isnull(@CostCentreIDs,'')='' OR CharIndex(',' + convert(varchar,bd.CostCentreID) +',' ,  ',' + @CostCentreIDs + ',') > 0) and
-	(@FromDate is null or fc.StartDate>=@FromDate) and (@ToDate is null or fc.EndDate<=@ToDate) and
-	(@CertificateStatusID is null or fc.FleetCertificateStatusID=@CertificateStatusID)
+		from FleetDetails bd
+		left join Users u on bd.ModifiedBy = u.UserID
+		LEFT join Staff stf on u.StaffID = stf.StaffID
+		left join Lookup c on bd.CategoryID = c.LookupID
+		left join Lookup ot on bd.ObjectTypeID = ot.LookupID
+		left join Lookup rc on bd.CostCentreID = rc.LookupID
+		left join Lookup g on bd.GroupID = g.LookupID
+		left join Lookup s on bd.SegmentID = s.LookupID
+		left join Lookup st on bd.StatusID = st.LookupID
+		left join Lookup m on bd.ManufacturerID = m.LookupID
+		left join Lookup bt on bd.BodyTypeID = bt.LookupID
+		left join Lookup td on bd.TrackingDeviceID = td.LookupID
+		left join Lookup sr on bd.ShortRangeFuelTankID = sr.LookupID
+		left join Lookup lr on bd.LongRangeFuelTankID = lr.LookupID
+		left join #LastODOKms odokm on bd.fleetID = odokm.fleetID
+		left join #KmNextServices ns on bd.fleetID = ns.fleetID
+		left join FleetDetailCertificates fc on bd.fleetID=fc.FleetID
+		left join Lookup cs on fc.FleetCertificateStatusID = cs.LookupID
+		left join Lookup ac on bd.AtClientID = ac.LookupID
+		where ((@ReportType='FLEET MISSING COF' AND fc.FleetDetailCertificateID IS NULL) or
+		(@ReportType='COF EXPIRED' AND fc.EndDate<cast(getdate() as date)) or
+		(@ReportType='ACTIVE COF' AND fc.StartDate<=cast(getdate() as date) AND fc.EndDate>=cast(getdate() as date)))
+		and (isnull(@CostCentreIDs,'')='' OR CharIndex(',' + convert(varchar,bd.CostCentreID) +',' ,  ',' + @CostCentreIDs + ',') > 0) and
+		(@FromDate is null or fc.StartDate>=@FromDate) and (@ToDate is null or fc.EndDate<=@ToDate) and
+		(@CertificateStatusID is null or fc.FleetCertificateStatusID=@CertificateStatusID)
+
+	SELECT * FROM @List
 END
 GO
