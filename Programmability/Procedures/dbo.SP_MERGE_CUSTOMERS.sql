@@ -25,9 +25,10 @@ on c.id = o.id
 INNER JOIN  
     sys.types ty ON c.xusertype = ty.user_type_id
 where c.xtype = 56
-and o.name <> 'Entity' 
+and o.name <> 'Entity'
+and o.name <> 'CustomFieldValues'
 AND o.name not like 'vw%' 
-AND (c.name like 'EntityID' OR c.name like 'SupplierID' OR c.name like 'ClientID'  )
+AND (c.name like 'EntityID' OR c.name like 'SupplierID' OR c.name like 'ClientID' OR c.name like 'CompanyID'  )
 and o.xtype NOT IN ('V','TF','TT') 
 and ty.name = 'int'
 and c.colstat = 0
@@ -51,6 +52,23 @@ exec (@DymamicSQL)
 
 SET @Min = (Select Min(ID) From #FieldList Where ID > @Min)
 END
+
+Declare @CustomFieldIDs Table  
+(  
+  CustomFieldID int  
+)  
+
+insert into @CustomFieldIDs
+select DISTINCT CustomFieldID from CustomFieldValues where EntityID = @EntityIDToRemain AND CapturedType = 1
+
+update CustomFieldValues
+set EntityID = @EntityIDToRemain
+where CharIndex(',' + convert(varchar,EntityID) +',' ,  ',' + @EntityIDToRemove + ',') > 0 AND CapturedType = 1
+AND CustomFieldID NOT IN (select CustomFieldID from @CustomFieldIDs)
+
+delete from CustomFieldValues
+where  CharIndex(',' + convert(varchar,EntityID) +',' ,  ',' + @EntityIDToRemove + ',') > 0
+AND CustomFieldID IN (select CustomFieldID from @CustomFieldIDs)
 
 Delete From Entity Where CharIndex(',' + convert(varchar,EntityID) +',' ,  ',' + @EntityIDToRemove + ',') > 0
 GO

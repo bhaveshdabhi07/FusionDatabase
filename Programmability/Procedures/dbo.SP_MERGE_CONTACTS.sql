@@ -26,6 +26,7 @@ INNER JOIN
     sys.types ty ON c.xusertype = ty.user_type_id
 where c.xtype = 56
 and o.name <> 'EntityContact' 
+and o.name <> 'CustomFieldValues'
 AND o.name not like 'vw%' 
 AND (c.name like 'EntityContactID' OR c.name like 'ContactID' OR c.name like 'AttentionOf'  )
 and o.xtype NOT IN ('V','TF','TT') 
@@ -52,6 +53,23 @@ exec (@DymamicSQL)
 
 SET @Min = (Select Min(ID) From #ContactFieldList Where ID > @Min)
 END
+
+Declare @CustomFieldIDs Table  
+(  
+  CustomFieldID int  
+)  
+
+insert into @CustomFieldIDs
+select DISTINCT CustomFieldID from CustomFieldValues where EntityID = @EntityContactIDToRemain AND CapturedType = 2
+
+update CustomFieldValues
+set EntityID = @EntityContactIDToRemain
+where CharIndex(',' + convert(varchar,EntityID) +',' ,  ',' + @EntityIDContactToRemove + ',') > 0 AND CapturedType = 2
+AND CustomFieldID NOT IN (select CustomFieldID from @CustomFieldIDs)
+
+delete from CustomFieldValues
+where  CharIndex(',' + convert(varchar,EntityID) +',' ,  ',' + @EntityIDContactToRemove + ',') > 0
+AND CustomFieldID IN (select CustomFieldID from @CustomFieldIDs)
 
 Delete From EntityContact Where CharIndex(',' + convert(varchar,EntityContactID) +',' ,  ',' + @EntityIDContactToRemove + ',') > 0
 GO
