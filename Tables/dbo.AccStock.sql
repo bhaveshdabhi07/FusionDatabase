@@ -100,6 +100,7 @@
   [MinQtyPerBatch] [float] NULL,
   [ExcludeMinGPQuotes] [bit] NULL,
   [ExcludeMinGPB2B] [bit] NULL,
+  [IsKilometerItem] [bit] NULL,
   CONSTRAINT [PK_AccStock] PRIMARY KEY CLUSTERED ([StockID])
 )
 ON [PRIMARY]

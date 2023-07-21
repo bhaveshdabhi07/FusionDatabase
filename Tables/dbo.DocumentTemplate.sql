@@ -32,6 +32,10 @@
   [UniqueTemplateName] [varchar](5000) NULL,
   [BodyFontSize] [int] NULL,
   [BodyFontColor] [varchar](100) NULL,
+  [QRLeft] [tinyint] NULL,
+  [QRTop] [tinyint] NULL,
+  [QRWidth] [int] NULL,
+  [QRHeight] [int] NULL,
   CONSTRAINT [PK_DocumentTemplate] PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]

@@ -30397,7 +30397,13 @@ SET @GroupBy3  =  ''{groupby3}'' --(Options: Type, Barcode, Manufacturer, Source
 SET @ShowManuf =  {showmanuf}
 SET @StockIDs  = {StockIds}
 
-DECLARE @Stock as TABLE
+
+IF OBJECT_ID(N''MRPStockCalc'') IS NOT NULL  
+BEGIN
+	DROP TABLE MRPStockCalc
+END
+
+CREATE TABLE MRPStockCalc
 (
 StockID bigint,
 ContainerID bigint,
@@ -30432,26 +30438,53 @@ LeadTime float,
 [Rank1] varchar(1000),
 [Rank2] int
 )
-INSERT INTO @Stock (StockID,ContainerID,StockBatchID,Container,[Type],[SubType],[Code],[Description],[Barcode],SerialNumber,
+INSERT INTO MRPStockCalc (StockID,ContainerID,StockBatchID,Container,[Type],[SubType],[Code],[Description],[Barcode],SerialNumber,
 BatchNumber,Pieces,Dimensions,Unit,QtyInContainer,QtyOnSO,QtyNeededForManufacture,Available,QtyOnPO,QtyBeingManufactured,
 QtyRequiredOnThisDoc,LeadTime)
 EXEC SP_Stock_Availability_Collection   ''{date}'' ,0,1,1,1,0,'''',@StockIDs
 
-DELETE FROM @Stock WHERE StockID IN (SELECT StockID FROM AccStock WHERE IsHidden = 1 OR Discontinued = 1)
+DELETE FROM MRPStockCalc WHERE StockID IN (SELECT StockID FROM AccStock WHERE IsHidden = 1 OR Discontinued = 1)
 
 --Show regular stock only
-DELETE FROM @Stock WHERE @ShowManuf = 0 AND isnull(StockID,0) in (SELECT isnull(PriStockID,0) FROM AccSTOCK_Dep UNION ALL SELECT isnull(DepStockID ,0) FROM AccSTOCK_Dep   )
+DELETE M FROM MRPStockCalc M
+Left Join (Select Distinct PriStockID From AccStock_Dep) AP
+	ON M.StockId = AP.PriStockID
+Left Join (Select Distinct DepStockID From AccStock_Dep) DEP
+	ON M.StockID = DEP.DepStockID
+WHERE @ShowManuf = 0 
+AND AP.PriStockID IS NULL
+AND DEP.DepStockID IS NULL
+--AND isnull(StockID,0) in (SELECT isnull(PriStockID,0) FROM AccSTOCK_Dep UNION ALL SELECT isnull(DepStockID ,0) FROM AccSTOCK_Dep)
 --Show components only
-DELETE FROM @Stock WHERE @ShowManuf = 1 AND isnull(StockID,0) NOT in (SELECT isnull(DepStockID,0) FROM AccSTOCK_Dep ) 
+DELETE M FROM MRPStockCalc M
+Left Join (Select Distinct PriStockID From AccStock_Dep) AP
+	ON M.StockId = AP.PriStockID
+Left Join (Select Distinct DepStockID From AccStock_Dep) DEP
+	ON M.StockID = DEP.DepStockID
+WHERE @ShowManuf = 1 
+AND AP.PriStockID IS NULL
+AND DEP.DepStockID IS NOT NULL
+--AND isnull(StockID,0) NOT in (SELECT isnull(DepStockID,0) FROM AccSTOCK_Dep) 
 --Show manufactured items only
-DELETE FROM @Stock WHERE @ShowManuf = 2 AND isnull(StockID,0) NOT in (SELECT isnull(PriStockID,0) FROM AccSTOCK_Dep WHERE PriStockID NOT IN (SELECT isnull(DepStockID,0) FROM AccStock_Dep))
+Delete M FROM MRPStockCalc  M
+Left Join (Select Distinct PriStockID From AccStock_Dep) AP
+	ON M.StockId = AP.PriStockID
+Left Join (Select Distinct DepStockID From AccStock_Dep) DEP
+	ON M.StockID = DEP.DepStockID
+WHERE @ShowManuf = 2 
+AND AP.PriStockID IS NOT NULL
+--AND DEP.AccSTOCK_DepID IS NULL
+--isnull(StockID,0) NOT in (SELECT isnull(PriStockID,0) FROM AccSTOCK_Dep WHERE PriStockID NOT IN (SELECT isnull(DepStockID,0) FROM AccStock_Dep))
 
 
 
 
-
+IF OBJECT_ID(''MRPTrendCalc'') IS NOT NULL  
+BEGIN
+	DROP TABLE MRPTrendCalc
+END
 --Used to calculate stock movement trends for the past quarter
-DECLARE @Trend as Table
+CREATE TABLE MRPTrendCalc
 (
 DivisionID Int,
 StockID Bigint,
@@ -30480,7 +30513,7 @@ FROM (
 GROUP BY DivisionID, StockID, [X_Month]
 */
 
-INSERT INTO @Trend (DivisionID,StockID,X_Month,Y_Qty )
+INSERT INTO MRPTrendCalc (DivisionID,StockID,X_Month,Y_Qty )
 SELECT DivisionID, StockID,  [X_Month] , SUM(isnull(Y_Qty,0))
 FROM (
 	SELECT DivisionID, StockID, (  isnull(Qty,0) ) as [Y_Qty],
@@ -30543,7 +30576,7 @@ GROUP BY DivisionID, StockID, [X_Month]
  
 
 --Liner regression calculation per division per stock item 
-INSERT INTO @Trend (DivisionID,StockID,X_Month,Y_Qty )
+INSERT INTO MRPTrendCalc (DivisionID,StockID,X_Month,Y_Qty )
 SELECT DivisionID, StockID, 7, round(beta * 7 + alpha,0)
 /*alpha, beta, rho,
 Minx AS xLineMin, alpha + (beta * Minx) AS [yLineMin], 
@@ -30571,7 +30604,7 @@ Maxx AS xLineMax,  alpha + (beta * Maxx) AS [yLineMax],
             MAX(X_Month) AS [Maxx], MIN(X_Month) AS [Minx],
             MAX(Y_Qty) AS [Maxy], MIN(Y_Qty) AS [Miny],
             DivisionID, StockID 
-            FROM @Trend
+            FROM MRPTrendCalc
             GROUP BY  DivisionID, StockID 
           ) sums
 	WHERE  ((N * (Sxx)) - (Sx * Sx)) <> 0	AND  ((N * Sxx) - (Sx * Sx)) <> 0	
@@ -30579,12 +30612,12 @@ Maxx AS xLineMax,  alpha + (beta * Maxx) AS [yLineMax],
  
 
 --Update previous months'' movement      
-UPDATE @Stock
+UPDATE S
 SET Month1Movement = T.Month1,
 Month2Movement =T.Month2,
 Month3Movement = T.Month3,
 ForecastMovement = T.Forecast
-FROM @Stock S
+FROM MRPStockCalc S
 LEFT JOIN LinkLookup LL
 	ON S.ContainerID = LL.LinkLookupID 
 LEFT JOIN ( SELECT StockID, DivisionID, 
@@ -30592,17 +30625,17 @@ LEFT JOIN ( SELECT StockID, DivisionID,
 			sum(CASE WHEN X_Month = 5  THEN Y_Qty  ELSE 0 END) as [Month2],
 			sum(CASE WHEN X_Month = 4  THEN Y_Qty  ELSE 0 END) as [Month1],
 			sum(CASE WHEN X_Month = 7  THEN Y_Qty  ELSE 0 END) as [Forecast]
-			FROM @Trend Group by StockID, DivisionID) T 
+			FROM MRPTrendCalc Group by StockID, DivisionID) T 
 	ON S.StockID = T.StockID AND LL.LinkedTo = T.DivisionID 
 
 
 --Update current and future months'' arrivals     
-UPDATE @Stock
+UPDATE S
 SET Month0Arrival = CASE WHEN MONTH(POETA.ETA) = Month(dateadd(month,0,@Date)) AND Year(POETA.ETA) = Year(dateadd(month,0,@Date)) THEN POETA.QTYArriving ELSE 0 END,
 Month1Arrival = CASE WHEN MONTH(POETA.ETA) = Month(dateadd(month,1,@Date)) AND Year(POETA.ETA) = Year(dateadd(month,1,@Date)) THEN POETA.QTYArriving ELSE 0 END,
 Month2Arrival = CASE WHEN MONTH(POETA.ETA) = Month(dateadd(month,2,@Date)) AND Year(POETA.ETA) = Year(dateadd(month,2,@Date)) THEN POETA.QTYArriving ELSE 0 END,
 Month3Arrival = CASE WHEN MONTH(POETA.ETA) = Month(dateadd(month,3,@Date)) AND Year(POETA.ETA) = Year(dateadd(month,3,@Date)) THEN POETA.QTYArriving ELSE 0 END
-FROM @Stock S
+FROM MRPStockCalc S
 LEFT JOIN (	SELECT CD.StockID, ContainerID, sum(isnull(Qty,0) * SoldbytoPurchasedByRatio) as [QTYArriving], convert(varchar,YEAR(CD.ETADate)) + ''/''+ CONVERT(varchar, Month(CD.EtaDate)) +''/01'' as  [ETA]
 			FROM CREDITOR_DETAIL CD
 			LEFT JOIN (SELECT DocID, DocType FROM CREDITOR_MASTER) CM
@@ -30623,13 +30656,13 @@ LEFT JOIN ( SELECT StockID, DivisionID,
 			sum(CASE WHEN X_Month = 5  THEN Y_Qty  ELSE 0 END) as [Month2],
 			sum(CASE WHEN X_Month = 4  THEN Y_Qty  ELSE 0 END) as [Month1],
 			sum(CASE WHEN X_Month = 7  THEN Y_Qty  ELSE 0 END) as [Forecast]
-			FROM @Trend Group by StockID, DivisionID) T 
+			FROM MRPTrendCalc Group by StockID, DivisionID) T 
 	ON S.StockID = T.StockID AND LL.LinkedTo = T.DivisionID 
 
 
 
 --Do Grouping
-UPDATE @Stock
+UPDATE S
 SET Rank2 = 2,
 Rank1 = 
 	CASE @GroupBy 
@@ -30648,7 +30681,7 @@ Rank1 =
 	WHEN ''Additional9'' THEN ISNULL(L9.Value,''Other'')
 	WHEN ''Additional10'' THEN ISNULL(L10.Value,''Other'')
 	ELSE '''' END
-FROM @Stock S
+FROM MRPStockCalc S
 LEFT JOIN (SELECT * FROM AccStock) STK
 	on S.StockID = STK.StockID
 LEFT JOIN Lookup Lt
@@ -30667,7 +30700,7 @@ LEFT JOIN Lookup L10
 	on (STK.Additional10  = L10.LookupID )
 
 --Do Grouping 2
-UPDATE @Stock
+UPDATE S
 SET Rank1 = ltrim(rtrim(Rank1)) + '' '' +
 	CASE @GroupBy2 
 	WHEN ''Type'' THEN ISNULL(Lt.Value,''Other'') 
@@ -30685,7 +30718,7 @@ SET Rank1 = ltrim(rtrim(Rank1)) + '' '' +
 	WHEN ''Additional9'' THEN ISNULL(L9.Value,''Other'')
 	WHEN ''Additional10'' THEN ISNULL(L10.Value,''Other'')
 	ELSE '''' END
-FROM @Stock S
+FROM MRPStockCalc S
 LEFT JOIN (SELECT * FROM AccStock) STK
 	on S.StockID = STK.StockID
 LEFT JOIN Lookup Lt
@@ -30704,7 +30737,7 @@ LEFT JOIN Lookup L10
 	on (STK.Additional10  = L10.LookupID )
 
 --Do Grouping 3
-UPDATE @Stock
+UPDATE S
 SET Rank1 = ltrim(rtrim(Rank1)) + '' '' +
 	CASE @GroupBy3
 	WHEN ''Type'' THEN ISNULL(Lt.Value,''Other'') 
@@ -30722,7 +30755,7 @@ SET Rank1 = ltrim(rtrim(Rank1)) + '' '' +
 	WHEN ''Additional9'' THEN ISNULL(L9.Value,''Other'')
 	WHEN ''Additional10'' THEN ISNULL(L10.Value,''Other'')
 	ELSE '''' END
-FROM @Stock S
+FROM MRPStockCalc S
 LEFT JOIN (SELECT * FROM AccStock) STK
 	on S.StockID = STK.StockID
 LEFT JOIN Lookup Lt
@@ -30742,14 +30775,14 @@ LEFT JOIN Lookup L10
 
 
 --Do Headings
-INSERT INTO @Stock (Rank1, Rank2,QtyInContainer, QtyOnSO, QtyNeededForManufacture, Available, QtyOnPO, QtyBeingManufactured, QtyRequiredOnThisDoc, Month1Movement, Month2Movement, Month3Movement,ForecastMovement, Month0Arrival, Month1Arrival ,Month2Arrival, Month3Arrival )
+INSERT INTO MRPStockCalc (Rank1, Rank2,QtyInContainer, QtyOnSO, QtyNeededForManufacture, Available, QtyOnPO, QtyBeingManufactured, QtyRequiredOnThisDoc, Month1Movement, Month2Movement, Month3Movement,ForecastMovement, Month0Arrival, Month1Arrival ,Month2Arrival, Month3Arrival )
 SELECT Rank1,1, sum(isnull(QtyInContainer,0)),sum(isnull(QtyOnSO,0)) , sum(isnull(QtyNeededForManufacture,0)), sum(isnull(Available,0)), Sum(isnull(QtyOnPO,0)) , sum(isnull(QtyBeingManufactured,0)), sum(isnull(QtyRequiredOnThisDoc,0)), sum(isnull(Month1Movement,0)), sum(isnull(Month2Movement,0)), sum(isnull(Month3Movement,0)), sum(isnull(ForecastMovement,0)), sum(isnull(Month0Arrival ,0)), sum(isnull(Month1Arrival ,0)), sum(isnull(Month2Arrival ,0)), sum(isnull(Month3Arrival ,0))
-FROM @Stock
+FROM MRPStockCalc
 Group by Rank1
 
 --Final report
 
-SELECT
+SELECT top 1000
 Convert(varchar,isnull(LD.LookupID,0)) + ''#'' + Convert(varchar,isnull(S.StockID,0)) + ''#'' + CONVERT(varchar,max(ISNULL(E.EntityID,0))) + ''#'' + isnull(S.Rank1,'''') as [ID], 
 S.Rank1 as [Group],
 LD.Value as [Division],
@@ -30803,7 +30836,7 @@ ISNULL(sum(MRPf2.UserDefinedQty),
 --convert(varchar,isnull(S.Month2Arrival,0) ,1) as [Qty Arriving in 2 Months],
 --convert(varchar,isnull(S.Month3Arrival,0) ,1) as [Qty Arriving in 3 Months],
 MRPF2.Comments 
-FROM @Stock S
+FROM MRPStockCalc S
 LEFT JOIN (SELECT * FROM LinkLookup) LC
 	ON S.ContainerID = LC.LinkLookupID 
 LEFT JOIN (SELECT * FROM Lookup) LD
@@ -30827,7 +30860,7 @@ LEFT JOIN (SELECT * FROM ExchangeRates ) ER
 	ON (SP.ExchangeRateID = ER.ExchangeRateID OR (SP.ExchangeRateID is null AND ER.IsDefault = 1))
 LEFT JOIN (SELECT  EntityID,Company FROM Entity ) E
 	ON E.EntityID = isnull(MRPF2.SupplierID, SP.SupplierID)
-LEFT JOIN (SELECT DivisionID, StockID, Count(X_Month ) as [MonthsOfMovement] FROM @Trend  WHERE Y_Qty <> 0 Group by DivisionID, StockID) MR
+LEFT JOIN (SELECT DivisionID, StockID, Count(X_Month ) as [MonthsOfMovement] FROM MRPTrendCalc  WHERE Y_Qty <> 0 Group by DivisionID, StockID) MR
 	ON S.StockID = MR.StockID AND LD.LookupID = MR.DivisionID
 
  {where}
@@ -30846,7 +30879,7 @@ ORDER BY Rank1,Rank2, LD.Value,  S.Code
 
 
 SET ANSI_WARNINGS ON
-SET NOCOUNT OFF', 0, '2023-05-10 15:16:17.000', 0, 0, 1, 'FUSIONDEV', 'YogeshA')
+SET NOCOUNT OFF', 0, '2023-07-18 16:05:10.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (566, N'cv_MRPEdit_Sub', N'', N'DECLARE @PriStockID INT
 DECLARE @StockID INT
 DECLARE @Qty Decimal(12,8)
@@ -37661,7 +37694,7 @@ CASE WHEN (SELECT top 1 selected FROM CRMSetup WHERE Description = ''COS'' AND V
 
 
 FROM (
-	SELECT convert(varchar,STK.StockID) + ''#'' + convert(varchar,PC.Lookupid )  as [ID],
+	SELECT convert(varchar,STK.StockID) + ''#'' + IsNull(convert(varchar,PC.Lookupid ), ''0'')  as [ID],
 	ST.Value as [Type], SST.Value as [Sub Type], STK.StockCode as [Code], 
 	CASE WHEN isnull(STK.Discontinued,0) = 1 THEN ''(DISCONTINUED) '' ELSE '''' END  +  STK.StockDescription as [Description],
 	isnull(GLC.ReportHeading,'''') as [GL Report Heading],
@@ -37691,12 +37724,13 @@ FROM (
 	ON STK.StockType = ST.Lookupid
 	LEFT JOIN (SELECT * FROM LinkLookup where class like ''StockSubType'') SST
 	ON STK.SubTypeID = SST.LinkLookupID
-	CROSS JOIN (SELECT * FROM Lookup where class = ''PriceCategory'') PC
 	LEFT JOIN (SELECT * FROM AccStockPrice 
 				Where getdate() between ValidFrom and ValidTo 
 				and isnull(IsContract,0) = 0
 				and divisionid = @DivID) SP
-		ON STK.StockID = SP.StockID AND PC.LookupID = SP.PriceCategoryID
+		ON STK.StockID = SP.StockID 
+        LEFT JOIN (SELECT * FROM Lookup where class = ''PriceCategory'') PC 
+                ON PC.LookupID = SP.PriceCategoryID
 	LEFT JOIN (SELECT EntityID, Company FROM Entity) E
 		ON SP.SupplierID = E.Entityid
 	LEFT JOIN (SELECT LookupID, Value as [Additional 5] FROM Lookup WHERE Class LIKE ''STKAdditional5'') LAD5 
@@ -37818,7 +37852,7 @@ FROM (
 	and (divisionid = @DivID OR DivisionID = 0)
 ) A
  {where}
-ORDER By [Code], [Description], [Price Category]', 0, '2022-03-09 04:00:39.000', NULL, 0, 1, 'FUSIONDEV', 'Abhishekr')
+ORDER By [Code], [Description], [Price Category]', 0, '2023-07-20 12:06:56.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (697, N'cv_Acc_Stock_Sub_Type_Lookup', N'', N'SELECT LinkLookupID, Value FROM (
 	SELECT LinkLookupID, Value,LinkedTo FROM LinkLookup where class =''StockSubType''
 	UNION ALL 
@@ -61647,7 +61681,7 @@ END
 
 (
 
-	SELECT A.LineID,A.[Group], A.StockCode as [Code], A.StockDescription as [Description],LC.Value as [Container], 
+	SELECT A.LineID,A.[Group], A.StockCode as [Code], A.StockDescription as [Description],LC.Value as [Container], A.Asset,
 	A.Qtys as [Qty],
 	dbo.fnFormatNumber( STK.[Weight])  as [Unit Weight],
 	dbo.fnFormatNumber(A.Qtys * STK.[Weight])  as [Weight],
@@ -61686,8 +61720,10 @@ END
 			QTYS as [QtyReturned],
 			Convert(varchar,R.StartDate,108) as [StartTime],
 			R.RentalPeriodType,
-			CD.DowntimeReason as [Reason]
+			CD.DowntimeReason as [Reason], IsNull(t.StockCode, '''') + IsNull( '' '' + t.StockDescription, '''') AS [Asset]
 			FROM CONTRACT_DETAIL CD
+			LEFT JOIN accasset AS s ON CD.AssetID = s.AssetID 
+			LEFT JOIN AccStock AS t ON t.StockID = s.StockID
 			LEFT JOIN (SELECT * FROM Rental where DocType = ''Contract'') R
 			ON CD.LineID = R.LineID
 			LEFT JOIN (SELECT * FROM Contract_Return) CR
@@ -61716,8 +61752,10 @@ END
 			isnull(CR.QtyReturned,0),
 			Convert(varchar,R.StartDate,108) as [StartTime],
 			R.RentalPeriodType,
-			CD.DowntimeReason as [Reason]
+			CD.DowntimeReason as [Reason], IsNull(t.StockCode, '''') + IsNull( '' '' + t.StockDescription, '''')
 			FROM CONTRACT_DETAIL CD
+			LEFT JOIN accasset AS s ON CD.AssetID = s.AssetID 
+			LEFT JOIN AccStock AS t ON t.StockID = s.StockID
 			LEFT JOIN (SELECT * FROM Rental where DocType = ''Contract'') R
 			ON CD.LineID = R.LineID
 			LEFT JOIN (SELECT LineIDS, Sum(Qtys) as [QtyReturned] FROM Contract_Return group by LineIDS) CR
@@ -61734,7 +61772,7 @@ END
 	WHERE (cast(A.[Start] as date) = @StartDate OR @StartDate = ''1900-01-01'')
 )A ORDER BY A.LineID
 SET NoCount  OFF
-SET ANSI_WARNINGS ON', 0, '2021-12-11 18:33:45.000', NULL, 0, 1, 'FUSIONDEV', 'Abhishekr')
+SET ANSI_WARNINGS ON', 0, '2023-07-19 07:14:34.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1066, N'cv_ContractHeader', N'', N'--cv_ContractHeader
 DECLARE @DocID Int
 DECLARE @StartDate as date 
@@ -154730,7 +154768,8 @@ SELECT
 	DD.StockBatchID,
     ISNULL(UOMin.Ratio, STK.SoldByToPurchasedByRatio) AS SoldByToPurchasedByRatio, 
     ISNULL(UOMin.UnitID, STK.PurchasedBy) AS PurchasedBy , 
-    ISNULL(UOMin.UnitID, STK.SoldBy) AS SoldBy
+    ISNULL(UOMin.UnitID, STK.SoldBy) AS SoldBy,
+	DD.CostPriceEx
 FROM DEBTOR_DETAIL DD 
 LEFT JOIN AccStock STK 
     ON DD.StockID = STK.StockID 
@@ -154743,7 +154782,7 @@ LEFT JOIN AccStockUOM UOMin
 Where STK.IsTangible = 1 
     and isnull(STK.RequiresScanning,0) =0  
     AND DD.Qty <> 0 
-    AND DocID = @DocID', 0, '2023-06-19 08:20:17.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
+    AND DocID = @DocID', 0, '2023-07-11 11:13:50.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1993, N'cv_Acc_Auto_Bin_Packing', N'', N'
 
 SET NoCount ON 
@@ -155122,6 +155161,305 @@ Select Top 1 ''GL Last Calculated'' + CHAR(10)+ CAST(DateCompleted AS VARCHAR(ma
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2002, N'cv_GetOnlineGlCalculatedStatus', N'', N'
 Select Top 1 ''Last Calculated Status'' + CHAR(10)+ TaskStatus From ServerInstruction Where Instruction = ''GLPopulation'' Order By DateStarted
 ', 0, '2023-06-30 09:28:45.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+GO
+SET IDENTITY_INSERT dbo.Views OFF
+GO
+SET IDENTITY_INSERT dbo.Views ON
+GO
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2003, N'cv_Acc_Stock_Control_Bin_Allocation_Export', N'', N'--cv_Acc_Stock_Control_Bin_Allocation_Export
+
+SELECT 
+LD.Value as [Division],
+LLC.Value as [Container],
+L.Value AS [Location],
+SC.DocType as [Doc. Type],
+isnull(M.DocNo, SC.DocID)  as [Doc. No.],
+Convert(varchar,SC.AdjustDate,111) as [Date],
+STK.StockCode as [Stock Code],
+STK.StockDescription as [Stock Description],
+isnull(STB.BatchNumber,'''') as [Batch],
+isnull(SC.SerialNumber,'''') as [S/N],
+isnull(LLB.Value,'''') as [Bin],
+isnull(round(Round(SCB.QtyAllocated,4),5)   ,   round(Round(SC.Qty * SC.Ratio,4),5)  ) as [Qty To/From Bin],
+'''' as [Auto Allocate]
+FROM AccStockControl SC
+LEFT JOIN (SELECT * FROM LinkLookup) LLC
+	ON SC.ContainerID = LLC.LinkLookupID
+LEFT JOIN Lookup L 
+	ON LLC.LocationID = L.Lookupid 
+LEFT JOIN Lookup LD
+	ON SC.DivisionID = LD.LookupID
+LEFT JOIN (SELECT * FROM AccStockBatch) STB
+	ON SC.StockBatchID = STB.StockBatchID 
+LEFT JOIN (SELECT * FROM AccStockControlBin ) SCB
+	ON SC.StockControlID = SCB.StockControlID 
+LEFT JOIN (SELECT StockControlID, sum(isnull(QtyAllocated,0)) as [QtyAlreadyAllocated] FROM AccStockControlBin  GROUP BY StockControlID ) AASCB
+	ON SC.StockControlID = AASCB.StockControlID 
+LEFT JOIN (SELECT StockID ,StockCode, StockDescription, isnull(DefaultBinName,'''') as [DefaultBin] FROM AccStock ) STK
+	ON SC.StockID = STK.StockID 
+LEFT JOIN (SELECT * FROM LinkLookup where class like ''StockBin'') LLB
+	ON (SCB.BinID = LLB.LinkLookupID)
+	OR (SCB.BinID is Null and charindex(LLB.Value, STK.DefaultBin,1) > 0  AND SC.ContainerID = LLB.LinkedTo) /*used to try to match to defualt if no container selected*/
+LEFT JOIN (	SELECT DocID, DocType, DocNo FROM DEBTOR_MASTER	
+			UNION ALL
+			SELECT DocID, DocType, DocNo FROM CREDITOR_MASTER
+			UNION ALL
+			SELECT DocID, DocType, DocNo FROM EXPENDITURE_MASTER 
+			) M
+	ON SC.DocID = M.DocID AND SC.DocType = M.DocType 
+
+WHERE SC.StockControlID IN ({id})
+
+Order by LD.Value, LLC.Value, SC.AdjustDate Desc, SC.DocType ', 0, '2023-07-07 09:22:29.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2004, N'cv_ImportSagePayrollStaff', N'', N'INSERT INTO Lookup (Class, Value)
+SELECT DISTINCT
+    ''countryofissue'',
+    LTRIM(RTRIM(ISNULL(S.PassportCountryOfIssue,'''')))
+FROM _ImportSagePayrollStaff S
+WHERE NOT EXISTS (SELECT * FROM Lookup WHERE Class LIKE ''countryofissue'' AND Value LIKE LTRIM(RTRIM(S.PassportCountryOfIssue))) 
+AND LTRIM(RTRIM(ISNULL(S.PassportCountryOfIssue,''''))) <> ''''
+
+--INSERT INTO Lookup (Class, Value)
+--SELECT DISTINCT
+--  ''ProjectReportCategory'',
+--  LTRIM(RTRIM(ISNULL(S.CostCentre,'''')))
+--FROM _ImportSagePayrollStaff S
+--WHERE NOT EXISTS (SELECT * FROM Lookup WHERE Class LIKE ''ProjectReportCategory'' AND Value LIKE LTRIM(RTRIM(S.CostCentre))) 
+--AND LTRIM(RTRIM(ISNULL(S.CostCentre,''''))) <> ''''
+
+INSERT INTO Lookup (Class, Value)
+SELECT DISTINCT
+    ''jobtitle'',
+    LTRIM(RTRIM(ISNULL(S.Position,'''')))
+FROM _ImportSagePayrollStaff S
+WHERE NOT EXISTS (SELECT * FROM Lookup WHERE Class LIKE ''jobtitle'' AND Value LIKE LTRIM(RTRIM(S.Position))) 
+AND LTRIM(RTRIM(ISNULL(S.Position,''''))) <> ''''
+
+INSERT INTO Lookup (Class, Value)
+SELECT
+    ''maritalStatus'',
+    ''Single''
+WHERE NOT EXISTS (SELECT * FROM Lookup WHERE Class LIKE ''maritalStatus'' AND Value LIKE ''Single'')
+
+INSERT INTO Lookup (Class, Value)
+SELECT
+    ''maritalStatus'',
+    ''Married''
+WHERE NOT EXISTS (SELECT * FROM Lookup WHERE Class LIKE ''maritalStatus'' AND Value LIKE ''Married'')
+
+INSERT INTO Lookup (Class, Value)
+SELECT
+    ''bankaccount'',
+    ''Cheque Account''
+WHERE NOT EXISTS (SELECT * FROM Lookup WHERE Class LIKE ''bankaccount'' AND Value LIKE ''Cheque Account'')
+
+INSERT INTO Lookup (Class, Value)
+SELECT
+    ''bankaccount'',
+    ''Savings Account''
+WHERE NOT EXISTS (SELECT * FROM Lookup WHERE Class LIKE ''bankaccount'' AND Value LIKE ''Savings Account'')
+
+INSERT INTO Staff (StaffNum, 
+    title, 
+    Surname, 
+    Firstname, 
+    NickName, 
+    DateEmployed, 
+    BirthDate, 
+    IDNum, 
+    PassportNum, 
+    CountryOfIssue, 
+    Gender, 
+    MaritalStatus, 
+    NoOfChildren, 
+    Ext, 
+    Tel, 
+    Cell, 
+    Fax, 
+    sName, 
+    sCell, 
+    BusinessEmail, 
+    --ProjectReportCategoryID,
+    position,
+    BranchCode,
+    AccountNum,
+    AccountName,
+    AccountTypeID,
+    TerminationDate,
+    isActive,
+    ispermanent,
+  CosttoCompany)
+SELECT
+    LTRIM(RTRIM(S.EmployeeCode)),
+    LTRIM(RTRIM(S.Title)),
+    LTRIM(RTRIM(S.Surname)),
+    LTRIM(RTRIM(S.FirstName)),
+    LTRIM(RTRIM(S.NickName)),
+    S.DateEmployed,
+    S.Birthdate,
+    LTRIM(RTRIM(S.IDNumber)),
+    LTRIM(RTRIM(S.PassportNumber)),
+    (SELECT TOP 1 LookupID FROM Lookup WHERE Class LIKE ''countryofissue'' AND LTRIM(RTRIM(Value)) LIKE LTRIM(RTRIM(S.PassportCountryOfIssue))),
+    CASE ISNULL(S.Gender,0) WHEN 0 THEN (SELECT TOP 1 LookupID FROM Lookup WHERE Class LIKE ''gender'' AND Value LIKE ''Male'')
+        WHEN 1 THEN (SELECT TOP 1 LookupID FROM Lookup WHERE Class LIKE ''gender'' AND Value LIKE ''Female'')
+    END AS [Gender],
+    CASE ISNULL(S.MaritalStatus,0) WHEN 0 THEN (SELECT TOP 1 LookupID FROM Lookup WHERE Class LIKE ''maritalStatus'' AND Value LIKE ''Single'')
+        WHEN 1 THEN (SELECT TOP 1 LookupID FROM Lookup WHERE Class LIKE ''maritalStatus'' AND Value LIKE ''Married'')
+    END AS [Marital Status],
+    ISNULL(S.NoOfChildren,0) AS [NoOfChildren],
+    LTRIM(RTRIM(S.Ext)),
+    LTRIM(RTRIM(S.HomeTel)),
+    LTRIM(RTRIM(S.PersonalBusinessCell)),
+    LTRIM(RTRIM(S.FaxNumber)),
+    LTRIM(RTRIM(S.SpouseName)),
+    LTRIM(RTRIM(S.SpouseCell)),
+    LTRIM(RTRIM(S.Email)),
+    --LRC.LookupID AS [Cost Centre],
+    (SELECT TOP 1 LookupID FROM Lookup WHERE Class LIKE ''jobtitle'' AND LTRIM(RTRIM(Value)) LIKE LTRIM(RTRIM(S.Position))),
+    LTRIM(RTRIM(S.BankBranchCode)),
+    LTRIM(RTRIM(S.BankAccountNumber)),
+    LTRIM(RTRIM(S.BankAccountName)),
+    CASE ISNULL(S.BankAccountType,0) WHEN 1 THEN (SELECT TOP 1 LookupID FROM Lookup WHERE Class LIKE ''bankaccount'' AND Value LIKE ''Cheque Account'')
+        WHEN 3 THEN (SELECT TOP 1 LookupID FROM Lookup WHERE Class LIKE ''bankaccount'' AND Value LIKE ''Savings Account'')
+    END AS [BankAccountType],
+    S.DateTerminated,
+    1,
+    1,
+  ISNULL(S.HourlyPaid,0.00)
+FROM _ImportSagePayrollStaff S
+WHERE ISNULL(S.IsUpdate,0) = 0
+
+DELETE FROM StaffAddress WHERE ISNULL(StaffID,0) IN (SELECT
+        S.StaffID
+    FROM _ImportSagePayrollStaff ISPS
+    LEFT JOIN Staff S ON LTRIM(RTRIM(REPLACE(S.IDNum,''/'',''''))) = LTRIM(RTRIM(ISPS.IDNumber)) OR LTRIM(RTRIM(S.PassportNum)) = LTRIM(RTRIM(ISPS.PassportNumber))
+    WHERE S.StaffID IS NOT NULL)
+
+INSERT INTO StaffAddress (StaffID, AddressType, Address1, Address2, Address3, City, Code)
+SELECT
+    S.StaffID,
+    ''Physical'',
+    LTRIM(RTRIM(ISPS.PhysicalAddress1)),
+    LTRIM(RTRIM(ISPS.PhysicalAddress2)),
+    LTRIM(RTRIM(ISPS.PhysicalAddress3)),
+    LTRIM(RTRIM(ISPS.PhysicalArea)),
+    LTRIM(RTRIM(ISPS.PhysicalCode))
+FROM _ImportSagePayrollStaff ISPS
+LEFT JOIN Staff S ON LTRIM(RTRIM(REPLACE(S.IDNum,''/'',''''))) = LTRIM(RTRIM(ISPS.IDNumber)) OR LTRIM(RTRIM(S.PassportNum)) = LTRIM(RTRIM(ISPS.PassportNumber))
+WHERE S.StaffID IS NOT NULL
+
+INSERT INTO StaffAddress (StaffID, AddressType, Address1, Address2, Address3, City, Code, Country)
+SELECT
+    S.StaffID,
+    ''Postal'',
+    LTRIM(RTRIM(ISPS.PostalAddress1)),
+    LTRIM(RTRIM(ISPS.PostalAddress2)),
+    LTRIM(RTRIM(ISPS.PostalAddress3)),
+    LTRIM(RTRIM(ISPS.PostalArea)),
+    LTRIM(RTRIM(ISPS.PostalCode)),
+    LTRIM(RTRIM(ISPS.PostalCountry))
+FROM _ImportSagePayrollStaff ISPS
+LEFT JOIN Staff S ON LTRIM(RTRIM(REPLACE(S.IDNum,''/'',''''))) = LTRIM(RTRIM(ISPS.IDNumber)) OR LTRIM(RTRIM(S.PassportNum)) = LTRIM(RTRIM(ISPS.PassportNumber))
+WHERE S.StaffID IS NOT NULL
+
+UPDATE Staff SET Staff.StaffNum = LTRIM(RTRIM(_ImportSagePayrollStaff.EmployeeCode)),
+    Staff.title = LTRIM(RTRIM(_ImportSagePayrollStaff.Title)),
+    Staff.Surname = LTRIM(RTRIM(_ImportSagePayrollStaff.Surname)),
+    Staff.Firstname = LTRIM(RTRIM(_ImportSagePayrollStaff.FirstName)),
+    Staff.NickName = LTRIM(RTRIM(_ImportSagePayrollStaff.NickName)),
+    Staff.DateEmployed = _ImportSagePayrollStaff.DateEmployed,
+    Staff.BirthDate = _ImportSagePayrollStaff.Birthdate,
+    Staff.IDNum = LTRIM(RTRIM(_ImportSagePayrollStaff.IDNumber)),
+    Staff.PassportNum = LTRIM(RTRIM(_ImportSagePayrollStaff.PassportNumber)),
+    Staff.CountryOfIssue = (SELECT TOP 1 LookupID FROM Lookup WHERE Class LIKE ''countryofissue'' AND LTRIM(RTRIM(Value)) LIKE LTRIM(RTRIM(_ImportSagePayrollStaff.PassportCountryOfIssue))),
+    Staff.Gender = CASE ISNULL(_ImportSagePayrollStaff.Gender,0) WHEN 0 THEN (SELECT TOP 1 LookupID FROM Lookup WHERE Class LIKE ''gender'' AND Value LIKE ''Male'')
+                        WHEN 1 THEN (SELECT TOP 1 LookupID FROM Lookup WHERE Class LIKE ''gender'' AND Value LIKE ''Female'') END,
+    Staff.MaritalStatus = CASE ISNULL(_ImportSagePayrollStaff.MaritalStatus,0) WHEN 0 THEN (SELECT TOP 1 LookupID FROM Lookup WHERE Class LIKE ''maritalStatus'' AND Value LIKE ''Single'')
+                        WHEN 1 THEN (SELECT TOP 1 LookupID FROM Lookup WHERE Class LIKE ''maritalStatus'' AND Value LIKE ''Married'') END,
+    Staff.NoOfChildren = _ImportSagePayrollStaff.NoOfChildren,
+    Staff.Ext = LTRIM(RTRIM(_ImportSagePayrollStaff.Ext)),
+    Staff.Tel = LTRIM(RTRIM(_ImportSagePayrollStaff.HomeTel)),
+    Staff.Cell = LTRIM(RTRIM(_ImportSagePayrollStaff.PersonalBusinessCell)),
+    Staff.Fax = LTRIM(RTRIM(_ImportSagePayrollStaff.FaxNumber)),
+    Staff.SName = LTRIM(RTRIM(_ImportSagePayrollStaff.SpouseName)),
+    Staff.SCell = LTRIM(RTRIM(_ImportSagePayrollStaff.SpouseCell)),
+    Staff.BusinessEmail = LTRIM(RTRIM(_ImportSagePayrollStaff.Email)),
+    Staff.position = (SELECT TOP 1 LookupID FROM Lookup WHERE Class LIKE ''jobtitle'' AND LTRIM(RTRIM(Value)) LIKE LTRIM(RTRIM(_ImportSagePayrollStaff.Position))),
+    Staff.BranchCode = LTRIM(RTRIM(_ImportSagePayrollStaff.BankBranchCode)),
+    Staff.AccountNum = LTRIM(RTRIM(_ImportSagePayrollStaff.BankAccountNumber)),
+    Staff.Accountname = LTRIM(RTRIM(_ImportSagePayrollStaff.BankAccountName)),
+    Staff.AccountTypeID = CASE ISNULL(_ImportSagePayrollStaff.BankAccountType,0) WHEN 1 THEN (SELECT TOP 1 LookupID FROM Lookup WHERE Class LIKE ''bankaccount'' AND Value LIKE ''Cheque Account'')
+                        WHEN 3 THEN (SELECT TOP 1 LookupID FROM Lookup WHERE Class LIKE ''bankaccount'' AND Value LIKE ''Savings Account'') END,
+    Staff.TerminationDate = _ImportSagePayrollStaff.DateTerminated,
+    Staff.CosttoCompany = (CAST(ISNULL(_ImportSagePayrollStaff.HourlyPaid,0.00) AS MONEY) * ((ISNULL(Staff.IRRPerc,0.00) / 100.00) + 1.00))
+FROM Staff
+LEFT JOIN _ImportSagePayrollStaff ON LTRIM(RTRIM(_ImportSagePayrollStaff.IDNumber)) = LTRIM(RTRIM(REPLACE(Staff.IDNum, ''/'', ''''))) OR LTRIM(RTRIM(_ImportSagePayrollStaff.PassportNumber)) = LTRIM(RTRIM(Staff.PassportNum))
+WHERE ISNULL(_ImportSagePayrollStaff.IsUpdate,0) = 1
+AND (LTRIM(RTRIM(_ImportSagePayrollStaff.IDNumber)) = LTRIM(RTRIM(REPLACE(Staff.IDNum, ''/'', ''''))))
+AND (LTRIM(RTRIM(ISNULL(Staff.IDNum,''''))) <> '''')
+
+UPDATE Staff SET Staff.StaffNum = LTRIM(RTRIM(_ImportSagePayrollStaff.EmployeeCode)),
+    Staff.title = LTRIM(RTRIM(_ImportSagePayrollStaff.Title)),
+    Staff.Surname = LTRIM(RTRIM(_ImportSagePayrollStaff.Surname)),
+    Staff.Firstname = LTRIM(RTRIM(_ImportSagePayrollStaff.FirstName)),
+    Staff.NickName = LTRIM(RTRIM(_ImportSagePayrollStaff.NickName)),
+    Staff.DateEmployed = _ImportSagePayrollStaff.DateEmployed,
+    Staff.BirthDate = _ImportSagePayrollStaff.Birthdate,
+    Staff.IDNum = LTRIM(RTRIM(_ImportSagePayrollStaff.IDNumber)),
+    Staff.PassportNum = LTRIM(RTRIM(_ImportSagePayrollStaff.PassportNumber)),
+    Staff.CountryOfIssue = (SELECT TOP 1 LookupID FROM Lookup WHERE Class LIKE ''countryofissue'' AND LTRIM(RTRIM(Value)) LIKE LTRIM(RTRIM(_ImportSagePayrollStaff.PassportCountryOfIssue))),
+    Staff.Gender = CASE ISNULL(_ImportSagePayrollStaff.Gender,0) WHEN 0 THEN (SELECT TOP 1 LookupID FROM Lookup WHERE Class LIKE ''gender'' AND Value LIKE ''Male'')
+                        WHEN 1 THEN (SELECT TOP 1 LookupID FROM Lookup WHERE Class LIKE ''gender'' AND Value LIKE ''Female'') END,
+    Staff.MaritalStatus = CASE ISNULL(_ImportSagePayrollStaff.MaritalStatus,0) WHEN 0 THEN (SELECT TOP 1 LookupID FROM Lookup WHERE Class LIKE ''maritalStatus'' AND Value LIKE ''Single'')
+                        WHEN 1 THEN (SELECT TOP 1 LookupID FROM Lookup WHERE Class LIKE ''maritalStatus'' AND Value LIKE ''Married'') END,
+    Staff.NoOfChildren = _ImportSagePayrollStaff.NoOfChildren,
+    Staff.Ext = LTRIM(RTRIM(_ImportSagePayrollStaff.Ext)),
+    Staff.Tel = LTRIM(RTRIM(_ImportSagePayrollStaff.HomeTel)),
+    Staff.Cell = LTRIM(RTRIM(_ImportSagePayrollStaff.PersonalBusinessCell)),
+    Staff.Fax = LTRIM(RTRIM(_ImportSagePayrollStaff.FaxNumber)),
+    Staff.SName = LTRIM(RTRIM(_ImportSagePayrollStaff.SpouseName)),
+    Staff.SCell = LTRIM(RTRIM(_ImportSagePayrollStaff.SpouseCell)),
+    Staff.BusinessEmail = LTRIM(RTRIM(_ImportSagePayrollStaff.Email)),
+    Staff.position = (SELECT TOP 1 LookupID FROM Lookup WHERE Class LIKE ''jobtitle'' AND LTRIM(RTRIM(Value)) LIKE LTRIM(RTRIM(_ImportSagePayrollStaff.Position))),
+    Staff.BranchCode = LTRIM(RTRIM(_ImportSagePayrollStaff.BankBranchCode)),
+    Staff.AccountNum = LTRIM(RTRIM(_ImportSagePayrollStaff.BankAccountNumber)),
+    Staff.Accountname = LTRIM(RTRIM(_ImportSagePayrollStaff.BankAccountName)),
+    Staff.AccountTypeID = CASE ISNULL(_ImportSagePayrollStaff.BankAccountType,0) WHEN 1 THEN (SELECT TOP 1 LookupID FROM Lookup WHERE Class LIKE ''bankaccount'' AND Value LIKE ''Cheque Account'')
+                        WHEN 3 THEN (SELECT TOP 1 LookupID FROM Lookup WHERE Class LIKE ''bankaccount'' AND Value LIKE ''Savings Account'') END,
+    Staff.TerminationDate = _ImportSagePayrollStaff.DateTerminated,
+    Staff.CosttoCompany = (CAST(ISNULL(_ImportSagePayrollStaff.HourlyPaid,0.00) AS MONEY) * ((ISNULL(Staff.IRRPerc,0.00) / 100.00) + 1.00))
+FROM Staff
+LEFT JOIN _ImportSagePayrollStaff ON LTRIM(RTRIM(_ImportSagePayrollStaff.IDNumber)) = LTRIM(RTRIM(REPLACE(Staff.IDNum, ''/'', ''''))) OR LTRIM(RTRIM(_ImportSagePayrollStaff.PassportNumber)) = LTRIM(RTRIM(Staff.PassportNum))
+WHERE ISNULL(_ImportSagePayrollStaff.IsUpdate,0) = 1
+AND (LTRIM(RTRIM(_ImportSagePayrollStaff.PassportNumber)) = LTRIM(RTRIM(Staff.PassportNum)))
+AND (LTRIM(RTRIM(ISNULL(Staff.PassportNum,''''))) <> '''')', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2005, N'cv_ImportSagePayrollGLAdjustments', N'', N'INSERT INTO LEDGER_ADJUST_MASTER (DateCreated, CreatedBy, IsComplete, TransNotes, Currency, ROE)
+SELECT
+	GETDATE(),
+	{createdBy},
+	0,
+	''Import From Sage Payroll Export ({date})'',
+	''R'',
+	1
+	
+INSERT INTO LEDGER_ADJUST_DETAIL (DocID, DivisionID, GLCodeID, AdjustDate, Debit, Credit, ReportCategoryID, Currency, ROE, Notes)
+SELECT
+	(SELECT MAX(DocID) FROM LEDGER_ADJUST_MASTER),
+	DivisionID,
+	GLCodeID,
+	PayrollDate,
+	Debit,
+	Credit,
+	ReportCategoryID,
+	''R'',
+	1,
+	Notes
+FROM _ImportSagePayrollGLAdjustments', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2006, N'cv_isBatchNumberAllocated', N'', N' SELECT TOP 1 S.BatchNumber FROM AccStockBatch AS A 
+ INNER JOIN AccStockControl AS B ON B.StockBatchID = A.StockBatchID 
+ INNER JOIN AccStockBatch AS S ON S.StockBatchID = B.StockBatchID 
+ WHERE B.DocId = {docid} 
+ AND B.DivisionID = {division} ', 0, '2023-07-13 12:57:47.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 GO
 SET IDENTITY_INSERT dbo.Views OFF
 GO

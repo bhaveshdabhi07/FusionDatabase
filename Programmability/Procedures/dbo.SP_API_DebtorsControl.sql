@@ -17,8 +17,8 @@ CREATE PROCEDURE [dbo].[SP_API_DebtorsControl]
 )
 AS
 
---Created by		: ¯\_(ツ)_/¯
---Created date		: ¯\_(ツ)_/¯
+--Created by		: Unknown
+--Created date		: Unknown
 --Last modified by	: Jarod
 --Last modified		: 2023/06/26 13:40
 --Comment			: Changed Division from wildcard search to an explicit search
