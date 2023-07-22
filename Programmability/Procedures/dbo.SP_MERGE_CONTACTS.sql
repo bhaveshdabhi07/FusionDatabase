@@ -25,8 +25,7 @@ on c.id = o.id
 INNER JOIN  
     sys.types ty ON c.xusertype = ty.user_type_id
 where c.xtype = 56
-and o.name <> 'EntityContact' 
-and o.name <> 'CustomFieldValues'
+and o.name NOT IN ('EntityContact','CustomFieldValues','EntityContactDays')
 AND o.name not like 'vw%' 
 AND (c.name like 'EntityContactID' OR c.name like 'ContactID' OR c.name like 'AttentionOf'  )
 and o.xtype NOT IN ('V','TF','TT') 
@@ -67,9 +66,111 @@ set EntityID = @EntityContactIDToRemain
 where CharIndex(',' + convert(varchar,EntityID) +',' ,  ',' + @EntityIDContactToRemove + ',') > 0 AND CapturedType = 2
 AND CustomFieldID NOT IN (select CustomFieldID from @CustomFieldIDs)
 
+update C
+set C.Value = (CASE WHEN ISNULL(C.Value,'') = '' THEN CFV.Value ELSE C.Value END)
+from (select * from CustomFieldValues where EntityID = @EntityContactIDToRemain AND CapturedType = 2) C
+join (select * from CustomFieldValues where CharIndex(',' + convert(varchar,EntityID) +',' ,  ',' + @EntityIDContactToRemove + ',') > 0 AND CapturedType = 2) CFV on C.CustomFieldID = CFV.CustomFieldID
+
 delete from CustomFieldValues
 where  CharIndex(',' + convert(varchar,EntityID) +',' ,  ',' + @EntityIDContactToRemove + ',') > 0
 AND CustomFieldID IN (select CustomFieldID from @CustomFieldIDs)
+
+
+DECLARE @EntityContactID int
+DECLARE @EntityID int
+DECLARE @FirstName varchar(500)
+DECLARE @Surname varchar(500)
+DECLARE @Title int
+DECLARE @Gender int
+DECLARE @Email varchar(500)
+DECLARE @BirthDate datetime
+DECLARE @Phone1 varchar(20)
+DECLARE @Cell varchar(20)
+DECLARE @SalesConsID int
+DECLARE @EntityTypeID int
+DECLARE @Notes varchar(MAX)
+
+DECLARE db_cursor CURSOR FOR 
+
+Select 
+EntityContactID,
+EntityID,
+FirstName,
+Surname,
+Title,
+Gender,
+Email,
+BirthDate,
+Phone1,
+Cell,
+SalesConsID,
+EntityTypeID,
+RecurringComment as Notes
+From EntityContact
+where CharIndex(',' + convert(varchar,EntityContactID) +',' ,  ',' + @EntityIDContactToRemove + ',') > 0
+order by DateAdded
+
+OPEN db_cursor  
+FETCH NEXT FROM db_cursor INTO @EntityContactID,@EntityID, @FirstName ,@Surname ,@Title,@Gender,@Email,@BirthDate,@Phone1,@Cell,@SalesConsID,@EntityTypeID,@Notes
+
+WHILE @@FETCH_STATUS = 0  
+BEGIN  
+     update EntityContact
+	 set 
+	 EntityID = (CASE WHEN EntityID IS NULL THEN @EntityID ELSE EntityID END),
+	 FirstName = (CASE WHEN ISNULL(FirstName,'') = '' THEN @FirstName ELSE FirstName END),
+	 Surname = (CASE WHEN ISNULL(Surname,'') = '' THEN @Surname ELSE Surname END),
+	 Title = (CASE WHEN Title IS NULL THEN @Title ELSE Title END),
+	 Gender = (CASE WHEN Gender IS NULL THEN @Gender ELSE Gender END),
+	 Email = (CASE WHEN ISNULL(Email,'') = '' THEN @Email ELSE Email END),
+	 BirthDate = (CASE WHEN BirthDate IS NULL THEN @BirthDate ELSE BirthDate END),
+	 Phone1 = (CASE WHEN ISNULL(Phone1,'') = '' THEN @Phone1 ELSE Phone1 END),
+	 Cell = (CASE WHEN ISNULL(Cell,'') = '' THEN @Cell ELSE Cell END),
+	 SalesConsID = (CASE WHEN SalesConsID IS NULL THEN @SalesConsID ELSE SalesConsID END),
+	 EntityTypeID = (CASE WHEN EntityTypeID IS NULL THEN @EntityTypeID ELSE EntityTypeID END),
+	 RecurringComment = (CASE WHEN RecurringComment IS NULL THEN Convert(ntext,@Notes) ELSE RecurringComment END)
+	 where EntityContactID = @EntityContactIDToRemain
+
+	 DECLARE @EntityContactDaysID int
+	 set @EntityContactDaysID = (select MAX(EntityContactDaysID) from EntityContactDays where EntityContactID = @EntityContactIDToRemain)
+	 
+	 IF(ISNULL(@EntityContactDaysID,0) = 0)
+	 BEGIN
+		insert into EntityContactDays(EntityContactID,Sunday,Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Interval,Frequency)
+		select top 1 @EntityContactIDToRemain,Sunday,Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Interval,Frequency from EntityContactDays where EntityContactID = @EntityContactID order by EntityContactDaysID desc
+	 END
+	 ELSE
+	 BEGIN
+		DECLARE @Sunday bit
+		DECLARE @Monday bit
+		DECLARE @Tuesday bit
+		DECLARE @Wednesday bit
+		DECLARE @Thursday bit
+		DECLARE @Friday bit
+		DECLARE @Saturday bit
+		DECLARE @Interval int
+		DECLARE @Frequency int
+
+		select TOP 1 @Sunday =Sunday,@Monday=Monday,@Tuesday=Tuesday,@Wednesday=Wednesday,@Thursday=Thursday,@Friday=Friday,@Saturday=Saturday,@Interval=Interval,@Frequency=Frequency from EntityContactDays where EntityContactID = @EntityContactID order by EntityContactDaysID desc
+
+		update EntityContactDays
+		set Sunday = (CASE WHEN ISNULL(Sunday,0)=0 THEN @Sunday ELSE Sunday END),
+		Monday=(CASE WHEN ISNULL(Monday,0)=0 THEN @Monday ELSE Monday END),
+		Tuesday = (CASE WHEN ISNULL(Tuesday,0)=0 THEN @Tuesday ELSE Tuesday END),
+		Wednesday=(CASE WHEN ISNULL(Wednesday,0)=0 THEN @Wednesday ELSE Wednesday END),
+		Thursday=(CASE WHEN ISNULL(Thursday,0)=0 THEN @Thursday ELSE Thursday END),
+		Friday=(CASE WHEN ISNULL(Friday,0)=0 THEN @Friday ELSE Friday END),
+		Saturday=(CASE WHEN ISNULL(Saturday,0)=0 THEN @Saturday ELSE Saturday END),
+		Interval=(CASE WHEN Interval IS NULL THEN @Interval ELSE Interval END),
+		Frequency=(CASE WHEN Frequency IS NULL THEN @Frequency ELSE Frequency END)
+		where EntityContactDaysID = @EntityContactDaysID
+	 END
+
+     FETCH NEXT FROM db_cursor INTO @EntityContactID,@EntityID, @FirstName ,@Surname ,@Title,@Gender,@Email,@BirthDate,@Phone1,@Cell,@SalesConsID,@EntityTypeID,@Notes
+END 
+
+CLOSE db_cursor  
+DEALLOCATE db_cursor 
 
 Delete From EntityContact Where CharIndex(',' + convert(varchar,EntityContactID) +',' ,  ',' + @EntityIDContactToRemove + ',') > 0
 GO
