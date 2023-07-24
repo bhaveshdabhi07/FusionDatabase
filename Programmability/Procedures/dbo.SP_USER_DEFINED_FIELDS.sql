@@ -85,7 +85,8 @@ from
 	cf.DoNotPrint,
 	ISNULL(cf.SignatureRequired,0) as [SignatureRequired],
 	ISNULL(cf.ImageRequired,0) as [ImageRequired],
-	ll.IsActive as IsMinimized
+	ll.IsActive as IsMinimized,
+	cf.[Order]
 	from Lookup l
 	join LinkLookup ll
 	on l.LookupID = ll.LinkedTo

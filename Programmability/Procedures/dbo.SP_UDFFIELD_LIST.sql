@@ -20,7 +20,8 @@ if @Length = -1 Set @Length = 2147483647
  from CustomFields     
     
     
- select @Count AS 'RowCount',cf.CustomFieldID,cff.DisplayName FormName,ug.Value 'Group',usg.Value SubGroup,cf.Fieldname,cf.FieldType,cf.ControlType     
+ select @Count AS 'RowCount',cf.CustomFieldID,cff.DisplayName FormName,ug.Value 'Group',usg.Value SubGroup,cf.Fieldname,cf.FieldType,cf.ControlType,
+ cf.[Order]
  from CustomFields cf    
  left join CustomFieldForms cff on cf.FormName = cff.formID     
  left join (select LookupID,Value from Lookup where Class='udGroups') ug on cf.GroupID=ug.LookupID    
@@ -61,6 +62,10 @@ CASE WHEN @SortBy = 7 AND @SortOrder = 'ASC'
             THEN cf.ControlType END ASC,    
       CASE WHEN @SortBy = 7 AND @SortOrder = 'DESC'    
             THEN cf.ControlType END DESC,    
+			CASE WHEN @SortBy = 8 AND @SortOrder = 'ASC'    
+            THEN cf.[Order] END ASC,    
+      CASE WHEN @SortBy = 8 AND @SortOrder = 'DESC'    
+            THEN cf.[Order] END DESC,    
 CASE WHEN @SortBy = 0      
             THEN cf.CustomFieldID END DESC    
 OFFSET     @Start ROWS       -- skip 10 rows    
