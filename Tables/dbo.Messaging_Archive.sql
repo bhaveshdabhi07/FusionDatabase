@@ -1,5 +1,5 @@
 ﻿CREATE TABLE [dbo].[Messaging_Archive] (
-  [MessagingID] [bigint] IDENTITY,
+  [MessagingID] [bigint] not null,
   [SendEmail] [bit] NULL,
   [SendSMS] [bit] NULL,
   [SendTo] [varchar](4000) NULL,
