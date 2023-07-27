@@ -69427,7 +69427,7 @@ LEFT JOIN (SELECT StockID, Weight /1000.00 as [Kg] FROM AccStock) STK
 WHERE CD.DocID = @DocID
 AND isnull(RentalLineID,0) = 0
 {where}
-ORDER BY CD.[Rank]', 0, '2023-03-14 14:29:41.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+ORDER BY CD.[Rank]', 0, '2023-07-23 18:39:39.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1193, N'cv_Contract_Rental_Stock_Find', N'', N'SELECT Top 50 
 Convert(varchar,STK.StockID) + ''#'' + Convert(varchar,isnull(SP.DivisionID,0)) + ''#'' + Convert(varchar,isnull(SP.PriceCategoryID,0)) + ''#'' + Convert(varchar,isnull(A.AssetID,0)) as [ID], 
 STK.StockCode as [Code], STK.StockDescription as [Description],isnull(L.Value,'''') as [Price Cat.], A.SerialNo as [Asset No.], dbo.fnFormatNumber(isnull(SP.SellingPriceEx,0)) as [Price]
@@ -154613,14 +154613,15 @@ where linklookup.class like ''StockContainer'' {where} ORDER BY l.Value, linkloo
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1983, N'cv_EntityContainer', N'', N'
 Select Ec.EntityContainerID,
        DIV.Value as [Division],
-       CON.Value as [Container]
+       CON.Value as [Container],
+       EC.SiteNumber as [Site Number]
 From EntityContainer EC
 Left Join LinkLookup CON
 ON EC.ContainerID = CON.LinkLookupID
 Left Join Lookup DIV
 ON DIV.LookupID = CON.LinkedTo
-Where EntityID = {entityid}
-', 0, '2023-04-05 15:53:34.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+Where EntityID = {entityid} order by DIV.LookupID
+', 0, '2023-07-26 11:29:02.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1984, N'cv_EditEntityContainer', N'', N'Select Ec.EntityContainerID,
 	DIV.LookupId as [DivisionId],
     DIV.Value as [Division],
@@ -155460,6 +155461,29 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
  INNER JOIN AccStockBatch AS S ON S.StockBatchID = B.StockBatchID 
  WHERE B.DocId = {docid} 
  AND B.DivisionID = {division} ', 0, '2023-07-13 12:57:47.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+GO
+SET IDENTITY_INSERT dbo.Views OFF
+GO
+SET IDENTITY_INSERT dbo.Views ON
+GO
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2007, N'cv_Get_StartReading', N'', N'DECLARE @LineID AS INT
+SET @LineID = {lineid}
+SELECT MAX(D.CloseReadingNum) FROM CONTRACT_DETAIL CD
+LEFT JOIN AccStock AS A ON CD.StockID = A.StockID
+LEFT JOIN AccASSET AS B ON A.StockId = B.StockID
+LEFT JOIN FleetDetails AS C ON B.AssetId = C.AssetID
+LEFT JOIN FleetODOAndHours AS D ON C.FleetID = D.FleetID
+WHERE IsNull(A.IsKilometerItem, 0) = 1 AND CD.LineID = @LineID 
+
+', 0, '2023-07-23 18:56:22.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2008, N'cv_Get_Batch_With_Container', N'', N'
+SELECT Top 1 MM.*, STK.SoldByToPurchasedByRatio, STK.PurchasedBy, STK.SoldBy FROM AccMANUFACTURE_MATERIALS MM 
+LEFT JOIN AccStock STK ON MM.StockID = STK.Stockid 
+LEFT JOIN AccStockContainer AS c ON STK.StockID = c.StockID
+WHERE c.ContainerID IS NOT NULL 
+and isnull(STK.RequiresBatchNo,0) = 1 AND
+(isnull(MM.ComponentOfLineID,0) = 0 OR MM.LineID IN (SELECT isnull(ComponentOfLineID,0) FROM AccManufacture_Materials))
+AND LINEID = {lineid}', 0, '2023-07-26 19:58:20.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 GO
 SET IDENTITY_INSERT dbo.Views OFF
 GO

@@ -14,3 +14,9 @@
 ON [PRIMARY]
 TEXTIMAGE_ON [PRIMARY]
 GO
+
+CREATE INDEX [IX_OnlineLabelSetupPermission_Lab_UL]
+  ON [dbo].[OnlineLabelSetupPermission] ([LabelID], [UserLevelID])
+  INCLUDE ([LableDescription], [IsVisible], [IsDisable], [IsRequired], [Color], [TypeID])
+  ON [PRIMARY]
+GO
