@@ -42,7 +42,7 @@
   [DepartmentID] [int] NULL,
   [BirthDate] [datetime] NULL,
   [StaffNum] [varchar](500) NULL,
-  [NickName] [varchar](50) NULL,
+  [NickName] [varchar](50) COLLATE Latin1_General_BIN NULL,
   [Profile] [nvarchar](max) NULL,
   [WorkPermitExpiryDate] [datetime] NULL,
   CONSTRAINT [PK_StaffDetails] PRIMARY KEY CLUSTERED ([StaffDetailsID])

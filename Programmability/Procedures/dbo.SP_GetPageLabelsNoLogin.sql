@@ -1,0 +1,44 @@
+﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
+GO
+
+
+CREATE PROCEDURE [dbo].[SP_GetPageLabelsNoLogin]
+(
+@Module varchar(500),
+@Page varchar(500)
+)
+AS
+--created date  : 2023/07/23 09:43 
+--created by    : Dylan
+--modified by   : Dylan
+--date modified : 2023/07/23 09:43 
+
+--DECLARE @Module varchar(500) ='CRMCompany'
+--DECLARE @Page varchar(500) = 'LABELS'
+
+
+select 
+	lbl.LabelID,
+	lbl.Module,
+	lbl.Page,
+	ISNULL(lp.LableDescription,lbl.LabelName) as Label,
+	lbl.Description,
+	ISNULL(lp.IsVisible,1) as isVisible,
+	ISNULL(lp.IsDisable,0) as isDisabled,
+	ISNULL(lbl.isMandaory,0) as isMandatory,
+	ISNULL(lp.IsRequired,0) as isRequired,
+	ISNULL(lp.Color,'#ccc') as Color,
+	ISNULL(lc.Position,lbl.Position) as Position,
+	(CASE WHEN ISNULL(lp.IsVisible,1) != 1 THEN 'Hidden' ELSE '' END) as VisibleClass,
+	(CASE WHEN ISNULL(lp.IsDisable,0) = 1 THEN 'disabled' ELSE '' END) as DisabledClass,
+	(CASE WHEN ISNULL(lp.IsRequired,0) = 1 OR ISNULL(lbl.isMandaory,0) = 1 THEN ' reqField' ELSE '' END) as RequiredClass,
+	(CASE WHEN ISNULL(lp.IsRequired,0) = 1 OR ISNULL(lbl.isMandaory,0) = 1 THEN ' <span style=''color:red''>*<span>' ELSE '' END) as RequiredChar
+from OnlineLabelSetup lbl
+left join OnlineLabelSetupPermission lp
+	on lbl.LabelID = lp.LabelID
+left join LabelControlPositionMapping lc 
+	on lbl.LabelID = lc.LabelID
+where lbl.Module = @Module 
+	AND (@Page IS NULL OR lbl.Page = @Page)
+order by ISNULL(lc.Position,lbl.Position)
+GO

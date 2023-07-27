@@ -12,7 +12,7 @@
   [UserCr] [int] NULL,
   [HiddenWindowIDs] [varchar](8000) NULL,
   [StartWindowID] [int] NULL,
-  [Extension] [varchar](50) NULL,
+  [Extension] [varchar](20) NULL,
   [Divisions] [int] NULL,
   [fName] [varchar](255) NULL,
   [lName] [varchar](255) NULL,
