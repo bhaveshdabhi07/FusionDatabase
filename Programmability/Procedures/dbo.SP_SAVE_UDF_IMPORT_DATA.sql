@@ -1,9 +1,9 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE Procedure [dbo].[SP_SAVE_UDF_IMPORT_DATA]
 @formName nvarchar(max) = null,
 @GroupName nvarchar(max) = null,
+@IsWebForm BIT = null,
 @TempID int = null,
 @SubGroupName nvarchar(max) = null,
 @Fieldname nvarchar(max) = null,
@@ -33,8 +33,8 @@ BEGIN
 	set @GroupID = (select top 1 LookupID from Lookup where Value = @GroupName AND Class = 'udGroups')
 	IF(@GroupID IS NULL)
 	BEGIN
-		insert into Lookup(Class,Value)
-		values('udGroups',@GroupName)
+		insert into Lookup(Class,Value,OrAlternative)
+		values('udGroups',@GroupName,ISNULL(@IsWebForm,0))
 		set @GroupID = IDENT_CURRENT('Lookup')
 	END
 END
