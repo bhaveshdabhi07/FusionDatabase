@@ -58,19 +58,19 @@ BEGIN
 		set @FormID = IDENT_CURRENT('CustomFieldForms')
 	END
 END
-set @CustomFieldID = (select TOP 1 CustomFieldID from CustomFields where FormName = @FormID AND GroupID = @GroupID AND SubGroupID = @SubGroupID AND Fieldname = @Fieldname)
-IF(@CustomFieldID IS NULL)
-BEGIN
+--set @CustomFieldID = (select TOP 1 CustomFieldID from CustomFields where FormName = @FormID AND GroupID = @GroupID AND SubGroupID = @SubGroupID AND Fieldname = @Fieldname)
+--IF(@CustomFieldID IS NULL)
+--BEGIN
 	insert into CustomFields(FormName,GroupID,SubGroupID,Fieldname,FieldType,ControlType,ListItems,qfType,[Order],FieldDescription,SignatureRequired,ImageRequired,TempID)
 	values(@FormID,@GroupID,@SubGroupID,@Fieldname,@Fieldtype,@ControlType,@ListItems,@qfType,@Order,@FieldDescription,@SignatureRequired,@ImageRequired,@TempID)
 	set @CustomFieldID = IDENT_CURRENT('CustomFields')
-END
-ELSE
-BEGIN
-	update CustomFields
-	set Fieldname = @Fieldname,ControlType = @ControlType,FieldType = @Fieldtype,
-	ListItems = @ListItems,qfType = @qfType,[Order] = @Order,FieldDescription = @FieldDescription,SignatureRequired = @SignatureRequired,
-	ImageRequired = @ImageRequired,TempID = @TempID
-	where CustomFieldID = @CustomFieldID
-END
+--END
+--ELSE
+--BEGIN
+--	update CustomFields
+--	set Fieldname = @Fieldname,ControlType = @ControlType,FieldType = @Fieldtype,
+--	ListItems = @ListItems,qfType = @qfType,[Order] = @Order,FieldDescription = @FieldDescription,SignatureRequired = @SignatureRequired,
+--	ImageRequired = @ImageRequired,TempID = @TempID
+--	where CustomFieldID = @CustomFieldID
+--END
 GO
