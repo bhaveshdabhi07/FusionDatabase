@@ -31,7 +31,6 @@ DECLARE @PermID Table
 (
 	PermissionID int
 )
-DECLARE @PermIDI INT
 
 
 IF(ISNULL(@IsAdmin,0) = 1)
@@ -55,14 +54,15 @@ BEGIN
 					AND SubGroupID = @SubGroupID 
 					AND FormID = @formID
 
-		delete from UDFPermissionFields where UDFPermissionID IN (select UDFPermissionID from @UDFPermissionList)
-		delete from UDFPermission where UDFPermissionID IN (select UDFPermissionID from @UDFPermissionList)
+		delete from UDFPermissionFields where UDFPermissionID IN (select PermissionID from @UDFPermissionList)
+		delete from UDFPermission where UDFPermissionID IN (select PermissionID from @UDFPermissionList)
 
 		insert into UDFPermission(GroupID,Position,RoleID,SubGroupID,FormID,IsHidden,ModuleID,StatusID)
 		OUTPUT inserted.UDFPermissionID INTO @PermID
 		values(@GroupID,@Position,@RoleID,@SubGroupID,@formID,@isHidden,@ModuleID,@StatusID)
 
-		SET @PermIDI = (SELECT TOP 1 PermissionID FROM @PermID)
+		DECLARE @PermIDI INT
+		SET @PermIDI = (SELECT MAX(PermissionID) FROM @PermID)
 
 		insert into UDFPermissionFields(CustomFieldID,UDFPermissionID,IsRequired,FieldPosition)
 		select uf.FieldID,@PermIDI,uf.IsRequired,uf.FieldPosition from
@@ -81,8 +81,8 @@ BEGIN
 				AND SubGroupID = @SubGroupID 
 				AND FormID = @formID
 
-		delete from UDFPermissionFields where UDFPermissionID IN (select UDFPermissionID from @UDFPermissionList)
-		delete from UDFPermission where UDFPermissionID IN (select UDFPermissionID from @UDFPermissionList)
+		delete from UDFPermissionFields where UDFPermissionID IN (select PermissionID from @UDFPermissionList)
+		delete from UDFPermission where UDFPermissionID IN (select PermissionID from @UDFPermissionList)
 
 		DECLARE @ULevelID int
  
@@ -98,10 +98,11 @@ BEGIN
 			OUTPUT inserted.UDFPermissionID INTO @PermID
 			values(@GroupID,@Position,@ULevelID,@SubGroupID,@formID,@isHidden,@ModuleID,@StatusID)
 
-			SET @PermIDI = (SELECT TOP 1 PermissionID FROM @PermID)
+			DECLARE @PermID2 INT
+			SET @PermID2 = (SELECT MAX(PermissionID) FROM @PermID)
 
 			insert into UDFPermissionFields(CustomFieldID,UDFPermissionID,IsRequired,FieldPosition)
-			select uf.FieldID,@PermIDI,uf.IsRequired,uf.FieldPosition from
+			select uf.FieldID,@PermID2,uf.IsRequired,uf.FieldPosition from
 			@UDFields uf
 
 			DELETE FROM @PermID
@@ -115,10 +116,11 @@ BEGIN
 		OUTPUT inserted.UDFPermissionID INTO @PermID
 		values(@GroupID,@Position,null,@SubGroupID,@formID,@isHidden,@ModuleID,@StatusID)
 
-		SET @PermIDI = (SELECT TOP 1 PermissionID FROM @PermID)
+		DECLARE @PermID3 INT
+		SET @PermID3 = (SELECT MAX(PermissionID) FROM @PermID)
 
 		insert into UDFPermissionFields(CustomFieldID,UDFPermissionID,IsRequired,FieldPosition)
-		select uf.FieldID,@PermIDI,uf.IsRequired,uf.FieldPosition from
+		select uf.FieldID,@PermID3,uf.IsRequired,uf.FieldPosition from
 		@UDFields uf
 
 		DELETE FROM @PermID
@@ -136,7 +138,7 @@ BEGIN
 	OUTPUT inserted.UDFPermissionID INTO @PermID
 	values(@GroupID,@Position,@UserID,@SubGroupID,@formID,@isHidden,@ModuleID,@StatusID)
 
-	SET @PermIDI = (SELECT TOP 1 PermissionID FROM @PermID)
+	SET @PermIDI = (SELECT MAX(PermissionID) FROM @PermID)
 
 	insert into UDFPermissionFields(CustomFieldID,UDFPermissionID,IsRequired,FieldPosition)
 	select uf.FieldID,@PermIDI,uf.IsRequired,uf.FieldPosition from
