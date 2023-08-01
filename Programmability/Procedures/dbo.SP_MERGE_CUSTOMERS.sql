@@ -28,7 +28,7 @@ where c.xtype = 56
 and o.name <> 'Entity'
 and o.name <> 'CustomFieldValues'
 AND o.name not like 'vw%' 
-AND (c.name like 'EntityID' OR c.name like 'SupplierID' OR c.name like 'ClientID' OR c.name like 'CompanyID'  )
+AND (c.name like 'EntityID' OR c.name like 'SupplierID' OR c.name like 'ClientID' OR c.name like 'CompanyID' OR C.name LIKE 'CallLogEntityID'  )
 and o.xtype NOT IN ('V','TF','TT') 
 and ty.name = 'int'
 and c.colstat = 0
