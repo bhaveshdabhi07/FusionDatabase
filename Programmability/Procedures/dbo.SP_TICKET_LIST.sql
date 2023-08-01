@@ -588,7 +588,7 @@ and (@EntityID is Null OR E.EntityID = @EntityID)
 and (@ProjectID is Null OR T.projectID = @ProjectID OR p.ProjectID = @ProjectID) 
 and (@ResolutionTypeList is null or @ResolutionTypeList = '' OR CharIndex(',' + convert(varchar,T.ResolutionType) +',' ,  ',' + @ResolutionTypeList + ',') > 0)
 AND (@FilterTicketsDivision = 'FALSE' OR UD.UserDivisionID IS NOT NULL)
-and (ISNULL(@Text,'') = '' OR t.tSubj LIKE '%'+@Text+'%' OR E.Company LIKE '%'+@Text+'%' OR EC.FirstName LIKE '%'+@Text+'%' OR EC.Surname LIKE '%'+@Text+'%' OR t.tResults LIKE '%'+@Text+'%'
+and (ISNULL(@Text,'') = '' OR t.tSubj LIKE '%'+@Text+'%' OR Convert(varchar(20),t.ticketID) LIKE '%'+@Text+'%' OR E.Company LIKE '%'+@Text+'%' OR EC.FirstName LIKE '%'+@Text+'%' OR EC.Surname LIKE '%'+@Text+'%' OR t.tResults LIKE '%'+@Text+'%'
  OR t.Reference LIKE '%'+@Text+'%' OR TT.Value LIKE '%'+@Text+'%' OR TS.Value LIKE '%'+@Text+'%' OR T.ProbType LIKE '%'+@Text+'%' OR PST.Value LIKE '%'+@Text+'%'
   OR t.tMessage LIKE '%'+@Text+'%' OR SEV.Value LIKE '%'+@Text+'%' OR S.Firstname LIKE '%'+@Text+'%' OR S.Surname LIKE '%'+@Text+'%' OR PR.Value LIKE '%'+@Text+'%') 
 
@@ -860,7 +860,7 @@ and (@EntityID is Null OR E.EntityID = @EntityID)
 and (@ProjectID is Null OR T.projectID = @ProjectID OR p.ProjectID = @ProjectID) 
 and (@ResolutionTypeList is null or @ResolutionTypeList = '' OR CharIndex(',' + convert(varchar,T.ResolutionType) +',' ,  ',' + @ResolutionTypeList + ',') > 0)
 AND (@FilterTicketsDivision = 'FALSE' OR UD.UserDivisionID IS NOT NULL)
-and (ISNULL(@Text,'') = '' OR t.tSubj LIKE '%'+@Text+'%' OR E.Company LIKE '%'+@Text+'%' OR EC.FirstName LIKE '%'+@Text+'%' OR EC.Surname LIKE '%'+@Text+'%' OR t.tResults LIKE '%'+@Text+'%'
+and (ISNULL(@Text,'') = '' OR t.tSubj LIKE '%'+@Text+'%' OR Convert(varchar(20),t.ticketID) LIKE '%'+@Text+'%' OR E.Company LIKE '%'+@Text+'%' OR EC.FirstName LIKE '%'+@Text+'%' OR EC.Surname LIKE '%'+@Text+'%' OR t.tResults LIKE '%'+@Text+'%'
  OR t.Reference LIKE '%'+@Text+'%' OR TT.Value LIKE '%'+@Text+'%' OR TS.Value LIKE '%'+@Text+'%' OR T.ProbType LIKE '%'+@Text+'%' OR PST.Value LIKE '%'+@Text+'%'
   OR t.tMessage LIKE '%'+@Text+'%' OR SEV.Value LIKE '%'+@Text+'%' OR S.Firstname LIKE '%'+@Text+'%' OR S.Surname LIKE '%'+@Text+'%' OR PR.Value LIKE '%'+@Text+'%') 
 
