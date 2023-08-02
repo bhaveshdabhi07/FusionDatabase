@@ -27,6 +27,7 @@ Comment           :
 select Distinct M.DocID, 
 convert(varchar,M.DocID) as [JobNo],
 convert(varchar,MS.StockManufSchedID) as StockManufSchedID,
+convert(varchar,MS.StockManufTypeID) as StockManufTypeID,
 convert(varchar,isnull(MM.Ranking,0)) + '-' + convert(varchar,isnull( MP.ProcessStep,0)) as [Step],
 ExtJobNo as [ExtJobNo], 
 LMP.Value as [Type],
