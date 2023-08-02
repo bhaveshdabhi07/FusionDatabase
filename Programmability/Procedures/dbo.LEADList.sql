@@ -49,13 +49,12 @@ CREATE PROCEDURE [dbo].[LEADList]
 )
 AS
 /***************************************************************************
-Created by        :    
-Created date      :    
-Last modified by  :     Mubin Saiyed
-Last modified     :     2021/06/24
-Comments   : Added Filtering for Reject Reason
+Created by			:    
+Created date		:    
+Last modified by	: dylan
+Last modified		: 2023/08/02
+Comments			: removed garbage filters and subquearies
 ***************************************************************************/
-SET ARITHABORT ON
 --Test Params
 /*
 DECLARE @Start BIGINT = null
@@ -98,19 +97,14 @@ DECLARE @TeleSalesRep nvarchar(max)=N'0'
 */
 
 
-
-BEGIN
 if @Start IS NULL Set @Start = 0
-
 if (@Length IS NULL OR @Length = -1) Set @Length = 2147483647
-
 if @SortDir IS NULL Set @SortDir = 'desc'
-
 if @SortColumn IS NULL Set @SortColumn = 0
 
 Declare @DivisionIDs Table
 (
-  DivisionID int
+	DivisionID int
 )
 
 DECLARE @IsSalesManager as bit
@@ -122,8 +116,8 @@ SET @UserModuleID = (select TOP 1 UserModuleId from UserModule where ModuleName 
 
 IF (ISNULL(@IsAdmin,0) = 0)
 BEGIN
-DECLARE @UserLevel int = (Select UL.UserLevelID From USers U Left Join UserLevel UL ON U.UserLevelID = UL.UserLevelID Where U.USerID = @UserId)
-SET @IsAdmin = CASE WHEN @UserLevel = 1 THEN 1 ELSE 0 END
+	DECLARE @UserLevel int = (Select UL.UserLevelID From USers U Left Join UserLevel UL ON U.UserLevelID = UL.UserLevelID Where U.USerID = @UserId)
+	SET @IsAdmin = CASE WHEN @UserLevel = 1 THEN 1 ELSE 0 END
 END
 
 IF @IsSalesManager = 1 AND ISNULL(@IsAdmin,0) = 0
@@ -203,195 +197,212 @@ CASE WHEN @SortDir is null AND @SortColumn = 0 THEN B.DateCreated END desc
 --DateCreated
 ) AS [Key],*
 FROM
-(SELECT
-LD.LeadID AS LeadID,
-EN.Company,
-EC.FirstName AS Firstname,
-EC.Surname,
-EC.ContactPicture,
-LD.DateCreated,
-L.Value AS Status,
-Probability.Value AS Probability,
-ISNULL(Probability.Colour,'#000000') as ProbabilityColor,
-LD.InitialAmount AS Value,
-EN.EntityID AS EntityID,
-EC.EntityContactID AS EntityContactID,
-L.LookupID AS StatusID,
-Probability.LookupID AS ProbabilityID,
-LD.LeadFromID AS LeadFromID,
-LD.LeadDocument,
-LF.Value AS LeadFromName,
-LD.SalesConsID AS SalesRepID,
-SALREP1.FirstName + ' ' + SALREP1.Surname AS SalesRepname,
-SALREP.StaffPicture as SalesRepImage,
-PRESALE1.FirstName + ' ' + PRESALE1.Surname AS PreSalesName,
-PRESALE.StaffPicture as PreSalesImage,
-TELESALE1.FirstName + ' ' + TELESALE1.Surname AS TeleSalesName,
-TELESALE.StaffPicture as TeleSalesImage,
-LEADGEN1.FirstName + ' ' + LEADGEN1.Surname AS LeadGeneratorName,
-LEADGEN.StaffPicture as LeadGeneratorImage,
-EC.JobTitle AS JobTitle,
-JD.Value AS JobTileName,
-EC.Email AS Email,
-LD.DivisionID AS DivisionID,
-EC.IndustryID AS IndustryID,
-IND.Value AS IndustryName,
-EC.Cell AS Cell,
-ISNULL(EC.Phone1, EN.Switchboard) AS Tel,
-CONVERT(bit, 'false') AS isExpired,
-LD.Sales_Region AS Region,
-LD.ProductTypes AS ProductType,
-LD.Products AS Products,
-REG.Value AS RegionName,
-CONVERT(bit,'false') as isNoteCaptured,
-CONVERT(bit,'false') as isContactCaptured,
-LD.EntityTypeID,
-typ.Value as EntityType,
-LD.EntitySubTypeID,
-styp.Value as EntitySubType,
-LD.ABCCatID,
-ABC.Value as [ABC],
-CEM.DocID,
-CEM.QuoteType,
-LD.LeadName,
-(select top 1 [Date] from LeadStatusLog ls
-where ls.LeadID = LD.LeadID
-order by [Date] desc) as StatusDate,
-(SELECT STUFF
-((SELECT DISTINCT ', ' + StockDescription
-FROM AccStock
-WHERE StockID IN (SELECT Split.a.value('.', 'VARCHAR(100)') AS CVS
-FROM (SELECT CAST('<M>' + REPLACE(LD.Products, ',', '</M><M>') + '</M>' AS XML) AS CVS) AS A CROSS APPLY CVS.nodes('/M') AS Split(a)) FOR XML PATH(''), TYPE ).value('.',
-'NVARCHAR(MAX)'), 1, 2, '')) ProductList,
-LD.ExpectedCloseDate,
-EN.Email as CompanyEmail,
-(',' + ISNULL(LD.ProductTypes,'') + ',') AS ProductTypesAll,
-LD.SalesPresalesID,
-LD.SaleLeadID,
-LD.SalesTeleID,
-LD.Notes,
-(SELECT STUFF
-((SELECT DISTINCT ', ' + pt.Value
-FROM Lookup pt
-WHERE LookupID IN (SELECT Split.a.value('.', 'VARCHAR(100)') AS CVS
-FROM (SELECT CAST('<M>' + REPLACE(LD.ProductTypes, ',', '</M><M>') + '</M>' AS XML) AS CVS) AS A CROSS APPLY CVS.nodes('/M') AS Split(a)) FOR XML PATH(''), TYPE ).value('.',
-'NVARCHAR(MAX)'), 1, 2, '')) ProductTypeList,
-ISNULL(EA.Address1,'') + ISNULL(', ' + EA.Address2,'') + ISNULL(', ' + EA.City,'') + ISNULL(', ' + EA.Province, '') + ISNULL(', ' + EA.Country,'') as [Address],
-ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserId AND StatusID = LD.StatusID AND isListStatus = 1 AND ClassType = 'leadstatus'),
-			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLevel AND StatusID = LD.StatusID AND isListStatus = 1 AND ClassType = 'leadstatus'),'#000000')) as StatusColor,
-CASE WHEN ISNULL(OVDUE.Overdue,0) = 0 AND ISNULL(FUT.Future,0) = 0 THEN 'Orange'
-	WHEN ISNULL(OVDUE.Overdue,0) > 0 AND ISNULL(FUT.Future,0) > 0 THEN 'Purple'
-	WHEN ISNULL(OVDUE.Overdue,0) = 0 AND ISNULL(FUT.Future,0) > 0 THEN 'Green'
-	WHEN ISNULL(OVDUE.Overdue,0) > 0 AND ISNULL(FUT.Future,0) = 0 THEN 'Red'
-	ELSE 'Orange' END as LeadHasActivity,
-CB.FirstName + ' ' + CB.Surname as CreatedByName,
-CBS.StaffPicture as CreatedByPicture
-FROM dbo.LeadDetails AS LD
-LEFT OUTER JOIN dbo.Entity AS EN ON LD.EntityID = EN.EntityID
+(
+	SELECT
+		LD.LeadID AS LeadID,
+		EN.Company,
+		EC.FirstName AS Firstname,
+		EC.Surname,
+		EC.ContactPicture,
+		LD.DateCreated,
+		L.Value AS Status,
+		Probability.Value AS Probability,
+		ISNULL(Probability.Colour,'#000000') as ProbabilityColor,
+		LD.InitialAmount AS Value,
+		EN.EntityID AS EntityID,
+		EC.EntityContactID AS EntityContactID,
+		L.LookupID AS StatusID,
+		Probability.LookupID AS ProbabilityID,
+		LD.LeadFromID AS LeadFromID,
+		LD.LeadDocument,
+		LF.Value AS LeadFromName,
+		LD.SalesConsID AS SalesRepID,
+		SALREP1.FirstName + ' ' + SALREP1.Surname AS SalesRepname,
+		SALREP.StaffPicture as SalesRepImage,
+		PRESALE1.FirstName + ' ' + PRESALE1.Surname AS PreSalesName,
+		PRESALE.StaffPicture as PreSalesImage,
+		TELESALE1.FirstName + ' ' + TELESALE1.Surname AS TeleSalesName,
+		TELESALE.StaffPicture as TeleSalesImage,
+		LEADGEN1.FirstName + ' ' + LEADGEN1.Surname AS LeadGeneratorName,
+		LEADGEN.StaffPicture as LeadGeneratorImage,
+		EC.JobTitle AS JobTitle,
+		JD.Value AS JobTileName,
+		EC.Email AS Email,
+		LD.DivisionID AS DivisionID,
+		EC.IndustryID AS IndustryID,
+		IND.Value AS IndustryName,
+		EC.Cell AS Cell,
+		ISNULL(EC.Phone1, EN.Switchboard) AS Tel,
+		CONVERT(bit, 'false') AS isExpired,
+		LD.Sales_Region AS Region,
+		LD.ProductTypes AS ProductType,
+		LD.Products AS Products,
+		REG.Value AS RegionName,
+		CONVERT(bit,'false') as isNoteCaptured,
+		CONVERT(bit,'false') as isContactCaptured,
+		LD.EntityTypeID,
+		typ.Value as EntityType,
+		LD.EntitySubTypeID,
+		styp.Value as EntitySubType,
+		LD.ABCCatID,
+		ABC.Value as [ABC],
+		CEM.DocID,
+		CEM.QuoteType,
+		LD.LeadName,
+		TopStatLog.Date as StatusDate,
 
--- Kyle 2018.10.12 10:39
--- PLEASE DO NOT CHANGE THIS TO A USERID AS IT NEED TO USE THE STAFFID
-LEFT JOIN dbo.Staff AS SALREP ON LD.SalesConsID = SALREP.StaffID
-LEFT JOIN dbo.Users AS SALREP1 ON SALREP.StaffID = SALREP1.StaffID
+		(SELECT STUFF((SELECT DISTINCT ', ' + StockDescription	FROM AccStock WHERE StockID IN (SELECT Split.a.value('.', 'VARCHAR(100)') AS CVS FROM (SELECT CAST('<M>' + REPLACE(LD.Products, ',', '</M><M>') + '</M>' AS XML) AS CVS) AS A CROSS APPLY CVS.nodes('/M') AS Split(a)) FOR XML PATH(''), TYPE ).value('.','NVARCHAR(MAX)'), 1, 2, '')) ProductList,
+		LD.ExpectedCloseDate,
+		EN.Email as CompanyEmail,
+		(',' + ISNULL(LD.ProductTypes,'') + ',') AS ProductTypesAll,
+		LD.SalesPresalesID,
+		LD.SaleLeadID,
+		LD.SalesTeleID,
+		LD.Notes,
+		(SELECT STUFF
+		((SELECT DISTINCT ', ' + pt.Value
+		FROM Lookup pt
+		WHERE LookupID IN (SELECT Split.a.value('.', 'VARCHAR(100)') AS CVS
+		FROM (SELECT CAST('<M>' + REPLACE(LD.ProductTypes, ',', '</M><M>') + '</M>' AS XML) AS CVS) AS A CROSS APPLY CVS.nodes('/M') AS Split(a)) FOR XML PATH(''), TYPE ).value('.',
+		'NVARCHAR(MAX)'), 1, 2, '')) ProductTypeList,
+		ISNULL(EA.Address1,'') + ISNULL(', ' + EA.Address2,'') + ISNULL(', ' + EA.City,'') + ISNULL(', ' + EA.Province, '') + ISNULL(', ' + EA.Country,'') as [Address],
+		ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserId AND StatusID = LD.StatusID AND isListStatus = 1 AND ClassType = 'leadstatus'),
+					ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLevel AND StatusID = LD.StatusID AND isListStatus = 1 AND ClassType = 'leadstatus'),'#000000')) as StatusColor,
+		CASE WHEN ISNULL(OVDUE.Overdue,0) = 0 AND ISNULL(FUT.Future,0) = 0 THEN 'Orange'
+			WHEN ISNULL(OVDUE.Overdue,0) > 0 AND ISNULL(FUT.Future,0) > 0 THEN 'Purple'
+			WHEN ISNULL(OVDUE.Overdue,0) = 0 AND ISNULL(FUT.Future,0) > 0 THEN 'Green'
+			WHEN ISNULL(OVDUE.Overdue,0) > 0 AND ISNULL(FUT.Future,0) = 0 THEN 'Red'
+			ELSE 'Orange' END as LeadHasActivity,
+		CB.FirstName + ' ' + CB.Surname as CreatedByName,
+		CBS.StaffPicture as CreatedByPicture
+	FROM LeadDetails AS LD
+	LEFT OUTER JOIN Entity AS EN 
+		ON LD.EntityID = EN.EntityID
+	-- Kyle 2018.10.12 10:39
+	-- PLEASE DO NOT CHANGE THIS TO A USERID AS IT NEED TO USE THE STAFFID
+	LEFT JOIN Staff AS SALREP 
+		ON LD.SalesConsID = SALREP.StaffID
+	LEFT JOIN Users AS SALREP1 
+		ON SALREP.StaffID = SALREP1.StaffID
+	LEFT JOIN EntityContact AS EC 
+		ON LD.EntityContactID = EC.EntityContactID
+	LEFT JOIN Lookup AS L 
+		ON LD.StatusID = L.LookupID
+	LEFT JOIN Lookup AS Probability 
+		ON LD.ProbabilityID = Probability.LookupID
+	LEFT JOIN Lookup AS LF 
+		ON LD.LeadFromID = LF.LookupID
+	LEFT JOIN Lookup AS IND 
+		ON EC.IndustryID = IND.LookupID
+	LEFT JOIN Lookup AS REG 
+		ON LD.Sales_Region = REG.LookupID
+	LEFT JOIN Lookup AS JD 
+		ON EC.JobTitle = JD.LookupID
+	LEFT JOIN COST_ESTIMATE_MASTER AS CEM 
+		ON LD.LeadID = CEM.PipelineLeadFromId
+	LEFT JOIN Lookup AS typ 
+		ON LD.EntityTypeID = typ.LookupID
+	LEFT JOIN LinkLookup AS styp 
+		ON LD.EntitySubTypeID = styp.LinkLookupID
+	LEFT JOIN Lookup ABC 
+		ON LD.ABCCatID = ABC.LookupID
+	LEFT OUTER JOIN Staff AS PRESALE 
+		ON LD.SalesPresalesID = PRESALE.StaffID
+	LEFT OUTER JOIN Users AS PRESALE1 
+		ON PRESALE.StaffID = PRESALE1.StaffID
+	LEFT OUTER JOIN Staff AS TELESALE 
+		ON LD.SalesTeleID = TELESALE.StaffID
+	LEFT OUTER JOIN Users AS TELESALE1 
+		ON TELESALE.StaffID = TELESALE1.StaffID
+	LEFT OUTER JOIN Staff AS LEADGEN 
+		ON LD.SaleLeadID = LEADGEN.StaffID
+	LEFT OUTER JOIN Users AS LEADGEN1 
+		ON LEADGEN.StaffID = LEADGEN1.StaffID
+	LEFT OUTER JOIN Users AS CB 
+		ON LD.CreatedBy = CB.UserID
+	LEFT OUTER JOIN Staff AS CBS 
+		ON CB.StaffID = CBS.StaffID
+	LEFT JOIN (Select EntityID, MAX(Address1) as [Address1], MAX(Address2) as Address2, MAX(City) as City, MAX(Region) as Province, MAX(Country) as Country From EntityAddress Where AddressType LIKE '%Physical%' Group By EntityID) EA
+		ON LD.EntityID = EA.EntityID
+	Left Join (Select SUM(OverDue) as OverDue, LeadID From (
+				Select COUNT(*) as [OverDue], LeadID From CallLog Where ISNULL(IsComplete,0) = 0 AND ApptDate <= GetDate() AND (@IsAdmin = 1 OR UserID = @UserId) Group By LeadID
+				UNION ALL
+				Select COUNT(*), LeadID From Appointment Where ISNULL(Held,0) = 0 AND [Date] <= GetDate() AND (@IsAdmin = 1 OR ForUserID = @UserID) Group By LeadID
+				UNION ALL
+				Select Count(*), LeadID From Activity Where ISNULL(isComplete,0) = 0 AND [DateAction] <= GetDate() AND (@IsAdmin = 1 OR UserID = @UserID) Group By LeadID)A
+				Group By A.LeadID) OVDUE
+		ON LD.LeadID = OVDUE.LeadID
+	Left Join (Select SUM(Future) as Future, LeadID From (
+				Select COUNT(*) as Future, LeadID From CallLog Where ISNULL(isComplete,0) = 0 AND Apptdate > GetDate() AND (@IsAdmin = 1 OR UserID = @UserID) Group By LeadID
+				UNION ALL
+				Select COUNT(*) as Future, LeadID From Appointment Where ISNULL(Held,0) = 0 AND [Date] > GetDate() AND (@IsAdmin = 1 OR ForUserID = @UserID) Group By LeadID
+				UNION ALL
+				Select COUNT(*) as Future, LeadID From Activity Where ISNULL(isComplete,0) = 0 AND [DateAction] > GetDate() AND (@IsAdmin = 1 OR UserID = @UserID) Group By LeadID
+				)A
+				Group By A.LeadID) FUT
+		ON LD.LeadID = FUT.LeadID
 
-LEFT JOIN dbo.EntityContact AS EC ON LD.EntityContactID = EC.EntityContactID
-LEFT JOIN dbo.Lookup AS L ON LD.StatusID = L.LookupID
-LEFT JOIN dbo.Lookup AS Probability ON LD.ProbabilityID = Probability.LookupID
-LEFT JOIN dbo.Lookup AS LF ON LD.LeadFromID = LF.LookupID
-LEFT JOIN dbo.Lookup AS IND ON EC.IndustryID = IND.LookupID
-LEFT JOIN dbo.Lookup AS REG ON LD.Sales_Region = REG.LookupID
-LEFT JOIN dbo.Lookup AS JD ON EC.JobTitle = JD.LookupID
-LEFT JOIN dbo.COST_ESTIMATE_MASTER AS CEM ON LD.LeadID = CEM.PipelineLeadFromId
-LEFT JOIN dbo.Lookup AS typ ON LD.EntityTypeID = typ.LookupID
-LEFT JOIN dbo.LinkLookup AS styp ON LD.EntitySubTypeID = styp.LinkLookupID
-LEFT JOIN Lookup ABC ON LD.ABCCatID = ABC.LookupID
+	LEFT JOIN (SELECT LEADID,MAX([Date]) as Date FROM LeadStatusLog GROUP BY LeadID) TopStatLog
+		ON TopStatLog.LeadID = LD.LeadID
+		
+	WHERE
+	ISNULL(LD.isDeal,0) = 0
+	AND (@CommonSearch IS NULL OR (
+	(EN.Company like '%' + @CommonSearch + '%') OR
+	(EC.FirstName like '%' + @CommonSearch + '%') OR
+	(EC.Surname like '%' + @CommonSearch + '%') OR
+	(L.Value like '%' + @CommonSearch + '%')
+	))
 
-LEFT OUTER JOIN dbo.Staff AS PRESALE ON LD.SalesPresalesID = PRESALE.StaffID
-LEFT OUTER JOIN dbo.Users AS PRESALE1 ON PRESALE.StaffID = PRESALE1.StaffID
+	AND (ISNULL(@isQuotelink, 0) = 0 OR (@isQuotelink = 1 AND LD.LeadID = ISNULL(@DealId, 0)))
+	AND (@Region ='0' OR CharIndex(','+convert(varchar,LD.Sales_Region)+',',',' +@Region+',')>0)
+	AND (@JobTitle ='0' OR CharIndex(','+convert(varchar,EC.JobTitle)+',',',' +@JobTitle+',')>0)
+	AND (@CreatedBy ='0' OR CharIndex(','+convert(varchar,LD.CreatedBy)+',',',' +@CreatedBy+',')>0)
+	AND (@LeadName IS NULL OR LD.LeadName like '%'+ @LeadName + '%' OR CAST(LD.LeadID as varchar(50)) like '%'+ @LeadName + '%')
+	AND (@Company IS NULL OR EN.EntityID = @Company)
+	AND (@CompanyName IS NULL OR EN.Company like '%' + @CompanyName + '%' OR EC.Cell like '%' + @CompanyName + '%' OR EC.Phone1 like '%' + @CompanyName + '%' OR (EC.Firstname +' '+EC.Surname) like '%' + @CompanyName + '%' OR EC.Email like '%' + @CompanyName + '%')
 
-LEFT OUTER JOIN dbo.Staff AS TELESALE ON LD.SalesTeleID = TELESALE.StaffID
-LEFT OUTER JOIN dbo.Users AS TELESALE1 ON TELESALE.StaffID = TELESALE1.StaffID
+	AND (@Name IS NULL OR EC.FirstName like '%' + @Name + '%')
+	AND (@SurName IS NULL OR EC.Surname like '%' + @SurName + '%')
+	AND (@AreaCountry IS NULL OR EN.EntityID IN (select EntityID from EntityAddress where Region LIKE '%'+@AreaCountry+'%' OR Country LIKE '%'+@AreaCountry+'%'))
+	AND (@SalesRep = '0' OR CharIndex(',' + convert(varchar,LD.SalesConsID ) +',' ,  ',' + @SalesRep + ',') > 0)
+	AND (@LeadForm ='0' OR CHARINDEX(','+convert(varchar,LD.LeadFromID)+',',','+@LeadForm+ ',')>0)
+	AND (@Probability ='0' OR CHARINDEX(','+convert(varchar,LD.ProbabilityID)+',',','+@Probability+',')>0)
+	AND (@Status ='0' OR CHARINDEX(','+convert(varchar,LD.StatusID)+',',','+@Status+',')>0)
+	AND (@FilterStatus IS NULL OR L.Value = @FilterStatus)
+	AND (@EntityContactID IS NULL OR EC.EntityContactID = @EntityContactID)
+	AND (@DivisionID='0' OR CHARINDEX(',' + convert(varchar,LD.DivisionID)+',',','+@DivisionID+ ',')>0)
+	AND (@EntityContactID IS NULL OR EC.EntityContactID = @EntityContactID)
+	AND (@DateFrom IS NULL OR CAST(LD.DateCreated as DATE) >= CAST(@DateFrom as DATE))
+	AND (@DateTo IS NULL OR CAST(LD.DateCreated as DATE) <= CAST(@DateTo as DATE))
+	AND (@ExpectedCloseDateFrom IS NULL OR CAST(LD.ExpectedCloseDate as DATE) >= CAST(@ExpectedCloseDateFrom as DATE))
+	AND (@ExpectedCloseDateTo IS NULL OR CAST(LD.ExpectedCloseDate as DATE) <= CAST(@ExpectedCloseDateTo as DATE))
 
-LEFT OUTER JOIN dbo.Staff AS LEADGEN ON LD.SaleLeadID = LEADGEN.StaffID
-LEFT OUTER JOIN dbo.Users AS LEADGEN1 ON LEADGEN.StaffID = LEADGEN1.StaffID
-LEFT OUTER JOIN dbo.Users AS CB ON LD.CreatedBy = CB.UserID
-LEFT OUTER JOIN dbo.Staff AS CBS ON CB.StaffID = CBS.StaffID
-LEFT JOIN (Select EntityID, MAX(Address1) as [Address1], MAX(Address2) as Address2, MAX(City) as City, MAX(Region) as Province, MAX(Country) as Country From EntityAddress Where AddressType LIKE '%Physical%' Group By EntityID) EA
-ON LD.EntityID = EA.EntityID
-Left Join (Select SUM(OverDue) as OverDue, LeadID From (
-			Select COUNT(*) as [OverDue], LeadID From CallLog Where ISNULL(IsComplete,0) = 0 AND ApptDate <= GetDate() AND (@IsAdmin = 1 OR UserID = @UserId) Group By LeadID
-			UNION ALL
-			Select COUNT(*), LeadID From Appointment Where ISNULL(Held,0) = 0 AND [Date] <= GetDate() AND (@IsAdmin = 1 OR ForUserID = @UserID) Group By LeadID
-			UNION ALL
-			Select Count(*), LeadID From Activity Where ISNULL(isComplete,0) = 0 AND [DateAction] <= GetDate() AND (@IsAdmin = 1 OR UserID = @UserID) Group By LeadID)A
-			Group By A.LeadID) OVDUE
-	ON LD.LeadID = OVDUE.LeadID
-Left Join (Select SUM(Future) as Future, LeadID From (
-			Select COUNT(*) as Future, LeadID From CallLog Where ISNULL(isComplete,0) = 0 AND Apptdate > GetDate() AND (@IsAdmin = 1 OR UserID = @UserID) Group By LeadID
-			UNION ALL
-			Select COUNT(*) as Future, LeadID From Appointment Where ISNULL(Held,0) = 0 AND [Date] > GetDate() AND (@IsAdmin = 1 OR ForUserID = @UserID) Group By LeadID
-			UNION ALL
-			Select COUNT(*) as Future, LeadID From Activity Where ISNULL(isComplete,0) = 0 AND [DateAction] > GetDate() AND (@IsAdmin = 1 OR UserID = @UserID) Group By LeadID
-			)A
-			Group By A.LeadID) FUT
-	ON LD.LeadID = FUT.LeadID
-WHERE
-ISNULL(LD.isDeal,0) = 0
-AND (@CommonSearch IS NULL OR (
-(EN.Company like '%' + @CommonSearch + '%') OR
-(EC.FirstName like '%' + @CommonSearch + '%') OR
-(EC.Surname like '%' + @CommonSearch + '%') OR
-(L.Value like '%' + @CommonSearch + '%')
-))
+	AND (@IndustryID ='0' OR CHARINDEX(','+CONVERT(varchar,EC.IndustryID)+',',','+@IndustryID+',')>0)
+	AND (@TypeID ='0' OR CHARINDEX(','+CONVERT(varchar,LD.EntityTypeID)+',',','+@TypeID+',')>0)
+	AND (@SubTypeID ='0' OR CHARINDEX(','+CONVERT(varchar,LD.EntitySubTypeID)+',',','+@SubTypeID+',')>0)
+	AND (@ABCID ='0' OR CHARINDEX(','+CONVERT(varchar,LD.ABCCatID)+',',','+@ABCID+',')>0)
+	AND (@ProductTypeIntID = '0' OR (',' + isnull(LD.ProductTypes,'') + ',') like '%' + isnull(@ProductTypeIntID,'') + '%')
+	AND (@ProductIntID ='0' OR (',' + isnull(LD.Products,'') + ',') like '%' + isnull(@ProductIntID,'') + '%')
 
-AND (ISNULL(@isQuotelink, 0) = 0 OR (@isQuotelink = 1 AND LD.LeadID = ISNULL(@DealId, 0)))
-AND (@Region ='0' OR CharIndex(','+convert(varchar,LD.Sales_Region)+',',',' +@Region+',')>0)
-AND (@JobTitle ='0' OR CharIndex(','+convert(varchar,EC.JobTitle)+',',',' +@JobTitle+',')>0)
-AND (@CreatedBy ='0' OR CharIndex(','+convert(varchar,LD.CreatedBy)+',',',' +@CreatedBy+',')>0)
-AND (@LeadName IS NULL OR LD.LeadName like '%'+ @LeadName + '%' OR CAST(LD.LeadID as varchar(50)) like '%'+ @LeadName + '%')
-AND (@Company IS NULL OR EN.EntityID = @Company)
-AND (@CompanyName IS NULL OR EN.Company like '%' + @CompanyName + '%' OR EC.Cell like '%' + @CompanyName + '%' OR EC.Phone1 like '%' + @CompanyName + '%' OR (EC.Firstname +' '+EC.Surname) like '%' + @CompanyName + '%' OR EC.Email like '%' + @CompanyName + '%')
-
-AND (@Name IS NULL OR EC.FirstName like '%' + @Name + '%')
-AND (@SurName IS NULL OR EC.Surname like '%' + @SurName + '%')
-AND (@AreaCountry IS NULL OR EN.EntityID IN (select EntityID from EntityAddress where Region LIKE '%'+@AreaCountry+'%' OR Country LIKE '%'+@AreaCountry+'%'))
-AND (@SalesRep = '0' OR CharIndex(',' + convert(varchar,LD.SalesConsID ) +',' ,  ',' + @SalesRep + ',') > 0)
-AND (@LeadForm ='0' OR CHARINDEX(','+convert(varchar,LD.LeadFromID)+',',','+@LeadForm+ ',')>0)
-AND (@Probability ='0' OR CHARINDEX(','+convert(varchar,LD.ProbabilityID)+',',','+@Probability+',')>0)
-AND (@Status ='0' OR CHARINDEX(','+convert(varchar,LD.StatusID)+',',','+@Status+',')>0)
-AND (@FilterStatus IS NULL OR L.Value = @FilterStatus)
-AND (@EntityContactID IS NULL OR EC.EntityContactID = @EntityContactID)
-AND (@DivisionID='0' OR CHARINDEX(',' + convert(varchar,LD.DivisionID)+',',','+@DivisionID+ ',')>0)
-AND (@EntityContactID IS NULL OR EC.EntityContactID = @EntityContactID)
-AND (@DateFrom IS NULL OR CAST(LD.DateCreated as DATE) >= CAST(@DateFrom as DATE))
-AND (@DateTo IS NULL OR CAST(LD.DateCreated as DATE) <= CAST(@DateTo as DATE))
-AND (@ExpectedCloseDateFrom IS NULL OR CAST(LD.ExpectedCloseDate as DATE) >= CAST(@ExpectedCloseDateFrom as DATE))
-AND (@ExpectedCloseDateTo IS NULL OR CAST(LD.ExpectedCloseDate as DATE) <= CAST(@ExpectedCloseDateTo as DATE))
-
-AND (@IndustryID ='0' OR CHARINDEX(','+CONVERT(varchar,EC.IndustryID)+',',','+@IndustryID+',')>0)
-AND (@TypeID ='0' OR CHARINDEX(','+CONVERT(varchar,LD.EntityTypeID)+',',','+@TypeID+',')>0)
-AND (@SubTypeID ='0' OR CHARINDEX(','+CONVERT(varchar,LD.EntitySubTypeID)+',',','+@SubTypeID+',')>0)
-AND (@ABCID ='0' OR CHARINDEX(','+CONVERT(varchar,LD.ABCCatID)+',',','+@ABCID+',')>0)
-AND (@ProductTypeIntID = '0' OR (',' + isnull(LD.ProductTypes,'') + ',') like '%' + isnull(@ProductTypeIntID,'') + '%')
-AND (@ProductIntID ='0' OR (',' + isnull(LD.Products,'') + ',') like '%' + isnull(@ProductIntID,'') + '%')
-
-AND (@PreSalesRepId = '0' OR CharIndex(',' + convert(varchar,LD.SalesPresalesID ) +',' ,  ',' + @PreSalesRepId + ',') > 0)
-AND (@TeleSalesRep = '0' OR CharIndex(',' + convert(varchar,LD.SalesTeleID ) +',' ,  ',' + @TeleSalesRep + ',') > 0)
-AND (@LeadGenerator = '0' OR CharIndex(',' + convert(varchar,LD.SaleLeadID ) +',' ,  ',' + @LeadGenerator + ',') > 0)
-AND (@LeadIDs IS NULL OR CharIndex(',' + convert(varchar,LD.LeadID ) +',' ,  ',' + @LeadIDs + ',') > 0)
-AND (@RejectReasonIDs = '0' OR CharIndex(',' + convert(varchar,LD.RejectReasonID ) +',' ,  ',' + @RejectReasonIDs + ',') > 0)
-AND ((@TimelineStatus ='0' AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL) OR
-(@TimelineStatus !='0' AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatus+',')>0)) OR
-(@TimelineStatus ='0' AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CAST(lst.Date as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateTo as DATE))) OR
-(@TimelineStatus !='0' AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where  CAST(lst.Date as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateTo as DATE) AND  CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatus+',')>0))
-)
+	AND (@PreSalesRepId = '0' OR CharIndex(',' + convert(varchar,LD.SalesPresalesID ) +',' ,  ',' + @PreSalesRepId + ',') > 0)
+	AND (@TeleSalesRep = '0' OR CharIndex(',' + convert(varchar,LD.SalesTeleID ) +',' ,  ',' + @TeleSalesRep + ',') > 0)
+	AND (@LeadGenerator = '0' OR CharIndex(',' + convert(varchar,LD.SaleLeadID ) +',' ,  ',' + @LeadGenerator + ',') > 0)
+	AND (@LeadIDs IS NULL OR CharIndex(',' + convert(varchar,LD.LeadID ) +',' ,  ',' + @LeadIDs + ',') > 0)
+	AND (@RejectReasonIDs = '0' OR CharIndex(',' + convert(varchar,LD.RejectReasonID ) +',' ,  ',' + @RejectReasonIDs + ',') > 0)
+	--AND (
+	--(@TimelineStatus ='0' AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL) OR
+	--(@TimelineStatus !='0' AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatus+',')>0)) OR
+	--(@TimelineStatus ='0' AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CAST(lst.Date as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateTo as DATE))) OR
+	--(@TimelineStatus !='0' AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where  CAST(lst.Date as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateTo as DATE) AND  CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatus+',')>0))
+	--)
 
 ) B
 ) outtbl
 
 SELECT C.*,
 (CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = C.LeadID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
---,dbo.LeadHasActivity(c.LeadID, 0,@UserId,@IsAdmin) as LeadHasActivity
+--,LeadHasActivity(c.LeadID, 0,@UserId,@IsAdmin) as LeadHasActivity
 FROM #tmptbl C
 WHERE C.[Key] > @Start AND (C.[Key] <= (@length + @Start) OR @Length = -1)
 
@@ -472,121 +483,137 @@ CASE WHEN @SortDir is null AND @SortColumn = 0 THEN B.DateCreated END desc
 --DateCreated
 ) AS [Key],*
 FROM
-(SELECT
-LD.LeadID AS LeadID,
-EN.Company,
-EC.FirstName AS Firstname,
-EC.Surname,
-EC.ContactPicture,
-LD.DateCreated,
-L.Value AS Status,
-Probability.Value AS Probability,
-ISNULL(Probability.Colour,'#000000') as ProbabilityColor,
-LD.InitialAmount AS Value,
-EN.EntityID AS EntityID,
-EC.EntityContactID AS EntityContactID,
-L.LookupID AS StatusID,
-Probability.LookupID AS ProbabilityID,
-LD.LeadFromID AS LeadFromID,
-LD.LeadDocument,
-LF.Value AS LeadFromName,
-LD.SalesConsID AS SalesRepID,
-SALREP1.FirstName + ' ' + SALREP1.Surname AS SalesRepname,
-SALREP.StaffPicture as SalesRepImage,
-PRESALE1.FirstName + ' ' + PRESALE1.Surname AS PreSalesName,
-PRESALE.StaffPicture as PreSalesImage,
-TELESALE1.FirstName + ' ' + TELESALE1.Surname AS TeleSalesName,
-TELESALE.StaffPicture as TeleSalesImage,
-LEADGEN1.FirstName + ' ' + LEADGEN1.Surname AS LeadGeneratorName,
-LEADGEN.StaffPicture as LeadGeneratorImage,
-EC.JobTitle AS JobTitle,
-JD.Value AS JobTileName,
-EC.Email AS Email,
-LD.DivisionID AS DivisionID,
-EC.IndustryID AS IndustryID,
-IND.Value AS IndustryName,
-EC.Cell AS Cell,
-ISNULL(EC.Phone1, EN.Switchboard) AS Tel,
-CONVERT(bit, 'false') AS isExpired,
-LD.Sales_Region AS Region,
-LD.ProductTypes AS ProductType,
-LD.Products AS Products,
-REG.Value AS RegionName,
-CONVERT(bit,'false') as isNoteCaptured ,
-CONVERT(bit,'false') as isContactCaptured,
-LD.EntityTypeID,
-typ.Value as EntityType,
-LD.EntitySubTypeID,
-styp.Value as EntitySubType,
-LD.ABCCatID,
-ABC.Value as ABC,
-CEM.DocID,
-CEM.QuoteType,
-LD.LeadName,
-(select top 1 [Date] from LeadStatusLog ls
-where ls.LeadID = LD.LeadID
-order by [Date] desc) as StatusDate,
-(SELECT STUFF
-((SELECT DISTINCT ', ' + StockDescription
-FROM AccStock
-WHERE StockID IN (SELECT Split.a.value('.', 'VARCHAR(100)') AS CVS
-FROM (SELECT CAST('<M>' + REPLACE(LD.Products, ',', '</M><M>') + '</M>' AS XML) AS CVS) AS A CROSS APPLY CVS.nodes('/M') AS Split(a)) FOR XML PATH(''), TYPE ).value('.',
-'NVARCHAR(MAX)'), 1, 2, '')) ProductList,
-LD.ExpectedCloseDate,
-EN.Email as CompanyEmail,
-(',' + ISNULL(LD.ProductTypes,'') + ',') AS ProductTypesAll,
-LD.SalesPresalesID,
-LD.SaleLeadID,
-LD.SalesTeleID,
-LD.Notes,
-(SELECT STUFF
-((SELECT DISTINCT ', ' + pt.Value
-FROM Lookup pt
-WHERE LookupID IN (SELECT Split.a.value('.', 'VARCHAR(100)') AS CVS
-FROM (SELECT CAST('<M>' + REPLACE(LD.ProductTypes, ',', '</M><M>') + '</M>' AS XML) AS CVS) AS A CROSS APPLY CVS.nodes('/M') AS Split(a)) FOR XML PATH(''), TYPE ).value('.',
-'NVARCHAR(MAX)'), 1, 2, '')) ProductTypeList,
-ISNULL(EA.Address1,'') + ISNULL(', ' + EA.Address2,'') + ISNULL(', ' + EA.City,'') + ISNULL(', ' + EA.Province, '') + ISNULL(', ' + EA.Country,'') as [Address],
-ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserId AND StatusID = LD.StatusID AND isListStatus = 1 AND ClassType = 'leadstatus'),
-			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLevel AND StatusID = LD.StatusID AND isListStatus = 1 AND ClassType = 'leadstatus'),'#000000')) as StatusColor,
-CASE WHEN ISNULL(OVDUE.Overdue,0) = 0 AND ISNULL(FUT.Future,0) = 0 THEN 'Orange'
-	WHEN ISNULL(OVDUE.Overdue,0) > 0 AND ISNULL(FUT.Future,0) > 0 THEN 'Purple'
-	WHEN ISNULL(OVDUE.Overdue,0) = 0 AND ISNULL(FUT.Future,0) > 0 THEN 'Green'
-	WHEN ISNULL(OVDUE.Overdue,0) > 0 AND ISNULL(FUT.Future,0) = 0 THEN 'Red'
-	ELSE 'Orange' END as LeadHasActivity,
-CB.FirstName + ' ' + CB.Surname as CreatedByName,
-CBS.StaffPicture as CreatedByPicture
-FROM dbo.LeadDetails AS LD
-LEFT OUTER JOIN dbo.Entity AS EN ON LD.EntityID = EN.EntityID
-
+(
+SELECT
+	LD.LeadID AS LeadID,
+	EN.Company,
+	EC.FirstName AS Firstname,
+	EC.Surname,
+	EC.ContactPicture,
+	LD.DateCreated,
+	L.Value AS Status,
+	Probability.Value AS Probability,
+	ISNULL(Probability.Colour,'#000000') as ProbabilityColor,
+	LD.InitialAmount AS Value,
+	EN.EntityID AS EntityID,
+	EC.EntityContactID AS EntityContactID,
+	L.LookupID AS StatusID,
+	Probability.LookupID AS ProbabilityID,
+	LD.LeadFromID AS LeadFromID,
+	LD.LeadDocument,
+	LF.Value AS LeadFromName,
+	LD.SalesConsID AS SalesRepID,
+	SALREP1.FirstName + ' ' + SALREP1.Surname AS SalesRepname,
+	SALREP.StaffPicture as SalesRepImage,
+	PRESALE1.FirstName + ' ' + PRESALE1.Surname AS PreSalesName,
+	PRESALE.StaffPicture as PreSalesImage,
+	TELESALE1.FirstName + ' ' + TELESALE1.Surname AS TeleSalesName,
+	TELESALE.StaffPicture as TeleSalesImage,
+	LEADGEN1.FirstName + ' ' + LEADGEN1.Surname AS LeadGeneratorName,
+	LEADGEN.StaffPicture as LeadGeneratorImage,
+	EC.JobTitle AS JobTitle,
+	JD.Value AS JobTileName,
+	EC.Email AS Email,
+	LD.DivisionID AS DivisionID,
+	EC.IndustryID AS IndustryID,
+	IND.Value AS IndustryName,
+	EC.Cell AS Cell,
+	ISNULL(EC.Phone1, EN.Switchboard) AS Tel,
+	CONVERT(bit, 'false') AS isExpired,
+	LD.Sales_Region AS Region,
+	LD.ProductTypes AS ProductType,
+	LD.Products AS Products,
+	REG.Value AS RegionName,
+	CONVERT(bit,'false') as isNoteCaptured ,
+	CONVERT(bit,'false') as isContactCaptured,
+	LD.EntityTypeID,
+	typ.Value as EntityType,
+	LD.EntitySubTypeID,
+	styp.Value as EntitySubType,
+	LD.ABCCatID,
+	ABC.Value as ABC,
+	CEM.DocID,
+	CEM.QuoteType,
+	LD.LeadName,
+	TopStatLog.Date as StatusDate,
+	(SELECT STUFF
+	((SELECT DISTINCT ', ' + StockDescription
+	FROM AccStock
+	WHERE StockID IN (SELECT Split.a.value('.', 'VARCHAR(100)') AS CVS
+	FROM (SELECT CAST('<M>' + REPLACE(LD.Products, ',', '</M><M>') + '</M>' AS XML) AS CVS) AS A CROSS APPLY CVS.nodes('/M') AS Split(a)) FOR XML PATH(''), TYPE ).value('.',
+	'NVARCHAR(MAX)'), 1, 2, '')) ProductList,
+	LD.ExpectedCloseDate,
+	EN.Email as CompanyEmail,
+	(',' + ISNULL(LD.ProductTypes,'') + ',') AS ProductTypesAll,
+	LD.SalesPresalesID,
+	LD.SaleLeadID,
+	LD.SalesTeleID,
+	LD.Notes,
+	(SELECT STUFF
+	((SELECT DISTINCT ', ' + pt.Value
+	FROM Lookup pt
+	WHERE LookupID IN (SELECT Split.a.value('.', 'VARCHAR(100)') AS CVS
+	FROM (SELECT CAST('<M>' + REPLACE(LD.ProductTypes, ',', '</M><M>') + '</M>' AS XML) AS CVS) AS A CROSS APPLY CVS.nodes('/M') AS Split(a)) FOR XML PATH(''), TYPE ).value('.',
+	'NVARCHAR(MAX)'), 1, 2, '')) ProductTypeList,
+	ISNULL(EA.Address1,'') + ISNULL(', ' + EA.Address2,'') + ISNULL(', ' + EA.City,'') + ISNULL(', ' + EA.Province, '') + ISNULL(', ' + EA.Country,'') as [Address],
+	ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserId AND StatusID = LD.StatusID AND isListStatus = 1 AND ClassType = 'leadstatus'),
+				ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLevel AND StatusID = LD.StatusID AND isListStatus = 1 AND ClassType = 'leadstatus'),'#000000')) as StatusColor,
+	CASE WHEN ISNULL(OVDUE.Overdue,0) = 0 AND ISNULL(FUT.Future,0) = 0 THEN 'Orange'
+		WHEN ISNULL(OVDUE.Overdue,0) > 0 AND ISNULL(FUT.Future,0) > 0 THEN 'Purple'
+		WHEN ISNULL(OVDUE.Overdue,0) = 0 AND ISNULL(FUT.Future,0) > 0 THEN 'Green'
+		WHEN ISNULL(OVDUE.Overdue,0) > 0 AND ISNULL(FUT.Future,0) = 0 THEN 'Red'
+		ELSE 'Orange' END as LeadHasActivity,
+	CB.FirstName + ' ' + CB.Surname as CreatedByName,
+	CBS.StaffPicture as CreatedByPicture
+FROM LeadDetails AS LD
+LEFT OUTER JOIN Entity AS EN 
+	ON LD.EntityID = EN.EntityID
 -- Kyle 2018.10.12 10:39
 -- PLEASE DO NOT CHANGE THIS TO A USERID AS IT NEED TO USE THE STAFFID
-LEFT JOIN dbo.Staff AS SALREP ON LD.SalesConsID = SALREP.StaffID
-LEFT JOIN dbo.Users AS SALREP1 ON SALREP.StaffID = SALREP1.StaffID
-
-LEFT JOIN dbo.EntityContact AS EC ON LD.EntityContactID = EC.EntityContactID
-LEFT JOIN dbo.Lookup AS L ON LD.StatusID = L.LookupID
-LEFT JOIN dbo.Lookup AS Probability ON LD.ProbabilityID = Probability.LookupID
-LEFT JOIN dbo.Lookup AS LF ON LD.LeadFromID = LF.LookupID
-LEFT JOIN dbo.Lookup AS IND ON EC.IndustryID = IND.LookupID
-LEFT JOIN dbo.Lookup AS REG ON LD.Sales_Region = REG.LookupID
-LEFT JOIN dbo.Lookup AS JD ON EC.JobTitle = JD.LookupID
-LEFT JOIN dbo.COST_ESTIMATE_MASTER AS CEM ON LD.LeadID = CEM.PipelineLeadFromId
-LEFT JOIN dbo.Lookup AS typ ON LD.EntityTypeID = typ.LookupID
-LEFT JOIN dbo.LinkLookup AS styp ON LD.EntitySubTypeID = styp.LinkLookupID
-LEFT JOIN dbo.Lookup ABC ON LD.ABCCatID = ABC.LookupID
-
-LEFT OUTER JOIN dbo.Staff AS PRESALE ON LD.SalesPresalesID = PRESALE.StaffID
-LEFT OUTER JOIN dbo.Users AS PRESALE1 ON PRESALE.StaffID = PRESALE1.StaffID
-
-LEFT OUTER JOIN dbo.Staff AS TELESALE ON LD.SalesTeleID = TELESALE.StaffID
-LEFT OUTER JOIN dbo.Users AS TELESALE1 ON TELESALE.StaffID = TELESALE1.StaffID
-
-LEFT OUTER JOIN dbo.Staff AS LEADGEN ON LD.SaleLeadID = LEADGEN.StaffID
-LEFT OUTER JOIN dbo.Users AS LEADGEN1 ON LEADGEN.StaffID = LEADGEN1.StaffID
-LEFT OUTER JOIN dbo.Users AS CB ON LD.CreatedBy = CB.UserID
-LEFT OUTER JOIN dbo.Staff AS CBS ON CB.StaffID = CBS.StaffID
+LEFT JOIN Staff AS SALREP 
+	ON LD.SalesConsID = SALREP.StaffID
+LEFT JOIN Users AS SALREP1 
+	ON SALREP.StaffID = SALREP1.StaffID
+LEFT JOIN EntityContact AS EC 
+	ON LD.EntityContactID = EC.EntityContactID
+LEFT JOIN Lookup AS L 
+	ON LD.StatusID = L.LookupID
+LEFT JOIN Lookup AS Probability 
+	ON LD.ProbabilityID = Probability.LookupID
+LEFT JOIN Lookup AS LF 
+	ON LD.LeadFromID = LF.LookupID
+LEFT JOIN Lookup AS IND 
+	ON EC.IndustryID = IND.LookupID
+LEFT JOIN Lookup AS REG 
+	ON LD.Sales_Region = REG.LookupID
+LEFT JOIN Lookup AS JD 
+	ON EC.JobTitle = JD.LookupID
+LEFT JOIN COST_ESTIMATE_MASTER AS CEM 
+	ON LD.LeadID = CEM.PipelineLeadFromId
+LEFT JOIN Lookup AS typ 
+	ON LD.EntityTypeID = typ.LookupID
+LEFT JOIN LinkLookup AS styp 
+	ON LD.EntitySubTypeID = styp.LinkLookupID
+LEFT JOIN Lookup ABC 
+	ON LD.ABCCatID = ABC.LookupID
+LEFT OUTER JOIN Staff AS PRESALE 
+	ON LD.SalesPresalesID = PRESALE.StaffID
+LEFT OUTER JOIN Users AS PRESALE1 
+	ON PRESALE.StaffID = PRESALE1.StaffID
+LEFT OUTER JOIN Staff AS TELESALE 
+	ON LD.SalesTeleID = TELESALE.StaffID
+LEFT OUTER JOIN Users AS TELESALE1 
+	ON TELESALE.StaffID = TELESALE1.StaffID
+LEFT OUTER JOIN Staff AS LEADGEN 
+	ON LD.SaleLeadID = LEADGEN.StaffID
+LEFT OUTER JOIN Users AS LEADGEN1 
+	ON LEADGEN.StaffID = LEADGEN1.StaffID
+LEFT OUTER JOIN Users AS CB 
+	ON LD.CreatedBy = CB.UserID
+LEFT OUTER JOIN Staff AS CBS 
+	ON CB.StaffID = CBS.StaffID
 LEFT JOIN (Select EntityID, MAX(Address1) as [Address1], MAX(Address2) as Address2, MAX(City) as City, MAX(Region) as Province, MAX(Country) as Country From EntityAddress Where AddressType LIKE '%Physical%' Group By EntityID) EA
-ON LD.EntityID = EA.EntityID
+	ON LD.EntityID = EA.EntityID
 Left Join (Select SUM(OverDue) as OverDue, LeadID From (
 			Select COUNT(*) as [OverDue], LeadID From CallLog Where ISNULL(IsComplete,0) = 0 AND ApptDate <= GetDate() AND (@IsAdmin = 1 OR UserID = @UserId) Group By LeadID
 			UNION ALL
@@ -604,6 +631,8 @@ Left Join (Select SUM(Future) as Future, LeadID From (
 			)A
 			Group By A.LeadID) FUT
 	ON LD.LeadID = FUT.LeadID
+LEFT JOIN (SELECT LEADID,MAX([Date]) as Date FROM LeadStatusLog GROUP BY LeadID) TopStatLog
+	ON TopStatLog.LeadID = LD.LeadID
 WHERE
 ISNULL(LD.isDeal,0) = 0
 AND (@CommonSearch IS NULL OR (
@@ -649,11 +678,11 @@ AND (@TeleSalesRep = '0' OR CharIndex(',' + convert(varchar,LD.SalesTeleID ) +',
 AND (@LeadGenerator = '0' OR CharIndex(',' + convert(varchar,LD.SaleLeadID ) +',' ,  ',' + @LeadGenerator + ',') > 0)
 AND (@LeadIDs IS NULL OR CharIndex(',' + convert(varchar,LD.LeadID ) +',' ,  ',' + @LeadIDs + ',') > 0)
 AND (@RejectReasonIDs = '0' OR CharIndex(',' + convert(varchar,LD.RejectReasonID ) +',' ,  ',' + @RejectReasonIDs + ',') > 0)
-AND ((@TimelineStatus ='0' AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL) OR
-(@TimelineStatus !='0' AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatus+',')>0)) OR
-(@TimelineStatus ='0' AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CAST(lst.Date as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateTo as DATE))) OR
-(@TimelineStatus !='0' AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where  CAST(lst.Date as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateTo as DATE) AND  CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatus+',')>0))
-)
+--AND ((@TimelineStatus ='0' AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL) OR
+--(@TimelineStatus !='0' AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatus+',')>0)) OR
+--(@TimelineStatus ='0' AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CAST(lst.Date as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateTo as DATE))) OR
+--(@TimelineStatus !='0' AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where  CAST(lst.Date as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateTo as DATE) AND  CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatus+',')>0))
+--)
 AND ((@IsSalesManager = 0 AND SALREP1.UserId = @UserId) OR (@IsSalesManager = 1 AND LD.DivisionID IN (select DivisionID from @DivisionIDs)))
 ) B
 ) outtbl
@@ -661,7 +690,7 @@ AND ((@IsSalesManager = 0 AND SALREP1.UserId = @UserId) OR (@IsSalesManager = 1 
 
 SELECT C.*,
 (CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = C.LeadID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
---, dbo.LeadHasActivity(c.LeadID, 0,@UserId,@IsAdmin) as LeadHasActivity
+--, LeadHasActivity(c.LeadID, 0,@UserId,@IsAdmin) as LeadHasActivity
 FROM #tmptbl2 C
 WHERE C.[Key] > @Start AND (C.[Key] <= (@length + @Start) OR @Length = -1)
 
@@ -671,8 +700,4 @@ GROUP BY a.StatusID, a.Status
 DROP TABLE #tmptbl2
 
 END
-
-END
-
-SET ARITHABORT OFF
 GO
