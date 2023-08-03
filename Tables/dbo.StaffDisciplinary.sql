@@ -19,6 +19,7 @@
   [DisciplinaryRiskID] [int] NULL,
   [DisciplinaryLearning] [nvarchar](max) NULL,
   [DivID] [int] NULL,
+  [OffenceDate] [datetime] NULL,
   CONSTRAINT [PK_StaffDisciplinary] PRIMARY KEY CLUSTERED ([StaffDisciplinaryID])
 )
 ON [PRIMARY]

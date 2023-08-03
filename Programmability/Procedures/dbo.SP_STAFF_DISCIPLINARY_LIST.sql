@@ -18,7 +18,9 @@ CREATE Procedure [dbo].[SP_STAFF_DISCIPLINARY_LIST]
 	@CreatedByList as Nvarchar(max),
 	@CreatedFromDate as Nvarchar(max),
 	@CreatedToDate as Nvarchar(max),
-	@DisciplinaryIDs as Nvarchar(max)
+	@DisciplinaryIDs as Nvarchar(max),
+	@OffenceFromDate as Nvarchar(max),
+	@OffenceToDate as Nvarchar(max)
 )
 AS
 Begin
@@ -50,18 +52,17 @@ if @SortBy IS NULL Set @SortBy = 0
 
 	select @Count [RowCount],sd.*,isnull(st.Firstname,'')+' '+isnull(st.Surname,'') StaffName,
 	st.StaffPicture,st.StaffNum EmployeeNo,dv.Value Division,bu.Value BusinessUnit,
-	isnull(cb.Firstname,'')+' '+isnull(cb.Surname,'') CreatedByName,
-	isnull(mb.Firstname,'')+' '+isnull(mb.Surname,'') ModifiedByName,
+	isnull(cb.Firstname,'')+' '+isnull(cb.Surname,'') CreatedByName,cb.StaffPicture CreatedByPic,
+	isnull(mb.Firstname,'')+' '+isnull(mb.Surname,'') ModifiedByName,mb.StaffPicture ModifiedByPic,
 	dt.Value DisciplinaryType,
 	ds.Value DisciplinaryStatus,
 	ISNULL((select TOP 1 StatusColor from StatusViewColumn where ISNULL(isListStatus,0) = 0 AND UserID = @UserID AND ClassType = 'DisciplinaryStatus' AND StatusID = sd.DisciplinaryStatusID),
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where ISNULL(isListStatus,0) = 0 AND RoleID = @RoleID AND ClassType = 'DisciplinaryStatus' AND StatusID = sd.DisciplinaryStatusID),'#000000')) as DisciplinaryStatusColor,
 	sb.Value as DisciplinaryBoard,
-	sd.DisciplinaryBoardID,
-	sd.DisciplinaryStatusID,
-	sd.DisciplinaryRiskID,
 	r.Value as DisciplinaryRisk,
 	ISNULL(r.Colour,'#000000') as DisciplinaryRiskColor,
+	isnull(inv.Firstname,'')+' '+isnull(inv.Surname,'') InvestigatedByName,
+	inv.StaffPicture InvestigatedByPicture,
 	(select TOP 1 Date from StaffDisciplinaryStatus_Log where StaffDisciplinaryID = sd.StaffDisciplinaryID order by Date desc) as DateChange
 	from StaffDisciplinary sd
 	left join Staff st on sd.StaffID=st.StaffID
@@ -73,6 +74,7 @@ if @SortBy IS NULL Set @SortBy = 0
 	left join lookup ds on sd.DisciplinaryStatusID=ds.LookupID
 	left join lookup sb on sd.DisciplinaryBoardID=sb.LookupID
 	left join lookup r on sd.DisciplinaryRiskID=r.LookupID
+	left join Staff inv on  sd.InvestigatedBy=inv.StaffID
 	WHERE ((@StaffNameNo IS NULL OR (isnull(st.Firstname,'')+' '+isnull(st.Surname,'')) LIKE '%'+ @StaffNameNo +'%')
 	or(@StaffNameNo IS NULL OR st.StaffNum LIKE '%'+ @StaffNameNo +'%')) AND
 	(@CaseName IS NULL OR sd.CaseName LIKE '%'+ @CaseName +'%') AND
@@ -83,84 +85,82 @@ if @SortBy IS NULL Set @SortBy = 0
 (@Statuses = '' OR  CharIndex( ',' + convert(varchar,sd.DisciplinaryStatusID) +',' ,  ',' + @Statuses + ',') > 0) AND
 (@CreatedByList = '' OR  CharIndex( ',' + convert(varchar,sd.CreatedBy) +',' ,  ',' + @CreatedByList + ',') > 0) AND
 (@CreatedFromDate IS NULL OR SD.CreatedDate >= @CreatedFromDate) AND
-(@CreatedToDate IS NULL OR SD.CreatedDate < @CreatedToDate)
+(@CreatedToDate IS NULL OR SD.CreatedDate < @CreatedToDate) AND
+(@OffenceFromDate IS NULL OR SD.OffenceDate >= @OffenceFromDate) AND
+(@OffenceToDate IS NULL OR SD.OffenceDate < @OffenceToDate)
 	order by
-	CASE WHEN @SortBy = 1 AND @SortOrder = 'ASC'
+	CASE WHEN @SortBy = 6 AND @SortOrder = 'ASC'
 				THEN isnull(st.Firstname,'')+' '+isnull(st.Surname,'') END ASC,
-		  CASE WHEN @SortBy = 1 AND @SortOrder = 'DESC'
-				THEN isnull(st.Firstname,'')+' '+isnull(st.Surname,'') END DESC,
-	CASE WHEN @SortBy = 2 AND @SortOrder = 'ASC'
-				THEN st.StaffNum END ASC,
-		  CASE WHEN @SortBy = 2 AND @SortOrder = 'DESC'
-				THEN st.StaffNum END DESC,
-	CASE WHEN @SortBy = 3 AND @SortOrder = 'ASC'
-				THEN dv.Value END ASC,
-		  CASE WHEN @SortBy = 3 AND @SortOrder = 'DESC'
-				THEN dv.Value END DESC,
-		   CASE WHEN @SortBy = 4 AND @SortOrder = 'ASC'
-				THEN bu.Value END ASC,
-		  CASE WHEN @SortBy = 4 AND @SortOrder = 'DESC'
-				THEN bu.Value END DESC,
-		CASE WHEN @SortBy = 5 AND @SortOrder = 'ASC'
-				THEN sd.CaseName END ASC,
-		  CASE WHEN @SortBy = 5 AND @SortOrder = 'DESC'
-				THEN sd.CaseName END DESC,
-				CASE WHEN @SortBy = 6 AND @SortOrder = 'ASC'
-				THEN sd.CaseDescription END ASC,
 		  CASE WHEN @SortBy = 6 AND @SortOrder = 'DESC'
-				THEN sd.CaseDescription END DESC,
-				CASE WHEN @SortBy = 7 AND @SortOrder = 'ASC'
-				THEN sd.RequesterName END ASC,
+				THEN isnull(st.Firstname,'')+' '+isnull(st.Surname,'') END DESC,
+	CASE WHEN @SortBy = 7 AND @SortOrder = 'ASC'
+				THEN st.StaffNum END ASC,
 		  CASE WHEN @SortBy = 7 AND @SortOrder = 'DESC'
-				THEN sd.RequesterName END DESC,
-				CASE WHEN @SortBy = 8 AND @SortOrder = 'ASC'
-				THEN dt.Value END ASC,
+				THEN st.StaffNum END DESC,
+	CASE WHEN @SortBy = 8 AND @SortOrder = 'ASC'
+				THEN dv.Value END ASC,
 		  CASE WHEN @SortBy = 8 AND @SortOrder = 'DESC'
-				THEN dt.Value END DESC,
-				CASE WHEN @SortBy = 9 AND @SortOrder = 'ASC'
-				THEN sd.DisciplinaryResult END ASC,
-		  CASE WHEN @SortBy = 9 AND @SortOrder = 'DESC'
-				THEN sd.DisciplinaryResult END DESC,
-				CASE WHEN @SortBy = 10 AND @SortOrder = 'ASC'
-				THEN ds.Value END ASC,
-		  CASE WHEN @SortBy = 10 AND @SortOrder = 'DESC'
-				THEN ds.Value END DESC,
-				CASE WHEN @SortBy = 11 AND @SortOrder = 'ASC'
+				THEN dv.Value END DESC,
+		   CASE WHEN @SortBy = 9 AND @SortOrder = 'ASC'
 				THEN bu.Value END ASC,
-		  CASE WHEN @SortBy = 11 AND @SortOrder = 'DESC'
+		  CASE WHEN @SortBy = 9 AND @SortOrder = 'DESC'
 				THEN bu.Value END DESC,
-		  CASE WHEN @SortBy = 12 AND @SortOrder = 'ASC'
-				THEN isnull(cb.Firstname,'')+' '+isnull(cb.Surname,'') END ASC,
+		CASE WHEN @SortBy = 10 AND @SortOrder = 'ASC'
+				THEN sd.CaseName END ASC,
+		  CASE WHEN @SortBy = 10 AND @SortOrder = 'DESC'
+				THEN sd.CaseName END DESC,
+				CASE WHEN @SortBy = 11 AND @SortOrder = 'ASC'
+				THEN sd.CaseDescription END ASC,
+		  CASE WHEN @SortBy = 11 AND @SortOrder = 'DESC'
+				THEN sd.CaseDescription END DESC,
+				CASE WHEN @SortBy = 12 AND @SortOrder = 'ASC'
+				THEN sd.RequesterName END ASC,
 		  CASE WHEN @SortBy = 12 AND @SortOrder = 'DESC'
-				THEN isnull(cb.Firstname,'')+' '+isnull(cb.Surname,'') END DESC,
-	      CASE WHEN @SortBy = 13 AND @SortOrder = 'ASC'
-				THEN sd.CreatedDate END ASC,
+				THEN sd.RequesterName END DESC,
+				CASE WHEN @SortBy = 13 AND @SortOrder = 'ASC'
+				THEN dt.Value END ASC,
 		  CASE WHEN @SortBy = 13 AND @SortOrder = 'DESC'
-				THEN sd.CreatedDate END DESC,
-		  CASE WHEN @SortBy = 14 AND @SortOrder = 'ASC'
-				THEN isnull(mb.Firstname,'')+' '+isnull(mb.Surname,'') END ASC,
+				THEN dt.Value END DESC,
+				CASE WHEN @SortBy = 14 AND @SortOrder = 'ASC'
+				THEN sd.DisciplinaryResult END ASC,
 		  CASE WHEN @SortBy = 14 AND @SortOrder = 'DESC'
-				THEN isnull(mb.Firstname,'')+' '+isnull(mb.Surname,'') END DESC,
-		  CASE WHEN @SortBy = 15 AND @SortOrder = 'ASC'
-				THEN sd.ModifiedDate END ASC,
+				THEN sd.DisciplinaryResult END DESC,
+				CASE WHEN @SortBy = 15 AND @SortOrder = 'ASC'
+				THEN ds.Value END ASC,
 		  CASE WHEN @SortBy = 15 AND @SortOrder = 'DESC'
-				THEN sd.ModifiedDate END DESC,
-				 CASE WHEN @SortBy = 16 AND @SortOrder = 'ASC'
-				THEN sb.Value END ASC,
+				THEN ds.Value END DESC,
+		  CASE WHEN @SortBy = 16 AND @SortOrder = 'ASC'
+				THEN isnull(cb.Firstname,'')+' '+isnull(cb.Surname,'') END ASC,
 		  CASE WHEN @SortBy = 16 AND @SortOrder = 'DESC'
-				THEN sb.Value END DESC,
-				 CASE WHEN @SortBy = 17 AND @SortOrder = 'ASC'
-				THEN sd.CompanyName END ASC,
+				THEN isnull(cb.Firstname,'')+' '+isnull(cb.Surname,'') END DESC,
+		  CASE WHEN @SortBy = 17 AND @SortOrder = 'ASC'
+				THEN isnull(mb.Firstname,'')+' '+isnull(mb.Surname,'') END ASC,
 		  CASE WHEN @SortBy = 17 AND @SortOrder = 'DESC'
-				THEN sd.CompanyName END DESC,
+				THEN isnull(mb.Firstname,'')+' '+isnull(mb.Surname,'') END DESC,
 				 CASE WHEN @SortBy = 18 AND @SortOrder = 'ASC'
-				THEN sd.ContactNumber END ASC,
+				THEN sb.Value END ASC,
 		  CASE WHEN @SortBy = 18 AND @SortOrder = 'DESC'
-				THEN sd.ContactNumber END DESC,
+				THEN sb.Value END DESC,
 				 CASE WHEN @SortBy = 19 AND @SortOrder = 'ASC'
-				THEN r.Value END ASC,
+				THEN sd.CompanyName END ASC,
 		  CASE WHEN @SortBy = 19 AND @SortOrder = 'DESC'
+				THEN sd.CompanyName END DESC,
+				 CASE WHEN @SortBy = 20 AND @SortOrder = 'ASC'
+				THEN sd.ContactNumber END ASC,
+		  CASE WHEN @SortBy = 20 AND @SortOrder = 'DESC'
+				THEN sd.ContactNumber END DESC,
+				 CASE WHEN @SortBy = 21 AND @SortOrder = 'ASC'
+				THEN r.Value END ASC,
+		  CASE WHEN @SortBy = 21 AND @SortOrder = 'DESC'
 				THEN r.Value END DESC,
+		 CASE WHEN @SortBy = 22 AND @SortOrder = 'ASC'
+				THEN isnull(inv.Firstname,'')+' '+isnull(inv.Surname,'') END ASC,
+		  CASE WHEN @SortBy = 22 AND @SortOrder = 'DESC'
+				THEN isnull(inv.Firstname,'')+' '+isnull(inv.Surname,'') END DESC,
+		CASE WHEN @SortBy = 23 AND @SortOrder = 'ASC'
+				THEN sd.OffenceDate END ASC,
+		  CASE WHEN @SortBy = 23 AND @SortOrder = 'DESC'
+				THEN sd.OffenceDate END DESC,
 			CASE WHEN @SortBy = 0 
 				THEN sd.StaffDisciplinaryID END DESC
 	OFFSET     @Start ROWS       -- skip 10 rows

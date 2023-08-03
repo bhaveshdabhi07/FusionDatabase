@@ -396,11 +396,10 @@ from
    on u.StaffID = s.StaffID  
   left join (select * from Lookup where Class = 'LeadStatus' OR Class= 'DealStatus') ll   
    on l.StatusID = ll.LookupID  
-  WHERE ISNULL(@IsJob,0) != 1   
+  WHERE ISNULL(@IsJob,0) != 1 AND (@EntityId is not null or @LeadId is not null)
    and ( @EntityId IS NULL OR ISNULL(l.EntityID, 0) = @EntityId)  
    AND (@IsDeal Is NUll OR  
  ((@IsDeal = 0 AND l.LeadID = @LeadId) OR (@IsDeal = 1 AND l.LeadID = @LeadId))) 
- AND (@QuoteID IS NULL OR @QuoteID = -1)
   
   UNION ALL  
   
@@ -1124,6 +1123,43 @@ from
   AND(@MachineID Is NUll OR @MachineID=-1)  
   AND(@fleetID is NUll OR @fleetID=-1)  
   AND(@QuoteID is NUll OR ed.LinkedCostEstimateDetailID = @QuoteID)  
+
+  Union All
+
+    select   
+   CONVERT(varchar, l.[ID]) + '##StatusLog' AS [key],   
+   l.UserID,   
+   null as EntityID,  
+   '' as Company,   
+   null as EntityContactID,   
+   '' AS EntityContactIDStr,   
+   l.[Type] AS Expr1,  
+   null as Looup,   
+   u.UserID as CreatedBy,  
+   Case when l.Type != 'DateCreatedLog' then isnull(l.OldValue,'-') + ' => '+l.NewValue 
+   ELSE 'Disciplinary Created' END  AS Description,  
+   '' AS Subject,   
+   l.Date as DateCreated,   
+   l.Date as Expr4,    
+   Case when l.Type != 'DateCreatedLog' then isnull(l.OldValue,'-') + ' => '+l.NewValue 
+   ELSE 'Disciplinary Created' END AS Expr6,   
+   null as DivID,  
+   U.FirstName + ' ' + U.Surname AS Created_By,   
+   l.UserID as AssignedTo,  
+   0 AS Perc,   
+   CONVERT(int, l.ID) AS ID,   
+   l.Date AS StartDate,   
+   l.Date AS EndDate,  
+   '' as LeadName,  
+   '' as DealName,  
+   '' as Location,  
+   '' as Comments  
+  from DisciplinaryDetailLog l  
+  Left Join Users u   
+   on l.UserID = u.UserID  
+  left join Staff s   
+   on u.StaffID = s.StaffID  
+  WHERE @StaffDisciplinaryID is not null and l.StaffDisciplinaryID = @StaffDisciplinaryID
   
   Union All --Timesheet Logs  
   
