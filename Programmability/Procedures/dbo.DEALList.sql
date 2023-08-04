@@ -40,9 +40,9 @@ CREATE PROCEDURE [dbo].[DEALList]
 @TeleSalesRep nvarchar(max)=null,
 @ShowWeightedForecast bit = null,
 @SalesboardID int = null,
-@TimelineStatus nvarchar(max) = '0',
-@TimelineDateFrom datetime = null,
-@TimelineDateTo datetime = null,
+--@TimelineStatus nvarchar(max) = '0',
+--@TimelineDateFrom datetime = null,
+--@TimelineDateTo datetime = null,
 @RejectReasonIDs nvarchar(max)=null,
 @DealIDs nvarchar(max)=null,
 @ProspectStage nvarchar(max)  = null,
@@ -98,9 +98,9 @@ DECLARE @LeadGeneratorParam nvarchar(max)=@LeadGenerator
 DECLARE @TeleSalesRepParam nvarchar(max)=@TeleSalesRep
 DECLARE @ShowWeightedForecastParam bit = @ShowWeightedForecast
 DECLARE @SalesboardIDParam int = @SalesboardID
-DECLARE @TimelineStatusParam nvarchar(max) = @TimelineStatus
-DECLARE @TimelineDateFromParam datetime = @TimelineDateFrom
-DECLARE @TimelineDateToParam datetime = @TimelineDateTo
+--DECLARE @TimelineStatusParam nvarchar(max) = @TimelineStatus
+--DECLARE @TimelineDateFromParam datetime = @TimelineDateFrom
+--DECLARE @TimelineDateToParam datetime = @TimelineDateTo
 DECLARE @RejectReasonIDsParam nvarchar(max)=@RejectReasonIDs
 DECLARE @DealIDsParam nvarchar(max)=@DealIDs
 DECLARE @ProspectStageParam nvarchar(max)  = @ProspectStage
@@ -417,11 +417,11 @@ AND (@LeadGeneratorParam = '0' OR CharIndex(',' + convert(varchar,LD.SaleLeadID 
 AND (@TextParam IS NULL OR LD.LeadName like '%'+ @TextParam + '%' OR CAST(LD.LeadID as varchar(50)) like '%'+ @TextParam + '%'
  OR EN.Company like '%' + @TextParam + '%' OR EC.Cell like '%' + @TextParam + '%' OR EC.Phone1 like '%' + @TextParam + '%' OR (EC.FirstName +' '+EC.Surname) like '%' + @TextParam + '%' OR EC.Email like '%' + @TextParam + '%'
  OR L.Value LIKE '%'+@TextParam+'%' OR LF.Value LIKE '%'+@TextParam+'%' OR PS.Value LIKE '%'+@TextParam+'%' )
-AND ((@TimelineStatusParam ='0' AND @TimelineDateFromParam IS NULL AND @TimelineDateToParam IS NULL) OR
-(@TimelineStatusParam !='0' AND @TimelineDateFromParam IS NULL AND @TimelineDateToParam IS NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatusParam+',')>0)) OR
-(@TimelineStatusParam ='0' AND @TimelineDateFromParam IS NOT NULL AND @TimelineDateToParam IS NOT NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CAST(lst.Date as DATE) >= CAST(@TimelineDateFromParam as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateToParam as DATE))) OR
-(@TimelineStatusParam !='0' AND @TimelineDateFromParam IS NOT NULL AND @TimelineDateToParam IS NOT NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where  CAST(lst.Date as DATE) >= CAST(@TimelineDateFromParam as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateToParam as DATE) AND  CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatusParam+',')>0))
-)
+--AND ((@TimelineStatusParam ='0' AND @TimelineDateFromParam IS NULL AND @TimelineDateToParam IS NULL) OR
+--(@TimelineStatusParam !='0' AND @TimelineDateFromParam IS NULL AND @TimelineDateToParam IS NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatusParam+',')>0)) OR
+--(@TimelineStatusParam ='0' AND @TimelineDateFromParam IS NOT NULL AND @TimelineDateToParam IS NOT NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CAST(lst.Date as DATE) >= CAST(@TimelineDateFromParam as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateToParam as DATE))) OR
+--(@TimelineStatusParam !='0' AND @TimelineDateFromParam IS NOT NULL AND @TimelineDateToParam IS NOT NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where  CAST(lst.Date as DATE) >= CAST(@TimelineDateFromParam as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateToParam as DATE) AND  CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatusParam+',')>0))
+--)
 
 ) B
 ) outtbl
@@ -750,11 +750,11 @@ AND (@LeadGeneratorParam = '0' OR CharIndex(',' + convert(varchar,LD.SaleLeadID 
 AND (@TextParam IS NULL OR LD.LeadName like '%'+ @TextParam + '%' OR CAST(LD.LeadID as varchar(50)) like '%'+ @TextParam + '%'
  OR EN.Company like '%' + @TextParam + '%' OR EC.Cell like '%' + @TextParam + '%' OR EC.Phone1 like '%' + @TextParam + '%' OR (EC.FirstName +' '+EC.Surname) like '%' + @TextParam + '%' OR EC.Email like '%' + @TextParam + '%'
  OR L.Value LIKE '%'+@TextParam+'%' OR LF.Value LIKE '%'+@TextParam+'%' OR PS.Value LIKE '%'+@TextParam+'%' )
-AND ((@TimelineStatusParam ='0' AND @TimelineDateFromParam IS NULL AND @TimelineDateToParam IS NULL) OR
-(@TimelineStatusParam !='0' AND @TimelineDateFromParam IS NULL AND @TimelineDateToParam IS NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatusParam+',')>0)) OR
-(@TimelineStatusParam ='0' AND @TimelineDateFromParam IS NOT NULL AND @TimelineDateToParam IS NOT NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CAST(lst.Date as DATE) >= CAST(@TimelineDateFromParam as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateToParam as DATE))) OR
-(@TimelineStatusParam !='0' AND @TimelineDateFromParam IS NOT NULL AND @TimelineDateToParam IS NOT NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where  CAST(lst.Date as DATE) >= CAST(@TimelineDateFromParam as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateToParam as DATE) AND  CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatusParam+',')>0))
-)
+--AND ((@TimelineStatusParam ='0' AND @TimelineDateFromParam IS NULL AND @TimelineDateToParam IS NULL) OR
+--(@TimelineStatusParam !='0' AND @TimelineDateFromParam IS NULL AND @TimelineDateToParam IS NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatusParam+',')>0)) OR
+--(@TimelineStatusParam ='0' AND @TimelineDateFromParam IS NOT NULL AND @TimelineDateToParam IS NOT NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CAST(lst.Date as DATE) >= CAST(@TimelineDateFromParam as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateToParam as DATE))) OR
+--(@TimelineStatusParam !='0' AND @TimelineDateFromParam IS NOT NULL AND @TimelineDateToParam IS NOT NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where  CAST(lst.Date as DATE) >= CAST(@TimelineDateFromParam as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateToParam as DATE) AND  CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatusParam+',')>0))
+--)
 AND ((@IsSalesManager = 0 AND SALREP1.UserId = @UserIdParam) OR (@IsSalesManager = 1 AND LD.DivisionID IN (select DivisionID from @DivisionIDs)))
 ) B
 ) outtbl

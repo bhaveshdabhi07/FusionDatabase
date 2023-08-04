@@ -45,6 +45,23 @@
   [NickName] [varchar](50) COLLATE Latin1_General_BIN NULL,
   [Profile] [nvarchar](max) NULL,
   [WorkPermitExpiryDate] [datetime] NULL,
+  [ispermanent] [bit] NULL,
+  [IsContractor] [bit] NULL,
+  [isContract] [bit] NULL,
+  [isOther] [bit] NULL,
+  [StaffTypeID] [int] NULL,
+  [position] [int] NULL,
+  [JobDepartment] [int] NULL,
+  [OccCat] [int] NULL,
+  [OccLevel] [int] NULL,
+  [location] [int] NULL,
+  [PaypointID] [int] NULL,
+  [PositionTypeId] [int] NULL,
+  [LeaveStartDate] [datetime] NULL,
+  [CycleStart] [datetime] NULL,
+  [LeaveOBDate] [datetime] NULL,
+  [UseLeaveStartDate] [bit] NULL,
+  [LeaveProfileID] [int] NULL,
   CONSTRAINT [PK_StaffDetails] PRIMARY KEY CLUSTERED ([StaffDetailsID])
 )
 ON [PRIMARY]
