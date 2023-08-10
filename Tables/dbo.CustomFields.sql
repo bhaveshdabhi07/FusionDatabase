@@ -3,7 +3,7 @@
   [FormName] [int] NULL,
   [GroupID] [int] NULL,
   [SubGroupID] [int] NULL,
-  [Fieldname] [varchar](300) COLLATE Latin1_General_BIN NULL,
+  [Fieldname] [varchar](300) NULL,
   [FieldType] [varchar](50) NULL,
   [ControlType] [varchar](50) NULL,
   [ListItems] [nvarchar](max) NULL,

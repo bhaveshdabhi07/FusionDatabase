@@ -42,7 +42,7 @@
   [DepartmentID] [int] NULL,
   [BirthDate] [datetime] NULL,
   [StaffNum] [varchar](500) NULL,
-  [NickName] [varchar](50) COLLATE Latin1_General_BIN NULL,
+  [NickName] [varchar](50) NULL,
   [Profile] [nvarchar](max) NULL,
   [WorkPermitExpiryDate] [datetime] NULL,
   [ispermanent] [bit] NULL,

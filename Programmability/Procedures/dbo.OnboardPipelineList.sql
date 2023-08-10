@@ -1,137 +1,139 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE PROCEDURE [dbo].[OnboardPipelineList]
-(
-@start BIGINT = null,
-@end BIGINT = null,
-@Order Int = null,
-@Column varchar(max) = null,
-@Name as Nvarchar(max),
-@StatusID int = null,
-@CustomerName as Nvarchar(max),
-@ProjectName as Nvarchar(max),
-@Workcode as Nvarchar(max),
-@ProjectManager as Nvarchar(max),
-@InterviewTypeIDs as Nvarchar(max),
-@InterviewerIDs as Nvarchar(max),
-@InterviewNameIDs as Nvarchar(max),
-@InterviewLocationIDs as Nvarchar(max),
-@PassportNumber as Nvarchar(max),
-@RefNo as Nvarchar(max),
-@Regions as Nvarchar(max),
-@Positions as Nvarchar(max),
-@AssignedToList as Nvarchar(max) = null
-)
-AS
-/***************************************************************************
-Created by        :     Mubin Saiyed
-Created date      :     25/09/2020
-Last modified by  :     Bhavesh Dabhi
-Last modified     :     02/08/2021
-Comments		  :		Added filters for customer, project, workcode and project manager
-***************************************************************************/
-SET ARITHABORT ON
-BEGIN
-
-DECLARE @PositionList TABLE
-(
-StaffID int null, 
-PositionID int,
-DepartmentID int null,
-InterviewName nvarchar(max) null
-)
-
-Insert into @PositionList
-select ps.StaffID,
-sop.DepartmentID,
-ps.OnboardPositionID,
-sop.PositionName as InterviewName
-from PreAssessmentStatus ps
-left join StaffOnboardPositions sop
-on ps.OnboardPositionID=sop.OnboardPositionID
-where ps.OnboardPositionID is not null
-
-
-select outtbl.* into #tmptbl
-from (
-SELECT
-COUNT (*) OVER () AS ROW_COUNT,
-ROW_NUMBER() OVER (ORDER BY
-CASE WHEN @Order = 0 THEN X.StaffDetailsID END desc,
-CASE WHEN @Order = 1 AND @Column = 'staff' THEN X.Name END,
-CASE WHEN @Order = 2 AND @Column = 'staff' THEN X.Name END desc,
-CASE WHEN @Order = 1 AND @Column = 'interviewtype' THEN X.InterviewType END,
-CASE WHEN @Order = 2 AND @Column = 'interviewtype' THEN X.InterviewType END desc,
-CASE WHEN @Order = 1 AND @Column = 'nextdate' THEN X.OnboardNextDate END,
-CASE WHEN @Order = 2 AND @Column = 'nextdate' THEN X.OnboardNextDate END desc
-) AS [Key],*
-FROM 
-(
-select s.StaffDetailsID,st.Value Status,ob.StatusID,isnull(s.Firstname,'')+' '+isnull(s.Surname,'') Name,inttyp.Value InterviewType,ob.OnboardNextDate,s.EmailAddress,
-s.TelNumber1 as MobileNo,s.StaffPicture as StaffPic,ojd.DepartmentName Department,pl.InterviewName InterviewName,isnull(usr.Firstname,'')+' '+isnull(usr.Surname,'') Interviewer,
-istf.StaffPicture InterviewerPic,ojd.ProjectID,ojd.ModuleID,ojd.EntityID,ojd.SiteManagerID,
-p.ProjectName, m.ModuleName,manager.Firstname+ ' ' + manager.Surname as SiteManagerName,e.Company,ob.OnboardingID,
-ob.AssignedTo,assstf.StaffPicture as AssignToStaffPic,ass.FirstName + ' ' + ass.Surname as AssignedToName
-	from StaffDetails s 
-	left join Onboarding ob
-	on s.StaffDetailsID=ob.StaffDetailID 
-	left join (select LookupID,Value from Lookup where Class='OnboardStatus') st
-	on ob.StatusID=st.LookupID 
-	left join (select LookupID,Value from Lookup where Class='InterviewType') inttyp
-	on ob.InterviewTypeID=inttyp.LookupID 
-	left join Users usr
-	on ob.InterviewerID=usr.UserID
-	left join Staff istf
-	on istf.StaffID=usr.StaffID
-	left join Users ass
-	on ob.AssignedTo=ass.UserID
-	left join Staff assstf
-	on ass.StaffID=assstf.StaffID
-	left join OnboardJobDeparment ojd
-	on ob.DepartmentID=ojd.OnboardJobDepID
-	left join @PositionList pl
-	on ob.StaffDetailID=pl.StaffID AND ob.DepartmentID = pl.DepartmentID
-	left join Projects p on ojd.ProjectID = p.ProjectID
-	left join Modules m on ojd.ModuleID = m.ModuleID
-	left join Staff manager on ojd.SiteManagerID = manager.StaffID
-	left join Entity e on ojd.EntityID = e.EntityID
-	left join (select * from StaffOnboardAddress where AddressType = 'Physical Address') sopa
-	on s.StaffDetailsID=sopa.StaffDetailID
-	left join (select * from StaffOnboardAddress where AddressType = 'Postal Address') sopoa
-	on s.StaffDetailsID=sopoa.StaffDetailID
-	where ob.StatusID=@StatusID 
-	and (@Name IS NULL OR (ISNULL(s.Firstname+' ','')+ISNULL(s.Surname,'')) like '%'+ @Name + '%')
-	and (@CustomerName IS NULL OR ISNULL(e.Company,'') like '%'+ @CustomerName + '%')
-	and (@ProjectName IS NULL OR ISNULL(p.ProjectName,'') like '%'+ @ProjectName + '%' OR ISNULL(p.ProjectNum,'') like '%'+ @ProjectName + '%')
-	and (@Workcode IS NULL OR ISNULL(m.ModuleName,'') like '%'+ @Workcode + '%')
-	and (@Workcode IS NULL OR ISNULL(m.ModuleName,'') like '%'+ @Workcode + '%')
-	and (@RefNo IS NULL OR Cast(s.StaffDetailsID as nvarchar(max)) like '%'+ @RefNo + '%')
-	and (@PassportNumber IS NULL OR s.PassportNo like '%'+ @PassportNumber + '%' OR s.IDNumber like '%'+ @PassportNumber + '%')
-	and (@Regions is null or @Regions = '' OR CharIndex(',' + convert(varchar,sopa.Region) +',' ,  ',' + @Regions + ',') > 0
-		 OR CharIndex(',' + convert(varchar,sopoa.Region) +',' ,  ',' + @Regions + ',') > 0)
-	and (@ProjectManager IS NULL OR ISNULL(manager.Firstname,'') like '%'+ @ProjectManager + '%' OR ISNULL(manager.Surname,'') like '%'+ @ProjectManager + '%')
-	and (@InterviewTypeIDs is null or @InterviewTypeIDs = '' OR CharIndex(',' + convert(varchar,ob.InterviewTypeID) +',' ,  ',' + @InterviewTypeIDs + ',') > 0)
-	and (@InterviewerIDs is null or @InterviewerIDs = '' OR CharIndex(',' + convert(varchar,ob.InterviewerID) +',' ,  ',' + @InterviewerIDs + ',') > 0)
-	and (@InterviewLocationIDs is null or @InterviewLocationIDs = '' OR CharIndex(',' + convert(varchar,ob.InterviewLocationID) +',' ,  ',' + @InterviewLocationIDs + ',') > 0)
-	and (@AssignedToList is null or @AssignedToList = '' OR CharIndex(',' + convert(varchar,ob.AssignedTo) +',' ,  ',' + @AssignedToList + ',') > 0)
-	and (@Positions is null or @Positions = '' OR CharIndex(',' + convert(varchar,pl.PositionID) +',' ,  ',' + @Positions + ',') > 0)
-	and (@InterviewNameIDs is null or @InterviewNameIDs = '' OR 
-	s.StaffDetailsID in (select StaffID from PreAssessmentStatus 
-	where OnboardPositionID is not null and CharIndex(',' + convert(varchar,OnboardPositionID) +',' ,  ',' + @InterviewNameIDs + ',') > 0))
-)X
-) outtbl
-
-
-SELECT C.*
-FROM #tmptbl C
-WHERE C.[Key] > @Start AND (C.[Key] <= (@end + @Start) OR @end = -1)
-
-If (OBJECT_ID('tempdb..#tmptbl') Is Not Null)
-Begin
-Drop Table #tmptbl
-End
-
-END
-
-SET ARITHABORT OFF
+CREATE PROCEDURE [dbo].[OnboardPipelineList]  
+(  
+@start BIGINT = null,  
+@end BIGINT = null,  
+@Order Int = null,  
+@Column varchar(max) = null,  
+@Name as Nvarchar(max),  
+@StatusID  as Nvarchar(max),  
+@CustomerName as Nvarchar(max),  
+@ProjectName as Nvarchar(max),  
+@Workcode as Nvarchar(max),  
+@ProjectManager as Nvarchar(max),  
+@InterviewTypeIDs as Nvarchar(max),  
+@InterviewerIDs as Nvarchar(max),  
+@InterviewNameIDs as Nvarchar(max),  
+@InterviewLocationIDs as Nvarchar(max),  
+@PassportNumber as Nvarchar(max),  
+@RefNo as Nvarchar(max),  
+@Regions as Nvarchar(max),  
+@Positions as Nvarchar(max),  
+@AssignedToList as Nvarchar(max) = null  
+)  
+AS  
+/***************************************************************************  
+Created by        :     Mubin Saiyed  
+Created date      :     25/09/2020  
+Last modified by  :     Bhavesh Dabhi  
+Last modified     :     02/08/2021  
+Comments   : Added filters for customer, project, workcode and project manager  
+***************************************************************************/  
+SET ARITHABORT ON  
+BEGIN  
+  
+DECLARE @PositionList TABLE  
+(  
+StaffID int null,  
+PositionID int,  
+DepartmentID int null,  
+InterviewName nvarchar(max) null  
+)  
+  
+Insert into @PositionList  
+select ps.StaffID,  
+sop.DepartmentID,  
+ps.OnboardPositionID,  
+sop.PositionName as InterviewName  
+from PreAssessmentStatus ps  
+left join StaffOnboardPositions sop  
+on ps.OnboardPositionID=sop.OnboardPositionID  
+where ps.OnboardPositionID is not null  
+  
+  
+select outtbl.* into #tmptbl  
+from (  
+SELECT  
+COUNT (*) OVER () AS ROW_COUNT,  
+ROW_NUMBER() OVER (ORDER BY  
+CASE WHEN @Order = 0 THEN X.StaffDetailsID END desc,  
+CASE WHEN @Order = 1 AND @Column = 'staff' THEN X.Name END,  
+CASE WHEN @Order = 2 AND @Column = 'staff' THEN X.Name END desc,  
+CASE WHEN @Order = 1 AND @Column = 'interviewtype' THEN X.InterviewType END,  
+CASE WHEN @Order = 2 AND @Column = 'interviewtype' THEN X.InterviewType END desc,  
+CASE WHEN @Order = 1 AND @Column = 'nextdate' THEN X.OnboardNextDate END,  
+CASE WHEN @Order = 2 AND @Column = 'nextdate' THEN X.OnboardNextDate END desc  
+) AS [Key],*  
+FROM  
+(  
+select s.StaffDetailsID,st.Value Status,ob.StatusID,isnull(s.Firstname,'')+' '+isnull(s.Surname,'') Name,inttyp.Value InterviewType,ob.OnboardNextDate,s.EmailAddress,  
+s.TelNumber1 as MobileNo,s.StaffPicture as StaffPic,ojd.DepartmentName Department,pl.InterviewName InterviewName,isnull(usr.Firstname,'')+' '+isnull(usr.Surname,'') Interviewer,  
+istf.StaffPicture InterviewerPic,ojd.ProjectID,ojd.ModuleID,ojd.EntityID,ojd.SiteManagerID,  
+p.ProjectName, m.ModuleName,manager.Firstname+ ' ' + manager.Surname as SiteManagerName,e.Company,ob.OnboardingID,  
+ob.AssignedTo,assstf.StaffPicture as AssignToStaffPic,ass.FirstName + ' ' + ass.Surname as AssignedToName  
+from StaffDetails s  
+left join Onboarding ob  
+on s.StaffDetailsID=ob.StaffDetailID  
+left join (select LookupID,Value from Lookup where Class='OnboardStatus') st  
+on ob.StatusID=st.LookupID  
+left join (select LookupID,Value from Lookup where Class='InterviewType') inttyp  
+on ob.InterviewTypeID=inttyp.LookupID  
+left join Users usr  
+on ob.InterviewerID=usr.UserID  
+left join Staff istf  
+on istf.StaffID=usr.StaffID  
+left join Users ass  
+on ob.AssignedTo=ass.UserID  
+left join Staff assstf  
+on ass.StaffID=assstf.StaffID  
+left join OnboardJobDeparment ojd  
+on ob.DepartmentID=ojd.OnboardJobDepID  
+left join @PositionList pl  
+on ob.StaffDetailID=pl.StaffID AND ob.DepartmentID = pl.DepartmentID  
+left join Projects p on ojd.ProjectID = p.ProjectID  
+left join Modules m on ojd.ModuleID = m.ModuleID  
+left join Staff manager on ojd.SiteManagerID = manager.StaffID  
+left join Entity e on ojd.EntityID = e.EntityID  
+left join (select * from StaffOnboardAddress where AddressType = 'Physical Address') sopa  
+on s.StaffDetailsID=sopa.StaffDetailID  
+left join (select * from StaffOnboardAddress where AddressType = 'Postal Address') sopoa  
+on s.StaffDetailsID=sopoa.StaffDetailID  
+where 
+--ob.StatusID=@StatusID  
+(@StatusID is null or @StatusID = '' OR CharIndex(',' + convert(varchar,ob.StatusID) +',' ,  ',' + @StatusID + ',') > 0)    
+and (@Name IS NULL OR (ISNULL(s.Firstname+' ','')+ISNULL(s.Surname,'')) like '%'+ @Name + '%')  
+and (@CustomerName IS NULL OR ISNULL(e.Company,'') like '%'+ @CustomerName + '%')  
+and (@ProjectName IS NULL OR ISNULL(p.ProjectName,'') like '%'+ @ProjectName + '%' OR ISNULL(p.ProjectNum,'') like '%'+ @ProjectName + '%')  
+and (@Workcode IS NULL OR ISNULL(m.ModuleName,'') like '%'+ @Workcode + '%')  
+and (@Workcode IS NULL OR ISNULL(m.ModuleName,'') like '%'+ @Workcode + '%')  
+and (@RefNo IS NULL OR Cast(s.StaffDetailsID as nvarchar(max)) like '%'+ @RefNo + '%')  
+and (@PassportNumber IS NULL OR s.PassportNo like '%'+ @PassportNumber + '%' OR s.IDNumber like '%'+ @PassportNumber + '%')  
+and (@Regions is null or @Regions = '' OR CharIndex(',' + convert(varchar,sopa.Region) +',' ,  ',' + @Regions + ',') > 0  
+OR CharIndex(',' + convert(varchar,sopoa.Region) +',' ,  ',' + @Regions + ',') > 0)  
+and (@ProjectManager IS NULL OR ISNULL(manager.Firstname,'') like '%'+ @ProjectManager + '%' OR ISNULL(manager.Surname,'') like '%'+ @ProjectManager + '%')  
+and (@InterviewTypeIDs is null or @InterviewTypeIDs = '' OR CharIndex(',' + convert(varchar,ob.InterviewTypeID) +',' ,  ',' + @InterviewTypeIDs + ',') > 0)  
+and (@InterviewerIDs is null or @InterviewerIDs = '' OR CharIndex(',' + convert(varchar,ob.InterviewerID) +',' ,  ',' + @InterviewerIDs + ',') > 0)  
+and (@InterviewLocationIDs is null or @InterviewLocationIDs = '' OR CharIndex(',' + convert(varchar,ob.InterviewLocationID) +',' ,  ',' + @InterviewLocationIDs + ',') > 0)  
+and (@AssignedToList is null or @AssignedToList = '' OR CharIndex(',' + convert(varchar,ob.AssignedTo) +',' ,  ',' + @AssignedToList + ',') > 0)  
+and (@Positions is null or @Positions = '' OR CharIndex(',' + convert(varchar,pl.PositionID) +',' ,  ',' + @Positions + ',') > 0)  
+and (@InterviewNameIDs is null or @InterviewNameIDs = '' OR  
+s.StaffDetailsID in (select StaffID from PreAssessmentStatus  
+where OnboardPositionID is not null and CharIndex(',' + convert(varchar,OnboardPositionID) +',' ,  ',' + @InterviewNameIDs + ',') > 0))  
+)X  
+) outtbl  
+  
+  
+SELECT C.*  
+FROM #tmptbl C  
+WHERE C.[Key] > @Start AND (C.[Key] <= (@end + @Start) OR @end = -1)  
+  
+If (OBJECT_ID('tempdb..#tmptbl') Is Not Null)  
+Begin  
+Drop Table #tmptbl  
+End  
+  
+END  
+  
+SET ARITHABORT OFF  
 GO
