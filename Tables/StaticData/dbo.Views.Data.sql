@@ -22946,7 +22946,7 @@ SET @ProjectID = {projectid}
 		SELECT 
 		JS.LineID,
 		E.Company As [Supplier],
-		Js.StockCode as [Code], 
+		Js.StockCode  COLLATE database_default as [Code], 
 		Js.StockDescription as [Description],
 		ISNULL(A.SerialNo + '' - '','''') + isnull(STKA.StockDescription,'''')  AS [Asset],
 		ISNULL(Qty,0) As [QTY],
@@ -22996,14 +22996,14 @@ SET @ProjectID = {projectid}
 		SELECT 
 		JS.LineID,
 		Null as [Supplier], 
-		''-    '' + Js.StockCode as [Code], 
+		''-    '' + Js.StockCode  COLLATE database_default as [Code], 
 		''-    '' + Js.StockDescription as [Description],
 		'''' AS [Asset],
 		ISNULL(Qty,0) As [QTY],
 		ISNULL(ActQty,0) As [QTY Used],
 		'''' as [Price],
 		'''' as [Unit Price],
-		'''' as [Total Incl],
+		'''' as [Total Incl.],
 		''''  as [Tax],
 		'''' as [Disc],
 		isnull(L.Value,'''') as [Units],
@@ -23050,7 +23050,7 @@ SET @ProjectID = {projectid}
 		SELECT 
 		JS.LineID,
 		'''' As [Supplier],
-		CF.Fieldname  as [Code], 
+		CF.Fieldname COLLATE database_default as [Code], 
 		CFV.Value as [Description],
 		''''  AS [Asset],
 		null As [QTY],
@@ -23088,7 +23088,7 @@ SET @ProjectID = {projectid}
 		AND isnull(CFV.Value ,'''') <>''''
 		AND @ShowComponents = 1
 ) A
-Order by Rank,Rank2,Code', 0, '2021-09-10 11:10:57.000', NULL, 0, 1, 'FUSIONDEV', 'JohanB')
+Order by Rank,Rank2,Code', 0, '2021-09-10 11:10:57.000', NULL, 0, 1, 'FUSIONDEV', 'JohanB');
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (460, N'cv_Print_JobCard_Header', N'', N'DECLARE @ProjectID as integer
 SET @ProjectID = {projectid}
 
