@@ -36,6 +36,8 @@
   [QRTop] [tinyint] NULL,
   [QRWidth] [int] NULL,
   [QRHeight] [int] NULL,
+  [HeaderSP] [varchar](500) NULL,
+  [ContentSP] [varchar](500) NULL,
   CONSTRAINT [PK_DocumentTemplate] PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
