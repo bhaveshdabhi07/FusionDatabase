@@ -20,29 +20,48 @@ AS
 --Created by		: Unknown
 --Created date		: Unknown
 --Last modified by	: Jarod
---Last modified		: 2023/06/26 13:40
---Comment			: Changed Division from wildcard search to an explicit search
+--Last modified		: 2023/08/25 08:15
+--Comment			: Changed DivisionID to facilitate multiple DivisionSearch - Mubin request for PPLE
+--					- Maintains existing functions such as 
+--					- @Division = '' or null still returns all divisions
+--					- @Division = 'FUS001' still returns only Data for Division 'FUS001'
+--					- @Division = 'FUS001,FUS002' now returns data for all specified divisions
+
 
 
 --DECLARE @FromDate datetime = '2021/01/01 00:00:00'
 --DECLARE @EndDate datetime = '2023/04/25 00:00:00'
 --DECLARE @DocNo bigint = 0
 --DECLARE @Client varchar(max) = ''
---DECLARE @Division varchar(max) = 'FUS002'
+--DECLARE @Division varchar(max) = ''
 --DECLARE @Description varchar(max) = ''
 --DECLARE @ReportCat varchar(max) = ''
 --DECLARE @Start int = 0
 --DECLARE @Length int = 999
 --DECLARE @DocType varchar(max) = 'Invoice'
+--Declare @FromDateCreated datetime = null
+--Declare @EndDateCreated datetime = null
 
 
+--Jarod - 2023/08/25 - This was changed as per Mubins request to facilitate multiple divisions in the search
+Declare @DivisionsToSearch table
+(
+	DivisionID int
+)
 
 --Jarod - 2023/06/26 - This was changed from a wildcard search to an explicit search
 --This was due to PPLE having a division 'Pple Hospitality'(ID 23039) and 'Hospitality'(ID 32735)
 --Results were not being displayed due to the incorrect division being selected
-DECLARE @DivisionID int = (Select Top 1 LookupID From Lookup where Class = 'Divisions' AND Value = @Division Order By LookupID)
-DECLARE @ReportCatID int = (Select Top 1 LookupID From Lookup where Class = 'GLReportCategory' AND Value = @ReportCat Order By LookupID)
 
+insert into @DivisionsToSearch
+select LookupID
+from Lookup lkUp
+cross Apply STRING_SPLIT(@Division,',') split
+where 
+	Class = 'Divisions' and lkUp.Value in (split.value)
+	or (isnull(@Division, '') = '')
+
+DECLARE @ReportCatID int = (Select Top 1 LookupID From Lookup where Class = 'GLReportCategory' AND Value = @ReportCat Order By LookupID)
 
 Select
 	DIV.Value as [Division],
@@ -79,17 +98,20 @@ Left Join Lookup DIV
 ON DM.DivisionID = DIV.LookupID
 Left Join Lookup RC
 ON E.ReportCategoryID = RC.LookupID
+Left join @DivisionsToSearch divSearch on DM.DivisionID = divSearch.DivisionID
 Where (DM.DateCompleted BETWEEN @FromDate AND @EndDate or isnull(@FromDate, '') = '' or isnull(@EndDate, '') = '')
 AND (DM.DateCreated BETWEEN @FromDateCreated AND @EndDateCreated or isnull(@FromDateCreated, '') = '' or isnull(@EndDateCreated, '') = '')
 AND (ISNULL(@DocNo,0) = 0 OR DM.DocNo = @DocNo)
 AND (ISNULL(@Client,'') = '' OR E.Company LIKE '%' + @Client + '%')
 AND (ISNULL(@Description,'') = '' OR DM.Descr LIKE '%' + @Description + '%')
-AND (ISNULL(@DivisionID,0) = 0 OR DM.DivisionID = @DivisionID)
 AND (ISNULL(@ReportCatID,0) = 0 OR E.ReportCategoryID = @ReportCatID)
 AND (ISNULL(@DocType,'') = '' OR CharIndex(',' + convert(varchar,DM.DocType) +',' ,  ',' + @DocType + ',') > 0)
+AND (divSearch.DivisionID is not null)
 
 Order By DM.DateCompleted
 OFFSET @Start ROWS FETCH NEXT @Length ROWS ONLY  
+
+
 
 
 
@@ -114,14 +136,15 @@ Left Join Lookup DIV
 ON DM.DivisionID = DIV.LookupID
 Left Join Lookup RC
 ON E.ReportCategoryID = RC.LookupID
+Left join @DivisionsToSearch divSearch on DM.DivisionID = divSearch.DivisionID
 Where (DM.DateCompleted BETWEEN @FromDate AND @EndDate or isnull(@FromDate, '') = '' or isnull(@EndDate, '') = '')
 AND (DM.DateCreated BETWEEN @FromDateCreated AND @EndDateCreated or isnull(@FromDateCreated, '') = '' or isnull(@EndDateCreated, '') = '')
 AND (ISNULL(@DocNo,0) = 0 OR DM.DocNo = @DocNo)
 AND (ISNULL(@Client,'') = '' OR E.Company LIKE '%' + @Client + '%')
 AND (ISNULL(@Description,'') = '' OR DM.Descr LIKE '%' + @Description + '%')
-AND (ISNULL(@DivisionID,0) = 0 OR DM.DivisionID = @DivisionID)
 AND (ISNULL(@ReportCatID,0) = 0 OR E.ReportCategoryID = @ReportCatID)
 AND (ISNULL(@DocType,'') = '' OR CharIndex(',' + convert(varchar,DM.DocType) +',' ,  ',' + @DocType + ',') > 0)
+AND (divSearch.DivisionID is not null)
 
 Select
 	--DIV.Value as [Division],
@@ -155,12 +178,13 @@ Left Join Lookup DIV
 ON DM.DivisionID = DIV.LookupID
 Left Join Lookup RC
 ON E.ReportCategoryID = RC.LookupID
+Left join @DivisionsToSearch divSearch on DM.DivisionID = divSearch.DivisionID
 Where (DM.DateCompleted BETWEEN @FromDate AND @EndDate or isnull(@FromDate, '') = '' or isnull(@EndDate, '') = '')
 AND (DM.DateCreated BETWEEN @FromDateCreated AND @EndDateCreated or isnull(@FromDateCreated, '') = '' or isnull(@EndDateCreated, '') = '')
 AND (ISNULL(@DocNo,0) = 0 OR DM.DocNo = @DocNo)
 AND (ISNULL(@Client,'') = '' OR E.Company LIKE '%' + @Client + '%')
 AND (ISNULL(@Description,'') = '' OR DM.Descr LIKE '%' + @Description + '%')
-AND (ISNULL(@DivisionID,0) = 0 OR DM.DivisionID = @DivisionID)
 AND (ISNULL(@ReportCatID,0) = 0 OR E.ReportCategoryID = @ReportCatID)
 AND (ISNULL(@DocType,'') = '' OR CharIndex(',' + convert(varchar,DM.DocType) +',' ,  ',' + @DocType + ',') > 0)
+AND (divSearch.DivisionID is not null)
 GO
