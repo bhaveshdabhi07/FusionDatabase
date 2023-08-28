@@ -10,6 +10,7 @@
   [ChangedFromPaypointID] [int] NULL,
   [Paypoint] [varchar](150) NULL,
   [CurrentPaypoint] [varchar](150) NULL,
+  [ChangeReason] [varchar](250) NULL,
   CONSTRAINT [PK_StaffPaypoint_Log] PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]

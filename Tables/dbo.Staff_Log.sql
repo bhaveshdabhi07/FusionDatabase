@@ -10,6 +10,7 @@
   [ChangedFromDeptID] [int] NULL,
   [Department] [varchar](150) NULL,
   [CurrentDepartment] [varchar](150) NULL,
+  [ChangeReason] [varchar](250) NULL,
   CONSTRAINT [PK_Staff_Log] PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]

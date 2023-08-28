@@ -10,6 +10,7 @@
   [ChangedFromPositionID] [int] NULL,
   [Position] [varchar](150) NULL,
   [CurrentPosition] [varchar](150) NULL,
+  [ChangeReason] [varchar](250) NULL,
   CONSTRAINT [PK_StaffPosition_Log] PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]

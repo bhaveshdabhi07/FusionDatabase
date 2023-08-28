@@ -59,7 +59,8 @@ slcf.Value as ChangedFrom,
 slct.Value as ChangedTo,
 sl.DateChanged,
 sl.EffectiveDate,
-'BusinessUnit' as ChangeType
+'BusinessUnit' as ChangeType,
+sl.ChangeReason
 from Staff_Log sl
 left join Users slu on sl.UserID = slu.UserID
 left join Staff sls on slu.StaffID = sls.StaffID
@@ -79,7 +80,8 @@ slcf.Value as ChangedFrom,
 slct.Value as ChangedTo,
 sl.DateChanged,
 sl.EffectiveDate,
-'PositionType' as ChangeType
+'PositionType' as ChangeType,
+sl.ChangeReason
 from StaffPositionType_Log sl
 left join Users slu on sl.UserID = slu.UserID
 left join Staff sls on slu.StaffID = sls.StaffID
@@ -99,7 +101,8 @@ slcf.Value as ChangedFrom,
 slct.Value as ChangedTo,
 sl.DateChanged,
 sl.EffectiveDate,
-'PayPoint' as ChangeType
+'PayPoint' as ChangeType,
+sl.ChangeReason
 from StaffPaypoint_Log sl
 left join Users slu on sl.UserID = slu.UserID
 left join Staff sls on slu.StaffID = sls.StaffID
@@ -119,7 +122,8 @@ slcf.Value as ChangedFrom,
 slct.Value as ChangedTo,
 sl.DateChanged,
 sl.EffectiveDate,
-'Division' as ChangeType
+'Division' as ChangeType,
+sl.ChangeReason
 from StaffDivision_Log sl
 left join Users slu on sl.UserID = slu.UserID
 left join Staff sls on slu.StaffID = sls.StaffID
@@ -139,7 +143,8 @@ slcf.Value as ChangedFrom,
 slct.Value as ChangedTo,
 sl.DateChanged,
 sl.EffectiveDate,
-'JobTitle' as ChangeType
+'JobTitle' as ChangeType,
+sl.ChangeReason
 from StaffPosition_Log sl
 left join Users slu on sl.UserID = slu.UserID
 left join Staff sls on slu.StaffID = sls.StaffID
@@ -159,13 +164,77 @@ slcf.Value as ChangedFrom,
 slct.Value as ChangedTo,
 sl.DateChanged,
 sl.EffectiveDate,
-'StaffSilo' as ChangeType
+'StaffSilo' as ChangeType,
+sl.ChangeReason
 from StaffSilo_Log sl
 left join Users slu on sl.UserID = slu.UserID
 left join Staff sls on slu.StaffID = sls.StaffID
 left join Staff slstf on sl.StaffID = slstf.StaffID
 left join Lookup slcf on sl.ChangedFromStaffSiloID = slcf.LookupID
 left join Lookup slct on sl.ChangedToStaffSiloID = slct.LookupID
+where sl.StaffID = @StaffID
+
+UNION ALL
+
+select 
+sls.StaffPicture as ChangedByPicture,
+slu.FirstName + ' ' + slu.Surname as ChangedBy,
+slstf.StaffPicture as StaffPicture,
+slstf.Firstname + ' ' + slstf.Surname as StaffMember,
+slcf.Value as ChangedFrom,
+slct.Value as ChangedTo,
+sl.DateChanged,
+sl.EffectiveDate,
+'ReportCategory' as ChangeType,
+sl.ChangeReason
+from StaffReportCategory_Log sl
+left join Users slu on sl.UserID = slu.UserID
+left join Staff sls on slu.StaffID = sls.StaffID
+left join Staff slstf on sl.StaffID = slstf.StaffID
+left join Lookup slcf on sl.ChangedFromReportCategoryID = slcf.LookupID
+left join Lookup slct on sl.ChangedToReportCategoryID = slct.LookupID
+where sl.StaffID = @StaffID
+
+UNION ALL
+
+select 
+sls.StaffPicture as ChangedByPicture,
+slu.FirstName + ' ' + slu.Surname as ChangedBy,
+slstf.StaffPicture as StaffPicture,
+slstf.Firstname + ' ' + slstf.Surname as StaffMember,
+slcf.Value as ChangedFrom,
+slct.Value as ChangedTo,
+sl.DateChanged,
+sl.EffectiveDate,
+'OccupationalCategory' as ChangeType,
+sl.ChangeReason
+from StaffOccCat_Log sl
+left join Users slu on sl.UserID = slu.UserID
+left join Staff sls on slu.StaffID = sls.StaffID
+left join Staff slstf on sl.StaffID = slstf.StaffID
+left join Lookup slcf on sl.ChangedFromOccCatID = slcf.LookupID
+left join Lookup slct on sl.ChangedToOccCatID = slct.LookupID
+where sl.StaffID = @StaffID
+
+UNION ALL
+
+select 
+sls.StaffPicture as ChangedByPicture,
+slu.FirstName + ' ' + slu.Surname as ChangedBy,
+slstf.StaffPicture as StaffPicture,
+slstf.Firstname + ' ' + slstf.Surname as StaffMember,
+slcf.Value as ChangedFrom,
+slct.Value as ChangedTo,
+sl.DateChanged,
+sl.EffectiveDate,
+'OccupationalLevel' as ChangeType,
+sl.ChangeReason
+from StaffOccLevel_Log sl
+left join Users slu on sl.UserID = slu.UserID
+left join Staff sls on slu.StaffID = sls.StaffID
+left join Staff slstf on sl.StaffID = slstf.StaffID
+left join Lookup slcf on sl.ChangedFromOccLevelID = slcf.LookupID
+left join Lookup slct on sl.ChangedToOccLevelID = slct.LookupID
 where sl.StaffID = @StaffID
 ) B
 ) outtbl

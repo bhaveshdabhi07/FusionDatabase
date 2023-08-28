@@ -15,11 +15,20 @@ begin try
 	DECLARE @OnboardFormName varchar(500)
 	DECLARE @StaffFormName varchar(500)
 	DECLARE @StaffDefaultStatus varchar(500)
+
+	DECLARE @ConvertInterviewStatus varchar(500)
+	DECLARE @ConvertInterviewStatusID int
+	DECLARE @ConvertInterviewBoardID int
+
 	set @CreateUser = (select TOP 1 SettingValue from SystemSetting where SettingName = 'CREATE_USER_ON_CONVERT')
 	set @DefaultUserLevel = (select TOP 1 SettingValue from SystemSetting where SettingName = 'USER_PROFILE_WHEN_CONVERT')
 	set @OnboardFormName = (select TOP 1 SettingValue from SystemSetting where SettingName = 'UDF_ONBOARD_FORM_NAME')
 	set @StaffFormName = (select TOP 1 SettingValue from SystemSetting where SettingName = 'UDF_STAFF_FORM_NAME')
 	set @StaffDefaultStatus = (select TOP 1 SettingValue from SystemSetting where SettingName = 'STAFF_DEFAULT_STATUS')
+
+	set @ConvertInterviewStatus = (select TOP 1 SettingValue from SystemSetting where SettingName = 'STATUS_FOR_CONVERT')
+	set @ConvertInterviewStatusID = (CASE WHEN ISNULL(@ConvertInterviewStatus,'') = '' THEN NULL ELSE Convert(int,@ConvertInterviewStatus) END)
+	set @ConvertInterviewBoardID = (select TempID from Lookup where LookupID = @ConvertInterviewStatusID)
 
 	set @StaffID = (select TOP 1 StaffID from Staff s join StaffDetails sd on s.Firstname = sd.Firstname AND s.Surname = sd.Surname AND 
 	s.IDNum = sd.IDNumber AND s.Email = sd.EmailAddress where sd.StaffDetailsID = @StaffDetailID)
@@ -276,11 +285,11 @@ begin try
 	SET @OnboardID = (select TOP 1 OnboardingID From Onboarding where StaffDetailID=@StaffDetailID)
 	if(@OnboardID>0)
 	Begin
-		update Onboarding set IsConverted=1 where StaffDetailID=@StaffDetailID
+		update Onboarding set IsConverted=1,StatusID = @ConvertInterviewStatusID,InterviewBoardID = @ConvertInterviewBoardID where StaffDetailID=@StaffDetailID
 	End
 	else
 	Begin
-		insert into Onboarding(StaffDetailID,IsConverted) values(@StaffDetailID,1)
+		insert into Onboarding(StaffDetailID,IsConverted,StatusID,InterviewBoardID) values(@StaffDetailID,1,@ConvertInterviewStatusID,@ConvertInterviewBoardID)
 	End
 
 	IF(@OnboardFormName = @StaffFormName)
