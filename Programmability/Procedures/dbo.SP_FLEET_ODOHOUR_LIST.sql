@@ -10,15 +10,21 @@ CREATE Procedure [dbo].[SP_FLEET_ODOHOUR_LIST]
 )
 as
 Begin
+
+if @Length = -1 Set @Length = 2147483647
+
+
 Declare @VehicleTypeID int=(select Top 1 LookupID from Lookup where Class='ODODescType' and Value='Vehicle')
-select odo.ODOHourID,odo.FleetID,od.ODODescTypeID,isnull(odd.Description,odo.Description) as Description ,odo.CloseReadingNum,
+select odo.ODOHourID,odo.FleetID,od.ODODescTypeID,isnull(od.Description,odo.Description) as Description,
+odt.Value as DescType,
+odo.CloseReadingNum,
 isnull(ods.Value,(select value from lookup where LookupID=odo.Status )) as StatusName,
 isnull(ods.Colour,'#000000') StatusColor,odo.ReadingDate,
-LAG(odo.CloseReadingNum) OVER (PARTITION BY isnull(odd.Description,odo.Description) ORDER BY odo.ReadingDate asc,odo.CloseReadingNum asc) PreviousReading into #FleetODOHours
+LAG(odo.CloseReadingNum) OVER (PARTITION BY isnull(od.Description,odo.Description) ORDER BY odo.ReadingDate asc,odo.CloseReadingNum asc) PreviousReading into #FleetODOHours
 from FleetODOAndHours odo
 join ODODescription od on odo.ODODescriptionID=od.ODODescriptionID
-left join ODODescription odd on odo.ODODescriptionID=odd.ODODescriptionID
-left join Lookup ods on odd.ODODescStatusID=ods.LookupID
+left join Lookup ods on od.ODODescStatusID=ods.LookupID
+left join Lookup odt on od.ODODescTypeID=odt.LookupID
 where odo.FleetID=@FleetID
 
 Declare @Count int=0;
