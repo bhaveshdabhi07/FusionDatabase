@@ -8,6 +8,8 @@
   [Branch] [nvarchar](max) NULL,
   [BrandCode] [nvarchar](100) NULL,
   [IsAgreement] [bit] NULL,
+  [SwiftCode] [varchar](100) NULL,
+  [IBANNumber] [varchar](100) NULL,
   CONSTRAINT [PK_StaffBankDetails] PRIMARY KEY CLUSTERED ([BankDetailID])
 )
 ON [PRIMARY]
