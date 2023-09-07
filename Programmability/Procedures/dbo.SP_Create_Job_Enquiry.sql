@@ -2,12 +2,12 @@
 GO
 CREATE procedure [dbo].[SP_Create_Job_Enquiry] (@EntityID INT, @FirstName VARCHAR(100), @Surname VARCHAR(100),
 										@Email VARCHAR(100), @CellNo VARCHAR(100),@JobTypeID INT,@JobSubTypeID INT, 
-										@DocumentFile VARCHAR(MAX),@JobDescription VARCHAR(500),@IsAllDiv INT, 
+										@JobStatusID INT,@DocumentFile VARCHAR(500),@JobDescription VARCHAR(500),@IsAllDiv INT, 
 										@LeadStatusValue VARCHAR(50),@LeadFromValue VARCHAR(50))
 AS
 /***************************************************************************
 Created by        :     Mubin Saiyed
-Created date      :     2019/03/18
+Created date      :     2019/09/06
 Last modified by  :     
 Last modified     :     
 
@@ -66,21 +66,32 @@ BEGIN
 			VALUES (@EntityID, @entity_contact_id, @DivisionID, @date, @LeadFromID, @LeadStatusID)
 	END
 
-	INSERT INTO EntityDivision(EntityID, DivisionID)
-		VALUES (@EntityID, @DivisionID) 
-	
-	INSERT INTO EntityContactDivision(EntityContactID, DivisionID)
-		VALUES (@entity_contact_id, @DivisionID);
-
-	INSERT INTO Projects(EntityID, EntityContactID, ProjectTypeID, ProjectSubTypeID, ProjectNotes,isJob)
-		VALUES (@EntityID, @entity_contact_id, @JobTypeID, @JobSubTypeID,@JobDescription,1)
-	Declare @job_id int= SCOPE_IDENTITY()
-
-	IF ISNULL(@job_id, 0) = 0 AND ISNULL(@DocumentFile, '') != ''
+	DECLARE @EntityDivisionID INT = (select Top 1 EntityDivisionID from EntityDivision 
+									where EntityID=@EntityID and DivisionID=@DivisionID)
+	IF ISNULL(@EntityDivisionID, 0) = 0 
 	BEGIN
-		INSERT INTO EntityDocument(EntityID, EntityContactID, Path, ProjectID)
-		VALUES (@EntityID, @entity_contact_id, '/Uploads/EntityDocument/'+@DocumentFile, @job_id)
+		INSERT INTO EntityDivision(EntityID, DivisionID)
+			VALUES (@EntityID, @DivisionID) 
+	END
+	
+	DECLARE @ContactDivisionID INT = (select Top 1 ContactDivisionID from EntityContactDivision 
+									where EntitycontactID=@entity_contact_id and DivisionID=@DivisionID)
+	IF ISNULL(@ContactDivisionID, 0) = 0 
+	BEGIN
+		INSERT INTO EntityContactDivision(EntityContactID, DivisionID)
+			VALUES (@entity_contact_id, @DivisionID);
 	END
 
+	INSERT INTO Projects(EntityID, EntityContactID, ProjectTypeID, ProjectSubTypeID,ProjectStateID, ProjectNotes)
+		VALUES (@EntityID, @entity_contact_id, @JobTypeID, @JobSubTypeID,@JobStatusID,@JobDescription)
+	Declare @job_id INT = SCOPE_IDENTITY()
+	
+	IF ISNULL(@DocumentFile, '') != '' AND ISNULL(@job_id, 0) != 0 
+	BEGIN
+		INSERT INTO EntityDocument(EntityID, EntityContactID, ProjectID,Path)
+			VALUES (@EntityID, @entity_contact_id, @job_id, '/Uploads/EntityDocument/'+@DocumentFile)
+	END
+
+	SELECT @job_id
 END
 GO
