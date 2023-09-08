@@ -1307,12 +1307,14 @@ BEGIN
 	SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
 	M.DivisionID, null  as [ClientID], null as [ContactID], M.ServicePartnerID as [SupplierID], S.InvoiceTo  as [SupplierContactID],
 	null as [AssigneeID],null as CreatedBy,  null  as [ManagerUserID], null   as [ClientManagerUserID],
-	'frmFleet',null DocNo , LS.Value as [Status], @TriggerArea as [Type], null   as [Notes]
+	'frmFleet',null DocNo , LS.Value as [Status], LT.Value as [Type], null   as [Notes]
 	FROM FleetDetails M
 	LEFT JOIN (SELECT EntityID, InvoiceTo  FROM Entity ) S
 		ON M.ServicePartnerID = S.EntityID 
 	LEFT JOIN Lookup LS
 		ON LS.LookupID = M.StatusID
+	LEFT JOIN Lookup LT
+		ON LT.LookupID = M.ServiceInterval 
 	WHERE M.fleetID = @TriggerID 
 END
 
