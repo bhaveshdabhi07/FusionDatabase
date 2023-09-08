@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE VIEW [dbo].[V_TIMESHEET_LIST] AS
+CREATE   VIEW [dbo].[V_TIMESHEET_LIST] AS
 
 Select 
 tm.EntityID,
@@ -23,6 +23,11 @@ contr.FirstName+' '+contr.Surname as Controller,
 lkptype.Value as ProjectType,
 ProjmanStaff.FirstName + ' ' + ProjmanStaff.Surname + ' and ' + CONVERT(VARCHAR(10),Projmans.Others) + ' others' as ProjectManagers,
 NULL AS ProjectManagerIDs,
+STUFF((
+    select  ','+isnull(stf.Firstname,'')+' '+isnull(stf.Surname,'')+'~'+isnull(stf.StaffPicture,'') from ProjectManagers ta
+left join Staff stf on ta.StaffID=stf.StaffID  
+where ta.ProjectID=TM.ProjectID
+    for xml path('')),1,1,'') as ManagerWithImages,
 tm.EntityContactID,
 tm.InvoiceID,
 tm.JobTaskID,
