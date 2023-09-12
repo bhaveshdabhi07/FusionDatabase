@@ -9,6 +9,7 @@
   [HeaderTextColor] [varchar](50) NULL,
   [BodyTextColor] [varchar](50) NULL,
   [Content2] [nvarchar](max) NULL,
+  [IsHtmlOnly] [bit] NULL,
   CONSTRAINT [PK_TermCondition] PRIMARY KEY CLUSTERED ([TermConditionID])
 )
 ON [PRIMARY]
