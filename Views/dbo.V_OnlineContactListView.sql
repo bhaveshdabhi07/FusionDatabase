@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE   VIEW [dbo].[V_OnlineContactListView]
+CREATE     VIEW [dbo].[V_OnlineContactListView]
 AS
 SELECT
  outertbl.*,
@@ -29,7 +29,7 @@ E.entitysubtypeid, EST.Value AS SubType,ISNULL(pt.Value,EC.Title) as Title,ISNUL
 (select top 1 EntityAddressID from EntityAddress a where ( a.AddressType = 'Postal') and EC.EntityID = a.EntityID) AS EntityAddressID1,
 (select top 1 EntityAddressID from EntityAddress a where (a.AddressType = 'GPS') and EC.EntityID = a.EntityID) AS EntityAddressID2,
 EC.LastContactedDate,EC.BirthDate,EC.AnniversaryDate,E.accountnum as AccountNumber,EC.Additional1 as SkypeID,EC.Additional2 as LinkedIn,
-EC.AccountNum,EC.DateAdded,EC.DateModified
+EC.AccountNum,EC.DateAdded,EC.DateModified,CT.Value AS ContactType,CST.Value AS ContactSubType
 FROM            dbo.EntityContact AS EC LEFT OUTER JOIN
                          dbo.Entity AS E ON E.EntityID = EC.EntityID LEFT OUTER JOIN
                          dbo.Lookup AS ABC ON EC.ABCcatid = ABC.LookupID LEFT OUTER JOIN
@@ -37,6 +37,8 @@ FROM            dbo.EntityContact AS EC LEFT OUTER JOIN
 						 dbo.Staff AS SALREP1 ON SALREP.StaffID = SALREP1.StaffID LEFT OUTER JOIN
                          dbo.Lookup AS ET ON E.EntityTypeID = ET.LookupID LEFT OUTER JOIN
                          dbo.LinkLookup AS EST ON E.entitysubtypeid = EST.LinkLookupID LEFT OUTER JOIN
+						 dbo.Lookup AS CT ON EC.EntityTypeID = CT.LookupID LEFT OUTER JOIN
+                         dbo.LinkLookup AS CST ON EC.entitysubtypeid = CST.LinkLookupID LEFT OUTER JOIN
                          dbo.Lookup AS Buscat ON EC.buscatid = Buscat.LookupID LEFT OUTER JOIN
                          dbo.Lookup AS jobtit ON EC.JobTitle = jobtit.LookupID LEFT OUTER JOIN
 						 dbo.Lookup AS gen ON EC.Gender = gen.LookupID LEFT OUTER JOIN

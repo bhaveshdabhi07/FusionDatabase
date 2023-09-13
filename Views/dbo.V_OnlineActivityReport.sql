@@ -13,7 +13,8 @@ SELECT DISTINCT
 						 A_1.DateModified,
 						 A_1.Company as ClientName,
 						 A_1.EntityContactIDStr as ContactName,
-						 A_1.Date AS [DateNext]
+						 A_1.Date AS [DateNext],
+						 A_1.MachineDetails
 
 FROM            (
 						SELECT        
@@ -21,7 +22,7 @@ FROM            (
                                                     A.Comments AS Description, '' AS Subject, A.DateAdded AS DateCreated, A.DateAction AS Date, LO.Value AS Status, A.DivID, U.FirstName + ' ' + U.Surname AS [Created By], A.AssessmentID, 
                                                     (CASE WHEN (select [Value] from Lookup where Class = 'ActOutcome' and LookupID = A.ActivityOutcomeID) like '%complete%' THEN '100' ELSE '0' END) AS Perc, A.ActivityID AS ID, A.DateAction AS StartDate, A.DateNextAction AS EndDate
 													,ISNULL(lead.LeadName,'') as LeadName,ISNULL(deal.LeadName,'') as DealName, Convert(varchar,A.EntityContactID) as ContIDStr,
-													 A.LastModifiedDate AS DateModified
+													 A.LastModifiedDate AS DateModified,ISNULL(md.Serialno,'') + ' - ' + ISNULL(md.MachineDescription,'') as MachineDetails
                           FROM            dbo.Activity AS A LEFT OUTER JOIN
 							 dbo.Entity AS E ON A.EntityID = E.EntityID LEFT OUTER JOIN
 							  dbo.EntityContact AS EC ON A.EntityContactID = EC.EntityContactID LEFT OUTER JOIN
@@ -31,6 +32,8 @@ FROM            (
                                                           FROM            dbo.Users) AS U ON U.UserID = A.AddedByID
 						 LEFt JOIn dbo.LeadDetails AS lead on A.LeadId = lead.LeadID AND ISNULL(lead.isDeal,0) = 0
 							LEFt JOIn dbo.LeadDetails AS deal on A.DealID = deal.LeadID OR (A.LeadID = deal.LeadID AND deal.isDeal = 1)
+							LEFt JOIn (select * from dbo.TimelineLink where NewDoc = 'Action') tl on A.ActivityID = tl.NewDocID
+							LEFt join MachineDetails md on tl.OriginDocID = md.MachineConfigID 
                           
 						  UNION ALL
                           
@@ -40,7 +43,7 @@ FROM            (
 												    AS Expr3, CL.DivID, 
                                                    U_6.FirstName + ' ' + U_6.Surname AS [Created BY], CL.AssessmentID, (CASE WHEN CL.isComplete = 1 THEN '100' ELSE '0' END) AS Perc, CL.CallLogID AS ID, CL.CallDate AS StartDate, CL.Enddate AS EndDate
 												   ,ISNULL(lead.LeadName,'') as LeadName,ISNULL(deal.LeadName,'') as DealName, Convert(varchar,CL.EntityContactID) as ContIDStr,
-												    null AS DateModified
+												    null AS DateModified,ISNULL(md.Serialno,'') + ' - ' + ISNULL(md.MachineDescription,'') as MachineDetails
                           FROM            dbo.CallLog AS CL 
 						  LEFT OUTER JOIN (SELECT        EntityContactID, EntityID,FirstName,Surname
                                                          FROM            dbo.EntityContact) AS EC ON CL.EntityContactID = EC.EntityContactID 
@@ -51,6 +54,8 @@ FROM            (
                                                          FROM            dbo.Users AS Users_8) AS U_6 ON U_6.UserID = CL.CallCreatorID
 						 LEFt JOIn dbo.LeadDetails AS lead on CL.LeadId = lead.LeadID AND ISNULL(lead.isDeal,0) = 0
 						  LEFt JOIn dbo.LeadDetails AS deal on CL.DealID = deal.LeadID OR (CL.LeadID = deal.LeadID AND deal.isDeal = 1)
+						  LEFt JOIn (select * from TimelineLink where NewDoc = 'Calllog') tl on CL.CallLogID = tl.NewDocID
+						  LEFt join MachineDetails md on tl.OriginDocID = md.MachineConfigID 
                           
 						  UNION ALL
                           
@@ -76,7 +81,7 @@ FROM            (
 								FROM dbo.AppointmentContacts md
 								WHERE md.apptID = A.AppointmentID 
 								FOR XML PATH(''), TYPE).value('.', 'NVARCHAR(MAX)'), 1, 1, '') as ContIDStr,
-								 null AS DateModified
+								 null AS DateModified,ISNULL(md.Serialno,'') + ' - ' + ISNULL(md.MachineDescription,'') as MachineDetails
                           FROM            dbo.Appointment AS A 
 						  LEFT OUTER JOIN	Entity AS E ON A.EntityID = E.EntityID 
 						  LEFT OUTER JOIN dbo.Lookup AS L ON A.ClientRelID = L.LookupID 
@@ -87,6 +92,8 @@ FROM            (
                                                          FROM            dbo.Users AS Users_6) AS UN ON UN.UserID = A.CreateUserID
 						 LEFt JOIn dbo.LeadDetails AS lead on A.LeadId = lead.LeadID AND ISNULL(lead.isDeal,0) = 0
 						  LEFt JOIn dbo.LeadDetails AS deal on A.DealID = deal.LeadID OR (A.LeadID = deal.LeadID AND deal.isDeal = 1)
+						  LEFt JOIn (select * from dbo.TimelineLink where NewDoc = 'Appointment') tl on A.AppointmentID = tl.NewDocID
+						  LEFt join MachineDetails md on tl.OriginDocID = md.MachineConfigID 
                           
 						  UNION ALL
                           
@@ -94,7 +101,7 @@ FROM            (
                                                    T.TaskName, '' AS Expr4, T.TaskDate as DateCreated, T.TaskDate, CONVERT(varchar, ISNULL(T.PercentageID, 0)) + '% completed' AS Perc, T.DivID, U_4.FirstName + ' ' + U_4.Surname AS [Created By], 
                                                    T.AssessmentID, '' AS Expr6, '' AS ID, T.TaskDate AS StartDate, T.DateCompleted AS EndDate
 												   ,'' as LeadName, '' as DealName, Convert(varchar, T.EntityContactID) as ContIDStr,
-												    null AS DateModified
+												    null AS DateModified,null as MachineDetails
                           FROM            dbo.TaskReminder AS T LEFT OUTER JOIN
                                                        (SELECT        EntityContactID, EntityID,FirstName,Surname
                                                          FROM            dbo.EntityContact AS EntityContact_2) AS EC_2 ON T.EntityContactID = EC_2.EntityContactID LEFT OUTER JOIN
@@ -114,7 +121,7 @@ FROM            (
                                                    A.nextactiondate, CONVERT(varchar, ISNULL(A.PercentageID, 0)) + '% completed' AS Perc, T.DivID, '' AS [Created By], T.AssessmentID, '' AS Expr4, '' AS ID, T.TaskDate AS StartDate, 
                                                    T.DateCompleted AS EndDate
 												   ,'' as LeadName, '' as DealName, Convert(varchar,T.EntityContactID) as ContIDStr,
-												    null AS DateModified
+												    null AS DateModified,null as MachineDetails
                           FROM            dbo.Actions AS A LEFT OUTER JOIN
                                                    dbo.TaskReminder AS T ON A.taskreminderid = T.TaskReminderID LEFT OUTER JOIN
                                                        (SELECT        EntityContactID, EntityID,FirstName,Surname
@@ -135,7 +142,7 @@ FROM            (
                                                    T.DateCaptured AS Expr3, L_1.TicketStatus, T.DivID, U_3.FirstName + ' ' + U_3.Surname AS [Created By], T.AssessmentID, ISNULL(T.percentageComplete, 0) AS Perc, T.ticketID AS ID, 
                                                    T.DateCaptured AS StartDate, T.ReminderDateTime AS EndDate
 												   ,'' as LeadName, '' as DealName,Convert(varchar,TC.EntityContactID) as ContIDStr,
-												    T.LastModifiedDate AS DateModified
+												    T.LastModifiedDate AS DateModified,null as MachineDetails
                           FROM            dbo.Tickets AS T LEFT OUTER JOIN
 							 Entity AS E ON T.EntityID = E.EntityID  LEFT OUTER JOIN
                                                        (SELECT        MAX(EntityContactID) AS EntitycontactID, TicketID
@@ -155,7 +162,7 @@ FROM            (
 												    AS Expr5, N.DivID, U_3_1.FirstName + ' ' + U_3_1.Surname AS [Created By], ISNULL(N.AssessmentID, 0) 
                                                    AS 'AssessmentID', (CASE WHEN N.isComplete = 1 THEN '100' ELSE '0' END) AS Perc, N.NoteID AS ID, N.Date AS StartDate, N.Date AS EndDate
 												   ,ISNULL(lead.LeadName,'') as LeadName,ISNULL(deal.LeadName,'') as DealName, Convert(varchar,N.EntityContactID) as ContIDStr,
-												    null AS DateModified
+												    null AS DateModified,ISNULL(md.Serialno,'') + ' - ' + ISNULL(md.MachineDescription,'') as MachineDetails
                           FROM            dbo.Notes AS N 
 						    LEFT OUTER JOIN Entity AS E ON N.EntityID = E.EntityID
 							LEFT OUTER JOIN EntityContact AS EC ON N.EntityContactID = EC.EntityContactID
@@ -165,6 +172,8 @@ FROM            (
                                                          FROM            dbo.Lookup AS Lookup_1) AS L_1_1 ON L_1_1.LookupID = N.NoteTypeID
 						 LEFt JOIn dbo.LeadDetails AS lead on N.LeadId = lead.LeadID AND ISNULL(lead.isDeal,0) = 0
 						  LEFt JOIn dbo.LeadDetails AS deal on N.DealID = deal.LeadID OR (N.LeadID = deal.LeadID AND deal.isDeal = 1)
+						  LEFt JOIn (select * from dbo.TimelineLink where NewDoc = 'Note' AND OriginDoc = 'Machine') tl on N.NoteID = tl.NewDocID
+						  LEFt join MachineDetails md on tl.OriginDocID = md.MachineConfigID 
                           
 						  UNION ALL
                           SELECT        CONVERT(varchar, P.ProjectID) + '##Job' AS [key], P.ProjectManagerID, P.EntityID,E.Company, P.EntityContactID, 
@@ -178,7 +187,7 @@ FROM            (
 						   (select TOP 1 UserID from JobTechnician where ProjectID = P.ProjectID),
 						    P.ProjectName, P.ProjectNotes, P.DateAdded as DateCreated, P.DateAdded AS Expr2, LS.Value AS Expr3, P.DivID, UD.FirstName +' '+UD.Surname AS [Created By], P.AssessmentID, '0' AS Perc, P.ProjectID AS ID, P.DateStart AS StartDate, P.DateEnd
 												   ,'' as LeadName, '' as DealName,Convert(varchar, P.EntityContactID) as ContIDStr,
-												    P.DateModified AS DateModified
+												    P.DateModified AS DateModified,null as MachineDetails
                           FROM            dbo.Projects AS P 
 						   LEFT OUTER JOIN Entity AS E ON P.EntityID = E.EntityID
 						  LEFT OUTER JOIN dbo.Lookup AS L ON P.ProjectTypeID = L.LookupID  
@@ -205,7 +214,7 @@ FROM            (
 								FROM dbo.OpportunitiesContacts oppc
 								WHERE oppc.OpportunityID = N.OpportunityID 
 								FOR XML PATH(''), TYPE).value('.', 'NVARCHAR(MAX)'), 1, 1, '') as ContIDStr,
-								 null AS DateModified
+								 null AS DateModified,null as MachineDetails
                         FROM dbo.Opportunities AS N 
 						 LEFT OUTER JOIN Entity AS E ON N.EntityID = E.EntityID
 						LEFT JOIN dbo.OpportunitiesContacts as oppc on oppc.OpportunityID = N.OpportunityID

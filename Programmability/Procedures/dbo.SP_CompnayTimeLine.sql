@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE PROCEDURE [dbo].[SP_CompnayTimeLine]
 	@Filter int = null,
 	@FromDate datetime,
@@ -24,6 +21,13 @@ BEGIN
 	-- interfering with SELECT statements.
 	SET NOCOUNT ON;	
 
+	DECLARE @EntityLogCount int = 0
+	IF(@EntityContactID IS NOT NULL)
+	BEGIN
+	set @EntityLogCount = (select COUNT(*) from EntityContact_EntityChangeLog where EntityContactID = @EntityContactID)
+	END
+
+
 	SELECT CONVERT(varchar, E.EntityID) + '##Company' AS [key]
 	, null as DivID
 	, null AS Division
@@ -32,7 +36,7 @@ BEGIN
 	, 'Company' AS Type
 	, null AS SubType
 	, E.Comments AS Description
-	, E.Company AS Subject
+	, 'Added' AS Subject
 	, '' AS Assignee
 	, '' AS Next_Date
 	, null as Status
@@ -60,19 +64,62 @@ BEGIN
 	(@Filter IS NULL OR @Filter = 0 OR E.DateAdded >= DATEADD(day, -@Filter, GetDate()))
 	AND (@FromDate IS NULL OR CAST(E.DateAdded as DATE) >= CAST(@FromDate as Date))
 	AND (@ToDate IS NULL OR CAST(E.DateAdded AS DATE) <= CAST(@ToDate as Date))
-	AND E.EntityID = @EntityID
+	AND (@EntityLogCount = 0 AND E.EntityID = @EntityID)
+	
+	UNION ALL
+
+	SELECT CONVERT(varchar, ECL.EntityLogID) + '##Company' AS [key]
+	, null as DivID
+	, null AS Division
+	, ECL.Date as DateCreated
+	, null AS Expr6
+	, 'Company' AS Type
+	, null AS SubType
+	, isnull(oe.Company,'-') + ' => ' + isnull(ne.Company,'-') AS Description
+	, 'Changed' AS Subject
+	, '' AS Assignee
+	, '' AS Next_Date
+	, null as Status
+	, S_1.Firstname + ' ' + S_1.Surname AS  Created_By
+	, ECL.EntityLogID
+	, null as EntityContactID
+	, '' AS EntityContactIDStr
+	, 0 AS Perc
+	, ECL.EntityLogID AS ID
+	, ECL.Date AS StartDate
+    , null as EndDate
+	, null as AssignedTo
+	, null as LeadName
+	, null as DealName
+	, null as CreatedBy 
+	, S_1.JobDepartment
+	, S_1.StaffPicture as StaffImage
+	, S_1.Firstname
+	, S_1.Surname
+	, null as DateModified
+	from EntityContact_EntityChangeLog ECL
+	left join Entity oe   
+	on ECL.OldEntityID = oe.EntityID  
+	left join Entity ne   
+    on ECL.NewEntityID = ne.EntityID  
+	LEFT OUTER JOIN (SELECT s.Firstname,s.Surname,s.StaffID,Users_1.UserID, JobDepartment, StaffPicture FROM  dbo.Staff s join Users AS Users_1 on s.StaffID = Users_1.StaffID) AS S_1 ON S_1.UserID = ECL.UserID
+	where 
+	(@Filter IS NULL OR @Filter = 0 OR ECL.Date >= DATEADD(day, -@Filter, GetDate()))
+	AND (@FromDate IS NULL OR CAST(ECL.Date as DATE) >= CAST(@FromDate as Date))
+	AND (@ToDate IS NULL OR CAST(ECL.Date AS DATE) <= CAST(@ToDate as Date))
+	AND (@EntityLogCount != 0 AND ECL.EntityContactID = @EntityContactID)
 	
 	UNION ALL
 
 	SELECT CONVERT(varchar, E.EntityID) + '##Company' AS [key]
 	, null as DivID
 	, null AS Division
-	, E.DateAdded as DateCreated
+	, E.DateModified as DateCreated
 	, null AS Expr6
 	, 'Company' AS Type
 	, null AS SubType
 	, E.Comments AS Description
-	, E.Company AS Subject
+	, 'Updated' AS Subject
 	, '' AS Assignee
 	, '' AS Next_Date
 	, null as Status
@@ -100,7 +147,7 @@ BEGIN
 	AND (@Filter IS NULL OR @Filter = 0 OR E.DateModified >= DATEADD(day, -@Filter, GetDate()))
 	AND (@FromDate IS NULL OR CAST(E.DateModified as DATE) >= CAST(@FromDate as Date))
 	AND (@ToDate IS NULL OR CAST(E.DateModified AS DATE) <= CAST(@ToDate as Date))
-	AND E.EntityID = @EntityID
+	AND E.EntityID = @EntityID AND @EntityContactID IS NULL
 	
 	UNION ALL
 
@@ -112,7 +159,7 @@ BEGIN
 	, 'Contact' AS Type
 	, null AS SubType
 	, E.Notes AS Description
-	, E.FirstName + '' + E.Surname AS Subject
+	, 'Added' AS Subject
 	, '' AS Assignee
 	, '' AS Next_Date
 	, null as Status
@@ -141,19 +188,20 @@ BEGIN
 	AND (@FromDate IS NULL OR CAST(E.DateAdded as DATE) >= CAST(@FromDate as Date))
 	AND (@ToDate IS NULL OR CAST(E.DateAdded AS DATE) <= CAST(@ToDate as Date))
 	AND E.EntityID = @EntityID
-	AND (@EntityContactID IS NULL OR E.EntityContactID = @EntityContactID)
+	AND @EntityContactID IS NOT NULL 
+	AND E.EntityContactID = @EntityContactID
 	
 	UNION ALL
 
 	SELECT CONVERT(varchar, E.EntityContactID) + '##Contact' AS [key]
 	, null as DivID
 	, null AS Division
-	, E.DateAdded as DateCreated
+	, E.DateModified as DateCreated
 	, null AS Expr6
 	, 'Contact' AS Type
 	, null AS SubType
 	, E.Notes AS Description
-	, E.FirstName + '' + E.Surname AS Subject
+	, 'Updated' AS Subject
 	, '' AS Assignee
 	, '' AS Next_Date
 	, null as Status
@@ -182,7 +230,8 @@ BEGIN
 	AND (@FromDate IS NULL OR CAST(E.DateModified as DATE) >= CAST(@FromDate as Date))
 	AND (@ToDate IS NULL OR CAST(E.DateModified AS DATE) <= CAST(@ToDate as Date))
 	AND E.EntityID = @EntityID
-	AND (@EntityContactID IS NULL OR E.EntityContactID = @EntityContactID)
+	AND @EntityContactID IS NOT NULL
+	AND E.EntityContactID = @EntityContactID
 	
 	UNION ALL
 

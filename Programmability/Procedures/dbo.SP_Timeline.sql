@@ -153,6 +153,8 @@ from
    ON A.ActivityOutcomeID = LO.LookupID   
   LEFT JOIN (SELECT UserID, FirstName, Surname FROM Users) U   
    ON U.UserID = A.AddedByID  
+  LEFt JOIn (select * from dbo.TimelineLink where NewDoc = 'Action') tl   
+   on A.ActivityID = tl.NewDocID 
   WHERE (@EntityId IS NULL OR A.EntityID = @EntityId)  
    AND (@IsDeal Is NUll OR  
    ((@IsDeal = 0 AND A.LeadID = @LeadId) OR  
@@ -168,7 +170,7 @@ from
    AND(@OnboardingID IS NULL OR @OnboardingID = -1)  
    AND(@StaffDisciplinaryID Is NUll OR @StaffDisciplinaryID=-1)  
    AND (@StaffID is NUll OR @StaffID=-1)  
-   AND(@MachineID Is NUll OR @MachineID=-1)  
+   AND(@MachineID Is NUll OR (tl.OriginDocID = @MachineID AND tl.OriginDoc = 'Machine'))  
    AND(@fleetID is NUll OR @fleetID=-1)  
    AND(@QuoteID is NUll OR @QuoteID = -1)  
   
@@ -186,7 +188,7 @@ from
     CL.UserID,  
     CL.CallDescription,  
     CL.CallSubject AS Subject,  
-    CL.ReminderDate as DateCreated,  
+    CL.CallDate as DateCreated,  
     CL.ApptDate as Date,  
     (CASE WHEN CL.isComplete = 1 THEN 'COMPLETED' ELSE 'OPEN' END) AS Expr3,  
     CL.DivID,  
@@ -227,7 +229,7 @@ from
   AND (@OnboardingID IS NULL OR @OnboardingID = -1)  
   AND(@StaffDisciplinaryID Is NUll OR @StaffDisciplinaryID=-1)  
   AND (@StaffID is NUll OR @StaffID=-1)  
-  AND(@MachineID Is NUll OR @MachineID=-1)  
+  AND(@MachineID Is NUll OR (tl.OriginDocID = @MachineID AND tl.OriginDoc = 'Machine'))  
    AND(@QuoteID Is NUll OR @QuoteID=-1) 
                             
   UNION ALL  
@@ -249,7 +251,7 @@ from
    CONVERT(nvarchar, A.ForUserID) AS Asignee,   
    A.Notes,   
    A.Subject,   
-   A.Date as DateCreated,   
+   A.CreatedDate as DateCreated,   
    A.Date,  
      (CASE WHEN A.Cancelled = 1 THEN 'CANCELLED' WHEN A.NotHeld = 1 THEN 'NOTHELD' WHEN [EndDate] < getdate() THEN 'COMPLETED' ELSE 'OPEN' END) AS Expr3,   
      CONVERT(nvarchar, U_5.DefaultdivisionID) AS Expr6,  
@@ -263,7 +265,7 @@ from
      '' as DealName,  
      '' as Location,  
      '' as Comments  
-  FROM (Select * From Appointment Where EntityID = @EntityID) A  
+  FROM Appointment A  
   LEFT JOIN Entity E   
    ON A.EntityID = E.EntityID   
   LEFT JOIN dbo.Lookup AS L ON A.ClientRelID = L.LookupID  
@@ -288,7 +290,7 @@ from
   AND (@OnboardingID IS NULL OR @OnboardingID = -1)  
   AND(@StaffDisciplinaryID Is NUll OR @StaffDisciplinaryID=-1)  
   AND (@StaffID is NUll OR @StaffID=-1)  
-  AND(@MachineID Is NUll OR @MachineID=-1)  
+  AND(@MachineID Is NUll OR (tl.OriginDocID = @MachineID AND tl.OriginDoc = 'Machine'))  
   AND(@QuoteID Is NUll OR @QuoteID=-1) 
   
   UNION ALL  
@@ -328,6 +330,8 @@ from
    ON U_3_1.UserID = N.createbyid  
   LEFT OUTER JOIN (SELECT LookupID, Value AS Lookup FROM Lookup AS Lookup_1) L_1_1   
    ON L_1_1.LookupID = N.NoteTypeID  
+    LEFt JOIn (select * from dbo.TimelineLink where NewDoc = 'Note') tl   
+   on N.NoteID = tl.NewDocID  
   WHERE (@EntityId IS NULL OR ISNULL(N.EntityID, 0) = @EntityId) AND (@IsDeal Is NUll OR ((@IsDeal = 0 AND N.LeadID = @LeadId) OR (@IsDeal = 1 AND N.DealID = @LeadId)))  
     AND (@TicketID Is NUll OR (N.TicketID = @TicketID OR ISNULL(N.TicketID,1) = ISNULL(@LinkedTicketID,0)))  
   AND (@ActionID is NUll OR N.ActivityID = @ActionID)  
@@ -339,7 +343,7 @@ from
   AND (@OnboardingID IS NULL OR @OnboardingID = -1)  
   AND (@StaffDisciplinaryID is NUll OR N.StaffDisciplinaryID = @StaffDisciplinaryID)  
   AND (@StaffID is NUll OR @StaffID=-1)  
-  AND(@MachineID Is NUll OR @MachineID=-1)  
+  AND(@MachineID Is NUll OR (tl.OriginDocID = @MachineID AND tl.OriginDoc = 'Machine'))  
   AND(@fleetID is NUll OR @fleetID=-1)  
   AND(@QuoteID is NUll OR N.QuoteID = @QuoteID)  
   
