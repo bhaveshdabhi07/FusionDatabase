@@ -20,7 +20,9 @@ CREATE Procedure [dbo].[SP_TALENT_SEARCH](
 	@Company as Nvarchar(max),
 	@Position as Nvarchar(max),
 	@FromDate as datetime,
-	@ToDate as datetime
+	@ToDate as datetime,
+	@ShowBooked as bit = 0,
+	@ShowAvailable bit = 0
  )
  AS
  BEGIN
@@ -189,12 +191,15 @@ CREATE Procedure [dbo].[SP_TALENT_SEARCH](
 
 	Declare @TALENTCOUNT INT
 	--Count Query
-	select @TALENTCOUNT=COUNT(ts.StaffID) from @TalentSearch ts
+	select @TALENTCOUNT=COUNT(ts.StaffID) from @TalentSearch ts where ((@ShowBooked = 0 AND @ShowAvailable = 0) or (@ShowBooked = 1 AND @ShowAvailable = 0 AND ISNULL(ts.IsBooked,0) = 1)
+	or (@ShowBooked = 0 AND @ShowAvailable = 1 AND ISNULL(ts.IsBooked,0) = 0) or (@ShowBooked = 1 AND @ShowAvailable = 1))
 
 	--SP
 	select @TALENTCOUNT [RowCount],ts.StaffID,ts.StaffPicture,ts.StaffName,ts.Firstname,ts.Surname,
 	ts.Email,ts.Cell,ts.Region,ts.City,ts.Country,ts.Type,ts.IsBooked,ts.IsBookingDetails
 	from @TalentSearch ts
+	where ((@ShowBooked = 0 AND @ShowAvailable = 0) or (@ShowBooked = 1 AND @ShowAvailable = 0 AND ISNULL(ts.IsBooked,0) = 1)
+	or (@ShowBooked = 0 AND @ShowAvailable = 1 AND ISNULL(ts.IsBooked,0) = 0) or (@ShowBooked = 1 AND @ShowAvailable = 1))
 	order by
 	CASE WHEN @SortBy = 1 AND @SortOrder = 'ASC'
 				THEN ts.Firstname END ASC,
@@ -268,6 +273,8 @@ CREATE Procedure [dbo].[SP_TALENT_SEARCH](
 	0 as Value
 	,ts.Type as Status 
 	from @TalentSearch ts
+	where ((@ShowBooked = 0 AND @ShowAvailable = 0) or (@ShowBooked = 1 AND @ShowAvailable = 0 AND ISNULL(ts.IsBooked,0) = 1)
+	or (@ShowBooked = 0 AND @ShowAvailable = 1 AND ISNULL(ts.IsBooked,0) = 0) or (@ShowBooked = 1 AND @ShowAvailable = 1))
 	Group by Type
 	) SLCOUNT
 	ON SL.Status=SLCOUNT.Status
