@@ -10,6 +10,8 @@
   [IsAgreement] [bit] NULL,
   [SwiftCode] [varchar](100) NULL,
   [IBANNumber] [varchar](100) NULL,
+  [DateChanged] [datetime] NULL,
+  [ChangedBy] [int] NULL,
   CONSTRAINT [PK_StaffBankDetails] PRIMARY KEY CLUSTERED ([BankDetailID])
 )
 ON [PRIMARY]
