@@ -1,0 +1,10 @@
+﻿CREATE TABLE [dbo].[BookingShiftTypeConfig] (
+  [ShiftDateConfigID] [int] IDENTITY,
+  [ShiftTypeID] [int] NULL,
+  [StartTime] [time] NULL,
+  [hours] [int] NULL,
+  [EndTime] [time] NULL,
+  CONSTRAINT [PK_BookingShiftTypeConfig] PRIMARY KEY CLUSTERED ([ShiftDateConfigID])
+)
+ON [PRIMARY]
+GO

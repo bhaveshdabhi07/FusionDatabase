@@ -22,7 +22,8 @@ CREATE PROCEDURE [dbo].[SP_Timeline]
 @OnboardingID Int = null,  
 @TaskBillingID Int = null,  
 @fleetID Int = null,  
-@QuoteID Int = null  
+@QuoteID Int = null,
+@StaffCalendarID Int = null
 )  
 AS  
 /***************************************************************************  
@@ -173,6 +174,7 @@ from
    AND(@MachineID Is NUll OR (tl.OriginDocID = @MachineID AND tl.OriginDoc = 'Machine'))  
    AND(@fleetID is NUll OR @fleetID=-1)  
    AND(@QuoteID is NUll OR @QuoteID = -1)  
+   AND(@StaffCalendarID is NUll OR @StaffCalendarID = -1)  
   
   UNION ALL  
                             
@@ -231,6 +233,7 @@ from
   AND (@StaffID is NUll OR @StaffID=-1)  
   AND(@MachineID Is NUll OR (tl.OriginDocID = @MachineID AND tl.OriginDoc = 'Machine'))  
    AND(@QuoteID Is NUll OR @QuoteID=-1) 
+   AND(@StaffCalendarID Is NUll OR @StaffCalendarID=-1) 
                             
   UNION ALL  
                             
@@ -292,6 +295,7 @@ from
   AND (@StaffID is NUll OR @StaffID=-1)  
   AND(@MachineID Is NUll OR (tl.OriginDocID = @MachineID AND tl.OriginDoc = 'Machine'))  
   AND(@QuoteID Is NUll OR @QuoteID=-1) 
+  AND(@StaffCalendarID Is NUll OR @StaffCalendarID=-1) 
   
   UNION ALL  
                             
@@ -330,8 +334,10 @@ from
    ON U_3_1.UserID = N.createbyid  
   LEFT OUTER JOIN (SELECT LookupID, Value AS Lookup FROM Lookup AS Lookup_1) L_1_1   
    ON L_1_1.LookupID = N.NoteTypeID  
-    LEFt JOIn (select * from dbo.TimelineLink where NewDoc = 'Note') tl   
+    LEFt JOIn (select * from dbo.TimelineLink where NewDoc = 'Note' AND OriginDoc = 'Machine') tl   
    on N.NoteID = tl.NewDocID  
+    LEFt JOIn (select * from dbo.TimelineLink where NewDoc = 'Note' AND OriginDoc = 'StaffBooking') t2   
+   on N.NoteID = t2.NewDocID  
   WHERE (@EntityId IS NULL OR ISNULL(N.EntityID, 0) = @EntityId) AND (@IsDeal Is NUll OR ((@IsDeal = 0 AND N.LeadID = @LeadId) OR (@IsDeal = 1 AND N.DealID = @LeadId)))  
     AND (@TicketID Is NUll OR (N.TicketID = @TicketID OR ISNULL(N.TicketID,1) = ISNULL(@LinkedTicketID,0)))  
   AND (@ActionID is NUll OR N.ActivityID = @ActionID)  
@@ -343,9 +349,10 @@ from
   AND (@OnboardingID IS NULL OR @OnboardingID = -1)  
   AND (@StaffDisciplinaryID is NUll OR N.StaffDisciplinaryID = @StaffDisciplinaryID)  
   AND (@StaffID is NUll OR @StaffID=-1)  
-  AND(@MachineID Is NUll OR (tl.OriginDocID = @MachineID AND tl.OriginDoc = 'Machine'))  
+  AND(@MachineID Is NUll OR tl.OriginDocID = @MachineID)  
   AND(@fleetID is NUll OR @fleetID=-1)  
   AND(@QuoteID is NUll OR N.QuoteID = @QuoteID)  
+  AND(@StaffCalendarID Is NUll OR t2.OriginDocID = @StaffCalendarID)  
   
     --UNION ALL  
   
@@ -587,6 +594,38 @@ from
   WHERE isJob=1   
    and ((@IsDeal=1   
    and prj.LeadID=@LeadId) OR prj.ProjectID = @ProjectID)  
+
+   UNION ALL --BOOKING CREATED--  
+  
+  select  
+   CONVERT(varchar, prj.StaffCalendarID) + '##BookingCreated' AS [key],  
+   prj.CreatedBy as UserID,   
+   null as EntityID,  
+   '' as Company, null as EntityContactID,  
+   '' AS EntityContactIDStr,  
+   'BookingCreated' AS Expr1,  
+   '' as Looup,   
+   ur.UserID as CreatedBy,   
+   'Created Booking('+CONVERT(varchar, prj.StaffCalendarID)+')' AS Description,   
+   '' AS Subject,   
+   prj.DateCreated as DateCreated,   
+   prj.DateCreated as Expr4,    
+   '' AS Expr6,   
+   null as DivID,   
+   ur.Firstname + ' ' + ur.Surname AS  Created_By,   
+   null as AssignedTo,   
+   0 AS Perc,   
+   CONVERT(int, prj.StaffCalendarID) AS ID,   
+   prj.DateCreated AS StartDate,   
+   prj.DateCreated AS EndDate,  
+   '' as LeadName,   
+   '' as DealName,  
+   '' as Location,  
+   '' as Comments  
+  from StaffCalendar prj  
+  LEFt JOIn Users ur   
+   on prj.CreatedBy= ur.UserID  
+  WHERE prj.StaffCalendarID = @StaffCalendarID
   
   UNION ALL --JOB STATUS LOG--  
   
@@ -1127,6 +1166,7 @@ from
   AND(@MachineID Is NUll OR @MachineID=-1)  
   AND(@fleetID is NUll OR @fleetID=-1)  
   AND(@QuoteID is NUll OR ed.LinkedCostEstimateDetailID = @QuoteID)  
+  AND(@StaffCalendarID Is NUll OR @StaffCalendarID=-1)  
 
   Union All
 
@@ -1246,7 +1286,8 @@ from
    (@Module = 'Onboard' AND e.ModuleName = 'Onboard' AND e.DocID = @StaffDetailID) OR  
    (@Module = 'Disciplinary' AND e.ModuleName = 'Disciplinary' AND e.DocID = @StaffDisciplinaryID) OR  
    (@Module = 'Machine' AND e.ModuleName = 'Machine' AND e.DocID = @MachineID)  OR
-   (@Module = 'Quote' AND e.ModuleName = 'Quote' AND e.DocID = @QuoteID)  
+   (@Module = 'Quote' AND e.ModuleName = 'Quote' AND e.DocID = @QuoteID)  OR
+   ((@Module = 'StaffBooking' OR @Module = 'STAFF' OR @Module = 'DETAILS') AND e.ModuleName = 'StaffCalendar' AND e.DocID = @StaffCalendarID)  
   
   UNION ALL  
   
@@ -1289,7 +1330,8 @@ from
    (@Module = 'Onboard' AND s.Module = 'Onboard' AND s.DocID = @StaffDetailID) OR   
    (@Module = 'Disciplinary' AND s.Module = 'Disciplinary' AND s.DocID = @StaffDisciplinaryID) OR   
    (@Module = 'Machine' AND s.Module = 'Machine' AND s.DocID = @MachineID)  OR
-    (@Module = 'Quote' AND s.Module = 'Quote' AND s.DocID = @QuoteID)  
+    (@Module = 'Quote' AND s.Module = 'Quote' AND s.DocID = @QuoteID)  OR
+	((@Module = 'StaffBooking' OR @Module = 'STAFF' OR @Module = 'DETAILS') AND s.Module = 'StaffCalendar' AND s.DocID = @StaffCalendarID) 
   
   UNION ALL --ONBOARD STATUS LOG--  
   
@@ -1443,6 +1485,43 @@ from
   left join lookup lkp2   
    on l.OldStatusID=lkp2.LookupID  
   Where l.MachineID=@MachineID  
+
+  UNION ALL --Staff Booking status log  
+  
+  select   
+   CONVERT(varchar, l.StaffCalendarID) + '##StatusLog' AS [key],   
+   l.UserID,   
+   null as EntityID,  
+   '' as Company,   
+   null as EntityContactID,   
+   '' AS EntityContactIDStr,   
+   'StatusLog' AS Expr1,  
+   null as Looup,   
+   s.StaffID as CreatedBy,   
+   isnull(lkp2.Value,'-') + ' => ' + lkp1.Value AS Description,   
+   '' AS Subject,   
+   l.[Date] as DateCreated,   
+   l.[Date] as Expr4,    
+   isnull(lkp2.Value,'-') + ' => ' + lkp1.Value AS Expr6,   
+   null as DivID,   
+   s.Firstname + ' ' + s.Surname AS  Created_By,   
+   l.UserID as AssignedTo,   
+   0 AS Perc,   
+   CONVERT(int, l.StaffCalendarID) AS ID,   
+   l.[Date] AS StartDate,   
+   l.[Date] AS EndDate,   
+   '' as LeadName,   
+   '' as DealName,  
+   '' as Location,  
+   '' as Comments  
+  from StaffBookingStatus_Log l  
+  left join Staff s   
+   on l.UserID = s.StaffID  
+  left join lookup lkp1   
+   on l.NewStatusID=lkp1.LookupID  
+  left join lookup lkp2   
+   on l.OldStatusID=lkp2.LookupID  
+  Where l.StaffCalendarID=@StaffCalendarID  
   
   UNION ALL --JOB STATUS LOG--  
   

@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE procedure [dbo].[SP_Staff_Booking_Details]
 (
 @StaffID int
@@ -28,6 +27,7 @@ e.Company,
 ec.FirstName + ' ' + ec.Surname as Contact,
 p.JobCode + (CASE WHEN p.ProjectName IS NULL THEN '' ELSE ' - ' + p.ProjectName END) as JobName
  FROM StaffCalendar AS SC
+ JOIN StaffBookingMapping sbm on SC.StaffCalendarID = sbm.StaffCalendarID
  LEFT JOIN Lookup SCT ON SC.StaffCalendarTypeID =SCT.LookupID
  LEFT JOIN Staff STF ON SC.StaffID = STF.StaffID 
  LEFT JOIN Users USR ON STF.StaffID = USR.UserID
@@ -36,7 +36,7 @@ p.JobCode + (CASE WHEN p.ProjectName IS NULL THEN '' ELSE ' - ' + p.ProjectName 
  LEFT JOIN Entity e on SC.EntityID = e.EntityID
  LEFT JOIN EntityContact ec on SC.EntityContactID = ec.EntityContactID
  LEFT JoiN Projects p on SC.JobID = p.ProjectID
- where SC.StaffID = @StaffID
+ where sbm.StaffID = @StaffID
  order by sc.StartDate
 END
 GO

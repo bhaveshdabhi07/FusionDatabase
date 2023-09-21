@@ -115,7 +115,7 @@ CREATE Procedure [dbo].[SP_TALENT_SEARCH](
 	IF (@FromDate IS NOT NULL AND @ToDate IS NOT NULL)
 	Begin
 		insert into @BookingStaffIDs
-		select StaffID from StaffCalendar 
+		select sbm.StaffID from StaffCalendar sc join StaffBookingMapping sbm on sc.StaffCalendarID = sbm.StaffCalendarID
 		where (CAST(@FromDate as date) <= CAST(StartDate as date) AND CAST(@ToDate as date) >= CAST(StartDate as date))
 		OR (CAST(@FromDate as date) <= CAST(EndDate as date) AND CAST(@ToDate as date) >= CAST(EndDate as date))
 	End
@@ -143,7 +143,7 @@ CREATE Procedure [dbo].[SP_TALENT_SEARCH](
 	Insert into @TalentSearch
 	select sf.StaffID,sf.StaffPicture,ISNULL(sf.Firstname,'')+' '+ISNULL(sf.Surname,'') StaffName,sf.Firstname,sf.Surname,
 	sf.Email,sf.Cell,sa.Region,sa.City,sa.Country,'Staff',(CASE WHEN bs.StaffID IS NOT NULL THEN 1 ELSE 0 END),
-	(CASE WHEN (select COUNT(*) from StaffCalendar where StaffID = sf.StaffID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END)
+	(CASE WHEN (select COUNT(*) from StaffCalendar sc join StaffBookingMapping sbm on sc.StaffCalendarID = sbm.StaffCalendarID where sbm.StaffID = sf.StaffID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END)
 	from Staff sf
 	left join StaffAddress sa on sf.StaffID= sa.StaffID
 	left join (select DISTINCT StaffID from @BookingStaffIDs) bs on sf.StaffID= bs.StaffID
