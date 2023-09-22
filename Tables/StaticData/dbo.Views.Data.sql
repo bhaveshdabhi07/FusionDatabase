@@ -61889,7 +61889,7 @@ END
 			ON CD.LineID = CR.LineIDs
 			WHERE CD.DocID = @DocID
 			AND R.LineID is not null
-                        AND CR.LineIDs is not null
+                        AND CR.LineIDs is null
 			--AND   CD.Qty - isnull(CR.QtyReturned,0) > 0
 	)A
 	LEFT JOIN (SELECT LinkLookupid, Value FROM LinkLookup) LC
@@ -61899,7 +61899,7 @@ END
 	WHERE (cast(A.[Start] as date) = @StartDate OR @StartDate = ''1900-01-01'' OR cast(A.[Start] as date) IS NULL)
 )A ORDER BY A.LineID
 SET NoCount  OFF
-SET ANSI_WARNINGS ON', 0, '2023-09-04 15:19:34.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+SET ANSI_WARNINGS ON', 0, '2023-09-21 15:30:06.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1066, N'cv_ContractHeader', N'', N'--cv_ContractHeader
 DECLARE @DocID Int
 DECLARE @StartDate as date 
@@ -68557,7 +68557,7 @@ SELECT
 	Round(Sum(isnull(StatLeaveAccrued,0) - isnull(StatLeaveDayTaken,0) + isnull(StatCarryOverLeave,0) + isnull(S.StatLeaveDayReset,0) + isnull(S.StatLeaveDayPending,0)),2) as [Statutory Leave Remaining],
 	Round(Sum(isnull(NonStatLeaveAccrued,0)),2) as [Non-Statutory Leave Accrued],
 	Round(Sum(isnull(S.NonStatLeaveDayTaken,0) + isnull(S.StatLeaveDayPending,0)),2) as [Non-Statutory Leave Days Taken],
-	Round(Sum(isnull(NonStatLeaveAccrued,0) - isnull(NonStatLeaveDayTaken,0) + isnull(S.StatLeaveDayPending,0)),2) as [Non-Statutory Leave Remaining]
+	Round(Sum(isnull(NonStatLeaveAccrued,0) - isnull(NonStatLeaveDayTaken,0) + isnull(S.NonStatCarryOverLeave,0) + isnull(S.NonStatLeaveDayReset,0) + isnull(S.NonStatLeaveDayPending,0)),2) as [Non-Statutory Leave Remaining]
 
 FROM #Staff S
 LEFT JOIN (SELECT StaffID, max(LeaveprofileID) as [LeaveprofileID] FROM #Staff WHERE @Date Between AnnualCycleStart and AnnualCycleEnd  GROUP BY  StaffID) SLP	--< Gets the latest leave profile for the date in question
@@ -68598,7 +68598,7 @@ GROUP BY
 	LP.StudyLeave , 
 	LP.OverTimeLeave 
 {having}
-', 0, '2022-08-22 08:38:58.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
+', 0, '2023-09-21 16:19:00.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1178, N'cv_JobAddressDefault', N'', N'SELECT TOP 1
   JA.ProjectID,
   JA.AddressType,
@@ -79775,7 +79775,7 @@ SELECT
 	Round(Sum(isnull(StatLeaveAccrued,0) - isnull(StatLeaveDayTaken,0) + isnull(StatCarryOverLeave,0) + isnull(S.StatLeaveDayReset,0) + isnull(S.StatLeaveDayPending,0)),2) as [Statutory Leave Remaining],
 	Round(Sum(isnull(NonStatLeaveAccrued,0)),2) as [Non-Statutory Leave Accrued],
 	Round(Sum(isnull(S.NonStatLeaveDayTaken,0) + isnull(S.StatLeaveDayPending,0)),2) as [Non-Statutory Leave Days Taken],
-	Round(Sum(isnull(NonStatLeaveAccrued,0) - isnull(NonStatLeaveDayTaken,0) + isnull(S.StatLeaveDayPending,0)),2) as [Non-Statutory Leave Remaining]
+	Round(Sum(isnull(NonStatLeaveAccrued,0) - isnull(NonStatLeaveDayTaken,0) + isnull(S.NonStatCarryOverLeave,0) + isnull(S.NonStatLeaveDayReset,0) + isnull(S.NonStatLeaveDayPending,0)),2) as [Non-Statutory Leave Remaining]
 
 FROM #Staff S
 LEFT JOIN (SELECT StaffID, max(LeaveprofileID) as [LeaveprofileID] FROM #Staff WHERE @Date Between AnnualCycleStart and AnnualCycleEnd  GROUP BY  StaffID) SLP	--< Gets the latest leave profile for the date in question
@@ -79815,7 +79815,7 @@ GROUP BY
 	LP.SickLeaveCycleDuration,
 	LP.StudyLeave,
 	LP.OverTimeLeave
-{having}', 0, '2022-08-22 08:39:53.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
+{having}', 0, '2023-09-21 16:20:14.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1341, N'cv_Leave_Calculation_Leave_RPT2', N'', N'
 --cv_Leave_Calculation_Leave_RPT2
 SELECT 
@@ -157532,14 +157532,12 @@ SET IDENTITY_INSERT dbo.Views OFF
 GO
 SET IDENTITY_INSERT dbo.Views ON
 GO
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2021, N'cv_Acc_Print_Cost_Estimate_New', N'', N'--cv_Acc_Print_Cost_Estimate
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2021, N'cv_Acc_Print_Cost_Estimate_Hidden_Totals', N'', N'--cv_Acc_Print_Cost_Estimate
 /* DO NOT EDIT THIS VIEW !!! */
 
 Declare @DocID as int
 Declare @CommentsBelow as bit
 Declare @HideZeros as bit
-Declare @HideGTotal as bit
-Declare @HideSTotal as bit
 Declare @PrintComponentsDQP as Bit
 Declare @PrintComponentsDQ as Bit
 Declare @PrintComponentsD as Bit
@@ -157549,8 +157547,6 @@ Declare @ShowCosolidated as bit
 Set @DocID =  {docid}
 Set @CommentsBelow  =  (SELECT Top 1 isnull(Selected,0) from crmSetup where variable = ''CommentsBelow'')
 Set @HideZeros = (SELECT Top 1 isnull(Selected,0) FROM CRMSetup where [Description] =  ''AccPrint'' AND Variable = ''HideZeroValues'')
-set @HideGTotal= (SELECT Top 1 isnull(Selected,0) FROM CRMSetup where [Description] =  ''COS'' AND Variable = ''HideGroupTotal'')
-set @HideSTotal= (SELECT Top 1 isnull(Selected,0) FROM CRMSetup where [Description] =  ''COS'' AND Variable = ''HideSummaryTotal'')
 Set @PrintComponentsDQP = (SELECT Top 1 isnull(Selected,0) FROM CRMSetup where [Description] =  ''AccPrint'' AND Variable = ''PrintComponentsDQP''  and custValue =''Quote'')
 Set @PrintComponentsDQ = (SELECT Top 1 isnull(Selected,0) FROM CRMSetup where [Description] =  ''AccPrint'' AND Variable = ''PrintComponentsDQ''  and custValue =''Quote'')
 Set @PrintComponentsD = (SELECT Top 1 isnull(Selected,0) FROM CRMSetup where [Description] =  ''AccPrint'' AND Variable = ''PrintComponentsD''  and custValue =''Quote'')
@@ -157940,35 +157936,7 @@ BEGIN
 
 END
 SET IDENTITY_INSERT #Temp ON
-/************************************************************************************************************/
---Add group headers:
-INSERT INTO #Temp ([Line], LineId, [Line Item],[Group],[Stock Code], [Qty], [SplitQty], [Total Ex.], [Total Disc], [Total Ex. Disc], [Total Handling], [Total Incl], [Rank], [Rank2], [GroupRank])
-SELECT  0, 0, '''', [Group], UPPER([Group]), Sum(Cast(Qty as Money)), Sum(Cast(SplitQty as Money)), dbo.fnFormatNumber(Sum(Cast([Total Ex.] as Money))),dbo.fnFormatNumber(Sum(Cast([Total Disc] as Money))), dbo.fnFormatNumber(Sum(Cast([Total Ex. Disc] as Money))),
-dbo.fnFormatNumber(Sum(Cast([Total Handling] as Money))),dbo.fnFormatNumber(Sum(Cast([Total Incl] as Money))), min([Rank]) as [Rank], -4000 as [Rank2], min(GroupRank)
-FROM #Temp
-WHERE LineID is not null
-AND @HideGTotal = 0
-Group by [Group]
 
-
-/************************************************************************************************************/
---Add summary footer:
-INSERT INTO #Temp ([Line], LineId, [Line Item],[Stock Code], [Rank], [Rank2], [GroupRank])
-SELECT  0, 0, '''', ''SUMMARY:'',0 as [Rank], -2000 as [Rank2], 999999998 
-WHERE @HideSTotal = 0
-AND @ShowCosolidated = 0
-
-
-INSERT INTO #Temp ([Line], LineId, [Line Item],[Group],[Stock Code], [Qty], [SplitQty], [Total Ex.], [Total Disc], [Total Ex. Disc], [Total Handling], [Total Incl], [Rank], [Rank2], [GroupRank])
-SELECT  0, 0, '''', [Group], UPPER([Group]), Sum(Cast(Qty as Money)), Sum(Cast(SplitQty as Money)), dbo.fnFormatNumber(Sum(Cast([Total Ex.] as Money))),dbo.fnFormatNumber(Sum(Cast([Total Disc] as Money))), dbo.fnFormatNumber(Sum(Cast([Total Ex. Disc] as Money))),
-dbo.fnFormatNumber(Sum(Cast([Total Handling] as Money))),dbo.fnFormatNumber(Sum(Cast([Total Incl] as Money))), min([Rank]) as [Rank], -1000 as [Rank2], 999999999
-FROM #Temp
-WHERE LineID <>0
-AND isnull([Group],'''') <> ''''
-AND (@HideSTotal = 0 OR @ShowCosolidated = 1)
-Group by [Group]
-
-/************************************************************************************************************/
 --Set the colouring and bold font for summary and group lines:
 UPDATE #Temp SET 
 [Line Item] =  ''<col-grey><B>'' + isnull([Line Item],''''),
@@ -157987,18 +157955,25 @@ END
 
 SET IDENTITY_INSERT #Temp OFF
 
-
 {select}  #Temp
-
-
-
-
-
 
 ORDER BY [GroupRank],[Rank],[Rank2],[LineID]
 DROP TABLE #Temp
 
-SET NoCount OFF', 0, '2023-09-18 14:29:40.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+SET NoCount OFF', 0, '2023-09-21 10:55:03.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+
+GO
+SET IDENTITY_INSERT dbo.Views OFF
+GO
+SET IDENTITY_INSERT dbo.Views ON
+GO
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2022, N'cv_IsStockCodeInUse', N'', N'
+SELECT Count(StockID) FROM AccStockControl where StockID = {stockid}', 0, '2023-09-20 12:59:51.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2023, N'cv_IsGLCodeActive', N'', N'SELECT DD.StockCode, DD.StockDescription FROM {table}_detail AS DD 
+LEFT JOIN AccGLCode AS GL ON -(DD.StockID) = Gl.GlCodeID
+LEFT JOIN {table}_MASTER AS DM ON DM.DocId = DD.DocID
+where GL.IsInActive = 1 And Cast(DM.DateCompleted AS Date) >= Cast(GetDate() AS Date)
+AND DD.DocID = {docid}', 0, '2023-09-20 13:00:10.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 GO
 SET IDENTITY_INSERT dbo.Views OFF
 GO

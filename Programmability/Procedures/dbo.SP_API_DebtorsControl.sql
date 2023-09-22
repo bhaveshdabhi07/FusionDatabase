@@ -13,40 +13,48 @@ CREATE PROCEDURE [dbo].[SP_API_DebtorsControl]
 	@Length int = 999,
 	@DocType varchar(max) = NULL,
 	@FromDateCreated datetime = NULL,
-	@EndDateCreated datetime = NULL
+	@EndDateCreated datetime = NULL,
+	@Other4 varchar(500) = null,
+	@Other5 varchar(500) = null,
+	@Other6 varchar(500) = null
 )
 AS
 
 --Created by		: Unknown
 --Created date		: Unknown
 --Last modified by	: Jarod
---Last modified		: 2023/08/25 08:15
---Comment			: Changed DivisionID to facilitate multiple DivisionSearch - Mubin request for PPLE
---					- Maintains existing functions such as 
---					- @Division = '' or null still returns all divisions
---					- @Division = 'FUS001' still returns only Data for Division 'FUS001'
---					- @Division = 'FUS001,FUS002' now returns data for all specified divisions
+--Last modified		: 2023/09/21 10:32
+--Comment			: Added the 'Other4','Other5','Other6' fields to the search criteria and results
+--					: and made the DocType a csv value
 
 
 
---DECLARE @FromDate datetime = '2021/01/01 00:00:00'
---DECLARE @EndDate datetime = '2023/04/25 00:00:00'
+--DECLARE @FromDate datetime = null
+--DECLARE @EndDate datetime = null
 --DECLARE @DocNo bigint = 0
 --DECLARE @Client varchar(max) = ''
---DECLARE @Division varchar(max) = ''
+--DECLARE @Division varchar(max) = 'Healthcare,Hospitality,Hygiene,Industrial'
 --DECLARE @Description varchar(max) = ''
 --DECLARE @ReportCat varchar(max) = ''
 --DECLARE @Start int = 0
 --DECLARE @Length int = 999
---DECLARE @DocType varchar(max) = 'Invoice'
---Declare @FromDateCreated datetime = null
---Declare @EndDateCreated datetime = null
+--DECLARE @DocType varchar(max) = null
+--Declare @FromDateCreated datetime = '2021-01-01 00:00:00'
+--Declare @EndDateCreated datetime = '2023/04/25 00:00:00'
+--Declare @Other4 varchar(500) = null
+--Declare @Other5 varchar(500) = null
+--Declare @Other6 varchar(500) = null
 
 
 --Jarod - 2023/08/25 - This was changed as per Mubins request to facilitate multiple divisions in the search
 Declare @DivisionsToSearch table
 (
 	DivisionID int
+)
+--Jarod - 2023/09/21 - This was changed as per Mubins request to facilitate multiple docTypes in the search
+Declare @DocTypesToReturn table
+(
+	DocType varchar(100)
 )
 
 --Jarod - 2023/06/26 - This was changed from a wildcard search to an explicit search
@@ -55,11 +63,20 @@ Declare @DivisionsToSearch table
 
 insert into @DivisionsToSearch
 select LookupID
-from Lookup lkUp
-cross Apply STRING_SPLIT(@Division,',') split
+from (select LookupID, Value from Lookup where Class = 'Divisions') lkUp
+cross Apply STRING_SPLIT(isnull(@Division, ''),',') split
 where 
-	Class = 'Divisions' and lkUp.Value in (split.value)
+	lkUp.Value in (split.value)
 	or (isnull(@Division, '') = '')
+
+
+insert into @DocTypesToReturn
+select dm.DocType
+from (select doctype from DEBTOR_MASTER group by Doctype) dm
+cross Apply STRING_SPLIT(ISNULL(@DocType, ''),',') split
+where Dm.DocType in (split.value)
+	or (ISNULL(@DocType, '') = '')
+
 
 DECLARE @ReportCatID int = (Select Top 1 LookupID From Lookup where Class = 'GLReportCategory' AND Value = @ReportCat Order By LookupID)
 
@@ -77,7 +94,10 @@ Select
 	DM.DateCompleted,
 	ISNULL(DD.TotalExcl,0) as [TotalExcl],
 	ISNULL(ROUND(DD.TotalVAT,2),0) as [TotalVAT],
-	ISNULL(DD.TotalIncl,0) as [TotalIncl]
+	ISNULL(DD.TotalIncl,0) as [TotalIncl],
+	DM.other4,
+	DM.other5,
+	DM.other6
 
 From Debtor_Master DM
 Left Join Entity E
@@ -99,14 +119,18 @@ ON DM.DivisionID = DIV.LookupID
 Left Join Lookup RC
 ON E.ReportCategoryID = RC.LookupID
 Left join @DivisionsToSearch divSearch on DM.DivisionID = divSearch.DivisionID
+Left join @DocTypesToReturn docReturn on DM.DocType = docReturn.DocType
 Where (DM.DateCompleted BETWEEN @FromDate AND @EndDate or isnull(@FromDate, '') = '' or isnull(@EndDate, '') = '')
 AND (DM.DateCreated BETWEEN @FromDateCreated AND @EndDateCreated or isnull(@FromDateCreated, '') = '' or isnull(@EndDateCreated, '') = '')
 AND (ISNULL(@DocNo,0) = 0 OR DM.DocNo = @DocNo)
 AND (ISNULL(@Client,'') = '' OR E.Company LIKE '%' + @Client + '%')
 AND (ISNULL(@Description,'') = '' OR DM.Descr LIKE '%' + @Description + '%')
 AND (ISNULL(@ReportCatID,0) = 0 OR E.ReportCategoryID = @ReportCatID)
-AND (ISNULL(@DocType,'') = '' OR CharIndex(',' + convert(varchar,DM.DocType) +',' ,  ',' + @DocType + ',') > 0)
 AND (divSearch.DivisionID is not null)
+AND (docReturn.DocType is not null)
+And (isnull(@Other4,'') = '' or DM.other4 like '%' + @Other4 + '%')
+And (isnull(@Other5,'') = '' or DM.other5 like '%' + @Other5 + '%')
+And (isnull(@Other6,'') = '' or DM.other6 like '%' + @Other6 + '%')
 
 Order By DM.DateCompleted
 OFFSET @Start ROWS FETCH NEXT @Length ROWS ONLY  
@@ -137,14 +161,18 @@ ON DM.DivisionID = DIV.LookupID
 Left Join Lookup RC
 ON E.ReportCategoryID = RC.LookupID
 Left join @DivisionsToSearch divSearch on DM.DivisionID = divSearch.DivisionID
+Left join @DocTypesToReturn docReturn on DM.DocType = docReturn.DocType
 Where (DM.DateCompleted BETWEEN @FromDate AND @EndDate or isnull(@FromDate, '') = '' or isnull(@EndDate, '') = '')
 AND (DM.DateCreated BETWEEN @FromDateCreated AND @EndDateCreated or isnull(@FromDateCreated, '') = '' or isnull(@EndDateCreated, '') = '')
 AND (ISNULL(@DocNo,0) = 0 OR DM.DocNo = @DocNo)
 AND (ISNULL(@Client,'') = '' OR E.Company LIKE '%' + @Client + '%')
 AND (ISNULL(@Description,'') = '' OR DM.Descr LIKE '%' + @Description + '%')
 AND (ISNULL(@ReportCatID,0) = 0 OR E.ReportCategoryID = @ReportCatID)
-AND (ISNULL(@DocType,'') = '' OR CharIndex(',' + convert(varchar,DM.DocType) +',' ,  ',' + @DocType + ',') > 0)
 AND (divSearch.DivisionID is not null)
+AND (docReturn.DocType is not null)
+And (isnull(@Other4,'') = '' or DM.other4 like '%' + @Other4 + '%')
+And (isnull(@Other5,'') = '' or DM.other5 like '%' + @Other5 + '%')
+And (isnull(@Other6,'') = '' or DM.other6 like '%' + @Other6 + '%')
 
 Select
 	--DIV.Value as [Division],
@@ -179,12 +207,16 @@ ON DM.DivisionID = DIV.LookupID
 Left Join Lookup RC
 ON E.ReportCategoryID = RC.LookupID
 Left join @DivisionsToSearch divSearch on DM.DivisionID = divSearch.DivisionID
+Left join @DocTypesToReturn docReturn on DM.DocType = docReturn.DocType
 Where (DM.DateCompleted BETWEEN @FromDate AND @EndDate or isnull(@FromDate, '') = '' or isnull(@EndDate, '') = '')
 AND (DM.DateCreated BETWEEN @FromDateCreated AND @EndDateCreated or isnull(@FromDateCreated, '') = '' or isnull(@EndDateCreated, '') = '')
 AND (ISNULL(@DocNo,0) = 0 OR DM.DocNo = @DocNo)
 AND (ISNULL(@Client,'') = '' OR E.Company LIKE '%' + @Client + '%')
 AND (ISNULL(@Description,'') = '' OR DM.Descr LIKE '%' + @Description + '%')
 AND (ISNULL(@ReportCatID,0) = 0 OR E.ReportCategoryID = @ReportCatID)
-AND (ISNULL(@DocType,'') = '' OR CharIndex(',' + convert(varchar,DM.DocType) +',' ,  ',' + @DocType + ',') > 0)
 AND (divSearch.DivisionID is not null)
+AND (docReturn.DocType is not null)
+And (isnull(@Other4,'') = '' or DM.other4 like '%' + @Other4 + '%')
+And (isnull(@Other5,'') = '' or DM.other5 like '%' + @Other5 + '%')
+And (isnull(@Other6,'') = '' or DM.other6 like '%' + @Other6 + '%')
 GO

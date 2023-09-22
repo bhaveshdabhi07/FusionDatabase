@@ -2,17 +2,14 @@
 GO
 CREATE PROCEDURE [dbo].[SP_LeaveVIEWCalc] (@Date Datetime, @Where VARCHAR(8000))
 AS
-
 /***************************************************************************
 Created by		:	dylan
 Created date	:	2022/08/22 12:00
 Last modified by:	dylan	
-Last modified	:	2023/06/08 12:00
+Last modified	:	2023/09/21 16:00
 
 reworked view into SP as it is now too long for ERP views...
 ***************************************************************************/
-
-
 DECLARE @CalDay as datetime
 DECLARE @Counter as int
 DECLARE @CurrentID int
@@ -25,12 +22,12 @@ CREATE Table #Calendar
 (
 	CalDay datetime NOT NULL primary key
 )
-SET @CalDay = (SELECT dateadd(yyyy,-1,Min(isnull(LeaveOBDate,DateEmployed))) FROM Staff WHERE isnull(LeaveProfileID,0) > 0)
-WHILE @CalDay < dateadd(yyyy,1,@Date) --go one year forward for future-dated leave
+SET @CalDay = (SELECT dateadd(YEAR,-1,Min(isnull(LeaveOBDate,DateEmployed))) FROM Staff WHERE isnull(LeaveProfileID,0) > 0)
+WHILE @CalDay < dateadd(YEAR,1,@Date) --go one year forward for future-dated leave
 BEGIN
 	INSERT INTO #Calendar (CalDay)
 	SELECT  @CalDay
-	SET @CalDay = DateAdd(d,1,@CalDay)
+	SET @CalDay = DateAdd(DAY,1,@CalDay)
 END
  
 
@@ -473,7 +470,7 @@ END
 
 UPDATE #VStaff 
 SET 
-LeaveProfileEndDate = CASE WHEN isnull(NextProfileYears,0) = 0 THEN '9999/12/31' ELSE  dateAdd(yyyy,isnull(NextProfileYears,0),DateEmployed) END,
+LeaveProfileEndDate = CASE WHEN isnull(NextProfileYears,0) = 0 THEN '9999/12/31' ELSE  dateAdd(YEAR,isnull(NextProfileYears,0),DateEmployed) END,
 LeaveProfileStartDate = isnull(LeaveProfilestartDate, DateEmployed)
 
 
@@ -502,22 +499,22 @@ NonStatLeaveDayTaken = A.NonStatLeaveDayTaken,
 FROM #VStaff S 
 LEFT JOIN (	SELECT
 			S.CalDay, S.StaffID,
-			[AnnualLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like '%annual%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE  1 END  ELSE 0 END), 
-			[SickLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like '%sick%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0  END), 
-			[CasualLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like '%casual%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0  END), 
-			[FamilyLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like '%family%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END), 
-			[StudyLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like '%study%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END), 
-			[OvertimeLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like '%overtime%' OR LT.LeaveType like '%In Lieu%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			[InjuryLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like '%injury%' OR LT.LeaveType like '%IOD%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			[MaternityLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like '%maternity%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			[UnpaidLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like '%unpaid%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			[DiscretionaryLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like '%discretionary%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			[ParentalLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like '%parental%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			[AdoptionLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like '%adoption%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			[CommissioningLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like '%commissioning%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			[BonusLeaveDayTaken] = sum(CASE WHEN isnull(LT.isStd,0) = 0  THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			StatLeaveDayTaken = sum(CASE WHEN LT.LeaveType like 'statutory' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			NonStatLeaveDayTaken = sum(CASE WHEN LT.LeaveType like 'non-statutory' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
+			[AnnualLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like '%annual%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(minute,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE  1 END  ELSE 0 END), 
+			[SickLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like '%sick%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(minute,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0  END), 
+			[CasualLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like '%casual%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(minute,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0  END), 
+			[FamilyLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like '%family%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(minute,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END), 
+			[StudyLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like '%study%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(minute,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END), 
+			[OvertimeLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like '%overtime%' OR LT.LeaveType like '%In Lieu%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(minute,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
+			[InjuryLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like '%injury%' OR LT.LeaveType like '%IOD%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(minute,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
+			[MaternityLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like '%maternity%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(minute,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
+			[UnpaidLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like '%unpaid%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(minute,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
+			[DiscretionaryLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like '%discretionary%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(minute,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
+			[ParentalLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like '%parental%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(minute,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
+			[AdoptionLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like '%adoption%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(minute,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
+			[CommissioningLeaveDayTaken] = sum(CASE WHEN LT.LeaveType like '%commissioning%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(minute,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
+			[BonusLeaveDayTaken] = sum(CASE WHEN isnull(LT.isStd,0) = 0  THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(minute,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
+			StatLeaveDayTaken = sum(CASE WHEN LT.LeaveType like 'statutory' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(minute,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
+			NonStatLeaveDayTaken = sum(CASE WHEN LT.LeaveType like 'non-statutory' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(minute,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
 			max(L.Appr1) as [LeaveApprover1],
 			max(L.Appr2) as [LeaveApprover2],
 			max(L.Appr3)  as [LeaveApprover3]
@@ -556,22 +553,22 @@ StatLeaveDayPending = A.StatLeaveDayPending,
 NonStatLeaveDayPending = A.NonStatLeaveDayPending
 FROM #VStaff S
 LEFT JOIN(	SELECT S.CalDay, S.StaffID,
-			[AnnualLeaveDayPending] = sum(CASE WHEN LT.LeaveType like '%annual%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE  1 END  ELSE 0 END), 
-			[SickLeaveDayPending] = sum(CASE WHEN LT.LeaveType like '%sick%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END), 
-			[CasualLeaveDayPending] = sum(CASE WHEN LT.LeaveType like '%casual%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END), 
-			[FamilyLeaveDayPending] = sum(CASE WHEN LT.LeaveType like '%family%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END), 
-			[StudyLeaveDayPending] = sum(CASE WHEN LT.LeaveType like '%study%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END), 
-			[OvertimeLeaveDayPending] = sum(CASE WHEN LT.LeaveType like '%overtime%' OR LT.LeaveType like '%in Lieu of%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			[InjuryLeaveDayPending] = sum(CASE WHEN LT.LeaveType like '%Injury%' OR LT.LeaveType like '%IOD%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			[MaternityLeaveDayPending] = sum(CASE WHEN LT.LeaveType like '%maternity%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			[UnpaidLeaveDayPending] = sum( CASE WHEN LT.LeaveType like '%unpaid%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			[DiscretionaryLeaveDayPending] = sum(CASE WHEN LT.LeaveType  like '%discretionary%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			[ParentalLeaveDayPending] = sum(CASE WHEN LT.LeaveType  like '%parental%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			[AdoptionLeaveDayPending] = sum(CASE WHEN LT.LeaveType  like '%adoption%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			[CommissioningLeaveDayPending] = sum(CASE WHEN LT.LeaveType  like '%commissioning%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			[BonusLeaveDayPending] = sum( CASE WHEN  isnull(LT.isStd,0) = 0  THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			StatLeaveDayPending = sum(CASE WHEN LT.LeaveType  like 'statutory' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
-			nonStatLeaveDayPending = sum(CASE WHEN LT.LeaveType  like 'non-statutory' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(n,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END)
+			[AnnualLeaveDayPending] = sum(CASE WHEN LT.LeaveType like '%annual%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(minute,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE  1 END  ELSE 0 END), 
+			[SickLeaveDayPending] = sum(CASE WHEN LT.LeaveType like '%sick%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(minute,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END), 
+			[CasualLeaveDayPending] = sum(CASE WHEN LT.LeaveType like '%casual%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(minute,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END), 
+			[FamilyLeaveDayPending] = sum(CASE WHEN LT.LeaveType like '%family%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(minute,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END), 
+			[StudyLeaveDayPending] = sum(CASE WHEN LT.LeaveType like '%study%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(minute,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END), 
+			[OvertimeLeaveDayPending] = sum(CASE WHEN LT.LeaveType like '%overtime%' OR LT.LeaveType like '%in Lieu of%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(minute,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
+			[InjuryLeaveDayPending] = sum(CASE WHEN LT.LeaveType like '%Injury%' OR LT.LeaveType like '%IOD%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(minute,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
+			[MaternityLeaveDayPending] = sum(CASE WHEN LT.LeaveType like '%maternity%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(minute,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
+			[UnpaidLeaveDayPending] = sum( CASE WHEN LT.LeaveType like '%unpaid%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(minute,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
+			[DiscretionaryLeaveDayPending] = sum(CASE WHEN LT.LeaveType  like '%discretionary%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(minute,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
+			[ParentalLeaveDayPending] = sum(CASE WHEN LT.LeaveType  like '%parental%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(minute,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
+			[AdoptionLeaveDayPending] = sum(CASE WHEN LT.LeaveType  like '%adoption%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(minute,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
+			[CommissioningLeaveDayPending] = sum(CASE WHEN LT.LeaveType  like '%commissioning%' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(minute,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
+			[BonusLeaveDayPending] = sum( CASE WHEN  isnull(LT.isStd,0) = 0  THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(minute,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
+			StatLeaveDayPending = sum(CASE WHEN LT.LeaveType  like 'statutory' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(minute,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END),
+			nonStatLeaveDayPending = sum(CASE WHEN LT.LeaveType  like 'non-statutory' THEN CASE  LP.LeavePeriod WHEN 'Half Day' THEN 0.5 WHEN 'Hourly' THEN DateDiff(minute,L.StartDate,L.EndDate) /60.0 / HoursWorkedPerDay  ELSE 1 END  ELSE 0 END)
 			FROM #VStaff S
 			LEFT JOIN (SELECT * FROM Leave WHERE isnull(IsGranted,0) = 0 AND isnull(isRejected,0)=0 ) L
 			ON S.StaffID = L.UserID AND S.CalDay BETWEEN convert(varchar,L.StartDate,111) AND convert(varchar,L.EndDate,111) AND S.IsWorkday = 1
@@ -663,13 +660,13 @@ LEFT JOIN Staff SS ON S.StaffID = SS.StaffID
 WHERE Calday <= @Date
 
 UPDATE #VStaff
-SET AnnualCycleEND = dateAdd(yyyy,1,AnnualCycleStart )
+SET AnnualCycleEND = dateAdd(YEAR,1,AnnualCycleStart )
 WHERE Calday <= @Date
 
 UPDATE #VStaff
 SET 
-AnnualCycleNo =  DateDiff(yyyy,[FirstStart],AnnualCycleStart) + 1,
-AnnualLeavePerYear = CASE WHEN  S.AnnualLeavePerYear + isnull(AnnualIncrement,0) * DateDiff(yyyy,[FirstStart],AnnualCycleStart) > MaxAnnualLeavePerYear THEN MaxAnnualLeavePerYear ELSE S.AnnualLeavePerYear + isnull(AnnualIncrement,0) * DateDiff(yyyy,[FirstStart],AnnualCycleStart) END 
+AnnualCycleNo =  DateDiff(YEAR,[FirstStart],AnnualCycleStart) + 1,
+AnnualLeavePerYear = CASE WHEN  S.AnnualLeavePerYear + isnull(AnnualIncrement,0) * DateDiff(YEAR,[FirstStart],AnnualCycleStart) > MaxAnnualLeavePerYear THEN MaxAnnualLeavePerYear ELSE S.AnnualLeavePerYear + isnull(AnnualIncrement,0) * DateDiff(yyyy,[FirstStart],AnnualCycleStart) END 
 FROM #VStaff S
 LEFT JOIN (SELECT min(isnull(DateEmployed,CalDay)) as [FirstStart], StaffID FROM #VStaff Group By StaffID) SM
 ON S.StaffID = SM.StaffID
@@ -710,12 +707,12 @@ LEFT JOIN Staff SS
 --WHERE Calday <= @Date
 
 UPDATE #VStaff
-SET StatCycleEnd = dateAdd(M,StatLeaveCycleMonths,StatCycleStart )
+SET StatCycleEnd = dateAdd(MONTH,StatLeaveCycleMonths,StatCycleStart )
 --WHERE Calday <= @Date
 
 UPDATE #VStaff
 SET 
-	StatCycleNo =  DateDiff(yyyy,[FirstStart],StatCycleStart) + 1
+	StatCycleNo =  DateDiff(YEAR,[FirstStart],StatCycleStart) + 1
 FROM #VStaff S
 LEFT JOIN (SELECT min(isnull(cast(convert(varchar,Year(DateEmployed)) + '/01/01' as datetime),cast(convert(varchar,Year(CalDay)) + '/01/01' as datetime))) as [FirstStart], StaffID FROM #VStaff Group By StaffID) SM
 	ON S.StaffID = SM.StaffID
@@ -737,12 +734,12 @@ LEFT JOIN Staff SS
 --WHERE Calday <= @Date
 
 UPDATE #VStaff
-SET NonStatCycleEnd = dateAdd(M,NonStatLeaveCycleMonths,NonStatCycleStart )
+SET NonStatCycleEnd = dateAdd(MONTH,NonStatLeaveCycleMonths,NonStatCycleStart )
 --WHERE Calday <= @Date
 
 UPDATE #VStaff
 SET 
-	NonStatCycleNo =  ((DateDiff(yyyy,[FirstStart],NonStatCycleStart))) + 1
+	NonStatCycleNo =  ((DateDiff(YEAR,[FirstStart],NonStatCycleStart))) + 1
 FROM #VStaff S
 LEFT JOIN (SELECT min(isnull(cast(convert(varchar,Year(DateEmployed)) + '/01/01' as datetime),cast(convert(varchar,Year(CalDay)) + '/01/01' as datetime))) as [FirstStart], StaffID FROM #VStaff Group By StaffID) SM
 	ON S.StaffID = SM.StaffID
@@ -763,13 +760,13 @@ UPDATE #VStaff SET
 SickLeaveAccrued = SickLeavePerYear / 365.00
 FROM #VStaff S
 WHERE 
-((S.SickLeaveAccrueTerms in (0,1) AND S.CalDay < DateAdd(M,S.SickLeaveAccrueMonths,S.DateEmployed)) OR (S.SickLeaveAccrueTerms in (2) AND S.CalDay < convert(varchar,year(S.DateEmployed)+1) +'/01/01 00:00:00'))
+((S.SickLeaveAccrueTerms in (0,1) AND S.CalDay < DateAdd(MONTH,S.SickLeaveAccrueMonths,S.DateEmployed)) OR (S.SickLeaveAccrueTerms in (2) AND S.CalDay < convert(varchar,year(S.DateEmployed)+1) +'/01/01 00:00:00'))
 AND Calday <= @Date
 
 UPDATE #VStaff SET
-SickLeaveAccrued = (isnull(SickLeaveAccrued,0) + isnull(SickLeavePerYear,0) * (SickLeaveCycleMonths /12.0 )) -  ((SickLeavePerYear / 365.00) * datediff(day,S.DateEmployed,DateAdd(M,S.SickLeaveAccrueMonths,S.DateEmployed)))
+SickLeaveAccrued = (isnull(SickLeaveAccrued,0) + isnull(SickLeavePerYear,0) * (SickLeaveCycleMonths /12.0 )) -  ((SickLeavePerYear / 365.00) * datediff(day,S.DateEmployed,DateAdd(MONTH,S.SickLeaveAccrueMonths,S.DateEmployed)))
 FROM #VStaff S
-WHERE S.CalDay = DateAdd(M,S.SickLeaveAccrueMonths,S.DateEmployed)
+WHERE S.CalDay = DateAdd(MONTH,S.SickLeaveAccrueMonths,S.DateEmployed)
 AND S.SickLeaveAccrueTerms in (0,1)
 AND Calday <= @Date
 
@@ -866,7 +863,7 @@ AND S.CalDay = convert(varchar, Year(S.DateEmployed) +1 ) + '/01/01' --< Accrue 
 -----------------------------------------------------------------------------------------------------------------------------
 --initial intake, where start date is not jan 1
 UPDATE #VStaff 
-SET StatLeaveAccrued =  ((StatLeavePerYear / 365.00) * datediff(day,S.DateEmployed,DateAdd(M,S.StatLeaveAccrueMonths,convert(varchar,year(S.DateEmployed)+1) +'/01/01 00:00:00')))
+SET StatLeaveAccrued =  ((StatLeavePerYear / 365.00) * datediff(day,S.DateEmployed,DateAdd(MONTH,S.StatLeaveAccrueMonths,convert(varchar,year(S.DateEmployed)+1) +'/01/01 00:00:00')))
 FROM #VStaff S
 WHERE S.CalDay = DateEmployed
 	AND StatCycleNo = 1
@@ -885,7 +882,7 @@ WHERE Calday = StatCycleStart
 --nonstat
 --initial intake, where start date is not jan 1
 UPDATE #VStaff 
-SET NonStatLeaveAccrued =  ((NonStatLeavePerYear / 365.00 ) * datediff(day,S.DateEmployed,DateAdd(M,S.NonStatLeaveAccrueMonths,convert(varchar,year(S.DateEmployed)+ (NonStatLeaveCycleMonths/12)) +'/01/01 00:00:00')))
+SET NonStatLeaveAccrued =  ((NonStatLeavePerYear / 365.00 ) * datediff(day,S.DateEmployed,DateAdd(MONTH,S.NonStatLeaveAccrueMonths,convert(varchar,year(S.DateEmployed)+ (NonStatLeaveCycleMonths/12)) +'/01/01 00:00:00')))
 FROM #VStaff S
 WHERE S.CalDay = DateEmployed
 	AND NonStatCycleNo = 1
@@ -1144,7 +1141,7 @@ SELECT
 	StatCycleNo,
 	StatCycleStart,
 	StatCycleEnd,
-	DateAdd(m, 12,StatCycleEnd) as [ExpiryDate], --yes im hard coding this for now
+	DateAdd(MONTH, 12,StatCycleEnd) as [ExpiryDate], --yes im hard coding this for now
 	Sum(isnull(StatLeaveAccrued,0)) ,
 	sum(isnull(StatLeaveDayTaken ,0))  as [LeaveTaken]
 FROM #VStaff 
@@ -1257,7 +1254,7 @@ SELECT
 	NonStatCycleNo,
 	NonStatCycleStart,
 	NonStatCycleEnd,
-	DateAdd(y, 5,NonStatCycleEnd) as [ExpiryDate], --yes im hard coding this for now
+	DateAdd(YEAR, 5,NonStatCycleEnd) as [ExpiryDate], --yes im hard coding this for now
 	Sum(isnull(NonStatLeaveAccrued,0)) ,
 	sum(isnull(NonStatLeaveDayTaken ,0))  as [LeaveTaken]
 FROM #VStaff 
@@ -1358,7 +1355,7 @@ LeaveCarriedOverToExpire decimal(18,8)
 
 
 INSERT INTO #CarryOver (StaffID,AnnualCycleNo,AnnualCycleStart,AnnualCycleEnd,ExpiryDate,AccruedLeave,LeaveTaken )
-SELECT StaffID, AnnualCycleNo,AnnualCycleStart,AnnualCycleEnd,DateAdd(m, MaxAccumMonths,AnnualCycleEnd) as [ExpiryDate], Sum(isnull(AnnualLeaveAccrued,0)) ,
+SELECT StaffID, AnnualCycleNo,AnnualCycleStart,AnnualCycleEnd,DateAdd(MONTH, MaxAccumMonths,AnnualCycleEnd) as [ExpiryDate], Sum(isnull(AnnualLeaveAccrued,0)) ,
 sum(isnull(AnnualLeaveDayTaken ,0))  as [LeaveTaken]
 FROM #VStaff where Calday <= @Date 
 GROUP BY StaffID,AnnualCycleNo,AnnualCycleStart,AnnualCycleEnd,MaxAccumMonths

@@ -107,94 +107,190 @@ END
 	Declare @FridgeServiceTypeID int=(select Top 1 LookupID from Lookup where Class='FleetServiceType' and Value='Fridge Service')
 	Declare @VehicleTypeID int=(select Top 1 LookupID from Lookup where Class='ODODescType' and Value='Vehicle')
 	Declare @FridgeTypeID int=(select Top 1 LookupID from Lookup where Class='ODODescType' and Value='Fridge')
+ IF OBJECT_ID(N'tempdb..#LatestFleetCertificate', 'U') IS NOT NULL BEGIN DROP TABLE #LatestFleetCertificate END
+ CREATE TABLE #LatestFleetCertificate
+ (
+	ID int IDENTITY(1,1) NOT NULL,
+	FleetID int,
+	StartDate datetime,
+	EndDate datetime,
+	FleetCertificateStatusID int
+ )
+
+  
+ ;WITH cte AS  
+ (  
+    SELECT fcert.*,  
+    ROW_NUMBER() OVER (PARTITION BY fcert.FleetID ORDER BY fcert.EndDate DESC) AS rn  
+    FROM FleetDetailCertificates fcert  
+ )  
+ Insert Into #LatestFleetCertificate (FleetID, StartDate, EndDate, FleetCertificateStatusID)
+ SELECT FleetID,StartDate,EndDate,FleetCertificateStatusID  
+ FROM cte  
+ WHERE rn =1  
+
+  IF OBJECT_ID(N'tempdb..#LastODOKms', 'U') IS NOT NULL BEGIN DROP TABLE #LastODOKms END
+ CREATE TABLE #LastODOKms
+ (
+	ID int IDENTITY(1,1) NOT NULL,
+	FleetID int,
+	ODODescriptionID int,
+	CloseReadingNum int,
+	ReadingDate datetime,
+	ODODescription varchar(max),
+	PreviousReading int,
+	LatestDistance int
+ )
+  
+ ;WITH cte AS  
+ (  
+    SELECT fh.*,  
+    LAG(fh.CloseReadingNum) OVER (PARTITION BY fh.ODODescriptionID ORDER BY fh.ReadingDate asc,fh.CloseReadingNum asc) as PreviousReading,  
+    od.Description as ODODescription,  
+    ROW_NUMBER() OVER (PARTITION BY fh.FleetID ORDER BY fh.ReadingDate desc,fh.CloseReadingNum desc) AS rn  
+    FROM FleetODOAndHours fh  
+    join ODODescription od on fh.ODODescriptionID=od.ODODescriptionID  
+    where od.ODODescTypeID=@VehicleTypeID  
+ )  
+ Insert Into #LastODOKms (FleetID,ODODescriptionID, CloseReadingNum, ReadingDate, ODODescription, PreviousReading, LatestDistance)
+ SELECT FleetID,ODODescriptionID,CloseReadingNum,ReadingDate,ODODescription,PreviousReading,CloseReadingNum-isnull(PreviousReading,0) LatestDistance 
+ FROM cte  
+ WHERE rn =1  
+
+  IF OBJECT_ID(N'tempdb..#LastODOHrs', 'U') IS NOT NULL BEGIN DROP TABLE #LastODOHrs END
+ CREATE TABLE #LastODOHrs
+ (
+	ID int IDENTITY(1,1) NOT NULL,
+	ODOHourID int,
+	FleetID int,
+	[Description] varchar(max),
+	[Status] varchar(max),
+	StartDate DateTime,
+	EndDate DateTime,
+	CloseReadingNum int,
+	CaptureDate DateTime,
+	ODODescriptionID int,
+	ReadingDate datetime,
+	PreviousReading int,
+	ODODescription varchar(max),
+	RN int
+ )
+  
+ ;WITH cte AS  
+ (  
+    SELECT fh.*,  
+    LAG(fh.CloseReadingNum) OVER (PARTITION BY fh.ODODescriptionID ORDER BY fh.ReadingDate asc,fh.CloseReadingNum asc) as PreviousReading,  
+    od.Description as ODODescription,  
+    ROW_NUMBER() OVER (PARTITION BY fh.FleetID ORDER BY fh.ReadingDate desc,fh.CloseReadingNum DESC) AS rn  
+    FROM FleetODOAndHours fh  
+    join ODODescription od on fh.ODODescriptionID=od.ODODescriptionID  
+    where od.ODODescTypeID=@FridgeTypeID  
+ )  
+ Insert Into #LastODOHrs (ODOHourID, FleetID, [Description], [Status], StartDate, EndDate, CloseReadingNum, CaptureDate, ODODescriptionID, ReadingDate, PreviousReading, ODODescription, RN)
+ SELECT * 
+ FROM cte  
+ WHERE rn = 1 
+ 
+
+  IF OBJECT_ID(N'tempdb..#LastService', 'U') IS NOT NULL BEGIN DROP TABLE #LastService END
+  CREATE TABLE #LastService
+  (
+	ID int IDENTITY(1,1) NOT NULL,
+	FleetID int,
+	FleetServiceID int,
+	ServiceDate datetime,
+	ServiceAt int,
+	ODODescriptionID int
+  )
+
+ ;WITH cte1 AS  
+ (  
+    SELECT *,  
+    ROW_NUMBER() OVER (PARTITION BY FleetID ORDER BY ServiceDate desc,ServiceAt desc) AS rn  
+    FROM FleetServiceDetails  
+    where FleetServiceTypeID=@ServiceTypeID  
+ )  
+ Insert into #LastService (FleetID, FleetServiceID, ServiceDate, ServiceAt, ODODescriptionID)
+ SELECT ls.FleetID,ls.FleetServiceID,ls.ServiceDate,ls.ServiceAt,ls.ODODescriptionID  
+ FROM cte1 ls  
+ WHERE ls.rn = 1   
+  
+
+IF OBJECT_ID(N'tempdb..#LastBrakeService', 'U') IS NOT NULL BEGIN DROP TABLE #LastBrakeService END
+CREATE TABLE #LastBrakeService
+(
+	ID int IDENTITY(1,1) NOT NULL,
+	FleetID int,
+	FleetServiceID int,
+	ServiceDate datetime,
+	ServiceAt int,
+	ODODescriptionID int
+)
+
+ ;WITH cte1 AS  
+ (  
+    SELECT *,  
+    ROW_NUMBER() OVER (PARTITION BY FleetID ORDER BY ServiceDate desc,ServiceAt desc) AS rn  
+    FROM FleetServiceDetails  
+    where FleetServiceTypeID=@BrakeServiceTypeID  
+ )  
+ Insert Into #LastBrakeService (FleetID, FleetServiceID, ServiceDate, ServiceAt, ODODescriptionID)
+ SELECT ls.FleetID,ls.FleetServiceID,ls.ServiceDate,ls.ServiceAt,ls.ODODescriptionID
+ FROM cte1 ls  
+ WHERE rn = 1 
+ 
+
+IF OBJECT_ID(N'tempdb..#LastFridgeService', 'U') IS NOT NULL BEGIN DROP TABLE #LastFridgeService END
+CREATE TABLE #LastFridgeService
+(
+	ID int IDENTITY(1,1) NOT NULL,
+	FleetID int,
+	FleetServiceID int,
+	ServiceDate datetime,
+	ServiceAt int,
+	ODODescriptionID int
+)
+
+ ;WITH cte1 AS  
+ (  
+    SELECT *,  
+    ROW_NUMBER() OVER (PARTITION BY FleetID ORDER BY ServiceDate desc,ServiceAt desc) AS rn  
+    FROM FleetServiceDetails  
+    where FleetServiceTypeID=@FridgeServiceTypeID  
+ )  
+ Insert Into #LastFridgeService (FleetID, FleetServiceID, ServiceDate, ServiceAt, ODODescriptionID)
+ SELECT ls.FleetID,ls.FleetServiceID,ls.ServiceDate,ls.ServiceAt,ls.ODODescriptionID
+ FROM cte1 ls  
+ WHERE rn = 1   
 
 
-	;WITH cte AS
-	(
-	   SELECT fcert.*,
-			 ROW_NUMBER() OVER (PARTITION BY fcert.FleetID ORDER BY fcert.EndDate DESC) AS rn
-	   FROM FleetDetailCertificates fcert
-	)
-	SELECT FleetID,StartDate,EndDate,FleetCertificateStatusID into #LatestFleetCertificate
-	FROM cte
-	WHERE rn =1
+ IF OBJECT_ID(N'tempdb..#KmNextServices', 'U') IS NOT NULL BEGIN DROP TABLE #KmNextServices END
+ CREATE TABLE #KmNextServices
+ (
+	ID int IDENTITY(1,1) NOT NULL,
+	fleetID int,
+	KMSunitNextServiceDue int,
+	KMSunitNextBrakeServiceDue int,
+	HrsunitNextFridgeServiceDue int
+ )
+  
+  Insert Into #KmNextServices (FleetID, KMSunitNextServiceDue, KMSunitNextBrakeServiceDue, HrsunitNextFridgeServiceDue)
+ select fd.fleetID,  
+ ((isnull(ls.ServiceAt,0)+isnull(fd.ServiceInterval,0))-ld.CloseReadingNum) KMSunitNextServiceDue,  
+ ((isnull(lb.ServiceAt,0)+isnull(fd.BrakesServInterval,0))-ld.CloseReadingNum) KMSunitNextBrakeServiceDue,  
+ ((isnull(lf.ServiceAt,0)+isnull(fd.FridgeServiceInterval,0))-lh.CloseReadingNum) HrsunitNextFridgeServiceDue   
+ from FleetDetails fd  
+ left join Lookup st on fd.StatusID=st.LookupID  
+ left join #LastODOKms ld on fd.fleetID=ld.FleetID  
+ left join #LastODOHrs lh on fd.fleetID=lh.FleetID  
+ left join #LastService ls on fd.fleetID=ls.FleetID and ld.ODODescriptionID=ls.ODODescriptionID  
+ left join #LastBrakeService lb on fd.fleetID=lb.FleetID and ld.ODODescriptionID=lb.ODODescriptionID  
+ left join #LastFridgeService lf on fd.fleetID=lf.FleetID and lh.ODODescriptionID=lf.ODODescriptionID  
 
-	;WITH cte AS
-	(
-	   SELECT fh.*,
-	   LAG(fh.CloseReadingNum) OVER (PARTITION BY fh.ODODescriptionID ORDER BY fh.ReadingDate asc,fh.CloseReadingNum asc) as PreviousReading,
-	   od.Description as ODODescription,
-			 ROW_NUMBER() OVER (PARTITION BY fh.FleetID ORDER BY fh.ReadingDate desc,fh.CloseReadingNum desc) AS rn
-	   FROM FleetODOAndHours fh
-	   join ODODescription od on fh.ODODescriptionID=od.ODODescriptionID
-	   where od.ODODescTypeID=@VehicleTypeID
-	)
-	SELECT FleetID,ODODescriptionID,CloseReadingNum,ReadingDate,ODODescription,PreviousReading,CloseReadingNum-isnull(PreviousReading,0) LatestDistance into #LastODOKms
-	FROM cte
-	WHERE rn =1
-
-	;WITH cte AS
-	(
-	   SELECT fh.*,
-	   LAG(fh.CloseReadingNum) OVER (PARTITION BY fh.ODODescriptionID ORDER BY fh.ReadingDate asc,fh.CloseReadingNum asc) as PreviousReading,
-	   od.Description as ODODescription,
-			 ROW_NUMBER() OVER (PARTITION BY fh.FleetID ORDER BY fh.ReadingDate desc,fh.CloseReadingNum DESC) AS rn
-	   FROM FleetODOAndHours fh
-	   join ODODescription od on fh.ODODescriptionID=od.ODODescriptionID
-	   where od.ODODescTypeID=@FridgeTypeID
-	)
-	SELECT * into #LastODOHrs
-	FROM cte
-	WHERE rn = 1
-
-	;WITH cte1 AS
-	(
-	   SELECT *,
-			 ROW_NUMBER() OVER (PARTITION BY FleetID ORDER BY ServiceDate desc,ServiceAt desc) AS rn
-	   FROM FleetServiceDetails
-	   where FleetServiceTypeID=@ServiceTypeID
-	)
-	SELECT ls.FleetID,ls.FleetServiceID,ls.ServiceDate,ls.ServiceAt,ls.ODODescriptionID into #LastService 
-	FROM cte1 ls
-	WHERE ls.rn = 1 
-
-	;WITH cte1 AS
-	(
-	   SELECT *,
-			 ROW_NUMBER() OVER (PARTITION BY FleetID ORDER BY ServiceDate desc,ServiceAt desc) AS rn
-	   FROM FleetServiceDetails
-	   where FleetServiceTypeID=@BrakeServiceTypeID
-	)
-	SELECT ls.FleetID,ls.FleetServiceID,ls.ServiceDate,ls.ServiceAt,ls.ODODescriptionID into #LastBrakeService
-	FROM cte1 ls
-	WHERE rn = 1 
-
-	;WITH cte1 AS
-	(
-	   SELECT *,
-			 ROW_NUMBER() OVER (PARTITION BY FleetID ORDER BY ServiceDate desc,ServiceAt desc) AS rn
-	   FROM FleetServiceDetails
-	   where FleetServiceTypeID=@FridgeServiceTypeID
-	)
-	SELECT ls.FleetID,ls.FleetServiceID,ls.ServiceDate,ls.ServiceAt,ls.ODODescriptionID into #LastFridgeService
-	FROM cte1 ls
-	WHERE rn = 1 
-
-	select fd.fleetID,
-	((isnull(ls.ServiceAt,0)+isnull(fd.ServiceInterval,0))-ld.CloseReadingNum) KMSunitNextServiceDue,
-	((isnull(lb.ServiceAt,0)+isnull(fd.BrakesServInterval,0))-ld.CloseReadingNum) KMSunitNextBrakeServiceDue,
-	((isnull(lf.ServiceAt,0)+isnull(fd.FridgeServiceInterval,0))-lh.CloseReadingNum) HrsunitNextFridgeServiceDue 
-	into #KmNextServices
-	from FleetDetails fd
-	left join Lookup st on fd.StatusID=st.LookupID
-	left join #LastODOKms ld on fd.fleetID=ld.FleetID
-	left join #LastODOHrs lh on fd.fleetID=lh.FleetID
-	left join #LastService ls on fd.fleetID=ls.FleetID and ld.ODODescriptionID=ls.ODODescriptionID
-	left join #LastBrakeService lb on fd.fleetID=lb.FleetID and ld.ODODescriptionID=lb.ODODescriptionID
-	left join #LastFridgeService lf on fd.fleetID=lf.FleetID and lh.ODODescriptionID=lf.ODODescriptionID
-
-	Declare @List Table
-	(
+IF OBJECT_ID(N'tempdb..#List', 'U') IS NOT NULL BEGIN DROP TABLE #List END
+CREATE TABLE #List  
+(  
+	ID int IDENTITY(1,1) NOT NULL,
 	FleetID int,
 	[RowCount] int,
 	SegmentName  varchar(5000),
@@ -254,7 +350,7 @@ END
 	LatestDistance int
 	)
 
-	insert into @List
+	insert into #List
 	select 
 	bd.fleetID,
 	0,
@@ -378,10 +474,10 @@ END
 	((@LicenseExpStartDate IS NULL AND @LicenseExpEndDate IS NULL) OR (CAST(bd.LicenseExp as date) >= CAST(@LicenseExpStartDate as date) AND CAST(bd.LicenseExp as date) <= CAST(@LicenseExpEndDate as date))) AND
 	(@AtClientList IS NULL OR CharIndex(',' + convert(varchar,bd.AtClientID) +',' ,  ',' + @AtClientList + ',') > 0)
 
-	update @List
-	set [RowCount] = @Count
+	update #List
+	set [RowCount] = (Select Count(*) From #List)  
 
-	SELECT * from @List B
+	SELECT * from #List B
 	ORDER BY
 	CASE WHEN @SortOrder = 'asc' AND @SortBy = 0 THEN B.FleetID END,
 	CASE WHEN @SortOrder = 'desc' AND @SortBy = 0 THEN B.FleetID END desc,
@@ -516,7 +612,7 @@ END
 	JOIN @StatusViewColumn SVC
 	ON SL.StatusID = SVC.StatusID
 	lEFT JOIN 
-	(select COUNT(FleetID) as Count,StatusID from @List 
+	(select COUNT(FleetID) as Count,StatusID from #List 
 	Group by StatusID)as SLCOUNT
 	ON SL.StatusID=SLCOUNT.StatusID
 	order by SVC.Position
