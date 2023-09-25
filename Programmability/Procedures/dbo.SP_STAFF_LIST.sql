@@ -174,7 +174,8 @@ CREATE TABLE #TEMP
  Accountname varchar(4000),  
  BranchName varchar(4000),  
  BranchCode varchar(4000),  
- AccountType varchar(4000)  
+ AccountType varchar(4000),
+ PositionTypeName varchar(4000)  
 )  
   
 CREATE TABLE #StaffView  
@@ -291,7 +292,8 @@ CREATE TABLE #StaffView
  Accountname varchar(4000),  
  BranchName varchar(4000),  
  BranchCode varchar(4000),  
- AccountType varchar(4000)  
+ AccountType varchar(4000),
+  PositionTypeName varchar(4000)  
 )  
   
 Insert Into #TEMP  
@@ -409,7 +411,8 @@ pp.Value as PaypointName,
 s.Accountname,  
 s.BranchName,  
 s.BranchCode,  
-ACT.Value AccountType  
+ACT.Value AccountType,
+pt.Value as PositionTypeName
 from Staff s  
 left join Lookup l on s.position = l.LookupID  
 left join Lookup ll on s.JobDepartment = ll.LookupID  
@@ -477,7 +480,7 @@ NKAddress3,NKCode,NKCityID,NKStateID,NKCountryID,CountryOfIssue,CountryOfIssueSt
 OccCatString,OccLevelString,OccLevel,PassportNum,DateEmployed,Departmentid,DepName,position,PositionName,AccountNum,MiSkillLastUpdate,Citizenship,  
 CitizenshipString,PhysicallyDisabledString,Ethnicity,EthnicityString,Gender,GenderString,isContract,ModifiedBy,NoOfChildren,Relationship,PhysicallyDisabled,SupplierID,  
 TerminationDate,SName,SName2,SCell,sCell2,sEmail,sEmail2,BirthDate,DateCreated,DateModified,isActive,StaffPic,StaffSilo,StaffType,Appr1Picture,Appr2Picture,Appr3Picture,  
-CAppr1Picture,CAppr2Picture,CAppr3Picture,PaypointName,Accountname,BranchName,BranchCode,AccountType)  
+CAppr1Picture,CAppr2Picture,CAppr3Picture,PaypointName,Accountname,BranchName,BranchCode,AccountType,PositionTypeName)  
 select StaffID, Initials,isNull(Firstname,'') as Firstname,FullName,  
 StaffNum,Active,IDNum,Tel,Cell,Email,Address1,Address2,Address3,Code,CityID,StateID,CountryID,POAddress1,isNull(Surname,'') as Surname,  
 POAddress2,POAddress3,POCode,POCityID,POStateID,POCountryID,JobDiscr,SendEmail,SendSMS,title,location,reviewername,JobDepartmentString,MaritalStatusString,  
@@ -486,7 +489,8 @@ NKAddress1,NKAddress2,NKAddress3,NKCode,NKCityID,NKStateID,NKCountryID,CountryOf
 JobDepartment,OccCat,OccCatString,OccLevelString,OccLevel,PassportNum,DateEmployed,Departmentid,DepName,position,PositionName,AccountNum,MiSkillLastUpdate,  
 Citizenship,CitizenshipString, PhysicallyDisabledString,Ethnicity,EthnicityString,Gender,GenderString,isContract,ModifiedBy,NoOfChildren,Relationship,  
 PhysicallyDisabled,SupplierID,TerminationDate,SName,SName2,SCell,sCell2,sEmail,sEmail2,BirthDate,DateCreated,DateModified,isActive,StaffPic,  
-StaffSilo,StaffType,Appr1Picture,Appr2Picture,Appr3Picture,CAppr1Picture,CAppr2Picture,CAppr3Picture,PaypointName,Accountname,BranchName,BranchCode,AccountType  
+StaffSilo,StaffType,Appr1Picture,Appr2Picture,Appr3Picture,CAppr1Picture,CAppr2Picture,CAppr3Picture,PaypointName,Accountname,BranchName,BranchCode,AccountType,
+PositionTypeName
 FROM #TEMP  
 where (@isActive IS NULL OR ISNULL(isActive,0) = @isActive)  
 ORDER BY StaffID DESC  
@@ -589,6 +593,7 @@ CASE ISNULL(@SortBy,0)
       WHEN 90 THEN 'BranchName'  
       WHEN 91 THEN 'BranchCode'  
       WHEN 92 THEN 'AccountType'  
+	  WHEN 93 THEN 'PositionTypeName'  
                      WHEN 0 THEN 'StaffID' END  
   
 SET @DynamicSQL = 'UPDATE #StaffView SET [RowNumber] = R FROM(SELECT StaffID, ROW_NUMBER() OVER (ORDER BY ' + @Colname + ' ' + ISNULL(@SortOrder,'desc') + ') AS R FROM #StaffView) AS A WHERE A.StaffID = #StaffView.StaffID'  
