@@ -3,6 +3,7 @@ GO
 CREATE PROCEDURE [dbo].[SP_GetPageLabelsNoLogin]
 (
 @Module varchar(500),
+@UserLevelID int = null, 
 @Page varchar(500)
 )
 AS
@@ -14,6 +15,10 @@ AS
 --DECLARE @Module varchar(500) ='CRMCompany'
 --DECLARE @Page varchar(500) = 'LABELS'
 
+IF(@UserLevelID IS NULL)
+BEGIN
+	set @UserLevelID = (select UserLevelID from UserLevel where UserLevel = 'Staff Onboarding')
+END
 
 select 
 	lbl.LabelID,
@@ -34,9 +39,9 @@ select
 	lp.HelpInfo
 from OnlineLabelSetup lbl
 left join OnlineLabelSetupPermission lp
-	on lbl.LabelID = lp.LabelID
+	on lbl.LabelID = lp.LabelID AND lp.UserLevelID = @UserLevelID
 left join LabelControlPositionMapping lc 
-	on lbl.LabelID = lc.LabelID
+	on lbl.LabelID = lc.LabelID AND lc.UserLevelID = @UserLevelID
 where lbl.Module = @Module 
 	AND (@Page IS NULL OR lbl.Page = @Page)
 order by ISNULL(lc.Position,lbl.Position)

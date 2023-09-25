@@ -7,6 +7,7 @@
   [RatingId] [int] NULL,
   [CreateDate] [datetime] NULL,
   [ContractYear] [int] NULL,
+  [ExtraComments] [varchar](max) NULL,
   CONSTRAINT [PK_PerformanceMgmtContractNavAnswer] PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
