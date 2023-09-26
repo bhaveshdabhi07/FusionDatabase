@@ -165,8 +165,6 @@ END
 	FleetID int,
 	[Description] varchar(max),
 	[Status] varchar(max),
-	StartDate DateTime,
-	EndDate DateTime,
 	CloseReadingNum int,
 	CaptureDate DateTime,
 	ODODescriptionID int,
@@ -186,7 +184,7 @@ END
     join ODODescription od on fh.ODODescriptionID=od.ODODescriptionID  
     where od.ODODescTypeID=@FridgeTypeID  
  )  
- Insert Into #LastODOHrs (ODOHourID, FleetID, [Description], [Status], StartDate, EndDate, CloseReadingNum, CaptureDate, ODODescriptionID, ReadingDate, PreviousReading, ODODescription, RN)
+ Insert Into #LastODOHrs (ODOHourID, FleetID, [Description],ODODescriptionID, [Status],ReadingDate, CloseReadingNum, PreviousReading, ODODescription, RN)
  SELECT * 
  FROM cte  
  WHERE rn = 1 
