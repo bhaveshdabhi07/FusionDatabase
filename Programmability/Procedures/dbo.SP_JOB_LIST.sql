@@ -337,6 +337,7 @@ CREATE TABLE #TEMP
     Supplier VARCHAR(4000),  
 	SupplierContactID int,
 	 SupplierContactName VARCHAR(4000),  
+	AssetID int,
     AssetName VARCHAR(4000),  
     MachineSerialNumbers NVARCHAR(MAX),  
 	VehicleID int,
@@ -357,6 +358,7 @@ CREATE TABLE #TEMP
     JobEngineer VARCHAR(4000),  
     JobEngineerPicture VARCHAR(4000),  
     [Address] NVARCHAR(MAX),  
+	ProjectID int,
     ProjectName NVARCHAR(MAX),  
     HoldingCompany NVARCHAR(MAX),  
     SupplierAssigned DateTime,  
@@ -445,6 +447,7 @@ Select
  SUPPL.Company as [Supplier],  
  P.SupplierContactID,
  SUPPLCONT.FirstName + ' ' + SUPPLCONT.Surname as SupplierContactName,
+ FD.AssetID,
  ISNULL(ISNULL(ASS.SerialNo,'') + ' - ' + ISNULL(AST.StockDescription,''),'') as [AssetName],  
  [MachineSerialNumbers] = JSON_VALUE(  
         REPLACE(  
@@ -478,10 +481,11 @@ P.Vehicle,
   from JobAddress ja  
   where ja.ProjectID=P.ProjectID AND  
   AddressType !='Delivery') as [Address],  
- (CASE WHEN LOWER(@PROJECT_DISPLAY) = 'project_name' THEN ISNULL(p.ProjectName,'')  
-  WHEN LOWER(@PROJECT_DISPLAY) = 'project_code' THEN ISNULL(p.ProjectNum,'')  
-  WHEN LOWER(@PROJECT_DISPLAY) = 'project_code_project_name' THEN ISNULL(p.ProjectNum,'') + ' - ' + (CASE WHEN p.ProjectName IS NULL THEN '' ELSE p.ProjectName END)  
-  WHEN LOWER(@PROJECT_DISPLAY) = 'project_id_project_name' THEN CONVERT(varchar(50),p.ProjectID) + ' - ' + (CASE WHEN p.ProjectName IS NULL THEN '' ELSE p.ProjectName END)  
+  P.CreatedFromProjectID as ProjectID,
+ (CASE WHEN LOWER(@PROJECT_DISPLAY) = 'project_name' THEN ISNULL(PROJ.ProjectName,'')  
+  WHEN LOWER(@PROJECT_DISPLAY) = 'project_code' THEN ISNULL(PROJ.ProjectNum,'')  
+  WHEN LOWER(@PROJECT_DISPLAY) = 'project_code_project_name' THEN ISNULL(PROJ.ProjectNum,'') + ' - ' + (CASE WHEN PROJ.ProjectName IS NULL THEN '' ELSE PROJ.ProjectName END)  
+  WHEN LOWER(@PROJECT_DISPLAY) = 'project_id_project_name' THEN CONVERT(varchar(50),PROJ.ProjectID) + ' - ' + (CASE WHEN PROJ.ProjectName IS NULL THEN '' ELSE PROJ.ProjectName END)  
   ELSE '' END) as [ProjectName],  
  HOLENT.Company as [HoldingCompany],  
  (CASE WHEN @SupplierAssignedStatusID IS NOT NULL   
@@ -601,7 +605,9 @@ Left Join AccAsset ASS
 Left Join AccStock AST  
  ON ASS.StockID = AST.StockID  
 Left Join Entity INVENT  
- ON P.InvoiceEntityID = INVENT.EntityID  
+ ON P.InvoiceEntityID = INVENT.EntityID 
+ Left Join Projects PROJ  
+ ON P.CreatedFromProjectID = PROJ.ProjectID  
 where P.isJob = 1   
 AND (@IsAdminParam = 1 OR @CanSeeAllJobs = 'TRUE' OR E.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))  
   

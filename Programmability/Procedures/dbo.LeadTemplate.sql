@@ -18,6 +18,7 @@ Last modified     :
 ***************************************************************************/
 BEGIN
 select LD.LeadID AS LeadID,
+EN.EntityID,
 EN.Company,
 EC.FirstName + ' ' +EC.Surname AS ContactName,
 EC.Surname,
@@ -57,7 +58,7 @@ SR.Value as RegionName,
 T.Value as [Type],
 ST.Value as [SubType],
 AB.Value as ABCCat,
-p.ProjectName,
+p.ProjectNum + ' ' +  p.ProjectName as ProjectName,
 LD.DateCreated,
 RR.Value as RejectReason,
 CT.Value as EntityType,
@@ -82,7 +83,7 @@ LEFT OUTER JOIN dbo.Lookup AS SR ON LD.Sales_Region = SR.LookupID
 LEFT OUTER JOIN dbo.Lookup AS T ON LD.EntityTypeID = T.LookupID
 LEFT OUTER JOIN dbo.LinkLookup AS ST ON LD.EntitySubTypeID = ST.LinkLookupID
 LEFT OUTER JOIN dbo.Lookup AS AB ON LD.ABCCatID = AB.LookupID
-LEFT OUTER JOIN dbo.Lookup AS CT ON EN.TypeID = CT.LookupID
+LEFT OUTER JOIN dbo.Lookup AS CT ON EN.EntityTypeID = CT.LookupID
 LEFT OUTER JOIN dbo.LinkLookup AS CST ON EN.entitysubtypeid = CST.LinkLookupID
 LEFT OUTER JOIN dbo.Users as u on LD.CreatedBy = u.UserID
 LEFT OUTER JOIN dbo.Projects as p on LD.LeadID = p.LeadID

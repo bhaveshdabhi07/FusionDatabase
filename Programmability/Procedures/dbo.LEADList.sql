@@ -274,7 +274,17 @@ FROM
 			WHEN ISNULL(OVDUE.Overdue,0) > 0 AND ISNULL(FUT.Future,0) = 0 THEN 'Red'
 			ELSE 'Orange' END as LeadHasActivity,
 		CB.FirstName + ' ' + CB.Surname as CreatedByName,
-		CBS.StaffPicture as CreatedByPicture
+		CBS.StaffPicture as CreatedByPicture,
+		EN.VATnum as VatNo,
+		EAA.AddressType,
+		EAA.Address1,
+		EAA.Address2,
+		EAA.Address3,
+		EAA.Address4,
+		EAA.City,
+		EAA.Code,
+		EAA.Country,
+		EAA.Province
 	FROM LeadDetails AS LD
 	LEFT OUTER JOIN Entity AS EN 
 		ON LD.EntityID = EN.EntityID
@@ -324,6 +334,8 @@ FROM
 		ON CB.StaffID = CBS.StaffID
 	LEFT JOIN (Select EntityID, MAX(Address1) as [Address1], MAX(Address2) as Address2, MAX(City) as City, MAX(Region) as Province, MAX(Country) as Country From EntityAddress Where AddressType LIKE '%Physical%' Group By EntityID) EA
 		ON LD.EntityID = EA.EntityID
+	LEFT JOIN (Select EntityID,MAX(AddressType) as AddressType, MAX(Address1) as [Address1], MAX(Address2) as Address2, MAX(City) as City, MAX(Region) as Province, MAX(Country) as Country, MAX(Code) as Code, MAX(Address3) as Address3, MAX(Address4) as Address4 From EntityAddress Group By EntityID) EAA
+		ON LD.EntityID = EAA.EntityID
 	Left Join (Select SUM(OverDue) as OverDue, LeadID From (
 				Select COUNT(*) as [OverDue], LeadID From CallLog Where ISNULL(IsComplete,0) = 0 AND ApptDate <= GetDate() AND (@IsAdmin = 1 OR UserID = @UserId) Group By LeadID
 				UNION ALL
