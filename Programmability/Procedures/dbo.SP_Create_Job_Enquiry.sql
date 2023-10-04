@@ -1,9 +1,9 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE procedure [dbo].[SP_Create_Job_Enquiry] (@EntityID INT, @FirstName VARCHAR(100), @Surname VARCHAR(100),
+CREATE procedure [dbo].[SP_Create_Job_Enquiry] (@Company VARCHAR(100), @FirstName VARCHAR(100), @Surname VARCHAR(100),
 										@Email VARCHAR(100), @CellNo VARCHAR(100),@JobTypeID INT,@JobSubTypeID INT, 
 										@JobStatusID INT,@DocumentFile VARCHAR(500),@JobDescription VARCHAR(500),@IsAllDiv INT, 
-										@LeadStatusValue VARCHAR(50),@LeadFromValue VARCHAR(50))
+										@LeadStatusValue VARCHAR(50),@LeadFromValue VARCHAR(50),@InActive INT)
 AS
 /***************************************************************************
 Created by        :     Mubin Saiyed
@@ -46,32 +46,45 @@ BEGIN
 			SET @flag = 1
 			SELECT 'ERROR! LEAD FROM ID NOT FOUND.'
 		END
+	declare @entity_id INT = 0
+	set @entity_id = (Select Top 1 EntityID From Entity Where Company = @Company)
+	IF (ISNULL(@entity_id,0) = 0)
+	BEGIN
+		INSERT INTO Entity(Company,Email, InActive, DateAdded, DateModified) 
+			VALUES (@Company,@Email, @InActive, @date, @date) 
+
+		SET @entity_id = SCOPE_IDENTITY()
+	END
+	ELSE
+	BEGIN
+		UPDATE Entity SET Email=@Email,Switchboard=@CellNo,DateModified=@date where EntityID=@entity_id
+	END
 
 	DECLARE @entity_contact_id INT = (select Top 1 EntityContactID from EntityContact where FirstName=@FirstName and Surname=@Surname)
 	IF ISNULL(@entity_contact_id, 0) = 0 
 	BEGIN
-		INSERT INTO EntityContact(EntityID, FirstName, Surname, Phone1, Email, InActive, DateAdded, DateModified)
-			VALUES (@EntityID, @FirstName, @Surname, @CellNo, @Email, 'true', @date, @date)
+		INSERT INTO EntityContact(EntityID, FirstName, Surname, Phone1,Cell, Email, InActive, DateAdded, DateModified)
+			VALUES (@entity_id, @FirstName, @Surname, @CellNo,@CellNo, @Email, 'true', @date, @date)
 		set @entity_contact_id = SCOPE_IDENTITY()
 	END
 	ELSE
 	BEGIN
-		UPDATE EntityContact SET Phone1=@CellNo,Email=@Email,DateModified=@date where EntityContactID=@entity_contact_id
+		UPDATE EntityContact SET Phone1=@CellNo,Cell=@CellNo,Email=@Email,DateModified=@date where EntityContactID=@entity_contact_id
 	END
 
 	DECLARE @lead_id INT = (select Top 1 LeadID from LeadDetails where EntityContactID=@entity_contact_id)
 	IF ISNULL(@lead_id, 0) = 0 
 	BEGIN
 		INSERT INTO LeadDetails(EntityID, EntityContactID, DivisionID, DateCreated, LeadFromID, StatusID)
-			VALUES (@EntityID, @entity_contact_id, @DivisionID, @date, @LeadFromID, @LeadStatusID)
+			VALUES (@entity_id, @entity_contact_id, @DivisionID, @date, @LeadFromID, @LeadStatusID)
 	END
 
 	DECLARE @EntityDivisionID INT = (select Top 1 EntityDivisionID from EntityDivision 
-									where EntityID=@EntityID and DivisionID=@DivisionID)
+									where EntityID=@entity_id and DivisionID=@DivisionID)
 	IF ISNULL(@EntityDivisionID, 0) = 0 
 	BEGIN
 		INSERT INTO EntityDivision(EntityID, DivisionID)
-			VALUES (@EntityID, @DivisionID) 
+			VALUES (@entity_id, @DivisionID) 
 	END
 	
 	DECLARE @ContactDivisionID INT = (select Top 1 ContactDivisionID from EntityContactDivision 
@@ -83,13 +96,13 @@ BEGIN
 	END
 
 	INSERT INTO Projects(EntityID, EntityContactID, ProjectTypeID, ProjectSubTypeID,ProjectStateID, ProjectNotes)
-		VALUES (@EntityID, @entity_contact_id, @JobTypeID, @JobSubTypeID,@JobStatusID,@JobDescription)
+		VALUES (@entity_id, @entity_contact_id, @JobTypeID, @JobSubTypeID,@JobStatusID,@JobDescription)
 	Declare @job_id INT = SCOPE_IDENTITY()
 	
 	IF ISNULL(@DocumentFile, '') != '' AND ISNULL(@job_id, 0) != 0 
 	BEGIN
 		INSERT INTO EntityDocument(EntityID, EntityContactID, ProjectID,Path)
-			VALUES (@EntityID, @entity_contact_id, @job_id, '/Uploads/EntityDocument/'+@DocumentFile)
+			VALUES (@entity_id, @entity_contact_id, @job_id, '/Uploads/EntityDocument/'+@DocumentFile)
 	END
 
 	SELECT @job_id
