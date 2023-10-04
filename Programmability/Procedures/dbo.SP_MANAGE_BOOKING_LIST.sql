@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE Procedure [dbo].[SP_MANAGE_BOOKING_LIST](
 	@Start AS INT,
 	@Length AS INT,
@@ -26,23 +25,25 @@ CREATE Procedure [dbo].[SP_MANAGE_BOOKING_LIST](
 
 if @Length = -1 Set @Length = 2147483647  
 
-	
-	Declare @StaffCalIDs table
+	 IF OBJECT_ID(N'tempdb..#StaffCalIDs', 'U') IS NOT NULL BEGIN DROP TABLE #StaffCalIDs END
+	CREATE TABLE #StaffCalIDs
 	(
-	 StaffCalendarID int
+		ID int Identity(1,1),
+		StaffCalendarID int
 	)
 
 	IF (@Assignee IS NOT NULL)
 	Begin
-		insert into @StaffCalIDs
+		insert into #StaffCalIDs(StaffCalendarID)
 		select StaffCalendarID from StaffCalendarAssignee 
 		where CharIndex(',' + convert(varchar,StaffID) +',' ,  ',' + @Assignee + ',') > 0
 	End
 
 	Declare @Count int
-
-	Declare @BookingList Table
+	 IF OBJECT_ID(N'tempdb..#BookingList', 'U') IS NOT NULL BEGIN DROP TABLE #BookingList END
+	CREATE TABLE #BookingList
 	(
+		ID int Identity(1,1),
 		StaffCalendarID int,
 		Company nvarchar(max),
 		ContactName nvarchar(max),
@@ -56,7 +57,8 @@ if @Length = -1 Set @Length = 2147483647
 		ToDate datetime
 	)
 
-	Insert into @BookingList
+	Insert into #BookingList(StaffCalendarID,Company,ContactName,AssigneeWithImage,StaffCalendarStatusID,StatusName,StatusColor,StaffCalendarType,StaffCalendarTypeColor,
+	FromDate,ToDate)
 	select 
 	sc.StaffCalendarID,
 	e.Company,
@@ -81,17 +83,17 @@ if @Length = -1 Set @Length = 2147483647
 	where (@Company is null or ISNULL(e.Company,'') like '%'+ @Company + '%')
 	and (@ContactDetails is null or ISNULL(ec.FirstName + ' ' + ec.Surname,'') like '%'+ @ContactDetails + '%')
 	and (@Status is null or CharIndex(',' + convert(varchar,sc.StaffCalendarStatusID) +',' ,  ',' + @Status + ',') > 0)
-	and (@Assignee is null or sc.StaffCalendarID IN (select StaffCalendarID from @StaffCalIDs))
+	and (@Assignee is null or sc.StaffCalendarID IN (select StaffCalendarID from #StaffCalIDs))
 	and (@FromDate is null or CAST(sc.StartDate as date) >= CAST(@FromDate as date))
 	and (@ToDate is null or CAST(sc.EndDate as date) <= CAST(@ToDate as date))
 	and (@StaffCalendarIDs is null or CharIndex(',' + convert(varchar,sc.StaffCalendarID) +',' ,  ',' + @StaffCalendarIDs + ',') > 0)
 
-	select @Count=COUNT(ts.StaffCalendarID) from @BookingList ts
+	select @Count=COUNT(ts.StaffCalendarID) from #BookingList ts
 
 	--SP
 	select @Count [RowCount],ts.StaffCalendarID,ts.Company,ts.ContactName,ts.AssigneeWithImage,ts.StatusName,
 	ts.StatusColor,ts.StaffCalendarType,ts.StaffCalendarTypeColor,ts.FromDate,ts.ToDate
-	from @BookingList ts
+	from #BookingList ts
 	order by
 	CASE WHEN @SortBy = 1 AND @SortOrder = 'ASC'
 				THEN ts.StaffCalendarID END ASC,
@@ -159,7 +161,7 @@ if @Length = -1 Set @Length = 2147483647
 	lEFT JOIN 
 	(Select Count(bl.StaffCalendarStatusID) as Count
 	,bl.StatusName as Status 
-	from @BookingList bl
+	from #BookingList bl
 	Group by StatusName)
 	 SLCOUNT
 	ON SL.Status=SLCOUNT.Status

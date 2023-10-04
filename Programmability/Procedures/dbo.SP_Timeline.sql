@@ -1287,7 +1287,7 @@ from
    (@Module = 'Disciplinary' AND e.ModuleName = 'Disciplinary' AND e.DocID = @StaffDisciplinaryID) OR  
    (@Module = 'Machine' AND e.ModuleName = 'Machine' AND e.DocID = @MachineID)  OR
    (@Module = 'Quote' AND e.ModuleName = 'Quote' AND e.DocID = @QuoteID)  OR
-   ((@Module = 'StaffBooking' OR @Module = 'STAFF' OR @Module = 'DETAILS') AND e.ModuleName = 'StaffCalendar' AND e.DocID = @StaffCalendarID)  
+   ((@Module = 'StaffBooking' OR @Module = 'STAFF' OR @Module = 'DETAILS') AND e.ModuleName = 'StaffBooking' AND e.DocID = @StaffCalendarID)  
   
   UNION ALL  
   
@@ -1331,7 +1331,7 @@ from
    (@Module = 'Disciplinary' AND s.Module = 'Disciplinary' AND s.DocID = @StaffDisciplinaryID) OR   
    (@Module = 'Machine' AND s.Module = 'Machine' AND s.DocID = @MachineID)  OR
     (@Module = 'Quote' AND s.Module = 'Quote' AND s.DocID = @QuoteID)  OR
-	((@Module = 'StaffBooking' OR @Module = 'STAFF' OR @Module = 'DETAILS') AND s.Module = 'StaffCalendar' AND s.DocID = @StaffCalendarID) 
+	((@Module = 'StaffBooking' OR @Module = 'STAFF' OR @Module = 'DETAILS') AND s.Module = 'StaffBooking' AND s.DocID = @StaffCalendarID) 
   
   UNION ALL --ONBOARD STATUS LOG--  
   

@@ -30,7 +30,8 @@ CREATE PROCEDURE [dbo].[SP_STAFF_LIST](
 @RaceList as Nvarchar(max),  
 @LocationList as Nvarchar(max),  
 @StaffIDs as Nvarchar(max) = null,  
-@PaypointList as Nvarchar(max) = null  
+@PaypointList as Nvarchar(max) = null,
+@JobRoleList as Nvarchar(max) = null
 )  
 AS  
 --------------------------------------------  
@@ -54,6 +55,17 @@ Begin
        Insert into @tblStaffIDs    
     select u.StaffID from UserDivisions ud join Users u on ud.UserID = u.UserID AND ud.DivisionID IN (select DivisionID from UserDivisions where UserID = @UserID)  
 End    
+
+DECLARE @tblJobRoleStaff Table
+(
+	StaffID int
+)
+
+if(ISNULL(@JobRoleList,'') != '')    
+Begin    
+    Insert into @tblJobRoleStaff    
+    select StaffID from StaffJobRoleMapping where CharIndex(',' + convert(varchar,JobRoleID ) +',' ,  ',' + @JobRoleList + ',') > 0 
+End 
   
   
   
@@ -175,7 +187,8 @@ CREATE TABLE #TEMP
  BranchName varchar(4000),  
  BranchCode varchar(4000),  
  AccountType varchar(4000),
- PositionTypeName varchar(4000)  
+ PositionTypeName varchar(4000),
+ JobRoleName varchar(8000)
 )  
   
 CREATE TABLE #StaffView  
@@ -293,7 +306,8 @@ CREATE TABLE #StaffView
  BranchName varchar(4000),  
  BranchCode varchar(4000),  
  AccountType varchar(4000),
-  PositionTypeName varchar(4000)  
+  PositionTypeName varchar(4000),
+  JobRoleName varchar(8000)
 )  
   
 Insert Into #TEMP  
@@ -412,7 +426,11 @@ s.Accountname,
 s.BranchName,  
 s.BranchCode,  
 ACT.Value AccountType,
-pt.Value as PositionTypeName
+pt.Value as PositionTypeName,
+ [JobRoleName] = JSON_VALUE(  
+       REPLACE(  
+        (Select _ = ISNULL(l.Value,'') From StaffJobRoleMapping SJM Left Join Lookup l ON SJM.JobRoleID = l.LookupID Where SJM.StaffID = s.StaffID FOR JSON PATH)  
+        ,'"},{"_":"',', '),'$[0]._') 
 from Staff s  
 left join Lookup l on s.position = l.LookupID  
 left join Lookup ll on s.JobDepartment = ll.LookupID  
@@ -455,6 +473,7 @@ and (@StaffNum IS NULL OR S.StaffNum like '%'+ @StaffNum + '%')
 and (@JobPositionList is null or @JobPositionList = '' OR CharIndex(',' + convert(varchar,s.position ) +',' ,  ',' + @JobPositionList + ',') > 0)  
 and (@DepartmentList is null or @DepartmentList = '' OR CharIndex(',' + convert(varchar,s.JobDepartment ) +',' ,  ',' + @DepartmentList + ',') > 0)  
 and (@StaffSiloList is null or @StaffSiloList = '' OR CharIndex(',' + convert(varchar,s.StaffTypeID ) +',' ,  ',' + @StaffSiloList + ',') > 0)  
+and (@JobRoleList is null or @JobRoleList = '' OR s.StaffID IN (select StaffID from @tblJobRoleStaff))  
 AND (@StaffTypeList IS NULL or @StaffTypeList = ''  
 OR (CASE WHEN CharIndex(',' + '1' +',' ,  ',' + @StaffTypeList + ',') > 0 THEN ISNULL(ispermanent,0) ELSE 0 END) = 1  
 OR (CASE WHEN CharIndex(',' + '2' +',' ,  ',' + @StaffTypeList + ',') > 0 THEN ISNULL(IsContractor,0) ELSE 0 END)  = 1  
@@ -594,6 +613,7 @@ CASE ISNULL(@SortBy,0)
       WHEN 91 THEN 'BranchCode'  
       WHEN 92 THEN 'AccountType'  
 	  WHEN 93 THEN 'PositionTypeName'  
+	   WHEN 94 THEN 'JobRoleName'  
                      WHEN 0 THEN 'StaffID' END  
   
 SET @DynamicSQL = 'UPDATE #StaffView SET [RowNumber] = R FROM(SELECT StaffID, ROW_NUMBER() OVER (ORDER BY ' + @Colname + ' ' + ISNULL(@SortOrder,'desc') + ') AS R FROM #StaffView) AS A WHERE A.StaffID = #StaffView.StaffID'  
