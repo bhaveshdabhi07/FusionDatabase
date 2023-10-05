@@ -33,7 +33,9 @@ CREATE PROCEDURE [dbo].[SP_MACHINE_LIST]
 @SupplierSentEndDate as Datetime,
 @SupplierReceivedStartDate as Datetime,
 @SupplierReceivedEndDate as Datetime,
-@Scrapped as bit = 0
+@Scrapped as bit = 0,
+@EntityID as int = null,
+@PageName as varchar(50) = null
 )
 AS
 BEGIN
@@ -47,14 +49,16 @@ if @Length = -1 Set @Length = 9223372036854775807
 
 Declare @Count int=0
 
-Declare @tblMachineIDs Table
+IF OBJECT_ID(N'tempdb..#tblMachineIDs', 'U') IS NOT NULL BEGIN DROP TABLE #tblMachineIDs END
+CREATE TABLE #tblMachineIDs
 (
-  MachineID int
+	ID int Identity(1,1),
+	MachineID int
 )
 
 if(ISNULL(@JobDetails,'') != '')
 Begin
-       Insert into @tblMachineIDs
+       Insert into #tblMachineIDs(MachineID)
        select jm.MachineID from JobMachine jm 
 	   join Projects p on jm.JOBID = p.ProjectID
 	   left join Lookup s on p.ProjectStateID = s.LookupID
@@ -67,9 +71,10 @@ Begin
 	   OR ISNULL(jst.Value,'') LIKE '%'+@JobDetails+'%'
 End
 
-
-Declare @MachineList Table
+IF OBJECT_ID(N'tempdb..#MachineList', 'U') IS NOT NULL BEGIN DROP TABLE #MachineList END
+CREATE TABLE #MachineList
 (
+ID int Identity(1,1),
 MachineID int,
 [RowCount] int,
 EntityID int,
@@ -81,6 +86,7 @@ Serial varchar(5000),
 Description varchar(5000),
 StatusID int,
 Status varchar(5000),
+StatusColor varchar(10),
 MakeModel varchar(5000),
 Machine varchar(5000),
 CDNO varchar(5000),
@@ -120,7 +126,10 @@ SupplierDateReceived datetime,
 Scrapped bit
 )
 
-INSERT INTO @MachineList
+INSERT INTO #MachineList(MachineID,[RowCount],EntityID,Company,EntityContactID,Contact,Computer,Serial,Description,StatusID,Status,StatusColor,MakeModel,Machine,
+CDNO,ItemName,AccStockResourceType,AccStockResourceSubType,InstallDate,OS,OS_CD_KEY,CPU,RAM,HDD,Branch,WarrantyExpire,OfficeSuite,MSKey,Other1,
+Other2,Other3,Other4,IPAddress,RentalEndDate,LinkUrl,IsMachineJob,IsLoanUnit,Installed,StaffMember,StaffMemberImage,DateReceived,CurrentUserName,
+CurrentUserImage,DateCollected,WarrentySupplier,WarrentySupplierImage,SupplierDateSent,SupplierDateReceived,Scrapped)
 SElect DISTINCT
 MD.MachineConfigID,
 0,
@@ -133,6 +142,8 @@ MD.Serialno,
 MD.MachineDescription,
 MD.StatusID,
 LMD.Value AS [Status],
+ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = MD.StatusID AND isListStatus = 1 AND ClassType = @PageName),  
+   ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleID AND StatusID = MD.StatusID AND isListStatus = 1 AND ClassType = @PageName),'#000000')) as StatusColor, 
 MM.Value as MakeModel,
 MD.MachineNumber,
 MD.CDNo,
@@ -193,7 +204,8 @@ Left Join Lookup MM
 On MD.MachineMakeID = MM.LookupID
 Left Join (Select MachineID, COUNT(*) as cnt From JobMachine Group By MachineID) JMC
 ON MD.MachineConfigID = JMC.MachineID
-where (@CompanyName IS NULL OR E.Company LIKE '%'+@CompanyName+'%')
+where (@CompanyName IS NULL OR E.Company LIKE '%'+@CompanyName+'%') 
+AND (@EntityID IS NULL OR MD.EntityID = @EntityID)
 AND (@Contact IS NULL OR (EC.FirstName +' ' +Ec.Surname) LIKE '%'+@Contact+'%')
 AND (@Computer IS NULL OR MD.Framalink LIKE '%'+@Computer+'%')
 AND (@Machine IS NULL OR MD.MachineNumber LIKE '%'+@Machine+'%')
@@ -214,7 +226,7 @@ AND (@StaffMemberList IS NULL OR CharIndex(',' + convert(varchar,md.StaffMemberI
 AND (@CurrentUserList IS NULL OR CharIndex(',' + convert(varchar,md.CurrentUserID) +',' ,  ',' + @CurrentUserList + ',') > 0)
 AND (@WarrentySupplierList IS NULL OR CharIndex(',' + convert(varchar,md.WarrentySupplierID) +',' ,  ',' + @WarrentySupplierList + ',') > 0)
 AND (@ProjectID IS NULL OR md.ProjectID = @ProjectID)
-AND (@JobDetails IS NULL OR MD.MachineConfigID IN (select MachineID from @tblMachineIDs))
+AND (@JobDetails IS NULL OR MD.MachineConfigID IN (select MachineID from #tblMachineIDs))
 AND (@IsLoanUnit = 0 OR (@IsLoanUnit = 1 AND ISNULL(MD.IsLoanUnit,0) = 1))
 AND (@Installed = 0 OR (@Installed = 1 AND ISNULL(MD.Installed,0) = 1))
 AND (@Scrapped = 0 OR (@Scrapped = 1 AND ISNULL(MD.Scrapped,0) = 1))
@@ -223,14 +235,14 @@ OR MD.MachineNumber LIKE '%'+@Details+'%'OR MD.MachineDescription LIKE '%'+@Deta
  OR MD.Serialno LIKE '%'+@Details+'%' OR MD.Licenceno LIKE '%'+@Details+'%' OR MD.CDNo LIKE '%'+@Details+'%' OR MD.Notes LIKE '%'+@Details+'%'
   OR MD.IPAddress LIKE '%'+@Details+'%' OR MD.InterfaceScale LIKE '%'+@Details+'%' OR MD.Options LIKE '%'+@Details+'%')
 
-set @Count = (select COUNT(MachineID) from @MachineList)
+set @Count = (select COUNT(MachineID) from #MachineList)
 
-update @MachineList
+update #MachineList
 set [RowCount] = @Count
 
 
 
-select * from @MachineList q
+select * from #MachineList q
 order by
 CASE WHEN @SortBy = 0 AND @SortOrder is null
 THEN MachineID END DESC,
@@ -420,7 +432,7 @@ Position int
 
 insert into @StatusViewColumn
 select StatusID,StatusColor,Position from StatusViewColumn
-where UserID=@UserID and ClassType='MachineStatus' and isListStatus=1 AND ISNULL(isHidden,0) = 0
+where UserID=@UserID and ClassType=@PageName and isListStatus=1 AND ISNULL(isHidden,0) = 0
 
 Declare @UserCount int=0
 set @UserCount=(SELECT COUNT(*) FROM @StatusViewColumn)
@@ -428,7 +440,7 @@ if @UserCount = 0
 BEGIN
 insert into @StatusViewColumn
 select StatusID,StatusColor,Position from StatusViewColumn
-where RoleID=@RoleID and ClassType='MachineStatus' and isListStatus=1 AND ISNULL(isHidden,0) = 0
+where RoleID=@RoleID and ClassType=@PageName and isListStatus=1 AND ISNULL(isHidden,0) = 0
 END
 
 select SL.StatusID,
@@ -442,7 +454,7 @@ ON SL.StatusID = SVC.StatusID
 lEFT JOIN 
 (Select Count(m.MachineID) as Count
 ,m.Status as Status 
-from @MachineList m
+from #MachineList m
 Group by Status)
  SLCOUNT
 ON SL.Status=SLCOUNT.Status
