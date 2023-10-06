@@ -492,7 +492,6 @@ Left Join Lookup ET
 	AND ET.class = 'Type'
 Left Join LinkLookup EST  
 	on ISNULL(T.EntitySubtypeID,E.entitysubtypeid) = EST.LinkLookupID 
-	AND EST.class = 'EntitySubType'
 Left Join (SELECT TicketID,MachineID FROM TicketMachine where TicketID is not null) TICMACH  
 	on T.ticketID = TICMACH.TicketID
 Left Join (Select (ISNULL(MachineNumber,'') + ISNULL((' - ' + MachineDescription),'')) as MacDetails, * From MachineDetails) MACHDET  
