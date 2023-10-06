@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE PROCEDURE [dbo].[SP_Timeline]  
+CREATE PROCEDURE [dbo].[SP_Timeline]
 (  
 @LeadId int,  
 @IsDeal bit,  
@@ -1381,7 +1381,7 @@ from
    'StatusLog' AS Expr1,  
    null as Looup,  
    s.StaffID as CreatedBy,   
-   isnull(lkp2.Value,'-') + ' => ' + lkp1.Value AS Description,   
+   isnull(lkp2.Value,'-') + (CASE WHEN l.DisciplinaryBoardFromID IS NULL THEN '' ELSE ' (' + dbd1.Value + ')' END) + ' => ' + lkp1.Value +  (CASE WHEN l.DisciplinaryBoardToID IS NULL THEN '' ELSE ' (' + dbd2.Value + ')' END) AS Description,  
    '' AS Subject,   
    l.[Date] as DateCreated,   
    l.[Date] as Expr4,    
@@ -1403,7 +1403,11 @@ from
   left join lookup lkp1   
    on l.StatusID=lkp1.LookupID  
   left join lookup lkp2   
-   on l.OldStatusID=lkp2.LookupID  
+   on l.OldStatusID=lkp2.LookupID 
+  left join lookup dbd1   
+   on l.DisciplinaryBoardFromID=dbd1.LookupID  
+  left join lookup dbd2   
+   on l.DisciplinaryBoardToID=dbd2.LookupID 
   Where l.StaffDisciplinaryID = @StaffDisciplinaryID  
   
   UNION ALL --Opportunity status log  

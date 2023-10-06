@@ -5,6 +5,8 @@
   [StatusID] [int] NULL,
   [Date] [datetime] NULL,
   [UserID] [int] NULL,
+  [DisciplinaryBoardFromID] [int] NULL,
+  [DisciplinaryBoardToID] [int] NULL,
   CONSTRAINT [PK_StaffDisciplinaryStatus_Log] PRIMARY KEY CLUSTERED ([DisciplinaryStatusLogID])
 )
 ON [PRIMARY]
