@@ -62,6 +62,7 @@
   [LeaveOBDate] [datetime] NULL,
   [UseLeaveStartDate] [bit] NULL,
   [LeaveProfileID] [int] NULL,
+  [EmploymentTypeID] [int] NULL,
   CONSTRAINT [PK_StaffDetails] PRIMARY KEY CLUSTERED ([StaffDetailsID])
 )
 ON [PRIMARY]

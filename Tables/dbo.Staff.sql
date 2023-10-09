@@ -271,6 +271,7 @@
   [Additional10] [int] NULL,
   [FunctionalDisciplineID] [int] NULL,
   [WorkPermitExpiryDate] [datetime] NULL,
+  [EmploymentTypeID] [int] NULL,
   CONSTRAINT [PK_Staff] PRIMARY KEY CLUSTERED ([StaffID])
 )
 ON [PRIMARY]
