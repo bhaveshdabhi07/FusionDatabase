@@ -1,7 +1,6 @@
 ﻿CREATE TABLE [dbo].[Tokens] (
   [ID] [int] IDENTITY,
   [Name] [varchar](100) NULL,
-  [DocumentTemplateID] [int] NULL,
   [ModuleID] [int] NULL,
   [Description] [nvarchar](max) NULL,
   [FriendlyName] [varchar](5000) NULL,
