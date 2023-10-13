@@ -63,6 +63,7 @@
   [ReportCatID] [int] NULL,
   [AssetID] [int] NULL,
   [ZoneId] [int] NULL,
+  [DeferralDate] [datetime] NULL,
   CONSTRAINT [PK_CREDITOR_MASTER] PRIMARY KEY CLUSTERED ([DocID])
 )
 ON [PRIMARY]

@@ -23,9 +23,8 @@ AS
 --Created by		: Unknown
 --Created date		: Unknown
 --Last modified by	: Jarod
---Last modified		: 2023/09/21 10:32
---Comment			: Added the 'Other4','Other5','Other6' fields to the search criteria and results
---					: and made the DocType a csv value
+--Last modified		: 2023/10/03 11:55
+--Comment			: Changed 'Other6' field to be a csv search field
 
 
 
@@ -39,11 +38,11 @@ AS
 --DECLARE @Start int = 0
 --DECLARE @Length int = 999
 --DECLARE @DocType varchar(max) = null
---Declare @FromDateCreated datetime = '2021-01-01 00:00:00'
---Declare @EndDateCreated datetime = '2023/04/25 00:00:00'
+--Declare @FromDateCreated datetime = null
+--Declare @EndDateCreated datetime = null
 --Declare @Other4 varchar(500) = null
 --Declare @Other5 varchar(500) = null
---Declare @Other6 varchar(500) = null
+--Declare @Other6 varchar(500) = 'BCEA Fortnightly Contract,BCEA Monthly Basic Contract'
 
 
 --Jarod - 2023/08/25 - This was changed as per Mubins request to facilitate multiple divisions in the search
@@ -56,6 +55,12 @@ Declare @DocTypesToReturn table
 (
 	DocType varchar(100)
 )
+--Jarod - 2023/10/03 - This was changed as per Mubins request to facilitate multiple Other6 in the search
+Declare @Other6ToReturn table
+(
+	RecordValue varchar(100)
+)
+
 
 --Jarod - 2023/06/26 - This was changed from a wildcard search to an explicit search
 --This was due to PPLE having a division 'Pple Hospitality'(ID 23039) and 'Hospitality'(ID 32735)
@@ -77,6 +82,12 @@ cross Apply STRING_SPLIT(ISNULL(@DocType, ''),',') split
 where Dm.DocType in (split.value)
 	or (ISNULL(@DocType, '') = '')
 
+insert into @Other6ToReturn
+select dm.other6
+from (select other6 from DEBTOR_MASTER group by other6) dm
+cross Apply STRING_SPLIT(ISNULL(@Other6, ''),',') split
+where Dm.other6 in (split.value)
+	or (ISNULL(@Other6, '') = '')
 
 DECLARE @ReportCatID int = (Select Top 1 LookupID From Lookup where Class = 'GLReportCategory' AND Value = @ReportCat Order By LookupID)
 
@@ -120,6 +131,7 @@ Left Join Lookup RC
 ON E.ReportCategoryID = RC.LookupID
 Left join @DivisionsToSearch divSearch on DM.DivisionID = divSearch.DivisionID
 Left join @DocTypesToReturn docReturn on DM.DocType = docReturn.DocType
+Left join @Other6ToReturn other6Return on DM.other6 = other6Return.RecordValue
 Where (DM.DateCompleted BETWEEN @FromDate AND @EndDate or isnull(@FromDate, '') = '' or isnull(@EndDate, '') = '')
 AND (DM.DateCreated BETWEEN @FromDateCreated AND @EndDateCreated or isnull(@FromDateCreated, '') = '' or isnull(@EndDateCreated, '') = '')
 AND (ISNULL(@DocNo,0) = 0 OR DM.DocNo = @DocNo)
@@ -128,9 +140,9 @@ AND (ISNULL(@Description,'') = '' OR DM.Descr LIKE '%' + @Description + '%')
 AND (ISNULL(@ReportCatID,0) = 0 OR E.ReportCategoryID = @ReportCatID)
 AND (divSearch.DivisionID is not null)
 AND (docReturn.DocType is not null)
+AND (other6Return.RecordValue is not null)
 And (isnull(@Other4,'') = '' or DM.other4 like '%' + @Other4 + '%')
 And (isnull(@Other5,'') = '' or DM.other5 like '%' + @Other5 + '%')
-And (isnull(@Other6,'') = '' or DM.other6 like '%' + @Other6 + '%')
 
 Order By DM.DateCompleted
 OFFSET @Start ROWS FETCH NEXT @Length ROWS ONLY  
@@ -162,6 +174,7 @@ Left Join Lookup RC
 ON E.ReportCategoryID = RC.LookupID
 Left join @DivisionsToSearch divSearch on DM.DivisionID = divSearch.DivisionID
 Left join @DocTypesToReturn docReturn on DM.DocType = docReturn.DocType
+Left join @Other6ToReturn other6Return on DM.other6 = other6Return.RecordValue
 Where (DM.DateCompleted BETWEEN @FromDate AND @EndDate or isnull(@FromDate, '') = '' or isnull(@EndDate, '') = '')
 AND (DM.DateCreated BETWEEN @FromDateCreated AND @EndDateCreated or isnull(@FromDateCreated, '') = '' or isnull(@EndDateCreated, '') = '')
 AND (ISNULL(@DocNo,0) = 0 OR DM.DocNo = @DocNo)
@@ -170,9 +183,9 @@ AND (ISNULL(@Description,'') = '' OR DM.Descr LIKE '%' + @Description + '%')
 AND (ISNULL(@ReportCatID,0) = 0 OR E.ReportCategoryID = @ReportCatID)
 AND (divSearch.DivisionID is not null)
 AND (docReturn.DocType is not null)
+AND (other6Return.RecordValue is not null)
 And (isnull(@Other4,'') = '' or DM.other4 like '%' + @Other4 + '%')
 And (isnull(@Other5,'') = '' or DM.other5 like '%' + @Other5 + '%')
-And (isnull(@Other6,'') = '' or DM.other6 like '%' + @Other6 + '%')
 
 Select
 	--DIV.Value as [Division],
@@ -208,6 +221,7 @@ Left Join Lookup RC
 ON E.ReportCategoryID = RC.LookupID
 Left join @DivisionsToSearch divSearch on DM.DivisionID = divSearch.DivisionID
 Left join @DocTypesToReturn docReturn on DM.DocType = docReturn.DocType
+Left join @Other6ToReturn other6Return on DM.other6 = other6Return.RecordValue
 Where (DM.DateCompleted BETWEEN @FromDate AND @EndDate or isnull(@FromDate, '') = '' or isnull(@EndDate, '') = '')
 AND (DM.DateCreated BETWEEN @FromDateCreated AND @EndDateCreated or isnull(@FromDateCreated, '') = '' or isnull(@EndDateCreated, '') = '')
 AND (ISNULL(@DocNo,0) = 0 OR DM.DocNo = @DocNo)
@@ -216,7 +230,7 @@ AND (ISNULL(@Description,'') = '' OR DM.Descr LIKE '%' + @Description + '%')
 AND (ISNULL(@ReportCatID,0) = 0 OR E.ReportCategoryID = @ReportCatID)
 AND (divSearch.DivisionID is not null)
 AND (docReturn.DocType is not null)
+AND (other6Return.RecordValue is not null)
 And (isnull(@Other4,'') = '' or DM.other4 like '%' + @Other4 + '%')
 And (isnull(@Other5,'') = '' or DM.other5 like '%' + @Other5 + '%')
-And (isnull(@Other6,'') = '' or DM.other6 like '%' + @Other6 + '%')
 GO

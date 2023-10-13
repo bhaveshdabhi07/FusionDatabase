@@ -24,4 +24,5 @@ AS
 		(ISNULL(E.IsSupplier, 0) = 0)
 		AND (ISNULL(E.InActive,0) = 0)
 		AND (ISNULL(E.accountnum, '') <> '' AND ISNULL(E.Company, '') <> '')
+	ORDER BY E.LegalName
 GO

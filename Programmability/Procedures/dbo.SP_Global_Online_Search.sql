@@ -8,17 +8,19 @@ CREATE PROCEDURE [dbo].[SP_Global_Online_Search]
 @DivisionID int)
 AS 
 
------------------------------------------------
---Created By	:	Freddy Schlechter
---Created Date	:	21/12/2020
---Modified By	:	Freddy Schlechter
---Modified Date	:	04/05/2021
---Comments		:	Added Address Search into all sections of SP
------------------------------------------------
+-------------------------------------------------
+----Created By	:	Freddy Schlechter
+----Created Date	:	21/12/2020
+----Modified By	:	Freddy Schlechter
+----Modified Date	:	04/05/2021
+----Comments		:	Added Address Search into all sections of SP
+-------------------------------------------------
 
---DECLARE @SearchString varchar(5000) = 'Will'
+--DECLARE @SearchString varchar(5000) = 'Meno'
 --DECLARE @UserID int = 1
---DECLARE @IsAdmin bit = 0
+--DECLARE @IsAdmin bit = 1
+--DECLARE @Modules nvarchar(max) = 'CRM,MiLeads,MiDeals,MiActivities,TICKETREPORT,STAFF'
+--DECLARE @DivisionID int = (Select Top 1 LookupId From Lookup where Class = 'divisions')
 
 DECLARE @UserLevelID int
 set @UserLevelID = (select TOP 1 UserlevelID from Users where UserID = @UserID)
@@ -495,11 +497,16 @@ Left Join Lookup LDiv
 ON T.DivID = LDiv.LookupID
 Left Join Entity HOL
 ON E.AlternateCompanyID = HOL.EntityID
+Left Join TicketMachine TM
+ON TM.TicketID = T.TicketID
+Left Join MachineDetails MD
+ON TM.MachineID = MD.MachineConfigID
 Where (E.Company LIKE '%' + @SearchString + '%' OR EC.FirstName LIKE '%' + @SearchString + '%' OR EC.Surname LIKE '%' + @SearchString + '%' OR U.Firstname LIKE '%' + @SearchString + '%' 
 	OR U.Surname LIKE '%' + @SearchString + '%' OR LP.Value LIKE '%' + @SearchString + '%' OR TT.Value LIKE '%' + @SearchString + '%' OR TS.Value LIKE '%' + @SearchString + '%' 
 	OR T.ticketID LIKE '%' + @SearchString + '%'
 	OR ISNULL(EC.FirstName,'') + ' ' + ISNULL(EC.Surname,'') LIKE '%' + @SearchString + '%' OR E.Switchboard LIKE '%' + @SearchString + '%' OR E.Email LIKE '%' + @SearchString + '%'
-	OR EC.Phone1 LIKE '%' + @SearchString + '%' OR EC.Cell LIKE '%' + @SearchString + '%' OR EC.Email LIKE '%' + @SearchString + '%' OR U.FirstName + ' ' + U.Surname LIKE '%' + @SearchString + '%' OR EA.Address1 LIKE + '%' + @SearchString + '%' OR EA.Address2 LIKE + '%' + @SearchString + '%' OR HOL.Company LIKE '%' + @SearchString + '%')
+	OR EC.Phone1 LIKE '%' + @SearchString + '%' OR EC.Cell LIKE '%' + @SearchString + '%' OR EC.Email LIKE '%' + @SearchString + '%' OR U.FirstName + ' ' + U.Surname LIKE '%' + @SearchString + '%' OR EA.Address1 LIKE + '%' + @SearchString + '%' OR EA.Address2 LIKE + '%' + @SearchString + '%' OR HOL.Company LIKE '%' + @SearchString + '%'
+	OR MD.Serialno LIKE '%' + @SearchString + '%' OR MD.BranchName LIKE '%' + @SearchString + '%')
 AND D.DivisionID IS NOT NULL
 AND CharIndex(',TICKETREPORT,' ,  ',' + @Modules + ',') > 0
 
@@ -578,7 +585,5 @@ ON MD.MachineConfigID = LCM.MachineID
 Left Join EntityContact CML
 ON LCM.EntityContactID = CML.EntityContactID
 Where (MD.Serialno LIKE '%' + @SearchString + '%' OR E.Company LIKE '%' + @SearchString + '%' OR EC.FirstName LIKE '%' + @SearchString + '%' OR EC.Surname LIKE '%' + @SearchString + '%' OR HOL.Company LIKE '%' + @SearchString + '%'
-		OR L.Value LIKE '%' + @SearchString + '%' OR STAT.Value LIKE '%' + @SearchString + '%' OR  CML.FirstName LIKE '%' + @SearchString + '%' OR CML.Surname LIKE '%' + @SearchString + '%' OR MD.BranchName LIKE '%' + @SearchString + '%' OR MD.[URL] LIKE '%' + @SearchString + '%' OR MD.MachineNumber LIKE '%' + @SearchString + '%')
-
-
+		OR L.Value LIKE '%' + @SearchString + '%' OR STAT.Value LIKE '%' + @SearchString + '%' OR  CML.FirstName LIKE '%' + @SearchString + '%' OR CML.Surname LIKE '%' + @SearchString + '%' OR MD.BranchName LIKE '%' + @SearchString + '%')
 GO

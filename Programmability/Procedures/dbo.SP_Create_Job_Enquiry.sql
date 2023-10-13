@@ -95,8 +95,8 @@ BEGIN
 			VALUES (@entity_contact_id, @DivisionID);
 	END
 
-	INSERT INTO Projects(EntityID, EntityContactID, ProjectTypeID, ProjectSubTypeID,ProjectStateID, ProjectNotes)
-		VALUES (@entity_id, @entity_contact_id, @JobTypeID, @JobSubTypeID,@JobStatusID,@JobDescription)
+	INSERT INTO Projects(EntityID, EntityContactID, ProjectTypeID, ProjectSubTypeID,ProjectStateID, ProjectNotes, isJob, DivID, DateAdded)
+		VALUES (@entity_id, @entity_contact_id, @JobTypeID, @JobSubTypeID,@JobStatusID,@JobDescription, 1, @DivisionID, GetDate())
 	Declare @job_id INT = SCOPE_IDENTITY()
 	
 	IF ISNULL(@DocumentFile, '') != '' AND ISNULL(@job_id, 0) != 0 

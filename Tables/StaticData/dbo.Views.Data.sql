@@ -15332,11 +15332,14 @@ HAVING sum(MonthDr) + sum(MonthCr)<> 0 OR sum(YearDr) - sum(YearCr) <> 0 OR isnu
 
 ORDER BY [Rank],[Code],[Type],[Description]
 ', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (345, N'cv_Acc_GL_Vat_Control', N'', N'--cv_Acc_GL_Vat_Control
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (345, N'cv_Acc_GL_Vat_Control', N'', N'
+--cv_Acc_GL_Vat_Control
 DECLARE @StartDate as datetime
 DECLARE @EndDate as datetime
+DECLARE @DeferredDate AS BIT
 
-SET @Startdate =  ''{startdate}''
+SET @DeferredDate = {deferreddate}
+SET @Startdate = ''{startdate}''
 SET @EndDate = ''{enddate}''
 
 SET NOCOUNT ON
@@ -15377,9 +15380,10 @@ SELECT ProjectID, ProjectID, ''Job'', DateCompleted, ProjectNum  from Projects
 
 
 --Actual Report
-SELECT NewID()  as [ID],
+SELECT Max(G.AccGLId) as [ID],
 LD.Value as [Division], 
 convert(varchar,G.DateCompleted,111) as [Date], 
+convert(varchar,cm.DeferralDate,111) as [Deferral Date],
 G.Doc as [Document],
 DD.DocNo as [Doc. No.],
 TT.TaxTypeName as [Tax Type], 
@@ -15444,9 +15448,10 @@ LEFT JOIN Lookup LD
 	ON G.DivisionID = LD.LookupID
 LEFT JOIN (SELECT  * FROM @DocDetails) DD
 	ON G.Doc = DD.DocType AND G.DocID = DD.DocID 
+LEFT JOIN creditor_master AS cm ON cm.DocID = G.DocID AND cm.DocType = ''Supplier Invoice''
 WHERE 
 isnull(G.IsTax,0) = 1
-AND G.DateCompleted BETWEEN @StartDate AND @EndDate
+AND CASE WHEN @DeferredDate = 1 THEN (ISNULL(cm.DeferralDate,G.DateCompleted)) ELSE G.DateCompleted END BETWEEN @StartDate AND @EndDate
 AND isnull(G.Ignore,0) = 0
 and isnull(G.TaxTypeID,0) <> 0
 {where}
@@ -15466,13 +15471,13 @@ isnull(P.ProjectNum + '' - '', '''') + P.ProjectName,
 isnull(A.SerialNo + '' - '' ,'''') +  STKA.StockDescription,
 e.accountNum,
 G.ref,
-isnull(TotalIncl,0)
-
+isnull(TotalIncl,0),
+cm.DeferralDate
 ORDER BY convert(varchar,G.DateCompleted,111),G.Doc,G.DocID,Cr,Dr 
 
 
 SET NOCOUNT OFF
-SET ANSI_WARNINGS ON', 0, '2023-05-20 07:49:11.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
+SET ANSI_WARNINGS ON', 0, '2023-10-05 11:01:16.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (346, N'cv_ContractNotes', N'', N'select n.NoteID, n.Subject, n.Description, [Note Type], [Creator], [Modified By] 
 From contractnotes n
 Left Join (select lookupid, value as [Note Type] from lookup) l on l.lookupid = n.NoteTypeID
@@ -62427,7 +62432,7 @@ LEFT JOIN (SELECT LookupID, Value
 LEFT JOIN (SELECT * FROM AccGLCode) GC 
 	ON (SC.Divisionid = GC.Divisionid OR GC.Divisionid = 0) and ''ASSET'' = upper(GC.GLType) AND STK.JournalID = GC.GLCateGoryID
 WHERE SC.AdjustDate <= @EndDate
-LEFT JOIN LinkLookup AS LLU ON LLU.linkedto =  LL.LinkLookupID
+--LEFT JOIN LinkLookup AS LLU ON LLU.linkedto =  LL.LinkLookupID
 {where}
 
 GROUP BY SC.StockControlID, LL.Value, SC.StockCode, SC.StockDescription, LSB.Value,SCV.StockValuationMethod,L.Value,LT.Value,
@@ -62436,7 +62441,7 @@ convert(varchar,SC.AdjustDate,111),SC.DocType, LD.Value,GC.GLCode,DM.DocNo, LDLo
 {having}
 ORDER BY L.Value,SC.StockCode,LL.Value,convert(varchar,SC.AdjustDate,111)
 
-', 0, '2023-08-30 18:46:47.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+', 0, '2023-09-27 07:48:26.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1071, N'cv_DocumentTypesPopulate', N'', N'SELECT
 	LookupID, Value
 FROM (
@@ -68739,15 +68744,17 @@ from EntityContact EC
 LEFT JOIN Entity E ON E.EntityID = EC.EntityID
 {where}
 ', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1185, N'cv_Acc_GL_Tax_Report', N'', N'SET ANSI_WARNINGS OFF
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1185, N'cv_Acc_GL_Tax_Report', N'', N'
+SET ANSI_WARNINGS OFF
 SET NOCOUNT ON
 
 DECLARE @StartDate as datetime
 DECLARE @EndDate as datetime
+DECLARE @DeferredDate AS BIT
 
-SET @Startdate =  ''{startdate}''
-SET @EndDate =  ''{enddate}''
-
+SET @DeferredDate = {deferreddate}
+SET @Startdate = ''{startdate}''
+SET @EndDate = ''{enddate}''
 
 DECLARE @TaxReport Table
 (
@@ -68806,20 +68813,20 @@ SET [Total Tax] = isnull(GL.Amount,0),
 JournalID = GL.JournalID
 FROM @TaxReport TR 
 LEFT JOIN (
-			SELECT  Sum(CASE WHEN IsOutputTax = 0 THEN isnull(DR,0) - isnull(Cr,0) ELSE isnull(CR,0) - isnull(Dr,0) END) as [Amount],TaxTypeID,IsOutputTax, JournalID
+		   SELECT Sum(CASE WHEN G.IsOutputTax = 0 THEN isnull(G.DR,0) - isnull(G.Cr,0) ELSE isnull(G.CR,0) - isnull(G.Dr,0) END) AS [Amount], G.TaxTypeID, G.IsOutputTax, G.JournalID
 		   FROM AccGL G 
-		   where isnull(G.TaxTypeID,0) <> 0 
+		   LEFT JOIN creditor_master AS CM ON G.DocID = CM.DocID AND CM.DocType = ''Supplier Invoice''
+		   WHERE isnull(G.TaxTypeID,0) <> 0 
 		   AND isnull(IsTax,0) = 1 
 		   AND isnull(G.Ignore,0) = 0
-		   AND DateCompleted Between @StartDate  AND @EndDate 
+		   AND (CASE WHEN @DeferredDate = 1 THEN (ISNULL(CM.DeferralDate,G.DateCompleted)) ELSE G.DateCompleted END) Between @StartDate  AND @EndDate
 		   {where}
-		   GROUP BY TaxTypeID,IsOutputTax, JournalID
+		   GROUP BY G.TaxTypeID,IsOutputTax, JournalID
 		   ) GL
-	ON TR.TaxTypeID = GL.TaxTypeID and GL.IsOutputTax = Tr.IsOutputTax
+	ON TR.TaxTypeID = GL.TaxTypeID AND GL.IsOutputTax = Tr.IsOutputTax
 WHERE TaxReportGroupID is not null 
 
  
-
 --Populate total incl values from GL
 UPDATE @TaxReport 
 SET 
@@ -68827,27 +68834,29 @@ SET
 FROM @TaxReport TR 
 LEFT JOIN (	SELECT TaxTypeID, IsOutPutTax, sum(isnull(TotalIncl,0)) as [TotalIncl]
 			FROM (
-				SELECT    TaxTypeId, isnull(IsOutputTax,0) as [IsOutputTax],  
+				SELECT G.TaxTypeId, isnull(IsOutputTax,0) as [IsOutputTax],  
 				CASE WHEN isnull(IsOutputTax,0) =0 THEN -1 ELSE 1 END * ( sum(isnull(Dr,0)) -  sum(isnull(Cr,0)))  as [TotalIncl] 
 				FROM AccGL G
+				LEFT JOIN creditor_master AS CM ON G.DocID = CM.DocID AND CM.DocType = ''Supplier Invoice''
 				WHERE  isnull(istax,0) =0 
 				AND Doc <> ''General Ledger Adjustment''
-				AND DateCompleted BETWEEN @StartDate AND @EndDate
+				AND CASE WHEN @DeferredDate = 1 THEN (ISNULL(CM.DeferralDate,G.DateCompleted)) ELSE G.DateCompleted END BETWEEN @StartDate AND @EndDate
 				AND isnull(Ignore,0) = 0
 				{where}
-				GROUP BY  TaxTypeId, isnull(IsOutputTax,0)
+				GROUP BY G.TaxTypeId, isnull(IsOutputTax,0)
 		   
 				UNION ALL
 		   
-				SELECT    TaxTypeId, isnull(IsOutputTax,0),
+				SELECT G.TaxTypeId, isnull(IsOutputTax,0),
 				CASE WHEN isnull(IsOutputTax,0) =0 THEN -1 ELSE 1 END * ( sum(isnull(Dr,0)) -  sum(isnull(Cr,0)))  as [TotalIncl]
 				FROM AccGL G
+				LEFT JOIN CREDITOR_MASTER AS CM ON G.DocID = CM.DocID AND CM.DocType = ''Supplier Invoice''
 				WHERE  isnull(istax,0) =0
 				AND Doc = ''General Ledger Adjustment''
-				AND DateCompleted BETWEEN @StartDate AND @EndDate
+				AND CASE WHEN @DeferredDate = 1 THEN (ISNULL(CM.DeferralDate,G.DateCompleted)) ELSE G.DateCompleted END BETWEEN @StartDate AND @EndDate
 				AND isnull(Ignore,0) = 0
-				{where}
-				GROUP BY  TaxTypeId, isnull(IsOutputTax,0)
+			    {where}
+				GROUP BY G.TaxTypeId, isnull(IsOutputTax,0)
 				) A
 			GROUP BY TaxTypeID, IsOutPutTax
 		    ) GLM
@@ -68885,7 +68894,7 @@ dbo.fnFormatnumber([Total Incl.])  as [Total Incl.],
 dbo.fnFormatnumber([Total Tax])  as [Total Tax]
 FROM @TaxReport ORDER BY Rank1, Rank2
 
-', 0, '2022-08-24 15:20:05.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
+', 0, '2023-10-05 10:33:56.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1186, N'cv_acc_Debtors_Ageing_Details_Backup_20170614', N'', N'
 DECLARE @Div as int
 DECLARE @Date as datetime
@@ -78297,7 +78306,9 @@ CASE WHEN isnull(LAM.IsComplete,0) = 0 THEN ''Open'' ELSE ''Completed'' END as [
 Max(LDiv.Value) as [Division],
 LAM.TransNotes as [Notes],
 ISNULL(CU.FirstName,'''') + '' '' + ISNULL(CU.Surname,'''') as [Created By],
+Convert(varchar,LAM.DateCreated,111) as [Date Created],
 ISNULL(MU.FirstName,'''') + '' '' + ISNULL(MU.Surname,'''') AS [Modified By],
+Convert(varchar,LAM.LastEditedDate,111) as [Modified Date],
 --isnull(P.Projectnum, convert(varchar,P.ProjectID)) + '' - '' + P.ProjectName as [Project],
 --LRC.Value as [Report Category],
 --isnull(A.SerialNo,'''') + '' - '' +  STK.StockDescription   as [Asset],
@@ -78307,7 +78318,7 @@ dbo.fnFormatNumber(sum(isnull(LAD.Debit,0))) as [Dr.],
 dbo.fnFormatNumber(sum(isnull(LAD.Credit,0))) as [Cr.]
 --,LAD.Notes as [Ref.]
 FROM LEDGER_ADJUST_DETAIL LAD
-LEFT JOIN (SELECT DocID, Currency,ROE,TransNotes,IsComplete,createdby,lasteditedby,IsInterLedgerTransfer,IsInterAccountTransfer FROM LEDGER_ADJUST_Master) LAM ON LAD.DocID = LAM.DocID
+LEFT JOIN (SELECT DocID, Currency,ROE,TransNotes,IsComplete,createdby,lasteditedby, DateCreated, LastEditedDate,IsInterLedgerTransfer,IsInterAccountTransfer FROM LEDGER_ADJUST_Master) LAM ON LAD.DocID = LAM.DocID
 LEFT JOIN (SELECT LookupID, Value FROM Lookup ) LRC ON LAD.ReportCategoryID = LRC.LookupID
 LEFT JOIN ACCGLCode GLC ON LAD.GLCodeID = GLC.GLCodeID
 LEFT JOIN (SELECT * FROM Lookup) LDiv ON LAD.DivisionID = LDiv.LookupID
@@ -78320,8 +78331,8 @@ LEFT JOIN (SELECT UserID, Firstname, Surname FROM Users) MU ON MU.UserID = LAM.l
 LEFT JOIN ({gllookup}) LD ON GLC.GLCategoryId = LD.lookupid
 --LEFT JOIN (SELECT Lookupid, value as [GL Category] FROM Lookup ) LD ON GLC.GLCategoryId = LD.lookupid
 {where}
-GROUP BY LAD.DocID ,LAM.Currency,LAM.ROE,LAM.TransNotes, Lam.IsComplete,CU.Firstname,CU.Surname,MU.Firstname,MU.Surname
-ORDER BY LAD.DocID Desc', 0, '2020-06-24 14:10:19.000', NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
+GROUP BY LAD.DocID ,LAM.Currency,LAM.ROE,LAM.TransNotes, Lam.IsComplete,CU.Firstname,CU.Surname,MU.Firstname,MU.Surname, LAM.DateCreated, LAM.LastEditedDate
+ORDER BY LAD.DocID Desc', 0, '2023-10-10 07:03:24.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1316, N'cv_ProjectTeamsStaff', N'', N'SELECT 
 	TeamID AS [ID],
 	TeamName AS [Team Name],
@@ -132297,18 +132308,21 @@ SELECT OPT.* FROM
 	SELECT ''Print Quote'', NULL, 0, ''frmAccDebtorQuotePrint'', 1 UNION ALL
 	SELECT ''Preview Quote'', NULL, 0, ''frmAccDebtorQuotePrint'', 2 UNION ALL
 	SELECT ''Email Quote'', NULL, 0, ''frmAccDebtorQuotePrint'', 3 UNION ALL
-	SELECT ''Print Grouped Quote'', NULL, 0, ''frmAccDebtorQuotePrint'', 4 UNION ALL
-	SELECT ''Preview Grouped Quote'', NULL, 0, ''frmAccDebtorQuotePrint'', 5 UNION ALL
-	SELECT ''Email Grouped Quote'', NULL, 0, ''frmAccDebtorQuotePrint'', 6 UNION ALL
-	SELECT ''Print Commented Grouped Quote'', NULL, 0, ''frmAccDebtorQuotePrint'', 7 UNION ALL
-	SELECT ''Preview Commented Grouped Quote'', NULL, 0, ''frmAccDebtorQuotePrint'', 8 UNION ALL
-	SELECT ''Email Commented Grouped Quote'', NULL, 0, ''frmAccDebtorQuotePrint'', 9 UNION ALL
-	SELECT ''Print Special'', NULL, 0, ''frmAccDebtorQuotePrint'', 10 UNION ALL
-	SELECT ''Preview Special'', NULL, 0, ''frmAccDebtorQuotePrint'', 11 UNION ALL
-	SELECT ''Email Special'', NULL, 0, ''frmAccDebtorQuotePrint'', 12 UNION ALL
-	SELECT ''Print Grouped Quote Special'', NULL, 0, ''frmAccDebtorQuotePrint'', 13 UNION ALL
-	SELECT ''Preview Grouped Quote Special'', NULL, 0, ''frmAccDebtorQuotePrint'', 14 UNION ALL
-	SELECT ''Email Grouped Quote Special'', NULL, 0, ''frmAccDebtorQuotePrint'', 15 UNION ALL
+	SELECT ''Print Hidden Totals Quote'', NULL, 0, ''frmAccDebtorQuotePrint'', 4 UNION ALL
+	SELECT ''Preview Hidden Totals Quote'', NULL, 0, ''frmAccDebtorQuotePrint'', 5 UNION ALL
+	SELECT ''Email Hidden Totals Quote'', NULL, 0, ''frmAccDebtorQuotePrint'', 6 UNION ALL
+	SELECT ''Print Grouped Quote'', NULL, 0, ''frmAccDebtorQuotePrint'', 7 UNION ALL
+	SELECT ''Preview Grouped Quote'', NULL, 0, ''frmAccDebtorQuotePrint'', 8 UNION ALL
+	SELECT ''Email Grouped Quote'', NULL, 0, ''frmAccDebtorQuotePrint'', 9 UNION ALL
+	SELECT ''Print Commented Grouped Quote'', NULL, 0, ''frmAccDebtorQuotePrint'', 10 UNION ALL
+	SELECT ''Preview Commented Grouped Quote'', NULL, 0, ''frmAccDebtorQuotePrint'', 11 UNION ALL
+	SELECT ''Email Commented Grouped Quote'', NULL, 0, ''frmAccDebtorQuotePrint'', 12 UNION ALL
+	SELECT ''Print Special'', NULL, 0, ''frmAccDebtorQuotePrint'', 13 UNION ALL
+	SELECT ''Preview Special'', NULL, 0, ''frmAccDebtorQuotePrint'', 14 UNION ALL
+	SELECT ''Email Special'', NULL, 0, ''frmAccDebtorQuotePrint'', 15 UNION ALL
+	SELECT ''Print Grouped Quote Special'', NULL, 0, ''frmAccDebtorQuotePrint'', 16 UNION ALL
+	SELECT ''Preview Grouped Quote Special'', NULL, 0, ''frmAccDebtorQuotePrint'', 17 UNION ALL
+	SELECT ''Email Grouped Quote Special'', NULL, 0, ''frmAccDebtorQuotePrint'', 18 UNION ALL 
 	SELECT ''Print Cost Estimate'', NULL, 0, ''frmAccCostEstimateDetailsPrint'', 1 UNION ALL 
 	SELECT ''Preview Cost Estimate'', NULL, 0, ''frmAccCostEstimateDetailsPrint'', 2 UNION ALL 
 	SELECT ''Email Cost Estimate'', NULL, 0, ''frmAccCostEstimateDetailsPrint'', 3 UNION ALL 
@@ -132396,7 +132410,7 @@ DELETE FROM CRMSetupOptionsAcc  WHERE FormName = ''frmAccReceiptStock''
 --Clear out any duplicates:
 DELETE FROM CRMSetupOptionsAcc WHERE AccOptionID in (SELECT MAX(AccOptionID)  FROM CRMSetupOptionsAcc Group By ltrim(rtrim(upper(OptionName))), ltrim(rtrim(Upper(FormName ))) HAVING Count(OptionName) > 1)
 
-UPDATE CRMSetupOptionsAcc SET isComplete = 0 WHERE OptionName like ''Inter-Division%''', 0, '2023-08-08 19:58:31.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+UPDATE CRMSetupOptionsAcc SET isComplete = 0 WHERE OptionName like ''Inter-Division%''', 0, '2023-10-12 10:24:15.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1778, N'cv_Acc_Compare_Ordered_vs_Received', N'', N'DECLARE @DocID as BigInt
 SET @DocID  = {docid}
 
@@ -137955,7 +137969,7 @@ AND isnull(AccDocID,0) < 1
 
 Order by [Rank]
 
-SET NoCount  OFF', 0, '2021-03-09 17:48:37.000', NULL, 0, 1, 'FUSIONDEV', 'Administrator')
+SET NoCount  OFF', 0, '2023-10-03 14:43:30.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1829, N'cv_Bank_Account_Export', N'', N'
 SELECT [Description],[Account No.],[Type],Bank,Branch,[Code],[Default],[User] FROM 
     (
@@ -149240,8 +149254,8 @@ FROM (
 	--AND (round(cast((isnull(totalincl,0)  / isnull(DM.ROE,1)) - (isnull(DP.Paid,0)) - (isnull(TotalCredit,0) + isnull(CrdAllocated,0)  + isnull(LAD.TRnAllocated,0) + isnull(DP.[Discounted],0)) as decimal(18,8)),2)) <> 0
 	AND cast(dbo.fnFormatNumber(isnull(totalincl,0)  / isnull(DM.ROE,1)) as money) - cast(dbo.fnFormatNumber(isnull(DP.Paid,0)) as money) - cast(dbo.fnFormatNumber(isnull(TotalCredit,0) + isnull(CrdAllocated,0) + isnull(DP.[Discounted],0) - isnull(LAD.TRnAllocated,0)) as money) <> 0
 ) A
-LEFT JOIN (SELECT EntityID, AccountNum as [Account], Company, LegalName, InvoiceTo, PaymentTerms, SalesConsID, CreditLimit,AccStatID, EntityCategoryID, entitytypeid, entitysubtypeid FROM Entity ) E
-	ON A.EntityID = E.EntityID 
+LEFT JOIN (SELECT EntityID, AccountNum as [Account], Company, LegalName, InvoiceTo, PaymentTerms, SalesConsID, CreditLimit,AccStatID, EntityCategoryID, entitytypeid, entitysubtypeid, IsSupplier FROM Entity ) E
+	ON A.EntityID = E.EntityID AND E.IsSupplier = 1
 LEFT JOIN (SELECT * FROM Lookup) LEC
 	ON E.EntityCategoryID = LEC.Lookupid
 LEFT JOIN (SELECT * FROM Lookup) LPT
@@ -149260,7 +149274,7 @@ LEFT JOIN Lookup LRC
 	ON A.ReportCategoryID = LRC.LookupID
 {where}
 ORDER BY A.Client
-', 0, '2022-09-22 14:01:38.000', 0, 0, 1, 'FUSIONDEV', 'YogeshA')
+', 0, '2023-10-03 12:50:02.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1925, N'cv_Custom_Content_WAD', N'', N'--This is a Custom view for WA Davidson and it pivots on Assets displaying the Stock Description in columns
 
 DECLARE @DocID bigint = {docid}
@@ -156764,11 +156778,11 @@ LEFT JOIN (SELECT * FROM Rental where DocType = ''Contract'') R
 LEFT JOIN (SELECT LineIDs, sum(isnull(Qtys,0)) as [Returned] FROM Contract_Return Group by LineIDS) CR
 	ON CD.LineID = CR.LineIDs
 WHERE 
-R.RentalID is not null
-AND isnull(CD.AccDocID,0) =0
-AND CD.Qty - isnull(CR.Returned,0) > 0
-AND CD.DocId  = {DocId}
-', 0, '2023-08-19 04:03:56.000', 0, 0, 1, 'FUSIONDEV', 'YogeshA')
+--R.RentalID is not null AND
+--isnull(CD.AccDocID,0) = 0 AND
+CD.Qty - isnull(CR.Returned,0) > 0 AND
+CD.DocId  = {DocId}
+', 0, '2023-10-03 19:19:12.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2016, N'cv_acc_Creditors_Ageing_Details_Export', N'', N'
 --cv_acc_Creditors_Ageing_Details_Export
 DECLARE @Div as int
