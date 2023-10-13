@@ -6,8 +6,8 @@ CREATE PROCEDURE [dbo].[SP_GET_AVAILABLE_BOOKING_STAFF]
 @SortColumn as int ,
 @SortDir as Nvarchar(max),
 @BasicData as Nvarchar(max),
-@JobRoles as Nvarchar(max),
-@SelectedJobRoles as Nvarchar(max)
+--@JobRoles as Nvarchar(max),
+@JobRoleID as int
 )
 AS
 BEGIN
@@ -26,16 +26,16 @@ Declare @StaffIDs Table
   StaffID int
 )
 
-IF(@JobRoles IS NOT NULL)
-BEGIN
+--IF(@JobRoles IS NOT NULL)
+--BEGIN
+--	insert into @StaffIDs
+--	select StaffID from StaffJobRoleMapping where CharIndex(',' + convert(varchar,JobRoleID) +',' ,  ',' + @JobRoles + ',') > 0
+--END
+--ELSE
+--BEGIN
 	insert into @StaffIDs
-	select StaffID from StaffJobRoleMapping where CharIndex(',' + convert(varchar,JobRoleID) +',' ,  ',' + @JobRoles + ',') > 0
-END
-ELSE
-BEGIN
-	insert into @StaffIDs
-	select StaffID from StaffJobRoleMapping where CharIndex(',' + convert(varchar,JobRoleID) +',' ,  ',' + @SelectedJobRoles + ',') > 0
-END
+	select StaffID from StaffJobRoleMapping where JobRoleID = @JobRoleID
+--END
 
 Declare @StaffList Table
 (
@@ -56,14 +56,14 @@ STUFF((SELECT ', ' + CAST(ISNULL(l.Value,'') AS VARCHAR(max)) [text()]
          FROM StaffJobRoleMapping sjm
 join Lookup l
 ON sjm.JobRoleID = l.LookupID
-         WHERE sjm.StaffID = s.StaffID AND CharIndex(',' + convert(varchar,sjm.JobRoleID) +',' ,  ',' + @SelectedJobRoles + ',') > 0
+         WHERE sjm.StaffID = s.StaffID AND sjm.JobRoleID = @JobRoleID
          FOR XML PATH(''), TYPE) 
         .value('.','NVARCHAR(MAX)'),1,2,' ') as JobRoles
 From Staff s
 where ISNULL(s.isActive,0) = 1 AND 
 (@BasicData IS NULL OR s.Firstname LIKE '%'+@BasicData+'%' OR s.Surname LIKE '%'+@BasicData+'%' OR s.StaffNum LIKE '%'+@BasicData+'%') AND
-(@JobRoles IS NULL OR s.StaffID IN (select StaffID from @StaffIDs)) AND
-(@SelectedJobRoles IS NULL OR s.StaffID IN (select StaffID from @StaffIDs))
+--(@JobRoles IS NULL OR s.StaffID IN (select StaffID from @StaffIDs)) AND
+(@JobRoleID IS NULL OR s.StaffID IN (select StaffID from @StaffIDs))
 
 
 select * from @StaffList q

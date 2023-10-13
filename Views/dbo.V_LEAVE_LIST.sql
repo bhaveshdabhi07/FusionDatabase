@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE View [dbo].[V_LEAVE_LIST]
+CREATE   View [dbo].[V_LEAVE_LIST]
 as
 select 
 lv.LeaveID,
@@ -35,6 +35,7 @@ ISNULL(lv.NoDaysTaken,0) as ActualLeaveDays,
 sf.Firstname,
 sf.Surname,
 (sf.Firstname +' ' + sf.Surname) as UserName,
+sf.Email as StaffEmail,
 lvt.LeaveType as LeaveTypeName,
 isnull(lvt.Color,'#000000') as LeaveTypeColor,
 lvper.LeavePeriod as PeriodTypeName,
@@ -60,7 +61,10 @@ Isnull(STUFF((case when Isnull(Ap2.Firstname+' ','') + Isnull(Ap2.Surname, '') =
 (case when Isnull(Ap1.Firstname+' ','') + Isnull(Ap1.Surname, '') = '' then '' else ','+Isnull(Ap1.Firstname+' ','')+Isnull(Ap1.Surname,'') end)+
 (case when Isnull(Ap3.Firstname+' ','') + Isnull(Ap3.Surname, '') = '' then '' else  ','+Isnull(Ap3.Firstname+' ','')+Isnull(Ap3.Surname,'') end),1,1,''),'') as Approvers,
 Ap1.StaffPicture StaffPictureAppr1,Ap2.StaffPicture StaffPictureAppr2,Ap3.StaffPicture StaffPictureAppr3,Isnull(Ap1.Firstname+' ','')+Isnull(Ap1.Surname,'') as Appr1Name,
-Isnull(Ap2.Firstname+' ','')+Isnull(Ap2.Surname,'') as Appr2Name,Isnull(Ap3.Firstname+' ','')+Isnull(Ap3.Surname,'') as Appr3Name
+Isnull(Ap2.Firstname+' ','')+Isnull(Ap2.Surname,'') as Appr2Name,Isnull(Ap3.Firstname+' ','')+Isnull(Ap3.Surname,'') as Appr3Name,
+Ap1.Email as Appr1Email,
+Ap2.Email as Appr2Email,
+Ap3.Email as Appr3Email
 from Leave lv
 join Staff sf
 on lv.UserID = sf.StaffID
