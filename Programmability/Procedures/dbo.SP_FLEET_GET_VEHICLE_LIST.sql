@@ -1,618 +1,620 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE PROCEDURE [dbo].[SP_FLEET_GET_VEHICLE_LIST] --@RoleID = 1, @UserID =1,@Start = 0 ,@Length = 999999
-(
-@Start BIGINT = null,
-@Length BIGINT = null,
-@SortBy AS INT = null,
-@SortOrder AS NVARCHAR(10) = null,
-@RoleID AS INT,
-@UserID AS INT,
-@RegNum AS NVARCHAR(MAX) = null,
-@EngineNumber AS NVARCHAR(MAX) = null,
-@FullDescription AS NVARCHAR(MAX) = null,
-@TagAxle AS NVARCHAR(MAX) = null,
-@TyreSize AS NVARCHAR(MAX) = null,
-@Tare AS NVARCHAR(MAX) = null,
-@FleetLength AS NVARCHAR(MAX) = null,
-@Width AS NVARCHAR(MAX) = null,
-@Height AS NVARCHAR(MAX) = null,
-@Volume AS NVARCHAR(MAX) = null,
-@GVM AS NVARCHAR(MAX) = null,
-@Payload AS NVARCHAR(MAX) = null,
-@ObjectID AS NVARCHAR(MAX) = null,
-@ServiceInterval AS NVARCHAR(MAX) = null,
-@BrakesServIntval AS NVARCHAR(MAX) = null,
-@ShortRangeFuelTankIDs AS NVARCHAR(MAX) = null,
-@LongRangeFuelTankIDs AS NVARCHAR(MAX) = null,
-@ETag AS NVARCHAR(MAX) = null,
-@LeaseAccNo AS NVARCHAR(MAX) = null,
-@ChassisNo AS NVARCHAR(MAX) = null,
-@FuelSaver AS NVARCHAR(MAX) = null,
-@ODOHoursDescription AS NVARCHAR(MAX) = null,
-@ODOHoursInactiveClosingReadings AS NVARCHAR(MAX) = null,
-@PermitCountry AS NVARCHAR(MAX) = null,
-@BodyTypeID AS NVARCHAR(MAX) = null,
-@CarrierType AS NVARCHAR(MAX) = null,
-@CostCentreID AS NVARCHAR(MAX) = null,
-@ManufacturerID AS NVARCHAR(MAX) = null,
-@TrackingDeviceID AS NVARCHAR(MAX) = null,
-@LicenceType AS NVARCHAR(MAX) = null,
-@NrOfCameras AS NVARCHAR(MAX) = null,
-@Eurospec AS NVARCHAR(MAX) = null,
-@ODOHoursStatus AS NVARCHAR(MAX) = null,
-@Groups AS NVARCHAR(MAX) = null,
-@Segmets AS NVARCHAR(MAX) = null,
-@Category AS NVARCHAR(MAX) = null,
-@ObjectTypes AS NVARCHAR(MAX) = null,
-@StatusList AS NVARCHAR(MAX) = null,
-@FleetIDList AS NVARCHAR(MAX) = null,
-@ManufactureStartDate AS datetime,
-@ManufactureEndDate AS datetime,
-@LicenseExpStartDate AS datetime,
-@LicenseExpEndDate AS datetime,
-@ODOHoursStartDate AS datetime,
-@ODOHoursEndDate AS datetime,
-@PermitExpiryStartDate AS datetime,
-@PermitExpiryEndDate AS datetime,
-@CertificateStatusList AS NVARCHAR(MAX) = null,
-@CertificateStartDate AS datetime = null,
-@CertificateEndDate AS datetime = null,
-@AtClientList AS NVARCHAR(MAX) = null
-)
-AS
-/***************************************************************************
-Created by        :     Jignesh Patel
-Created date      :     2022/04/04
-Last modified by  :     Mubin Saiyed
-Last modified     :     2023/06/28
-Comments		  :		AtClient field added
-***************************************************************************/
-BEGIN
-if @Length = -1 Set @Length = 9223372036854775807 
-
-Declare @Count int=0
-
-Declare @FleetIDs Table
-(
-  FleetID int
-)
-
-IF(ISNULL(@ODOHoursDescription,'') != '')
-BEGIN
-	insert into @FleetIDs
-	select FleetID from FleetODOAndHours where Description LIKE '%'+@ODOHoursDescription+'%'
-END
-
-IF(ISNULL(@ODOHoursInactiveClosingReadings,'') != '')
-BEGIN
-	insert into @FleetIDs
-	select FleetID from FleetODOAndHours where CloseReadingNum LIKE '%'+@ODOHoursInactiveClosingReadings+'%'
-END
-
-IF(ISNULL(@ODOHoursStatus,'') != '')
-BEGIN
-	insert into @FleetIDs
-	select FleetID from FleetODOAndHours where (@Eurospec IS NULL OR CharIndex(',' + convert(varchar,Status) +',' ,  ',' + @ODOHoursStatus + ',') > 0)
-END
-
-IF(@ODOHoursStartDate IS NOT NULL AND @ODOHoursEndDate IS NOT NULL)
-BEGIN
-	insert into @FleetIDs
-	select FleetID from FleetODOAndHours where CAST(ReadingDate as date) >= CAST(@ODOHoursStartDate as date)  AND CAST(ReadingDate as date) <= CAST(@ODOHoursEndDate as date)
-END
-
-	Declare @ServiceTypeID int=(select Top 1 LookupID from Lookup where Class='FleetServiceType' and Value='Service')
-	Declare @BrakeServiceTypeID int=(select Top 1 LookupID from Lookup where Class='FleetServiceType' and Value='Brake Service')
-	Declare @FridgeServiceTypeID int=(select Top 1 LookupID from Lookup where Class='FleetServiceType' and Value='Fridge Service')
-	Declare @VehicleTypeID int=(select Top 1 LookupID from Lookup where Class='ODODescType' and Value='Vehicle')
-	Declare @FridgeTypeID int=(select Top 1 LookupID from Lookup where Class='ODODescType' and Value='Fridge')
- IF OBJECT_ID(N'tempdb..#LatestFleetCertificate', 'U') IS NOT NULL BEGIN DROP TABLE #LatestFleetCertificate END
- CREATE TABLE #LatestFleetCertificate
- (
-	ID int IDENTITY(1,1) NOT NULL,
-	FleetID int,
-	StartDate datetime,
-	EndDate datetime,
-	FleetCertificateStatusID int
- )
-
-  
- ;WITH cte AS  
- (  
-    SELECT fcert.*,  
-    ROW_NUMBER() OVER (PARTITION BY fcert.FleetID ORDER BY fcert.EndDate DESC) AS rn  
-    FROM FleetDetailCertificates fcert  
- )  
- Insert Into #LatestFleetCertificate (FleetID, StartDate, EndDate, FleetCertificateStatusID)
- SELECT FleetID,StartDate,EndDate,FleetCertificateStatusID  
- FROM cte  
- WHERE rn =1  
-
-  IF OBJECT_ID(N'tempdb..#LastODOKms', 'U') IS NOT NULL BEGIN DROP TABLE #LastODOKms END
- CREATE TABLE #LastODOKms
- (
-	ID int IDENTITY(1,1) NOT NULL,
-	FleetID int,
-	ODODescriptionID int,
-	CloseReadingNum int,
-	ReadingDate datetime,
-	ODODescription varchar(max),
-	PreviousReading int,
-	LatestDistance int
- )
-  
- ;WITH cte AS  
- (  
-    SELECT fh.*,  
-    LAG(fh.CloseReadingNum) OVER (PARTITION BY fh.ODODescriptionID ORDER BY fh.ReadingDate asc,fh.CloseReadingNum asc) as PreviousReading,  
-    od.Description as ODODescription,  
-    ROW_NUMBER() OVER (PARTITION BY fh.FleetID ORDER BY fh.ReadingDate desc,fh.CloseReadingNum desc) AS rn  
-    FROM FleetODOAndHours fh  
-    join ODODescription od on fh.ODODescriptionID=od.ODODescriptionID  
-    where od.ODODescTypeID=@VehicleTypeID  
- )  
- Insert Into #LastODOKms (FleetID,ODODescriptionID, CloseReadingNum, ReadingDate, ODODescription, PreviousReading, LatestDistance)
- SELECT FleetID,ODODescriptionID,CloseReadingNum,ReadingDate,ODODescription,PreviousReading,CloseReadingNum-isnull(PreviousReading,0) LatestDistance 
- FROM cte  
- WHERE rn =1  
-
-  IF OBJECT_ID(N'tempdb..#LastODOHrs', 'U') IS NOT NULL BEGIN DROP TABLE #LastODOHrs END
- CREATE TABLE #LastODOHrs
- (
-	ID int IDENTITY(1,1) NOT NULL,
-	ODOHourID int,
-	FleetID int,
-	[Description] varchar(max),
-	[Status] varchar(max),
-	CloseReadingNum int,
-	CaptureDate DateTime,
-	ODODescriptionID int,
-	ReadingDate datetime,
-	PreviousReading int,
-	ODODescription varchar(max),
-	RN int
- )
-  
- ;WITH cte AS  
- (  
-    SELECT fh.*,  
-    LAG(fh.CloseReadingNum) OVER (PARTITION BY fh.ODODescriptionID ORDER BY fh.ReadingDate asc,fh.CloseReadingNum asc) as PreviousReading,  
-    od.Description as ODODescription,  
-    ROW_NUMBER() OVER (PARTITION BY fh.FleetID ORDER BY fh.ReadingDate desc,fh.CloseReadingNum DESC) AS rn  
-    FROM FleetODOAndHours fh  
-    join ODODescription od on fh.ODODescriptionID=od.ODODescriptionID  
-    where od.ODODescTypeID=@FridgeTypeID  
- )  
- Insert Into #LastODOHrs (ODOHourID, FleetID, [Description],ODODescriptionID, [Status],ReadingDate, CloseReadingNum, PreviousReading, ODODescription, RN)
- SELECT * 
- FROM cte  
- WHERE rn = 1 
- 
-
-  IF OBJECT_ID(N'tempdb..#LastService', 'U') IS NOT NULL BEGIN DROP TABLE #LastService END
-  CREATE TABLE #LastService
-  (
-	ID int IDENTITY(1,1) NOT NULL,
-	FleetID int,
-	FleetServiceID int,
-	ServiceDate datetime,
-	ServiceAt int,
-	ODODescriptionID int
-  )
-
- ;WITH cte1 AS  
- (  
-    SELECT *,  
-    ROW_NUMBER() OVER (PARTITION BY FleetID ORDER BY ServiceDate desc,ServiceAt desc) AS rn  
-    FROM FleetServiceDetails  
-    where FleetServiceTypeID=@ServiceTypeID  
- )  
- Insert into #LastService (FleetID, FleetServiceID, ServiceDate, ServiceAt, ODODescriptionID)
- SELECT ls.FleetID,ls.FleetServiceID,ls.ServiceDate,ls.ServiceAt,ls.ODODescriptionID  
- FROM cte1 ls  
- WHERE ls.rn = 1   
-  
-
-IF OBJECT_ID(N'tempdb..#LastBrakeService', 'U') IS NOT NULL BEGIN DROP TABLE #LastBrakeService END
-CREATE TABLE #LastBrakeService
-(
-	ID int IDENTITY(1,1) NOT NULL,
-	FleetID int,
-	FleetServiceID int,
-	ServiceDate datetime,
-	ServiceAt int,
-	ODODescriptionID int
-)
-
- ;WITH cte1 AS  
- (  
-    SELECT *,  
-    ROW_NUMBER() OVER (PARTITION BY FleetID ORDER BY ServiceDate desc,ServiceAt desc) AS rn  
-    FROM FleetServiceDetails  
-    where FleetServiceTypeID=@BrakeServiceTypeID  
- )  
- Insert Into #LastBrakeService (FleetID, FleetServiceID, ServiceDate, ServiceAt, ODODescriptionID)
- SELECT ls.FleetID,ls.FleetServiceID,ls.ServiceDate,ls.ServiceAt,ls.ODODescriptionID
- FROM cte1 ls  
- WHERE rn = 1 
- 
-
-IF OBJECT_ID(N'tempdb..#LastFridgeService', 'U') IS NOT NULL BEGIN DROP TABLE #LastFridgeService END
-CREATE TABLE #LastFridgeService
-(
-	ID int IDENTITY(1,1) NOT NULL,
-	FleetID int,
-	FleetServiceID int,
-	ServiceDate datetime,
-	ServiceAt int,
-	ODODescriptionID int
-)
-
- ;WITH cte1 AS  
- (  
-    SELECT *,  
-    ROW_NUMBER() OVER (PARTITION BY FleetID ORDER BY ServiceDate desc,ServiceAt desc) AS rn  
-    FROM FleetServiceDetails  
-    where FleetServiceTypeID=@FridgeServiceTypeID  
- )  
- Insert Into #LastFridgeService (FleetID, FleetServiceID, ServiceDate, ServiceAt, ODODescriptionID)
- SELECT ls.FleetID,ls.FleetServiceID,ls.ServiceDate,ls.ServiceAt,ls.ODODescriptionID
- FROM cte1 ls  
- WHERE rn = 1   
-
-
- IF OBJECT_ID(N'tempdb..#KmNextServices', 'U') IS NOT NULL BEGIN DROP TABLE #KmNextServices END
- CREATE TABLE #KmNextServices
- (
-	ID int IDENTITY(1,1) NOT NULL,
-	fleetID int,
-	KMSunitNextServiceDue int,
-	KMSunitNextBrakeServiceDue int,
-	HrsunitNextFridgeServiceDue int
- )
-  
-  Insert Into #KmNextServices (FleetID, KMSunitNextServiceDue, KMSunitNextBrakeServiceDue, HrsunitNextFridgeServiceDue)
- select fd.fleetID,  
- ((isnull(ls.ServiceAt,0)+isnull(fd.ServiceInterval,0))-ld.CloseReadingNum) KMSunitNextServiceDue,  
- ((isnull(lb.ServiceAt,0)+isnull(fd.BrakesServInterval,0))-ld.CloseReadingNum) KMSunitNextBrakeServiceDue,  
- ((isnull(lf.ServiceAt,0)+isnull(fd.FridgeServiceInterval,0))-lh.CloseReadingNum) HrsunitNextFridgeServiceDue   
- from FleetDetails fd  
- left join Lookup st on fd.StatusID=st.LookupID  
- left join #LastODOKms ld on fd.fleetID=ld.FleetID  
- left join #LastODOHrs lh on fd.fleetID=lh.FleetID  
- left join #LastService ls on fd.fleetID=ls.FleetID and ld.ODODescriptionID=ls.ODODescriptionID  
- left join #LastBrakeService lb on fd.fleetID=lb.FleetID and ld.ODODescriptionID=lb.ODODescriptionID  
- left join #LastFridgeService lf on fd.fleetID=lf.FleetID and lh.ODODescriptionID=lf.ODODescriptionID  
-
-IF OBJECT_ID(N'tempdb..#List', 'U') IS NOT NULL BEGIN DROP TABLE #List END
-CREATE TABLE #List  
+CREATE PROCEDURE [dbo].[SP_FLEET_GET_VEHICLE_LIST] --@RoleID = 1, @UserID =1,@Start = 0 ,@Length = 999999  
 (  
-	ID int IDENTITY(1,1) NOT NULL,
-	FleetID int,
-	[RowCount] int,
-	SegmentName  varchar(5000),
-	GroupName  varchar(5000),
-	RegistrationNo  varchar(5000),
-	EngineNumber varchar(5000),
-	ObjectTypeName varchar(5000),
-	CostCentreName varchar(5000),
-	Manufacturer varchar(5000),
-	BodyType varchar(5000),
-	ManufactureDate datetime null,
-	ModifiedByName varchar(2000),
-	ModifiedByPic varchar(max),
-	ModifiedDate  datetime null,
-	CategoryName varchar(5000),
-	StatusID int null,
-	StatusName varchar(5000),
-	FullDescription varchar(max),
-	TagAxle bit,
-	TyreSize varchar(5000),
-	Tare decimal(18,2),
-	Length decimal(18,2),
-	Width decimal(18,2),
-	Height decimal(18,2),
-	Volume decimal(18,2),
-	GVM decimal(18,2),
-	Payload decimal(18,2),
-	Service varchar(5000),
-	BrakesServIntvls varchar(5000),
-	ShortRangeFuelTank varchar(5000),
-	LongRangeFuelTank varchar(5000),
-	ETag decimal(18,2),
-	LeaseAccNo varchar(5000),
-	ChassisNo varchar(5000),
-	FuelSaver bit,
-	CarrierType varchar(5000),
-	TrackingDevice varchar(5000),
-	LicenceType varchar(5000),
-	NrOfCameras int,
-	Eurospec int,
-	LicenseExp datetime,
-	ObjectID varchar(5000),
-	KMSunitNextServiceDue int,
-	KMSunitNextBrakeServiceDue int,
-	HrsunitNextFridgeServiceDue int,
-	CertificateStartDate datetime,
-	CertificateEndDate datetime,
-	FleetCertificateStatusID int,
-	CertificateStatusName varchar(5000),
-	CertificateStatusColor varchar(5000),
-	ReadingDate datetime,
-	ODODescription varchar(5000),
-	CloseReadingNum int,
-	PreviousReading int,
-	AtClientID int,
-	AtClientName varchar(5000),
-	LatestDistance int
-	)
-
-	insert into #List
-	select 
-	bd.fleetID,
-	0,
-	s.Value as SegmentName,
-	g.Value as GroupName,
-	bd.RegNum,
-	bd.EngineNumber,
-	ot.Value as ObjectTypeName,
-	rc.Value as CostCentreName,
-	m.Value as Manufacturer,
-	bt.Value as BodyType,
-	bd.ManufactureDate,
-	u.FirstName +' '+u.Surname as ModifiedByName,
-	stf.StaffPicture,
-	bd.ModiifiedDate,
-	c.Value as CategoryName,
-	bd.StatusID,
-	st.Value as StatusName,
-	bd.FullDescription,
-	bd.TagAxle,
-	bd.TyreSize,
-	bd.Tare,
-	bd.Length,
-	bd.Width,
-	bd.Height,
-	bd.Volume,
-	bd.GVM,
-	bd.Payload,
-	bd.ServiceInterval,
-	bd.BrakesServInterval,
-	sr.Value ShortRangeFuelTank,
-	lr.Value LongRangeFuelTank,
-	bd.ETag,
-	bd.LeaseAccNo,
-	bd.ChassisNo,
-	bd.FuelSaver,
-	bd.CarrierType,
-	td.Value as TrackingDevice,
-	bd.LicenceType,
-	bd.NrOfCameras,
-	bd.Eurospec,
-	bd.LicenseExp,
-	bd.ObjectID,
-	ns.KMSunitNextServiceDue,
-	ns.KMSunitNextBrakeServiceDue,
-	ns.HrsunitNextFridgeServiceDue,
-	fcert.StartDate as CertificateStartDate,
-	fcert.EndDate as CertificateEndDate,
-	fcert.FleetCertificateStatusID,
-	fcertst.Value as CertificateStatusName,
-	ISNULL(fcertst.Colour,'#000000') as CertificateStatusColor,
-	odokm.ReadingDate,
-	odokm.ODODescription,
-	odokm.CloseReadingNum,
-	odokm.PreviousReading,
-	bd.AtClientID,
-	ac.Value AtClientName,
-	odokm.LatestDistance
-	from FleetDetails bd
-	left join Users u on bd.ModifiedBy = u.UserID
-	LEFT join Staff stf on u.StaffID = stf.StaffID
-	left join Lookup c on bd.CategoryID = c.LookupID
-	left join Lookup ot on bd.ObjectTypeID = ot.LookupID
-	left join Lookup rc on bd.CostCentreID = rc.LookupID
-	left join Lookup g on bd.GroupID = g.LookupID
-	left join Lookup s on bd.SegmentID = s.LookupID
-	left join Lookup st on bd.StatusID = st.LookupID
-	left join Lookup m on bd.ManufacturerID = m.LookupID
-	left join Lookup bt on bd.BodyTypeID = bt.LookupID
-	left join Lookup td on bd.TrackingDeviceID = td.LookupID
-	left join Lookup sr on bd.ShortRangeFuelTankID = sr.LookupID
-	left join Lookup lr on bd.LongRangeFuelTankID = lr.LookupID
-	left join #LastODOKms odokm on bd.fleetID = odokm.fleetID
-	left join #KmNextServices ns on bd.fleetID = ns.fleetID
-	left join #LatestFleetCertificate fcert on bd.fleetID = fcert.FleetID
-	left join Lookup fcertst on fcert.FleetCertificateStatusID = fcertst.LookupID
-	left join Lookup ac on bd.AtClientID = ac.LookupID
-	where 
-	(@Category IS NULL OR CharIndex(',' + convert(varchar,bd.CategoryID) +',' ,  ',' + @Category + ',') > 0) AND
-	(@Segmets IS NULL OR CharIndex(',' + convert(varchar,bd.SegmentID) +',' ,  ',' + @Segmets + ',') > 0) AND
-	(@Groups IS NULL OR CharIndex(',' + convert(varchar,bd.GroupID) +',' ,  ',' + @Groups + ',') > 0) AND
-	(@ObjectTypes IS NULL OR CharIndex(',' + convert(varchar,bd.ObjectTypeID) +',' ,  ',' + @ObjectTypes + ',') > 0) AND
-	(@RegNum IS NULL OR bd.RegNum LIKE '%'+@RegNum+'%') AND
-	(@EngineNumber IS NULL OR bd.EngineNumber LIKE '%'+@EngineNumber+'%') AND
-	(@StatusList IS NULL OR CharIndex(',' + convert(varchar,bd.StatusID) +',' ,  ',' + @StatusList + ',') > 0) AND
-	(@FullDescription IS NULL OR bd.FullDescription LIKE '%'+@FullDescription+'%') AND
-	(@TagAxle IS NULL OR bd.TagAxle LIKE '%'+@TagAxle+'%') AND
-	(@TyreSize IS NULL OR bd.TyreSize LIKE '%'+@TyreSize+'%') AND
-	(@Tare IS NULL OR bd.Tare LIKE '%'+@Tare+'%') AND
-	(@FleetLength IS NULL OR bd.Length LIKE '%'+@FleetLength+'%') AND
-	(@Width IS NULL OR bd.Width LIKE '%'+@Width+'%') AND
-	(@Height IS NULL OR bd.Height LIKE '%'+@Height+'%') AND
-	(@Volume IS NULL OR bd.Volume LIKE '%'+@Volume+'%') AND
-	(@GVM IS NULL OR bd.GVM LIKE '%'+@GVM+'%') AND
-	(@Payload IS NULL OR bd.Payload LIKE '%'+@Payload+'%') AND
-	(@ObjectID IS NULL OR bd.ObjectID LIKE '%'+@ObjectID+'%') AND
-	(@ServiceInterval IS NULL OR bd.ServiceInterval=@ServiceInterval) AND
-	(@BrakesServIntval IS NULL OR bd.BrakesServInterval=@BrakesServIntval) AND 
-	(@ShortRangeFuelTankIDs IS NULL OR CharIndex(',' + convert(varchar,bd.ShortRangeFuelTankID) +',' ,  ',' + @ShortRangeFuelTankIDs + ',') > 0) AND
-	(@LongRangeFuelTankIDs IS NULL OR CharIndex(',' + convert(varchar,bd.LongRangeFuelTankID) +',' ,  ',' + @LongRangeFuelTankIDs + ',') > 0) AND
-	(@ETag IS NULL OR bd.ETag LIKE '%'+@ETag+'%') AND
-	(@LeaseAccNo IS NULL OR bd.LeaseAccNo LIKE '%'+@LeaseAccNo+'%') AND
-	(@ChassisNo IS NULL OR bd.ChassisNo LIKE '%'+@ChassisNo+'%') AND
-	(@FuelSaver IS NULL OR bd.FuelSaver LIKE '%'+@FuelSaver+'%') AND
-	(@ODOHoursDescription IS NULL OR bd.fleetID IN (select FleetID from @FleetIDs)) AND
-	(@ODOHoursInactiveClosingReadings IS NULL OR bd.fleetID IN (select FleetID from @FleetIDs)) AND
-	(@ODOHoursStatus IS NULL OR bd.fleetID IN (select FleetID from @FleetIDs)) AND
-	((@ODOHoursStartDate IS NULL AND @ODOHoursEndDate IS NULL) OR bd.fleetID IN (select FleetID from @FleetIDs)) AND
-	(@BodyTypeID IS NULL OR CharIndex(',' + convert(varchar,bd.BodyTypeID) +',' ,  ',' + @BodyTypeID + ',') > 0) AND
-	(@CarrierType IS NULL OR CharIndex(',' + convert(varchar,bd.CarrierType) +',' ,  ',' + @CarrierType + ',') > 0) AND
-	(@CostCentreID IS NULL OR CharIndex(',' + convert(varchar,bd.CostCentreID) +',' ,  ',' + @CostCentreID + ',') > 0) AND
-	(@ManufacturerID IS NULL OR CharIndex(',' + convert(varchar,bd.ManufactureDate) +',' ,  ',' + @ManufacturerID + ',') > 0) AND
-	(@TrackingDeviceID IS NULL OR CharIndex(',' + convert(varchar,bd.TrackingDeviceID) +',' ,  ',' + @TrackingDeviceID + ',') > 0) AND
-	(@LicenceType IS NULL OR CharIndex(',' + convert(varchar,bd.LicenceType) +',' ,  ',' + @LicenceType + ',') > 0) AND
-	(@NrOfCameras IS NULL OR CharIndex(',' + convert(varchar,bd.NrOfCameras) +',' ,  ',' + @NrOfCameras + ',') > 0) AND
-	(@FleetIDList IS NULL OR CharIndex(',' + convert(varchar,bd.fleetID) +',' ,  ',' + @FleetIDList + ',') > 0) AND
-	(@Eurospec IS NULL OR CharIndex(',' + convert(varchar,bd.Eurospec) +',' ,  ',' + @Eurospec + ',') > 0) AND
-	(@CertificateStatusList IS NULL OR CharIndex(',' + convert(varchar,fcert.FleetCertificateStatusID) +',' ,  ',' + @CertificateStatusList + ',') > 0) AND
-	((@CertificateStartDate IS NULL AND @CertificateEndDate IS NULL) OR (CAST(fcert.StartDate as date) >= CAST(@CertificateStartDate as date) AND CAST(fcert.EndDate as date) <= CAST(@CertificateEndDate as date))) AND
-	((@ManufactureStartDate IS NULL AND @ManufactureEndDate IS NULL) OR (CAST(bd.ManufactureDate as date) >= CAST(@ManufactureStartDate as date) AND CAST(bd.ManufactureDate as date) <= CAST(@ManufactureEndDate as date))) AND
-	((@LicenseExpStartDate IS NULL AND @LicenseExpEndDate IS NULL) OR (CAST(bd.LicenseExp as date) >= CAST(@LicenseExpStartDate as date) AND CAST(bd.LicenseExp as date) <= CAST(@LicenseExpEndDate as date))) AND
-	(@AtClientList IS NULL OR CharIndex(',' + convert(varchar,bd.AtClientID) +',' ,  ',' + @AtClientList + ',') > 0)
-
-	update #List
-	set [RowCount] = (Select Count(*) From #List)  
-
-	SELECT * from #List B
-	ORDER BY
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 0 THEN B.FleetID END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 0 THEN B.FleetID END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 1 THEN B.RegistrationNo END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 1 THEN B.RegistrationNo END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 2 THEN B.EngineNumber END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 2 THEN B.EngineNumber END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 3 THEN B.SegmentName END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 3 THEN B.SegmentName END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 4 THEN B.CategoryName END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 4 THEN B.CategoryName END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 5 THEN B.GroupName END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 5 THEN B.GroupName END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 6 THEN B.ObjectTypeName END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 6 THEN B.ObjectTypeName END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 7 THEN B.Manufacturer END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 7 THEN B.Manufacturer END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 8 THEN B.BodyType END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 8 THEN B.BodyType END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 9 THEN B.CostCentreName END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 9 THEN B.CostCentreName END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 10 THEN B.ModifiedDate END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 10 THEN B.ModifiedDate END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 11 THEN B.ModifiedByName END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 11 THEN B.ModifiedByName END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 12 THEN B.StatusName END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 12 THEN B.StatusName END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 13 THEN B.FullDescription END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 13 THEN B.FullDescription END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 14 THEN B.TagAxle END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 14 THEN B.TagAxle END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 15 THEN B.TyreSize END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 15 THEN B.TyreSize END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 16 THEN B.Tare END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 16 THEN B.Tare END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 17 THEN B.Length END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 17 THEN B.Length END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 18 THEN B.Width END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 18 THEN B.Width END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 19 THEN B.Height END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 19 THEN B.Height END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 20 THEN B.Volume END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 20 THEN B.Volume END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 21 THEN B.GVM END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 21 THEN B.GVM END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 22 THEN B.Payload END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 22 THEN B.Payload END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 23 THEN B.Service END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 23 THEN B.Service END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 24 THEN B.BrakesServIntvls END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 24 THEN B.BrakesServIntvls END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 25 THEN B.ShortRangeFuelTank END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 25 THEN B.ShortRangeFuelTank END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 26 THEN B.LongRangeFuelTank END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 26 THEN B.LongRangeFuelTank END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 27 THEN B.ETag END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 27 THEN B.ETag END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 28 THEN B.LeaseAccNo END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 28 THEN B.LeaseAccNo END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 29 THEN B.ChassisNo END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 29 THEN B.ChassisNo END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 30 THEN B.FuelSaver END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 30 THEN B.FuelSaver END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 31 THEN B.CarrierType END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 31 THEN B.CarrierType END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 32 THEN B.TrackingDevice END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 32 THEN B.TrackingDevice END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 33 THEN B.LicenceType END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 33 THEN B.LicenceType END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 34 THEN B.NrOfCameras END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 34 THEN B.NrOfCameras END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 35 THEN B.Eurospec END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 35 THEN B.Eurospec END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 36 THEN B.LicenseExp END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 36 THEN B.LicenseExp END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 37 THEN B.ManufactureDate END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 37 THEN B.ManufactureDate END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 43 THEN B.ObjectID END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 43 THEN B.ObjectID END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 44 THEN B.KMSunitNextServiceDue END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 44 THEN B.KMSunitNextServiceDue END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 45 THEN B.KMSunitNextBrakeServiceDue END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 45 THEN B.KMSunitNextBrakeServiceDue END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 46 THEN B.HrsunitNextFridgeServiceDue END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 46 THEN B.HrsunitNextFridgeServiceDue END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 47 THEN B.CertificateStartDate END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 47 THEN B.CertificateStartDate END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 48 THEN B.CertificateEndDate END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 48 THEN B.CertificateEndDate END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 49 THEN B.CertificateStatusName END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 49 THEN B.CertificateStatusName END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 50 THEN B.ReadingDate END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 50 THEN B.ReadingDate END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 51 THEN B.ODODescription END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 51 THEN B.ODODescription END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 52 THEN B.CloseReadingNum END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 52 THEN B.CloseReadingNum END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 53 THEN B.AtClientName END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 53 THEN B.AtClientName END desc,
-	CASE WHEN @SortOrder = 'asc' AND @SortBy = 54 THEN B.LatestDistance END,
-	CASE WHEN @SortOrder = 'desc' AND @SortBy = 43 THEN B.LatestDistance END desc,
-	CASE WHEN @SortOrder is null AND @SortBy = 0 THEN B.ModifiedDate END desc
-	OFFSET     @Start ROWS       -- skip 10 rows
-	FETCH NEXT @Length ROWS ONLY
-
-	Declare @StatusViewColumn Table
-	(
-	StatusID int,
-	Color nvarchar(max),
-	Position int
-	)
- 
-	insert into @StatusViewColumn
-	select StatusID,StatusColor,Position from StatusViewColumn
-	where UserID=@UserID and ClassType='FleetStatus' and isListStatus=1 AND ISNULL(isHidden,0) = 0
-
-	Declare @UserCount int=0
-	set @UserCount=(SELECT COUNT(*) FROM @StatusViewColumn)
-	if @UserCount = 0
-	BEGIN
-	insert into @StatusViewColumn
-	select StatusID,StatusColor,Position from StatusViewColumn
-	where RoleID=@RoleID and ClassType='FleetStatus' and isListStatus=1 AND ISNULL(isHidden,0) = 0
-	END
-
-	select SL.StatusID,
-	UPPER(SL.Status) as Status,
-	(Case WHEN SL.StatusID=0 THEN ISNULL(SL.Count,0) ELSE ISNULL(SLCOUNT.Count,0) END) as Count,
-	REPLACE(ISNULL(SVC.Color,''),'','#333') AS Color,ISNULL(SVC.Position, 0) as Position from 
-	(select LookupID as  StatusID,0 as Count, Value as Status,0 as Value from lookup where Class='FleetStatus'
-	union select 0 as StatusID,@Count as Count, 'TOTAL' as Status,@Count as Value) SL
-	JOIN @StatusViewColumn SVC
-	ON SL.StatusID = SVC.StatusID
-	lEFT JOIN 
-	(select COUNT(FleetID) as Count,StatusID from #List 
-	Group by StatusID)as SLCOUNT
-	ON SL.StatusID=SLCOUNT.StatusID
-	order by SVC.Position
-END
+@Start BIGINT = null,  
+@Length BIGINT = null,  
+@SortBy AS INT = null,  
+@SortOrder AS NVARCHAR(10) = null,  
+@RoleID AS INT,  
+@UserID AS INT,  
+@RegNum AS NVARCHAR(MAX) = null,  
+@EngineNumber AS NVARCHAR(MAX) = null,  
+@FullDescription AS NVARCHAR(MAX) = null,  
+@TagAxle AS NVARCHAR(MAX) = null,  
+@TyreSize AS NVARCHAR(MAX) = null,  
+@Tare AS NVARCHAR(MAX) = null,  
+@FleetLength AS NVARCHAR(MAX) = null,  
+@Width AS NVARCHAR(MAX) = null,  
+@Height AS NVARCHAR(MAX) = null,  
+@Volume AS NVARCHAR(MAX) = null,  
+@GVM AS NVARCHAR(MAX) = null,  
+@Payload AS NVARCHAR(MAX) = null,  
+@ObjectID AS NVARCHAR(MAX) = null,  
+@ServiceInterval AS NVARCHAR(MAX) = null,  
+@BrakesServIntval AS NVARCHAR(MAX) = null,  
+@ShortRangeFuelTankIDs AS NVARCHAR(MAX) = null,  
+@LongRangeFuelTankIDs AS NVARCHAR(MAX) = null,  
+@ETag AS NVARCHAR(MAX) = null,  
+@LeaseAccNo AS NVARCHAR(MAX) = null,  
+@ChassisNo AS NVARCHAR(MAX) = null,  
+@FuelSaver AS NVARCHAR(MAX) = null,  
+@ODOHoursDescription AS NVARCHAR(MAX) = null,  
+@ODOHoursInactiveClosingReadings AS NVARCHAR(MAX) = null,  
+@PermitCountry AS NVARCHAR(MAX) = null,  
+@BodyTypeID AS NVARCHAR(MAX) = null,  
+@CarrierType AS NVARCHAR(MAX) = null,  
+@CostCentreID AS NVARCHAR(MAX) = null,  
+@ManufacturerID AS NVARCHAR(MAX) = null,  
+@TrackingDeviceID AS NVARCHAR(MAX) = null,  
+@LicenceType AS NVARCHAR(MAX) = null,  
+@NrOfCameras AS NVARCHAR(MAX) = null,  
+@Eurospec AS NVARCHAR(MAX) = null,  
+@ODOHoursStatus AS NVARCHAR(MAX) = null,  
+@Groups AS NVARCHAR(MAX) = null,  
+@Segmets AS NVARCHAR(MAX) = null,  
+@Category AS NVARCHAR(MAX) = null,  
+@ObjectTypes AS NVARCHAR(MAX) = null,  
+@StatusList AS NVARCHAR(MAX) = null,  
+@FleetIDList AS NVARCHAR(MAX) = null,  
+@ManufactureStartDate AS datetime,  
+@ManufactureEndDate AS datetime,  
+@LicenseExpStartDate AS datetime,  
+@LicenseExpEndDate AS datetime,  
+@ODOHoursStartDate AS datetime,  
+@ODOHoursEndDate AS datetime,  
+@PermitExpiryStartDate AS datetime,  
+@PermitExpiryEndDate AS datetime,  
+@CertificateStatusList AS NVARCHAR(MAX) = null,  
+@CertificateStartDate AS datetime = null,  
+@CertificateEndDate AS datetime = null,  
+@AtClientList AS NVARCHAR(MAX) = null  
+)  
+AS  
+/***************************************************************************  
+Created by        :     Jignesh Patel  
+Created date      :     2022/04/04  
+Last modified by  :     Hashir
+Last modified     :     2023/10/13  
+Comments   : #LastODOHrs was not in the correct order
+***************************************************************************/  
+BEGIN  
+if @Length = -1 Set @Length = 9223372036854775807  
+  
+Declare @Count int=0  
+  
+Declare @FleetIDs Table  
+(  
+  FleetID int  
+)  
+  
+IF(ISNULL(@ODOHoursDescription,'') != '')  
+BEGIN  
+insert into @FleetIDs  
+select FleetID from FleetODOAndHours where Description LIKE '%'+@ODOHoursDescription+'%'  
+END  
+  
+IF(ISNULL(@ODOHoursInactiveClosingReadings,'') != '')  
+BEGIN  
+insert into @FleetIDs  
+select FleetID from FleetODOAndHours where CloseReadingNum LIKE '%'+@ODOHoursInactiveClosingReadings+'%'  
+END  
+  
+IF(ISNULL(@ODOHoursStatus,'') != '')  
+BEGIN  
+insert into @FleetIDs  
+select FleetID from FleetODOAndHours where (@Eurospec IS NULL OR CharIndex(',' + convert(varchar,Status) +',' ,  ',' + @ODOHoursStatus + ',') > 0)  
+END  
+  
+IF(@ODOHoursStartDate IS NOT NULL AND @ODOHoursEndDate IS NOT NULL)  
+BEGIN  
+insert into @FleetIDs  
+select FleetID from FleetODOAndHours where CAST(ReadingDate as date) >= CAST(@ODOHoursStartDate as date)  AND CAST(ReadingDate as date) <= CAST(@ODOHoursEndDate as date)  
+END  
+  
+Declare @ServiceTypeID int=(select Top 1 LookupID from Lookup where Class='FleetServiceType' and Value='Service')  
+Declare @BrakeServiceTypeID int=(select Top 1 LookupID from Lookup where Class='FleetServiceType' and Value='Brake Service')  
+Declare @FridgeServiceTypeID int=(select Top 1 LookupID from Lookup where Class='FleetServiceType' and Value='Fridge Service')  
+Declare @VehicleTypeID int=(select Top 1 LookupID from Lookup where Class='ODODescType' and Value='Vehicle')  
+Declare @FridgeTypeID int=(select Top 1 LookupID from Lookup where Class='ODODescType' and Value='Fridge')  
+IF OBJECT_ID(N'tempdb..#LatestFleetCertificate', 'U') IS NOT NULL BEGIN DROP TABLE #LatestFleetCertificate END  
+CREATE TABLE #LatestFleetCertificate  
+(  
+ID int IDENTITY(1,1) NOT NULL,  
+FleetID int,  
+StartDate datetime,  
+EndDate datetime,  
+FleetCertificateStatusID int  
+)  
+  
+    
+;WITH cte AS    
+(    
+    SELECT fcert.*,    
+    ROW_NUMBER() OVER (PARTITION BY fcert.FleetID ORDER BY fcert.EndDate DESC) AS rn    
+    FROM FleetDetailCertificates fcert    
+)    
+Insert Into #LatestFleetCertificate (FleetID, StartDate, EndDate, FleetCertificateStatusID)  
+SELECT FleetID,StartDate,EndDate,FleetCertificateStatusID    
+FROM cte    
+WHERE rn =1    
+  
+  IF OBJECT_ID(N'tempdb..#LastODOKms', 'U') IS NOT NULL BEGIN DROP TABLE #LastODOKms END  
+CREATE TABLE #LastODOKms  
+(  
+ID int IDENTITY(1,1) NOT NULL,  
+FleetID int,  
+ODODescriptionID int,  
+CloseReadingNum int,  
+ReadingDate datetime,  
+ODODescription varchar(max),  
+PreviousReading int,  
+LatestDistance int  
+)  
+    
+;WITH cte AS    
+(    
+    SELECT fh.*,    
+    LAG(fh.CloseReadingNum) OVER (PARTITION BY fh.ODODescriptionID ORDER BY fh.ReadingDate asc,fh.CloseReadingNum asc) as PreviousReading,    
+    od.Description as ODODescription,    
+    ROW_NUMBER() OVER (PARTITION BY fh.FleetID ORDER BY fh.ReadingDate desc,fh.CloseReadingNum desc) AS rn    
+    FROM FleetODOAndHours fh    
+    join ODODescription od on fh.ODODescriptionID=od.ODODescriptionID    
+    where od.ODODescTypeID=@VehicleTypeID    
+)    
+Insert Into #LastODOKms (FleetID,ODODescriptionID, CloseReadingNum, ReadingDate, ODODescription, PreviousReading, LatestDistance)  
+SELECT FleetID,ODODescriptionID,CloseReadingNum,ReadingDate,ODODescription,PreviousReading,CloseReadingNum-isnull(PreviousReading,0) LatestDistance  
+FROM cte    
+WHERE rn =1    
+  
+  IF OBJECT_ID(N'tempdb..#LastODOHrs', 'U') IS NOT NULL BEGIN DROP TABLE #LastODOHrs END  
+CREATE TABLE #LastODOHrs  
+(  
+ID int IDENTITY(1,1) NOT NULL,  
+ODOHourID int,  
+FleetID int,  
+[Description] varchar(max),  
+[Status] varchar(max),  
+CloseReadingNum int,  
+CaptureDate DateTime,  
+ODODescriptionID int,  
+ReadingDate datetime,  
+[StartDate] DateTime,
+[EndDate] DateTime,
+PreviousReading int,  
+ODODescription varchar(max),  
+RN int  
+)  
+    
+;WITH cte AS    
+(    
+    SELECT fh.*,    
+    LAG(fh.CloseReadingNum) OVER (PARTITION BY fh.ODODescriptionID ORDER BY fh.ReadingDate asc,fh.CloseReadingNum asc) as PreviousReading,    
+    od.Description as ODODescription,    
+    ROW_NUMBER() OVER (PARTITION BY fh.FleetID ORDER BY fh.ReadingDate desc,fh.CloseReadingNum DESC) AS rn    
+    FROM FleetODOAndHours fh    
+    join ODODescription od on fh.ODODescriptionID=od.ODODescriptionID    
+    where od.ODODescTypeID=@FridgeTypeID    
+)    
+Insert Into #LastODOHrs (ODOHourID, FleetID, [Description],[Status],[StartDate],[EndDate],
+CloseReadingNum,CaptureDate,ODODescriptionID,ReadingDate,PreviousReading, ODODescription, RN)  
+SELECT *  
+FROM cte    
+WHERE rn = 1  
+  
+  
+  IF OBJECT_ID(N'tempdb..#LastService', 'U') IS NOT NULL BEGIN DROP TABLE #LastService END  
+  CREATE TABLE #LastService  
+  (  
+ID int IDENTITY(1,1) NOT NULL,  
+FleetID int,  
+FleetServiceID int,  
+ServiceDate datetime,  
+ServiceAt int,  
+ODODescriptionID int  
+  )  
+  
+;WITH cte1 AS    
+(    
+    SELECT *,    
+    ROW_NUMBER() OVER (PARTITION BY FleetID ORDER BY ServiceDate desc,ServiceAt desc) AS rn    
+    FROM FleetServiceDetails    
+    where FleetServiceTypeID=@ServiceTypeID    
+)    
+Insert into #LastService (FleetID, FleetServiceID, ServiceDate, ServiceAt, ODODescriptionID)  
+SELECT ls.FleetID,ls.FleetServiceID,ls.ServiceDate,ls.ServiceAt,ls.ODODescriptionID    
+FROM cte1 ls    
+WHERE ls.rn = 1    
+    
+  
+IF OBJECT_ID(N'tempdb..#LastBrakeService', 'U') IS NOT NULL BEGIN DROP TABLE #LastBrakeService END  
+CREATE TABLE #LastBrakeService  
+(  
+ID int IDENTITY(1,1) NOT NULL,  
+FleetID int,  
+FleetServiceID int,  
+ServiceDate datetime,  
+ServiceAt int,  
+ODODescriptionID int  
+)  
+  
+;WITH cte1 AS    
+(    
+    SELECT *,    
+    ROW_NUMBER() OVER (PARTITION BY FleetID ORDER BY ServiceDate desc,ServiceAt desc) AS rn    
+    FROM FleetServiceDetails    
+    where FleetServiceTypeID=@BrakeServiceTypeID    
+)    
+Insert Into #LastBrakeService (FleetID, FleetServiceID, ServiceDate, ServiceAt, ODODescriptionID)  
+SELECT ls.FleetID,ls.FleetServiceID,ls.ServiceDate,ls.ServiceAt,ls.ODODescriptionID  
+FROM cte1 ls    
+WHERE rn = 1  
+  
+  
+IF OBJECT_ID(N'tempdb..#LastFridgeService', 'U') IS NOT NULL BEGIN DROP TABLE #LastFridgeService END  
+CREATE TABLE #LastFridgeService  
+(  
+ID int IDENTITY(1,1) NOT NULL,  
+FleetID int,  
+FleetServiceID int,  
+ServiceDate datetime,  
+ServiceAt int,  
+ODODescriptionID int  
+)  
+  
+;WITH cte1 AS    
+(    
+    SELECT *,    
+    ROW_NUMBER() OVER (PARTITION BY FleetID ORDER BY ServiceDate desc,ServiceAt desc) AS rn    
+    FROM FleetServiceDetails    
+    where FleetServiceTypeID=@FridgeServiceTypeID    
+)    
+Insert Into #LastFridgeService (FleetID, FleetServiceID, ServiceDate, ServiceAt, ODODescriptionID)  
+SELECT ls.FleetID,ls.FleetServiceID,ls.ServiceDate,ls.ServiceAt,ls.ODODescriptionID  
+FROM cte1 ls    
+WHERE rn = 1    
+  
+  
+IF OBJECT_ID(N'tempdb..#KmNextServices', 'U') IS NOT NULL BEGIN DROP TABLE #KmNextServices END  
+CREATE TABLE #KmNextServices  
+(  
+ID int IDENTITY(1,1) NOT NULL,  
+fleetID int,  
+KMSunitNextServiceDue int,  
+KMSunitNextBrakeServiceDue int,  
+HrsunitNextFridgeServiceDue int  
+)  
+    
+  Insert Into #KmNextServices (FleetID, KMSunitNextServiceDue, KMSunitNextBrakeServiceDue, HrsunitNextFridgeServiceDue)  
+select fd.fleetID,    
+((isnull(ls.ServiceAt,0)+isnull(fd.ServiceInterval,0))-ld.CloseReadingNum) KMSunitNextServiceDue,    
+((isnull(lb.ServiceAt,0)+isnull(fd.BrakesServInterval,0))-ld.CloseReadingNum) KMSunitNextBrakeServiceDue,    
+((isnull(lf.ServiceAt,0)+isnull(fd.FridgeServiceInterval,0))-lh.CloseReadingNum) HrsunitNextFridgeServiceDue    
+from FleetDetails fd    
+left join Lookup st on fd.StatusID=st.LookupID    
+left join #LastODOKms ld on fd.fleetID=ld.FleetID    
+left join #LastODOHrs lh on fd.fleetID=lh.FleetID    
+left join #LastService ls on fd.fleetID=ls.FleetID and ld.ODODescriptionID=ls.ODODescriptionID    
+left join #LastBrakeService lb on fd.fleetID=lb.FleetID and ld.ODODescriptionID=lb.ODODescriptionID    
+left join #LastFridgeService lf on fd.fleetID=lf.FleetID and lh.ODODescriptionID=lf.ODODescriptionID    
+  
+IF OBJECT_ID(N'tempdb..#List', 'U') IS NOT NULL BEGIN DROP TABLE #List END  
+CREATE TABLE #List    
+(    
+ID int IDENTITY(1,1) NOT NULL,  
+FleetID int,  
+[RowCount] int,  
+SegmentName  varchar(5000),  
+GroupName  varchar(5000),  
+RegistrationNo  varchar(5000),  
+EngineNumber varchar(5000),  
+ObjectTypeName varchar(5000),  
+CostCentreName varchar(5000),  
+Manufacturer varchar(5000),  
+BodyType varchar(5000),  
+ManufactureDate datetime null,  
+ModifiedByName varchar(2000),  
+ModifiedByPic varchar(max),  
+ModifiedDate  datetime null,  
+CategoryName varchar(5000),  
+StatusID int null,  
+StatusName varchar(5000),  
+FullDescription varchar(max),  
+TagAxle bit,  
+TyreSize varchar(5000),  
+Tare decimal(18,2),  
+Length decimal(18,2),  
+Width decimal(18,2),  
+Height decimal(18,2),  
+Volume decimal(18,2),  
+GVM decimal(18,2),  
+Payload decimal(18,2),  
+Service varchar(5000),  
+BrakesServIntvls varchar(5000),  
+ShortRangeFuelTank varchar(5000),  
+LongRangeFuelTank varchar(5000),  
+ETag decimal(18,2),  
+LeaseAccNo varchar(5000),  
+ChassisNo varchar(5000),  
+FuelSaver bit,  
+CarrierType varchar(5000),  
+TrackingDevice varchar(5000),  
+LicenceType varchar(5000),  
+NrOfCameras int,  
+Eurospec int,  
+LicenseExp datetime,  
+ObjectID varchar(5000),  
+KMSunitNextServiceDue int,  
+KMSunitNextBrakeServiceDue int,  
+HrsunitNextFridgeServiceDue int,  
+CertificateStartDate datetime,  
+CertificateEndDate datetime,  
+FleetCertificateStatusID int,  
+CertificateStatusName varchar(5000),  
+CertificateStatusColor varchar(5000),  
+ReadingDate datetime,  
+ODODescription varchar(5000),  
+CloseReadingNum int,  
+PreviousReading int,  
+AtClientID int,  
+AtClientName varchar(5000),  
+LatestDistance int  
+)  
+  
+insert into #List  
+select  
+bd.fleetID,  
+0,  
+s.Value as SegmentName,  
+g.Value as GroupName,  
+bd.RegNum,  
+bd.EngineNumber,  
+ot.Value as ObjectTypeName,  
+rc.Value as CostCentreName,  
+m.Value as Manufacturer,  
+bt.Value as BodyType,  
+bd.ManufactureDate,  
+u.FirstName +' '+u.Surname as ModifiedByName,  
+stf.StaffPicture,  
+bd.ModiifiedDate,  
+c.Value as CategoryName,  
+bd.StatusID,  
+st.Value as StatusName,  
+bd.FullDescription,  
+bd.TagAxle,  
+bd.TyreSize,  
+bd.Tare,  
+bd.Length,  
+bd.Width,  
+bd.Height,  
+bd.Volume,  
+bd.GVM,  
+bd.Payload,  
+bd.ServiceInterval,  
+bd.BrakesServInterval,  
+sr.Value ShortRangeFuelTank,  
+lr.Value LongRangeFuelTank,  
+bd.ETag,  
+bd.LeaseAccNo,  
+bd.ChassisNo,  
+bd.FuelSaver,  
+bd.CarrierType,  
+td.Value as TrackingDevice,  
+bd.LicenceType,  
+bd.NrOfCameras,  
+bd.Eurospec,  
+bd.LicenseExp,  
+bd.ObjectID,  
+ns.KMSunitNextServiceDue,  
+ns.KMSunitNextBrakeServiceDue,  
+ns.HrsunitNextFridgeServiceDue,  
+fcert.StartDate as CertificateStartDate,  
+fcert.EndDate as CertificateEndDate,  
+fcert.FleetCertificateStatusID,  
+fcertst.Value as CertificateStatusName,  
+ISNULL(fcertst.Colour,'#000000') as CertificateStatusColor,  
+odokm.ReadingDate,  
+odokm.ODODescription,  
+odokm.CloseReadingNum,  
+odokm.PreviousReading,  
+bd.AtClientID,  
+ac.Value AtClientName,  
+odokm.LatestDistance  
+from FleetDetails bd  
+left join Users u on bd.ModifiedBy = u.UserID  
+LEFT join Staff stf on u.StaffID = stf.StaffID  
+left join Lookup c on bd.CategoryID = c.LookupID  
+left join Lookup ot on bd.ObjectTypeID = ot.LookupID  
+left join Lookup rc on bd.CostCentreID = rc.LookupID  
+left join Lookup g on bd.GroupID = g.LookupID  
+left join Lookup s on bd.SegmentID = s.LookupID  
+left join Lookup st on bd.StatusID = st.LookupID  
+left join Lookup m on bd.ManufacturerID = m.LookupID  
+left join Lookup bt on bd.BodyTypeID = bt.LookupID  
+left join Lookup td on bd.TrackingDeviceID = td.LookupID  
+left join Lookup sr on bd.ShortRangeFuelTankID = sr.LookupID  
+left join Lookup lr on bd.LongRangeFuelTankID = lr.LookupID  
+left join #LastODOKms odokm on bd.fleetID = odokm.fleetID  
+left join #KmNextServices ns on bd.fleetID = ns.fleetID  
+left join #LatestFleetCertificate fcert on bd.fleetID = fcert.FleetID  
+left join Lookup fcertst on fcert.FleetCertificateStatusID = fcertst.LookupID  
+left join Lookup ac on bd.AtClientID = ac.LookupID  
+where  
+(@Category IS NULL OR CharIndex(',' + convert(varchar,bd.CategoryID) +',' ,  ',' + @Category + ',') > 0) AND  
+(@Segmets IS NULL OR CharIndex(',' + convert(varchar,bd.SegmentID) +',' ,  ',' + @Segmets + ',') > 0) AND  
+(@Groups IS NULL OR CharIndex(',' + convert(varchar,bd.GroupID) +',' ,  ',' + @Groups + ',') > 0) AND  
+(@ObjectTypes IS NULL OR CharIndex(',' + convert(varchar,bd.ObjectTypeID) +',' ,  ',' + @ObjectTypes + ',') > 0) AND  
+(@RegNum IS NULL OR bd.RegNum LIKE '%'+@RegNum+'%') AND  
+(@EngineNumber IS NULL OR bd.EngineNumber LIKE '%'+@EngineNumber+'%') AND  
+(@StatusList IS NULL OR CharIndex(',' + convert(varchar,bd.StatusID) +',' ,  ',' + @StatusList + ',') > 0) AND  
+(@FullDescription IS NULL OR bd.FullDescription LIKE '%'+@FullDescription+'%') AND  
+(@TagAxle IS NULL OR bd.TagAxle LIKE '%'+@TagAxle+'%') AND  
+(@TyreSize IS NULL OR bd.TyreSize LIKE '%'+@TyreSize+'%') AND  
+(@Tare IS NULL OR bd.Tare LIKE '%'+@Tare+'%') AND  
+(@FleetLength IS NULL OR bd.Length LIKE '%'+@FleetLength+'%') AND  
+(@Width IS NULL OR bd.Width LIKE '%'+@Width+'%') AND  
+(@Height IS NULL OR bd.Height LIKE '%'+@Height+'%') AND  
+(@Volume IS NULL OR bd.Volume LIKE '%'+@Volume+'%') AND  
+(@GVM IS NULL OR bd.GVM LIKE '%'+@GVM+'%') AND  
+(@Payload IS NULL OR bd.Payload LIKE '%'+@Payload+'%') AND  
+(@ObjectID IS NULL OR bd.ObjectID LIKE '%'+@ObjectID+'%') AND  
+(@ServiceInterval IS NULL OR bd.ServiceInterval=@ServiceInterval) AND  
+(@BrakesServIntval IS NULL OR bd.BrakesServInterval=@BrakesServIntval) AND  
+(@ShortRangeFuelTankIDs IS NULL OR CharIndex(',' + convert(varchar,bd.ShortRangeFuelTankID) +',' ,  ',' + @ShortRangeFuelTankIDs + ',') > 0) AND  
+(@LongRangeFuelTankIDs IS NULL OR CharIndex(',' + convert(varchar,bd.LongRangeFuelTankID) +',' ,  ',' + @LongRangeFuelTankIDs + ',') > 0) AND  
+(@ETag IS NULL OR bd.ETag LIKE '%'+@ETag+'%') AND  
+(@LeaseAccNo IS NULL OR bd.LeaseAccNo LIKE '%'+@LeaseAccNo+'%') AND  
+(@ChassisNo IS NULL OR bd.ChassisNo LIKE '%'+@ChassisNo+'%') AND  
+(@FuelSaver IS NULL OR bd.FuelSaver LIKE '%'+@FuelSaver+'%') AND  
+(@ODOHoursDescription IS NULL OR bd.fleetID IN (select FleetID from @FleetIDs)) AND  
+(@ODOHoursInactiveClosingReadings IS NULL OR bd.fleetID IN (select FleetID from @FleetIDs)) AND  
+(@ODOHoursStatus IS NULL OR bd.fleetID IN (select FleetID from @FleetIDs)) AND  
+((@ODOHoursStartDate IS NULL AND @ODOHoursEndDate IS NULL) OR bd.fleetID IN (select FleetID from @FleetIDs)) AND  
+(@BodyTypeID IS NULL OR CharIndex(',' + convert(varchar,bd.BodyTypeID) +',' ,  ',' + @BodyTypeID + ',') > 0) AND  
+(@CarrierType IS NULL OR CharIndex(',' + convert(varchar,bd.CarrierType) +',' ,  ',' + @CarrierType + ',') > 0) AND  
+(@CostCentreID IS NULL OR CharIndex(',' + convert(varchar,bd.CostCentreID) +',' ,  ',' + @CostCentreID + ',') > 0) AND  
+(@ManufacturerID IS NULL OR CharIndex(',' + convert(varchar,bd.ManufactureDate) +',' ,  ',' + @ManufacturerID + ',') > 0) AND  
+(@TrackingDeviceID IS NULL OR CharIndex(',' + convert(varchar,bd.TrackingDeviceID) +',' ,  ',' + @TrackingDeviceID + ',') > 0) AND  
+(@LicenceType IS NULL OR CharIndex(',' + convert(varchar,bd.LicenceType) +',' ,  ',' + @LicenceType + ',') > 0) AND  
+(@NrOfCameras IS NULL OR CharIndex(',' + convert(varchar,bd.NrOfCameras) +',' ,  ',' + @NrOfCameras + ',') > 0) AND  
+(@FleetIDList IS NULL OR CharIndex(',' + convert(varchar,bd.fleetID) +',' ,  ',' + @FleetIDList + ',') > 0) AND  
+(@Eurospec IS NULL OR CharIndex(',' + convert(varchar,bd.Eurospec) +',' ,  ',' + @Eurospec + ',') > 0) AND  
+(@CertificateStatusList IS NULL OR CharIndex(',' + convert(varchar,fcert.FleetCertificateStatusID) +',' ,  ',' + @CertificateStatusList + ',') > 0) AND  
+((@CertificateStartDate IS NULL AND @CertificateEndDate IS NULL) OR (CAST(fcert.StartDate as date) >= CAST(@CertificateStartDate as date) AND CAST(fcert.EndDate as date) <= CAST(@CertificateEndDate as date))) AND  
+((@ManufactureStartDate IS NULL AND @ManufactureEndDate IS NULL) OR (CAST(bd.ManufactureDate as date) >= CAST(@ManufactureStartDate as date) AND CAST(bd.ManufactureDate as date) <= CAST(@ManufactureEndDate as date))) AND  
+((@LicenseExpStartDate IS NULL AND @LicenseExpEndDate IS NULL) OR (CAST(bd.LicenseExp as date) >= CAST(@LicenseExpStartDate as date) AND CAST(bd.LicenseExp as date) <= CAST(@LicenseExpEndDate as date))) AND  
+(@AtClientList IS NULL OR CharIndex(',' + convert(varchar,bd.AtClientID) +',' ,  ',' + @AtClientList + ',') > 0)  
+  
+update #List  
+set [RowCount] = (Select Count(*) From #List)    
+  
+SELECT * from #List B  
+ORDER BY  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 0 THEN B.FleetID END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 0 THEN B.FleetID END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 1 THEN B.RegistrationNo END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 1 THEN B.RegistrationNo END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 2 THEN B.EngineNumber END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 2 THEN B.EngineNumber END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 3 THEN B.SegmentName END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 3 THEN B.SegmentName END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 4 THEN B.CategoryName END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 4 THEN B.CategoryName END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 5 THEN B.GroupName END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 5 THEN B.GroupName END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 6 THEN B.ObjectTypeName END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 6 THEN B.ObjectTypeName END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 7 THEN B.Manufacturer END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 7 THEN B.Manufacturer END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 8 THEN B.BodyType END,  CASE WHEN @SortOrder = 'desc' AND @SortBy = 8 THEN B.BodyType END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 9 THEN B.CostCentreName END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 9 THEN B.CostCentreName END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 10 THEN B.ModifiedDate END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 10 THEN B.ModifiedDate END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 11 THEN B.ModifiedByName END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 11 THEN B.ModifiedByName END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 12 THEN B.StatusName END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 12 THEN B.StatusName END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 13 THEN B.FullDescription END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 13 THEN B.FullDescription END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 14 THEN B.TagAxle END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 14 THEN B.TagAxle END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 15 THEN B.TyreSize END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 15 THEN B.TyreSize END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 16 THEN B.Tare END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 16 THEN B.Tare END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 17 THEN B.Length END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 17 THEN B.Length END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 18 THEN B.Width END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 18 THEN B.Width END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 19 THEN B.Height END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 19 THEN B.Height END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 20 THEN B.Volume END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 20 THEN B.Volume END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 21 THEN B.GVM END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 21 THEN B.GVM END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 22 THEN B.Payload END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 22 THEN B.Payload END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 23 THEN B.Service END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 23 THEN B.Service END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 24 THEN B.BrakesServIntvls END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 24 THEN B.BrakesServIntvls END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 25 THEN B.ShortRangeFuelTank END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 25 THEN B.ShortRangeFuelTank END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 26 THEN B.LongRangeFuelTank END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 26 THEN B.LongRangeFuelTank END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 27 THEN B.ETag END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 27 THEN B.ETag END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 28 THEN B.LeaseAccNo END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 28 THEN B.LeaseAccNo END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 29 THEN B.ChassisNo END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 29 THEN B.ChassisNo END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 30 THEN B.FuelSaver END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 30 THEN B.FuelSaver END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 31 THEN B.CarrierType END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 31 THEN B.CarrierType END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 32 THEN B.TrackingDevice END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 32 THEN B.TrackingDevice END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 33 THEN B.LicenceType END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 33 THEN B.LicenceType END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 34 THEN B.NrOfCameras END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 34 THEN B.NrOfCameras END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 35 THEN B.Eurospec END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 35 THEN B.Eurospec END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 36 THEN B.LicenseExp END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 36 THEN B.LicenseExp END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 37 THEN B.ManufactureDate END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 37 THEN B.ManufactureDate END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 43 THEN B.ObjectID END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 43 THEN B.ObjectID END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 44 THEN B.KMSunitNextServiceDue END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 44 THEN B.KMSunitNextServiceDue END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 45 THEN B.KMSunitNextBrakeServiceDue END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 45 THEN B.KMSunitNextBrakeServiceDue END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 46 THEN B.HrsunitNextFridgeServiceDue END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 46 THEN B.HrsunitNextFridgeServiceDue END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 47 THEN B.CertificateStartDate END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 47 THEN B.CertificateStartDate END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 48 THEN B.CertificateEndDate END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 48 THEN B.CertificateEndDate END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 49 THEN B.CertificateStatusName END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 49 THEN B.CertificateStatusName END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 50 THEN B.ReadingDate END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 50 THEN B.ReadingDate END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 51 THEN B.ODODescription END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 51 THEN B.ODODescription END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 52 THEN B.CloseReadingNum END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 52 THEN B.CloseReadingNum END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 53 THEN B.AtClientName END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 53 THEN B.AtClientName END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 54 THEN B.LatestDistance END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 43 THEN B.LatestDistance END desc,  
+CASE WHEN @SortOrder is null AND @SortBy = 0 THEN B.ModifiedDate END desc  
+OFFSET     @Start ROWS       -- skip 10 rows  
+FETCH NEXT @Length ROWS ONLY  
+  
+Declare @StatusViewColumn Table  
+(  
+StatusID int,  
+Color nvarchar(max),  
+Position int  
+)  
+  
+insert into @StatusViewColumn  
+select StatusID,StatusColor,Position from StatusViewColumn  
+where UserID=@UserID and ClassType='FleetStatus' and isListStatus=1 AND ISNULL(isHidden,0) = 0  
+  
+Declare @UserCount int=0  
+set @UserCount=(SELECT COUNT(*) FROM @StatusViewColumn)  
+if @UserCount = 0  
+BEGIN  
+insert into @StatusViewColumn  
+select StatusID,StatusColor,Position from StatusViewColumn  
+where RoleID=@RoleID and ClassType='FleetStatus' and isListStatus=1 AND ISNULL(isHidden,0) = 0  
+END  
+  
+select SL.StatusID,  
+UPPER(SL.Status) as Status,  
+(Case WHEN SL.StatusID=0 THEN ISNULL(SL.Count,0) ELSE ISNULL(SLCOUNT.Count,0) END) as Count,  
+REPLACE(ISNULL(SVC.Color,''),'','#333') AS Color,ISNULL(SVC.Position, 0) as Position from  
+(select LookupID as  StatusID,0 as Count, Value as Status,0 as Value from lookup where Class='FleetStatus'  
+union select 0 as StatusID,@Count as Count, 'TOTAL' as Status,@Count as Value) SL  
+JOIN @StatusViewColumn SVC  
+ON SL.StatusID = SVC.StatusID  
+lEFT JOIN  
+(select COUNT(FleetID) as Count,StatusID from #List  
+Group by StatusID)as SLCOUNT  
+ON SL.StatusID=SLCOUNT.StatusID  
+order by SVC.Position  
+END  
 GO

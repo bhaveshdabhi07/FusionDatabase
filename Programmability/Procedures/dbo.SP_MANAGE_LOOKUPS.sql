@@ -31,11 +31,16 @@ if @SortColumn IS NULL Set @SortColumn = 0
     
 Declare @ModuleID int    
 IF(ISNULL(@ModuleName,'') != '')    
-BEGIN    
+BEGIN  
+
 IF(@ModuleName = 'Onboard')    
 BEGIN    
 set @ModuleName = 'Staff On Boarding'    
-END    
+END  
+IF(@ModuleName = 'Creditor')    
+BEGIN    
+set @ModuleName = 'MiCreditors'    
+END  
     
 set @ModuleID = (select UserModuleId from UserModule where ModuleName = @ModuleName)    
 END    
@@ -45,7 +50,15 @@ SELECT outtbl.* into #tmptbl
 FROM (    
 SELECT    
 COUNT (*) OVER () AS ROW_COUNT,    
-ROW_NUMBER() OVER (ORDER BY  B.Class ,ISNULL(B.[Order],13212312)) AS [Key],*    
+ROW_NUMBER() OVER (ORDER BY    
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 0 THEN B.Class END,    
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 0 THEN B.Class END desc,    
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 1 THEN B.Name END,    
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 1 THEN B.Name END desc,    
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 2 THEN B.Info END,    
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 2 THEN B.Info END desc    
+--DateCreated    
+) AS [Key],*    
 FROM    
 (    
 select distinct(l.LookupID) ,  
@@ -64,8 +77,7 @@ ISNULL(l.LookupID, lll.LinkLookupID) as ID,
 ll.ModuleID,    
 ISNULL(l.info,'') as Info,    
 ISNULL(l.info2,0) as Info2,    
-ISNULL(ll.IsLinkedLookup,0) as IsLinkedLookup,
-l.[Order]
+ISNULL(ll.IsLinkedLookup,0) as IsLinkedLookup    
 from LinkedLookupModules ll    
 left join Lookup l on ll.LookupClass = l.Class    
 left join LinkLookup lll on ll.LookupClass = lll.class    
