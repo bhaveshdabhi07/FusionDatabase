@@ -14,6 +14,7 @@
   [LinkedTo6] [int] NULL,
   [LinkedTo7] [int] NULL,
   [Colour] [varchar](200) NULL,
+  [Value2] [varchar](500) NULL,
   CONSTRAINT [PK_LinkLookup] PRIMARY KEY CLUSTERED ([LinkLookupID])
 )
 ON [PRIMARY]
