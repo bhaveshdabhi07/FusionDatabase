@@ -8,6 +8,8 @@
   [ShiftTypeID] [int] NULL,
   [Hours] [float] NULL,
   [Payrate] [decimal](18, 2) NULL,
+  [ReplaceReasonID] [int] NULL,
+  [ReplaceTo] [int] NULL,
   CONSTRAINT [PK_StaffBookingDate] PRIMARY KEY CLUSTERED ([BookingDateID])
 )
 ON [PRIMARY]

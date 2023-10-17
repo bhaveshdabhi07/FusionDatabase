@@ -7,7 +7,9 @@ CREATE PROCEDURE [dbo].[SP_GET_AVAILABLE_BOOKING_STAFF]
 @SortDir as Nvarchar(max),
 @BasicData as Nvarchar(max),
 --@JobRoles as Nvarchar(max),
-@JobRoleID as int
+@JobRoleID as int,
+@StartDate as datetime = null,
+@EndDate as datetime = null
 )
 AS
 BEGIN
@@ -26,19 +28,13 @@ Declare @StaffIDs Table
   StaffID int
 )
 
---IF(@JobRoles IS NOT NULL)
---BEGIN
---	insert into @StaffIDs
---	select StaffID from StaffJobRoleMapping where CharIndex(',' + convert(varchar,JobRoleID) +',' ,  ',' + @JobRoles + ',') > 0
---END
---ELSE
---BEGIN
-	insert into @StaffIDs
-	select StaffID from StaffJobRoleMapping where JobRoleID = @JobRoleID
---END
+insert into @StaffIDs
+select StaffID from StaffJobRoleMapping where JobRoleID = @JobRoleID
 
-Declare @StaffList Table
+IF OBJECT_ID(N'tempdb..#StaffList', 'U') IS NOT NULL BEGIN DROP TABLE #StaffList END
+CREATE TABLE #StaffList
 (
+ID int Identity(1,1),
 StaffID int,
 StaffName varchar(5000),
 StaffNum varchar(5000),
@@ -46,7 +42,7 @@ StaffPicture varchar(5000),
 JobRoles varchar(5000)
 )
 
-INSERT INTO @StaffList
+INSERT INTO #StaffList
 SElect DISTINCT
 s.StaffID,
 s.Firstname + ' ' + ISNULL(s.Surname,'') as StaffName,
@@ -66,7 +62,7 @@ where ISNULL(s.isActive,0) = 1 AND
 (@JobRoleID IS NULL OR s.StaffID IN (select StaffID from @StaffIDs))
 
 
-select * from @StaffList q
+select * from #StaffList q
 order by
 CASE WHEN @SortColumn = 0 AND @SortDir is null
 THEN StaffID END DESC,
@@ -85,7 +81,7 @@ THEN JobRoles END DESC
 OFFSET     @Start ROWS       -- skip 10 rows
 FETCH NEXT @Length ROWS ONLY
 
-select COUNT(*) from @StaffList
+select COUNT(*) from #StaffList
 
 END
 GO

@@ -65,7 +65,7 @@ AS
 Created by        :     Jignesh Patel  
 Created date      :     2022/04/04  
 Last modified by  :     Hashir
-Last modified     :     2023/10/13  
+Last modified     :     2023/10/17  
 Comments   : #LastODOHrs was not in the correct order
 ***************************************************************************/  
 BEGIN  
@@ -186,8 +186,8 @@ RN int
     join ODODescription od on fh.ODODescriptionID=od.ODODescriptionID    
     where od.ODODescTypeID=@FridgeTypeID    
 )    
-Insert Into #LastODOHrs (ODOHourID, FleetID, [Description],[Status],[StartDate],[EndDate],
-CloseReadingNum,CaptureDate,ODODescriptionID,ReadingDate,PreviousReading, ODODescription, RN)  
+Insert Into #LastODOHrs (ODOHourID, FleetID, [Description],ODODescriptionID,[Status],ReadingDate,
+CloseReadingNum,PreviousReading, ODODescription, RN) 
 SELECT *  
 FROM cte    
 WHERE rn = 1  
