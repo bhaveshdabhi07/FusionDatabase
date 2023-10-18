@@ -22,13 +22,28 @@ BEGIN
 if @Length = -1 Set @Length = 9223372036854775807 
 
 Declare @Count int=0
+Declare @DayCount int=0
+set @DayCount = DATEDIFF(day,@StartDate,@EndDate) + 1
 
-Declare @StaffIDs Table
+IF OBJECT_ID(N'tempdb..#BookingList', 'U') IS NOT NULL BEGIN DROP TABLE #BookingList END
+CREATE TABLE #BookingList 
 (
-  StaffID int
+	ID int Identity(1,1),
+	StaffID int,
+	BookingDays int
+)
+insert into #BookingList(StaffID,BookingDays)
+select StaffID,Count(*) from StaffBookingDate where CAST([Date] as date) >= CAST(@StartDate as date) AND CAST([Date] as date) <= CAST(@EndDate as date)
+group by StaffID
+
+IF OBJECT_ID(N'tempdb..#StaffIDs', 'U') IS NOT NULL BEGIN DROP TABLE #StaffIDs END
+CREATE TABLE #StaffIDs 
+(
+	ID int Identity(1,1),
+	StaffID int
 )
 
-insert into @StaffIDs
+insert into #StaffIDs(StaffID)
 select StaffID from StaffJobRoleMapping where JobRoleID = @JobRoleID
 
 IF OBJECT_ID(N'tempdb..#StaffList', 'U') IS NOT NULL BEGIN DROP TABLE #StaffList END
@@ -39,7 +54,8 @@ StaffID int,
 StaffName varchar(5000),
 StaffNum varchar(5000),
 StaffPicture varchar(5000),
-JobRoles varchar(5000)
+JobRoles varchar(5000),
+Status varchar(100)
 )
 
 INSERT INTO #StaffList
@@ -54,12 +70,16 @@ join Lookup l
 ON sjm.JobRoleID = l.LookupID
          WHERE sjm.StaffID = s.StaffID AND sjm.JobRoleID = @JobRoleID
          FOR XML PATH(''), TYPE) 
-        .value('.','NVARCHAR(MAX)'),1,2,' ') as JobRoles
+        .value('.','NVARCHAR(MAX)'),1,2,' ') as JobRoles,
+(CASE WHEN bl.StaffID IS NOT NULL AND bl.BookingDays >= @DayCount THEN 'Not Available'
+WHEN bl.StaffID IS NOT NULL AND bl.BookingDays < @DayCount THEN 'Partially Available'
+ELSE 'Available' END) as Status
 From Staff s
+left join #BookingList bl on s.StaffID = bl.StaffID
 where ISNULL(s.isActive,0) = 1 AND 
 (@BasicData IS NULL OR s.Firstname LIKE '%'+@BasicData+'%' OR s.Surname LIKE '%'+@BasicData+'%' OR s.StaffNum LIKE '%'+@BasicData+'%') AND
 --(@JobRoles IS NULL OR s.StaffID IN (select StaffID from @StaffIDs)) AND
-(@JobRoleID IS NULL OR s.StaffID IN (select StaffID from @StaffIDs))
+(@JobRoleID IS NULL OR s.StaffID IN (select StaffID from #StaffIDs))
 
 
 select * from #StaffList q
@@ -77,7 +97,11 @@ THEN StaffNum END DESC,
 CASE WHEN @SortColumn = 3 AND @SortDir = 'asc'
 THEN JobRoles END ASC,
   CASE WHEN @SortColumn = 3 AND @SortDir = 'desc'
-THEN JobRoles END DESC
+THEN JobRoles END DESC,
+CASE WHEN @SortColumn = 4 AND @SortDir = 'asc'
+THEN Status END ASC,
+  CASE WHEN @SortColumn = 4 AND @SortDir = 'desc'
+THEN Status END DESC
 OFFSET     @Start ROWS       -- skip 10 rows
 FETCH NEXT @Length ROWS ONLY
 

@@ -40,9 +40,9 @@ from StaffCalendarAssignee sca1
 
 SELECT
 SC.StaffCalendarID AS id, 
-'<b>'+(STF.FirstName +' '+STF.Surname)+'</b><br/><b>'+(CONVERT(VARCHAR(10), CAST(SC.StartDate AS TIME), 0) + ' - ' +CONVERT(VARCHAR(10), CAST(SC.EndDate AS TIME), 0))+'</b>' as title, 
-sc.StartDate as StartDate,
-sc.EndDate as EnDate,
+'<b>'+(STF.FirstName +' '+STF.Surname)+'</b><br/><b>'+(CONVERT(VARCHAR(10), CAST(SBD.StartTime AS TIME), 0) + ' - ' +CONVERT(VARCHAR(10), CAST(SBD.EndTime AS TIME), 0))+'</b>' as title, 
+SBD.Date as StartDate,
+SBD.Date as EnDate,
 (STF.FirstName +' '+STF.Surname) as StaffName,
 STF.StaffPicture as StaffPicture,
 SCT.Value as CalenderType,
@@ -64,8 +64,9 @@ p.JobCode + (CASE WHEN p.ProjectName IS NULL THEN '' ELSE ' - ' + p.ProjectName 
 									Where SCA.StaffCalendarID = SC.StaffCalendarID FOR JSON PATH)
 									,'"},{"_":"',', '),'$[0]._')
  FROM StaffCalendar AS SC
+ LEFT JOIN StaffBookingDate SBD ON SC.StaffCalendarID = SBD.StaffCalendarID
  LEFT JOIN Lookup SCT ON SC.StaffCalendarTypeID =SCT.LookupID
- LEFT JOIN Staff STF ON SC.StaffID = STF.StaffID
+ LEFT JOIN Staff STF ON SBD.StaffID = STF.StaffID
  LEFT JOIN Users USR ON STF.StaffID = USR.UserID
  LEFT JOIN Lookup SCST ON SC.StaffCalendarStatusID =SCST.LookupID
  LEFT JOIN Lookup ST ON SC.ShiftTypeID =ST.LookupID
@@ -73,14 +74,14 @@ p.JobCode + (CASE WHEN p.ProjectName IS NULL THEN '' ELSE ' - ' + p.ProjectName 
  LEFT JOIN EntityContact ec on SC.EntityContactID = ec.EntityContactID
  LEFT JoiN Projects p on SC.JobID = p.ProjectID
  LEFT JOIN @StaffCalendarAssgineed SCA ON SC.StaffCalendarID=SCA.StaffCalendarID
- WHERE ((isnull(@StaffIDs,'') ='') or (CharIndex(',' + convert(nvarchar(max),SC.StaffID) +',' ,  ',' + @StaffIDs + ',') > 0))
+ WHERE ((isnull(@StaffIDs,'') ='') or (CharIndex(',' + convert(nvarchar(max),SBD.StaffID) +',' ,  ',' + @StaffIDs + ',') > 0))
  AND ((isnull(@Types,'') ='') or (CharIndex(',' + convert(nvarchar(max),SC.StaffCalendarTypeID) +',' ,  ',' + @Types + ',') > 0))
  AND ((isnull(@Status,'') ='') or (CharIndex(',' + convert(nvarchar(max),SC.StaffCalendarStatusID) +',' ,  ',' + @Status + ',') > 0))
  AND ((isnull(@ShiftTypes,'') ='') or (CharIndex(',' + convert(nvarchar(max),SC.ShiftTypeID) +',' ,  ',' + @ShiftTypes + ',') > 0))
  AND ((isnull(@CompanyName,'') ='') or (e.Company LIKE '%'+@CompanyName+'%'))
  AND ((isnull(@JobName,'') ='') or (p.JobCode LIKE '%'+@JobName+'%' OR p.ProjectName LIKE '%'+@JobName+'%'))
- AND CAST(SC.StartDate as date) >= CAST(@StartDate as date) 
- AND CAST(SC.EndDate as date) <= CAST(@EndDate as date)
+ AND CAST(SBD.Date as date) >= CAST(@StartDate as date) 
+ AND CAST(SBD.Date as date) <= CAST(@EndDate as date)
 
 END
 GO
