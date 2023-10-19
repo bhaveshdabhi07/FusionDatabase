@@ -21,7 +21,8 @@ CREATE PROCEDURE [dbo].[SP_GetPerformanceTeam]
 	@LoggedInUser AS INT,
 	@DepartmentCode AS NVARCHAR(MAX),
 	@Cycle AS NVARCHAR(MAX),
-	@StaffStatus as INT
+	@StaffStatus as INT,
+	@IsPerformanceContractManager AS BIT
 )
 AS
 
@@ -302,7 +303,9 @@ BEGIN
 				LEFT JOIN (select * from PerformanceMgmtTeam pt where pt.ProviderUserID = @UserID AND pt.ModuleType = (CASE WHEN pt.ModuleType is null AND @ModuleType = 1 THEN pt.ModuleType ELSE @ModuleType END)) ptm 
 				ON u.UserID = ptm.UserID
 				LEFT JOIN (select top 1 * from PerformanceMgmtComplete order by CreateDate desc) pm on u.UserID = pm.UserId
-				where s.isActive = (CASE WHEN @StaffStatus IS NULL THEN 1 ELSE @StaffStatus END) AND u.UserID = @LoggedInUser AND (CASE WHEN @IsSelected = 1 THEN ptm.Id else 1 END) is not null
+				where s.isActive = (CASE WHEN @StaffStatus IS NULL THEN 1 ELSE @StaffStatus END) 
+				AND ((ISNULL(@IsPerformanceContractManager,0) = 1 AND u.UserID = @LoggedInUser) OR (ISNULL(@IsPerformanceContractManager,0) = 0 AND u.UserID = @LoggedInUser)) 
+				AND ((ISNULL(@IsPerformanceContractManager,0) = 1 AND (CASE WHEN @IsSelected = 1 THEN ptm.Id else 1 END) is not null) OR (ISNULL(@IsPerformanceContractManager,0) = 0))
 				AND (@ModuleType = 2 OR (@ModuleType != 2 AND s.ContractType is not null))
 				AND (@DivisionIds = '0' OR CharIndex(',' + convert(varchar, S.Departmentid) +',' ,  ',' + @DivisionIds + ',') > 0) 
 				AND (@StaffName IS NULL OR (S.Firstname + ' ' + S.Surname LIKE '%'+ @StaffName +'%' OR S.StaffNum LIKE '%'+ @StaffName +'%' OR S.NickName LIKE '%'+ @StaffName +'%')) 

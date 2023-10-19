@@ -20,7 +20,8 @@ CREATE PROCEDURE [dbo].[SP_GetActiveYearContractDoc]
 	@LoggedInUser AS INT,
 	@DepartmentCode AS NVARCHAR(MAX),
 	@Cycle AS NVARCHAR(MAX),
-	@StaffStatus AS INT
+	@StaffStatus AS INT,
+	@IsPerformanceContractManager AS BIT
 )
 AS
 
@@ -327,7 +328,9 @@ BEGIN
 				LEFT JOIN Lookup D on s.Departmentid = D.LookupID
 				LEFT JOIN Lookup P on s.position = P.LookupID
 				LEFT JOIN Lookup RC on s.ProjectReportCategoryID = RC.LookupID
-				where s.isActive = (CASE WHEN @StaffStatus IS NULL THEN 1 ELSE @StaffStatus END) AND (pmt.ProviderUserID = @LoggedInUser OR u.UserID = @LoggedInUser) AND pc.UserId = (CASE WHEN @UserID is not null THEN @UserID ELSE pc.UserId END)
+				where s.isActive = (CASE WHEN @StaffStatus IS NULL THEN 1 ELSE @StaffStatus END) 
+				AND ((ISNULL(@IsPerformanceContractManager,0) = 1 AND (pmt.ProviderUserID = @LoggedInUser OR u.UserID = @LoggedInUser)) OR (ISNULL(@IsPerformanceContractManager,0) = 0 AND u.UserID = @LoggedInUser)) 
+				AND pc.UserId = (CASE WHEN @UserID is not null THEN @UserID ELSE pc.UserId END)
 				AND s.ContractType is not null
 				AND (@DivisionIds = '0' OR CharIndex(',' + convert(varchar, S.Departmentid) +',' ,  ',' + @DivisionIds + ',') > 0) 
 				AND (@StaffName IS NULL OR (S.Firstname + ' ' + S.Surname LIKE '%'+ @StaffName +'%' OR S.StaffNum LIKE '%'+ @StaffName +'%')) 

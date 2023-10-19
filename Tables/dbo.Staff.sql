@@ -272,6 +272,7 @@
   [FunctionalDisciplineID] [int] NULL,
   [WorkPermitExpiryDate] [datetime] NULL,
   [EmploymentTypeID] [int] NULL,
+  [isPerformanceContractManager] [bit] NULL,
   CONSTRAINT [PK_Staff] PRIMARY KEY CLUSTERED ([StaffID])
 )
 ON [PRIMARY]
