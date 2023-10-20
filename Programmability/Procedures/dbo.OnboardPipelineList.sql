@@ -75,8 +75,8 @@ ob.AssignedTo,assstf.StaffPicture as AssignToStaffPic,ass.FirstName + ' ' + ass.
 from StaffDetails s  
 left join Onboarding ob  
 on s.StaffDetailsID=ob.StaffDetailID  
-left join (select LookupID,Value from Lookup where Class='OnboardStatus') st  
-on ob.StatusID=st.LookupID  
+left join (select LookupID,Value from Lookup where Class='OnboardStaffStatus') st  
+on s.OnboardStaffStatusID=st.LookupID  
 left join (select LookupID,Value from Lookup where Class='InterviewType') inttyp  
 on ob.InterviewTypeID=inttyp.LookupID  
 left join Users usr  
@@ -135,5 +135,5 @@ End
   
 END  
   
-SET ARITHABORT OFF  
+SET ARITHABORT OFF
 GO
