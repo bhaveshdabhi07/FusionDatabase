@@ -100,6 +100,14 @@
   [ResellValueInclVAT] [decimal](18, 2) NULL,
   [VehicleOwnerGroupID] [int] NULL,
   [AtClientID] [int] NULL,
+  [Tag] [decimal](18, 2) NULL,
+  [Cameras] [bit] NULL,
+  [TrailerRegsV] [decimal](18, 2) NULL,
+  [TowbarTailLiftEtc] [varchar](500) NULL,
+  [AvgValExVat] [decimal](18, 2) NULL,
+  [SoldInfo] [decimal](18, 2) NULL,
+  [Total1] [decimal](18, 2) NULL,
+  [Total2] [decimal](18, 2) NULL,
   CONSTRAINT [PK_FleetDetails] PRIMARY KEY CLUSTERED ([fleetID])
 )
 ON [PRIMARY]

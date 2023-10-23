@@ -58,7 +58,15 @@ CREATE PROCEDURE [dbo].[SP_FLEET_GET_VEHICLE_LIST] --@RoleID = 1, @UserID =1,@St
 @CertificateStatusList AS NVARCHAR(MAX) = null,  
 @CertificateStartDate AS datetime = null,  
 @CertificateEndDate AS datetime = null,  
-@AtClientList AS NVARCHAR(MAX) = null  
+@AtClientList AS NVARCHAR(MAX) = null,
+@Tag AS NVARCHAR(MAX) = null, 
+@TrailerRegsV AS NVARCHAR(MAX) = null, 
+@TowbarTailLiftEtc AS NVARCHAR(MAX) = null, 
+@AvgValExVat AS NVARCHAR(MAX) = null, 
+@SoldInfo AS NVARCHAR(MAX) = null, 
+@Total1 AS NVARCHAR(MAX) = null, 
+@Total2 AS NVARCHAR(MAX) = null, 
+@Cameras AS NVARCHAR(MAX) = null
 )  
 AS  
 /***************************************************************************  
@@ -348,7 +356,15 @@ CloseReadingNum int,
 PreviousReading int,  
 AtClientID int,  
 AtClientName varchar(5000),  
-LatestDistance int  
+LatestDistance int,
+Tag decimal(18,2), 
+Cameras bit,
+TrailerRegsV decimal(18,2), 
+TowbarTailLiftEtc varchar(200), 
+AvgValExVat decimal(18,2), 
+SoldInfo decimal(18,2), 
+Total1 decimal(18,2), 
+Total2 decimal(18,2)
 )  
   
 insert into #List  
@@ -409,7 +425,15 @@ odokm.CloseReadingNum,
 odokm.PreviousReading,  
 bd.AtClientID,  
 ac.Value AtClientName,  
-odokm.LatestDistance  
+odokm.LatestDistance,
+bd.Tag,
+bd.Cameras,
+bd.TrailerRegsV,
+bd.TowbarTailLiftEtc,
+bd.AvgValExVat,
+bd.SoldInfo,
+bd.Total1,
+bd.Total2
 from FleetDetails bd  
 left join Users u on bd.ModifiedBy = u.UserID  
 LEFT join Staff stf on u.StaffID = stf.StaffID  
@@ -456,6 +480,13 @@ where
 (@LeaseAccNo IS NULL OR bd.LeaseAccNo LIKE '%'+@LeaseAccNo+'%') AND  
 (@ChassisNo IS NULL OR bd.ChassisNo LIKE '%'+@ChassisNo+'%') AND  
 (@FuelSaver IS NULL OR bd.FuelSaver LIKE '%'+@FuelSaver+'%') AND  
+(@Tag IS NULL OR bd.Tag LIKE '%'+@Tag+'%') AND 
+(@TrailerRegsV IS NULL OR bd.TrailerRegsV LIKE '%'+@TrailerRegsV+'%') AND 
+(@TowbarTailLiftEtc IS NULL OR bd.TowbarTailLiftEtc LIKE '%'+@TowbarTailLiftEtc+'%') AND 
+(@AvgValExVat IS NULL OR bd.AvgValExVat LIKE '%'+@AvgValExVat+'%') AND 
+(@SoldInfo IS NULL OR bd.SoldInfo LIKE '%'+@SoldInfo+'%') AND 
+(@Total1 IS NULL OR bd.Total1 LIKE '%'+@Total1+'%') AND 
+(@Total2 IS NULL OR bd.Total2 LIKE '%'+@Total2+'%') AND 
 (@ODOHoursDescription IS NULL OR bd.fleetID IN (select FleetID from @FleetIDs)) AND  
 (@ODOHoursInactiveClosingReadings IS NULL OR bd.fleetID IN (select FleetID from @FleetIDs)) AND  
 (@ODOHoursStatus IS NULL OR bd.fleetID IN (select FleetID from @FleetIDs)) AND  
@@ -466,6 +497,7 @@ where
 (@ManufacturerID IS NULL OR CharIndex(',' + convert(varchar,bd.ManufactureDate) +',' ,  ',' + @ManufacturerID + ',') > 0) AND  
 (@TrackingDeviceID IS NULL OR CharIndex(',' + convert(varchar,bd.TrackingDeviceID) +',' ,  ',' + @TrackingDeviceID + ',') > 0) AND  
 (@LicenceType IS NULL OR CharIndex(',' + convert(varchar,bd.LicenceType) +',' ,  ',' + @LicenceType + ',') > 0) AND  
+(@Cameras IS NULL OR CharIndex(',' + convert(varchar,bd.Cameras) +',' ,  ',' + @Cameras + ',') > 0) AND 
 (@NrOfCameras IS NULL OR CharIndex(',' + convert(varchar,bd.NrOfCameras) +',' ,  ',' + @NrOfCameras + ',') > 0) AND  
 (@FleetIDList IS NULL OR CharIndex(',' + convert(varchar,bd.fleetID) +',' ,  ',' + @FleetIDList + ',') > 0) AND  
 (@Eurospec IS NULL OR CharIndex(',' + convert(varchar,bd.Eurospec) +',' ,  ',' + @Eurospec + ',') > 0) AND  
@@ -578,7 +610,23 @@ CASE WHEN @SortOrder = 'desc' AND @SortBy = 52 THEN B.CloseReadingNum END desc,
 CASE WHEN @SortOrder = 'asc' AND @SortBy = 53 THEN B.AtClientName END,  
 CASE WHEN @SortOrder = 'desc' AND @SortBy = 53 THEN B.AtClientName END desc,  
 CASE WHEN @SortOrder = 'asc' AND @SortBy = 54 THEN B.LatestDistance END,  
-CASE WHEN @SortOrder = 'desc' AND @SortBy = 43 THEN B.LatestDistance END desc,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 54 THEN B.LatestDistance END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 55 THEN B.Tag END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 55 THEN B.Tag END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 56 THEN B.Cameras END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 56 THEN B.Cameras END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 57 THEN B.TrailerRegsV END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 57 THEN B.TrailerRegsV END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 58 THEN B.TowbarTailLiftEtc END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 58 THEN B.TowbarTailLiftEtc END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 59 THEN B.AvgValExVat END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 59 THEN B.AvgValExVat END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 60 THEN B.SoldInfo END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 60 THEN B.SoldInfo END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 61 THEN B.Total1 END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 61 THEN B.Total1 END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 62 THEN B.Total2 END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 62 THEN B.Total2 END desc,  
 CASE WHEN @SortOrder is null AND @SortBy = 0 THEN B.ModifiedDate END desc  
 OFFSET     @Start ROWS       -- skip 10 rows  
 FETCH NEXT @Length ROWS ONLY  
