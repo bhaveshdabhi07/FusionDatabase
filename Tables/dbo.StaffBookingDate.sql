@@ -10,7 +10,10 @@
   [Payrate] [decimal](18, 2) NULL,
   [ReplaceReasonID] [int] NULL,
   [ReplaceTo] [int] NULL,
+  [StatusID] [int] NULL,
+  [Notes] [varchar](max) NULL,
   CONSTRAINT [PK_StaffBookingDate] PRIMARY KEY CLUSTERED ([BookingDateID])
 )
 ON [PRIMARY]
+TEXTIMAGE_ON [PRIMARY]
 GO

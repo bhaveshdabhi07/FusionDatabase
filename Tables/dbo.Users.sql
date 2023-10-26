@@ -140,6 +140,7 @@
   [IsProjectEdit] [bit] NULL,
   [IsWorkcodeEdit] [bit] NULL,
   [isOnboardingReviewer] [bit] NULL,
+  [isStaffBookingAgent] [bit] NULL,
   CONSTRAINT [PK_Users] PRIMARY KEY CLUSTERED ([UserID])
 )
 ON [PRIMARY]

@@ -101,7 +101,6 @@
   [VehicleOwnerGroupID] [int] NULL,
   [AtClientID] [int] NULL,
   [Tag] [decimal](18, 2) NULL,
-  [Cameras] [bit] NULL,
   [TrailerRegsV] [decimal](18, 2) NULL,
   [TowbarTailLiftEtc] [varchar](500) NULL,
   [AvgValExVat] [decimal](18, 2) NULL,

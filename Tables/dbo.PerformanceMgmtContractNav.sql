@@ -14,11 +14,13 @@
   [ShowComments] [bit] NULL,
   [ShowApproverComments] [bit] NULL,
   [ContractType] [int] NULL,
+  [Position] [int] NULL,
   CONSTRAINT [PK_PerformanceMgmtContractNav] PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
 TEXTIMAGE_ON [PRIMARY]
 GO
 
-EXEC sys.sp_addextendedproperty N'MS_Description', N'Seperate by comma', 'SCHEMA', N'dbo', 'TABLE', N'PerformanceMgmtContractNav', 'COLUMN', N'UserLevels'
+DECLARE @value SQL_VARIANT = CAST(N'Seperate by comma' COLLATE SQL_Latin1_General_CP1_CI_AS AS nvarchar(17))
+EXEC sys.sp_addextendedproperty N'MS_Description', @value, 'SCHEMA', N'dbo', 'TABLE', N'PerformanceMgmtContractNav', 'COLUMN', N'UserLevels'
 GO

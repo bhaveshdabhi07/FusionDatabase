@@ -1526,6 +1526,43 @@ from
   left join lookup lkp2   
    on l.OldStatusID=lkp2.LookupID  
   Where l.StaffCalendarID=@StaffCalendarID  
+
+  UNION ALL --STAFF BOOKING CREATED BY LOG-- (2)  
+  
+  select   
+   CONVERT(varchar, l.AssignToLogID) + '##CreatedByLog' AS [key],  
+   l.ChangedBy,  
+   null as EntityID,  
+   '' as Company,   
+   null as EntityContactID,   
+   '' AS EntityContactIDStr,   
+   'CreatedByLog' AS Expr1,  
+   null as Looup,   
+   u.UserID as CreatedBy,   
+   (CASE WHEN oa.UserID is null THEN '-' ELSE ISNULL(oa.Firstname,'') + ' ' +ISNULL(oa.Surname,'') END) + ' => ' + (CASE WHEN na.UserID is null THEN '-' ELSE ISNULL(na.Firstname,'') + ' ' +ISNULL(na.Surname,'') END) AS Description,   
+   '' AS Subject,   
+   l.DateChanged as DateCreated,   
+   l.DateChanged as Expr4,    
+   (CASE WHEN oa.UserID is null THEN '-' ELSE ISNULL(oa.Firstname,'') + ' ' +ISNULL(oa.Surname,'') END) + ' => ' + (CASE WHEN na.UserID is null THEN '-' ELSE ISNULL(na.Firstname,'') + ' ' +ISNULL(na.Surname,'') END) AS Expr6,  
+   null as DivID,   
+   U.FirstName + ' ' + U.Surname AS  Created_By,   
+   l.ChangedBy as AssignedTo,   
+   0 AS Perc, CONVERT(int, l.AssignToLogID) AS ID,   
+   l.DateChanged AS StartDate,   
+   l.DateChanged AS EndDate,  
+   '' as LeadName,   
+   '' as DealName,  
+   '' as Location,  
+   l.Reason as Comments  
+  from assignto_logs l  
+  Left Join Users u   
+   on l.ChangedBy = u.UserID  
+  left join Users oa   
+   on l.OldAssignToID = oa.UserID  
+  left join Users na   
+   on l.NewAssignToID = na.UserID 
+  WHERE l.DocID = @StaffCalendarID   
+   and l.Module = 'StaffBooking'  
   
   UNION ALL --JOB STATUS LOG--  
   
