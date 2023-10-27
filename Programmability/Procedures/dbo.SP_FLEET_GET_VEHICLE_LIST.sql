@@ -156,11 +156,12 @@ LatestDistance int
     od.Description as ODODescription,    
     ROW_NUMBER() OVER (PARTITION BY fh.FleetID ORDER BY fh.ReadingDate desc,fh.CloseReadingNum desc) AS rn    
     FROM FleetODOAndHours fh    
-    join ODODescription od on fh.ODODescriptionID=od.ODODescriptionID    
-    where od.ODODescTypeID=@VehicleTypeID    
+    join ODODescription od on fh.ODODescriptionID=od.ODODescriptionID 
+	join Lookup st on od.ODODescStatusID=st.LookupID
+    where od.ODODescTypeID=@VehicleTypeID and st.Value='Active'
 )    
 Insert Into #LastODOKms (FleetID,ODODescriptionID, CloseReadingNum, ReadingDate, ODODescription, PreviousReading, LatestDistance)  
-SELECT FleetID,ODODescriptionID,CloseReadingNum,ReadingDate,ODODescription,PreviousReading,CloseReadingNum-isnull(PreviousReading,0) LatestDistance  
+SELECT FleetID,ODODescriptionID,CloseReadingNum,ReadingDate,ODODescription,PreviousReading,CloseReadingNum-isnull(PreviousReading,CloseReadingNum) LatestDistance  
 FROM cte    
 WHERE rn =1    
   
@@ -180,7 +181,8 @@ ReadingDate datetime,
 [EndDate] DateTime,
 PreviousReading int,  
 ODODescription varchar(max),  
-RN int  
+RN int,
+LatestHrs int 
 )  
     
 ;WITH cte AS    
@@ -190,12 +192,13 @@ RN int
     od.Description as ODODescription,    
     ROW_NUMBER() OVER (PARTITION BY fh.FleetID ORDER BY fh.ReadingDate desc,fh.CloseReadingNum DESC) AS rn    
     FROM FleetODOAndHours fh    
-    join ODODescription od on fh.ODODescriptionID=od.ODODescriptionID    
-    where od.ODODescTypeID=@FridgeTypeID    
+    join ODODescription od on fh.ODODescriptionID=od.ODODescriptionID   
+	join Lookup st on od.ODODescStatusID=st.LookupID
+    where od.ODODescTypeID=@FridgeTypeID and st.Value='Active'   
 )    
 Insert Into #LastODOHrs (ODOHourID, FleetID, [Description],ODODescriptionID,[Status],ReadingDate,
-CloseReadingNum,PreviousReading, ODODescription, RN) 
-SELECT *  
+CloseReadingNum,PreviousReading, ODODescription, RN,LatestHrs) 
+SELECT *,CloseReadingNum-isnull(PreviousReading,CloseReadingNum)
 FROM cte    
 WHERE rn = 1  
   
@@ -284,9 +287,9 @@ HrsunitNextFridgeServiceDue int
     
   Insert Into #KmNextServices (FleetID, KMSunitNextServiceDue, KMSunitNextBrakeServiceDue, HrsunitNextFridgeServiceDue)  
 select fd.fleetID,    
-((isnull(ls.ServiceAt,0)+isnull(fd.ServiceInterval,0))-ld.CloseReadingNum) KMSunitNextServiceDue,    
-((isnull(lb.ServiceAt,0)+isnull(fd.BrakesServInterval,0))-ld.CloseReadingNum) KMSunitNextBrakeServiceDue,    
-((isnull(lf.ServiceAt,0)+isnull(fd.FridgeServiceInterval,0))-lh.CloseReadingNum) HrsunitNextFridgeServiceDue    
+((isnull(ls.ServiceAt,0)+isnull(fd.ServiceInterval,0))-iif(ld.LatestDistance=0,0,ld.CloseReadingNum)) KMSunitNextServiceDue,    
+((isnull(lb.ServiceAt,0)+isnull(fd.BrakesServInterval,0))-iif(ld.LatestDistance=0,0,ld.CloseReadingNum)) KMSunitNextBrakeServiceDue,    
+((isnull(lf.ServiceAt,0)+isnull(fd.FridgeServiceInterval,0))-iif(lh.LatestHrs=0,0,lh.CloseReadingNum)) HrsunitNextFridgeServiceDue    
 from FleetDetails fd    
 left join Lookup st on fd.StatusID=st.LookupID    
 left join #LastODOKms ld on fd.fleetID=ld.FleetID    
@@ -608,7 +611,7 @@ CASE WHEN @SortOrder = 'desc' AND @SortBy = 53 THEN B.AtClientName END desc,
 CASE WHEN @SortOrder = 'asc' AND @SortBy = 54 THEN B.LatestDistance END,  
 CASE WHEN @SortOrder = 'desc' AND @SortBy = 54 THEN B.LatestDistance END desc,  
 CASE WHEN @SortOrder = 'asc' AND @SortBy = 55 THEN B.Tag END,  
-CASE WHEN @SortOrder = 'desc' AND @SortBy = 55 THEN B.Tag END desc,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 55 THEN B.Tag END desc,   
 CASE WHEN @SortOrder = 'asc' AND @SortBy = 56 THEN B.TrailerRegsV END,  
 CASE WHEN @SortOrder = 'desc' AND @SortBy = 56 THEN B.TrailerRegsV END desc,  
 CASE WHEN @SortOrder = 'asc' AND @SortBy = 57 THEN B.TowbarTailLiftEtc END,  
@@ -658,5 +661,5 @@ lEFT JOIN
 Group by StatusID)as SLCOUNT  
 ON SL.StatusID=SLCOUNT.StatusID  
 order by SVC.Position  
-END  
+END
 GO

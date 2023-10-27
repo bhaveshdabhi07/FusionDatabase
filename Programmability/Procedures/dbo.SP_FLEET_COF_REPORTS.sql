@@ -31,9 +31,10 @@ BEGIN
 			 ROW_NUMBER() OVER (PARTITION BY fh.FleetID ORDER BY fh.ReadingDate desc,fh.CloseReadingNum desc) AS rn
 	   FROM FleetODOAndHours fh
 	   join ODODescription od on fh.ODODescriptionID=od.ODODescriptionID
-	   where od.ODODescTypeID=@VehicleTypeID
+	   join Lookup st on od.ODODescStatusID=st.LookupID
+	   where od.ODODescTypeID=@VehicleTypeID and st.Value='Active'
 	)
-	SELECT FleetID,ODODescriptionID,CloseReadingNum,ReadingDate,ODODescription,PreviousReading,CloseReadingNum-isnull(PreviousReading,0) LatestDistance into #LastODOKms
+	SELECT FleetID,ODODescriptionID,CloseReadingNum,ReadingDate,ODODescription,PreviousReading,CloseReadingNum-isnull(PreviousReading,CloseReadingNum) LatestDistance into #LastODOKms
 	FROM cte
 	WHERE rn =1
 
@@ -45,18 +46,21 @@ BEGIN
 			 ROW_NUMBER() OVER (PARTITION BY fh.FleetID ORDER BY fh.ReadingDate desc,fh.CloseReadingNum DESC) AS rn
 	   FROM FleetODOAndHours fh
 	   join ODODescription od on fh.ODODescriptionID=od.ODODescriptionID
-	   where od.ODODescTypeID=@FridgeTypeID
+	   join Lookup st on od.ODODescStatusID=st.LookupID
+	   where od.ODODescTypeID=@FridgeTypeID and st.Value='Active'
 	)
-	SELECT * into #LastODOHrs
+	SELECT *,CloseReadingNum-isnull(PreviousReading,CloseReadingNum) LatestHrs into #LastODOHrs
 	FROM cte
 	WHERE rn = 1
 
 	;WITH cte1 AS
 	(
-	   SELECT *,
-			 ROW_NUMBER() OVER (PARTITION BY FleetID ORDER BY ServiceDate DESC) AS rn
-	   FROM FleetServiceDetails
-	   where FleetServiceTypeID=@ServiceTypeID
+	   SELECT fs.*,
+			 ROW_NUMBER() OVER (PARTITION BY fs.FleetID ORDER BY fs.ServiceDate DESC) AS rn
+	   FROM FleetServiceDetails fs
+	   join ODODescription od on fs.ODODescriptionID=od.ODODescriptionID
+	   join Lookup st on od.ODODescStatusID=st.LookupID
+	   where FleetServiceTypeID=@ServiceTypeID and st.Value='Active'
 	)
 	SELECT ls.FleetID,ls.FleetServiceID,ls.ServiceDate,ls.ServiceAt,ls.ODODescriptionID into #LastService 
 	FROM cte1 ls
@@ -64,10 +68,12 @@ BEGIN
 
 	;WITH cte1 AS
 	(
-	   SELECT *,
-			 ROW_NUMBER() OVER (PARTITION BY FleetID ORDER BY ServiceDate DESC) AS rn
-	   FROM FleetServiceDetails
-	   where FleetServiceTypeID=@BrakeServiceTypeID
+	   SELECT fs.*,
+			 ROW_NUMBER() OVER (PARTITION BY fs.FleetID ORDER BY fs.ServiceDate DESC) AS rn
+	   FROM FleetServiceDetails fs
+	   join ODODescription od on fs.ODODescriptionID=od.ODODescriptionID
+	   join Lookup st on od.ODODescStatusID=st.LookupID
+	   where FleetServiceTypeID=@BrakeServiceTypeID and st.Value='Active'
 	)
 	SELECT ls.FleetID,ls.FleetServiceID,ls.ServiceDate,ls.ServiceAt,ls.ODODescriptionID into #LastBrakeService
 	FROM cte1 ls
@@ -75,19 +81,21 @@ BEGIN
 
 	;WITH cte1 AS
 	(
-	   SELECT *,
-			 ROW_NUMBER() OVER (PARTITION BY FleetID ORDER BY ServiceDate DESC) AS rn
-	   FROM FleetServiceDetails
-	   where FleetServiceTypeID=@FridgeServiceTypeID
+	   SELECT fs.*,
+			 ROW_NUMBER() OVER (PARTITION BY fs.FleetID ORDER BY fs.ServiceDate DESC) AS rn
+	   FROM FleetServiceDetails fs
+	   join ODODescription od on fs.ODODescriptionID=od.ODODescriptionID
+	   join Lookup st on od.ODODescStatusID=st.LookupID
+	   where FleetServiceTypeID=@FridgeServiceTypeID and st.Value='Active'
 	)
 	SELECT ls.FleetID,ls.FleetServiceID,ls.ServiceDate,ls.ServiceAt,ls.ODODescriptionID into #LastFridgeService
 	FROM cte1 ls
 	WHERE rn = 1 
 
 	select fd.fleetID,
-	((isnull(ls.ServiceAt,0)+isnull(fd.ServiceInterval,0))-ld.CloseReadingNum) KMSunitNextServiceDue,
-	((isnull(lb.ServiceAt,0)+isnull(fd.BrakesServInterval,0))-ld.CloseReadingNum) KMSunitNextBrakeServiceDue,
-	((isnull(lf.ServiceAt,0)+isnull(fd.FridgeServiceInterval,0))-lh.CloseReadingNum) HrsunitNextFridgeServiceDue 
+	((isnull(ls.ServiceAt,0)+isnull(fd.ServiceInterval,0))-iif(ld.LatestDistance=0,0,ld.CloseReadingNum)) KMSunitNextServiceDue,
+	((isnull(lb.ServiceAt,0)+isnull(fd.BrakesServInterval,0))-iif(ld.LatestDistance=0,0,ld.CloseReadingNum)) KMSunitNextBrakeServiceDue,
+	((isnull(lf.ServiceAt,0)+isnull(fd.FridgeServiceInterval,0))-iif(lh.LatestHrs=0,0,lh.CloseReadingNum)) HrsunitNextFridgeServiceDue 
 	into #KmNextServices
 	from FleetDetails fd
 	left join Lookup st on fd.StatusID=st.LookupID

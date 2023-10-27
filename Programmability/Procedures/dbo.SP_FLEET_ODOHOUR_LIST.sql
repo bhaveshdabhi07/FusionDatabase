@@ -31,11 +31,21 @@ Declare @Count int=0;
 select @Count=COUNT(ODOHourID) from #FleetODOHours
 
 Declare @Distance int=0
-select TOP 1  @Distance= (CloseReadingNum-isnull(PreviousReading,0)) from #FleetODOHours
+select TOP 1  @Distance= (CloseReadingNum-isnull(PreviousReading,CloseReadingNum)) from #FleetODOHours
 where ODODescTypeID=@VehicleTypeID
 order by ReadingDate desc,CloseReadingNum desc
 
-select @Count [RowCount],@Distance [Total],*,CloseReadingNum-isnull(PreviousReading,0) Distance from #FleetODOHours
+Declare @TotalKm int=0
+Select TOP 1 @TotalKm=sum(fls.Total) from
+(Select
+FLT.FleetID,
+FLT.ODODescriptionID,
+MAX(FLT.CloseReadingNum)-MIN(FLT.CloseReadingNum) Total
+From FleetODOAndHours FLT
+where FleetID=3
+Group by FLT.FleetID,FLT.ODODescriptionID) fls
+
+select @Count [RowCount],@Distance [Total],@TotalKm [TotalKm],*,CloseReadingNum-isnull(PreviousReading,CloseReadingNum) Distance from #FleetODOHours
 order by ReadingDate desc,CloseReadingNum desc
 OFFSET     @Start ROWS       -- skip 10 rows
 FETCH NEXT @Length ROWS ONLY
