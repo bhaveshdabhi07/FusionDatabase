@@ -23,9 +23,11 @@ if @Length = -1 Set @Length = 9223372036854775807
 
 Declare @Count int=0
 
+IF OBJECT_ID(N'tempdb..#MachineList', 'U') IS NOT NULL BEGIN DROP TABLE #MachineList END
 
-Declare @MachineList Table
+CREATE TABLE #MachineList
 (
+ID int IDENTITY(1,1),
 JobMachineID int,
 ConfigID int,
 Company int,
@@ -79,7 +81,7 @@ Scrapped bit,
 Container nvarchar(max)
 )
 
-INSERT INTO @MachineList
+INSERT INTO #MachineList
 SElect DISTINCT
 jm.JobMachineID,
 MD.MachineConfigID,
@@ -164,12 +166,12 @@ AND (@BasicData IS NULL OR E.Company LIKE '%' + @BasicData + '%' OR EC.FirstName
 AND (ISNULL(@IsLoanUnit,0) = 0 OR (ISNULL(@IsLoanUnit,0) = 1 AND ISNULL(MD.IsLoanUnit,0) = 1))
 
 
-set @Count = (select COUNT(ConfigID) from @MachineList)
+set @Count = (select COUNT(ConfigID) from #MachineList)
 
-update @MachineList
+update #MachineList
 set [RowCount] = @Count
 
-select * from @MachineList q
+select * from #MachineList q
 order by
 CASE WHEN @SortBy = 0 AND @SortOrder is null
 THEN ConfigID END DESC,

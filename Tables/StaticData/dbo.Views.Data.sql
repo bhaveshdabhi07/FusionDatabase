@@ -441,7 +441,7 @@ FROM (
 		sum(A.Bonus) as [Bonus]
 	FROM (
 		SELECT Calday, S.StaffID,isnull(S.IsContractor,S.isContract) as [IsContractor] ,S.DateEmployed, CASE WHEN isnull(S.isActive,1) = 0 Then S.TerminationDate ELSE ''9999/01/01'' END as [Terminated]  , S.Firstname, S.Surname, S.StaffNum, isnull(LPD.HoursPerDay,8) as [HoursPerDay], LPD.CountryID,S.DepartmentID, 
-		isnull(SLGBU.Hierarchy , SGBU.Hierarchy) as [JobDepartment],
+		isnull(SLGBU.LookupId, SGBU.LookupId) as [JobDepartment],
 		CASE WHEN (charindex(convert(varchar,datepart(dw,C.CalDay)), LPD.WorkDays) > 0) THEN 1 ELSE 0 END as [IsWorkDay],
 		CASE WHEN PH.[DATE] is not null THEN 1 ELSE 0 END as [PublicHoliday],
 		--dylan 2019/03/13 changed case statement to be in line with leave SP
@@ -752,7 +752,7 @@ FROM @Temp T
 
 
 SET ANSI_WARNINGS ON
-SET NOCOUNT OFF', 0, '2022-09-14 13:19:55.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
+SET NOCOUNT OFF', 0, '2023-10-24 07:06:25.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (4, N'cv_Acc_Print_Cost_Estimate_Consolidated_With_Comment', N'', N'--cv_Acc_Print_Cost_Estimate_Consolidated_With_Comment
 /* DO NOT EDIT THIS VIEW !!! */
 
@@ -3331,7 +3331,7 @@ AND (
        ( (isnull(STK.IsSplittable,0) =1 )  AND  isnull(STK.SplitType,0) in (0, 1,2) AND round(SC.[Width],4) BETWEEN  round({width},4) * 0.9 AND  round({width},4) * 1.1  AND round({height},4) BETWEEN round(SC.[Height],4) * 0.8 AND  round(SC.[Height],4) * 1.2 )
        )
 Group By SB.StockBatchID, SC.StockID, SC.StockBatchID,SB.BatchNumber,SB.MAnufacturedDate,SB.BestBeforeDate,SB.ExpiryDate, ISNULL(SC.[Length],0),round(ISNULL(SC.[Width],0),4),round(ISNULL(SC.[Height],0),4), ISNULL(STK.Weight,0)
-Having sum(Qty * ratio) > 0', 0, '2022-06-17 04:25:53.000', NULL, 0, 1, 'FUSIONDEV', 'YogeshA')
+Having cast(sum(Qty * ratio) as money) > 0', 0, '2023-10-27 07:44:00.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (27, N'cv_Acc_Find_Batch_Qty_Decreasing_By_Container', N'', N'declare @FilterContainerIDs varchar(MAX) = ''{filter_container_id}''
 
 Select 
@@ -20125,7 +20125,7 @@ LEFT JOIN (SELECT StaffID, isnull(Firstname,'''') + '' '' + isnull(Surname,'''')
 ORDER BY A.ID desc
 
 SET NOCOUNT OFF
-SET ANSI_WARNINGS ON', 0, '2023-08-14 08:47:54.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
+SET ANSI_WARNINGS ON', 0, '2023-10-20 12:24:38.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (397, N'cv_Acc_EmailLog', N'', N'SELECT * FROM (
 	SELECT AccEmailLogID,LD.Value As [Division], convert(varchar, LogDate,111) + '' '' + convert(varchar,logdate,108) as [Date],
 	isnull(DocType,''Invoice & Statement'')  as [Emailed Document], DocNo as [Doc. No.],
@@ -40410,12 +40410,12 @@ FROM	(
 		ON A.AssetID = CED.AssetID
 	LEFT JOIN AccStock STKA
 		ON STKA.StockID = A.StockID
-	LEFT JOIN (SELECT DD.MultiBillingLineID, DD.StockID, /*DD.Comments,*/ DD.GroupName , Count(DM.DocID) as [NoOfRepeats] FROM DEBTOR_MASTER DM 
-				LEFT JOIN (Select  StockID, DocID, Comments, GroupName, MultiBillingLineID FROM DEBTOR_DETAIL WHERE Qty >0) DD
+	LEFT JOIN (SELECT DD.MultiBillingLineID, DD.StockID, /*DD.Comments,*/ ISNULL(DD.GroupName,'''') as GroupName , Count(DM.DocID) as [NoOfRepeats] FROM DEBTOR_MASTER DM 
+				LEFT JOIN (Select  StockID, DocID, Comments, ISNULL(GroupName,'''') as GroupName, MultiBillingLineID FROM DEBTOR_DETAIL WHERE Qty >0) DD
 				ON DM.DocID = DD.DocID
 				WHERE DM.DocType = ''Invoice''
 				AND DD.MultiBillingLineID is not null
-				GROUP BY DD.MultiBillingLineID, DD.StockID, /*DD.Comments,*/ DD.GroupName) Rep
+				GROUP BY DD.MultiBillingLineID, DD.StockID, /*DD.Comments,*/ ISNULL(DD.GroupName,'''')) Rep
 		ON CED.LineID = REP.MultiBillingLineID AND CED.StockID = Rep.StockID /*AND isnull(CED.Comments,'''') = isnull(Rep.Comments,'''') */AND isnull(CED.GroupName,'''') = isnull(Rep.GroupName,'''') 
 	where isnull(ComponentOfLineID,0)  = 0
 			AND CED.DocID =  @DocID
@@ -40452,7 +40452,7 @@ FROM	(
 	AND CED.DocID =  @DocID
 	AND @ShowComponents = 1
 	) A
-ORDER BY  Rank,Rank2', 0, '2023-02-02 16:07:19.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
+ORDER BY  Rank,Rank2', 0, '2023-10-27 10:40:10.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (750, N'cv_DeliverySchedule_Man', N'', N'SELECT 
 	[DocID],
 	[DocID] as [Invoice number],
@@ -43105,9 +43105,12 @@ Group by [Rank], [Company], [Type], [Year], [Month]
 Order by [Year], [Month], [Rank] 
 
 SET NOCOUNT OFF', 0, NULL, NULL, NULL, 1, 'DYLAN-LAPTOP', 'dylana')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (778, N'cv_Acc_Print_Expenditure_Header', N'', N'SELECT  Top 1
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (778, N'cv_Acc_Print_Expenditure_Header', N'', N'
+
+
+SELECT  
 isnull(EH.LegalName,E.Legalname) as [<legalname>],
- isnull(EH.Company,E.Company)  as [<client>],
+isnull(EH.Company,E.Company)  as [<client>],
 isnull(EH.Company,E.Company)  as [<client1>],
 isnull(E.Switchboard,'''') as [<Telephone>],
 isnull(E.Fax,'''') as [<fax>],
@@ -43142,7 +43145,7 @@ isnull(EH.VatNum,E.VatNum) as [<clientvat>],
 isnull(EH.CompRegNum,E.CompRegNum) as [<clientreg>],
 Case when Att.userid is not null then Att.[Attention] ELSE
     Case when ECP.Entitycontactid is not null then ECP.[ProjContact] ELSE 
-         AEC.[AccountContact] 
+         AEC.[AccountContact]
     END
 END as [<contact1>],
 Case when Att.userid is not null then Att.[Attention] ELSE
@@ -43154,19 +43157,13 @@ P.ProjectID as [<projectno>],
 P.ProjectName as [<projectname>],
 convert(varchar,isnull(DM.DateCompleted, getdate()),103) as [<docdate>],
 Case when Doctype = ''Invoice'' and DocStatus = ''Open'' then ''PROFORMA INVOICE'' WHEN Doctype = ''Invoice'' and DocStatus <> ''Open'' THEN ''TAX INVOICE'' ELSe DocType END as [<doctype>],
-Case when Doctype = ''Invoice'' and DocStatus = ''Open'' then ''Proforma Invoice'' WHEN Doctype = ''Invoice'' and DocStatus <> ''Open'' THEN ''Tax Invoice'' ELSe DocType END as [<doctype>],
+
 isnull(DS.Prefix,'''') + '' '' + convert(varchar,DM.DocNo) as [<docno>],
-DM.Currency + '' '' + dbo.fnFormatNumber((DM.CostPriceEx * DM.QTy)  / isnull(DM.ROE,1)) as [<totalex>],
-DM.Currency + '' '' + dbo.fnFormatNumber((DM.CostPriceEx * DM.QTy)  / isnull(DM.ROE,1)) as [<totalexcl>],
-DM.Currency + '' '' + dbo.fnFormatNumber((DM.CostPriceEx * DM.Qty *  (isnull(Tax,0) /100 + 1) )/ isnull(DM.ROE,1)) as [<totalincl>],
-DM.Currency + '' '' + dbo.fnFormatNumber((DM.CostPriceEx * DM.Qty *  (isnull(Tax,0) /100 + 1) )/ isnull(DM.ROE,1)) as [<totalincl>],
-DM.Currency + '' '' + dbo.fnFormatNumber((DM.CostPriceEx * DM.Qty *  (isnull(Tax,0) /100 + 1) )/ isnull(DM.ROE,1)) as [<totalincl>],
-DM.Currency + '' '' + dbo.fnFormatNumber( ((DM.CostPriceEx * DM.Qty *  (isnull(Tax,0) /100 + 1) )/ isnull(DM.ROE,1)) - ((DM.CostPriceEx * DM.QTy)  / isnull(DM.ROE,1))  ) as [<totalvat>], 
 DS.CoRegNo as [<compreg>],
 DS.VatRegNo as [<vatno>],
 isnull(DS.ContactDetails,'''')as [<companycontact>],
 isnull(DS.Emails,'''')as [<companymail>],
-isnull(DS.Telephone     ,'''')as [<companytel>],
+isnull(DS.Telephone,'''')as [<companytel>],
 isnull(DS.Faxno,'''')as [<companyfax>],
 DM.memo as [<notes>],
 DS.Terms as [<terms>],
@@ -43174,22 +43171,16 @@ DS.Banking as [<banking>],
 DS.Footer as [<footer>],
 (SELECT Top 1 isnull(firstname,'''') + '' '' + isnull(surname,'''') from EntityContact where entitycontactid = (SELECT Top 1 agnetID FROM EntityContact where entitycontactID = E.InvoiceTo)) as [<agent>],
 DV.Division as [<division>],
-DV.Division as [<division>],
 LPT.value as [<paymentterms>],
 MDS.Serialno as [<serial>],
 MDS.Licenceno   as [<Licence>],
-MDS.CDNo    as [<CDNO>],
-MDS.CostCentre  as [<cost>],
+MDS.CDNo  as [<CDNO>],
+MDS.CostCentre as [<cost>],
 MDS.Valuesettings as [<value>], 
 MDS.TownDie as [<Towndie>],
 isnull(DS.URL,'''') as [<URL>],
 LJ.VAlue as [<model>],
 convert(varchar,getdate(),106) as [<todays>],
-
-CASE (DM.CostPriceEx * DM.QTy)  / isnull(DM.ROE,1) WHEN 0
-THEN ''0.00 @ 0%''
-ELSE DM.Currency + '' '' + dbo.fnFormatNumber((DM.CostPriceEx * DM.QTy)  / isnull(DM.ROE,1) ) + '' @ '' + dbo.fnFormatNumber(DM.Tax)
-END as [<vatsummary>],
 Isnull(ACT.TaxTypeName,'''') as [<exempt>],
 DM.ClientPO as [<clientorderno>],
 ISNULL(DM.Comments,'''') as [<comments>],
@@ -43199,7 +43190,7 @@ S.Email as [<email>],
 '''' as [<coaddr2>],
 '''' as [<coaddrregion>],
 IsNull(PB.FirstName, '''') + '' '' +  IsNull(PB.Surname,'''') AS [<approver>],
-A.[Total Weight (kg)] AS [<totalweight>]
+L.*
 FROM EXPENDITURE_MASTER DM
 LEFT JOIN (Select userid, isnull(firstname,'''') +  '' ''+ isnull(surname,'''') as [Attention], StaffID FROM users) Att
 ON DM.ProcessedBy = Att.userid 
@@ -43232,33 +43223,58 @@ ON isnull(EH.Entityid, E.EntityID) = EAP.Entityid
 LEFT JOIN (SELECT * FROM AccTaxType) ACT
 ON DM.TaxTypeID = ACT.TaxTypeID
 LEFT JOIN Users PB ON PB.UserID = DM.ProcessedBy 
-Left JOIN (
-Select DocID, Sum([Total Weight (kg)]) As [Total Weight (kg)]
-From(
-select
-DM.DocID, (CAST((IsNUll(STK.Weight,0) * IsNUll(DM.Qty,0)) AS FLOAT)/1000) AS [Total Weight (kg)]
-FROM Expenditure_Master DM
-LEFT JOIN (SELECT StockID, StockCode,Weight,PurchasedBy FROM AccStock) STK ON DM.StockID = STK.StockID
-where DM.docid in ({docid})
-Union All
-SELECT
-DD.DocID, (CAST((IsNUll(AA.Weight,0) * IsNUll(DM.Qty,0)) AS FLOAT)/1000) AS [Total Weight (kg)]
-FROM Expenditure_Master DD
-		LEFT JOIN (SELECT DocID, DocType, Qty FROM Expenditure_Master ) DM
-	ON DD.DocID = DM.DocID 
-		LEFT JOIN (SELECT StockID, DocID, DocType, LineID, SerialNumber, ContainerID FROM AccStockControl WHERE isnull(SerialNumber,'''') <> '''') SC
-	ON DD.DocID = SC.DocID 
-		AND DD.Doctype = SC.DocType
-		AND DD.DocID = SC.LineID  
-		AND DD.FromContainerID = SC.ContainerID
-        LEFT JOIN AccStock AS AA ON AA.StockId = SC.StockID
-	where DD.DocID in ({docid})
-		AND SC.LineID is not null
-) X GROUP BY X.DocId
-) A On A.DocID=Dm.DocID
-WHERE DM.DocID = {docid}
-
-', 0, '2022-06-24 13:42:41.000', NULL, 0, 1, 'FUSIONDEV', 'JohanB')
+LEFT JOIN (SELECT 
+	Max(DocId) AS DocId,
+	CAST(ISNULL(SUM(Qty),0) AS VARCHAR) As [<qty>],
+    IsNUll(SUM(Weight),0) AS [<unit weight>],
+	SUM(TotalWeight) AS [<total weight>],
+	SUM(UnitWeight) AS [<unit weight (kg)>],
+	SUM(TW) AS [<total weight (kg)>],
+	dbo.fnFormatNumber(SUM(CostEx)) as [<cost ex. vat>],
+	dbo.fnFormatNumber(SUM(TotalCostEx)) as [<total cost ex. vat>],
+	dbo.fnFormatNumber(SUM(EstCostEx)) as [<est. cost ex. vat>],
+	dbo.fnFormatNumber(SUM(EstTotalCostEx)) as [<est. total cost ex. vat>]
+ FROM 
+(
+SELECT DISTINCT 
+	DM.DocId,
+	DM.Qty,
+        IsNUll(STK.Weight,0) AS [Weight],
+	(IsNUll(STK.Weight,0) * IsNUll(DM.Qty,0)) AS [TotalWeight],
+	(CAST(IsNUll(STK.Weight,0) AS FLOAT)/1000) AS [UnitWeight],
+	(CAST((IsNUll(STK.Weight,0) * IsNUll(DM.Qty,0)) AS FLOAT)/1000) AS [TW],
+	isnull(GL.DR  / Isnull(Qty,1),CostPriceEx) as [CostEx],
+	isnull(GL.DR,CostPriceEx * qty) as [TotalCostEx],
+	isnull(CostPriceEx,0) as [EstCostEx],
+	isnull(CostPriceEx,0) * Isnull(Qty,0) as [EstTotalCostEx]	
+	FROM Expenditure_Master DM
+	LEFT JOIN (SELECT StockID, StockCode,Weight,PurchasedBy FROM AccStock) STK
+	ON DM.StockID = STK.StockID
+	LEFT JOIN Lookup LP
+	ON STK.PurchasedBy = LP.LookupID
+	LEFT JOIN (SELECT EntityID, Company FROM Entity) E
+	ON DM.ClientID = E.EntityID
+	LEFT JOIN (SELECT ProjectID , ProjectName FROM Projects) P
+	ON DM.ProjectID  = P.ProjectID
+	LEFT JOIN (SELECT AssetID, StockID, SerialNo FROM AccAsset) A
+	ON DM.AssetID = A.AssetID
+	LEFT JOIN (SELECT StockID, StockDescription FROM AccStock) STKA
+	ON A.StockID = STKA.StockID
+	LEFT JOIN LinkLookup LL
+	ON DM.ToContainerID = LL.LinkLookupID
+	LEFT JOIN LinkLookup LLL
+	ON DM.FromContainerID = LLL.LinkLookupID
+	LEFT JOIN (SELECT StockBatchID, BatchNumber FROM AccStockBatch) SBat
+	ON DM.StockBatchID = SBat.StockBatchID
+	LEFT JOIN (SELECT * FROM AccGL where isnull(DR,0) > 0) GL
+	ON DM.DocID = GL.DocID and DM.DocType = GL.Doc AND DM.StockID = GL.StockID
+	LEFT JOIN AccGLCode OGL
+	ON OGL.GLCODEID = DM.OverrideGLCodeID
+	LEFT JOIN Lookup lg 
+	ON lg.LookupID = OGL.GLCategoryID
+	where DM.docid in ({docid})	
+) t) L ON L.DocID = DM.DocID 
+WHERE L.DocID IS NOT NULL ', 0, '2023-10-26 13:02:56.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (779, N'cv_Acc_Print_Expenditure_Requisition', N'', N'--cv_Acc_Print_Expenditure_Requisition
 
 {select}
@@ -121341,12 +121357,13 @@ SELECT 55 as [Id], ''Sales Order'' AS [Doc] UNION ALL
 SELECT 56 as [Id], ''Section 18 Report'' AS [Doc] UNION ALL 
 SELECT 57 as [Id], ''Stock Disbursement'' AS [Doc] UNION ALL 
 SELECT 58 as [Id], ''Stock Transfer'' AS [Doc] UNION ALL 
-SELECT 59 as [Id], ''Supplier Credit Note'' AS [Doc] UNION ALL 
-SELECT 60 as [Id], ''Supplier Invoice'' AS [Doc] UNION ALL 
-SELECT 61 as [Id], ''Supplier Payment'' AS [Doc] UNION ALL 
-SELECT 62 as [Id], ''Till Slip'' AS [Doc] UNION ALL 
-SELECT 63 as [Id], ''Till Slip Payment'' AS [Doc] UNION ALL 
-SELECT 64 as [Id], ''Trip Details'' AS [Doc] ', 0, '2023-06-19 11:29:11.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+SELECT 59 AS [Id], ''Stock Transfer Manifest'' AS [Doc] UNION ALL 
+SELECT 60 as [Id], ''Supplier Credit Note'' AS [Doc] UNION ALL 
+SELECT 61 as [Id], ''Supplier Invoice'' AS [Doc] UNION ALL 
+SELECT 62 as [Id], ''Supplier Payment'' AS [Doc] UNION ALL 
+SELECT 63 as [Id], ''Till Slip'' AS [Doc] UNION ALL 
+SELECT 64 as [Id], ''Till Slip Payment'' AS [Doc] UNION ALL 
+SELECT 65 as [Id], ''Trip Details'' AS [Doc] ', 0, '2023-10-24 14:11:54.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1700, N'cv_Acc_Export_RFQ', N'', N'SELECT 
 CASE WHEN isnull(CD.GroupName,'''') = '''' THEN isnull(StockCode,'''') ELSE '''' END as [Code], 
 CASE WHEN isnull(CD.GroupName,'''') = '''' THEN isnull(StockDescription,'''') ELSE CD.GroupName  END as [Description], 
@@ -134107,10 +134124,17 @@ INSERT INTO @Temp (StafFID, LeaveDate, TimesheetDays,ModuleName, LeaveComments)
 	GROUP BY  U.StaffID, Convert(varchar,[TimesheetDate],111), ModuleName,LPD.HoursPerDay
 
 
+IF OBJECT_ID(''tempdb..#RPT'') IS NOT NULL
+BEGIN
+DROP TABLE #RPT
+END
 
 -- STEP 4 : Merge the records in temporary table
-DECLARE @RPT Table
+CREATE TABLE #RPT
 (
+--DECLARE @RPT Table
+--(
+ID int IDENTITY(1,1),
 IDTS int,
 IDL int,
 StaffID int,
@@ -134124,7 +134148,7 @@ LeaveComments VARCHAR(1000),
 TimeComments VARCHAR(1000)
 )
 
-INSERT INTO  @RPT
+INSERT INTO  #RPT
 SELECT 
 	TS.ID,
 	L.ID, 
@@ -134146,10 +134170,10 @@ LEFT JOIN @Temp L
 
 
 --Remove duplicates
-DELETE FROM @RPT where isnull(IDTS,0) in (SELECT isnull(IDL,0) FROM @RPT)
+DELETE FROM #RPT where isnull(IDTS,0) in (SELECT isnull(IDL,0) FROM #RPT)
 
 --Clean up Module names
-UPDATE @RPT
+UPDATE #RPT
 SET ModuleName = rtrim(left(ModuleName, charindex('' - '',ModuleName  )-1))
 WHERE charindex('' - '',ModuleName  ) > 0
 
@@ -134177,14 +134201,14 @@ END as [Status],
 (isnull([LeaveDays],0)) - (isnull([TimesheetDays],0)) as [Variance],
 L.LeaveComments AS [Leave Comments],
 L.TimeComments As [Timesheet Comments] 
-FROM @RPT L
+FROM #RPT L
 LEFT JOIN (SELECT StaffID, Firstname, Surname, StaffNum,JobDepartment,CountryID, DepartmentID,isPermanent FROM Staff) S ON L.StaffID = S.StaffID
 LEFT JOIN  Lookup BD on S.JobDepartment=BD.LookupID
 WHERE L.LeaveDate Between @FromDate AND @Date
 {where}
 ORDER BY [Business Unit],[Staff Name],[Work Code],L.LeaveDate
 
-', 0, '2019-03-01 15:30:17.000', NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
+', 0, '2023-10-19 08:16:21.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1798, N'cv_CourseScheduleEnrolAssignments', N'', N'SELECT  
 Convert(varchar,c.CourseScheduleEnrolementID) + ''#'' + ISNULL(Convert(varchar,CSM.CourseScheduleMarkID),''0''),
 l.surname + '', '' + l.firstname As [Learner], 
@@ -135993,6 +136017,7 @@ SELECT
  ,E.Company AS [Client]
  ,U.[Sales Rep]
  ,ISNULL(UCont.FirstName,'''') + '' '' + ISNULL(UCont.Surname,'''') AS [Transport Controller]
+ ,max(DM.ExportedDoc) AS [Exported Doc]
  ,CONVERT(VARCHAR, ISNULL(DM.DueDate, DM.DateCompleted), 111) AS [Due Date]
  ,STK.StockCode AS [Code]
  ,STK.StockDescription AS [Description]
@@ -136016,7 +136041,7 @@ SELECT
  ,ST.[Value] AS [Resource Type]
  ,SST.[Value] as [Sub Type] 
 FROM DEBTOR_DETAIL DD
-LEFT JOIN (SELECT DocID, DocType, DateCompleted, DocNo, EntityID, SalesRepID, DueDate, DivisionID, PreviousDocID, DocStatus, Delivery, ClientPO, ControllerID, PODSignature1, ZoneID FROM DEBTOR_MASTER) DM
+LEFT JOIN (SELECT DocID, DocType, DateCompleted, DocNo, EntityID, SalesRepID, DueDate, DivisionID, PreviousDocID, DocStatus, Delivery, ClientPO, ControllerID, PODSignature1, ZoneID, ExportedDoc FROM DEBTOR_MASTER) DM
   ON DD.DocID = DM.DocID
 LEFT JOIN (SELECT * FROM AccStock) STK
   ON DD.StockID = STK.StockID
@@ -136110,7 +136135,7 @@ GROUP BY DD.LineId
         ,EAZ.ZoneName
 		,LUOM.Value
 ORDER BY CONVERT(VARCHAR, ISNULL(DM.DueDate, DM.DateCompleted), 111) Desc, DM.DocNo
-', 0, '2023-08-10 12:38:22.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
+', 0, '2023-10-23 13:13:25.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1820, N'cv_Acc_PickingSlip_Man_Picking', N'', N'--cv_Acc_PickingSlip_Man_Picking
 SELECT
 	max(PSD.LineID) AS [LineID],
@@ -148472,7 +148497,7 @@ GROUP BY A.DocID
 		,a.UOM
 ORDER BY A.[Due Date], A.[Doc. No.]
 
-', 0, '2023-06-27 13:35:08.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
+', 0, '2023-10-23 10:57:01.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1915, N'cv_Acc_Creditor_Doc_Details_Export', N'', N'declare @DocID as int
 set @DocID = {docid}
 	SELECT 
@@ -148851,22 +148876,22 @@ Where A.Remaining > 0 AND B.Remaining > 0', 0, '2021-12-07 15:35:20.000', NULL, 
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1922, N'cv_Get_Markup_And_Margin_SalesByQuote', N'', N'DECLARE @DocID as int
 SET @Docid =  {docid}
 
-SELECT dbo.fnFormatCellNumber((t.[TotalCost] / t.[TotalProfit]) * 100) AS [Margin], dbo.fnFormatCellNumber((t.[TotalSellingPrice] / t.[TotalProfit]) * 100) AS [Markup], *
+SELECT dbo.fnFormatCellNumber((t.[TotalProfit]) / t.[TotalSellingPrice]  * 100) AS [Margin], dbo.fnFormatCellNumber(( t.[TotalProfit] / t.[TotalCost]) * 100) AS [Markup], *
 FROM (
 SELECT 
 dbo.fnFormatCellNumber(sum(isnull(CED.Qty,0))) AS Qty,
 sum(isnull(CED.CostPriceEx,0) * isnull(CED.Qty,0)) as [TotalCost],
 sum(isnull(CED.PriceEx,0) * isnull(CED.Qty,0)) as [TotalSellingPrice],
 sum(
-					(isnull(CED.PriceEx,0.0) * isnull(CED.Qty,0.0) * (100.00 - ISNULL(CED.DiscPerc,0.0)) / 100)
-					-
-					(isnull(CED.CostPriceEx,0.0) * isnull(CED.Qty,0.0)) 
-					)  as [TotalProfit]
-FROM {table}_DETAIL CED
+                                  (isnull(CED.PriceEx,0.0) * isnull(CED.Qty,0.0) * (100.00 - ISNULL(CED.DiscPerc,0.0)) / 100)
+                                  -
+                                  (isnull(CED.CostPriceEx,0.0) * isnull(CED.Qty,0.0)) 
+                                  )  as [TotalProfit]
+FROM DEBTOR_DETAIL CED
 WHERE 
 CED.DocID = @DocID
 AND isnull(CED.ComponentOfLineID,0) = 0
-) AS t', 0, '2021-02-15 11:48:20.000', NULL, 0, 1, 'FUSIONDEV', 'Abhishekr')
+) AS t', 0, '2023-10-24 11:27:59.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1923, N'cv_Acc_Debtors_Control_Drill_OutstandingAll', N'cv_Acc_Debtors_Control_Drill_OutstandingAllClients', N'--cv_Acc_Debtors_Control_Drill_OutstandingAll
 DECLARE @Div varchar(MAX)
 DECLARE @Date as datetime
@@ -155187,8 +155212,9 @@ SELECT
 	E.Company AS [Client],
 	REPLACE(ISNULL(DM.[Address], '''') + '', '' + ISNULL(DM.City, '''') + '', '' + ISNULL(DM.Region, '''') + '', '' + ISNULL(DM.Country, '''') + '', '' + ISNULL(DM.Code, ''''), '', , '', '''') AS [Delivery Address],
 	CONVERT(VARCHAR, DM.ETA, 120) AS [Delivery Date],
-	U.[Sales Rep],
-	CONVERT(VARCHAR, ISNULL(DM.DueDate, DM.DateCompleted), 111) AS [Due Date],
+	U.[Sales Rep]
+        ,max(DM.ExportedDoc) AS [Exported Doc]
+	,CONVERT(VARCHAR, ISNULL(DM.DueDate, DM.DateCompleted), 111) AS [Due Date],
 	CASE 
 		WHEN DATEDIFF(HOUR, ISNULL(DM.DueDate, DM.DateCompleted), GETDATE()) >= 48  THEN ''Yes''
 		ELSE ''''
@@ -155325,7 +155351,7 @@ ST.[Value],
 SST.[Value],
 EAZ.ZoneName,
 LUOM.Value
-ORDER BY CONVERT(VARCHAR, ISNULL(DM.DueDate, DM.DateCompleted), 111), DM.DocNo, DD.Rank', 0, '2023-06-28 12:35:05.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
+ORDER BY CONVERT(VARCHAR, ISNULL(DM.DueDate, DM.DateCompleted), 111), DM.DocNo, DD.Rank', 0, '2023-10-23 13:17:43.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2000, N'cv_ServerGLCalculation', N'', N'
 Insert Into ServerInstruction (DateAdded,DateStarted, DateCompleted, UserID, TaskPending, TaskStarted, TaskCompleted, TaskStatus, Instruction)
 Select GetDate(),GetDate(),NULL, {userid},0,1,0,''Completed'',''GLPopulation''
@@ -157988,6 +158014,161 @@ LEFT JOIN AccGLCode AS GL ON -(DD.StockID) = Gl.GlCodeID
 LEFT JOIN {table}_MASTER AS DM ON DM.DocId = DD.DocID
 where GL.IsInActive = 1 And Cast(DM.DateCompleted AS Date) >= Cast(GetDate() AS Date)
 AND DD.DocID = {docid}', 0, '2023-09-20 13:00:10.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+GO
+SET IDENTITY_INSERT dbo.Views OFF
+GO
+SET IDENTITY_INSERT dbo.Views ON
+GO
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2025, N'cv_AvailableInWeek', N'', N'
+SELECT count(EntityID) AS EntityID FROM EntityAddress WHERE EntityID = {entityid} AND 
+(IsAvailableMonday = 1 
+OR IsAvailableTuesday = 1 
+OR IsAvailableWednesday = 1 
+OR IsAvailableThursday = 1 
+OR IsAvailableFriday = 1 
+OR IsAvailableSaturday = 1 
+OR IsAvailableSunday = 1 )
+', 0, '2023-10-17 12:27:13.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2026, N'cv_GetNextAvailaibleDay', N'', N'DECLARE @DayNumber AS INT 
+SET @DayNumber = {day}
+SELECT a.SrNo - @DayNumber as [Day] FROM (SELECT
+*
+FROM (SELECT TOP 1  EntityID, IsAvailableMonday, IsAvailableTuesday,IsAvailableWednesday,IsAvailableThursday,IsAvailableFriday,IsAvailableSaturday,IsAvailableSunday
+ FROM EntityAddress WHERE EntityID = {entityid}) t
+UNPIVOT (Availible FOR Days IN (IsAvailableMonday,IsAvailableTuesday,IsAvailableWednesday,IsAvailableThursday,IsAvailableFriday,IsAvailableSaturday,IsAvailableSunday))AS a	
+) t 
+LEFT JOIN 
+(SELECT * FROM (
+SELECT 1 AS SrNo, ''Sunday'' AS days UNION ALL 
+SELECT 2 AS SrNo, ''Monday'' AS days UNION ALL 
+SELECT 3 AS SrNo, ''Tuesday'' AS days UNION ALL 
+SELECT 4 AS SrNo, ''Wednesday'' AS days UNION ALL 
+SELECT 5 AS SrNo, ''Thursday'' AS days UNION ALL 
+SELECT 6 AS SrNo, ''Friday'' AS days UNION ALL 
+SELECT 7 AS SrNo, ''Saturday'' AS days UNION ALL 
+SELECT 8 AS SrNo, ''Sunday'' AS days UNION ALL 
+SELECT 9 AS SrNo, ''Monday'' AS days UNION ALL 
+SELECT 10 AS SrNo ,''Tuesday'' AS days UNION ALL 
+SELECT 11 AS SrNo, ''Wednesday'' AS days UNION ALL 
+SELECT 12 AS SrNo, ''Thursday'' AS days UNION ALL 
+SELECT 13 AS SrNo, ''Friday'' AS days UNION ALL 
+SELECT 14 AS SrNo, ''Saturday'' AS days 
+) r WHERE srno BETWEEN @DayNumber AND @DayNumber +7) AS a ON  t.Days LIKE ''%''+ a.Days+''%''
+WHERE availible = 1 AND a.SrNo > @DayNumber
+ORDER BY srno', 0, '2023-10-18 10:48:19.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2027, N'cv_getAllAvailableDays', N'', N'
+
+SELECT stuff((
+SELECT '', '' + a.days FROM (SELECT * FROM (SELECT TOP 1  EntityID, IsAvailableMonday, IsAvailableTuesday,IsAvailableWednesday,IsAvailableThursday,IsAvailableFriday,IsAvailableSaturday,IsAvailableSunday
+ FROM EntityAddress WHERE EntityID = {entityid}
+ AND (Charindex( '','' + convert(varchar, Address1) +'','' , '','' + ''{address}'' + '','') > 0
+OR
+''{address}'' LIKE ''%'' + Address1 + ''%''
+ )
+) t
+UNPIVOT (Availible FOR Days IN (IsAvailableMonday,IsAvailableTuesday,IsAvailableWednesday,IsAvailableThursday,IsAvailableFriday,IsAvailableSaturday,IsAvailableSunday))AS a	
+) t 
+LEFT JOIN 
+(
+SELECT 1 AS SrNo, ''Sunday'' AS days UNION ALL 
+SELECT 2 AS SrNo, ''Monday'' AS days UNION ALL 
+SELECT 3 AS SrNo, ''Tuesday'' AS days UNION ALL 
+SELECT 4 AS SrNo, ''Wednesday'' AS days UNION ALL 
+SELECT 5 AS SrNo, ''Thursday'' AS days UNION ALL 
+SELECT 6 AS SrNo, ''Friday'' AS days UNION ALL 
+SELECT 7 AS SrNo, ''Saturday'' AS days 
+ ) AS a ON  t.Days LIKE ''%''+ a.Days+''%''
+WHERE availible = 1 
+ORDER BY srno FOR XML path('''')),1,1,'''')
+
+', 0, '2023-10-18 17:21:52.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2028, N'cv_ValidateModuleForLeaveMan', N'', N'SELECT
+ISNULL(P.ProjectNum,'''') + '' - '' + ISNULL(P.ProjectName,'''') + '' - '' + ISNULL(M.ModuleName,'''') as Module
+From TimeLeaveIntergration TL
+Left Join Modules M
+ON TL.ModuleID = M.ModuleID
+Left Join Projects P
+ON M.ProjectID = P.ProjectID
+Where M.TimesheetReportCatID IS NULL', 0, '2023-10-20 10:07:21.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2029, N'cv_GetNextAvailaibleDeliveryDate', N'', N'--cv_GetNextAvailaibleDeliveryDate
+DECLARE @EntAddrID as INT
+SET @EntAddrID = {EntAddrID}
+-- 1=Sunday, 2=Monday, 3=Tuesday, 4=Wednesday, 5=Thursday, 6=Friday, 7=Sturday
+
+select 
+CASE 
+WHEN ISNULL(IsAvailableMonday,0) = 1 THEN
+convert(date, dateadd(day, 2, getdate() - datepart(dw, getdate())
+           + case when datepart(dw, getdate()) < 2 then 0 else 7 end ))
+END AS [AvailibleDay]
+FROM EntityAddress
+WHERE EntityAddressID = @EntAddrID
+
+UNION ALL
+
+select 
+CASE 
+WHEN ISNULL(IsAvailableTuesday,0) = 1 THEN
+convert(date, dateadd(day, 3, getdate() - datepart(dw, getdate())
+           + case when datepart(dw, getdate()) < 3 then 0 else 7 end )) 
+END AS [AvailibleDay]
+FROM EntityAddress
+WHERE EntityAddressID = @EntAddrID
+
+UNION ALL
+
+select 
+CASE 
+WHEN ISNULL(IsAvailableWednesday,0) = 1 THEN       
+convert(date, dateadd(day, 4, getdate() - datepart(dw, getdate())
+           + case when datepart(dw, getdate()) < 4 then 0 else 7 end )) 
+END AS [AvailibleDay]
+FROM EntityAddress
+WHERE EntityAddressID = @EntAddrID
+
+UNION ALL
+
+select 
+CASE 
+WHEN ISNULL(IsAvailableThursday,0) = 1 THEN            
+convert(date, dateadd(day, 5, getdate() - datepart(dw, getdate())
+           + case when datepart(dw, getdate()) < 5 then 0 else 7 end )) 
+END AS [AvailibleDay]
+FROM EntityAddress
+WHERE EntityAddressID = @EntAddrID
+
+UNION ALL
+
+select 
+CASE 
+WHEN ISNULL(IsAvailableFriday,0) = 1 THEN            
+convert(date, dateadd(day, 6, getdate() - datepart(dw, getdate())
+           + case when datepart(dw, getdate()) < 6 then 0 else 7 end )) 
+END AS [AvailibleDay]
+FROM EntityAddress
+WHERE EntityAddressID = @EntAddrID
+
+UNION ALL
+
+select 
+CASE 
+WHEN ISNULL(IsAvailableSaturday,0) = 1 THEN                
+convert(date, dateadd(day, 7, getdate() - datepart(dw, getdate())
+           + case when datepart(dw, getdate()) < 7 then 0 else 7 end )) 
+END AS [AvailibleDay]
+FROM EntityAddress
+WHERE EntityAddressID = @EntAddrID
+
+UNION ALL
+
+select 
+CASE 
+WHEN ISNULL(IsAvailableSunday,0) = 1 THEN              
+convert(date, dateadd(day, 1, getdate() - datepart(dw, getdate())
+           + case when datepart(dw, getdate()) < 1 then 0 else 7 end )) 
+END AS [AvailibleDay]
+FROM EntityAddress
+WHERE EntityAddressID = @EntAddrID', 0, '2023-10-26 14:25:48.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 GO
 SET IDENTITY_INSERT dbo.Views OFF
 GO

@@ -20,7 +20,8 @@
   [StockBatchID] [bigint] NULL,
   [OriginDocType] [varchar](100) NULL,
   [OriginDocID] [bigint] NULL,
-  [OriginLineID] [bigint] NULL
+  [OriginLineID] [bigint] NULL,
+  CONSTRAINT [PK_AccMANUFACTURE_OUTPUT] PRIMARY KEY CLUSTERED ([OutputID])
 )
 ON [PRIMARY]
 GO

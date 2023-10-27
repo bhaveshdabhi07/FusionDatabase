@@ -3,7 +3,8 @@ GO
 CREATE VIEW [dbo].[V_JOB_LIST]
 AS
 
-select Distinct
+select 
+--Distinct
 ISNULL(convert(int, proj.ProjectID),-999) as JobID,
 proj.JobCode,
 proj.ProjectName,
@@ -133,6 +134,4 @@ left join (select * from Entity sup where IsSupplier=1) supplier on proj.Supplie
 left join V_VEHICLE_LIST v on proj.Vehicle = v.ID
 left join lookup pp on proj.ProjPriority = pp.LookupID
 where proj.isJob = 1
-
-
 GO

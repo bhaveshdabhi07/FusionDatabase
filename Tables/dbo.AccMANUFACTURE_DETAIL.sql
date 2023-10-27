@@ -17,7 +17,8 @@
   [SupplierID] [int] NULL,
   [RoundUp] [bit] NULL,
   [RoundUpByproductStockID] [int] NULL,
-  [StockBatchID] [bigint] NULL
+  [StockBatchID] [bigint] NULL,
+  CONSTRAINT [PK_AccMANUFACTURE_DETAIL] PRIMARY KEY CLUSTERED ([LineID])
 )
 ON [PRIMARY]
 GO

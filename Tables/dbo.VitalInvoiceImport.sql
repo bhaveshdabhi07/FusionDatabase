@@ -1,16 +1,6 @@
 ﻿CREATE TABLE [dbo].[VitalInvoiceImport] (
   [ID] [int] IDENTITY,
-  [AccountNum] [nvarchar](4000) NULL,
-  [ReportCat] [nvarchar](4000) NULL,
-  [PONum] [nvarchar](4000) NULL,
-  [Date] [nvarchar](4000) NULL,
-  [Code] [nvarchar](4000) NULL,
-  [Description] [nvarchar](4000) NULL,
-  [Comments] [nvarchar](4000) NULL,
-  [Divisions] [nvarchar](4000) NULL,
-  [PayRun] [nvarchar](4000) NULL,
-  [Qty] [nvarchar](4000) NULL,
-  [Price] [nvarchar](4000) NULL
+  [-------------------START-------------2023/10/24 11:42:27] [nvarchar](4000) NULL
 )
 ON [PRIMARY]
 GO
