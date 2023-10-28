@@ -536,8 +536,8 @@ BEGIN
 	AND isnull(isJob,0) = 1
 END
  
- --JOB
-IF lower(@TriggerArea) = 'staff booking'  
+ --STAFF BOOKING
+IF (lower(@TriggerArea) = 'staff booking' AND lower(@TriggerField) != 'staffbookingstatus')
 BEGIN
 	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes], [Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode])
 	SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
@@ -565,6 +565,35 @@ BEGIN
 				FROM EntityAddress ) A
 		ON  EA.EntityAddressID = A.EntityAddressID 
 	WHERE SC.StaffCalendarID   = @TriggerID 
+END
+
+IF (lower(@TriggerArea) = 'staff booking' AND lower(@TriggerField) = 'staffbookingstatus')
+BEGIN
+	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes], [Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode])
+	SELECT DISTINCT @TriggerArea, sbd.StaffCalendarID, @TriggerField, @TriggerValue, @TriggerUserID,
+	null, SC.EntityID, SC.EntityContactID, null as [SupplierID], null as [SupplierContactID],
+	UJT.UserID  as [AssigneeID],SC.CreatedBy, null  as [ManagerUserID],  USR.UserID as [ClientManagerUserID],
+	'frmStaffDetails', sbd.BookingDateID  , LS.Value as [Status], null as [Type], sbd.Notes, A.[Address],
+	0 as [RequiresDelivery], A.[DeliveryAddress], A.City, A.Region, A.Country, A.Code
+	FROM StaffBookingDate sbd
+	JOIN StaffCalendar SC on sbd.StaffCalendarID = SC.StaffCalendarID
+	LEFT JOIN (SELECT EntityID,SalesConsID FROM Entity) E
+		ON SC.EntityID = E.EntityID 
+	LEFT JOIN (SELECT UserID, StaffID FROM Users) USR
+		ON E.SalesConsID = USR.StaffID 
+	LEFT JOIN (SELECT * FROM StaffCalendarAssignee ) JT
+		ON sc.StaffCalendarID = JT.StaffCalendarID 
+	LEFT JOIN (SELECT StaffID, UserID FROM Users) UJT
+		ON JT.StaffID = UJT.StaffID
+	LEFT JOIN Lookup LS
+		ON sbd.StatusID  = LS.LookupID 
+	LEFT JOIN (SELECT EntityID, MAx(EntityAddressID) as [EntityAddressID] FROM EntityAddress where AddressType like '%Phys%' or AddressType like '%deliver%' OR AddressType like '%street%' Group By EntityID ) EA
+		ON SC.EntityID = EA.EntityID 
+	LEFT JOIN (SELECT EntityAddressID,[EntityID], (isnull(Address1,'') + isnull(' ' + Address2,'') + isnull(' ' + Address3,'') + isnull(', ' + City,'') + isnull(', ' + Region,'')) as [Address] ,
+				isnull(Address1,'') + isnull(' ' + Address2,'') + isnull(' ' + Address3,'') as [DeliveryAddress], City, Region, Country, Code 
+				FROM EntityAddress ) A
+		ON  EA.EntityAddressID = A.EntityAddressID 
+	WHERE sbd.BookingDateID = @TriggerID 
 END
 
 --PROJECT
