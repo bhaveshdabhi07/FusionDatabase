@@ -391,7 +391,8 @@ CREATE TABLE #TEMP
   ShippedWithID int,    
    WarrentySupplierID int,    
     TechnicianDroppedOffID int,    
-     TechnicianReceivedID int   
+     TechnicianReceivedID int,
+	    Additional3 NVARCHAR(MAX)
 )    
     
 Insert Into #TEMP    
@@ -547,7 +548,11 @@ P.Additional2,
 P.ShippedWith,  
 P.WarrentySupplierID,  
 P.TechDroppedOff,  
-P.TechReceived  
+P.TechReceived,
+Additional3 = JSON_VALUE(    
+         REPLACE(    
+          (Select _ = ISNULL(addval.Value,'') From SubLinkLookup ad Left Join Lookup addval ON Cast(ad.Value as int) = addval.LookupID Where ad.Class = 'JobAdditional3' AND ad.LinkedTo = P.ProjectID FOR JSON PATH)    
+          ,'"},{"_":"',', '),'$[0]._') 
 From Projects P    
 Left Join Lookup LSTAT    
  ON P.ProjectStateID = LSTAT.LookupID    
