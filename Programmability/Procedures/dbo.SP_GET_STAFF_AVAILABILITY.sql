@@ -1,0 +1,77 @@
+﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
+GO
+CREATE PROCEDURE [dbo].[SP_GET_STAFF_AVAILABILITY]
+(@Start AS BIGINT,
+@Length AS BIGINT,
+@SortColumn as int ,
+@SortDir as Nvarchar(max),
+@BasicData as Nvarchar(max)
+)
+AS
+BEGIN
+--Created by : BHAVESH DABHI
+--Created date : 2023/10/30	
+--Modified by : 	
+--Last modified : 
+--Comments    : 
+
+if @Length = -1 Set @Length = 9223372036854775807 
+
+Declare @Count int=0
+
+IF OBJECT_ID(N'tempdb..#StaffList', 'U') IS NOT NULL BEGIN DROP TABLE #StaffList END
+CREATE TABLE #StaffList
+(
+ID int Identity(1,1),
+StaffAvailabilityID int,
+StaffID int,
+StaffName varchar(5000),
+StaffPicture varchar(5000),
+FromDate datetime,
+ToDate datetime,
+ShiftTypeID	int,
+ShiftType varchar(100)
+)
+
+INSERT INTO #StaffList
+SElect DISTINCT
+bsa.StaffAvailabilityID,
+s.StaffID,
+s.Firstname + ' ' + ISNULL(s.Surname,'') as StaffName,
+s.StaffPicture,
+bsa.FromDate,
+bsa.ToDate,
+bsa.ShiftTypeID,
+l.Value
+From BookingStaffAvailability bsa
+join Staff s on bsa.StaffID = s.StaffID
+left join Lookup l on bsa.ShiftTypeID = l.LookupID
+where ISNULL(s.isActive,0) = 1 AND 
+(@BasicData IS NULL OR s.Firstname LIKE '%'+@BasicData+'%' OR s.Surname LIKE '%'+@BasicData+'%' OR s.StaffNum LIKE '%'+@BasicData+'%') 
+
+
+select * from #StaffList q
+order by
+CASE WHEN @SortColumn = 0 AND @SortDir = 'asc'
+THEN StaffName END ASC,
+  CASE WHEN @SortColumn = 0 AND @SortDir = 'desc'
+THEN StaffName END DESC,
+CASE WHEN @SortColumn = 1 AND @SortDir = 'asc'
+THEN FromDate END ASC,
+  CASE WHEN @SortColumn = 1 AND @SortDir = 'desc'
+THEN FromDate END DESC,
+CASE WHEN @SortColumn = 2 AND @SortDir = 'asc'
+THEN ToDate END ASC,
+  CASE WHEN @SortColumn = 2 AND @SortDir = 'desc'
+THEN ToDate END DESC,
+CASE WHEN @SortColumn = 3 AND @SortDir = 'asc'
+THEN ShiftType END ASC,
+  CASE WHEN @SortColumn = 3 AND @SortDir = 'desc'
+THEN ShiftType END DESC
+OFFSET     @Start ROWS       -- skip 10 rows
+FETCH NEXT @Length ROWS ONLY
+
+select COUNT(*) from #StaffList
+
+END
+GO

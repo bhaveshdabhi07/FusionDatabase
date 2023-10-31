@@ -1,0 +1,29 @@
+﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
+GO
+CREATE PROCEDURE [dbo].[SP_GET_STAFF_AVAILABILITY_APP]
+(@UserID int)
+AS
+BEGIN
+--Created by : BHAVESH DABHI
+--Created date : 2023/10/30	
+--Modified by : 	
+--Last modified : 
+--Comments    : 
+
+SElect DISTINCT
+bsa.StaffAvailabilityID,
+s.StaffID,
+s.Firstname + ' ' + ISNULL(s.Surname,'') as StaffName,
+s.StaffPicture,
+bsa.FromDate,
+bsa.ToDate,
+bsa.ShiftTypeID,
+l.Value
+From BookingStaffAvailability bsa
+join Staff s on bsa.StaffID = s.StaffID
+join Users u on s.StaffID = u.StaffID
+left join Lookup l on bsa.ShiftTypeID = l.LookupID
+where ISNULL(s.isActive,0) = 1 AND u.UserID = @UserID
+
+END
+GO
