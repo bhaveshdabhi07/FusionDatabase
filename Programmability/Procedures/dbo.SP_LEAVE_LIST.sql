@@ -18,7 +18,8 @@ CREATE PROCEDURE [dbo].[SP_LEAVE_LIST](
 @CreatedDateFrom as Datetime,  
 @CreatedDateTo as Datetime,  
 @DivisionIDs as varchar(max),  
-@BusinessUnit as varchar(max)  
+@BusinessUnit as varchar(max),
+@StaffIDs as varchar(max)
 )  
 AS  
 Begin  
@@ -184,6 +185,7 @@ and (@LeaveTypeIDs is null or @LeaveTypeIDs = '' OR CharIndex(',' + convert(varc
 and (@DivisionIDs is null or @DivisionIDs = '' OR CharIndex(',' + convert(varchar,lv.DivID ) +',' ,  ',' + @DivisionIDs + ',') > 0)  
 and (@BusinessUnit is null or @BusinessUnit = '' OR CharIndex(',' + convert(varchar,bu.LookupID ) +',' ,  ',' + @BusinessUnit + ',') > 0)  
 and (@LeaveIDs is null or @LeaveIDs = '' OR CharIndex(',' + convert(varchar,lv.LeaveID ) +',' ,  ',' + @LeaveIDs + ',') > 0)  
+and (@StaffIDs is null or @StaffIDs = '' OR CharIndex(',' + convert(varchar,lv.UserID ) +',' ,  ',' + @StaffIDs + ',') > 0) 
 and (@IsAdmin =1 or ((UserID in  
 (select usr.STaffID  from Users usr  
 where usr.UserID IN (select UserID from OnlineLeaveApproval where ForUserID = @UserID)  
@@ -349,5 +351,5 @@ Group by LeaveStatus
 ) SLCOUNT  
 ON SL.Status=SLCOUNT.Status COLLATE SQL_Latin1_General_CP1_CI_AS  
 order by SVC.Position  
-END  
+END
 GO
