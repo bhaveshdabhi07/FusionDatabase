@@ -260,6 +260,11 @@ begin try
 	select Type,StartDate,EndDate,Qualification,NameOfInstitutions,@StaffID from StaffEducation
 	where StaffDetailsId=@StaffDetailID
 
+		--Insert into Staff Job Roles
+	Insert into StaffJobRoleMapping(StaffID,JobRoleID)
+	select @StaffID,JobRoleID from StaffDetailJobRoleMapping
+	where StaffDetailID=@StaffDetailID
+
 	--Update Next Of Kin 1 details
 
 	update stf

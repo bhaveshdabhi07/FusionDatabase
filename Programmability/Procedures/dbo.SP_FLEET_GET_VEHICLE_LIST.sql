@@ -58,14 +58,7 @@ CREATE PROCEDURE [dbo].[SP_FLEET_GET_VEHICLE_LIST] --@RoleID = 1, @UserID =1,@St
 @CertificateStatusList AS NVARCHAR(MAX) = null,  
 @CertificateStartDate AS datetime = null,  
 @CertificateEndDate AS datetime = null,  
-@AtClientList AS NVARCHAR(MAX) = null,
-@Tag AS NVARCHAR(MAX) = null, 
-@TrailerRegsV AS NVARCHAR(MAX) = null, 
-@TowbarTailLiftEtc AS NVARCHAR(MAX) = null, 
-@AvgValExVat AS NVARCHAR(MAX) = null, 
-@SoldInfo AS NVARCHAR(MAX) = null, 
-@Total1 AS NVARCHAR(MAX) = null, 
-@Total2 AS NVARCHAR(MAX) = null
+@AtClientList AS NVARCHAR(MAX) = null  
 )  
 AS  
 /***************************************************************************  
@@ -156,12 +149,11 @@ LatestDistance int
     od.Description as ODODescription,    
     ROW_NUMBER() OVER (PARTITION BY fh.FleetID ORDER BY fh.ReadingDate desc,fh.CloseReadingNum desc) AS rn    
     FROM FleetODOAndHours fh    
-    join ODODescription od on fh.ODODescriptionID=od.ODODescriptionID 
-	join Lookup st on od.ODODescStatusID=st.LookupID
-    where od.ODODescTypeID=@VehicleTypeID and st.Value='Active'
+    join ODODescription od on fh.ODODescriptionID=od.ODODescriptionID    
+    where od.ODODescTypeID=@VehicleTypeID    
 )    
 Insert Into #LastODOKms (FleetID,ODODescriptionID, CloseReadingNum, ReadingDate, ODODescription, PreviousReading, LatestDistance)  
-SELECT FleetID,ODODescriptionID,CloseReadingNum,ReadingDate,ODODescription,PreviousReading,CloseReadingNum-isnull(PreviousReading,CloseReadingNum) LatestDistance  
+SELECT FleetID,ODODescriptionID,CloseReadingNum,ReadingDate,ODODescription,PreviousReading,CloseReadingNum-isnull(PreviousReading,0) LatestDistance  
 FROM cte    
 WHERE rn =1    
   
@@ -181,24 +173,23 @@ ReadingDate datetime,
 [EndDate] DateTime,
 PreviousReading int,  
 ODODescription varchar(max),  
-RN int,
-LatestHrs int 
+RN int  
 )  
     
 ;WITH cte AS    
 (    
-    SELECT fh.*,    
+    SELECT fh.ODOHourID, fh.FleetID, fh.[Description],fh.ODODescriptionID,fh.[Status]
+	,fh.ReadingDate,fh.CloseReadingNum,    
     LAG(fh.CloseReadingNum) OVER (PARTITION BY fh.ODODescriptionID ORDER BY fh.ReadingDate asc,fh.CloseReadingNum asc) as PreviousReading,    
     od.Description as ODODescription,    
     ROW_NUMBER() OVER (PARTITION BY fh.FleetID ORDER BY fh.ReadingDate desc,fh.CloseReadingNum DESC) AS rn    
     FROM FleetODOAndHours fh    
-    join ODODescription od on fh.ODODescriptionID=od.ODODescriptionID   
-	join Lookup st on od.ODODescStatusID=st.LookupID
-    where od.ODODescTypeID=@FridgeTypeID and st.Value='Active'   
+    join ODODescription od on fh.ODODescriptionID=od.ODODescriptionID    
+    where od.ODODescTypeID=@FridgeTypeID    
 )    
 Insert Into #LastODOHrs (ODOHourID, FleetID, [Description],ODODescriptionID,[Status],ReadingDate,
-CloseReadingNum,PreviousReading, ODODescription, RN,LatestHrs) 
-SELECT *,CloseReadingNum-isnull(PreviousReading,CloseReadingNum)
+CloseReadingNum,PreviousReading, ODODescription, RN) 
+SELECT *  
 FROM cte    
 WHERE rn = 1  
   
@@ -287,9 +278,9 @@ HrsunitNextFridgeServiceDue int
     
   Insert Into #KmNextServices (FleetID, KMSunitNextServiceDue, KMSunitNextBrakeServiceDue, HrsunitNextFridgeServiceDue)  
 select fd.fleetID,    
-((isnull(ls.ServiceAt,0)+isnull(fd.ServiceInterval,0))-iif(ld.LatestDistance=0,0,ld.CloseReadingNum)) KMSunitNextServiceDue,    
-((isnull(lb.ServiceAt,0)+isnull(fd.BrakesServInterval,0))-iif(ld.LatestDistance=0,0,ld.CloseReadingNum)) KMSunitNextBrakeServiceDue,    
-((isnull(lf.ServiceAt,0)+isnull(fd.FridgeServiceInterval,0))-iif(lh.LatestHrs=0,0,lh.CloseReadingNum)) HrsunitNextFridgeServiceDue    
+((isnull(ls.ServiceAt,0)+isnull(fd.ServiceInterval,0))-ld.CloseReadingNum) KMSunitNextServiceDue,    
+((isnull(lb.ServiceAt,0)+isnull(fd.BrakesServInterval,0))-ld.CloseReadingNum) KMSunitNextBrakeServiceDue,    
+((isnull(lf.ServiceAt,0)+isnull(fd.FridgeServiceInterval,0))-lh.CloseReadingNum) HrsunitNextFridgeServiceDue    
 from FleetDetails fd    
 left join Lookup st on fd.StatusID=st.LookupID    
 left join #LastODOKms ld on fd.fleetID=ld.FleetID    
@@ -358,14 +349,7 @@ CloseReadingNum int,
 PreviousReading int,  
 AtClientID int,  
 AtClientName varchar(5000),  
-LatestDistance int,
-Tag decimal(18,2), 
-TrailerRegsV decimal(18,2), 
-TowbarTailLiftEtc varchar(200), 
-AvgValExVat decimal(18,2), 
-SoldInfo decimal(18,2), 
-Total1 decimal(18,2), 
-Total2 decimal(18,2)
+LatestDistance int  
 )  
   
 insert into #List  
@@ -426,14 +410,7 @@ odokm.CloseReadingNum,
 odokm.PreviousReading,  
 bd.AtClientID,  
 ac.Value AtClientName,  
-odokm.LatestDistance,
-bd.Tag,
-bd.TrailerRegsV,
-bd.TowbarTailLiftEtc,
-bd.AvgValExVat,
-bd.SoldInfo,
-bd.Total1,
-bd.Total2
+odokm.LatestDistance  
 from FleetDetails bd  
 left join Users u on bd.ModifiedBy = u.UserID  
 LEFT join Staff stf on u.StaffID = stf.StaffID  
@@ -480,13 +457,6 @@ where
 (@LeaseAccNo IS NULL OR bd.LeaseAccNo LIKE '%'+@LeaseAccNo+'%') AND  
 (@ChassisNo IS NULL OR bd.ChassisNo LIKE '%'+@ChassisNo+'%') AND  
 (@FuelSaver IS NULL OR bd.FuelSaver LIKE '%'+@FuelSaver+'%') AND  
-(@Tag IS NULL OR bd.Tag LIKE '%'+@Tag+'%') AND 
-(@TrailerRegsV IS NULL OR bd.TrailerRegsV LIKE '%'+@TrailerRegsV+'%') AND 
-(@TowbarTailLiftEtc IS NULL OR bd.TowbarTailLiftEtc LIKE '%'+@TowbarTailLiftEtc+'%') AND 
-(@AvgValExVat IS NULL OR bd.AvgValExVat LIKE '%'+@AvgValExVat+'%') AND 
-(@SoldInfo IS NULL OR bd.SoldInfo LIKE '%'+@SoldInfo+'%') AND 
-(@Total1 IS NULL OR bd.Total1 LIKE '%'+@Total1+'%') AND 
-(@Total2 IS NULL OR bd.Total2 LIKE '%'+@Total2+'%') AND 
 (@ODOHoursDescription IS NULL OR bd.fleetID IN (select FleetID from @FleetIDs)) AND  
 (@ODOHoursInactiveClosingReadings IS NULL OR bd.fleetID IN (select FleetID from @FleetIDs)) AND  
 (@ODOHoursStatus IS NULL OR bd.fleetID IN (select FleetID from @FleetIDs)) AND  
@@ -586,8 +556,8 @@ CASE WHEN @SortOrder = 'asc' AND @SortBy = 36 THEN B.LicenseExp END,
 CASE WHEN @SortOrder = 'desc' AND @SortBy = 36 THEN B.LicenseExp END desc,  
 CASE WHEN @SortOrder = 'asc' AND @SortBy = 37 THEN B.ManufactureDate END,  
 CASE WHEN @SortOrder = 'desc' AND @SortBy = 37 THEN B.ManufactureDate END desc,  
-CASE WHEN @SortOrder = 'asc' AND @SortBy = 43 THEN B.ObjectID END,  
-CASE WHEN @SortOrder = 'desc' AND @SortBy = 43 THEN B.ObjectID END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 43 THEN  (case IsNumeric(B.ObjectID) when 1 then Replicate('0', 100 - Len(B.ObjectID)) + B.ObjectID else B.ObjectID END) END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 43 THEN (case IsNumeric(B.ObjectID) when 1 then Replicate('0', 100 - Len(B.ObjectID)) + B.ObjectID else B.ObjectID END) END desc,  
 CASE WHEN @SortOrder = 'asc' AND @SortBy = 44 THEN B.KMSunitNextServiceDue END,  
 CASE WHEN @SortOrder = 'desc' AND @SortBy = 44 THEN B.KMSunitNextServiceDue END desc,  
 CASE WHEN @SortOrder = 'asc' AND @SortBy = 45 THEN B.KMSunitNextBrakeServiceDue END,  
@@ -610,20 +580,6 @@ CASE WHEN @SortOrder = 'asc' AND @SortBy = 53 THEN B.AtClientName END,
 CASE WHEN @SortOrder = 'desc' AND @SortBy = 53 THEN B.AtClientName END desc,  
 CASE WHEN @SortOrder = 'asc' AND @SortBy = 54 THEN B.LatestDistance END,  
 CASE WHEN @SortOrder = 'desc' AND @SortBy = 54 THEN B.LatestDistance END desc,  
-CASE WHEN @SortOrder = 'asc' AND @SortBy = 55 THEN B.Tag END,  
-CASE WHEN @SortOrder = 'desc' AND @SortBy = 55 THEN B.Tag END desc,   
-CASE WHEN @SortOrder = 'asc' AND @SortBy = 56 THEN B.TrailerRegsV END,  
-CASE WHEN @SortOrder = 'desc' AND @SortBy = 56 THEN B.TrailerRegsV END desc,  
-CASE WHEN @SortOrder = 'asc' AND @SortBy = 57 THEN B.TowbarTailLiftEtc END,  
-CASE WHEN @SortOrder = 'desc' AND @SortBy = 57 THEN B.TowbarTailLiftEtc END desc,  
-CASE WHEN @SortOrder = 'asc' AND @SortBy = 58 THEN B.AvgValExVat END,  
-CASE WHEN @SortOrder = 'desc' AND @SortBy = 58 THEN B.AvgValExVat END desc,  
-CASE WHEN @SortOrder = 'asc' AND @SortBy = 59 THEN B.SoldInfo END,  
-CASE WHEN @SortOrder = 'desc' AND @SortBy = 59 THEN B.SoldInfo END desc,  
-CASE WHEN @SortOrder = 'asc' AND @SortBy = 60 THEN B.Total1 END,  
-CASE WHEN @SortOrder = 'desc' AND @SortBy = 60 THEN B.Total1 END desc,  
-CASE WHEN @SortOrder = 'asc' AND @SortBy = 61 THEN B.Total2 END,  
-CASE WHEN @SortOrder = 'desc' AND @SortBy = 61 THEN B.Total2 END desc,  
 CASE WHEN @SortOrder is null AND @SortBy = 0 THEN B.ModifiedDate END desc  
 OFFSET     @Start ROWS       -- skip 10 rows  
 FETCH NEXT @Length ROWS ONLY  
@@ -661,5 +617,5 @@ lEFT JOIN
 Group by StatusID)as SLCOUNT  
 ON SL.StatusID=SLCOUNT.StatusID  
 order by SVC.Position  
-END
+END  
 GO

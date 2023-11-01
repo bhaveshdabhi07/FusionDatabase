@@ -85,7 +85,9 @@ StaffName varchar(5000),
 StaffNum varchar(5000),
 StaffPicture varchar(5000),
 JobRoles varchar(5000),
-Status varchar(100)
+Status varchar(100),
+Suburb varchar(100),
+Cell varchar(10)
 )
 
 INSERT INTO #StaffList
@@ -106,7 +108,9 @@ WHEN al.StaffID IS NOT NULL AND (al.AvailCount - ISNULL(bl.BookingDays,0)) != 0 
 WHEN al.StaffID IS NOT NULL AND bl.StaffID IS NOT NULL AND (al.AvailCount - bl.BookingDays) = 0 THEN 'Not Available'
 WHEN al.StaffID IS NULL AND bl.StaffID IS NOT NULL AND bl.BookingDays >= @DayCount THEN 'Not Available'
 WHEN al.StaffID IS NULL AND bl.StaffID IS NOT NULL AND bl.BookingDays < @DayCount THEN 'Partially Available'
-ELSE 'Available' END) as Status
+ELSE 'Available' END) as Status,
+(select TOP 1 Address3 from StaffAddress where StaffID = s.StaffID AND (AddressType = 'Physical Address' OR AddressType = 'Postal Address')) as Suburb,
+s.Cell
 From Staff s
 left join #BookingList bl on s.StaffID = bl.StaffID
 left join #StaffAvailList al on s.StaffID = al.StaffID
