@@ -126,6 +126,65 @@ BEGIN
 	select DivisionID from UserDivisions where UserID = @UserId
 END
 
+/*********************************************/
+--This just handles the Products and Product Type Lists
+DECLARE @ProductLists AS TABLE
+(
+	LeadID int,
+	ProductIds varchar(max),
+	ProductTypeIDs varchar(max),
+	Products varchar(max),
+	ProductTypes varchar(max)
+)
+
+Insert Into @ProductLists (LeadID, ProductIds, ProductTypeIDs)
+Select
+	LeadID,
+	Products,
+	ProductTypes
+From LeadDetails
+Where (ISNULL(ProductTypes,'') <> '' OR ISNULL(Products,'') <> '')
+
+DECLARE @Products as TABLE
+(
+	LeadID int,
+	ProductID int
+)
+
+Insert Into @Products
+Select 
+	LeadID,
+	A.value
+From @ProductLists 
+CROSS APPLY 
+	STRING_SPLIT(ProductIDs, ',') A
+Where ISNULL(ProductIDs,'') <> ''
+
+DECLARE @ProductTypes as TABLE
+(
+	LeadID int,
+	ProductTypeID int
+)
+
+Insert Into @ProductTypes
+Select 
+	LeadID,
+	A.value
+From @ProductLists 
+CROSS APPLY 
+	STRING_SPLIT(ProductTypeIDs, ',') A
+Where ISNULL(ProductTypeIDs,'') <> ''
+
+Update P
+Set Products = L.List,
+ProductTypes = A.List
+From @ProductLists P
+Left Join (Select LeadID, COALESCE(AST.STockDescription+',', '') as List From @Products P Left Join AccStock AST ON P.ProductID = AST.StockID) L
+ON P.LeadID = L.LeadID
+Left Join (Select LeadID, COALESCE(A.Value+',', '') as List From @ProductTypes P Left Join Lookup A ON P.ProductTypeID = A.LookupID) A
+ON P.LeadID = A.LeadID
+/*********************************************/
+
 IF @IsAdmin = 1
 BEGIN
 SELECT outtbl.* into #tmptbl
@@ -251,7 +310,8 @@ FROM
 		LD.LeadName,
 		TopStatLog.Date as StatusDate,
 
-		(SELECT STUFF((SELECT DISTINCT ', ' + StockDescription	FROM AccStock WHERE StockID IN (SELECT Split.a.value('.', 'VARCHAR(100)') AS CVS FROM (SELECT CAST('<M>' + REPLACE(LD.Products, ',', '</M><M>') + '</M>' AS XML) AS CVS) AS A CROSS APPLY CVS.nodes('/M') AS Split(a)) FOR XML PATH(''), TYPE ).value('.','NVARCHAR(MAX)'), 1, 2, '')) ProductList,
+		--(SELECT STUFF((SELECT DISTINCT ', ' + StockDescription	FROM AccStock WHERE StockID IN (SELECT Split.a.value('.', 'VARCHAR(100)') AS CVS FROM (SELECT CAST('<M>' + REPLACE(LD.Products, ',', '</M><M>') + '</M>' AS XML) AS CVS) AS A CROSS APPLY CVS.nodes('/M') AS Split(a)) FOR XML PATH(''), TYPE ).value('.','NVARCHAR(MAX)'), 1, 2, '')) ProductList,
+		P.Products as ProductList,
 		LD.ExpectedCloseDate,
 		EN.Email as CompanyEmail,
 		(',' + ISNULL(LD.ProductTypes,'') + ',') AS ProductTypesAll,
@@ -259,12 +319,13 @@ FROM
 		LD.SaleLeadID,
 		LD.SalesTeleID,
 		LD.Notes,
-		(SELECT STUFF
-		((SELECT DISTINCT ', ' + pt.Value
-		FROM Lookup pt
-		WHERE LookupID IN (SELECT Split.a.value('.', 'VARCHAR(100)') AS CVS
-		FROM (SELECT CAST('<M>' + REPLACE(LD.ProductTypes, ',', '</M><M>') + '</M>' AS XML) AS CVS) AS A CROSS APPLY CVS.nodes('/M') AS Split(a)) FOR XML PATH(''), TYPE ).value('.',
-		'NVARCHAR(MAX)'), 1, 2, '')) ProductTypeList,
+		--(SELECT STUFF
+		--((SELECT DISTINCT ', ' + pt.Value
+		--FROM Lookup pt
+		--WHERE LookupID IN (SELECT Split.a.value('.', 'VARCHAR(100)') AS CVS
+		--FROM (SELECT CAST('<M>' + REPLACE(LD.ProductTypes, ',', '</M><M>') + '</M>' AS XML) AS CVS) AS A CROSS APPLY CVS.nodes('/M') AS Split(a)) FOR XML PATH(''), TYPE ).value('.',
+		--'NVARCHAR(MAX)'), 1, 2, '')) ProductTypeList,
+		P.ProductTypes as ProductTypeList,
 		ISNULL(EA.Address1,'') + ISNULL(', ' + EA.Address2,'') + ISNULL(', ' + EA.City,'') + ISNULL(', ' + EA.Province, '') + ISNULL(', ' + EA.Country,'') as [Address],
 		ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserId AND StatusID = LD.StatusID AND isListStatus = 1 AND ClassType = 'leadstatus'),
 					ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLevel AND StatusID = LD.StatusID AND isListStatus = 1 AND ClassType = 'leadstatus'),'#000000')) as StatusColor,
@@ -286,51 +347,51 @@ FROM
 		EAA.Country,
 		EAA.Province
 	FROM LeadDetails AS LD
-	LEFT OUTER JOIN Entity AS EN 
+	LEFT JOIN (Select EntityID, VATNum, Email, Switchboard, Company From Entity) EN 
 		ON LD.EntityID = EN.EntityID
-	-- Kyle 2018.10.12 10:39
-	-- PLEASE DO NOT CHANGE THIS TO A USERID AS IT NEED TO USE THE STAFFID
-	LEFT JOIN Staff AS SALREP 
+	---- Kyle 2018.10.12 10:39
+	---- PLEASE DO NOT CHANGE THIS TO A USERID AS IT NEED TO USE THE STAFFID
+	LEFT JOIN (Select StaffID, Firstname, Surname, StaffPicture From Staff) SALREP 
 		ON LD.SalesConsID = SALREP.StaffID
-	LEFT JOIN Users AS SALREP1 
+	LEFT JOIN (Select UserID, StaffID, FirstName, Surname From Users) SALREP1 
 		ON SALREP.StaffID = SALREP1.StaffID
-	LEFT JOIN EntityContact AS EC 
+	LEFT JOIN (Select EntityContactID, Firstname, Surname, EntityId, JobTitle, IndustryID, Email, Cell, Phone1, ContactPicture From EntityContact) EC 
 		ON LD.EntityContactID = EC.EntityContactID
-	LEFT JOIN Lookup AS L 
+	LEFT JOIN (Select LookupID, Class, VAlue From Lookup) L 
 		ON LD.StatusID = L.LookupID
-	LEFT JOIN Lookup AS Probability 
+	LEFT JOIN (Select LookupID, Class, VAlue, Colour From Lookup) AS Probability 
 		ON LD.ProbabilityID = Probability.LookupID
-	LEFT JOIN Lookup AS LF 
+	LEFT JOIN (Select LookupID, Class, VAlue From Lookup) AS LF 
 		ON LD.LeadFromID = LF.LookupID
-	LEFT JOIN Lookup AS IND 
+	LEFT JOIN (Select LookupID, Class, VAlue From Lookup) AS IND 
 		ON EC.IndustryID = IND.LookupID
-	LEFT JOIN Lookup AS REG 
+	LEFT JOIN (Select LookupID, Class, VAlue From Lookup) AS REG 
 		ON LD.Sales_Region = REG.LookupID
-	LEFT JOIN Lookup AS JD 
+	LEFT JOIN (Select LookupID, Class, VAlue From Lookup) AS JD 
 		ON EC.JobTitle = JD.LookupID
 	LEFT JOIN COST_ESTIMATE_MASTER AS CEM 
 		ON LD.LeadID = CEM.PipelineLeadFromId
-	LEFT JOIN Lookup AS typ 
+	LEFT JOIN (Select LookupID, Class, VAlue From Lookup) AS typ 
 		ON LD.EntityTypeID = typ.LookupID
 	LEFT JOIN LinkLookup AS styp 
 		ON LD.EntitySubTypeID = styp.LinkLookupID
-	LEFT JOIN Lookup ABC 
+	LEFT JOIN (Select LookupID, Class, VAlue From Lookup) ABC 
 		ON LD.ABCCatID = ABC.LookupID
-	LEFT OUTER JOIN Staff AS PRESALE 
+	LEFT JOIN (Select StaffID, Firstname, Surname, StaffPicture From Staff) AS PRESALE 
 		ON LD.SalesPresalesID = PRESALE.StaffID
-	LEFT OUTER JOIN Users AS PRESALE1 
+	LEFT JOIN Users AS PRESALE1 
 		ON PRESALE.StaffID = PRESALE1.StaffID
-	LEFT OUTER JOIN Staff AS TELESALE 
+	LEFT JOIN (Select StaffID, Firstname, Surname, StaffPicture From Staff) AS TELESALE 
 		ON LD.SalesTeleID = TELESALE.StaffID
-	LEFT OUTER JOIN Users AS TELESALE1 
+	LEFT JOIN (Select UserID, StaffID, FirstName, Surname From Users) AS TELESALE1 
 		ON TELESALE.StaffID = TELESALE1.StaffID
-	LEFT OUTER JOIN Staff AS LEADGEN 
+	LEFT JOIN (Select StaffID, Firstname, Surname, StaffPicture From Staff) AS LEADGEN 
 		ON LD.SaleLeadID = LEADGEN.StaffID
-	LEFT OUTER JOIN Users AS LEADGEN1 
+	LEFT JOIN (Select UserID, StaffID, FirstName, Surname From Users) AS LEADGEN1 
 		ON LEADGEN.StaffID = LEADGEN1.StaffID
-	LEFT OUTER JOIN Users AS CB 
+	LEFT JOIN (Select UserID, StaffID, FirstName, Surname From Users) AS CB 
 		ON LD.CreatedBy = CB.UserID
-	LEFT OUTER JOIN Staff AS CBS 
+	LEFT JOIN (Select StaffID, Firstname, Surname, StaffPicture From Staff) AS CBS 
 		ON CB.StaffID = CBS.StaffID
 	LEFT JOIN (Select EntityID, MAX(Address1) as [Address1], MAX(Address2) as Address2, MAX(City) as City, MAX(Region) as Province, MAX(Country) as Country From EntityAddress Where AddressType LIKE '%Physical%' Group By EntityID) EA
 		ON LD.EntityID = EA.EntityID
@@ -356,6 +417,8 @@ FROM
 
 	LEFT JOIN (SELECT LEADID,MAX([Date]) as Date FROM LeadStatusLog GROUP BY LeadID) TopStatLog
 		ON TopStatLog.LeadID = LD.LeadID
+	Left Join @ProductLists P
+		ON LD.LeadID = P.LeadID
 		
 	WHERE
 	ISNULL(LD.isDeal,0) = 0
@@ -548,12 +611,13 @@ SELECT
 	CEM.QuoteType,
 	LD.LeadName,
 	TopStatLog.Date as StatusDate,
-	(SELECT STUFF
-	((SELECT DISTINCT ', ' + StockDescription
-	FROM AccStock
-	WHERE StockID IN (SELECT Split.a.value('.', 'VARCHAR(100)') AS CVS
-	FROM (SELECT CAST('<M>' + REPLACE(LD.Products, ',', '</M><M>') + '</M>' AS XML) AS CVS) AS A CROSS APPLY CVS.nodes('/M') AS Split(a)) FOR XML PATH(''), TYPE ).value('.',
-	'NVARCHAR(MAX)'), 1, 2, '')) ProductList,
+	--(SELECT STUFF
+	--((SELECT DISTINCT ', ' + StockDescription
+	--FROM AccStock
+	--WHERE StockID IN (SELECT Split.a.value('.', 'VARCHAR(100)') AS CVS
+	--FROM (SELECT CAST('<M>' + REPLACE(LD.Products, ',', '</M><M>') + '</M>' AS XML) AS CVS) AS A CROSS APPLY CVS.nodes('/M') AS Split(a)) FOR XML PATH(''), TYPE ).value('.',
+	--'NVARCHAR(MAX)'), 1, 2, '')) ProductList,
+	P.Products as ProductList,
 	LD.ExpectedCloseDate,
 	EN.Email as CompanyEmail,
 	(',' + ISNULL(LD.ProductTypes,'') + ',') AS ProductTypesAll,
@@ -561,12 +625,13 @@ SELECT
 	LD.SaleLeadID,
 	LD.SalesTeleID,
 	LD.Notes,
-	(SELECT STUFF
-	((SELECT DISTINCT ', ' + pt.Value
-	FROM Lookup pt
-	WHERE LookupID IN (SELECT Split.a.value('.', 'VARCHAR(100)') AS CVS
-	FROM (SELECT CAST('<M>' + REPLACE(LD.ProductTypes, ',', '</M><M>') + '</M>' AS XML) AS CVS) AS A CROSS APPLY CVS.nodes('/M') AS Split(a)) FOR XML PATH(''), TYPE ).value('.',
-	'NVARCHAR(MAX)'), 1, 2, '')) ProductTypeList,
+	--(SELECT STUFF
+	--((SELECT DISTINCT ', ' + pt.Value
+	--FROM Lookup pt
+	--WHERE LookupID IN (SELECT Split.a.value('.', 'VARCHAR(100)') AS CVS
+	--FROM (SELECT CAST('<M>' + REPLACE(LD.ProductTypes, ',', '</M><M>') + '</M>' AS XML) AS CVS) AS A CROSS APPLY CVS.nodes('/M') AS Split(a)) FOR XML PATH(''), TYPE ).value('.',
+	--'NVARCHAR(MAX)'), 1, 2, '')) ProductTypeList,
+	P.ProductTypes as ProductTypeList,
 	ISNULL(EA.Address1,'') + ISNULL(', ' + EA.Address2,'') + ISNULL(', ' + EA.City,'') + ISNULL(', ' + EA.Province, '') + ISNULL(', ' + EA.Country,'') as [Address],
 	ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserId AND StatusID = LD.StatusID AND isListStatus = 1 AND ClassType = 'leadstatus'),
 				ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLevel AND StatusID = LD.StatusID AND isListStatus = 1 AND ClassType = 'leadstatus'),'#000000')) as StatusColor,
@@ -645,6 +710,8 @@ Left Join (Select SUM(Future) as Future, LeadID From (
 	ON LD.LeadID = FUT.LeadID
 LEFT JOIN (SELECT LEADID,MAX([Date]) as Date FROM LeadStatusLog GROUP BY LeadID) TopStatLog
 	ON TopStatLog.LeadID = LD.LeadID
+Left Join @ProductLists P
+	ON LD.LeadID = P.LeadID
 WHERE
 ISNULL(LD.isDeal,0) = 0
 AND (@CommonSearch IS NULL OR (
