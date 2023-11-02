@@ -71,7 +71,8 @@ select s.StaffDetailsID,st.Value Status,ob.StatusID,isnull(s.Firstname,'')+' '+i
 s.TelNumber1 as MobileNo,s.StaffPicture as StaffPic,ojd.DepartmentName Department,pl.InterviewName InterviewName,isnull(usr.Firstname,'')+' '+isnull(usr.Surname,'') Interviewer,  
 istf.StaffPicture InterviewerPic,ojd.ProjectID,ojd.ModuleID,ojd.EntityID,ojd.SiteManagerID,  
 p.ProjectName, m.ModuleName,manager.Firstname+ ' ' + manager.Surname as SiteManagerName,e.Company,ob.OnboardingID,  
-ob.AssignedTo,assstf.StaffPicture as AssignToStaffPic,ass.FirstName + ' ' + ass.Surname as AssignedToName  
+ob.AssignedTo,assstf.StaffPicture as AssignToStaffPic,ass.FirstName + ' ' + ass.Surname as AssignedToName,
+ob.InterviewBoardID
 from StaffDetails s  
 left join Onboarding ob  
 on s.StaffDetailsID=ob.StaffDetailID  

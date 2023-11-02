@@ -278,7 +278,8 @@ s.WorkPermitNo,
        (Select _ = s.FirstName + ' ' + s.Surname From OnboardSiteManager sm join Staff s on sm.StaffID = s.StaffID    
        Where sm.DepartmentID = ob.DepartmentID FOR JSON PATH)    
        ,'"},{"_":"',','),'$[0]._'),    
- ib.Value as InterviewBoard,    
+ ib.Value as InterviewBoard, 
+ ob.InterviewBoardID,
  [Positions] = JSON_VALUE(    
       REPLACE(    
        (Select _ = sop.PositionName From PreAssessmentStatus pas join StaffOnboardPositions sop on pas.OnboardPositionID = sop.OnboardPositionID    

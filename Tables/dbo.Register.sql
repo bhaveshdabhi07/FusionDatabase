@@ -14,6 +14,7 @@
   [DepartmentID] [int] NULL,
   [HowDidYouHereAboutUs] [int] NULL,
   [WelcomeDisplayed] [bit] NULL,
+  [CreatedBy] [int] NULL,
   CONSTRAINT [PK_Register] PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]

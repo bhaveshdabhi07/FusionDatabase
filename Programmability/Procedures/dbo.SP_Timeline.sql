@@ -1621,7 +1621,7 @@ from
   
   select  
    CONVERT(varchar, r.ID) + '##RegistrationLog' AS [key],  
-   sd.CreatedBy,   
+   r.CreatedBy,   
    null as EntityID,  
    '' as Company,   
    null as EntityContactID,   
@@ -1649,7 +1649,7 @@ from
   LEFt JOIn StaffDetails sd   
    on (r.ID = sd.CreatedBy)  
   Left Join Users u   
-   on sd.CreatedBy = u.UserID  
+   on r.CreatedBy = u.UserID  
   left join Staff s   
    on u.StaffID = s.StaffID  
   WHERE sd.StaffDetailsID = @StaffDetailID  
