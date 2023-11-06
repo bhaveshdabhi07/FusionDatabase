@@ -18,7 +18,7 @@ s.StaffPicture,
 bsa.FromDate,
 bsa.ToDate,
 bsa.ShiftTypeID,
-l.Value
+l.Value as ShiftType
 From BookingStaffAvailability bsa
 join Staff s on bsa.StaffID = s.StaffID
 join Users u on s.StaffID = u.StaffID

@@ -8,6 +8,10 @@
   [IsExtraComments] [bit] NULL,
   [ExtraCommentsHeading] [varchar](250) NULL,
   [IsRequired] [bit] NULL,
+  [IsEmployeeRating] [bit] NULL,
+  [EmployeeRatingHeading] [varchar](100) NULL,
+  [IsPerformanceManagerRating] [bit] NULL,
+  [PerformanceManagerRatingHeading] [varchar](100) NULL,
   CONSTRAINT [PK_PerformanceMgmtContractNavQuestion] PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]

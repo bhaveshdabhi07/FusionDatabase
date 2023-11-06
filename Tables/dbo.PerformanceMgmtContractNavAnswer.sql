@@ -8,6 +8,8 @@
   [CreateDate] [datetime] NULL,
   [ContractYear] [int] NULL,
   [ExtraComments] [varchar](max) NULL,
+  [EmployeeRatingID] [int] NULL,
+  [PerformanceManagerRatingID] [int] NULL,
   CONSTRAINT [PK_PerformanceMgmtContractNavAnswer] PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
