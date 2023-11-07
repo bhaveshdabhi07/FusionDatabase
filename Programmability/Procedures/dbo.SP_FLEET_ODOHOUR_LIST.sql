@@ -42,7 +42,7 @@ FLT.FleetID,
 FLT.ODODescriptionID,
 MAX(FLT.CloseReadingNum)-MIN(FLT.CloseReadingNum) Total
 From FleetODOAndHours FLT
-where FleetID=3
+where FleetID=@FleetID
 Group by FLT.FleetID,FLT.ODODescriptionID) fls
 
 select @Count [RowCount],@Distance [Total],@TotalKm [TotalKm],*,CloseReadingNum-isnull(PreviousReading,CloseReadingNum) Distance from #FleetODOHours
