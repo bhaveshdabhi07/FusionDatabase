@@ -131,7 +131,7 @@ CostPriceEx,
 Memo
 from 
 EXPENDITURE_MASTER  
-where ISNUMERIC(SerialNumber) = 1 AND SerialNumber = @TicketID
+where ISNUMERIC(SerialNumber) = 1 AND SerialNumber = CONVERT(varchar(100), @TicketID)
 
 DECLARE @AssignedData Table(
 TicketReportAssigneeID int, TicketID int,AssigneeID int)
