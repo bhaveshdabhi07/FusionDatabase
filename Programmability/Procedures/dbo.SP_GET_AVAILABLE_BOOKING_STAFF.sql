@@ -106,9 +106,10 @@ ON sjm.JobRoleID = l.LookupID
 (CASE WHEN al.StaffID IS NOT NULL AND (al.AvailCount - ISNULL(bl.BookingDays,0)) >= @DayCount THEN 'Available'
 WHEN al.StaffID IS NOT NULL AND (al.AvailCount - ISNULL(bl.BookingDays,0)) != 0 AND (al.AvailCount - ISNULL(bl.BookingDays,0)) < @DayCount THEN 'Partially Available'
 WHEN al.StaffID IS NOT NULL AND bl.StaffID IS NOT NULL AND (al.AvailCount - bl.BookingDays) = 0 THEN 'Not Available'
+WHEN al.StaffID IS NOT NULL AND bl.StaffID IS NULL THEN 'Available'
 WHEN al.StaffID IS NULL AND bl.StaffID IS NOT NULL AND bl.BookingDays >= @DayCount THEN 'Not Available'
 WHEN al.StaffID IS NULL AND bl.StaffID IS NOT NULL AND bl.BookingDays < @DayCount THEN 'Partially Available'
-ELSE 'Available' END) as Status,
+ELSE 'No Availability Captured' END) as Status,
 (select TOP 1 Address3 from StaffAddress where StaffID = s.StaffID AND (AddressType = 'Physical Address' OR AddressType = 'Postal Address')) as Suburb,
 s.Cell
 From Staff s
