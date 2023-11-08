@@ -34,7 +34,8 @@ CREATE PROCEDURE [dbo].[SP_STAFF_ONBOARD_LIST](
 @ShowConverted as BIT = 0,    
 @ShowRejected as BIT = 0,  
 @AssignedToList as Nvarchar(max) = null,  
-@ShowArchived as BIT = 0  
+@ShowArchived as BIT = 0,
+@StaffNumber as Nvarchar(max)   
 )    
 as    
 BEGIN    
@@ -126,7 +127,8 @@ select @TotalCount=COUNT(s.StaffDetailsID)
  where (s.InActive is null or s.InActive != 1)  
  and (@CitizenshipList is null or @CitizenshipList = '' OR CharIndex(',' + convert(varchar,s.CitizenshipID ) +',' ,  ',' + @CitizenshipList + ',') > 0)     
   and (@EmailAddress IS NULL OR s.EmailAddress like '%'+ @EmailAddress + '%')    
-  and (@Name IS NULL OR (ISNULL(s.Firstname+' ','')+ISNULL(s.Surname,'')) like '%'+ @Name + '%')    
+  and (@Name IS NULL OR (ISNULL(s.Firstname+' ','')+ISNULL(s.Surname,'')) like '%'+ @Name + '%')
+  and (@StaffNumber IS NULL OR s.StaffNum like '%'+ @StaffNumber + '%')
   and (@RefNo IS NULL OR Cast(s.StaffDetailsID as nvarchar(max)) like '%'+ @RefNo + '%')    
   AND ((@ShowConverted = 1 AND ob.IsConverted = 1) OR @ShowConverted = 0)    
   AND ((@ShowRejected = 1 AND ob.IsConverted = 0) OR @ShowRejected = 0)    
@@ -183,7 +185,8 @@ select @Count=COUNT(s.StaffDetailsID)
   AND  ((@ShowConverted = 0 AND @ShowRejected = 0 AND ob.IsConverted IS NULL) OR ((@ShowConverted = 1 OR @ShowRejected = 1) AND ob.IsConverted IS NOT NULL))  
  and (@CitizenshipList is null or @CitizenshipList = '' OR CharIndex(',' + convert(varchar,s.CitizenshipID ) +',' ,  ',' + @CitizenshipList + ',') > 0)     
   and (@EmailAddress IS NULL OR s.EmailAddress like '%'+ @EmailAddress + '%')    
-  and (@Name IS NULL OR (ISNULL(s.Firstname+' ','')+ISNULL(s.Surname,'')) like '%'+ @Name + '%')    
+  and (@Name IS NULL OR (ISNULL(s.Firstname+' ','')+ISNULL(s.Surname,'')) like '%'+ @Name + '%')
+  and (@StaffNumber IS NULL OR s.StaffNum like '%'+ @StaffNumber + '%')
   and (@RefNo IS NULL OR Cast(s.StaffDetailsID as nvarchar(max)) like '%'+ @RefNo + '%')    
    AND ((@ShowConverted = 1 AND ob.IsConverted = CAST(1 as bit)) OR @ShowConverted = 0)    
   AND ((@ShowRejected = 1 AND ob.IsConverted = CAST(0 as bit)) OR @ShowRejected = 0)    
@@ -367,7 +370,8 @@ s.WorkPermitNo,
  AND  ((@ShowConverted = 0 AND @ShowRejected = 0 AND ob.IsConverted IS NULL) OR ((@ShowConverted = 1 OR @ShowRejected = 1) AND ob.IsConverted IS NOT NULL))  
  and (@CitizenshipList is null or @CitizenshipList = '' OR CharIndex(',' + convert(varchar,s.CitizenshipID ) +',' ,  ',' + @CitizenshipList + ',') > 0)     
   and (@EmailAddress IS NULL OR s.EmailAddress like '%'+ @EmailAddress + '%')    
-  and (@Name IS NULL OR (ISNULL(s.Firstname+' ','')+ISNULL(s.Surname,'')) like '%'+ @Name + '%')    
+  and (@Name IS NULL OR (ISNULL(s.Firstname+' ','')+ISNULL(s.Surname,'')) like '%'+ @Name + '%')
+  and (@StaffNumber IS NULL OR s.StaffNum like '%'+ @StaffNumber + '%')
   and (@RefNo IS NULL OR Cast(s.StaffDetailsID as nvarchar(max)) like '%'+ @RefNo + '%')    
     AND ((@ShowConverted = 1 AND ob.IsConverted = CAST(1 as bit)) OR @ShowConverted = 0)    
   AND ((@ShowRejected = 1 AND ob.IsConverted = CAST(0 as bit)) OR @ShowRejected = 0)    
@@ -613,7 +617,8 @@ left join Onboarding ob
  where (s.InActive is null or s.InActive != 1)      
  and (@CitizenshipList is null or @CitizenshipList = '' OR CharIndex(',' + convert(varchar,s.CitizenshipID ) +',' ,  ',' + @CitizenshipList + ',') > 0)     
   and (@EmailAddress IS NULL OR s.EmailAddress like '%'+ @EmailAddress + '%')    
-  and (@Name IS NULL OR (ISNULL(s.Firstname+' ','')+ISNULL(s.Surname,'')) like '%'+ @Name + '%')    
+  and (@Name IS NULL OR (ISNULL(s.Firstname+' ','')+ISNULL(s.Surname,'')) like '%'+ @Name + '%')
+  and (@StaffNumber IS NULL OR s.StaffNum like '%'+ @StaffNumber + '%')
   and (@RefNo IS NULL OR Cast(s.StaffDetailsID as nvarchar(max)) like '%'+ @RefNo + '%')    
     AND ((@ShowConverted = 1 AND ob.IsConverted = 1) OR @ShowConverted = 0)    
   AND ((@ShowRejected = 1 AND ob.IsConverted = 0) OR @ShowRejected = 0)    
