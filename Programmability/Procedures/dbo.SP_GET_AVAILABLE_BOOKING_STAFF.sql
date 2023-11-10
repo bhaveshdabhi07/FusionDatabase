@@ -87,7 +87,8 @@ StaffPicture varchar(5000),
 JobRoles varchar(5000),
 Status varchar(100),
 Suburb varchar(100),
-Cell varchar(10)
+Cell varchar(10),
+Email varchar(50)
 )
 
 INSERT INTO #StaffList
@@ -111,7 +112,8 @@ WHEN al.StaffID IS NULL AND bl.StaffID IS NOT NULL AND bl.BookingDays >= @DayCou
 WHEN al.StaffID IS NULL AND bl.StaffID IS NOT NULL AND bl.BookingDays < @DayCount THEN 'Partially Available'
 ELSE 'No Availability Captured' END) as Status,
 (select TOP 1 Address3 from StaffAddress where StaffID = s.StaffID AND (AddressType = 'Physical Address' OR AddressType = 'Postal Address')) as Suburb,
-s.Cell
+s.Cell,
+s.Email
 From Staff s
 left join #BookingList bl on s.StaffID = bl.StaffID
 left join #StaffAvailList al on s.StaffID = al.StaffID

@@ -32,6 +32,8 @@ CREATE Procedure [dbo].[SP_MANAGE_BOOKING_LIST](
 
 if @Length = -1 Set @Length = 2147483647  
 
+DECLARE @BookedStatusID varchar(10) = (select SettingValue from SystemSetting where SettingName = 'BOOKED_CALENDAR_STATUS')
+
 	 IF OBJECT_ID(N'tempdb..#StaffCalIDs', 'U') IS NOT NULL BEGIN DROP TABLE #StaffCalIDs END
 	CREATE TABLE #StaffCalIDs
 	(
@@ -74,11 +76,12 @@ if @Length = -1 Set @Length = 2147483647
 		Departments varchar(2000),
 		CompanyAddress varchar(1000),
 		Description varchar(1000),
-		TotalStaff int
+		TotalStaff int,
+		IsBooked bit
 	)
 
 	Insert into #BookingList(StaffCalendarID,Company,ContactName,AssigneeWithImage,StaffCalendarStatusID,StatusName,StatusColor,StaffCalendarType,StaffCalendarTypeColor,
-	FromDate,ToDate,JobRole,DepartmentContact,JobName,Departments,CompanyAddress,Description,TotalStaff)
+	FromDate,ToDate,JobRole,DepartmentContact,JobName,Departments,CompanyAddress,Description,TotalStaff,IsBooked)
 	select 
 	sc.StaffCalendarID,
 	e.Company,
@@ -89,8 +92,8 @@ if @Length = -1 Set @Length = 2147483647
          ,'"},{"_":"',', '),'$[0]._'),  
 	sc.StaffCalendarStatusID,
 	l.Value as StatusName,
-	ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = sc.StaffCalendarStatusID AND isListStatus = 1 and ClassType = 'StaffCalendarStatus'),
-			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleID AND StatusID = sc.StaffCalendarStatusID AND isListStatus = 1and ClassType = 'StaffCalendarStatus'),'#000000')) as StatusColor,
+	ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = sc.StaffCalendarStatusID AND isListStatus = 1 and ClassType = 'BookingStatus'),
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleID AND StatusID = sc.StaffCalendarStatusID AND isListStatus = 1and ClassType = 'BookingStatus'),'#000000')) as StatusColor,
 	t.Value as StaffCalendarType,
 	t.Colour as StaffCalendarTypeColor,
 	sc.StartDate,
@@ -107,7 +110,8 @@ if @Length = -1 Set @Length = 2147483647
   from EntityAddress ja    
   where ja.EntityAddressID= sc.AddressID) as [Address],
   sc.Description,
-  (select COUNT(*) from StaffBookingMapping where StaffCalendarID = sc.StaffCalendarID) as TotalStaff
+  (select COUNT(*) from StaffBookingMapping where StaffCalendarID = sc.StaffCalendarID) as TotalStaff,
+  (CASE WHEN CAST(@BookedStatusID as int) = sc.StaffCalendarStatusID THEN 1 ELSE 0 END) as IsBooked
 	from StaffCalendar sc
 	left join Entity e on sc.EntityID= e.EntityID
 	left join EntityContact ec on sc.EntityContactID = ec.EntityContactID
@@ -211,7 +215,7 @@ if @Length = -1 Set @Length = 2147483647
 
 	insert into @StatusViewColumn
 	select StatusID,StatusColor,Position from StatusViewColumn
-	where UserID=@UserID and ClassType='StaffCalendarStatus' and isListStatus=1 AND ISNULL(isHidden,0) = 0
+	where UserID=@UserID and ClassType='BookingStatus' and isListStatus=1 AND ISNULL(isHidden,0) = 0
 
 	Declare @UserCount int=0
 	set @UserCount=(SELECT COUNT(*) FROM @StatusViewColumn)
@@ -219,14 +223,14 @@ if @Length = -1 Set @Length = 2147483647
 	BEGIN
 	insert into @StatusViewColumn
 	select StatusID,StatusColor,Position from StatusViewColumn
-	where RoleID=@RoleID and ClassType='StaffCalendarStatus' and isListStatus=1 AND ISNULL(isHidden,0) = 0
+	where RoleID=@RoleID and ClassType='BookingStatus' and isListStatus=1 AND ISNULL(isHidden,0) = 0
 	END
 
 	select SL.StatusID,
 	CONVERT(decimal(18,2),0) as Value,
 	SL.Status as Status,ISNULL(SLCOUNT.Count, 0) as Count,
 	REPLACE(ISNULL(SVC.Color,''),'','#333') AS Color,ISNULL(SVC.Position, 0) as Position from 
-	(select LookupID as  StatusID,0 as Count, Value as Status,0 as Value from lookup where Class='StaffCalendarStatus'
+	(select LookupID as  StatusID,0 as Count, Value as Status,0 as Value from lookup where Class='BookingStatus'
 	) SL
 	JOIN @StatusViewColumn SVC
 	ON SL.StatusID = SVC.StatusID

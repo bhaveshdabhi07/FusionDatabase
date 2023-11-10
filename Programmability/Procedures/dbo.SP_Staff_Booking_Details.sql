@@ -17,26 +17,30 @@ BEGIN
 
 SELECT
 SC.StaffCalendarID AS id, 
-sc.StartDate,
-sc.EndDate,
-SCT.Value as CalenderType,
+sbd.Date,
+sbd.StartTime,
+sbd.EndTime,
 SCST.Value AS [Status], 
-SC.Description,
+ISNULL(SCST.Colour,'#000000') as StatusColor,
+sbd.Notes,
 ST.Value as ShiftType,
 e.Company,
 ec.FirstName + ' ' + ec.Surname as Contact,
-p.JobCode + (CASE WHEN p.ProjectName IS NULL THEN '' ELSE ' - ' + p.ProjectName END) as JobName
- FROM StaffCalendar AS SC
- JOIN StaffBookingMapping sbm on SC.StaffCalendarID = sbm.StaffCalendarID
- LEFT JOIN Lookup SCT ON SC.StaffCalendarTypeID =SCT.LookupID
- LEFT JOIN Staff STF ON SC.StaffID = STF.StaffID 
- LEFT JOIN Users USR ON STF.StaffID = USR.UserID
- LEFT JOIN Lookup SCST ON SC.StaffCalendarStatusID =SCST.LookupID
- LEFT JOIN Lookup ST ON SC.ShiftTypeID =ST.LookupID
+p.JobCode + (CASE WHEN p.ProjectName IS NULL THEN '' ELSE ' - ' + p.ProjectName END) as JobName,
+JR.Value as JobRole,
+rr.Value as ReplaceReason,
+stf.Firstname + ' ' + stf.Surname as ReplaceToName
+ FROM StaffBookingDate sbd 
+ join StaffCalendar AS SC on sbd.StaffCalendarID = SC.StaffCalendarID
+ LEFT JOIN Lookup SCST ON sbd.StatusID =SCST.LookupID
+ LEFT JOIN Lookup ST ON sbd.ShiftTypeID =ST.LookupID
+  LEFT JOIN Lookup JR ON SC.JobRoleID =JR.LookupID
  LEFT JOIN Entity e on SC.EntityID = e.EntityID
  LEFT JOIN EntityContact ec on SC.EntityContactID = ec.EntityContactID
  LEFT JoiN Projects p on SC.JobID = p.ProjectID
- where sbm.StaffID = @StaffID
- order by sc.StartDate
+ left join Lookup rr on sbd.ReplaceReasonID = rr.LookupID
+left join Staff stf on sbd.ReplaceTo = stf.StaffID
+ where sbd.StaffID = @StaffID
+ order by sbd.Date
 END
 GO
