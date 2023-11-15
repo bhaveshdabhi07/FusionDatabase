@@ -1,7 +1,7 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
 CREATE procedure [dbo].[SP_Create_Verdun_Job_Enquiry] (@EntityID INT,@JobTypeID INT,@JobSubTypeID INT, 
-										@JobStatusID INT,@DocumentFile VARCHAR(500),@JobDescription VARCHAR(500),@IsAllDiv INT, 
+										@JobStatusID INT,@JobDescription VARCHAR(500),@IsAllDiv INT, 
 										@InActive INT,@MachineID INT)
 AS
 /***************************************************************************
