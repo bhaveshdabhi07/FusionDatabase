@@ -14,120 +14,91 @@ CREATE PROCEDURE [dbo].[SP_JOB_MACHINE_LIST]
 AS
 BEGIN
 --Created by : BHAVESH DABHI
---Created date : 2019/11/15	
---Modified by : Bhavesh Dabhi	
+--Created date : 2019/11/15
+--Modified by : Bhavesh Dabhi
 --Last modified : 2020/05/21
 --Comments    : Added Additional7 in list
 
-if @Length = -1 Set @Length = 9223372036854775807 
+--DECLARE @Start AS BIGINT = 0
+--DECLARE @Length AS BIGINT = 10
+--DECLARE @SortBy as int = 0
+--DECLARE @SortOrder as Nvarchar(max) = N'ASC'
+--DECLARE @EntityID int= 0
+--DECLARE @JobID int= 33
+--DECLARE @MachineIDs as Nvarchar(max)= null
+--DECLARE @BasicData as Nvarchar(max) = null
+--DECLARE @IsLoanUnit as bit = null
+
+
+if @Length = -1 Set @Length = 9223372036854775807
 
 Declare @Count int=0
 
-IF OBJECT_ID(N'tempdb..#MachineList', 'U') IS NOT NULL BEGIN DROP TABLE #MachineList END
+SET @Count = 
+(SElect 
+	COUNT(MD.MachineConfigID)
+From MachineDetails MD
+left JOIN JobMachine jm on MD.MachineConfigID = jm.MachineID AND jm.JOBID = @JobID
+Left Join Entity E
+ON MD.EntityID = E.EntityID
+Left Join EntityContact EC
+ON MD.EntityContactID = EC.EntityContactID
+Left Join AccStock AST
+ON MD.StockID = AST.StockID
+where
+((@JobID IS NULL AND @MachineIDs IS NULL) OR (jm.JOBID = @JobID OR (@MachineIDs IS NOT NULL AND CharIndex(',' + convert(varchar,MD.MachineConfigID) +',' ,  ',' + @MachineIDs + ',') > 0 )))
+AND (@BasicData IS NULL OR E.Company LIKE '%' + @BasicData + '%' OR EC.FirstName LIKE '%' + @BasicData + '%' OR EC.Surname LIKE '%' + @BasicData + '%'
+OR AST.StockCode LIKE '%' + @BasicData + '%' OR MD.MachineNumber LIKE '%' + @BasicData + '%' OR MD.MachineDescription LIKE '%' + @BasicData + '%'
+  OR MD.Serialno LIKE '%' + @BasicData + '%')
+AND (ISNULL(@IsLoanUnit,0) = 0 OR (ISNULL(@IsLoanUnit,0) = 1 AND ISNULL(MD.IsLoanUnit,0) = 1)))
 
-CREATE TABLE #MachineList
-(
-ID int IDENTITY(1,1),
-JobMachineID int,
-ConfigID int,
-Company int,
-CompanyName varchar(5000),
-[RowCount] int,
-ComputerName varchar(5000),
-SerialNumber varchar(5000),
-Description varchar(5000),
-StatusName varchar(5000),
-MakeModel varchar(5000),
-MachineNumber varchar(5000),
-CDNO varchar(5000),
-ItemName varchar(5000),
-AccStockResourceType varchar(5000),
-AccStockResourceSubType varchar(5000),
-InstallDate datetime,
-OS varchar(5000),
-OS_CD_KEY varchar(5000),
-CPU varchar(5000),
-RAM varchar(5000),
-HDD varchar(5000),
-Branch  varchar(5000),
-WarrantyExpire datetime,
-OfficeSuite varchar(5000),
-MSKey varchar(5000),
-Other1 varchar(5000),
-Other2 varchar(5000),
-Other3 varchar(5000),
-Other4 varchar(5000),
-IPAddress varchar(5000),
-RentalEndDate datetime,
-LinkUrl varchar(5000),
-Specifications nvarchar(max),
-Additional7 nvarchar(max),
-IsLoanUnit bit,
-Installed bit,
-StaffMember nvarchar(max),
-StaffMemberImage nvarchar(max),
-DateReceived datetime,
-CurrentUserName nvarchar(max),
-CurrentUserImage nvarchar(max),
-DateCollected datetime,
-StaffMemberID int,
-CurrentUser int,
-WarrentySupplierID int,
-WarrentySupplier nvarchar(max),
-WarrentySupplierImage nvarchar(max),
-SupplierDateSent datetime,
-SupplierDateReceived datetime,
-Scrapped bit,
-Container nvarchar(max)
-)
 
-INSERT INTO #MachineList
-SElect DISTINCT
-jm.JobMachineID,
-MD.MachineConfigID,
-MD.EntityID,
-E.Company,
-0,
-MD.Framalink,
-MD.Serialno,
-MD.MachineDescription,
-LMD.Value AS [Status],
+SElect 
+jm.JobMachineID as JobMachineID,
+MD.MachineConfigID as ConfigID,
+MD.EntityID as Company,
+E.Company as CompanyName,
+@Count as [RowCount],
+MD.Framalink as ComputerName,
+MD.Serialno as SerialNumber,
+MD.MachineDescription as Description,
+LMD.Value AS StatusName,
 MM.Value as MakeModel,
-MD.MachineNumber,
-MD.CDNo,
-AST.StockCode,
+MD.MachineNumber as MachineNumber,
+MD.CDNo as CDNO,
+AST.StockCode as ItemName,
 ST.Value AS AccStockResourceType,
 SST.Value as AccStockResourceSubType,
-MD.Instalationdate,
-MD.Licenceno,
+MD.Instalationdate as InstallDate,
+MD.Licenceno as OS,
 MD.CDNo as OS_CD_KEY,
-MD.Other5,
-MD.Other6,
-MD.Other8,
-MD.BranchName,
-MD.RMSDate,
-MD.Options,
-MD.InterfaceScale,
-MD.Other1,
-MD.Other2,
-MD.Other3,
-MD.Other4,
-MD.IPAddress,
-MD.Guaranteedate,
-MD.URL,
-AST.Specifications,
-AST.Additional7,
-MD.IsLoanUnit,
-MD.Installed,
+MD.Other5 as CPU,
+MD.Other6 as RAM,
+MD.Other8 as HDD,
+MD.BranchName as Branch,
+MD.RMSDate as WarrantyExpire,
+MD.Options as OfficeSuite,
+MD.InterfaceScale as MSKey,
+MD.Other1 as Other1,
+MD.Other2 as Other2,
+MD.Other3 as Other3,
+MD.Other4 as Other4,
+MD.IPAddress as IPAddress,
+MD.Guaranteedate as RentalEndDate,
+MD.URL as LinkUrl,
+AST.Specifications as Specifications,
+AST.Additional7 as Additional7,
+MD.IsLoanUnit as IsLoanUnit,
+MD.Installed as Installed,
 sm.Firstname + ' ' + sm.Surname as StaffMember,
 sm.StaffPicture as StaffMemberImage,
 MD.DateReceived,
 cu.Firstname + ' ' + cu.Surname as CurrentUserName,
 cu.StaffPicture as CurrentUserImage,
-MD.DateCollected,
-MD.StaffMemberID,
+MD.DateCollected as DateCollected,
+MD.StaffMemberID as StaffMemberID,
 MD.CurrentUserID as CurrentUser,
-MD.WarrentySupplierID,
+MD.WarrentySupplierID as WarrentySupplierID,
 ws.Firstname + ' ' + ws.Surname as WarrentySupplier,
 ws.StaffPicture as WarrentySupplierImage,
 MD.SupplierDateSent,
@@ -161,188 +132,180 @@ On MD.ContainerID = LL.LinkLookupID
 where
 ((@JobID IS NULL AND @MachineIDs IS NULL) OR (jm.JOBID = @JobID OR (@MachineIDs IS NOT NULL AND CharIndex(',' + convert(varchar,MD.MachineConfigID) +',' ,  ',' + @MachineIDs + ',') > 0 )))
 AND (@BasicData IS NULL OR E.Company LIKE '%' + @BasicData + '%' OR EC.FirstName LIKE '%' + @BasicData + '%' OR EC.Surname LIKE '%' + @BasicData + '%'
- OR AST.StockCode LIKE '%' + @BasicData + '%' OR MD.MachineNumber LIKE '%' + @BasicData + '%' OR MD.MachineDescription LIKE '%' + @BasicData + '%'
+OR AST.StockCode LIKE '%' + @BasicData + '%' OR MD.MachineNumber LIKE '%' + @BasicData + '%' OR MD.MachineDescription LIKE '%' + @BasicData + '%'
   OR MD.Serialno LIKE '%' + @BasicData + '%')
 AND (ISNULL(@IsLoanUnit,0) = 0 OR (ISNULL(@IsLoanUnit,0) = 1 AND ISNULL(MD.IsLoanUnit,0) = 1))
-
-
-set @Count = (select COUNT(ConfigID) from #MachineList)
-
-update #MachineList
-set [RowCount] = @Count
-
-select * from #MachineList q
 order by
 CASE WHEN @SortBy = 0 AND @SortOrder is null
-THEN ConfigID END DESC,
+THEN MD.MachineConfigID END DESC,
 CASE WHEN @SortBy = 1 AND @SortOrder = 'asc'
-THEN Description END ASC,
+THEN MD.MachineDescription END ASC,
   CASE WHEN @SortBy = 1 AND @SortOrder = 'desc'
-THEN Description END DESC,
+THEN MD.MachineDescription END DESC,
 CASE WHEN @SortBy = 2 AND @SortOrder = 'asc'
-THEN MakeModel END ASC,
+THEN MM.Value END ASC,
   CASE WHEN @SortBy = 2 AND @SortOrder = 'desc'
-THEN MakeModel END DESC,
+THEN MM.Value END DESC,
 CASE WHEN @SortBy = 3 AND @SortOrder = 'asc'
-THEN SerialNumber END ASC,
+THEN MD.Serialno END ASC,
   CASE WHEN @SortBy = 3 AND @SortOrder = 'desc'
-THEN SerialNumber END DESC,
+THEN MD.Serialno END DESC,
 CASE WHEN @SortBy = 4 AND @SortOrder = 'asc'
-THEN OS END ASC,
+THEN MD.Licenceno END ASC,
   CASE WHEN @SortBy = 4 AND @SortOrder = 'desc'
-THEN OS END DESC,
+THEN MD.Licenceno END DESC,
 CASE WHEN @SortBy = 5 AND @SortOrder = 'asc'
-THEN CDNO END ASC,
+THEN MD.CDNo END ASC,
   CASE WHEN @SortBy = 5 AND @SortOrder = 'desc'
-THEN CDNO END DESC,
+THEN MD.CDNo END DESC,
 CASE WHEN @SortBy = 6 AND @SortOrder = 'asc'
-THEN StatusName END ASC,
+THEN LMD.Value END ASC,
   CASE WHEN @SortBy = 6 AND @SortOrder = 'desc'
-THEN StatusName END DESC,
+THEN LMD.Value END DESC,
 CASE WHEN @SortBy = 7 AND @SortOrder = 'asc'
-THEN ItemName END ASC,
+THEN AST.StockCode END ASC,
   CASE WHEN @SortBy = 7 AND @SortOrder = 'desc'
-THEN ItemName END DESC,
+THEN AST.StockCode END DESC,
 CASE WHEN @SortBy = 8 AND @SortOrder = 'asc'
-THEN InstallDate END ASC,
+THEN MD.Instalationdate END ASC,
   CASE WHEN @SortBy = 8 AND @SortOrder = 'desc'
-THEN InstallDate END DESC,
+THEN MD.Instalationdate END DESC,
 CASE WHEN @SortBy = 9 AND @SortOrder = 'asc'
-THEN WarrantyExpire END ASC,
+THEN MD.RMSDate END ASC,
   CASE WHEN @SortBy = 9 AND @SortOrder = 'desc'
-THEN WarrantyExpire END DESC,
+THEN MD.RMSDate END DESC,
 CASE WHEN @SortBy = 10 AND @SortOrder = 'asc'
-THEN RentalEndDate END ASC,
+THEN MD.Guaranteedate END ASC,
   CASE WHEN @SortBy = 10 AND @SortOrder = 'desc'
-THEN RentalEndDate END DESC,
+THEN MD.Guaranteedate END DESC,
 CASE WHEN @SortBy = 11 AND @SortOrder = 'asc'
-THEN IPAddress END ASC,
+THEN MD.IPAddress END ASC,
   CASE WHEN @SortBy = 11 AND @SortOrder = 'desc'
-THEN IPAddress END DESC,
+THEN MD.IPAddress END DESC,
 CASE WHEN @SortBy = 12 AND @SortOrder = 'asc'
-THEN Branch END ASC,
+THEN MD.BranchName END ASC,
   CASE WHEN @SortBy = 12 AND @SortOrder = 'desc'
-THEN Branch END DESC,
+THEN MD.BranchName END DESC,
 CASE WHEN @SortBy = 13 AND @SortOrder = 'asc'
-THEN LinkUrl END ASC,
+THEN MD.URL END ASC,
   CASE WHEN @SortBy = 13 AND @SortOrder = 'desc'
-THEN LinkUrl END DESC,
+THEN MD.URL END DESC,
 CASE WHEN @SortBy = 14 AND @SortOrder = 'asc'
-THEN ComputerName END ASC,
+THEN MD.Framalink END ASC,
   CASE WHEN @SortBy = 14 AND @SortOrder = 'desc'
-THEN ComputerName END DESC,
+THEN MD.Framalink END DESC,
 CASE WHEN @SortBy = 15 AND @SortOrder = 'asc'
-THEN MachineNumber END ASC,
+THEN MD.MachineNumber END ASC,
   CASE WHEN @SortBy = 15 AND @SortOrder = 'desc'
-THEN MachineNumber END DESC,
+THEN MD.MachineNumber END DESC,
 CASE WHEN @SortBy = 16 AND @SortOrder = 'asc'
-THEN CPU END ASC,
+THEN MD.Other5 END ASC,
   CASE WHEN @SortBy = 16 AND @SortOrder = 'desc'
-THEN CPU END DESC,
+THEN MD.Other5 END DESC,
 CASE WHEN @SortBy = 17 AND @SortOrder = 'asc'
-THEN RAM END ASC,
+THEN MD.Other6 END ASC,
 CASE WHEN @SortBy = 17 AND @SortOrder = 'desc'
-THEN RAM END DESC,
+THEN MD.Other6 END DESC,
 CASE WHEN @SortBy = 18 AND @SortOrder = 'asc'
-THEN HDD END ASC,
+THEN MD.Other8 END ASC,
 CASE WHEN @SortBy = 18 AND @SortOrder = 'desc'
-THEN HDD END DESC,
+THEN MD.Other8 END DESC,
 CASE WHEN @SortBy = 19 AND @SortOrder = 'asc'
-THEN OfficeSuite END ASC,
+THEN MD.Options END ASC,
 CASE WHEN @SortBy = 19 AND @SortOrder = 'desc'
-THEN OfficeSuite END DESC,
+THEN MD.Options END DESC,
 CASE WHEN @SortBy = 20 AND @SortOrder = 'asc'
-THEN MSKey END ASC,
+THEN MD.InterfaceScale END ASC,
   CASE WHEN @SortBy = 20 AND @SortOrder = 'desc'
-THEN MSKey END DESC,
+THEN MD.InterfaceScale END DESC,
 CASE WHEN @SortBy = 21 AND @SortOrder = 'asc'
-THEN Other1 END ASC,
+THEN MD.Other1 END ASC,
   CASE WHEN @SortBy = 21 AND @SortOrder = 'desc'
-THEN Other1 END DESC,
+THEN MD.Other1 END DESC,
 CASE WHEN @SortBy = 22 AND @SortOrder = 'asc'
-THEN Other2 END ASC,
+THEN MD.Other2 END ASC,
   CASE WHEN @SortBy = 22 AND @SortOrder = 'desc'
-THEN Other2 END DESC,
+THEN MD.Other2 END DESC,
 CASE WHEN @SortBy = 23 AND @SortOrder = 'asc'
-THEN Other3 END ASC,
+THEN MD.Other3 END ASC,
   CASE WHEN @SortBy = 23 AND @SortOrder = 'desc'
-THEN Other3 END DESC,
+THEN MD.Other3 END DESC,
 CASE WHEN @SortBy = 24 AND @SortOrder = 'asc'
-THEN Other4 END ASC,
+THEN MD.Other4 END ASC,
   CASE WHEN @SortBy = 24 AND @SortOrder = 'desc'
-THEN Other4 END DESC,
+THEN MD.Other4 END DESC,
 CASE WHEN @SortBy = 25 AND @SortOrder = 'asc'
-THEN AccStockResourceType END ASC,
+THEN ST.Value END ASC,
   CASE WHEN @SortBy = 25 AND @SortOrder = 'desc'
-THEN AccStockResourceType END DESC,
+THEN ST.Value END DESC,
 CASE WHEN @SortBy = 26 AND @SortOrder = 'asc'
-THEN AccStockResourceSubType END ASC,
+THEN SST.Value END ASC,
   CASE WHEN @SortBy = 26 AND @SortOrder = 'desc'
-THEN AccStockResourceSubType END DESC,
+THEN SST.Value END DESC,
 CASE WHEN @SortBy = 27 AND @SortOrder = 'asc'
-THEN ConfigID END ASC,
+THEN MD.MachineConfigID END ASC,
   CASE WHEN @SortBy = 27 AND @SortOrder = 'desc'
-THEN ConfigID END DESC,
+THEN MD.MachineConfigID END DESC,
 CASE WHEN @SortBy = 28 AND @SortOrder = 'asc'
-THEN ConfigID END ASC,
+THEN MD.MachineConfigID END ASC,
   CASE WHEN @SortBy = 28 AND @SortOrder = 'desc'
-THEN ConfigID END DESC,
+THEN MD.MachineConfigID END DESC,
 CASE WHEN @SortBy = 29 AND @SortOrder = 'asc'
-THEN IsLoanUnit END ASC,
+THEN MD.IsLoanUnit END ASC,
   CASE WHEN @SortBy = 29 AND @SortOrder = 'desc'
-THEN IsLoanUnit END DESC,
+THEN MD.IsLoanUnit END DESC,
 CASE WHEN @SortBy = 30 AND @SortOrder = 'asc'
-THEN Installed END ASC,
+THEN MD.Installed END ASC,
   CASE WHEN @SortBy = 30 AND @SortOrder = 'desc'
-THEN Installed END DESC,
+THEN MD.Installed END DESC,
 CASE WHEN @SortBy = 31 AND @SortOrder = 'asc'
-THEN WarrantyExpire END ASC,
+THEN MD.RMSDate END ASC,
   CASE WHEN @SortBy = 31 AND @SortOrder = 'desc'
-THEN WarrantyExpire END DESC,
+THEN MD.RMSDate END DESC,
 CASE WHEN @SortBy = 32 AND @SortOrder = 'asc'
-THEN RentalEndDate END ASC,
+THEN MD.Guaranteedate END ASC,
   CASE WHEN @SortBy = 32 AND @SortOrder = 'desc'
-THEN RentalEndDate END DESC,
+THEN MD.Guaranteedate END DESC,
 CASE WHEN @SortBy = 33 AND @SortOrder = 'asc'
-THEN StaffMember END ASC,
+THEN sm.Firstname + ' ' + sm.Surname END ASC,
   CASE WHEN @SortBy = 33 AND @SortOrder = 'desc'
-THEN StaffMember END DESC,
+THEN sm.Firstname + ' ' + sm.Surname END DESC,
 CASE WHEN @SortBy = 34 AND @SortOrder = 'asc'
-THEN DateReceived END ASC,
+THEN MD.DateReceived END ASC,
   CASE WHEN @SortBy = 34 AND @SortOrder = 'desc'
-THEN DateReceived END DESC,
+THEN MD.DateReceived END DESC,
 CASE WHEN @SortBy = 35 AND @SortOrder = 'asc'
-THEN CurrentUserName END ASC,
+THEN cu.Firstname + ' ' + cu.Surname END ASC,
   CASE WHEN @SortBy = 35 AND @SortOrder = 'desc'
-THEN CurrentUserName END DESC,
+THEN cu.Firstname + ' ' + cu.Surname END DESC,
 CASE WHEN @SortBy = 36 AND @SortOrder = 'asc'
-THEN DateCollected END ASC,
+THEN MD.DateCollected END ASC,
   CASE WHEN @SortBy = 36 AND @SortOrder = 'desc'
-THEN DateCollected END DESC,
+THEN MD.DateCollected END DESC,
 CASE WHEN @SortBy = 37 AND @SortOrder = 'asc'
-THEN WarrentySupplier END ASC,
+THEN ws.Firstname + ' ' + ws.Surname END ASC,
   CASE WHEN @SortBy = 37 AND @SortOrder = 'desc'
-THEN WarrentySupplier END DESC,
+THEN ws.Firstname + ' ' + ws.Surname END DESC,
 CASE WHEN @SortBy = 38 AND @SortOrder = 'asc'
-THEN SupplierDateSent END ASC,
+THEN MD.SupplierDateSent END ASC,
   CASE WHEN @SortBy = 38 AND @SortOrder = 'desc'
-THEN SupplierDateSent END DESC,
+THEN MD.SupplierDateSent END DESC,
 CASE WHEN @SortBy = 39 AND @SortOrder = 'asc'
-THEN SupplierDateReceived END ASC,
+THEN MD.SupplierDateReceived END ASC,
   CASE WHEN @SortBy = 39 AND @SortOrder = 'desc'
-THEN SupplierDateReceived END DESC,
+THEN MD.SupplierDateReceived END DESC,
 CASE WHEN @SortBy = 40 AND @SortOrder = 'asc'
-THEN Scrapped END ASC,
+THEN MD.Scrapped END ASC,
   CASE WHEN @SortBy = 40 AND @SortOrder = 'desc'
-THEN Scrapped END DESC,
+THEN MD.Scrapped END DESC,
 CASE WHEN @SortBy = 41 AND @SortOrder = 'asc'
-THEN CompanyName END ASC,
+THEN E.Company END ASC,
   CASE WHEN @SortBy = 41 AND @SortOrder = 'desc'
-THEN CompanyName END DESC,
+THEN E.Company END DESC,
 CASE WHEN @SortBy = 42 AND @SortOrder = 'asc'
-THEN Container END ASC,
+THEN LL.Value END ASC,
   CASE WHEN @SortBy = 42 AND @SortOrder = 'desc'
-THEN Container END DESC
+THEN LL.Value END DESC
 OFFSET     @Start ROWS       -- skip 10 rows
 FETCH NEXT @Length ROWS ONLY
 

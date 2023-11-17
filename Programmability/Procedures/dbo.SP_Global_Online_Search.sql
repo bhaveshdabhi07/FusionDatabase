@@ -12,8 +12,8 @@ AS
 ----Created By	:	Freddy Schlechter
 ----Created Date	:	21/12/2020
 ----Modified By	:	Freddy Schlechter
-----Modified Date	:	04/05/2021
-----Comments		:	Added Address Search into all sections of SP
+----Modified Date	:	16/11/2023
+----Comments		:	Added Account Number search to Where Clause and 3rd level Holding Company Filter
 -------------------------------------------------
 
 --DECLARE @SearchString varchar(5000) = 'Meno'
@@ -42,7 +42,8 @@ DECLARE @IsActionDiv bit = 0
 
 DECLARE @Settings nvarchar(max) = (STUFF((SELECT Distinct ',' + SettingName [text()]
          FROM SystemSetting Where SettingValue = 'TRUE' AND
-		 SettingName IN ('CRM_COMPANY_DEFAULT_TO_LOGGED_IN','CRM_COMPANY_DISABLE_REP_DDL','CRM_COMPANY_DEFAULT_TO_LOGGED_IN_DIVISION','CRM_COMPANY_DISBALE_DIVISION_DDL',
+		 SettingName IN ('CRM_COMPANY_DEFAULT_TO_LOGGED_IN','CRM_COMPANY
+		 _DISABLE_REP_DDL','CRM_COMPANY_DEFAULT_TO_LOGGED_IN_DIVISION','CRM_COMPANY_DISBALE_DIVISION_DDL',
 		 'CRM_CONTACT_DEFAULT_TO_LOGGED_IN','CRM_CONTACT_DISABLE_REP_DDL','CRM_CONTACT_DEFAULT_TO_LOGGED_IN_DIVISION','CRM_CONTACT_DISBALE_DIVISION_DDL',
 		 'QUOTE_DEFAULT_TO_LOGGED_IN','QUOTE_DISABLE_REP_DDL','QUOTE_DEFAULT_TO_LOGGED_IN_DIVISION','QUOTE_DISBALE_DIVISION_DDL',
 		 'LEADS_DEFAULT_TO_LOGGED_IN','LEADS_DISABLE_REP_DDL','LEADS_DEFAULT_TO_LOGGED_IN_DIVISION','LEADS_DISBALE_DIVISION_DDL',
@@ -124,8 +125,10 @@ Left Join Lookup LSTAT
 ON E.AccStatID = LSTAT.LookupID
 Left Join Entity HOL
 ON E.AlternateCompanyID = HOL.EntityID
-Where (E.Company LIKE '%' + @SearchString + '%' OR E.Switchboard LIKE '%' + @SearchString + '%' OR E.Email LIKE '%' + @SearchString + '%' OR U.FirstName LIKE '%' + @SearchString + '%'
-		OR U.Surname LIKE '%' + @SearchString + '%' OR U.FirstName + ' ' + U.Surname LIKE '%' + @SearchString + '%' OR EA.Address1 LIKE + '%' + @SearchString + '%' OR EA.Address2 LIKE + '%' + @SearchString + '%' OR HOL.Company LIKE + '%' + @SearchString + '%')
+Left Join Entity HOL2
+ON HOL.AlternateCompanyID = HOL2.EntityID
+Where (E.AccountNum LIKE '%' + @SearchString + '%' OR E.Company LIKE '%' + @SearchString + '%' OR E.Switchboard LIKE '%' + @SearchString + '%' OR E.Email LIKE '%' + @SearchString + '%' OR U.FirstName LIKE '%' + @SearchString + '%'
+		OR U.Surname LIKE '%' + @SearchString + '%' OR U.FirstName + ' ' + U.Surname LIKE '%' + @SearchString + '%' OR EA.Address1 LIKE + '%' + @SearchString + '%' OR EA.Address2 LIKE + '%' + @SearchString + '%' OR HOL.Company LIKE + '%' + @SearchString + '%' OR HOL.AccountNum LIKE + '%' + @SearchString + '%' OR HOL2.AccountNum LIKE + '%' + @SearchString + '%' OR HOL2.Company LIKE + '%' + @SearchString + '%')
 AND CharIndex(',CRM,' ,  ',' + @Modules + ',') > 0
 AND (@IsAdmin = 1 OR (@IsCompanySR = 0 OR (@IsCompanySR = 1 AND U.UserID = @UserID)))
 AND (@IsAdmin = 1 OR (E.EntityID IN (select EntityID from EntityDivision Where DivisionID IN (select DivisionID from @DivTable where DivisionID = (CASE WHEN @IsCompanyDiv = 1 THEN @DivisionID ELSE DivisionID END)))))
@@ -173,7 +176,7 @@ Left Join Lookup LSTAT
 ON E.AccStatID = LSTAT.LookupID
 Left Join Entity HOL
 ON E.AlternateCompanyID = HOL.EntityID
-Where (E.Company LIKE '%' + @SearchString + '%' OR EC.FirstName LIKE '%' + @SearchString + '%' OR EC.Surname LIKE '%' + @SearchString + '%' OR ISNULL(EC.FirstName,'') + ' ' + ISNULL(EC.Surname,'') LIKE '%' + @SearchString + '%'
+Where (E.AccountNum LIKE '%' + @SearchString + '%' OR E.Company LIKE '%' + @SearchString + '%' OR EC.FirstName LIKE '%' + @SearchString + '%' OR EC.Surname LIKE '%' + @SearchString + '%' OR ISNULL(EC.FirstName,'') + ' ' + ISNULL(EC.Surname,'') LIKE '%' + @SearchString + '%'
 		OR EC.Phone1 LIKE '%' + @SearchString + '%' OR EC.Cell LIKE '%' + @SearchString + '%' OR EC.Email LIKE '%' + @SearchString + '%' OR U.FirstName LIKE '%' + @SearchString + '%' OR U.Surname LIKE '%' + @SearchString + '%' 
 		OR U.FirstName + ' ' + U.Surname LIKE '%' + @SearchString + '%' OR E.Switchboard LIKE '%' + @SearchString + '%' OR E.Email LIKE '%' + @SearchString + '%' OR U.FirstName + ' ' + U.Surname LIKE '%' + @SearchString + '%' OR EA.Address1 LIKE + '%' + @SearchString + '%' OR EA.Address2 LIKE + '%' + @SearchString + '%' OR HOL.Company LIKE + '%' + @SearchString + '%')
 AND CharIndex(',CRM,' ,  ',' + @Modules + ',') > 0
@@ -223,7 +226,7 @@ ON LD.EntityTypeID = LT.LookupID
 Left Join Entity HOL
 ON E.AlternateCompanyID = HOL.EntityID
 Where ISNULL(isDeal,0) = 0
-AND (E.Company LIKE '%' + @SearchString + '%' OR EC.FirstName LIKE '%' + @SearchString + '%' OR EC.Surname LIKE '%' + @SearchString + '%' OR LD.LeadName LIKE '%' + @SearchString + '%' OR ISNULL(EC.FirstName,'') + ' ' + ISNULL(EC.Surname,'') LIKE '%' + @SearchString + '%'
+AND (E.AccountNum LIKE '%' + @SearchString + '%' OR E.Company LIKE '%' + @SearchString + '%' OR EC.FirstName LIKE '%' + @SearchString + '%' OR EC.Surname LIKE '%' + @SearchString + '%' OR LD.LeadName LIKE '%' + @SearchString + '%' OR ISNULL(EC.FirstName,'') + ' ' + ISNULL(EC.Surname,'') LIKE '%' + @SearchString + '%'
 	OR L.Value LIKE '%' + @SearchString + '%' OR U.Firstname LIKE '%' + @SearchString + '%' OR U.Surname LIKE '%' + @SearchString + '%' OR U.FirstName + ' ' + U.Surname LIKE '%' + @SearchString + '%'
 	OR E.Switchboard LIKE '%' + @SearchString + '%' OR E.Email LIKE '%' + @SearchString + '%' OR EC.Phone1 LIKE '%' + @SearchString + '%' OR EC.Cell LIKE '%' + @SearchString + '%' OR EC.Email LIKE '%' + @SearchString + '%'
 	OR U.FirstName + ' ' + U.Surname LIKE '%' + @SearchString + '%' OR EA.Address1 LIKE + '%' + @SearchString + '%' OR EA.Address2 LIKE + '%' + @SearchString + '%' OR HOL.Company LIKE '%' + @SearchString + '%')
@@ -277,7 +280,7 @@ ON LD.SalesboardID = LSB.LookupID
 Left Join Entity HOL
 ON E.AlternateCompanyID = HOL.EntityID
 Where ISNULL(isDeal,0) = 1
-AND (E.Company LIKE '%' + @SearchString + '%' OR EC.FirstName LIKE '%' + @SearchString + '%' OR EC.Surname LIKE '%' + @SearchString + '%' OR LD.LeadName LIKE '%' + @SearchString + '%'
+AND ( E.AccountNum LIKE '%' + @SearchString + '%' OR E.Company LIKE '%' + @SearchString + '%' OR EC.FirstName LIKE '%' + @SearchString + '%' OR EC.Surname LIKE '%' + @SearchString + '%' OR LD.LeadName LIKE '%' + @SearchString + '%'
 	OR L.Value LIKE '%' + @SearchString + '%' OR U.Firstname LIKE '%' + @SearchString + '%' OR U.Surname LIKE '%' + @SearchString + '%' OR ISNULL(EC.FirstName,'') + ' ' + ISNULL(EC.Surname,'') LIKE '%' + @SearchString + '%'
 	OR E.Switchboard LIKE '%' + @SearchString + '%' OR E.Email LIKE '%' + @SearchString + '%' OR EC.Phone1 LIKE '%' + @SearchString + '%' OR EC.Cell LIKE '%' + @SearchString + '%' OR EC.Email LIKE '%' + @SearchString + '%'
 	OR U.FirstName + ' ' + U.Surname LIKE '%' + @SearchString + '%' OR EA.Address1 LIKE + '%' + @SearchString + '%' OR EA.Address2 LIKE + '%' + @SearchString + '%' OR HOL.Company LIKE '%' + @SearchString + '%')
@@ -330,7 +333,7 @@ Left Join Lookup LDiv
 ON A.DivID = LDiv.LookupID
 Left Join Entity HOL
 ON E.AlternateCompanyID = HOL.EntityID
-Where (E.Company LIKE '%' + @SearchString + '%' OR EC.FirstName LIKE '%' + @SearchString + '%' OR EC.Surname LIKE '%' + @SearchString + '%' OR A.Comments LIKE '%' + @SearchString + '%'
+Where (E.AccountNum LIKE '%' + @SearchString + '%' OR E.Company LIKE '%' + @SearchString + '%' OR EC.FirstName LIKE '%' + @SearchString + '%' OR EC.Surname LIKE '%' + @SearchString + '%' OR A.Comments LIKE '%' + @SearchString + '%'
 	OR LAB.Value LIKE '%' + @SearchString + '%' OR LAT.Value LIKE '%' + @SearchString + '%' OR LAS.Value LIKE '%' + @SearchString + '%' OR U.Firstname LIKE '%' + @SearchString + '%' OR U.Surname LIKE '%' + @SearchString + '%'
 	OR ISNULL(EC.FirstName,'') + ' ' + ISNULL(EC.Surname,'') LIKE '%' + @SearchString + '%' OR E.Switchboard LIKE '%' + @SearchString + '%' OR E.Email LIKE '%' + @SearchString + '%'
 	OR EC.Phone1 LIKE '%' + @SearchString + '%' OR EC.Cell LIKE '%' + @SearchString + '%' OR EC.Email LIKE '%' + @SearchString + '%' OR U.FirstName + ' ' + U.Surname LIKE '%' + @SearchString + '%' OR EA.Address1 LIKE + '%' + @SearchString + '%' OR EA.Address2 LIKE + '%' + @SearchString + '%' OR HOL.Company LIKE '%' + @SearchString + '%')
@@ -384,7 +387,7 @@ Left Join (select * from Lookup where Class = 'QuoteStatus') st
 ON CM.DocStatus = st.Value
 Left Join Entity HOL
 ON E.AlternateCompanyID = HOL.EntityID
-Where (E.Company LIKE '%' + @SearchString + '%' OR EC.FirstName LIKE '%' + @SearchString + '%' OR EC.Surname LIKE '%' + @SearchString + '%' OR CM.Descr LIKE '%' + @SearchString + '%'
+Where (E.AccountNum LIKE '%' + @SearchString + '%' OR E.Company LIKE '%' + @SearchString + '%' OR EC.FirstName LIKE '%' + @SearchString + '%' OR EC.Surname LIKE '%' + @SearchString + '%' OR CM.Descr LIKE '%' + @SearchString + '%'
 	 OR U.Firstname LIKE '%' + @SearchString + '%' OR U.Surname LIKE '%' + @SearchString + '%' OR CM.DocStatus LIKE '%' + @SearchString + '%' OR P.ProjectID LIKE '%' + @SearchString + '%'
 	 OR P.ProjectName LIKE '%' + @SearchString + '%' OR CM.ClientPO LIKE '%' + @SearchString + '%'
 	 OR ISNULL(EC.FirstName,'') + ' ' + ISNULL(EC.Surname,'') LIKE '%' + @SearchString + '%' OR E.Switchboard LIKE '%' + @SearchString + '%' OR E.Email LIKE '%' + @SearchString + '%'
@@ -441,7 +444,7 @@ ON P.DivID = LDiv.LookupID
 Left Join Entity HOL
 ON E.AlternateCompanyID = HOL.EntityID
 Where ISNULL(P.IsJob,0) = 1
-AND (E.Company LIKE '%' + @SearchString + '%' OR EC.FirstName LIKE '%' + @SearchString + '%' OR EC.Surname LIKE '%' + @SearchString + '%' OR U.Firstname LIKE '%' + @SearchString + '%' 
+AND (E.AccountNum LIKE '%' + @SearchString + '%' OR E.Company LIKE '%' + @SearchString + '%' OR EC.FirstName LIKE '%' + @SearchString + '%' OR EC.Surname LIKE '%' + @SearchString + '%' OR U.Firstname LIKE '%' + @SearchString + '%' 
 	OR U.Surname LIKE '%' + @SearchString + '%' OR LS.Value LIKE '%' + @SearchString + '%' OR LJ.Value LIKE '%' + @SearchString + '%' OR P.ProjectID LIKE '%' + @SearchString + '%'
 	 OR P.ProjectName LIKE '%' + @SearchString + '%'
 	 OR ISNULL(EC.FirstName,'') + ' ' + ISNULL(EC.Surname,'') LIKE '%' + @SearchString + '%' OR E.Switchboard LIKE '%' + @SearchString + '%' OR E.Email LIKE '%' + @SearchString + '%'
@@ -497,16 +500,18 @@ Left Join Lookup LDiv
 ON T.DivID = LDiv.LookupID
 Left Join Entity HOL
 ON E.AlternateCompanyID = HOL.EntityID
+Left Join Entity HOL2
+ON HOL.AlternateCompanyID = HOL2.EntityID
 Left Join TicketMachine TM
 ON TM.TicketID = T.TicketID
 Left Join MachineDetails MD
 ON TM.MachineID = MD.MachineConfigID
-Where (E.Company LIKE '%' + @SearchString + '%' OR EC.FirstName LIKE '%' + @SearchString + '%' OR EC.Surname LIKE '%' + @SearchString + '%' OR U.Firstname LIKE '%' + @SearchString + '%' 
+Where (E.AccountNum LIKE '%' + @SearchString + '%' OR E.Company LIKE '%' + @SearchString + '%' OR EC.FirstName LIKE '%' + @SearchString + '%' OR EC.Surname LIKE '%' + @SearchString + '%' OR U.Firstname LIKE '%' + @SearchString + '%' 
 	OR U.Surname LIKE '%' + @SearchString + '%' OR LP.Value LIKE '%' + @SearchString + '%' OR TT.Value LIKE '%' + @SearchString + '%' OR TS.Value LIKE '%' + @SearchString + '%' 
 	OR T.ticketID LIKE '%' + @SearchString + '%'
 	OR ISNULL(EC.FirstName,'') + ' ' + ISNULL(EC.Surname,'') LIKE '%' + @SearchString + '%' OR E.Switchboard LIKE '%' + @SearchString + '%' OR E.Email LIKE '%' + @SearchString + '%'
 	OR EC.Phone1 LIKE '%' + @SearchString + '%' OR EC.Cell LIKE '%' + @SearchString + '%' OR EC.Email LIKE '%' + @SearchString + '%' OR U.FirstName + ' ' + U.Surname LIKE '%' + @SearchString + '%' OR EA.Address1 LIKE + '%' + @SearchString + '%' OR EA.Address2 LIKE + '%' + @SearchString + '%' OR HOL.Company LIKE '%' + @SearchString + '%'
-	OR MD.Serialno LIKE '%' + @SearchString + '%' OR MD.BranchName LIKE '%' + @SearchString + '%')
+	OR MD.Serialno LIKE '%' + @SearchString + '%' OR MD.BranchName LIKE '%' + @SearchString + '%' OR HOL.accountnum LIKE '%' + @SearchString + '%'  OR HOL2.AccountNum LIKE + '%' + @SearchString + '%' OR HOL2.Company LIKE + '%' + @SearchString + '%')
 AND D.DivisionID IS NOT NULL
 AND CharIndex(',TICKETREPORT,' ,  ',' + @Modules + ',') > 0
 
@@ -584,6 +589,6 @@ Left Join LeadContactMapping LCM
 ON MD.MachineConfigID = LCM.MachineID
 Left Join EntityContact CML
 ON LCM.EntityContactID = CML.EntityContactID
-Where (MD.Serialno LIKE '%' + @SearchString + '%' OR E.Company LIKE '%' + @SearchString + '%' OR EC.FirstName LIKE '%' + @SearchString + '%' OR EC.Surname LIKE '%' + @SearchString + '%' OR HOL.Company LIKE '%' + @SearchString + '%'
-		OR L.Value LIKE '%' + @SearchString + '%' OR STAT.Value LIKE '%' + @SearchString + '%' OR  CML.FirstName LIKE '%' + @SearchString + '%' OR CML.Surname LIKE '%' + @SearchString + '%' OR MD.BranchName LIKE '%' + @SearchString + '%')
+Where (E.AccountNum LIKE '%' + @SearchString + '%' OR MD.Serialno LIKE '%' + @SearchString + '%' OR E.Company LIKE '%' + @SearchString + '%' OR EC.FirstName LIKE '%' + @SearchString + '%' OR EC.Surname LIKE '%' + @SearchString + '%' OR HOL.Company LIKE '%' + @SearchString + '%'
+		OR L.Value LIKE '%' + @SearchString + '%' OR STAT.Value LIKE '%' + @SearchString + '%' OR  CML.FirstName LIKE '%' + @SearchString + '%' OR CML.Surname LIKE '%' + @SearchString + '%' OR MD.BranchName LIKE '%' + @SearchString + '%' OR HOL.AccountNum LIKE '%' + @SearchString + '%')
 GO

@@ -130,6 +130,7 @@ SET @UserModuleID = (select TOP 1 UserModuleId from UserModule where ModuleName 
 IF OBJECT_ID('tempdb.dbo.#TicketList', 'U') IS NOT NULL  
   DROP TABLE #TicketList;  
 CREATE TABLE #TicketList (  
+ID int IDENTITY(1,1),
 [RowNumber] INT,  
 [RowCount] INT,  
 TicketID int,  

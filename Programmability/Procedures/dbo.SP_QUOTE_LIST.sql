@@ -40,15 +40,15 @@ CREATE PROCEDURE [dbo].[SP_QUOTE_LIST](
 @Text as Nvarchar(max) = null,
 @CreatedByList nvarchar(max) = null
 )    
-AS     
+AS    
 --Created by : BHAVESH DABHI    
 --Created date : 2019/07/26    
 --Modified by : Freddy Schlechter  
 --Last modified : 2021/07/28    
---Comments    : Increased Currency varchar value   
+--Comments    : Increased Currency varchar value  
 BEGIN    
-     
-if @Length = -1 Set @Length = 9223372036854775807     
+    
+if @Length = -1 Set @Length = 9223372036854775807    
 
 DECLARE @StaffID int
 DECLARE @IsSalesManager bit
@@ -74,8 +74,12 @@ Declare @Count int=0
 Declare @Total decimal(18,2)=0    
 Declare @ExclTotal decimal(18,2)    
     
-Declare @QuoteList Table    
+IF OBJECT_ID('tempdb..#QuoteList') IS NOT NULL
+DROP TABLE #QuoteList
+    
+CREATE TABLE #QuoteList
 (    
+ID int IDENTITY(1,1),
 DocID bigint,    
 [RowCount] int,    
 SalesRepName varchar(5000),    
@@ -126,111 +130,114 @@ EntitySubType varchar(5000)
 )    
 
     
-DECLARE @QuoteView as TABLE    
-(    
- DocID bigint,    
- DocNo bigint,    
- EntityID int,    
- EntityContactID int,    
- Company varchar(max),    
- EntFirstName varchar(max),    
- EntSurname varchar(max),    
- Email varchar(max),    
- DocStatusID int,    
- DocStatus varchar(100),    
- DateCompleted datetime,    
- DateCreated datetime,    
- FirstName varchar(max),    
- SalesRepID int,    
- Surname varchar(max),    
- Descr varchar(max),    
- DivisionID int,    
- [Value] varchar(500),    
- ROE float,    
- RevisedToDoc bigint,    
- Revision int,    
- CreatedBy int,    
- CFname varchar(max),    
- CSname varchar(max),    
- Currency varchar(100),    
- MasterAssetID int,   AttentionOf int,    
- Tax float,    
- ClientPO varchar(500),    
- QuoteType int,    
- TotalExcl money,    
- TotalIncl money,    
- TotalCost money,    
- DealerClient varchar(max),    
- DealerContact varchar(max),    
- ModifiedBy varchar(max),    
- ProjectID varchar(max),    
- B2BDealerClientID int,    
- StaffPic varchar(max),    
- SalesOrderNumber varchar(5000),    
- QuoteForID int,    
- QuoteFor varchar(max),    
- QuoteSourceID int,    
- QuoteSource varchar(max),    
- EndDate datetime,    
- TaxTypeID int,    
- Memo varchar(max),    
- TermCondition varchar(max),    
- ScopeOfWork varchar(max),    
- [Address] varchar(max),    
- City varchar(max),    
- Country varchar(max),    
- Region varchar(max),    
- Code varchar(max),    
- PipelineLeadFromId int,    
- LegalName varchar(max),    
- B2BDealerContactID int,    
- accCostOther1 int,    
- accCostOther2 int,    
- accCostOther3 int,    
- accCostOther4 nvarchar(4000),    
- accCostOther5 nvarchar(50),    
- accCostOther6 nvarchar(50),    
- ValueAddRep varchar(max),    
- TeleSalesRep varchar(max),    
- SolutionRep varchar(max),    
- ValueAddRepPic varchar(max),    
- TeleSalesRepPic varchar(max),    
- SolutionRepPic varchar(max),    
- ValueAddRepID int,    
- TeleSalesRepID int,    
- SolutionRepID int,    
- AccountNumber varchar(5000),    
- SalesOrderStatus varchar(5000),
- RejectReasonID int,
- RejectReason varchar(5000),
- EntityType varchar(5000),
- EntitySubType varchar(5000)
+IF OBJECT_ID('tempdb..#QuoteView') IS NOT NULL
+DROP TABLE #QuoteView
+CREATE TABLE #QuoteView 
+( 
+ID int IDENTITY(1,1),
+DocID bigint,    
+DocNo bigint,    
+EntityID int,    
+EntityContactID int,    
+Company varchar(max),    
+EntFirstName varchar(max),    
+EntSurname varchar(max),    
+Email varchar(max),    
+DocStatusID int,    
+DocStatus varchar(100),    
+DateCompleted datetime,    
+DateCreated datetime,    
+FirstName varchar(max),    
+SalesRepID int,    
+Surname varchar(max),    
+Descr varchar(max),    
+DivisionID int,    
+[Value] varchar(500),    
+ROE float,    
+RevisedToDoc bigint,    
+Revision int,    
+CreatedBy int,    
+CFname varchar(max),    
+CSname varchar(max),    
+Currency varchar(100),    
+MasterAssetID int,   AttentionOf int,    
+Tax float,    
+ClientPO varchar(500),    
+QuoteType int,    
+TotalExcl money,    
+TotalIncl money,    
+TotalCost money,    
+DealerClient varchar(max),    
+DealerContact varchar(max),    
+ModifiedBy varchar(max),    
+ProjectID varchar(max),    
+B2BDealerClientID int,    
+StaffPic varchar(max),    
+SalesOrderNumber varchar(5000),    
+QuoteForID int,    
+QuoteFor varchar(max),    
+QuoteSourceID int,    
+QuoteSource varchar(max),    
+EndDate datetime,    
+TaxTypeID int,    
+Memo varchar(max),    
+TermCondition varchar(max),    
+ScopeOfWork varchar(max),    
+[Address] varchar(max),    
+City varchar(max),    
+Country varchar(max),    
+Region varchar(max),    
+Code varchar(max),    
+PipelineLeadFromId int,    
+LegalName varchar(max),    
+B2BDealerContactID int,    
+accCostOther1 int,    
+accCostOther2 int,    
+accCostOther3 int,    
+accCostOther4 nvarchar(4000),    
+accCostOther5 nvarchar(50),    
+accCostOther6 nvarchar(50),    
+ValueAddRep varchar(max),    
+TeleSalesRep varchar(max),    
+SolutionRep varchar(max),    
+ValueAddRepPic varchar(max),    
+TeleSalesRepPic varchar(max),    
+SolutionRepPic varchar(max),    
+ValueAddRepID int,    
+TeleSalesRepID int,    
+SolutionRepID int,    
+AccountNumber varchar(5000),    
+SalesOrderStatus varchar(5000),
+RejectReasonID int,
+RejectReason varchar(5000),
+EntityType varchar(5000),
+EntitySubType varchar(5000)
 )    
     
-Insert Into @QuoteView    
-select     
-qtmaster.DocID,     
+Insert Into #QuoteView    
+select    
+qtmaster.DocID,    
 --Added Quote Revision Handling into DocID field    
-left('00000000', 8- len(CASE WHEN isnull(qtmaster.Revision,0) > 0 then isnull(qtmaster.PreviousDocID,qtmaster.DocID) ELSE  qtmaster.DocID END)) + convert(varchar,CASE WHEN isnull(qtmaster.Revision,0) > 0 then isnull(qtmaster.PreviousDocID,qtmaster.DocID) 
+left('00000000', 8- len(CASE WHEN isnull(qtmaster.Revision,0) > 0 then isnull(qtmaster.PreviousDocID,qtmaster.DocID) ELSE  qtmaster.DocID END)) + convert(varchar,CASE WHEN isnull(qtmaster.Revision,0) > 0 then isnull(qtmaster.PreviousDocID,qtmaster.DocID)
   
 ELSE  qtmaster.DocID END) as [DocNo],    
-qtmaster.EntityID,     
+qtmaster.EntityID,    
 ent_cont.EntityContactID,    
-ent.Company,     
-ent_cont.FirstName AS EntFirstName,     
-ent_cont.Surname AS EntSurname,     
-ent_cont.Email,     
+ent.Company,    
+ent_cont.FirstName AS EntFirstName,    
+ent_cont.Surname AS EntSurname,    
+ent_cont.Email,    
 QStatus.LookupID as DocStatusID ,    
-qtmaster.DocStatus,     
+qtmaster.DocStatus,    
 qtmaster.DateCompleted,    
-qtmaster.DateCreated,     
+qtmaster.DateCreated,    
 salrep.FirstName,    
 qtmaster.SalesRepID,    
 salrep.Surname,    
 qtmaster.Descr,    
 qtmaster.DivisionID,    
 div.Value,    
-qtmaster.ROE,     
+qtmaster.ROE,    
 qtmaster.RevisedToDoc,    
 qtmaster.Revision ,    
 qtmaster.CreatedBy,    
@@ -244,7 +251,7 @@ qtmaster.ClientPO,
 qtmaster.QuoteType,    
 qtitem.TotalExcl,    
 qtitem.TotalIncl,    
-qtitem.TotalCost,   
+qtitem.TotalCost,  
 ISNULL(dc.Company,'') as DealerClient,    
 ISNULL(dcc.FirstName +' '+ dcc.Surname,'') as DealerContact,    
 usrM.FirstName +' '+usrM.Surname as ModifiedBy,    
@@ -278,7 +285,7 @@ qtmaster.accCostOther3,
 qtmaster.accCostOther4,    
 qtmaster.accCostOther5,    
 qtmaster.accCostOther6,    
-va.Firstname + ' ' + va.Surname as ValueAddRep,   
+va.Firstname + ' ' + va.Surname as ValueAddRep,  
 ts.Firstname + ' ' + ts.Surname as TeleSalesRep,    
 sr.Firstname + ' ' + sr.Surname as SolutionRep,    
 vas.StaffPicture as ValueAddRepPic,    
@@ -294,38 +301,37 @@ RR.Value as RejectReason,
 et.Value as EntityType,
 est.Value as EntitySubType
 from COST_ESTIMATE_MASTER qtmaster    
-join  Entity ent    
+Left join  (Select EntityID, Company, LegalName, TaxTypeID, EntityTypeID, entitysubtypeid, accountnum, SalesConsID From Entity) ent    
 on qtmaster.EntityID = ent.EntityID    
-left join EntityContact ent_cont    
+left join (Select EntityContactID, EntityID, FirstName, Surname, Email From EntityContact) ent_cont    
 on qtmaster.AttentionOf = ent_cont.EntityContactID    
-left join Users salrep    
+left join (Select UserID, StaffID, FirstName, Surname From Users) salrep    
 on qtmaster.SalesRepID = salrep.UserID    
-left join Staff stf    
+left join (Select StaffId, FirstName, Surname, StaffPicture From Staff) stf    
 on salrep.staffid = stf.StaffID    
-left join Users va    
+left join (Select UserID, StaffID, FirstName, Surname From Users) va    
 on qtmaster.ValueAddRepID = va.StaffID    
-left join Staff vas    
+left join (Select StaffId, FirstName, Surname, StaffPicture From Staff) vas    
 on va.staffid = vas.StaffID    
-left join Users ts    
+left join (Select UserID, StaffID, FirstName, Surname From Users) ts    
 on qtmaster.TeleSalesRepID = ts.StaffID    
-left join Staff tss    
+left join (Select StaffId, FirstName, Surname, StaffPicture From Staff) tss    
 on ts.staffid = tss.StaffID    
-left join Users sr    
+left join (Select UserID, StaffID, FirstName, Surname From Users) sr    
 on qtmaster.SolutionRepID = sr.StaffID    
-left join Staff srs    
+left join (Select StaffId, FirstName, Surname, StaffPicture From Staff) srs    
 on sr.staffid = srs.StaffID    
-left join (Select
-				SUM(qtitem.PriceEx * qtitem.Qty* ((100 - (qtitem.DiscPerc)) / 100)) as TotalExcl,
+left join (Select SUM(qtitem.PriceEx * qtitem.Qty* ((100 - (qtitem.DiscPerc)) / 100)) as TotalExcl,
 				SUM(qtitem.PriceEx * qtitem.Qty * ((100 - (qtitem.DiscPerc)) / 100)* ((ISNULL(qtitem.Tax,1)) / 100 + 1)) as TotalIncl,
 				SUM(qtitem.CostPriceEx * qtitem.Qty) as TotalCost,
 				qtitem.DocID
-			From COST_ESTIMATE_DETAIL qtitem    
-			Group By qtitem.DocID) qtitem   
+				From COST_ESTIMATE_DETAIL qtitem    
+			Group By qtitem.DocID) qtitem  
 on qtmaster.DocID = qtitem.DocID    
-LEFT JOIN AccTaxType TT     
- ON ent.TaxTypeID = TT.TaxTypeID     
-LEFT JOIN AccTaxType TTT     
- ON  TTT.IsDefault = 1     
+LEFT JOIN AccTaxType TT    
+ON ent.TaxTypeID = TT.TaxTypeID    
+LEFT JOIN AccTaxType TTT    
+ON  TTT.IsDefault = 1    
 left join Lookup div    
 on  qtmaster.DivisionID = div.LookupID    
 left join (select * from Lookup where Class = 'QuoteStatus') QStatus    
@@ -333,23 +339,23 @@ on  qtmaster.DocStatus = QStatus.Value
 left join Lookup QF    
 on  qtmaster.QuoteForID = QF.LookupID    
 left join Lookup QS    
-on  qtmaster.QuoteSourceID = QS.LookupID   
+on  qtmaster.QuoteSourceID = QS.LookupID  
 left join Lookup RR    
 on  qtmaster.RejectReasonID = RR.LookupID  
 left join Lookup et    
 on  ent.EntityTypeID = et.LookupID  
 left join LinkLookup est    
 on  ent.entitysubtypeid = est.LinkLookupID  
-left join Users usr    
+left join (Select UserID, StaffID, FirstName, Surname From Users) usr    
 on qtmaster.CreatedBy = usr.UserID    
-left join Users usrM    
+left join (Select UserID, StaffID, FirstName, Surname From Users) usrM    
 on qtmaster.ModifiedBy = usrM.UserID    
 left join B2B_DealerClients dc    
 on qtmaster.B2BDealerClientID = dc.DealerClientID    
 left join B2B_DealerContacts dcc    
 on qtmaster.B2BDealerContactID = dcc.DealerContactID    
-left join Projects p    
-on qtmaster.DocID = p.CEDocID    
+left join (Select EntityID, ProjectID, CEDocID From Projects) p    
+on qtmaster.DocID = p.CEDocID     
 where ISNULL(qtmaster.Archived,0) = 0 AND    
 QStatus.Class = 'QuoteStatus' AND    
 (@HideQuoteType = 0 OR (ISNULL(qtmaster.QuoteType,2) != @HideQuoteType))    
@@ -364,18 +370,18 @@ and (@JobNumber IS NULL OR convert(varchar,qtmaster.ProjectID) LIKE '%'+@JobNumb
 AND (@TypeID IS NULL OR CHARINDEX(','+CONVERT(varchar,ent.EntityTypeID)+',',','+@TypeID+',')>0)
 AND (@SubTypeID IS NULL OR CHARINDEX(','+CONVERT(varchar,ent.entitysubtypeid)+',',','+@TypeID+',')>0)
 and (@Descr IS NULL OR qtmaster.Descr LIKE '%' + @Descr + '%' OR left('00000000', 8- len(CASE WHEN isnull(qtmaster.Revision,0) > 0 then isnull(qtmaster.PreviousDocID,qtmaster.DocID) ELSE  qtmaster.DocID END)) + convert(varchar,CASE WHEN isnull(qtmaster.Revision,0) > 0 then isnull(qtmaster.PreviousDocID,qtmaster.DocID) ELSE  qtmaster.DocID END) LIKE '%' + @Descr + '%')    
-and (@EntityName IS NULL OR ent.Company LIKE '%' + @EntityName + '%') 
+and (@EntityName IS NULL OR ent.Company LIKE '%' + @EntityName + '%')
 and (@Text IS NULL OR ent.Company LIKE '%' + @Text + '%' OR qtmaster.Descr LIKE '%' + @Text + '%' OR left('00000000', 8- len(CASE WHEN isnull(qtmaster.Revision,0) > 0 then isnull(qtmaster.PreviousDocID,qtmaster.DocID) ELSE  qtmaster.DocID END)) + convert(varchar,CASE WHEN isnull(qtmaster.Revision,0) > 0 then isnull(qtmaster.PreviousDocID,qtmaster.DocID) ELSE  qtmaster.DocID END) LIKE '%' + @Text + '%'
 OR QStatus.Value LIKE '%' + @Text + '%' OR QF.Value LIKE '%' + @Text + '%' OR QS.Value LIKE '%' + @Text + '%' OR ent_cont.FirstName LIKE '%' + @Text + '%' OR ent_cont.Surname LIKE '%' + @Text + '%'  OR salrep.FirstName LIKE '%' + @Text + '%' OR salrep.Surname LIKE '%' + @Text + '%' )    
 AND (@AreaCountry IS NULL OR qtmaster.EntityID IN (select EntityID from EntityAddress where Region LIKE '%'+@AreaCountry+'%' OR Country LIKE '%'+@AreaCountry+'%'))    
-and (@EntityIDs is null or @EntityIDs = '' OR CharIndex(',' + convert(varchar,qtmaster.EntityID ) +',' ,  ',' + @EntityIDs + ',') > 0)     
-and (@DocIDs is null or @DocIDs = '' OR CharIndex(',' + convert(varchar,qtmaster.DocID ) +',' ,  ',' + @DocIDs + ',') > 0)     
-and (@StatusList is null or @StatusList = '' OR CharIndex(',' + convert(varchar,qtmaster.DocStatus ) +',' ,  ',' + @StatusList + ',') > 0)     
-and (@SalesConsultantList is null or @SalesConsultantList = '' OR CharIndex(',' + convert(varchar,qtmaster.SalesRepID ) +',' ,  ',' + @SalesConsultantList + ',') > 0)     
-and (@DivisionList is null or @DivisionList = '' OR CharIndex(',' + convert(varchar,qtmaster.DivisionID ) +',' ,  ',' + @DivisionList + ',') > 0)     
-and (@AssetList is null or @AssetList = '' OR CharIndex(',' + convert(varchar,qtmaster.MasterAssetID ) +',' ,  ',' + @AssetList + ',') > 0)     
-and (@QuoteForList is null or @QuoteForList = '' OR CharIndex(',' + convert(varchar,qtmaster.QuoteForID ) +',' ,  ',' + @QuoteForList + ',') > 0)     
-and (@CreatedByList is null or @CreatedByList = '' OR CharIndex(',' + convert(varchar,qtmaster.CreatedBy ) +',' ,  ',' + @CreatedByList + ',') > 0)     
+and (@EntityIDs is null or @EntityIDs = '' OR CharIndex(',' + convert(varchar,qtmaster.EntityID ) +',' ,  ',' + @EntityIDs + ',') > 0)    
+and (@DocIDs is null or @DocIDs = '' OR CharIndex(',' + convert(varchar,qtmaster.DocID ) +',' ,  ',' + @DocIDs + ',') > 0)    
+and (@StatusList is null or @StatusList = '' OR CharIndex(',' + convert(varchar,qtmaster.DocStatus ) +',' ,  ',' + @StatusList + ',') > 0)    
+and (@SalesConsultantList is null or @SalesConsultantList = '' OR CharIndex(',' + convert(varchar,qtmaster.SalesRepID ) +',' ,  ',' + @SalesConsultantList + ',') > 0)    
+and (@DivisionList is null or @DivisionList = '' OR CharIndex(',' + convert(varchar,qtmaster.DivisionID ) +',' ,  ',' + @DivisionList + ',') > 0)    
+and (@AssetList is null or @AssetList = '' OR CharIndex(',' + convert(varchar,qtmaster.MasterAssetID ) +',' ,  ',' + @AssetList + ',') > 0)    
+and (@QuoteForList is null or @QuoteForList = '' OR CharIndex(',' + convert(varchar,qtmaster.QuoteForID ) +',' ,  ',' + @QuoteForList + ',') > 0)    
+and (@CreatedByList is null or @CreatedByList = '' OR CharIndex(',' + convert(varchar,qtmaster.CreatedBy ) +',' ,  ',' + @CreatedByList + ',') > 0)    
 and (@QuoteSourceList is null or @QuoteSourceList = '' OR CharIndex(',' + convert(varchar,qtmaster.QuoteSourceID ) +',' ,  ',' + @QuoteSourceList + ',') > 0)  
 AND ((@ShowLatestRevised = 1 and (qtmaster.DocID in (select DOCID from COST_ESTIMATE_MASTER where Revision is null) OR    
 qtmaster.DocID IN (select MAX(DOCID) from COST_ESTIMATE_MASTER where RevisedToDoc is not null group by RevisedToDoc)))    
@@ -391,7 +397,7 @@ OR
 )    
 ))    
     
-AND (@QuoteTypeList IS NULL OR     
+AND (@QuoteTypeList IS NULL OR    
 CharIndex(',' + (CASE WHEN qtmaster.QuoteType =1 THEN IIF(qtmaster.B2BDealerClientID is not null,'B2C Quote','B2B Order') WHEN qtmaster.QuoteType = 3 THEN 'Roller Blinds' WHEN qtmaster.QuoteType = 4 THEN 'Pricing Calculation' ELSE 'Standard Quote' END) +'
   
 ,' ,  ',' + @QuoteTypeList + ',') > 0)    
@@ -402,9 +408,9 @@ AND ((@TimelineStatusList IS NULL AND @TimelineDateFrom IS NULL AND @TimelineDat
 ) OR    
 (@TimelineStatusList IS NULL AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND qtmaster.DocID IN (select lst.DocID from COST_ESTIMATE_STATUS_LOG lst where CAST(lst.DateChanged as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.DateChanged as DATE) <= CAST(@TimelineDateTo as DATE))) OR    
 (@TimelineStatusList IS NOT NULL AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND qtmaster.DocID IN (select lst.DocID from COST_ESTIMATE_STATUS_LOG lst where  CAST(lst.DateChanged as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.DateChanged as DATE) <= CAST(@TimelineDateTo as DATE) AND  CHARINDEX(','+ convert(varchar,lst.NewDocStatus)+',',','+@TimelineStatusList+',')>0))    
-)   
+)  
     
-INSERT INTO @QuoteList(DocID,[RowCount],SalesRepName,SalesRepImage,SalesRepID,EntityID,EntityName,Status,StatusID,DocDate,TotalExcl,TotalIncl,    
+INSERT INTO #QuoteList(DocID,[RowCount],SalesRepName,SalesRepImage,SalesRepID,EntityID,EntityName,Status,StatusID,DocDate,TotalExcl,TotalIncl,    
 Description,AttentionOf,Division,DivisionID,ROE,Revision,CreatedByID,CreatedBy,Currency,ClientPO,QuoteType,DateCreated,    
 RevisionToDoc,DealerClient,DealerContact,ModifiedBy,MasterAssetID, ContactName, Email,JobNumber,DocNo,isNoteCaptured,QuoteTypeName,OnlineAuthorize,SalesOrderNumber,    
 QuoteFor,QuoteSource,TotalProfit,TotalGPPerc,AccountNumber,SalesOrderStatus,RejectReasonID,RejectReason,EntityType,EntitySubType)    
@@ -414,8 +420,8 @@ q.Currency,q.ClientPO,q.QuoteType,q.DateCreated,q.RevisedToDoc,q.DealerClient,q.
 q.ProjectID as JobNumber,q.DocNo,    
 (CASE WHEN (select COUNT(*) from Notes where QuoteID = q.DocID) > 0 THEN 1 ELSE 0 END) as isNoteCaptured,    
 CASE WHEN q.QuoteType =1 THEN IIF(q.B2BDealerClientID is not null,'B2C Quote','B2B Order') WHEN q.QuoteType = 3 THEN 'Roller Blinds' WHEN q.QuoteType = 4 THEN 'Pricing Calculation' ELSE 'Standard Quote' END QuoteTypeName,    
-(select top 1 ISNULL(IPAddress,'') + ' | ' +     
-(CASE WHEN cesl.OnlineApprover IS NULL THEN (ISNULL(su.FirstName,'') +' '+ISNULL(su.Surname,'')) ELSE (ISNULL(ec.FirstName,'') +' '+ISNULL(ec.Surname,'')) END) + ' | '     
+(select top 1 ISNULL(IPAddress,'') + ' | ' +    
+(CASE WHEN cesl.OnlineApprover IS NULL THEN (ISNULL(su.FirstName,'') +' '+ISNULL(su.Surname,'')) ELSE (ISNULL(ec.FirstName,'') +' '+ISNULL(ec.Surname,'')) END) + ' | '    
 + Convert(varchar,cesl.DateChanged,120) from COST_ESTIMATE_STATUS_LOG cesl    
 left join EntityContact ec on cesl.OnlineApprover = ec.EntityContactID    
 left join Users su on cesl.UserID = su.UserID    
@@ -425,7 +431,7 @@ q.SalesOrderNumber,q.QuoteFor,q.QuoteSource,
 (CASE WHEN ISNULL(q.TotalExcl,0) > 0 THEN q.TotalExcl - q.TotalCost ELSE 0 END) as TotalProfit,    
 (CASE WHEN ISNULL(q.TotalExcl,0) > 0 THEN ((q.TotalExcl - q.TotalCost) * 100) / q.TotalExcl ELSE 0 END) as TotalGPPerc,    
 q.AccountNumber,q.SalesOrderStatus,q.RejectReasonID,q.RejectReason,q.EntityType,q.EntitySubType
-from @QuoteView q    
+from #QuoteView q    
 LEFT JOIN Users u on q.SalesRepID = u.UserID    
 LEFT JOIN Staff s on u.StaffID = s.StaffID    
 --where    
@@ -441,17 +447,17 @@ LEFT JOIN Staff s on u.StaffID = s.StaffID
 --and (@Descr IS NULL OR q.Descr LIKE '%' + @Descr + '%' OR q.DocNo LIKE '%' + @Descr + '%')    
 --and (@EntityName IS NULL OR q.Company LIKE '%' + @EntityName + '%')    
 --AND (@AreaCountry IS NULL OR q.EntityID IN (select EntityID from EntityAddress where Region LIKE '%'+@AreaCountry+'%' OR Country LIKE '%'+@AreaCountry+'%'))    
---and (@EntityIDs is null or @EntityIDs = '' OR CharIndex(',' + convert(varchar,q.EntityID ) +',' ,  ',' + @EntityIDs + ',') > 0)     
---and (@DocIDs is null or @DocIDs = '' OR CharIndex(',' + convert(varchar,q.DocID ) +',' ,  ',' + @DocIDs + ',') > 0)     
---and (@StatusList is null or @StatusList = '' OR CharIndex(',' + convert(varchar,q.DocStatus ) +',' ,  ',' + @StatusList + ',') > 0)     
---and (@SalesConsultantList is null or @SalesConsultantList = '' OR CharIndex(',' + convert(varchar,q.SalesRepID ) +',' ,  ',' + @SalesConsultantList + ',') > 0)     
---and (@DivisionList is null or @DivisionList = '' OR CharIndex(',' + convert(varchar,q.DivisionID ) +',' ,  ',' + @DivisionList + ',') > 0)     
---and (@AssetList is null or @AssetList = '' OR CharIndex(',' + convert(varchar,q.MasterAssetID ) +',' ,  ',' + @AssetList + ',') > 0)     
---and (@QuoteForList is null or @QuoteForList = '' OR CharIndex(',' + convert(varchar,q.QuoteForID ) +',' ,  ',' + @QuoteForList + ',') > 0)     
---and (@QuoteSourceList is null or @QuoteSourceList = '' OR CharIndex(',' + convert(varchar,q.QuoteSourceID ) +',' ,  ',' + @QuoteSourceList + ',') > 0)     
+--and (@EntityIDs is null or @EntityIDs = '' OR CharIndex(',' + convert(varchar,q.EntityID ) +',' ,  ',' + @EntityIDs + ',') > 0)    
+--and (@DocIDs is null or @DocIDs = '' OR CharIndex(',' + convert(varchar,q.DocID ) +',' ,  ',' + @DocIDs + ',') > 0)    
+--and (@StatusList is null or @StatusList = '' OR CharIndex(',' + convert(varchar,q.DocStatus ) +',' ,  ',' + @StatusList + ',') > 0)    
+--and (@SalesConsultantList is null or @SalesConsultantList = '' OR CharIndex(',' + convert(varchar,q.SalesRepID ) +',' ,  ',' + @SalesConsultantList + ',') > 0)    
+--and (@DivisionList is null or @DivisionList = '' OR CharIndex(',' + convert(varchar,q.DivisionID ) +',' ,  ',' + @DivisionList + ',') > 0)    
+--and (@AssetList is null or @AssetList = '' OR CharIndex(',' + convert(varchar,q.MasterAssetID ) +',' ,  ',' + @AssetList + ',') > 0)    
+--and (@QuoteForList is null or @QuoteForList = '' OR CharIndex(',' + convert(varchar,q.QuoteForID ) +',' ,  ',' + @QuoteForList + ',') > 0)    
+--and (@QuoteSourceList is null or @QuoteSourceList = '' OR CharIndex(',' + convert(varchar,q.QuoteSourceID ) +',' ,  ',' + @QuoteSourceList + ',') > 0)    
 --AND ((@isHideOldRivised = 1 and (q.DocID in (select DOCID from COST_ESTIMATE_MASTER where Revision is null) OR    
 --q.DocID IN (select MAX(DOCID) from COST_ESTIMATE_MASTER where RevisedToDoc is not null group by RevisedToDoc)))    
---OR ISNULL(@isHideOldRivised,0) = 0)   
+--OR ISNULL(@isHideOldRivised,0) = 0)  
 --AND ((@FilterClientSettingVal = 'TRUE' AND ent.SalesConsID = @StaffID) OR @FilterClientSettingVal != 'TRUE')
 --AND ((ISNULL(@IsDeallink, 0) = 0 AND (@DocID IS NULL OR q.DocID = @DocID OR q.RevisedToDoc = @DocID)) OR    
 --(@IsDeallink = 1    
@@ -463,43 +469,43 @@ LEFT JOIN Staff s on u.StaffID = s.StaffID
 --)    
 --))    
     
---AND (@QuoteTypeList IS NULL OR     
+--AND (@QuoteTypeList IS NULL OR    
 --CharIndex(',' + (CASE WHEN q.QuoteType =1 THEN IIF(q.B2BDealerClientID is not null,'B2C Quote','B2B Order') WHEN q.QuoteType = 3 THEN 'Roller Blinds' WHEN q.QuoteType = 4 THEN 'Pricing Calculation' ELSE 'Standard Quote' END) +',' ,  ',' + @QuoteTypeList + ',') > 0)    
     
 --AND ((@TimelineStatusList IS NULL AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL) OR    
---(@TimelineStatusList IS NOT NULL AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL AND q.DocID IN (select lst.DocID from COST_ESTIMATE_STATUS_LOG lst where CHARINDEX(','+ convert(varchar,lst.NewDocStatus)+',',','+@TimelineStatusList+',')>0)) OR 
+--(@TimelineStatusList IS NOT NULL AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL AND q.DocID IN (select lst.DocID from COST_ESTIMATE_STATUS_LOG lst where CHARINDEX(','+ convert(varchar,lst.NewDocStatus)+',',','+@TimelineStatusList+',')>0)) OR
   
-   
+  
 --(@TimelineStatusList IS NULL AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND q.DocID IN (select lst.DocID from COST_ESTIMATE_STATUS_LOG lst where CAST(lst.DateChanged as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.DateChanged as DATE) <= CAST(@TimelineDateTo as DATE))) OR    
 --(@TimelineStatusList IS NOT NULL AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND q.DocID IN (select lst.DocID from COST_ESTIMATE_STATUS_LOG lst where  CAST(lst.DateChanged as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.DateChanged as DATE) <= CAST(@TimelineDateTo as DATE) AND  CHARINDEX(','+ convert(varchar,lst.NewDocStatus)+',',','+@TimelineStatusList+',')>0))    
 --)    
     
     
-set @Count = (select COUNT(DocID) from @QuoteList)    
+set @Count = (select COUNT(DocID) from #QuoteList)    
     
-update @QuoteList    
+update #QuoteList    
 set [RowCount] = @Count    
     
     
 SELECT @ExclTotal = SUM(finres.TotalExcl),@Total = SUM(finres.TotalIncl)    
-        FROM ( SELECT     
+        FROM ( SELECT    
             res.[TotalExcl] AS [TotalExcl],    
 res.[TotalIncl] AS [TotalIncl]    
-            FROM         
-(SELECT DISTINCT     
+            FROM        
+(SELECT DISTINCT    
                 CASE WHEN (q.RevisionToDoc IS NULL) THEN q.[DocID] ELSE q.RevisionToDoc END AS DocID    
-                FROM @QuoteList AS q ) AS Disq    
+                FROM #QuoteList AS q ) AS Disq    
             OUTER APPLY      
 (SELECT TOP (1) q11.[TotalExcl] AS [TotalExcl], q11.[TotalIncl] AS [TotalIncl]    
-                FROM ( SELECT     
-                    q1.[DateCreated] AS [DateCreated],     
+                FROM ( SELECT    
+                    q1.[DateCreated] AS [DateCreated],    
                     q1.[TotalExcl] AS [TotalExcl],    
 q1.[TotalIncl] AS [TotalIncl],    
 q1.DocID,    
 q1.RevisionToDoc    
-                    FROM @QuoteList AS q1    
-                    WHERE (Disq.DocID =     
-(CASE WHEN (q1.RevisionToDoc IS NULL)     
+                    FROM #QuoteList AS q1    
+                    WHERE (Disq.DocID =    
+(CASE WHEN (q1.RevisionToDoc IS NULL)    
 THEN q1.[DocID] ELSE q1.RevisionToDoc END))    
                 )  AS q11    
         ORDER BY q11.[DateCreated] DESC ) AS res    
@@ -510,7 +516,7 @@ SET @UserModuleID = (select TOP 1 UserModuleId from UserModule where ModuleName 
 
 select *,
 (CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID =q.DocID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
-from @QuoteList q    
+from #QuoteList q    
 order by    
 CASE WHEN @SortBy = 0 AND @SortOrder is null    
 THEN DocID END DESC,    
@@ -657,7 +663,7 @@ THEN EntityType END DESC,
 CASE WHEN @SortBy = 38 AND @SortOrder = 'asc'    
 THEN EntitySubType END ASC,    
   CASE WHEN @SortBy = 38 AND @SortOrder = 'desc'    
-THEN EntitySubType END DESC 
+THEN EntitySubType END DESC
 OFFSET     @Start ROWS       -- skip 10 rows    
 FETCH NEXT @Length ROWS ONLY    
     
@@ -676,8 +682,8 @@ lEFT JOIN (
 Select Count(q.DocID) as Count,    
 Sum(TotalIncl) as TotalIncl,    
 Sum(TotalExcl) as TotalExcl    
-,q.Status as Status     
-from @QuoteList q    
+,q.Status as Status    
+from #QuoteList q    
 Group by Status    
 ) lCount    
 ON l.Value=lCount.Status    
@@ -714,7 +720,7 @@ END
 select SL.StatusID,    
 (Case WHEN SL.StatusID=0 THEN CONVERT(decimal(18,2),SL.Value) ELSE CONVERT(decimal(18,2),ISNULL(SLCOUNT.TotalExcl,0)) END) as Value,    
 UPPER(SL.Status) as Status,ISNULL(SLCOUNT.Count, SL.Count) as Count,    
-REPLACE(ISNULL(SVC.Color,''),'','#333') AS Color,ISNULL(SVC.Position, 0) as Position from     
+REPLACE(ISNULL(SVC.Color,''),'','#333') AS Color,ISNULL(SVC.Position, 0) as Position from    
 (select LookupID as  StatusID,0 as Count, Value as Status,0 as Value from lookup where Class='QuoteStatus'    
 union
 select 0 as StatusID,@Count as Count, 'TOTAL EX.' as Status,@ExclTotal as Value) SL    

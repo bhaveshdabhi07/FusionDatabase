@@ -134,7 +134,8 @@ ReportCategoryID int,
 HandlingFeePerc float,
 StockType varchar(8000), 
 StockSubType varchar(8000),
-WaybillNum varchar(50)
+WaybillNum varchar(50),
+ETADate datetime null,
 )
 --Conditions table used for selection criteria
 DECLARE @ConditionsTable TABLE
@@ -446,10 +447,10 @@ BEGIN
 		BEGIN
 			INSERT INTO #DetailTable (LineID, DocID, StockID, StockCode,  StockDescription, Qty, CostPriceEx,       PriceEx,DiscPerc,
 			TaxTypeID, Tax, IsMarginBased, MarkupPerc, WastePerc, Comments, ContainerID, GroupName, ComponentOfLineID,   [Rank],       SupplierID,
-			AssetID, StockBatchId,ProjectID,StockType, StockSubType,PriceCategoryID,DivisionID,ReportCategoryID,HandlingFeePerc)
+			AssetID, StockBatchId,ProjectID,StockType, StockSubType,PriceCategoryID,DivisionID,ReportCategoryID,HandlingFeePerc, ETADate)
 			SELECT DD.LineID, DD.DocID, DD.StockID, DD.StockCode, DD.StockDescription, DD.Qty, DD.CostPriceEx, DD.PriceEx, DD.DiscPerc,
 			DD.TaxTypeID, DD.Tax, DD.IsMarginBased, DD.MarkupPerc, DD.WastePerc, DD.Comments, DD.ContainerID, DD.GroupName, DD.ComponentOfLineID, DD.Rank, DD.SupplierID, 
-			DD.AssetID, DD.StockBatchID, DD.ProjectID, LST.Value, LSST.Value,DD.PriceCategoryID,DD.DivisionID,DD.ReportCategoryID,DD.HandlingFeePerc
+			DD.AssetID, DD.StockBatchID, DD.ProjectID, LST.Value, LSST.Value,DD.PriceCategoryID,DD.DivisionID,DD.ReportCategoryID,DD.HandlingFeePerc, DD.ETADate
 			FROM COST_ESTIMATE_DETAIL DD
 			LEFT JOIN (SELECT * FROM AccStock) STK
 			ON DD.StockID = STK.StockID
@@ -672,9 +673,10 @@ BEGIN
 									
 					--Create Doc Details
 					INSERT INTO DEBTOR_DETAIL (DocID, StockID, StockCode, StockDescription, Qty, PriceCategoryID, CostPriceEx, PriceEx, DiscPerc, TaxTypeID, Tax, IsMArginBased, MarkupPerc,
-					WastePerc, Comments, ContainerID, GroupName, ComponentOfLineID, Rank, SupplierID, ClientID, ProjectID, DivisionID, ReportCategoryID, AssetID, StockBatchID, HandlingFeePerc, WaybillNum  )  
+					WastePerc, Comments, ContainerID, GroupName, ComponentOfLineID, Rank, SupplierID, ClientID, ProjectID, DivisionID, ReportCategoryID, AssetID, StockBatchID, HandlingFeePerc, WaybillNum, ETADate  )  
 					SELECT N.IDNew  as [NewID], DD.StockID, DD.StockCode, DD.StockDescription, DD.Qty, DD.PriceCategoryID, DD.CostPriceEx, DD.PriceEx, DD.DiscPerc, DD.TaxTypeID, DD.Tax, DD.IsMArginBased, DD.MarkupPerc,
-					DD.WastePerc, DD.Comments, DD.ContainerID, DD.GroupName, null as [ComponentOfLineID], DD.Rank, CASE WHEN DD.SupplierID = 0 THEN null ELSE DD.SupplierID END, DD.EntityID, DD.ProjectID, DD.DivisionID, DD.ReportCategoryID, DD.AssetID, DD.StockBatchID, DD.HandlingFeePerc, DD.WaybillNum
+					DD.WastePerc, DD.Comments, DD.ContainerID, DD.GroupName, null as [ComponentOfLineID], DD.Rank, CASE WHEN DD.SupplierID = 0 THEN null ELSE DD.SupplierID END, DD.EntityID, DD.ProjectID, DD.DivisionID, 
+						DD.ReportCategoryID, DD.AssetID, DD.StockBatchID, DD.HandlingFeePerc, DD.WaybillNum, DD.ETADate
 					FROM #DetailTable DD 
 					LEFT JOIN #MasterTable MT
 					ON DD.DocID = MT.DocID  AND (DD.LineID = MT.LineID OR isnull(MT.LineID,0) = 0 )
