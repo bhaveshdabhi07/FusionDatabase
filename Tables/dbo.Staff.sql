@@ -273,6 +273,8 @@
   [WorkPermitExpiryDate] [datetime] NULL,
   [EmploymentTypeID] [int] NULL,
   [isPerformanceContractManager] [bit] NULL,
+  [SwiftCode] [varchar](100) NULL,
+  [IBANNumber] [varchar](100) NULL,
   CONSTRAINT [PK_Staff] PRIMARY KEY CLUSTERED ([StaffID])
 )
 ON [PRIMARY]

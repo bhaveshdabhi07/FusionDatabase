@@ -42,7 +42,7 @@ begin try
 		PassportNum,WorkPermitNo,CountryOfIssue,ExpiryDate,Citizenship,Tel,Email,PhysicallyDisabled,
 		NatureOfDisablity,MaritalStatus,SpouseName,SpouseSurname,SpouseTelNo1,
 		SpouseTelNo2,SpouseCellNo,StaffPicture,BankID,Accountname,AccountNum,
-		AccountTypeID,BranchName,BranchCode,Ethnicity,TrailerExpId,HazchemExpId,OtherTraining,PDPTypeID,
+		AccountTypeID,BranchName,BranchCode,SwiftCode,IBANNumber,Ethnicity,TrailerExpId,HazchemExpId,OtherTraining,PDPTypeID,
 		PDPExpiryDate,sTel,sTel2,Ext,TaxRefNo,Maidenname,StaffDetailID,isActive,BirthDate,StaffNum,Departmentid,JobDepartment,WorkPermitExpiryDate,
 		StaffTypeID,position,OccCat,OccLevel,location,PaypointID,PositionTypeId,LeaveProfileID,UseLeaveStartDate,LeaveStartDate,CycleStart,
 		LeaveOBDate,ispermanent,isContract,isOther,EmploymentTypeID)
@@ -50,7 +50,7 @@ begin try
 		s.PassportNo,s.WorkPermitNo,s.IssuedCountryID,s.ExpiryDate,s.CitizenshipID,s.TelNumber1,s.EmailAddress,s.Disability,
 		s.NatureOfDisablility,s.MaritialStatusId,s.SpouseRelativeFirstName,s.SpouseRelativeSurname,s.SpouseRelativeTelNo1,
 		s.SpouseRelativeTelNo2,s.SpouseRelativeCellNo,s.StaffPicture,sb.BankID,sb.AccountHolderName,sb.AccountNumber,
-		sb.AccountTypeID,sb.Branch,sb.BrandCode,s.RaceID,od.TrailerExpId,od.HazchemExpId,od.OtherTraining,od.PDPTypeID,
+		sb.AccountTypeID,sb.Branch,sb.BrandCode,sb.SwiftCode,sb.IBANNumber,s.RaceID,od.TrailerExpId,od.HazchemExpId,od.OtherTraining,od.PDPTypeID,
 		od.PDPExpiryDate,s.TelNumber2,s.TelNumber3,s.TelNumber4,SARSTaxNo,Maidenname,@StaffDetailID,(CASE WHEN @StaffDefaultStatus = 'Active' THEN CAST(1 as bit) ELSE CAST(0 as bit) END),s.BirthDate,
 		s.StaffNum,ojd.DivisionID,s.JobDepartment,s.WorkPermitExpiryDate,s.StaffTypeID,s.position,s.OccCat,s.OccLevel,
 		s.location,s.PaypointID,s.PositionTypeId,s.LeaveProfileID,s.UseLeaveStartDate,s.LeaveStartDate,s.CycleStart,s.LeaveOBDate,s.ispermanent,

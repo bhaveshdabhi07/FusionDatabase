@@ -15,6 +15,8 @@
   [ApprovedDate] [datetime] NULL,
   [ApprComments] [varchar](8000) NULL,
   [ChangeDetail] [nvarchar](max) NULL,
+  [SwiftCode] [varchar](100) NULL,
+  [IBANNumber] [varchar](100) NULL,
   CONSTRAINT [PK_StaffBankPendingApproval] PRIMARY KEY CLUSTERED ([BankApprovalID])
 )
 ON [PRIMARY]
