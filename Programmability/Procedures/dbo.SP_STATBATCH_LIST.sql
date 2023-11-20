@@ -18,7 +18,15 @@ CREATE Procedure [dbo].[SP_STATBATCH_LIST]
 )  
 as  
 
-
+   
+/***************************************************************************      
+Initially Created by        :     Unknown      
+Initially Created date      :     -------      
+      
+Last modified by   :     Hashir       
+Last modified    :     08/11/2023
+Comments     : Show the stat report as per assigned assigned report category
+***************************************************************************/   
 
 BEGIN  
 Declare @Count int=0  
