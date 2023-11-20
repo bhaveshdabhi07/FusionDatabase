@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE procedure [dbo].[SP_Create_Verdun_Job_Enquiry] (@EntityID INT,@JobTypeID INT,@JobSubTypeID INT, 
+CREATE procedure [dbo].[SP_Create_Verdun_Job_Enquiry] (@EntityID INT,@EntityContactID INT,@JobTypeID INT,@JobSubTypeID INT, 
 										@JobStatusID INT,@JobDescription VARCHAR(500),@IsAllDiv INT, 
 										@InActive INT,@MachineID INT)
 AS
@@ -25,10 +25,8 @@ BEGIN
 		SET @DivisionID = (SELECT TOP 1 LookupID FROM Lookup WHERE Class = 'divisions')
 	END
 
-	DECLARE @entity_contact_id INT = (select Top 1 EntityContactID from EntityContact where EntityID=@EntityID and IsDefault=1)
-
 	INSERT INTO Projects(EntityID, EntityContactID, ProjectTypeID, ProjectSubTypeID,ProjectStateID, ProjectNotes, isJob, DivID, DateAdded)
-		VALUES (@EntityID, @entity_contact_id, @JobTypeID, @JobSubTypeID,@JobStatusID,@JobDescription, 1, @DivisionID, GetDate())
+		VALUES (@EntityID, @EntityContactID, @JobTypeID, @JobSubTypeID,@JobStatusID,@JobDescription, 1, @DivisionID, GetDate())
 	Declare @job_id INT = SCOPE_IDENTITY()
 
 	INSERT INTO JobMachine(JOBID,MachineID,EntityID)
