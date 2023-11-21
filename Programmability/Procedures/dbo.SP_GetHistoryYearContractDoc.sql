@@ -360,7 +360,6 @@ BEGIN
 				AND ((ISNULL(@IsPerformanceContractManager,0) = 1 AND (pmt.ProviderUserID = @LoggedInUser OR u.UserID = @LoggedInUser)) OR (ISNULL(@IsPerformanceContractManager,0) = 0 AND u.UserID = @LoggedInUser)) 
 				AND pc.UserId = (CASE WHEN @UserID is not null THEN @UserID ELSE pc.UserId END)
 				AND s.ContractType is not null
-				AND pc.Year < YEAR(GETDATE())
 				AND (@DivisionIds = '0' OR CharIndex(',' + convert(varchar, S.Departmentid) +',' ,  ',' + @DivisionIds + ',') > 0) 
 				AND (@StaffName IS NULL OR (S.Firstname + ' ' + S.Surname LIKE '%'+ @StaffName +'%' OR S.StaffNum LIKE '%'+ @StaffName +'%')) 
 				AND (@DepartmentCode IS NULL OR S.Ext LIKE '%'+ @DepartmentCode +'%') 
