@@ -63,6 +63,8 @@
   [UseLeaveStartDate] [bit] NULL,
   [LeaveProfileID] [int] NULL,
   [EmploymentTypeID] [int] NULL,
+  [BusinessEmail] [nvarchar](100) NULL,
+  [BusinessEmail2] [nvarchar](100) NULL,
   CONSTRAINT [PK_StaffDetails] PRIMARY KEY CLUSTERED ([StaffDetailsID])
 )
 ON [PRIMARY]

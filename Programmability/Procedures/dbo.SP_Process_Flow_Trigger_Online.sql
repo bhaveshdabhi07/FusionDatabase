@@ -1732,7 +1732,7 @@ LEFT JOIN (
 	) ST
 	ON  ST.ID  = T.TriggerID
 WHERE PF.SendEmail = 1 AND ISNULL(P.NotifyLinkedTicket,0) = 1
-AND ST.Email IS NOT NULL AND isnull(ST.Email,'') like '%@%.%' OR P.BCCTo LIKE '%@%.%'
+AND ST.Email IS NOT NULL AND (isnull(ST.Email,'') like '%@%.%' OR P.BCCTo LIKE '%@%.%')
 
 --SMS 
 INSERT INTO @MessageList (MessageType,SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService ,CreatedByUserID,ModuleID,TemplateName,TemplateID,DocID,DocType,AttachDocument,AttachmentFiles)
