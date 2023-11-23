@@ -8,10 +8,12 @@ SET @UserModuleID = (select TOP 1 UserModuleId from UserModule where ModuleName 
 DECLARE @ToDoCount int
 set @ToDoCount = (select COUNT(*) from ToDoList where UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = @TicketID)
 
+DECLARE @DisplayAccountNumber varchar(10) = (select SettingValue from SystemSetting where SettingName = 'DISPLAY_ACCOUNT_NUMBER_WITH_COMPANY')
+
 select 
 TicketID as ticketID,
 EntityID,
-Company as EntityName,
+Company + (CASE WHEN @DisplayAccountNumber = 'TRUE' THEN ' - ' + CompanyAccountNo ELSE '' END) as EntityName,
 EntityContactID,
 Contact as ContactName,
 ContactCell,

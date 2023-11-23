@@ -11,9 +11,11 @@ Last modified     :     2020/06/10
 Comments		  :     Added the SalesboardID in list
 ***************************************************************************/
 
+DECLARE @DisplayAccountNumber varchar(10) = (select SettingValue from SystemSetting where SettingName = 'DISPLAY_ACCOUNT_NUMBER_WITH_COMPANY')
+
 SELECT 
 LD.LeadID AS LeadID, 
-EN.Company, 
+EN.Company + (CASE WHEN @DisplayAccountNumber = 'TRUE' THEN ' - ' + EN.accountnum ELSE '' END) as Company, 
 EC.FirstName AS Firstname, 
 EC.Surname, 
 LD.DateCreated, 

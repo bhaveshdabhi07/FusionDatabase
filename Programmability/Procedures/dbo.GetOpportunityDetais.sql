@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[GetOpportunityDetais]
 @Id as int
 AS
@@ -19,7 +18,10 @@ Comments		  :
 ***************************************************************************/
 BEGIN
 
-select o.OpportunityID as ID,o.entityID as companyID,e.Company as company, o.ProbabilityID,o.StatusID,
+DECLARE @DisplayAccountNumber varchar(10) = (select SettingValue from SystemSetting where SettingName = 'DISPLAY_ACCOUNT_NUMBER_WITH_COMPANY')
+
+select o.OpportunityID as ID,o.entityID as companyID,
+e.Company + (CASE WHEN @DisplayAccountNumber = 'TRUE' THEN ' - ' + e.accountnum ELSE '' END) as company, o.ProbabilityID,o.StatusID,
 o.SalesConsID as salesconsultantID,o.Product,o.CostPrice,o.SellingPrice,o.Qty,
 convert(varchar, o.NextDate, 103) as nextDate,
 convert(varchar,o.SaleDate, 103) as sellingDate,

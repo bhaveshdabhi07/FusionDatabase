@@ -3,13 +3,16 @@ GO
 CREATE PROCEDURE [dbo].[SP_GET_JOB_BY_ID]  
 @JobID as int  
 AS  
+
+DECLARE @DisplayAccountNumber varchar(10) = (select SettingValue from SystemSetting where SettingName = 'DISPLAY_ACCOUNT_NUMBER_WITH_COMPANY')
+
 select  
 p.ProjectID as ID,  
 p.SupplierID,  
 p.SupplierContactID,  
 p.ProjectNum as JobNo,  
 p.JobCode,  
-e.Company,  
+e.Company + (CASE WHEN @DisplayAccountNumber = 'TRUE' THEN ' - ' + e.accountnum ELSE '' END) as Company,  
 hc.Company as HoldingCompany,  
 e.Switchboard as CompanyMobileNo,  
 l.Value as EntityType,  

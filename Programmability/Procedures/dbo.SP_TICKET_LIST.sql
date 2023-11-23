@@ -228,7 +228,9 @@ SubSubStatus nvarchar(max),
 SubSubStatusColor nvarchar(max),
 Department varchar(max),
 ReportedProblemTypeName varchar(max),
-ReportedProblemSubTypeName varchar(max)
+ReportedProblemSubTypeName varchar(max),
+LinkedTickets varchar(max),
+LinkedTicketAssignee varchar(500)
 )  
   
 Declare @RowCount int  
@@ -286,6 +288,20 @@ Begin
     Insert into @tblTicketStatus  
        select LookupID from ClientUserConfig where UserID = @UserID AND Type = 'TicketStatus'  
 End  
+
+Declare @LinkedTicketAssigneeTicketIDs Table  
+(  
+  TicketID int  
+)  
+
+IF(ISNULL(@EmployeeList,'') != '')
+BEGIN
+	insert into @LinkedTicketAssigneeTicketIDs
+	select ltm.TicketID from Tickets ts 
+	join LinkedTicketMapping ltm on ts.ticketID = ltm.LinkedTicketID
+	join Users u on ts.userID = u.UserID
+	where CharIndex(',' + convert(varchar,u.StaffID) +',' ,  ',' + @EmployeeList + ',') > 0
+END
   
 IF(@Length = -1)  
 BEGIN  
@@ -434,7 +450,12 @@ where TicketID=T.ticketID
 	ISNULL(TSSS.Colour,'#000000') as SubSubStatusColor,
 	dep.Value as Department,
 	RPT.Value as ReportedProblemTypeName,
-	RPST.Value as ReportedProblemSubTypeName
+	RPST.Value as ReportedProblemSubTypeName,
+	LinkedTickets = JSON_VALUE(    
+       REPLACE(    
+        (Select _ = CONVERT(varchar,LT.LinkedTicketID) From LinkedTicketMapping LT Where LT.TicketID = T.ticketID FOR JSON PATH)    
+        ,'"},{"_":"',','),'$[0]._'),
+	(select top 1 s.Firstname + ' ' + s.Surname + '~' + (ISNULL(s.StaffPicture,'')) from LinkedTicketMapping ltm join Tickets lt on ltm.LinkedTicketID=lt.ticketID join Users u on lt.userID=u.UserID join Staff s on u.StaffID=s.StaffID where ltm.TicketID = T.ticketID order by LinkTicketMappingID desc)
 From Tickets T WITH(NOLOCK)
 Left Join (Select MAX(EntityContactID) as EntityContactID, TicketID From TicketContacts Group By TicketID) TC
 	ON T.TicketID = TC.TicketID
@@ -530,6 +551,8 @@ LEFT JOIN @tblTicketStatus WTS
 	ON WTS.TicketStatusID = T.tStatus
 LEFT JOIN @TicketIDs WT
 	ON WT.TicketID = T.TicketID
+LEFT JOIN @LinkedTicketAssigneeTicketIDs LTA
+	ON LTA.TicketID = T.TicketID
 LEFT JOIN UserDivisions UD
 	ON UD.USerID = @UserID 
 	AND UD.DivisionID = T.DivID
@@ -562,7 +585,7 @@ and (ISNULL(@TicketTypeList,'') = '' OR CharIndex(',' + convert(varchar,TT.Looku
 and (ISNULL(@PriorityList,'') = '' OR CharIndex(',' + convert(varchar,T.PriorityID) +',' ,  ',' + @PriorityList + ',') > 0)  
 and (ISNULL(@DivisionList,'') = '' OR CharIndex(',' + convert(varchar,T.DivID ) +',' ,  ',' + @DivisionList + ',') > 0)  
 and (ISNULL(@TicketDepartment,'') = '' OR CharIndex(',' + convert(varchar,T.DepartmentID ) +',' ,  ',' + @TicketDepartment + ',') > 0)  
-and (ISNULL(@EmployeeList,'') = '' OR CharIndex(',' + convert(varchar,S.StaffID ) +',' ,  ',' + @EmployeeList + ',') > 0)  
+and (ISNULL(@EmployeeList,'') = '' OR CharIndex(',' + convert(varchar,S.StaffID ) +',' ,  ',' + @EmployeeList + ',') > 0  OR LTA.TicketID IS NOT NULL)  
 and (ISNULL(@ModifiedByList,'') = '' OR CharIndex(',' + convert(varchar,T.LastModifiedBy ) +',' ,  ',' + @ModifiedByList + ',') > 0)  
 and (ISNULL(@NotifyUsers,'') = '' OR WT.TicketID IS NOT NULL)  
 and (ISNULL(@TicketConfig,'') = '' OR WT.TicketID IS NOT NULL) 
@@ -705,7 +728,12 @@ where TicketID=T.ticketID
 	ISNULL(TSSS.Colour,'#000000') as SubSubStatusColor,
 	dep.Value as Department,
 	RPT.Value as ReportedProblemTypeName,
-	RPST.Value as ReportedProblemSubTypeName
+	RPST.Value as ReportedProblemSubTypeName,
+	LinkedTickets = JSON_VALUE(    
+       REPLACE(    
+        (Select _ = CONVERT(varchar,LT.LinkedTicketID) From LinkedTicketMapping LT Where LT.TicketID = T.ticketID FOR JSON PATH)    
+        ,'"},{"_":"',','),'$[0]._'),
+		(select top 1 s.Firstname + ' ' + s.Surname from LinkedTicketMapping ltm join Tickets lt on ltm.LinkedTicketID=lt.ticketID join Users u on lt.userID=u.UserID join Staff s on u.StaffID=s.StaffID where ltm.TicketID = T.ticketID order by LinkTicketMappingID desc)
 From Tickets T WITH(NOLOCK)
 Left Join (Select MAX(EntityContactID) as EntityContactID, TicketID From TicketContacts Group By TicketID) TC
 	ON T.TicketID = TC.TicketID
@@ -802,6 +830,8 @@ LEFT JOIN @tblTicketStatus WTS
 	ON WTS.TicketStatusID = T.tStatus
 LEFT JOIN @TicketIDs WT
 	ON WT.TicketID = T.TicketID
+LEFT JOIN @LinkedTicketAssigneeTicketIDs LTA
+	ON LTA.TicketID = T.TicketID
 LEFT JOIN UserDivisions UD
 	ON UD.USerID = @UserID 
 	AND UD.DivisionID = T.DivID
@@ -834,7 +864,7 @@ and (ISNULL(@TicketTypeList,'') = '' OR CharIndex(',' + convert(varchar,TT.Looku
 and (ISNULL(@PriorityList,'') = '' OR CharIndex(',' + convert(varchar,T.PriorityID) +',' ,  ',' + @PriorityList + ',') > 0)  
 and (ISNULL(@DivisionList,'') = '' OR CharIndex(',' + convert(varchar,T.DivID ) +',' ,  ',' + @DivisionList + ',') > 0)  
 and (ISNULL(@TicketDepartment,'') = '' OR CharIndex(',' + convert(varchar,T.DepartmentID ) +',' ,  ',' + @TicketDepartment + ',') > 0)  
-and (ISNULL(@EmployeeList,'') = '' OR CharIndex(',' + convert(varchar,S.StaffID ) +',' ,  ',' + @EmployeeList + ',') > 0)  
+and (ISNULL(@EmployeeList,'') = '' OR CharIndex(',' + convert(varchar,S.StaffID ) +',' ,  ',' + @EmployeeList + ',') > 0 OR LTA.TicketID IS NOT NULL)  
 and (ISNULL(@ModifiedByList,'') = '' OR CharIndex(',' + convert(varchar,T.LastModifiedBy ) +',' ,  ',' + @ModifiedByList + ',') > 0)  
 and (ISNULL(@NotifyUsers,'') = '' OR WT.TicketID IS NOT NULL)  
 and (ISNULL(@TicketConfig,'') = '' OR WT.TicketID IS NOT NULL) 
@@ -911,7 +941,7 @@ WHEN 31 THEN 'TicketID'
 WHEN 32 THEN 'TicketID'  
 WHEN 33 THEN 'TicketID'  
 WHEN 34 THEN 'TicketID'  
-WHEN 35 THEN 'LinkedTicket'  
+WHEN 35 THEN 'LinkedTickets'  
 WHEN 36 THEN 'assignUser'  
 WHEN 37 THEN 'Priority' 
 WHEN 38 THEN 'TicketID' 
@@ -927,6 +957,7 @@ WHEN 47 THEN 'IsArchived'
 WHEN 48 THEN 'ReportedProblemTypeName'
 WHEN 49 THEN 'RrportedProblemSubTypeName'
 WHEN 50 THEN 'TicketWorkDaysDuration'
+WHEN 51 THEN 'LinkedTicketAssignee'
                      WHEN 0 THEN 'TicketID' END  
   
 SET @DynamicSQL = 'UPDATE #TicketList SET [RowNumber] = R FROM(SELECT TICKETID, ROW_NUMBER() OVER (ORDER BY ' + @Colname + ' ' + ISNULL(@SortOrder,'desc') + ') AS R FROM #TicketList) AS A WHERE A.TicketID = #TicketList.TicketID'  
