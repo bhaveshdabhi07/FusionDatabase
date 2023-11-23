@@ -1241,7 +1241,7 @@ from
   left join Lookup l   
    on l.LookupID = d.DevApptStatus  
   WHERE (d.GeneralDescription = convert(varchar,@TicketID) OR ISNULL(d.GeneralDescription,1) = convert(varchar,ISNULL(@LinkedTicketID,0)))   
-   and d.GeneralDescription is not null  
+   and ISNULL(d.GeneralDescription,'0') <> '0' 
   
   UNION ALL  
   

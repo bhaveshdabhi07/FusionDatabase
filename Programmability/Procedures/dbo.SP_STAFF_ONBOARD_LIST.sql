@@ -144,7 +144,7 @@ select @TotalCount=COUNT(s.StaffDetailsID)
   and (@InterviewStatusList is null or @InterviewStatusList = '' OR CharIndex(',' + convert(varchar,ob.StatusID ) +',' ,  ',' + @InterviewStatusList + ',') > 0)    
   and (@DepartmentList is null or @DepartmentList = '' OR ojd.DepartmentName LIKE '%' + @DepartmentList+ '%')    
   and (@IsAdmin = 1 OR (@IsAdmin != 1 AND @IsSSIPManager != 1 AND ob.DepartmentID IN (select DepartmentID from @DepartmentIDs))    
-  OR (@IsAdmin != 1 AND @IsSSIPManager = 1 AND (s.DepartmentID IN (select DivisionID from @DivisionIDs) OR s.DepartmentID IS NULL)))    
+  OR (@IsAdmin != 1 AND @IsSSIPManager = 1 AND (s.DepartmentID IN (select DivisionID from @DivisionIDs) OR ob.DepartmentID IS NULL)))    
   and (@StaffDetailIDList is null or @StaffDetailIDList = '' OR CharIndex(',' + (convert(varchar, s.StaffDetailsID) + (CASE WHEN ob.OnboardingID IS NULL THEN '' ELSE '~' + convert(varchar, ob.OnboardingID) END)) +',' ,  ',' + @StaffDetailIDList + ',') > 0
   
 )    
@@ -202,7 +202,7 @@ and (@AssignedToList is null or @AssignedToList = '' OR CharIndex(',' + convert(
   and (@InterviewStatusList is null or @InterviewStatusList = '' OR CharIndex(',' + convert(varchar,ob.StatusID ) +',' ,  ',' + @InterviewStatusList + ',') > 0)    
   and (@DepartmentList is null or @DepartmentList = '' OR ojd.DepartmentName LIKE '%' + @DepartmentList+ '%')    
   and (@IsAdmin = 1 OR (@IsAdmin != 1 AND @IsSSIPManager != 1 AND ob.DepartmentID IN (select DepartmentID from @DepartmentIDs))    
- OR (@IsAdmin != 1 AND @IsSSIPManager = 1 AND (s.DepartmentID IN (select DivisionID from @DivisionIDs) OR s.DepartmentID IS NULL)))   
+ OR (@IsAdmin != 1 AND @IsSSIPManager = 1 AND (s.DepartmentID IN (select DivisionID from @DivisionIDs) OR ob.DepartmentID IS NULL)))   
   and (@StaffDetailIDList is null or @StaffDetailIDList = '' OR CharIndex(',' + (convert(varchar, s.StaffDetailsID) + (CASE WHEN ob.OnboardingID IS NULL THEN '' ELSE '~' + convert(varchar, ob.OnboardingID) END)) +',' ,  ',' + @StaffDetailIDList + ',') > 0
   
 )    
@@ -387,7 +387,7 @@ s.WorkPermitNo,
   and (@InterviewStatusList is null or @InterviewStatusList = '' OR CharIndex(',' + convert(varchar,ob.StatusID ) +',' ,  ',' + @InterviewStatusList + ',') > 0)    
   and (@DepartmentList is null or @DepartmentList = '' OR ojd.DepartmentName LIKE '%' + @DepartmentList+ '%')    
   and (@IsAdmin = 1 OR (@IsAdmin != 1 AND @IsSSIPManager != 1 AND ob.DepartmentID IN (select DepartmentID from @DepartmentIDs))    
-  OR (@IsAdmin != 1 AND @IsSSIPManager = 1 AND (s.DepartmentID IN (select DivisionID from @DivisionIDs) OR s.DepartmentID IS NULL)))   
+  OR (@IsAdmin != 1 AND @IsSSIPManager = 1 AND (s.DepartmentID IN (select DivisionID from @DivisionIDs) OR ob.DepartmentID IS NULL)))   
   and (@StaffDetailIDList is null or @StaffDetailIDList = '' OR CharIndex(',' + (convert(varchar, s.StaffDetailsID) + (CASE WHEN ob.OnboardingID IS NULL THEN '' ELSE '~' + convert(varchar, ob.OnboardingID) END)) +',' ,  ',' + @StaffDetailIDList + ',') >  
  
 0)    
@@ -634,7 +634,7 @@ and (@AssignedToList is null or @AssignedToList = '' OR CharIndex(',' + convert(
   and (@InterviewStatusList is null or @InterviewStatusList = '' OR CharIndex(',' + convert(varchar,ob.StatusID ) +',' ,  ',' + @InterviewStatusList + ',') > 0)    
   and (@DepartmentList is null or @DepartmentList = '' OR ojd.DepartmentName LIKE '%' + @DepartmentList+ '%')    
   and (@IsAdmin = 1 OR (@IsAdmin != 1 AND @IsSSIPManager != 1 AND ob.DepartmentID IN (select DepartmentID from @DepartmentIDs))    
- OR (@IsAdmin != 1 AND @IsSSIPManager = 1 AND (s.DepartmentID IN (select DivisionID from @DivisionIDs) OR s.DepartmentID IS NULL))) 
+ OR (@IsAdmin != 1 AND @IsSSIPManager = 1 AND (s.DepartmentID IN (select DivisionID from @DivisionIDs) OR ob.DepartmentID IS NULL))) 
   and (@StaffDetailIDList is null or @StaffDetailIDList = '' OR CharIndex(',' + (convert(varchar, s.StaffDetailsID) + (CASE WHEN ob.OnboardingID IS NULL THEN '' ELSE '~' + convert(varchar, ob.OnboardingID) END)) +',' ,  ',' + @StaffDetailIDList + ',') > 
 0  
 )    
