@@ -357,6 +357,7 @@ CREATE TABLE #TEMP
     JobEngineer VARCHAR(4000),    
     JobEngineerPicture VARCHAR(4000),    
     [Address] NVARCHAR(MAX),    
+	 [AddressID] int,    
  ProjectID int,  
     ProjectName NVARCHAR(MAX),    
     HoldingCompany NVARCHAR(MAX),    
@@ -481,7 +482,11 @@ P.Vehicle,
   +' '+ISNULL(Region,'')+' ' +ISNULL(Code,'')+' '+ISNULL(Country,'')+' '+ISNULL(Address4,'')    
   from JobAddress ja    
   where ja.ProjectID=P.ProjectID AND    
-  AddressType !='Delivery') as [Address],    
+  AddressType !='Delivery') as [Address],   
+   (select top 1 JobAddressID    
+  from JobAddress ja    
+  where ja.ProjectID=P.ProjectID AND    
+  AddressType !='Delivery') as [AddressID],
   P.CreatedFromProjectID as ProjectID,  
  (CASE WHEN LOWER(@PROJECT_DISPLAY) = 'project_name' THEN ISNULL(PROJ.ProjectName,'')    
   WHEN LOWER(@PROJECT_DISPLAY) = 'project_code' THEN ISNULL(PROJ.ProjectNum,'')    

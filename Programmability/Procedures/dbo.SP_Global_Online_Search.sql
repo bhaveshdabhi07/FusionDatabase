@@ -5,7 +5,8 @@ CREATE PROCEDURE [dbo].[SP_Global_Online_Search]
 @UserID int,
 @IsAdmin bit,
 @Modules nvarchar(max),
-@DivisionID int)
+@DivisionID int,
+@FilterModule nvarchar(max) = null)
 AS 
 
 -------------------------------------------------
@@ -89,7 +90,7 @@ END
 
 Select Distinct TOP 15
 	'Entity' as [Section],
-	(select top 1 ISNULL(DisplayLabel,Label) from UserModulePermission where PermissionName = 'CRMCompany') as [ModuleName],
+	(select top 1 ISNULL(DisplayLabel,Label) from UserModulePermission where PermissionName = 'CRM_Company') as [ModuleName],
 	(select top 1 IconPath from UserModulePermission where PermissionName = 'CRM') as [Icon],
 	ISNULL(E.EntityID,0) as [RecordID],
 	E.accountnum as [AccountNum],
@@ -111,7 +112,9 @@ Select Distinct TOP 15
 	U.FirstName + ' ' + U.Surname as [SalesConsultant],
 	s.StaffPicture as SalesConPic,
 	NULL as [SalesBoard],
-	NULL as ParentID
+	NULL as ParentID,
+	E.EntityID,
+	null as EntityContactID
 From Entity E
 Left Join (Select EntityId, MAX(Address1) as Address1, MAX(Address2) as Address2 From EntityAddress Where AddressType LIKE '%Physical%' AND (ISNULL(Address1,'') <> '' OR ISNULL(Address2,'') <> '') Group By EntityID) EA
 ON E.EntityID = EA.EntityID
@@ -132,13 +135,14 @@ Where (E.AccountNum LIKE '%' + @SearchString + '%' OR E.Company LIKE '%' + @Sear
 AND CharIndex(',CRM,' ,  ',' + @Modules + ',') > 0
 AND (@IsAdmin = 1 OR (@IsCompanySR = 0 OR (@IsCompanySR = 1 AND U.UserID = @UserID)))
 AND (@IsAdmin = 1 OR (E.EntityID IN (select EntityID from EntityDivision Where DivisionID IN (select DivisionID from @DivTable where DivisionID = (CASE WHEN @IsCompanyDiv = 1 THEN @DivisionID ELSE DivisionID END)))))
+AND (@FilterModule IS NULL OR @FilterModule = 'Entity')
 
 
 UNION ALL
 
 Select Distinct TOP 15
 	'Entity Contact' as [Section],
-	(select top 1 ISNULL(DisplayLabel,Label) from UserModulePermission where PermissionName = 'CRMContact') as [ModuleName],
+	(select top 1 ISNULL(DisplayLabel,Label) from UserModulePermission where PermissionName = 'CRM_Contact') as [ModuleName],
 	(select top 1 IconPath from UserModulePermission where PermissionName = 'CRM') as [Icon],
 	ISNULL(EC.EntityContactID,0) as [RecordID],
 	E.accountnum as [AccountNum],
@@ -160,7 +164,9 @@ Select Distinct TOP 15
 	U.FirstName + ' ' + U.Surname as [SalesConsultant],
 	s.StaffPicture as SalesConPic,
 	NULL as [SalesBoard],
-	EC.EntityID as ParentID
+	EC.EntityID as ParentID,
+	EC.EntityID,
+	EC.EntityContactID
 From EntityContact EC
 LEft Join Entity E
 ON EC.EntityID = E.EntityID
@@ -182,6 +188,7 @@ Where (E.AccountNum LIKE '%' + @SearchString + '%' OR E.Company LIKE '%' + @Sear
 AND CharIndex(',CRM,' ,  ',' + @Modules + ',') > 0
 AND (@IsAdmin = 1 OR (@IsContactSR = 0 OR (@IsContactSR = 1 AND U.UserID = @UserID)))
 AND (@IsAdmin = 1 OR (EC.EntityContactID IN (select EntityContactID from EntityContactDivision Where DivisionID IN (select DivisionID from @DivTable where DivisionID = (CASE WHEN @IsContactDiv = 1 THEN @DivisionID ELSE DivisionID END)))))
+AND (@FilterModule IS NULL OR @FilterModule = 'Entity Contact')
 
 UNION ALL
 
@@ -203,7 +210,9 @@ Select TOP 15
 	U.FirstName + ' ' + U.Surname as [SalesConsultant],
 	s.StaffPicture as SalesConPic,
 	NULL as [SalesBoard],
-	NULL as ParentID
+	NULL as ParentID,
+	E.EntityID,
+	EC.EntityContactID
 From LeadDetails LD
 Left Join Entity E
 ON LD.EntityID = E.EntityID
@@ -234,6 +243,7 @@ AND D.DivisionID IS NOT NULL
 AND (@IsAdmin = 1 OR (@IsLeadSR = 1 AND U.UserID = @UserID) OR @IsLeadSR = 0)
 AND (@IsAdmin = 1 OR (@IsLeadDiv = 1 AND D.DivisionID = @DivisionID) OR @IsLeadDiv = 0)
 AND CharIndex(',MiLeads,' ,  ',' + @Modules + ',') > 0
+AND (@FilterModule IS NULL OR @FilterModule = 'Lead')
 
 UNION ALL 
 
@@ -255,7 +265,9 @@ Select TOP 15
 	U.FirstName + ' ' + U.Surname as [SalesConsultant],
 	s.StaffPicture as SalesConPic,
 	LSB.Value as [SalesBoard],
-	NULL as ParentID
+	NULL as ParentID,
+	E.EntityID,
+	EC.EntityContactID
 From LeadDetails LD
 Left Join Entity E
 ON LD.EntityID = E.EntityID
@@ -288,6 +300,7 @@ AND D.DivisionID IS NOT NULL
 AND (@IsAdmin = 1 OR (@IsDealSR = 1 AND U.UserID = @UserID) OR @IsDealSR = 0)
 AND (@IsAdmin = 1 OR (@IsDealDiv = 1 AND D.DivisionID = @DivisionID) OR @IsDealDiv = 0)
 AND CharIndex(',MiDeals,' ,  ',' + @Modules + ',') > 0
+AND (@FilterModule IS NULL OR @FilterModule = 'Deal')
 
 UNION ALL
 
@@ -309,7 +322,9 @@ Select TOP 15
 	U.FirstName + ' ' + U.Surname as [SalesConsultant],
 	s.StaffPicture as SalesConPic,
 	LAB.Value as [SalesBoard],
-	NULL as ParentID
+	NULL as ParentID,
+	E.EntityID,
+	EC.EntityContactID
 From Activity A
 Left Join Entity E
 ON A.EntityID = E.EntityID
@@ -341,6 +356,7 @@ AND D.DivisionID IS NOT NULL
 AND (@IsAdmin = 1 OR (@IsActionSR = 1 AND U.UserID = @UserID) OR @IsActionSR = 0)
 AND (@IsAdmin = 1 OR (@IsActionDiv = 1 AND D.DivisionID = @DivisionID) OR @IsActionSR = 0) 
 AND CharIndex(',MiActivities,' ,  ',' + @Modules + ',') > 0
+AND (@FilterModule IS NULL OR @FilterModule = 'Action')
 
 UNION ALL
 
@@ -365,7 +381,9 @@ Select TOP 15
 	U.FirstName + ' ' + U.Surname as [SalesConsultant],
 	s.StaffPicture as SalesConPic,
 	NULL as [SalesBoard],
-	NULL as ParentID
+	NULL as ParentID,
+	E.EntityID,
+	EC.EntityContactID
 From COST_ESTIMATE_MASTER CM
 Left Join Entity E
 ON CM.EntityID = E.EntityID
@@ -396,6 +414,7 @@ AND D.DivisionID IS NOT NULL
 AND (@IsAdmin = 1 OR (@IsQuoteSR = 1 AND U.UserID = @UserID) OR @IsQuoteSR = 0)
 AND (@IsAdmin = 1 OR (@IsQuoteDiv = 1 AND D.DivisionID = @DivisionID) OR @IsQuoteDiv = 0)
 AND CharIndex(',QUOTE,' ,  ',' + @Modules + ',') > 0
+AND (@FilterModule IS NULL OR @FilterModule = 'Quote')
 
 UNION ALL
 
@@ -417,7 +436,9 @@ Select TOP 15
 	U.FirstName + ' ' + U.Surname as [SalesConsultant],
 	s.StaffPicture as SalesConPic,
 	NULL as [SalesBoard],
-	NULL as ParentID
+	NULL as ParentID,
+	E.EntityID,
+	EC.EntityContactID
 From Projects P
 Left Join Entity E
 ON P.EntityID = E.EntityID
@@ -453,6 +474,7 @@ AND D.DivisionID IS NOT NULL
 AND (@IsAdmin = 1 OR (@IsJobSR = 1 AND U.UserID = @UserID) OR @IsJobSR = 0)
 AND (@IsAdmin = 1 OR (@IsJobDiv = 1 AND D.DivisionID = @DivisionID) OR @IsJobDiv = 0)
 AND CharIndex(',JOBS,' ,  ',' + @Modules + ',') > 0
+AND (@FilterModule IS NULL OR @FilterModule = 'Job')
 
 UNION ALL
 
@@ -474,7 +496,9 @@ Select TOP 15
 	U.FirstName + ' ' + U.Surname as [SalesConsultant],
 	s.StaffPicture as SalesConPic,
 	NULL as [SalesBoard],
-	NULL as ParentID
+	NULL as ParentID,
+	E.EntityID,
+	EC.EntityContactID
 From Tickets T
 Left Join TicketContacts TC
 ON T.TicketID = TC.TicketID
@@ -514,6 +538,7 @@ Where (E.AccountNum LIKE '%' + @SearchString + '%' OR E.Company LIKE '%' + @Sear
 	OR MD.Serialno LIKE '%' + @SearchString + '%' OR MD.BranchName LIKE '%' + @SearchString + '%' OR HOL.accountnum LIKE '%' + @SearchString + '%'  OR HOL2.AccountNum LIKE + '%' + @SearchString + '%' OR HOL2.Company LIKE + '%' + @SearchString + '%')
 AND D.DivisionID IS NOT NULL
 AND CharIndex(',TICKETREPORT,' ,  ',' + @Modules + ',') > 0
+AND (@FilterModule IS NULL OR @FilterModule = 'Ticket')
 
 UNION ALL
 
@@ -534,7 +559,9 @@ Select TOP 15
 	NULL as [SalesConsultant],
 	null as SalesConPic,
 	NULL as [SalesBoard],
-	NULL as ParentID
+	NULL as ParentID,
+	null as EntityID,
+	null as EntityContactID
 From Staff S
 Left Join Lookup LD
 ON S.Departmentid = LD.LookupID
@@ -550,6 +577,7 @@ Where (S.Firstname LIKE '%' + @SearchString + '%' OR S.Surname LIKE '%' + @Searc
 		OR S.Email LIKE '%' + @SearchString + '%' OR S.Tel LIKE '%' + @SearchString + '%')
 AND D.DivisionID IS NOT NULL
 AND CharIndex(',STAFF,' ,  ',' + @Modules + ',') > 0
+AND (@FilterModule IS NULL OR @FilterModule = 'Staff')
 
 UNION ALL
 
@@ -571,7 +599,9 @@ ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AN
 NULL as [SalesConsultant],
 NULL as SalesConPic,
 NULL as [SalesBoard],
-HOL.EntityID as ParentID
+HOL.EntityID as ParentID,
+E.EntityID,
+EC.EntityContactID
 From MachineDetails MD
 Left Join Entity E
 ON MD.EntityID = E.EntityID
@@ -591,4 +621,5 @@ Left Join EntityContact CML
 ON LCM.EntityContactID = CML.EntityContactID
 Where (E.AccountNum LIKE '%' + @SearchString + '%' OR MD.Serialno LIKE '%' + @SearchString + '%' OR E.Company LIKE '%' + @SearchString + '%' OR EC.FirstName LIKE '%' + @SearchString + '%' OR EC.Surname LIKE '%' + @SearchString + '%' OR HOL.Company LIKE '%' + @SearchString + '%'
 		OR L.Value LIKE '%' + @SearchString + '%' OR STAT.Value LIKE '%' + @SearchString + '%' OR  CML.FirstName LIKE '%' + @SearchString + '%' OR CML.Surname LIKE '%' + @SearchString + '%' OR MD.BranchName LIKE '%' + @SearchString + '%' OR HOL.AccountNum LIKE '%' + @SearchString + '%')
+AND (@FilterModule IS NULL OR @FilterModule = 'Machines')
 GO
