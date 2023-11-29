@@ -23,7 +23,8 @@ CREATE PROCEDURE [dbo].[SP_Timeline]
 @TaskBillingID Int = null,  
 @fleetID Int = null,  
 @QuoteID Int = null,
-@StaffCalendarID Int = null
+@StaffCalendarID Int = null,
+@Search nvarchar(max)
 )  
 AS  
 /***************************************************************************  
@@ -313,7 +314,7 @@ from
    EC.FirstName + ' ' + EC.Surname AS EntityContactIDStr,   
    'Note' AS Expr1,   
    L_1_1.Lookup, 
-   '' AS SubSubType,
+   L_1_2.LinkLookup AS SubSubType,
    U_3_1.UserID,   
    N.Description,  
    N.Subject AS Expr2,  
@@ -339,7 +340,9 @@ from
   LEFT JOIN (SELECT UserID, FirstName, Surname FROM Users) U_3_1   
    ON U_3_1.UserID = N.createbyid  
   LEFT OUTER JOIN (SELECT LookupID, Value AS Lookup FROM Lookup AS Lookup_1) L_1_1   
-   ON L_1_1.LookupID = N.NoteTypeID  
+   ON L_1_1.LookupID = N.NoteTypeID 
+  LEFT OUTER JOIN (SELECT LinkLookupID, Value AS LinkLookup FROM LinkLookup AS Lookup_2) L_1_2   
+   ON L_1_2.LinkLookupID = N.NoteSubTypeID 
     LEFt JOIn (select * from dbo.TimelineLink where NewDoc = 'Note' AND OriginDoc = 'Machine') tl   
    on N.NoteID = tl.NewDocID  
     LEFt JOIn (select * from dbo.TimelineLink where NewDoc = 'Note' AND OriginDoc = 'StaffBooking') t2   
@@ -2062,7 +2065,12 @@ from
   (@Filter IS NULL OR @Filter = 0 OR A_1.StartDate >= DATEADD(day, -@Filter, GetDate()))  
   AND (@Type IS NULL OR A_1.[Type] = @Type)  
   AND (@FromDate IS NULL OR CAST(A_1.StartDate as DATE) >= CAST(@FromDate as Date))  
-  AND (@ToDate IS NULL OR CAST(A_1.EndDate AS DATE) <= CAST(@ToDate as Date))  
+  AND (@ToDate IS NULL OR CAST(A_1.EndDate AS DATE) <= CAST(@ToDate as Date))
+  AND (isnull(@Search,'')='' OR ((A_1.AssignedTo like '%'+@Search+'%') OR (A_1.Company like '%'+@Search+'%')
+      OR (A_1.EntityContactIDStr like '%'+@Search+'%') OR (A_1.CreatedBy like '%'+@Search+'%') OR (A_1.DealName like '%'+@Search+'%') 
+	  OR (A_1.Description like '%'+@Search+'%') OR (LD.Value like '%'+@Search+'%') OR (A_1.LeadName like '%'+@Search+'%')
+      OR (A_1.Subject like '%'+@Search+'%') OR (A_1.Type like '%'+@Search+'%') OR (A_1.SubType like '%'+@Search+'%') 
+	  OR (A_1.SubSubType like '%'+@Search+'%')))
  ) AS OuterQ  
 Order by DateCreated Desc
 GO
