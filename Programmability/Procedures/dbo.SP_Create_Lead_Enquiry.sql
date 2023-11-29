@@ -1,22 +1,23 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-Create procedure [dbo].[SP_Create_Lead_Enquiry] (@Company VARCHAR(100), @FirstName VARCHAR(100), @Surname VARCHAR(100),
+CREATE procedure [dbo].[SP_Create_Lead_Enquiry] (@Company VARCHAR(100), @FirstName VARCHAR(100), @Surname VARCHAR(100),
 										@Email VARCHAR(100), @Tel VARCHAR(100), @Notes VARCHAR(500), @IsAllDiv INT,
 										@Converted INT, @InActive INT, @Subject VARCHAR(200), @LeadStatusValue VARCHAR(50), @LeadFromValue VARCHAR(50),
 										@Address1 VARCHAR(100),@Address2 VARCHAR(100),@Area VARCHAR(100),@Province VARCHAR(100),@Code VARCHAR(100)
-										,@Country VARCHAR(100))
+										,@Country VARCHAR(100), @SendEmail bit,@SendSMS bit,@SendPost bit)
 AS
 /***************************************************************************
 Created by        :     Mubin Saiyed
 Created date      :     2019/03/18
-Last modified by  :     
-Last modified     :     
+Last modified by  :     Mubin Saiyed
+Last modified     :     2019/11/29
 
 ***************************************************************************/
 BEGIN
 	DECLARE @date DATETIME = SYSDATETIME()
 	DECLARE @flag BIT = 0
 	DECLARE @DivisionID INT = 0;
+	DECLARE @lead_id INT=0
 
 	IF EXISTS (SELECT * FROM Lookup WHERE IsAllDiv = 1 AND Class = 'divisions')
 	BEGIN
@@ -33,19 +34,16 @@ BEGIN
 	IF ISNULL(@DivisionID, 0) = 0 
 		BEGIN 
 			SET @flag = 1
-			SELECT 'ERROR! DIVISION NOT FOUND'
 		END
 
 	ELSE IF ISNULL(@LeadStatusID, 0) = 0 AND @flag = 0
 		BEGIN 
 			SET @flag = 1
-			SELECT 'ERROR! LEAD STATUS ID NOT FOUND.'
 		END
 
 	ELSE IF ISNULL(@LeadFromID, 0) = 0 AND @flag = 0
 		BEGIN
 			SET @flag = 1
-			SELECT 'ERROR! LEAD FROM ID NOT FOUND.'
 		END
 
 		declare @entity_id INT = 0
@@ -76,15 +74,15 @@ BEGIN
 
 				SET @entity_id = SCOPE_IDENTITY()
 			END
-			INSERT INTO EntityContact(EntityID, FirstName, Surname, Phone1, Email, InActive, DateAdded, DateModified)
-				VALUES (@entity_id, @FirstName, @Surname, @Tel, @Email, @InActive, @date, @date)
+			INSERT INTO EntityContact(EntityID, FirstName, Surname, Phone1, Email, InActive, DateAdded, DateModified,SendEmail,SendSMS,sendpost)
+				VALUES (@entity_id, @FirstName, @Surname, @Tel, @Email, @InActive, @date, @date,@SendEmail,@SendSMS,@SendPost)
 
 			declare @entity_contact_id INT = SCOPE_IDENTITY()
 
 			INSERT INTO LeadDetails(EntityID, EntityContactID, DivisionID, Converted, DateCreated, LeadFromID, StatusID)
 				VALUES (@entity_id, @entity_contact_id, @DivisionID, @Converted, @date, @LeadFromID, @LeadStatusID)
 
-			declare @lead_id INT = SCOPE_IDENTITY()
+			set @lead_id = SCOPE_IDENTITY()
 
 			INSERT INTO Notes(EntityID, EntityContactID, DivID, Date, Subject, Description, LeadID)
 				VALUES (@entity_id, @entity_contact_id, @DivisionID, @date, @Subject, @Notes, @lead_id)
@@ -95,8 +93,13 @@ BEGIN
 			INSERT INTO EntityContactDivision(EntityContactID, DivisionID)
 				VALUES (@entity_contact_id, @DivisionID);
 
-			INSERT INTO EntityAddress(AddressType,EntityID, Address1,Address2,City,Region,Code,Country)
-				VALUES ('Physical',@entity_id, @Address1,@Address2,@Area,@Province,@Code,@Country);
+			IF isnull(@Address1,'')!='' OR isnull(@Address2,'')!='' OR isnull(@Area,'')!='' OR isnull(@Province,'')!=''
+				OR isnull(@Code,'')!='' OR isnull(@Country,'')!=''
+			BEGIN
+				INSERT INTO EntityAddress(AddressType,EntityID, Address1,Address2,City,Region,Code,Country)
+					VALUES ('Physical',@entity_id, @Address1,@Address2,@Area,@Province,@Code,@Country);
+			END
 		END
+		select @lead_id
 END
 GO
