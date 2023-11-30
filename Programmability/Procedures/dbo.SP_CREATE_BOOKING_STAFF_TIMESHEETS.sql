@@ -1,0 +1,108 @@
+﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
+GO
+CREATE PROCEDURE [dbo].[SP_CREATE_BOOKING_STAFF_TIMESHEETS]
+(
+@StaffCalendarID int,
+@UserID int
+)
+AS
+
+DECLARE @ActiveID int = (select top 1 ProjectStateID from ProjectState where ProjectState = 'Active')
+DECLARE @ModuleStatusID int = (select top 1 LookupID from Lookup where Class = 'modulestatus' AND Value = 'Active')
+
+DECLARE @TodayDate datetime = GETDATE()
+DECLARE @Days bigint = DATEDIFF( DAY, '00010101', cast( @TodayDate as date ) );
+DECLARE @Seconds bigint = DATEDIFF( SECOND, '00:00', cast( @TodayDate as time( 7 ) ) );
+DECLARE @Nanoseconds bigint = DATEPART( NANOSECOND, @TodayDate );
+DECLARE @TimeTicks bigint =  @Days * 864000000000 + @Seconds * 10000000 + @Nanoseconds / 100;
+
+DECLARE @EntityID int
+DECLARE @EntityName varchar(100)
+DECLARE @EntityContactID int
+DECLARE @StartDate datetime
+DECLARE @EndDate datetime
+DECLARE @Description nvarchar(max)
+DECLARE @ProjectID int
+
+select @EntityID = sc.EntityID,
+@EntityName = e.Company,
+@EntityContactID = sc.EntityContactID,
+@StartDate = sc.StartDate,
+@EndDate = sc.EndDate,
+@Description = sc.Description
+from StaffCalendar sc join Entity e on sc.EntityID = e.EntityID where StaffCalendarID = @StaffCalendarID
+
+set @ProjectID = (select TOP 1 ProjectID from Projects where EntityID = @EntityID AND ProjectStateID = @ActiveID AND ISNULL(isJob,0) = 0)
+IF(@ProjectID IS NULL)
+BEGIN
+	insert into Projects(EntityID,EntityContactID,ProjectName,ProjectStateID,DateStart,DateEnd,ProjectNotes,isJob,CreatedBy,DateAdded,IsInActive)
+	values(@EntityID,@EntityContactID,@EntityName + CONVERT(varchar,@StartDate,112),@ActiveID,@StartDate,@EndDate,@Description,0,@UserID,GETDATE(),0)
+	set @ProjectID=SCOPE_IDENTITY()
+END
+
+IF OBJECT_ID(N'tempdb..#BookingDatesList', 'U') IS NOT NULL BEGIN DROP TABLE #BookingDatesList END
+CREATE TABLE #BookingDatesList
+(
+	ID int Identity(1,1),
+	BookingDateID int,
+	StaffID int,
+	Date datetime,
+	StartTime time(7),
+	EndTime time(7),
+	ShiftTypeID int,
+	ShiftType varchar(100),
+	Hours int,
+	Notes varchar(max)
+)
+
+insert into #BookingDatesList
+select BookingDateID,StaffID,Date,StartTime,EndTime,ShiftTypeID,l.Value,Hours,Notes 
+from StaffBookingDate 
+left join Lookup l on ShiftTypeID = LookupID
+where StaffCalendarID = @StaffCalendarID AND ReplaceTo IS NULL AND ReplaceReasonID IS NULL
+
+Declare @StaffID int
+Declare @Date datetime
+Declare @StartTime time(7)
+Declare @EndTime time(7)
+Declare @ShiftTypeID int
+Declare @ShiftType varchar(100)
+Declare @Hours int
+Declare @Notes varchar(max)
+
+DECLARE db_cursor CURSOR FOR 
+SELECT StaffID,Date,StartTime,EndTime,ShiftTypeID,ShiftType,Hours,Notes 
+FROM #BookingDatesList 
+
+OPEN db_cursor  
+FETCH NEXT FROM db_cursor INTO @StaffID,@Date,@StartTime,@EndTime,@ShiftTypeID,@ShiftType,@Hours,@Notes
+
+WHILE @@FETCH_STATUS = 0  
+BEGIN  
+
+	  DECLARE @ForUserID int = (select top 1 UserID from Users where StaffID = @StaffID)
+      Declare @ModuleID int = (select ModuleID from Modules where ProjectID = @ProjectID AND ModuleName = @ShiftType)
+	  IF(@ModuleID IS NULL)
+	  BEGIN
+		insert into Modules(ProjectID,ModuleName,Status,IsActive,isOpen)
+		values(@ProjectID,@ShiftType,@ModuleStatusID,1,1)
+		set @ModuleID=SCOPE_IDENTITY()
+	  END
+
+	  DECLARE @ModuleAssigneeID int = (select ModAssID from ModuleAssignees where ModuleID = @ModuleID AND StaffID = @StaffID)
+	  IF(@ModuleAssigneeID IS NULL)
+	  BEGIN
+		insert into ModuleAssignees(ModuleID,StaffID)
+		values(@ModuleID,@StaffID)
+	  END
+
+	  exec SP_Timesheet_Save 0,@EntityID,@ProjectID,@moduleID,@Date,@Hours,null,@Notes,@ForUserID,@UserID,null,null,null,null,@TimeTicks
+
+      FETCH NEXT FROM db_cursor INTO @StaffID,@Date,@StartTime,@EndTime,@ShiftTypeID,@ShiftType,@Hours,@Notes
+END 
+
+CLOSE db_cursor  
+DEALLOCATE db_cursor
+
+
+GO
