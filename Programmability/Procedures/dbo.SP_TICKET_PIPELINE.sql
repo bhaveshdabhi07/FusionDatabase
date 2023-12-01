@@ -1,0 +1,207 @@
+﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
+GO
+CREATE PROCEDURE [dbo].[SP_TICKET_PIPELINE]
+(
+	@RoleID AS INT,  
+	@UserID AS INT,
+	@IsAdmin as bit,  
+	@IsClientUser as BIT,  
+	@IsTicketManager as BIT,
+	@ShowCompleted as BIT = 0,  
+	@ShowCancelled as BIT = 0,
+	@DefaultCustomer as INT,
+	@TicketStatusList nvarchar(max),
+	@TicketTypeList nvarchar(max),
+	@PriorityList nvarchar(max),
+	@DivisionList nvarchar(max),
+	@EmployeeList nvarchar(max),
+	@ModifiedByList nvarchar(max),
+	@NotifyUsers nvarchar(max),
+	@TypeList nvarchar(max), 
+	@TicketSource nvarchar(max),
+	@SubTypeList nvarchar(max),  
+	@ProblemTypeListItems nvarchar(max),    
+	@Make nvarchar(max), 
+	@SerialNo nvarchar(max),
+	@Subject nvarchar(max), 
+	@CompanyName nvarchar(max),
+	@ResolutionTypeList nvarchar(max),
+	@DateCaptured_StartDate DateTime,  
+	@DateCaptured_EndDate DateTime,  
+	@DateCompleted_StartDate DateTime,  
+	@DateCompleted_EndDate DateTime,
+	@DueDate_StartDate DateTime,  
+	@DueDate_EndDate DateTime,
+	@ProblemSubTypeList nvarchar(max),
+	@TicketNo nvarchar(max)
+)
+AS
+BEGIN
+Declare @UserModuleID int= (select top 1 UserModuleId from UserModule where ModuleName='TicketReport') --.Where(d => d.ModuleName == "TicketReport").Select(d => d.UserModuleId).FirstOrDefault();
+Declare @StatusViewColumn Table  
+(  
+ID int,
+Name nvarchar(max),
+Color nvarchar(max),  
+UseCustomColor bit,
+ExpiryType int,
+TimeToExpiry int,
+Position int
+)  
+  
+insert into @StatusViewColumn  
+select svc.StatusID,ts.Value,svc.StatusColor,svc.UseCustomColor,ts.ExpiryType,ts.TimeToExpiry,svc.Position from StatusViewColumn svc
+join Lookup ts on svc.StatusID=ts.LookupID
+where UserID=@UserID and ClassType='TicketStatus' and isListStatus is null AND ISNULL(isHidden,0)<>1  
+order by svc.Position 
+  
+Declare @UserCount int=0  
+set @UserCount=(SELECT COUNT(*) FROM @StatusViewColumn)  
+if @UserCount = 0  
+BEGIN  
+	insert into @StatusViewColumn  
+	select svc.StatusID,ts.Value,svc.StatusColor,svc.UseCustomColor,ts.ExpiryType,ts.TimeToExpiry,svc.Position from StatusViewColumn svc
+	join Lookup ts on svc.StatusID=ts.LookupID
+	where RoleID=@RoleID and ClassType='TicketStatus' and isListStatus is null AND ISNULL(isHidden,0)<>1 
+	order by svc.Position
+END 
+
+set @UserCount=(SELECT COUNT(*) FROM @StatusViewColumn)  
+if @UserCount = 0  
+BEGIN  
+    insert into @StatusViewColumn  
+	select ts.LookupID StatusID,ts.Value,null,'false',ts.ExpiryType,ts.TimeToExpiry,0 from Lookup ts
+	where ts.Class='TicketStatus'
+	order by ts.Value
+END
+
+--Inserting Timesheet Data
+Select ISNULL(SUM(T.HoursDone),0) as [Hours], DA.GeneralDescription into #TimesheetHours From DevAppointment DA 
+Left Join Timesheet T ON DA.DevApptID = T.DevApptID 
+Where DA.GeneralDescription IS NOT NULL 
+Group By DA.GeneralDescription
+
+--Inserting TicketTypeIDs if user is not Admin
+select distinct LookupID TicketTypeID into #TempTicketTypeIDs from ClientUserConfig where @IsAdmin=0 AND UserID=@UserID AND Type='TicketType'
+Declare @TempTicketTypeCount int= (select Count(TicketTypeID) from #TempTicketTypeIDs)
+
+--Inserting TicketStatusIDs if user is not Admin
+select distinct LookupID TicketStatusID into #TempTicketStatusIDs from ClientUserConfig where @IsAdmin=0 AND UserID=@UserID AND Type='TicketStatus'
+Declare @TempTicketStatusCount int= (select Count(TicketStatusID) from #TempTicketStatusIDs)
+
+--Inserting EntityIDs if user is not Admin
+select distinct EntityID into #TempTicketEntityIDs from UserDivisions ud
+join EntityDivision ed on ud.DivisionID=ed.DivisionID 
+where @IsAdmin=0 AND ud.UserID=@UserID 
+
+--Breaking Multiselect Filter
+SELECT iif(value='',null,value) TicketStatusID into #TicketStatusIDs FROM STRING_SPLIT(@TicketStatusList,',')
+SELECT iif(value='',null,value) TicketTypeID into #TicketTypeIDs FROM STRING_SPLIT(@TicketTypeList,',')
+SELECT iif(value='',null,value) PriorityID into #PriorityIDs FROM STRING_SPLIT(@PriorityList,',')
+SELECT iif(value='',null,value) DivisionID into #DivisionIDs FROM STRING_SPLIT(@DivisionList,',')
+SELECT iif(value='',null,value) EmployeeID into #EmployeeIDs FROM STRING_SPLIT(@EmployeeList,',')
+SELECT iif(value='',null,value) ModifiedByID into #ModifiedByIDs FROM STRING_SPLIT(@ModifiedByList,',')
+SELECT iif(value='',null,value) NotifyUserID into #NotifyUserIDs FROM STRING_SPLIT(@NotifyUsers,',')
+SELECT iif(value='',null,value) EntityTypeID into #EntityTypeIDs FROM STRING_SPLIT(@TypeList,',')
+SELECT iif(value='',null,value) TicketSourceID into #TicketSourceIDs FROM STRING_SPLIT(@TicketSource,',')
+SELECT iif(value='',null,value) EntitySubTypeID into #EntitySubTypeIDs FROM STRING_SPLIT(@SubTypeList,',')
+SELECT iif(value='',null,value) ProblemTypeID into #ProblemTypeIDs FROM STRING_SPLIT(@ProblemTypeListItems,',')
+SELECT iif(value='',null,value) ResolutionTypeID into #ResolutionTypeIDs FROM STRING_SPLIT(@ResolutionTypeList,',')
+SELECT iif(value='',null,value) ProblemSubTypeID into #ProblemSubTypeIDs FROM STRING_SPLIT(@ProblemSubTypeList,',')
+
+Select distinct TicketID into #NotifyTicketIDs from TicketReportAssignee ta join #NotifyUserIDs nu on ta.AssigneeID=nu.NotifyUserID 
+where isnull(@NotifyUsers,'') != ''
+
+Select distinct tm.TicketID into #MachineTicketIDs from TicketMachine tm join MachineDetails md on tm.MachineID=md.MachineConfigID 
+where ((isnull(@Make,'') != '' and (md.MachineNumber like '%'+@Make+'%' or md.MachineDescription like '%'+@Make+'%')) 
+or (isnull(@SerialNo,'') != '' and md.Serialno like '%'+@SerialNo+'%')) 
+
+Declare @IsTechnician bit=isnull((select top 1 stf.isTechnician from Users usr join Staff stf on usr.StaffID=stf.StaffID where UserID=@UserID),'false')
+
+select cast(tt.ticketID as bigint) ID,et.Company,tt.EntityID,tcon.EntityContactID, ec.FirstName+' '+ec.Surname CompanyContact,
+usr.StaffID UserID,stf.Firstname+' '+stf.Surname assignUser,stf.StaffPicture assignUserImage,FORMAT(tt.DateCaptured, 'yyyy-MM-dd') Date,cast(isnull(tim.Hours,0) as decimal(16,2)) TotalHours,
+ec.FirstName+' '+ec.Surname Requestor,tt.tMessage Description,tt.tStatus StatusID,ts.Value Status,ts.Colour StatusColor,
+ISNULL(pt.Value,tt.ProbType) as Tracker,sev.Value as Priority,ec.Email,tp.Value as Type,ISNULL(tp.Colour,'#000000') as TicketTypeColor,
+cast(iif(td.RecordID is null,'false','true') as bit) IsToDoAdded,Format(isnull(tim.Hours,0), '0.00') Value into #TicketDetails
+from Tickets tt
+left join Entity et on tt.EntityID=et.EntityID
+left join TicketContacts tcon on tt.ticketID = tcon.TicketID
+left join EntityContact ec on tcon.EntityContactID=ec.EntityContactID
+Left Join Users usr ON tt.UserID = usr.UserID
+Left Join Staff stf ON usr.StaffID = stf.StaffID
+Left Join #TimesheetHours tim ON tim.GeneralDescription = CONVERT(varchar,TT.TicketID)
+left join Lookup ts on tt.tStatus = ts.LookupID
+left join Lookup pt on (CASE ISNUMERIC(tt.ProbType) WHEN 1 THEN Convert(int,tt.ProbType) ELSE 0 END) = pt.LookupID
+left join Lookup sev on tt.SeverityID = sev.LookupID
+left join  Lookup tp on tt.TicketType = tp.LookupID
+join @StatusViewColumn svc on tt.tStatus=svc.ID
+left join ToDoList td on tt.ticketID=td.RecordID and td.UserID=@UserID and td.UserModuleID=@UserModuleID and Isnull(td.IsComplete,'false') != 'true'
+left join #TempTicketTypeIDs ttid on tt.TicketType=ttid.TicketTypeID
+left join #TempTicketStatusIDs tsid on tt.tStatus=tsid.TicketStatusID
+left join #TempTicketEntityIDs Tet on tt.EntityID=Tet.EntityID
+left join #TicketStatusIDs tst on tt.tStatus=tst.TicketStatusID
+left join #TicketTypeIDs tyt on tt.TicketType=tyt.TicketTypeID
+left join #PriorityIDs pid on tt.PriorityID=pid.PriorityID
+left join #DivisionIDs did on tt.DivID=did.DivisionID
+left join #EmployeeIDs eid on stf.StaffID=eid.EmployeeID
+left join #ModifiedByIDs mid on tt.LastModifiedBy=mid.ModifiedByID
+left join #NotifyTicketIDs nid on tt.ticketID=nid.TicketID
+left join #EntityTypeIDs etd on tt.EntityTypeID=etd.EntityTypeID
+left join #TicketSourceIDs tsd on tt.TicketSourceID=tsd.TicketSourceID
+left join #EntitySubTypeIDs esd on tt.EntitySubtypeID=esd.EntitySubTypeID
+left join #ProblemTypeIDs ptd on tt.ProbType=ptd.ProblemTypeID
+left join #MachineTicketIDs mtd on tt.ticketID=mtd.TicketID
+left join #ResolutionTypeIDs rid on tt.ResolutionType=rid.ResolutionTypeID
+left join #ProblemSubTypeIDs psd on tt.ProbSubType=psd.ProblemSubTypeID
+where tt.IsMiTask is null AND tt.tStatus is not null
+AND (@IsAdmin=1 or ((@TempTicketTypeCount=0 OR ttid.TicketTypeID is not null) 
+AND (@TempTicketStatusCount=0 OR tsid.TicketStatusID is not null)
+AND (@IsTechnician!=1 OR tt.userID=@UserID)
+AND ((@IsTicketManager=0 AND @IsClientUser=0) OR ((@IsTicketManager=1 AND @IsClientUser=0 AND Tet.EntityID is not null)
+AND (@IsClientUser=0 OR tt.EntityID=@DefaultCustomer))) )) 
+AND ((@ShowCompleted=0 AND @ShowCancelled=0) OR ((@ShowCompleted = 1 AND @ShowCancelled=1 AND ((tt.isComplete = 1 AND ISNULL(ts.Value,'') LIKE '%complete%') OR ISNULL(ts.Value,'') LIKE '%close%' OR ISNULL(ts.Value,'') LIKE '%cancel%')) 
+OR (@ShowCompleted = 1 AND ((tt.isComplete = 1 AND ISNULL(ts.Value,'') LIKE '%complete%') OR ISNULL(ts.Value,'') LIKE '%close%'))
+OR (@ShowCancelled = 1 AND ISNULL(ts.Value,'') LIKE '%cancel%')))
+AND (isnull(@TicketStatusList,'') = '' OR tst.TicketStatusID is not null)
+AND (isnull(@TicketTypeList,'') = '' OR tyt.TicketTypeID is not null)
+AND (isnull(@PriorityList,'') = '' OR pid.PriorityID is not null)
+AND (isnull(@DivisionList,'') = '' OR did.DivisionID is not null)
+AND (isnull(@EmployeeList,'') = '' OR eid.EmployeeID is not null)
+AND (isnull(@ModifiedByList,'') = '' OR mid.ModifiedByID is not null)
+AND (isnull(@NotifyUsers,'') = '' OR nid.TicketID is not null)
+AND (isnull(@TypeList,'') = '' OR etd.EntityTypeID is not null)
+AND (isnull(@TicketSource,'') = '' OR tsd.TicketSourceID is not null)
+AND (isnull(@SubTypeList,'') = '' OR esd.EntitySubTypeID is not null)
+AND (isnull(@ProblemTypeListItems,'') = '' OR ptd.ProblemTypeID is not null)
+AND ((isnull(@Make,'') = '' AND  isnull(@SerialNo,'') = '') OR mtd.TicketID is not null)
+and (isnull(@Subject,'') = '' OR tt.tSubj like '%'+ @Subject + '%')
+and (isnull(@CompanyName,'') = '' OR et.Company like '%'+ @CompanyName + '%')
+AND (isnull(@ResolutionTypeList,'') = '' OR rid.ResolutionTypeID is not null)
+and (ISNULL(@DateCaptured_StartDate,'') = '' OR CAST(tt.DateCaptured as Date) >= CAST(@DateCaptured_StartDate as Date))  
+and (ISNULL(@DateCaptured_EndDate,'') = '' OR CAST(tt.DateCaptured as Date) <= CAST(@DateCaptured_EndDate as Date))  
+and (ISNULL(@DateCompleted_StartDate,'') = '' OR (CAST(tt.DateCompleted as Date) >= CAST(@DateCompleted_StartDate as Date) AND ((tt.isComplete = 1 AND ISNULL(TS.Value,'') LIKE '%complete%') OR ISNULL(TS.Value,'') LIKE '%close%')))  
+and (ISNULL(@DateCompleted_EndDate,'') = '' OR (CAST(tt.DateCompleted as Date) <= CAST(@DateCompleted_EndDate as Date) AND ((tt.isComplete = 1 AND ISNULL(TS.Value,'') LIKE '%complete%') OR ISNULL(TS.Value,'') LIKE '%close%')))
+and (ISNULL(@DueDate_StartDate,'') = '' OR CAST(tt.DateCaptured as Date) >= CAST(@DueDate_StartDate as Date))  
+and (ISNULL(@DueDate_EndDate,'') = '' OR CAST(tt.DateCaptured as Date) <= CAST(@DueDate_EndDate as Date))
+AND (isnull(@ProblemSubTypeList,'') = '' OR psd.ProblemSubTypeID is not null)
+and (isnull(@TicketNo,'') = '' OR tt.ticketID like '%'+ @TicketNo + '%')
+
+select ts.LookupID,ts.Value Name,svc.StatusColor Color,svc.UseCustomColor into #StatusList from StatusViewColumn svc
+join Lookup ts on svc.StatusID=ts.LookupID
+where svc.UserID=@UserID 
+and isListStatus is null and ts.Class='TicketStatus'
+
+select * from #TicketDetails
+select * from @StatusViewColumn
+
+SELECT TicketID ID,[Date] MaxLogDate
+FROM 
+(
+	SELECT ROW_NUMBER () OVER (PARTITION BY tl.TicketID ORDER BY tl.[Date]) Rn ,tl.TicketID,tl.[Date]
+	FROM ticketStatus_log tl
+	join #TicketDetails td on tl.TicketID=td.ID
+) P 
+ WHERE P.RN  = 1
+
+END
+GO
