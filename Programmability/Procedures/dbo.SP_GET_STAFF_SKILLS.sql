@@ -22,7 +22,7 @@ BEGIN
 
 	select @RowCount [RowCount],sk.Class SkillClass,sk.Value SkillName, us.SkillTypeID,st.Value as SkillType,
 	Sum(DATEDIFF(DAY, us.FromDate, us.ToDate)+1) Days,
-	FORMAT(avg(Convert(decimal(3,2),isnull(r.Value,'0'))), '##.##') Rating,
+	FORMAT(avg(try_convert(decimal(3,2),isnull(r.Value,'0'))), '##.##') Rating,
 	STUFF((select distinct ', ' + i1.Value from UserSkill usk1
 		left join Lookup i1 on usk1.InstitutionID = i1.LookupID
 	where usk1.SkillTypeID=us.SkillTypeID and usk1.StaffID=@StaffID
