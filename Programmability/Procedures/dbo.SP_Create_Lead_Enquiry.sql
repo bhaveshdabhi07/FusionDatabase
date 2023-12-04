@@ -4,13 +4,13 @@ CREATE procedure [dbo].[SP_Create_Lead_Enquiry] (@Company VARCHAR(100), @FirstNa
 										@Email VARCHAR(100), @Tel VARCHAR(100), @Notes VARCHAR(500), @IsAllDiv INT,
 										@Converted INT, @InActive INT, @Subject VARCHAR(200), @LeadStatusValue VARCHAR(50), @LeadFromValue VARCHAR(50),
 										@Address1 VARCHAR(100),@Address2 VARCHAR(100),@Area VARCHAR(100),@Province VARCHAR(100),@Code VARCHAR(100)
-										,@Country VARCHAR(100), @SendEmail bit,@SendSMS bit,@SendPost bit)
+										,@Country VARCHAR(100), @SendEmail bit)
 AS
 /***************************************************************************
 Created by        :     Mubin Saiyed
 Created date      :     2019/03/18
 Last modified by  :     Mubin Saiyed
-Last modified     :     2019/11/29
+Last modified     :     2019/12/04
 
 ***************************************************************************/
 BEGIN
@@ -74,8 +74,8 @@ BEGIN
 
 				SET @entity_id = SCOPE_IDENTITY()
 			END
-			INSERT INTO EntityContact(EntityID, FirstName, Surname, Phone1, Email, InActive, DateAdded, DateModified,SendEmail,SendSMS,sendpost)
-				VALUES (@entity_id, @FirstName, @Surname, @Tel, @Email, @InActive, @date, @date,@SendEmail,@SendSMS,@SendPost)
+			INSERT INTO EntityContact(EntityID, FirstName, Surname, Phone1, Email, InActive, DateAdded, DateModified,SendEmail)
+				VALUES (@entity_id, @FirstName, @Surname, @Tel, @Email, @InActive, @date, @date,@SendEmail)
 
 			declare @entity_contact_id INT = SCOPE_IDENTITY()
 
