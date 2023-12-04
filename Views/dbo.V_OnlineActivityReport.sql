@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE VIEW [dbo].[V_OnlineActivityReport] 
+CREATE   VIEW [dbo].[V_OnlineActivityReport] 
 as
 SELECT DISTINCT 
                          TOP (100) PERCENT A_1.[key],A_1.DivID, LD.Value AS Division,  A_1.DateCreated  as DateCreated , A_1.Type, A_1.SubType,A_1.SubSubType, A_1.Description, A_1.Subject, CASE WHEN A_1.AssignedTo < 0 THEN CONVERT(varchar, abs(A_1.AssignedTo)) 
@@ -261,7 +261,7 @@ FROM            (
 								 ISNULL(L.Value, '') AS Expr4,
 								 '' AS SubSubType,
 						   (select TOP 1 UserID from JobTechnician where ProjectID = P.ProjectID),
-						    P.ProjectName, P.ProjectNotes, P.DateAdded as DateCreated, P.DateAdded AS Expr2, LS.Value AS Expr3, P.DivID, UD.FirstName +' '+UD.Surname AS [Created By], P.AssessmentID, '0' AS Perc, P.ProjectID AS ID, P.DateStart AS StartDate, P.DateEnd
+						    P.ProjectNotes, P.ProjectName, P.DateAdded as DateCreated, P.DateAdded AS Expr2, LS.Value AS Expr3, P.DivID, UD.FirstName +' '+UD.Surname AS [Created By], P.AssessmentID, '0' AS Perc, P.ProjectID AS ID, P.DateStart AS StartDate, P.DateEnd
 												   ,'' as LeadName, '' as DealName,Convert(varchar, P.EntityContactID) as ContIDStr,
 												    P.DateModified AS DateModified,null as MachineDetails
                           FROM            dbo.Projects AS P 

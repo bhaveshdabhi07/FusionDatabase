@@ -88,7 +88,8 @@ from
   LD.Value AS Division,    
   A_1.DateCreated as DateCreated ,   
   A_1.Type,   
-  A_1.SubType,   
+  A_1.SubType,  
+  A_1.SubSubType,
   A_1.Description,  
   A_1.Subject,   
   CASE WHEN A_1.AssignedTo < 0 THEN CONVERT(varchar, abs(A_1.AssignedTo)) + ' Assignees' ELSE U_1.Assignee END AS Assignee,   
@@ -1285,10 +1286,10 @@ from
    null,  
    '' as EntityContactIDStr,  
    'EmailLog' as Type,  
-   '' as SubType ,
-   '' AS SubSubType,
+   e.EmailTo as SubType ,
+   e.EmailCC AS SubSubType,
    e.SentByUserID AS AssignedTo,  
-   e.EmailTo as Description,  
+   e.EmailBody as Description,  
    e.EmailSubject as Subject,  
    e.DateSent as DateCreated,  
    e.DateSent AS Date,  
@@ -1332,10 +1333,10 @@ from
    null,  
    '' as EntityContactIDStr,  
    'SMSLog' as Type,  
-   '' as SubType ,
+   S.SMSNumber as SubType ,
    '' AS SubSubType,
    s.SMSUserID AS AssignedTo,  
-   S.SMSNumber as Description,  
+   S.SMSMsg as Description,  
    s.SMSMsg as Subject,  
    s.SMSTime as DateCreated,  
    s.SMSTime AS Date,  
@@ -1705,7 +1706,7 @@ from
    null as EntityContactID,   
    '' AS EntityContactIDStr,  
    'Disciplinary' AS Expr1,  
-   '' as Looup,
+   dt.Value as Looup,
    '' AS SubSubType,
    ur.UserID as CreatedBy,   
    sd.CaseDescription AS Description,   
@@ -1728,7 +1729,9 @@ from
   LEFt JOIn Users ur   
    on (ur.StaffID= sd.StaffID)  
   left join Lookup ds   
-   on (sd.DisciplinaryStatusID=ds.LookupID)  
+   on (sd.DisciplinaryStatusID=ds.LookupID) 
+   left join Lookup dt   
+   on (sd.DisciplinaryTypeID=dt.LookupID) 
   WHERE sd.StaffID = @StaffID  
   
   UNION ALL --CONTINUAL PERFORMANCE LOG--  
@@ -1767,7 +1770,7 @@ from
    on (s.StaffID= u.StaffID)  
   left join Lookup ds   
    on (scp.Type=ds.LookupID)  
-  WHERE scp.StaffID = @StaffID  
+  --WHERE scp.StaffID = @StaffID  
   
   UNION ALL --Staff Termination Log--  
   
@@ -1919,10 +1922,10 @@ from
    null as EntityContactID,   
    '' AS EntityContactIDStr,  
    'OTPMessages' AS Expr1,  
-   '' as Looup,
-   '' AS SubSubType,
+   sd.CellNumber as Looup,
+   d.DocumentName AS SubSubType,
    ur.UserID as CreatedBy,  
-   d.DocumentName AS Description,   
+   sd.OTPMessage AS Description,   
    '' AS Subject,   
    sd.DateValidated as DateCreated,   
    sd.DateValidated as Expr4,    
@@ -1959,8 +1962,8 @@ from
    null as Looup,
    '' AS SubSubType,
    u.UserID as CreatedBy,   
-   '' AS Description,   
-   '' AS Subject,  
+   ov.ValidationMessage AS Description,   
+   ov.Validation AS Subject,  
    ov.ValidationDatetime as DateCreated,   
    ov.ValidationDatetime as Expr4,    
    '' AS Expr6,   

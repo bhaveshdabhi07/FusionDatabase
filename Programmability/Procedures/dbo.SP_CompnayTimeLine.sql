@@ -34,7 +34,7 @@ BEGIN
 	, E.DateAdded as DateCreated
 	, null AS Expr6
 	, 'Company' AS Type
-	, null AS SubType
+	, ET.Value AS SubType
 	, E.Comments AS Description
 	, 'Added' AS Subject
 	, '' AS Assignee
@@ -57,9 +57,11 @@ BEGIN
 	, S_1.Firstname
 	, S_1.Surname
 	, E.DateModified as DateModified
+	,'' as ContactName
 	from Entity E
 	LEFT OUTER JOIN Users AS S_1 ON S_1.UserID = E.EntityUpdaterID
 	LEFT OUTER JOIN Users AS S ON S.UserID =  E.EntityCreatorID
+	LEFT OUTER JOIN Lookup AS ET ON E.TypeID =  ET.LookupID
 	where 
 	(@Filter IS NULL OR @Filter = 0 OR E.DateAdded >= DATEADD(day, -@Filter, GetDate()))
 	AND (@FromDate IS NULL OR CAST(E.DateAdded as DATE) >= CAST(@FromDate as Date))
@@ -97,6 +99,7 @@ BEGIN
 	, S_1.Firstname
 	, S_1.Surname
 	, null as DateModified
+	,'' as ContactName
 	from EntityContact_EntityChangeLog ECL
 	left join Entity oe   
 	on ECL.OldEntityID = oe.EntityID  
@@ -117,7 +120,7 @@ BEGIN
 	, E.DateModified as DateCreated
 	, null AS Expr6
 	, 'Company' AS Type
-	, null AS SubType
+	, ET.Value AS SubType
 	, E.Comments AS Description
 	, 'Updated' AS Subject
 	, '' AS Assignee
@@ -140,9 +143,11 @@ BEGIN
 	, S_1.Firstname
 	, S_1.Surname
 	, E.DateModified as DateModified
+	,'' as ContactName
 	from Entity E
 	LEFT OUTER JOIN Users AS S_1 ON S_1.UserID = E.EntityUpdaterID
 	LEFT OUTER JOIN Users AS S ON S.UserID =  E.EntityCreatorID
+	LEFT OUTER JOIN Lookup AS ET ON E.TypeID =  ET.LookupID
 	where E.DateModified IS NOT NULL 
 	AND (@Filter IS NULL OR @Filter = 0 OR E.DateModified >= DATEADD(day, -@Filter, GetDate()))
 	AND (@FromDate IS NULL OR CAST(E.DateModified as DATE) >= CAST(@FromDate as Date))
@@ -157,8 +162,8 @@ BEGIN
 	, E.DateAdded as DateCreated
 	, null AS Expr6
 	, 'Contact' AS Type
-	, null AS SubType
-	, E.Notes AS Description
+	, '' AS SubType
+	, E.RecurringComment AS Description
 	, 'Added' AS Subject
 	, '' AS Assignee
 	, '' AS Next_Date
@@ -180,6 +185,7 @@ BEGIN
 	, S_1.Firstname
 	, S_1.Surname
 	, E.DateModified as DateModified
+	,'' as ContactName
 	from EntityContact E
 	LEFT OUTER JOIN Users AS S_1 ON S_1.UserID = E.EntityContactUpdaterID
 	LEFT OUTER JOIN Users AS S ON S.UserID =  E.EntityContactCreatorID
@@ -200,7 +206,7 @@ BEGIN
 	, null AS Expr6
 	, 'Contact' AS Type
 	, null AS SubType
-	, E.Notes AS Description
+	, E.RecurringComment AS Description
 	, 'Updated' AS Subject
 	, '' AS Assignee
 	, '' AS Next_Date
@@ -222,6 +228,7 @@ BEGIN
 	, S_1.Firstname
 	, S_1.Surname
 	, E.DateModified as DateModified
+	,'' as ContactName
 	from EntityContact E
 	LEFT OUTER JOIN Users AS S_1 ON S_1.UserID = E.EntityContactUpdaterID
 	LEFT OUTER JOIN Users AS S ON S.UserID =  E.EntityContactCreatorID
@@ -242,7 +249,7 @@ BEGIN
 	, lu.Value AS Expr6
 	, 'Lead' AS Type
 	, l.LeadName AS SubType
-	, l.Description AS Description
+	, l.Notes AS Description
 	, '' AS Subject
 	, '' AS Assignee
 	, '' AS Next_Date
@@ -264,6 +271,7 @@ BEGIN
 	, S_1.Firstname
 	, S_1.Surname
 	,null as DateModified
+	,'' as ContactName
 	from LeadDetails l
 	left join Entity E on l.EntityID = E.EntityID
 	left join Lookup lu on l.StatusID = lu.LookupID
@@ -285,7 +293,7 @@ BEGIN
 	, lu.Value AS Expr6
 	, 'Deal' AS Type
 	, l.LeadName AS SubType
-	, l.Description AS Description
+	, l.Notes AS Description
 	, '' AS Subject
 	, '' AS Assignee
 	, '' AS Next_Date
@@ -307,6 +315,7 @@ BEGIN
 	, S_1.Firstname
 	, S_1.Surname
 	,null as DateModified
+	,'' as ContactName
 	from LeadDetails l
 	left join Entity E on l.EntityID = E.EntityID
 	left join Lookup lu on l.StatusID = lu.LookupID
@@ -334,8 +343,8 @@ BEGIN
 	, l.DocStatus as Status
 	, S_1.Firstname + ' ' + S_1.Surname AS  Created_By
 	, l.EntityID
-	, null as EntityContactID
-	, '' AS EntityContactIDStr
+	,l.AttentionOf AS EntityContactID
+	,EC.FirstName + ' ' + EC.Surname AS EntityContactIDStr
 	, 0 AS Perc
 	, l.DocID AS ID
 	, l.DateCreated AS StartDate
@@ -349,8 +358,10 @@ BEGIN
 	, S_1.Firstname
 	, S_1.Surname
 	,l.LastUpdated as DateModified
+	,EC.FirstName + ' ' + EC.Surname as ContactName
 	from Cost_Estimate_Master l
 	left join Entity E on l.EntityID = E.EntityID
+	LEFT OUTER JOIN EntityContact AS EC ON l.AttentionOf = EC.EntityContactID
 	LEFT OUTER JOIN dbo.Lookup AS LD ON LD.LookupID = l.DivisionID
 	LEFT OUTER JOIN (SELECT s.Firstname,s.Surname,s.StaffID,Users_1.UserID, JobDepartment, StaffPicture FROM  dbo.Staff s join Users AS Users_1 on s.StaffID = Users_1.StaffID) AS S_1 ON S_1.UserID = l.CreatedBy
 	LEFt JOIn dbo.LeadDetails AS lead on l.LeadId = lead.LeadID AND ISNULL(lead.isDeal,0) = 0
@@ -393,6 +404,7 @@ BEGIN
 	, S_1.Firstname
 	, S_1.Surname
 	,l.DateSent as DateModified
+	,'' as ContactName
 	from EmailSentLog l
 	left join Entity E on l.EntityID = E.EntityID
 	LEFT OUTER JOIN (SELECT s.Firstname,s.Surname,s.StaffID,Users_1.UserID, JobDepartment, StaffPicture FROM  dbo.Staff s join Users AS Users_1 on s.StaffID = Users_1.StaffID) AS S_1 ON S_1.UserID = l.SentByUserID
@@ -403,4 +415,5 @@ BEGIN
 	AND ((@EntityContactID IS NULL AND l.ModuleName = 'CRMCompanies' AND l.DocID = @EntityID)
 	OR (@EntityContactID IS NOT NULL AND l.ModuleName = 'CRMContacts' AND l.DocID = @EntityContactID))
 END
+
 GO
