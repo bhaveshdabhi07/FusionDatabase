@@ -72,7 +72,8 @@ s.TelNumber1 as MobileNo,s.StaffPicture as StaffPic,ojd.DepartmentName Departmen
 istf.StaffPicture InterviewerPic,ojd.ProjectID,ojd.ModuleID,ojd.EntityID,ojd.SiteManagerID,  
 p.ProjectName, m.ModuleName,manager.Firstname+ ' ' + manager.Surname as SiteManagerName,e.Company,ob.OnboardingID,  
 ob.AssignedTo,assstf.StaffPicture as AssignToStaffPic,ass.FirstName + ' ' + ass.Surname as AssignedToName,
-ob.InterviewBoardID
+ob.InterviewBoardID,
+div.Value as Division
 from StaffDetails s  
 left join Onboarding ob  
 on s.StaffDetailsID=ob.StaffDetailID  
@@ -88,6 +89,8 @@ left join Users ass
 on ob.AssignedTo=ass.UserID  
 left join Staff assstf  
 on ass.StaffID=assstf.StaffID  
+left join Lookup div 
+on s.DepartmentID = div.LookupID
 left join OnboardJobDeparment ojd  
 on ob.DepartmentID=ojd.OnboardJobDepID  
 left join @PositionList pl  

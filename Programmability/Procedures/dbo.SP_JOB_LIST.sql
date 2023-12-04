@@ -422,7 +422,7 @@ Select
        ,'"},{"_":"',', '),'$[0]._'),    
  [TechnicianWithImages1] = JSON_VALUE(    
         REPLACE(    
-         (Select _ = CAST(s.Firstname +' '+ s.Surname +'~'+ ISNULL(s.StaffPicture,'') AS VARCHAR(max)) From JobTechnician JT Left Join Staff S ON JT.StaffID = S.StaffID Where JT.ProjectID = P.ProjectID FOR JSON PATH)    
+         (Select _ = CAST(s.Firstname +' '+ s.Surname +'~'+ ISNULL(s.StaffPicture,'') + '~' + CAST(JT.StaffID as varchar(10)) AS VARCHAR(max)) From JobTechnician JT Left Join Staff S ON JT.StaffID = S.StaffID Where JT.ProjectID = P.ProjectID FOR JSON PATH)    
          ,'"},{"_":"',', '),'$[0]._'),    
  E.Company as [Company],    
  E.Email as [Email],    

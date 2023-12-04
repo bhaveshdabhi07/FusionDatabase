@@ -3,7 +3,8 @@ GO
 CREATE PROCEDURE [dbo].[SP_GET_ONBOARDING_DROPDOWNS]
 @DivisionID int = null,
 @ProjectID int = null,
-@ModuleID int = null
+@ModuleID int = null,
+@IsDepartment bit = 0
 AS
 
 /***************************************************************************
@@ -27,6 +28,7 @@ FROM
 	join StaffOnboardPositions sop on jd.OnboardJobDepID = sop.DepartmentID
 	where jd.IsActive = 1 AND sop.IsActive = 1
 		AND @DivisionID IS NULL AND @ProjectID IS NULL AND @ModuleID IS NULL
+		AND @IsDepartment = 0
 
 	UNION ALL
 
@@ -39,6 +41,7 @@ FROM
 	where jd.IsActive = 1 AND sop.IsActive = 1
 	AND jd.DivisionID = @DivisionID
 		AND @DivisionID IS NOT NULL AND @ProjectID IS NULL AND @ModuleID IS NULL
+		AND @IsDepartment = 0
 	
 	UNION ALL
 
@@ -51,6 +54,7 @@ FROM
 	where jd.IsActive = 1 AND sop.IsActive = 1
 	AND jd.DivisionID = @DivisionID AND jd.ProjectID = @ProjectID
 		AND @DivisionID IS NOT NULL AND @ProjectID IS NOT NULL AND @ModuleID IS NULL
+		AND @IsDepartment = 0
 	
 	UNION ALL
 
@@ -62,6 +66,18 @@ FROM
 	where jd.IsActive = 1 AND sop.IsActive = 1
 	AND jd.DivisionID = @DivisionID AND jd.ProjectID = @ProjectID AND jd.ModuleID = @ModuleID
 		AND @DivisionID IS NOT NULL AND @ProjectID IS NOT NULL AND @ModuleID IS NOT NULL
+		AND @IsDepartment = 0
+
+	UNION ALL
+
+	select DISTINCT
+	jd.OnboardJobDepID as ID,
+	jd.DepartmentName as Name
+	from OnboardJobDeparment jd
+	join StaffOnboardPositions sop on jd.OnboardJobDepID = sop.DepartmentID
+	where jd.IsActive = 1 AND sop.IsActive = 1
+		AND @DivisionID IS NULL AND @ProjectID IS NULL AND @ModuleID IS NULL
+		AND @IsDepartment = 1
 )A
 ORDER BY [Name]
 GO
