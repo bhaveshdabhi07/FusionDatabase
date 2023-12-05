@@ -5,6 +5,7 @@
   [HistoryTo] [datetime] NULL,
   [Company] [nvarchar](50) NULL,
   [Position] [nvarchar](max) NULL,
+  [Duties] [nvarchar](max) NULL,
   CONSTRAINT [PK_StaffHistory] PRIMARY KEY CLUSTERED ([StaffHistoryId])
 )
 ON [PRIMARY]

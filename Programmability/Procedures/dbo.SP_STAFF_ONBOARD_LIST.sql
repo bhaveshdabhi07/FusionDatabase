@@ -9,18 +9,18 @@ CREATE PROCEDURE [dbo].[SP_STAFF_ONBOARD_LIST](
 @UserID AS INT,    
 @IsAdmin AS BIT,    
 @CitizenshipList as Nvarchar(max),    
-@Name as Nvarchar(max),    
-@EmailAddress as Nvarchar(max),    
-@PassportNo as Nvarchar(max),    
+@Name as Nvarchar(max) = null,    
+@EmailAddress as Nvarchar(max) = null,    
+@PassportNo as Nvarchar(max) = null,    
 @RaceList as Nvarchar(max),    
 @OnboardStatusList as Nvarchar(max),    
 @RegionList as Nvarchar(max),    
-@DepartmentList as Nvarchar(max),    
-@RefNo as Nvarchar(max),    
-@IsRecommandedSearch as bit,    
+@DepartmentList as Nvarchar(max) = null,    
+@RefNo as Nvarchar(max) = null,    
+@IsRecommandedSearch as bit = 0,    
 @RecommendStaffDetailID as Nvarchar(max),    
 @StaffDetailIDList as Nvarchar(max),    
-@Type as Nvarchar(max),    
+@Type as Nvarchar(max) = null,    
 @TimelineOnboardStatusList nvarchar(max),    
 @InterviewBoardList nvarchar(max),    
 @InterviewStatusList nvarchar(max),    
@@ -35,7 +35,9 @@ CREATE PROCEDURE [dbo].[SP_STAFF_ONBOARD_LIST](
 @ShowRejected as BIT = 0,  
 @AssignedToList as Nvarchar(max) = null,  
 @ShowArchived as BIT = 0,
-@StaffNumber as Nvarchar(max)   
+@StaffNumber as Nvarchar(max) = null,
+@CellNo as Nvarchar(max) = null,
+@IDNumber as Nvarchar(max) = null
 )    
 as    
 BEGIN    
@@ -129,6 +131,8 @@ select @TotalCount=COUNT(s.StaffDetailsID)
   and (@EmailAddress IS NULL OR s.EmailAddress like '%'+ @EmailAddress + '%')    
   and (@Name IS NULL OR (ISNULL(s.Firstname+' ','')+ISNULL(s.Surname,'')) like '%'+ @Name + '%')
   and (@StaffNumber IS NULL OR s.StaffNum like '%'+ @StaffNumber + '%')
+  and (@CellNo IS NULL OR s.TelNumber1 like '%'+ @CellNo + '%' OR s.TelNumber2 like '%'+ @CellNo + '%' OR s.TelNumber3 like '%'+ @CellNo + '%')
+  and (@IDNumber IS NULL OR s.IDNumber like '%'+ @IDNumber + '%')
   and (@RefNo IS NULL OR Cast(s.StaffDetailsID as nvarchar(max)) like '%'+ @RefNo + '%')    
   AND ((@ShowConverted = 1 AND ob.IsConverted = 1) OR @ShowConverted = 0)    
   AND ((@ShowRejected = 1 AND ob.IsConverted = 0) OR @ShowRejected = 0)    
@@ -187,6 +191,8 @@ select @Count=COUNT(s.StaffDetailsID)
   and (@EmailAddress IS NULL OR s.EmailAddress like '%'+ @EmailAddress + '%')    
   and (@Name IS NULL OR (ISNULL(s.Firstname+' ','')+ISNULL(s.Surname,'')) like '%'+ @Name + '%')
   and (@StaffNumber IS NULL OR s.StaffNum like '%'+ @StaffNumber + '%')
+    and (@CellNo IS NULL OR s.TelNumber1 like '%'+ @CellNo + '%' OR s.TelNumber2 like '%'+ @CellNo + '%' OR s.TelNumber3 like '%'+ @CellNo + '%')
+  and (@IDNumber IS NULL OR s.IDNumber like '%'+ @IDNumber + '%')
   and (@RefNo IS NULL OR Cast(s.StaffDetailsID as nvarchar(max)) like '%'+ @RefNo + '%')    
    AND ((@ShowConverted = 1 AND ob.IsConverted = CAST(1 as bit)) OR @ShowConverted = 0)    
   AND ((@ShowRejected = 1 AND ob.IsConverted = CAST(0 as bit)) OR @ShowRejected = 0)    
@@ -372,6 +378,8 @@ s.WorkPermitNo,
   and (@EmailAddress IS NULL OR s.EmailAddress like '%'+ @EmailAddress + '%')    
   and (@Name IS NULL OR (ISNULL(s.Firstname+' ','')+ISNULL(s.Surname,'')) like '%'+ @Name + '%')
   and (@StaffNumber IS NULL OR s.StaffNum like '%'+ @StaffNumber + '%')
+    and (@CellNo IS NULL OR s.TelNumber1 like '%'+ @CellNo + '%' OR s.TelNumber2 like '%'+ @CellNo + '%' OR s.TelNumber3 like '%'+ @CellNo + '%')
+  and (@IDNumber IS NULL OR s.IDNumber like '%'+ @IDNumber + '%')
   and (@RefNo IS NULL OR Cast(s.StaffDetailsID as nvarchar(max)) like '%'+ @RefNo + '%')    
     AND ((@ShowConverted = 1 AND ob.IsConverted = CAST(1 as bit)) OR @ShowConverted = 0)    
   AND ((@ShowRejected = 1 AND ob.IsConverted = CAST(0 as bit)) OR @ShowRejected = 0)    
@@ -619,6 +627,8 @@ left join Onboarding ob
   and (@EmailAddress IS NULL OR s.EmailAddress like '%'+ @EmailAddress + '%')    
   and (@Name IS NULL OR (ISNULL(s.Firstname+' ','')+ISNULL(s.Surname,'')) like '%'+ @Name + '%')
   and (@StaffNumber IS NULL OR s.StaffNum like '%'+ @StaffNumber + '%')
+    and (@CellNo IS NULL OR s.TelNumber1 like '%'+ @CellNo + '%' OR s.TelNumber2 like '%'+ @CellNo + '%' OR s.TelNumber3 like '%'+ @CellNo + '%')
+  and (@IDNumber IS NULL OR s.IDNumber like '%'+ @IDNumber + '%')
   and (@RefNo IS NULL OR Cast(s.StaffDetailsID as nvarchar(max)) like '%'+ @RefNo + '%')    
     AND ((@ShowConverted = 1 AND ob.IsConverted = 1) OR @ShowConverted = 0)    
   AND ((@ShowRejected = 1 AND ob.IsConverted = 0) OR @ShowRejected = 0)    

@@ -7,20 +7,24 @@ CREATE Procedure [dbo].[SP_MANAGE_BOOKING_LIST](
 	@SortOrder as Nvarchar(max),
 	@UserID as int,
 	@RoleID as int,
-	@Company as Nvarchar(max),
-	@ContactDetails as Nvarchar(max),
-	@Status as Nvarchar(max),
-	@Assignee as Nvarchar(max),
-	@FromDate as datetime,
-	@ToDate as datetime,
-	@StaffCalendarIDs as Nvarchar(max),
-	@ShiftTypeIDs as Nvarchar(max),
-	@JobRoleIDs as Nvarchar(max),
-	@JobName as Nvarchar(max),
-	@Types as Nvarchar(max),
-	@CreatedBy nvarchar(max),
-	@CreatedByStartDate datetime,
-	@CreatedByEndDate datetime
+	@Company as Nvarchar(max) = null,
+	@ContactDetails as Nvarchar(max) = null,
+	@Status as Nvarchar(max) = null,
+	@Assignee as Nvarchar(max) = null,
+	@FromDate as datetime = null,
+	@ToDate as datetime = null,
+	@StaffCalendarIDs as Nvarchar(max) = null,
+	@ShiftTypeIDs as Nvarchar(max) = null,
+	@JobRoleIDs as Nvarchar(max) = null,
+	@JobName as Nvarchar(max) = null,
+	@Types as Nvarchar(max) = null,
+	@CreatedBy nvarchar(max) = null,
+	@CreatedByStartDate datetime = null,
+	@CreatedByEndDate datetime = null,
+	@StaffName as Nvarchar(max) = null,
+	@CellNo as Nvarchar(max) = null,
+	@IDNumber as Nvarchar(max) = null,
+	@StaffCode as Nvarchar(max) = null
  )
  AS
  BEGIN
@@ -53,6 +57,16 @@ DECLARE @BookedStatusID varchar(10) = (select SettingValue from SystemSetting wh
 		Insert into #StaffCalIDs(StaffCalendarID)
 		select StaffCalendarID from StaffBookingDate where CharIndex(',' + convert(nvarchar(max),ShiftTypeID) +',' ,  ',' + @ShiftTypeIDs + ',') > 0
 	END
+
+	IF (@StaffName IS NOT NULL OR @CellNo IS NOT NULL OR @IDNumber IS NOT NULL OR @StaffCode IS NOT NULL)
+	Begin
+		insert into #StaffCalIDs(StaffCalendarID)
+		select StaffCalendarID from StaffBookingDate sbd join Staff s on sbd.StaffID = s.StaffID 
+		where (@StaffName IS NULL OR s.Firstname LIKE '%'+@StaffName+'%' OR s.Surname LIKE '%'+@StaffName+'%')
+		AND (@CellNo IS NULL OR s.Cell LIKE '%'+@CellNo+'%' OR s.BusCell LIKE '%'+@CellNo+'%')
+		AND (@IDNumber IS NULL OR s.IDNum LIKE '%'+@IDNumber+'%')
+		AND (@StaffCode IS NULL OR s.StaffNum LIKE '%'+@StaffCode+'%')
+	End
 
 	Declare @Count int
 	 IF OBJECT_ID(N'tempdb..#BookingList', 'U') IS NOT NULL BEGIN DROP TABLE #BookingList END
@@ -134,6 +148,10 @@ DECLARE @BookedStatusID varchar(10) = (select SettingValue from SystemSetting wh
 	and (@Types is null or CharIndex(',' + convert(varchar,sc.StaffCalendarTypeID) +',' ,  ',' + @Types + ',') > 0)
 	and (@CreatedBy is null or CharIndex(',' + convert(varchar,sc.CreatedBy) +',' ,  ',' + @CreatedBy + ',') > 0)
 	AND (@JobName is null or ISNULL(p.JobCode,'') like '%'+ @JobName + '%' or ISNULL(p.ProjectNum,'') like '%'+ @JobName + '%' or ISNULL(p.ProjectName,'') like '%'+ @JobName + '%')
+	and (@StaffName is null or sc.StaffCalendarID IN (select StaffCalendarID from #StaffCalIDs))
+	and (@CellNo is null or sc.StaffCalendarID IN (select StaffCalendarID from #StaffCalIDs))
+	and (@IDNumber is null or sc.StaffCalendarID IN (select StaffCalendarID from #StaffCalIDs))
+	and (@StaffCode is null or sc.StaffCalendarID IN (select StaffCalendarID from #StaffCalIDs))
 
 	select @Count=COUNT(ts.StaffCalendarID) from #BookingList ts
 
