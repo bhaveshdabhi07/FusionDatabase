@@ -8,6 +8,7 @@ CREATE PROCEDURE [dbo].[SP_CREATE_BOOKING_STAFF_TIMESHEETS]
 AS
 
 DECLARE @ActiveID int = (select top 1 ProjectStateID from ProjectState where ProjectState = 'Active')
+DECLARE @DevApptStatusID int = (select top 1 LookupID from Lookup where Class = 'DevApptStatus' AND Value = 'Open')
 DECLARE @ModuleStatusID int = (select top 1 LookupID from Lookup where Class = 'modulestatus' AND Value = 'Active')
 
 DECLARE @TodayDate datetime = GETDATE()
@@ -96,7 +97,7 @@ BEGIN
 		values(@ModuleID,@StaffID)
 	  END
 
-	  exec SP_Timesheet_Save 0,@EntityID,@ProjectID,@moduleID,@Date,@Hours,null,@Notes,@ForUserID,@UserID,null,null,null,null,@TimeTicks
+	  exec SP_Timesheet_Save 0,@EntityID,@ProjectID,@moduleID,@Date,@Hours,null,@Notes,@ForUserID,@UserID,null,@DevApptStatusID,null,null,@TimeTicks
 
       FETCH NEXT FROM db_cursor INTO @StaffID,@Date,@StartTime,@EndTime,@ShiftTypeID,@ShiftType,@Hours,@Notes
 END 
