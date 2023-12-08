@@ -3,36 +3,40 @@ GO
 CREATE PROCEDURE [dbo].[SP_API_DataImport_Customers]
 (
 -- Entity
-@InActive bit,
-@Company nvarchar(255),
-@LegalName nvarchar(255),
+		--Required
+@Company nvarchar(255),		
+@LegalName nvarchar(255),	
+@InActive bit,				
+
 @EntityType nvarchar(64),		--Lookup Class 'Type'
 @EntityCategory nvarchar(64),	--Lookup Class 'Category'
-@ABCCat nvarchar(64),			--Lookup Class 'abc'
 @BusCat nvarchar(64),			--Lookup Class 'BusCat'
-@Notes nvarchar(256),
+@ABCCat nvarchar(64),			--Lookup Class 'abc'
+
 @Switchboard nvarchar(255),
 @Fax nvarchar(255),
 @URL nvarchar(255),
 @Email varchar(100),
+@TaxType nvarchar(64),			--AccTaxType TaxtypeName
 @VATnum nvarchar(50),
 @VATexemptNum nvarchar(50),
-@TaxType nvarchar(64),			--AccTaxType TaxtypeName
-@accounttype nvarchar (64),		--Lookup Class 'accounttype'
 @compregnum nvarchar(50),
+@VendorNumber nvarchar(50),
 @accountnum nvarchar(50),
-@Currency nvarchar(64),			--Lookup Class 'Currency'
-@CreditLimit money,
+@accounttype nvarchar (64),		--Lookup Class 'AccountType'
 @PaymentTerms nvarchar(64),		--Lookup Class 'PaymentTerms'
 @AccountStatus nvarchar(64),	--Lookup Class 'AccStat'
-@VendorNumber nvarchar(50),
+@CreditLimit money,
+@Currency nvarchar(64),			--Lookup Class 'Currency'
 @SalesConsultant varchar(64),	--Staff FirstName + ' ' + LastName / FullName
 @SalesRegion nvarchar(64),		--Lookup Class 'salesregions'
 @DateAdded nvarchar(32),
+@Notes nvarchar(256),
 
 -- Entity Division
-@Division nvarchar(64),			--Lookup Class 'Divisions'
+@Division nvarchar(128),		--Lookup Class 'Divisions'
 
+--EntityAddress
 	-- Physical Address
 @PhysicalAddress1 nvarchar(255),
 @PhysicalAddress2 nvarchar (255),
@@ -56,13 +60,12 @@ AS
 BEGIN
 
 DECLARE @EntityID int
-DECLARE @DivisionID int = ISNULL(TRY_CONVERT(int, @Division), (SELECT TOP 1 LookupID FROM [Lookup] 
-																WHERE Class = 'Divisions' AND [Value] = @Division)) 
+DECLARE @DivisionID int = (SELECT LookupID FROM Lookup WHERE [Value] = @Division AND Class = 'Divisions')
 DECLARE @IsDefaultAddress bit = 1
 DECLARE @AddressType nvarchar(8) = 'Physical'
 
--- Lookup
---SET @EntityType = CASE WHEN @EntityType IN(SELECT LookupID FROM Lookup WHERE Class = 'Type') THEN ELSE @EntityType END
+
+-- Lookup Inserts
 
 IF(@EntityType NOT IN(SELECT [Value] FROM Lookup WHERE Class = 'Type') AND @EntityType IS NOT NULL)
 BEGIN
@@ -74,7 +77,7 @@ SELECT
 END
 
 
-IF(@EntityCategory NOT IN(SELECT [Value] FROM Lookup WHERE Class = 'Category') AND @EntityCategory IS NOT NULL AND @EntityCategory <> '')
+IF(@EntityCategory NOT IN(SELECT [Value] FROM Lookup WHERE Class = 'Category') AND @EntityCategory IS NOT NULL)
 BEGIN
 
 INSERT INTO Lookup([Value], Class, IsAllDiv, IsOnlineLookup, IsDefault)
@@ -84,7 +87,7 @@ SELECT
 END
 
 
-IF(@ABCCat NOT IN(SELECT [Value] FROM Lookup WHERE Class = 'ABC') AND @ABCCat IS NOT NULL AND @ABCCat <> '')
+IF(@ABCCat NOT IN(SELECT [Value] FROM Lookup WHERE Class = 'ABC') AND @ABCCat IS NOT NULL)
 BEGIN
 
 INSERT INTO Lookup([Value], Class, IsAllDiv, IsOnlineLookup, IsDefault)
@@ -94,7 +97,7 @@ SELECT
 END
 
 
-IF(@BusCat NOT IN(SELECT [Value] FROM Lookup WHERE Class = 'BusCat') AND @BusCat IS NOT NULL AND @BusCat <> '')
+IF(@BusCat NOT IN(SELECT [Value] FROM Lookup WHERE Class = 'BusCat') AND @BusCat IS NOT NULL)
 BEGIN
 
 INSERT INTO Lookup([Value], Class, IsAllDiv, IsOnlineLookup, IsDefault)
@@ -104,7 +107,7 @@ SELECT
 END
 
 
-IF(@accounttype NOT IN(SELECT [Value] FROM Lookup WHERE Class = 'AccountType') AND @accounttype IS NOT NULL AND @accounttype <> '')
+IF(@accounttype NOT IN(SELECT [Value] FROM Lookup WHERE Class = 'AccountType') AND @accounttype IS NOT NULL)
 BEGIN
 
 INSERT INTO Lookup([Value], Class, IsAllDiv, IsOnlineLookup, IsDefault)
@@ -114,7 +117,7 @@ SELECT
 END
 
 
-IF(@PaymentTerms NOT IN(SELECT [Value] FROM Lookup WHERE Class = 'PaymentTerms') AND @PaymentTerms IS NOT NULL AND @PaymentTerms <> '')
+IF(@PaymentTerms NOT IN(SELECT [Value] FROM Lookup WHERE Class = 'PaymentTerms') AND @PaymentTerms IS NOT NULL)
 BEGIN
 
 INSERT INTO Lookup([Value], Class, IsAllDiv, IsOnlineLookup, IsDefault)
@@ -124,7 +127,7 @@ SELECT
 END
 
 
-IF(@AccountStatus NOT IN(SELECT [Value] FROM Lookup WHERE Class = 'AccStat') AND @AccountStatus IS NOT NULL AND @AccountStatus <> '')
+IF(@AccountStatus NOT IN(SELECT [Value] FROM Lookup WHERE Class = 'AccStat') AND @AccountStatus IS NOT NULL)
 BEGIN
 
 INSERT INTO Lookup([Value], Class, IsAllDiv, IsOnlineLookup, IsDefault)
@@ -133,8 +136,8 @@ SELECT
 
 END
 
-
-IF(@SalesRegion NOT IN(SELECT [Value] FROM Lookup WHERE Class = 'SalesRegions') AND @SalesRegion IS NOT NULL AND @SalesRegion <> '')
+	
+IF(@SalesRegion NOT IN(SELECT [Value] FROM Lookup WHERE Class = 'SalesRegions') AND @SalesRegion IS NOT NULL)
 BEGIN
 
 INSERT INTO Lookup([Value], Class, IsAllDiv, IsOnlineLookup, IsDefault)
@@ -160,7 +163,7 @@ ISNULL((SELECT TOP 1 StaffID FROM Staff WHERE Firstname = 'Admin'), (SELECT TOP 
 ABC.LookupID,
 BC.LookupID, 
 @Notes,
-ISNULL(@DateAdded, GETDATE()),--ISNULL(TRY_CONVERT(DATETIME, @DateAdded), GETDATE()),
+ISNULL(TRY_CONVERT(DATETIME, @DateAdded), GETDATE()),
 GETDATE(),
 @Switchboard,
 @Fax,
@@ -177,7 +180,7 @@ CU.LookupID,
 PT.LookupID,
 ACS.LookupID, 
 @VendorNumber,
-(SELECT StaffID FROM Staff WHERE CONCAT(Firstname, ' ', Surname) = @SalesConsultant),
+(SELECT TOP 1 StaffID FROM Staff WHERE FullName = @SalesConsultant OR CONCAT(Firstname, ' ', Surname) = @SalesConsultant),
 SR.LookupID
 FROM Entity
 LEFT JOIN Lookup ET
@@ -225,7 +228,7 @@ INSERT INTO EntityDivision(
 EntityID, DivisionID)
 SELECT TOP 1
 @EntityID,
-@DivisionID 
+@DivisionID
 WHERE @EntityID IS NOT NULL
 AND @DivisionID IS NOT NULL
 AND NOT EXISTS(SELECT TOP 1 EntityID FROM EntityDivision WHERE EntityID = @EntityID AND DivisionID = @DivisionID)

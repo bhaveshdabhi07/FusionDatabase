@@ -56,45 +56,47 @@ Last modified		: 2023/08/02
 Comments			: removed garbage filters and subquearies
 ***************************************************************************/
 --Test Params
-/*
-DECLARE @Start BIGINT = null
-DECLARE @Length BIGINT = null
-DECLARE @SortColumn AS INT = null
-DECLARE @SortDir AS NVARCHAR(10) = null
-DECLARE @LeadId INT = null
-DECLARE @DealId INT = null
-DECLARE @Region varchar(max) =N'0'
-DECLARE @LeadName varchar(max) = null
-DECLARE @AreaCountry varchar(max) = null
-DECLARE @Company INT = NULL
-DECLARE @CompanyName varchar(max) = null
-DECLARE @SalesRep as nvarchar(max) = N'0'
-DECLARE @LeadForm as nvarchar(max) = N'0'
-DECLARE @Probability as nvarchar(max)= N'0'
-DECLARE @Status as nvarchar(max)  = N'0'
-DECLARE @FilterStatus varchar(max) = null
-DECLARE @EntityContactID int = null
-DECLARE @DivisionID nvarchar(max) = N'0'
-DECLARE @DateFrom datetime = null
-DECLARE @DateTo datetime = null
-DECLARE @ExpectedCloseDateFrom datetime = null
-DECLARE @ExpectedCloseDateTo datetime = null
-DECLARE @IndustryID nvarchar(max) = N'0'
-DECLARE @TypeID nvarchar(max) = N'0'
-DECLARE @SubTypeID nvarchar(max) = N'0'
-DECLARE @ABCID nvarchar(max) = N'0'
-DECLARE @isQuotelink bit = null
-DECLARE @ProductTypeIntID varchar(max) = N'0'
-DECLARE @ProductIntID varchar(max) = N'0'
-DECLARE @IsAdmin bit = null
-DECLARE @UserId int = 23
-DECLARE @Name varchar(max) = null
-DECLARE @SurName varchar(max) = null
-DECLARE @CommonSearch varchar(max) = null
-DECLARE @PreSalesRepId nvarchar(max)=N'0'
-DECLARE @LeadGenerator nvarchar(max)=N'0'
-DECLARE @TeleSalesRep nvarchar(max)=N'0'
-*/
+--DECLARE @Start BIGINT = 0
+--DECLARE @Length BIGINT = 10
+--DECLARE @SortColumn AS INT = 0
+--DECLARE @SortDir AS NVARCHAR(10) = NULL
+--DECLARE @LeadId INT = NULL
+--DECLARE @DealId INT = null
+--DECLARE @Region varchar(max) =N'0'
+--DECLARE @LeadName varchar(max) = NULL
+--DECLARE @AreaCountry varchar(max) = NULL
+--DECLARE @Company INT = NULL
+--DECLARE @CompanyName varchar(max) = NULL
+--DECLARE @SalesRep as nvarchar(max) = N'0'
+--DECLARE @LeadForm as nvarchar(max) = N'0'
+--DECLARE @Probability as nvarchar(max)= N'0'
+--DECLARE @Status as nvarchar(max)  = N'0'
+--DECLARE @FilterStatus varchar(max) = NULL
+--DECLARE @EntityContactID int = NULL
+--DECLARE @DivisionID nvarchar(max) = N'0'
+--DECLARE @DateFrom datetime = NULL
+--DECLARE @DateTo datetime = NULL
+--DECLARE @ExpectedCloseDateFrom datetime = NULL
+--DECLARE @ExpectedCloseDateTo datetime = NULL
+--DECLARE @IndustryID nvarchar(max) = N'0'
+--DECLARE @TypeID nvarchar(max) = N'0'
+--DECLARE @SubTypeID nvarchar(max) = N'0'
+--DECLARE @ABCID nvarchar(max) = N'0'
+--DECLARE @isQuotelink bit = NULL
+--DECLARE @ProductTypeIntID varchar(max) = N'0'
+--DECLARE @ProductIntID varchar(max) = N'0'
+--DECLARE @IsAdmin bit = 1
+--DECLARE @UserId int = 1
+--DECLARE @Name varchar(max) = null
+--DECLARE @SurName varchar(max) = null
+--DECLARE @CommonSearch varchar(max) = null
+--DECLARE @PreSalesRepId nvarchar(max)=N'0'
+--DECLARE @LeadGenerator nvarchar(max)=N'0'
+--DECLARE @TeleSalesRep nvarchar(max)=N'0'
+--DECLARE @RejectReasonIDs nvarchar(max)=N'0'
+--DECLARE @CreatedBy nvarchar(max) = N'0'
+--DECLARE @JobTitle varchar(max) = N'0'
+--DECLARE @LeadIDs nvarchar(max)=null
 
 
 if @Start IS NULL Set @Start = 0
@@ -484,7 +486,7 @@ WHERE C.[Key] > @Start AND (C.[Key] <= (@length + @Start) OR @Length = -1)
 SELECT a.StatusID, a.Status, count(a.StatusID) As STATUS_COUNT
 FROM #tmptbl a
 GROUP BY a.StatusID, a.Status
-DROP TABLE #tmptbl
+--DROP TABLE #tmptbl
 END
 
 IF @IsAdmin = 0

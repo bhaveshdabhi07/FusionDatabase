@@ -1,0 +1,113 @@
+﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
+GO
+CREATE PROCEDURE [dbo].[SP_API_DataImport_GLCodes]
+(
+	@GLType varchar(64),
+	@Division varchar(64), 
+	@GLGroup varchar(64),
+	@ReportHeading varchar(64),
+	@GLCode int,
+	@GLNotes varchar(255),
+	@IsTax bit,
+	@IsOverhead bit,
+	@AlwaysShowOnReports bit
+)
+AS
+
+BEGIN
+
+/*
+DECLARE	@GLType varchar(64) = 'GL Type'
+DECLARE	@Division varchar(64) = 'Division'
+DECLARE	@GLGroup varchar(64) = 'GL Group'
+DECLARE	@ReportHeading varchar(64) = 'ReportHeading'
+DECLARE	@GLCode int = 0000000001
+DECLARE	@GLNotes varchar(255) = 'notes'
+DECLARE	@IsTax bit = 0
+DECLARE	@IsOverhead bit = 0
+DECLARE	@AlwaysShowOnReports bit = 0
+*/
+
+-- GL GROUPS 
+
+INSERT INTO [Lookup]([Value], Class, IsOnlineLookup, IsAllDiv, IsDefault)
+SELECT
+	@GLGroup,
+	'JournalType',
+	1,
+	1,
+	0
+WHERE @GLGroup 
+NOT IN (
+	'ACCOUNTS RECEIVABLE',
+	'OUTPUT VAT CONTROL',
+	'COST OF SALES',
+	'INVENTORY',
+	'INPUT VAT CONTROL',
+	'BANK',
+	'FOREIGN EXCHANGE',
+	'ACCOUNTS PAYABLE',
+	'UN-RECEIVED INVENTORY',
+	'PREPAID EXPENSE',
+	'CAPITAL',
+	'INVENTORY ADJUSTMENT',
+	'CAPITAL INPUT VAT CONTROL',
+	'CAPITAL OUTPUT VAT CONTROL',
+	'DISCOUNT ALLOWED',
+	'DISCOUNT RECEIVED',
+	'OPENING BALANCE')
+
+
+-- GL CODES
+
+INSERT INTO AccGLCode
+(GLCategoryID, GLType, DivisionID, GLCode, ReportHeading, IsInActive)
+SELECT 
+		GLG.LookupID, 
+		@GLType, 
+		(SELECT LookupID FROM [Lookup] WHERE Class = 'divisions' AND [Value] = @Division),
+		@GLCode, 
+		@ReportHeading, 
+		0
+FROM (
+		SELECT LookupID, [Value] FROM [Lookup] WHERE Class = 'JournalType'
+		UNION ALL
+		SELECT -1, 'ACCOUNTS RECEIVABLE'
+		UNION ALL
+		SELECT -2, 'OUTPUT VAT CONTROL'
+		UNION ALL
+		SELECT -3, 'COST OF SALES'
+		UNION ALL
+		SELECT -4, 'INVENTORY'
+		UNION ALL
+		SELECT -5, 'INPUT VAT CONTROL'
+		UNION ALL
+		SELECT -6, 'BANK'
+		UNION ALL
+		SELECT -8, 'FOREIGN EXCHANGE'
+		UNION ALL
+		SELECT -9, 'ACCOUNTS PAYABLE'
+		UNION ALL
+		SELECT -10, 'UN-RECEIVED INVENTORY'
+		UNION ALL
+		SELECT -11, 'PREPAID EXPENSE'
+		UNION ALL
+		SELECT -12, 'CAPITAL'
+		UNION ALL
+		SELECT -13, 'INVENTORY ADJUSTMENT'
+		UNION ALL
+		SELECT -14, 'CAPITAL INPUT VAT CONTROL'
+		UNION ALL
+		SELECT -15, 'CAPITAL OUTPUT VAT CONTROL'
+		UNION ALL
+		SELECT -16, 'DISCOUNT ALLOWED'
+		UNION ALL
+		SELECT -17, 'DISCOUNT RECEIVED'
+		UNION ALL
+		SELECT -18, 'OPENING BALANCE'
+			)GLG
+WHERE GLG.[Value] = @GLGroup
+
+
+END;
+GO

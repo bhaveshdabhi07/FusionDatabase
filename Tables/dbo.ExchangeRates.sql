@@ -4,7 +4,8 @@
   [Rate] [float] NULL,
   [IsDefault] [bit] NULL,
   [CurrencyCode] [varchar](3) NULL,
-  [CurrencyDescription] [varchar](1000) NULL
+  [CurrencyDescription] [varchar](1000) NULL,
+  PRIMARY KEY CLUSTERED ([ExchangeRateID])
 )
 ON [PRIMARY]
 GO
