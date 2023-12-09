@@ -172,7 +172,7 @@ from
    AND (@TaskBillingID is NUll OR @TaskBillingID=-1)  
    AND(@StaffDetailID Is NUll OR @StaffDetailID=-1)  
    AND(@OnboardingID IS NULL OR @OnboardingID = -1)  
-   AND(@StaffDisciplinaryID Is NUll OR @StaffDisciplinaryID=-1)  
+   AND(@StaffDisciplinaryID Is NUll OR (tl.OriginDocID = @StaffDisciplinaryID AND tl.OriginDoc = 'StaffDisciplinary'))  
    AND (@StaffID is NUll OR @StaffID=-1)  
    AND(@MachineID Is NUll OR (tl.OriginDocID = @MachineID AND tl.OriginDoc = 'Machine'))  
    AND(@fleetID is NUll OR @fleetID=-1)  
@@ -208,7 +208,7 @@ from
     '' as DealName,  
     '' as Location,  
     (select top 1 Path from EntityDocument where CallLogID = CL.CallLogID AND DocTypeID = @AudioDocType) as Comments  
-  FROM (Select * From CallLog Where CallLogEntityID = @EntityID) CL  
+  FROM CallLog CL  
   LEFT JOIN (SELECT EntityContactID, EntityID,FirstName,Surname FROM EntityContact) EC   
    ON CL.EntityContactID = EC.EntityContactID   
   LEFT JOIN Entity E   
@@ -235,7 +235,7 @@ from
   AND (@TaskBillingID is NUll OR @TaskBillingID=-1)  
   AND(@StaffDetailID Is NUll OR @StaffDetailID=-1)  
   AND (@OnboardingID IS NULL OR @OnboardingID = -1)  
-  AND(@StaffDisciplinaryID Is NUll OR @StaffDisciplinaryID=-1)  
+  AND(@StaffDisciplinaryID Is NUll OR (tl.OriginDocID = @StaffDisciplinaryID AND tl.OriginDoc = 'StaffDisciplinary'))  
   AND (@StaffID is NUll OR @StaffID=-1)  
   AND(@MachineID Is NUll OR (tl.OriginDocID = @MachineID AND tl.OriginDoc = 'Machine'))  
    AND(@QuoteID Is NUll OR @QuoteID=-1) 
@@ -298,7 +298,7 @@ from
   AND (@TaskBillingID is NUll OR @TaskBillingID=-1)  
   AND(@StaffDetailID Is NUll OR @StaffDetailID=-1)  
   AND (@OnboardingID IS NULL OR @OnboardingID = -1)  
-  AND(@StaffDisciplinaryID Is NUll OR @StaffDisciplinaryID=-1)  
+  AND(@StaffDisciplinaryID Is NUll OR (tl.OriginDocID = @StaffDisciplinaryID AND tl.OriginDoc = 'StaffDisciplinary'))  
   AND (@StaffID is NUll OR @StaffID=-1)  
   AND(@MachineID Is NUll OR (tl.OriginDocID = @MachineID AND tl.OriginDoc = 'Machine'))  
   AND(@QuoteID Is NUll OR @QuoteID=-1) 

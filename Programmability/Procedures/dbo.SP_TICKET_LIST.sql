@@ -392,7 +392,7 @@ where TicketID=T.ticketID
     for xml path('')),1,1,'') as AssigntoNamesWithImage,
 	E.Company,
 	(ISNULL(EC.FirstName,'') + ' ' + ISNULL(EC.Surname,'')) as Contact,
-	E.accountnum as CompanyAccountNo,  
+	E.AccountNo as CompanyAccountNo,  
 	EC.Email as ContactEmail,  
 	EC.Phone1 as ContactTel,  
 	EC.Cell as MobileNo,
@@ -492,7 +492,7 @@ left join (SELECT UserID,StaffID FROM Users) CREA
 	on T.LogByID = CREA.UserID  
 left join (SELECT StaffID,FirstName,Surname,StaffPicture FROM Staff) CREAS  
 	on CREA.StaffID = CREAS.StaffID
-Left Join (SELECT EntityID,EntityTypeID,entitysubtypeid,Company,accountnum FROM Entity) E
+Left Join V_OnlineCompaniesListView E
 	ON T.EntityID = E.EntityID
 Left Join Lookup TT
 	ON T.TicketType = TT.LookupID
@@ -604,7 +604,14 @@ and (ISNULL(@FilterStatus,'') = '' OR CharIndex(LOWER(@FilterStatus),LOWER(TS.Va
 and (ISNULL(@Make,'') = '' OR CharIndex(LOWER(@Make),LOWER(ISNULL(MACHDET.MachineNumber,'') + ISNULL(MACHDET.MachineDescription,'') + ISNULL(MACHDET.MachineNumber,'') + ISNULL(AST.StockDescription,''))) > 0)  
 and (ISNULL(@SerialNo,'') = '' OR CharIndex(LOWER(@SerialNo),LOWER(MACHDET.Serialno)) > 0)  
 and (ISNULL(@Subject,'') = '' OR CharIndex(LOWER(@Subject),LOWER(T.tSubj)) > 0)  
-and (ISNULL(@CompanyName,'') = '' OR CharIndex(LOWER(@CompanyName),LOWER(E.Company)) > 0)  
+and (ISNULL(@CompanyName,'') = '' OR E.Company LIKE '%'+@CompanyName+'%' OR E.AccountNo LIKE '%'+@CompanyName+'%' OR E.SalesCons LIKE '%'+@CompanyName+'%' OR E.Switchboard LIKE '%'+@CompanyName+'%'
+ OR E.comptel LIKE '%'+@CompanyName+'%' OR E.LegalName LIKE '%'+@CompanyName+'%' OR E.Email LIKE '%'+@CompanyName+'%' OR E.Comments LIKE '%'+@CompanyName+'%'
+  OR E.DefaultContact LIKE '%'+@CompanyName+'%' OR E.Fax LIKE '%'+@CompanyName+'%' OR E.GPSDirection LIKE '%'+@CompanyName+'%'
+   OR E.ReportCategory LIKE '%'+@CompanyName+'%' OR E.website LIKE '%'+@CompanyName+'%' OR E.AlternateCompany LIKE '%'+@CompanyName+'%'
+    OR CAST(E.EntityID as varchar(50)) LIKE '%'+@CompanyName+'%' OR E.AlternateCompany LIKE '%'+@CompanyName+'%' OR E.DefaultPriceCategory LIKE '%'+@CompanyName+'%'
+	 OR E.VATnum LIKE '%'+@CompanyName+'%' OR E.TaxType LIKE '%'+@CompanyName+'%' OR E.VATexemptNum LIKE '%'+@CompanyName+'%'
+	  OR E.compregnum LIKE '%'+@CompanyName+'%' OR E.CreditLimit LIKE '%'+@CompanyName+'%' OR E.AccountTo LIKE '%'+@CompanyName+'%'
+	   OR E.PaymentTerms LIKE '%'+@CompanyName+'%' OR E.AccountStatus LIKE '%'+@CompanyName+'%')  
 and (ISNULL(@MachineID,'') = '' OR MACHDET.MachineConfigID = @MachineID)  
 and (@ShowArchived = 0 OR (@ShowArchived = 1 AND ISNULL(T.IsArchived,0) = 1))
 and (@EntityID is Null OR E.EntityID = @EntityID) 
@@ -670,7 +677,7 @@ where TicketID=T.ticketID
     for xml path('')),1,1,'') as AssigntoNamesWithImage,
 	E.Company,
 	(ISNULL(EC.FirstName,'') + ' ' + ISNULL(EC.Surname,'')) as Contact,
-	E.accountnum as CompanyAccountNo,  
+	E.AccountNo as CompanyAccountNo,  
 	EC.Email as ContactEmail,  
 	EC.Phone1 as ContactTel,  
 	EC.Cell as MobileNo,
@@ -770,7 +777,7 @@ left join (SELECT UserID,StaffID FROM Users) CREA
 	on T.LogByID = CREA.UserID  
 left join (SELECT StaffID,FirstName,Surname,StaffPicture FROM Staff) CREAS  
 	on CREA.StaffID = CREAS.StaffID
-Left Join (SELECT EntityID,EntityTypeID,entitysubtypeid,Company,accountnum FROM Entity) E
+Left Join V_OnlineCompaniesListView E
 	ON T.EntityID = E.EntityID
 Left Join Lookup TT
 	ON T.TicketType = TT.LookupID
@@ -883,7 +890,14 @@ and (ISNULL(@FilterStatus,'') = '' OR CharIndex(LOWER(@FilterStatus),LOWER(TS.Va
 and (ISNULL(@Make,'') = '' OR CharIndex(LOWER(@Make),LOWER(ISNULL(MACHDET.MachineNumber,'') + ISNULL(MACHDET.MachineDescription,'') + ISNULL(MACHDET.MachineNumber,'') + ISNULL(AST.StockDescription,''))) > 0)  
 and (ISNULL(@SerialNo,'') = '' OR CharIndex(LOWER(@SerialNo),LOWER(MACHDET.Serialno)) > 0)  
 and (ISNULL(@Subject,'') = '' OR CharIndex(LOWER(@Subject),LOWER(T.tSubj)) > 0)  
-and (ISNULL(@CompanyName,'') = '' OR CharIndex(LOWER(@CompanyName),LOWER(E.Company)) > 0)  
+and (ISNULL(@CompanyName,'') = '' OR E.Company LIKE '%'+@CompanyName+'%' OR E.AccountNo LIKE '%'+@CompanyName+'%' OR E.SalesCons LIKE '%'+@CompanyName+'%' OR E.Switchboard LIKE '%'+@CompanyName+'%'
+ OR E.comptel LIKE '%'+@CompanyName+'%' OR E.LegalName LIKE '%'+@CompanyName+'%' OR E.Email LIKE '%'+@CompanyName+'%' OR E.Comments LIKE '%'+@CompanyName+'%'
+  OR E.DefaultContact LIKE '%'+@CompanyName+'%' OR E.Fax LIKE '%'+@CompanyName+'%' OR E.GPSDirection LIKE '%'+@CompanyName+'%'
+   OR E.ReportCategory LIKE '%'+@CompanyName+'%' OR E.website LIKE '%'+@CompanyName+'%' OR E.AlternateCompany LIKE '%'+@CompanyName+'%'
+    OR CAST(E.EntityID as varchar(50)) LIKE '%'+@CompanyName+'%' OR E.AlternateCompany LIKE '%'+@CompanyName+'%' OR E.DefaultPriceCategory LIKE '%'+@CompanyName+'%'
+	 OR E.VATnum LIKE '%'+@CompanyName+'%' OR E.TaxType LIKE '%'+@CompanyName+'%' OR E.VATexemptNum LIKE '%'+@CompanyName+'%'
+	  OR E.compregnum LIKE '%'+@CompanyName+'%' OR E.CreditLimit LIKE '%'+@CompanyName+'%' OR E.AccountTo LIKE '%'+@CompanyName+'%'
+	   OR E.PaymentTerms LIKE '%'+@CompanyName+'%' OR E.AccountStatus LIKE '%'+@CompanyName+'%')  
 and (ISNULL(@MachineID,'') = '' OR MACHDET.MachineConfigID = @MachineID)  
 and (@ShowArchived = 0 OR (@ShowArchived = 1 AND ISNULL(T.IsArchived,0) = 1))
 and (@EntityID is Null OR E.EntityID = @EntityID) 
