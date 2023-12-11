@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE VIEW [dbo].[V_OnlineCompaniesListView]
+CREATE   VIEW [dbo].[V_OnlineCompaniesListView]
 AS
 
 --+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -75,7 +75,8 @@ SELECT
 	E.LastContactedDate,
 	EAD.GPSDirection,
 	E.AccStatID,
-	E.EntityCreatorID
+	E.EntityCreatorID,
+	CT.Value as CompanyType
 FROM Entity AS E 
 LEFT JOIN Lookup AS ET 
 	ON E.EntityTypeID = ET.LookupID 
@@ -121,6 +122,8 @@ LEFT JOIN Lookup LPT
 	ON LPT.LookupID = E.PaymentTerms
 LEFT JOIN Lookup RC
 	ON RC.LookupID = E.ReportCategoryID
+LEFT JOIN Lookup CT
+	ON E.TypeID = CT.LookupID
 LEFT JOIN EntityContact ECT
 	ON ECT.isDefaultContact = 1 AND ECT.EntityID = E.EntityID
 LEFT JOIN (SELECT        
@@ -130,7 +133,7 @@ FROM dbo.Entity AS E) EAD on E.EntityID = EAD.EntityID
 WHERE (E.Company IS NOT NULL) AND (E.Company <> '')
 GO
 
-EXEC sys.sp_addextendedproperty N'MS_DiagramPane1', N'[0E232FF0-B466-11cf-A24F-00AA00A3EFFF, 1.00]
+DECLARE @value SQL_VARIANT = CAST(N'[0E232FF0-B466-11cf-A24F-00AA00A3EFFF, 1.00]
 Begin DesignProperties = 
    Begin PaneConfigurations = 
       Begin PaneConfiguration = 0
@@ -269,10 +272,11 @@ Begin DesignProperties =
                Right = 420
             End
             DisplayFlags = 280
-            TopColumn =', 'SCHEMA', N'dbo', 'VIEW', N'V_OnlineCompaniesListView'
+            TopColumn =' COLLATE SQL_Latin1_General_CP1_CI_AS AS nvarchar(3749))
+EXEC sys.sp_addextendedproperty N'MS_DiagramPane1', @value, 'SCHEMA', N'dbo', 'VIEW', N'V_OnlineCompaniesListView'
 GO
 
-EXEC sys.sp_addextendedproperty N'MS_DiagramPane2', N' 0
+DECLARE @value SQL_VARIANT = CAST(N' 0
          End
          Begin Table = "Acc"
             Begin Extent = 
@@ -331,7 +335,8 @@ EXEC sys.sp_addextendedproperty N'MS_DiagramPane2', N' 0
       End
    End
 End
-', 'SCHEMA', N'dbo', 'VIEW', N'V_OnlineCompaniesListView'
+' COLLATE SQL_Latin1_General_CP1_CI_AS AS nvarchar(1294))
+EXEC sys.sp_addextendedproperty N'MS_DiagramPane2', @value, 'SCHEMA', N'dbo', 'VIEW', N'V_OnlineCompaniesListView'
 GO
 
 EXEC sys.sp_addextendedproperty N'MS_DiagramPaneCount', 2, 'SCHEMA', N'dbo', 'VIEW', N'V_OnlineCompaniesListView'
