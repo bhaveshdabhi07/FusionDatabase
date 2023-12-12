@@ -700,7 +700,7 @@ from
    '' AS SubSubType,
    u.UserID as CreatedBy,  
    isnull((CASE  
-    WHEN l.[Type]='ScheduleLog' THEN l.OldValue  
+    WHEN l.[Type]='ScheduleLog' OR l.[Type] = 'JobDateChanged' THEN l.OldValue  
     WHEN l.[Type]='UserChange' THEN stuff((  
     select ',' + u.FirstName+' '+u.Surname  
     from Users u  
@@ -713,7 +713,7 @@ from
   
     ,'-') + ' => ' +  
    (CASE  
-   WHEN l.[Type]='ScheduleLog' THEN l.NewValue  
+   WHEN l.[Type]='ScheduleLog' OR l.[Type] = 'JobDateChanged' THEN l.NewValue  
    WHEN l.[Type]='UserChange'  
    THEN  
    stuff((  
