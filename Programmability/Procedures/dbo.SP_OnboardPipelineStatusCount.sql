@@ -22,7 +22,8 @@ CREATE PROCEDURE [dbo].[SP_OnboardPipelineStatusCount]
 @RefNo as Nvarchar(max),
 @Regions as Nvarchar(max),
 @Positions as Nvarchar(max),
-@AssignedToList as Nvarchar(max) = null
+@AssignedToList as Nvarchar(max) = null,
+@ReportingToList as Nvarchar(max) = null
 )
 AS
 /***************************************************************************
@@ -115,7 +116,7 @@ Declare @StatusViewColumn Table
 	and (@InterviewNameIDs is null or @InterviewNameIDs = '' OR 
 	s.StaffDetailsID in (select StaffID from PreAssessmentStatus 
 	where OnboardPositionID is not null and CharIndex(',' + convert(varchar,OnboardPositionID) +',' ,  ',' + @InterviewNameIDs + ',') > 0))
-
+	and (@ReportingToList is null or @ReportingToList = '' OR CharIndex(',' + convert(varchar,ob.ReportingTo) +',' ,  ',' + @ReportingToList + ',') > 0)
 		) X 
 		WHERE X.StatusID !=0 
 		Group By X.StatusID,X.Status) y

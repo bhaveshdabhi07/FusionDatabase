@@ -20,15 +20,16 @@ CREATE PROCEDURE [dbo].[OnboardPipelineList]
 @RefNo as Nvarchar(max),  
 @Regions as Nvarchar(max),  
 @Positions as Nvarchar(max),  
-@AssignedToList as Nvarchar(max) = null  
+@AssignedToList as Nvarchar(max) = null,
+@ReportingToList as Nvarchar(max) = null
 )  
 AS  
 /***************************************************************************  
 Created by        :     Mubin Saiyed  
 Created date      :     25/09/2020  
-Last modified by  :     Bhavesh Dabhi  
-Last modified     :     02/08/2021  
-Comments   : Added filters for customer, project, workcode and project manager  
+Last modified by  :     Mubin Saiyed  
+Last modified     :     12/12/2023  
+Comments   :   
 ***************************************************************************/  
 SET ARITHABORT ON  
 BEGIN  
@@ -72,6 +73,7 @@ s.TelNumber1 as MobileNo,s.StaffPicture as StaffPic,ojd.DepartmentName Departmen
 istf.StaffPicture InterviewerPic,ojd.ProjectID,ojd.ModuleID,ojd.EntityID,ojd.SiteManagerID,  
 p.ProjectName, m.ModuleName,manager.Firstname+ ' ' + manager.Surname as SiteManagerName,e.Company,ob.OnboardingID,  
 ob.AssignedTo,assstf.StaffPicture as AssignToStaffPic,ass.FirstName + ' ' + ass.Surname as AssignedToName,
+ob.ReportingTo,rpt.StaffPicture as ReportingToStaffPic,rpt.FirstName + ' ' + rpt.Surname as ReportingToName,
 ob.InterviewBoardID,
 div.Value as Division
 from StaffDetails s  
@@ -89,6 +91,8 @@ left join Users ass
 on ob.AssignedTo=ass.UserID  
 left join Staff assstf  
 on ass.StaffID=assstf.StaffID  
+left join Staff rpt  
+on ob.ReportingTo=rpt.StaffID  
 left join Lookup div 
 on s.DepartmentID = div.LookupID
 left join OnboardJobDeparment ojd  
@@ -123,7 +127,8 @@ and (@AssignedToList is null or @AssignedToList = '' OR CharIndex(',' + convert(
 and (@Positions is null or @Positions = '' OR CharIndex(',' + convert(varchar,pl.PositionID) +',' ,  ',' + @Positions + ',') > 0)  
 and (@InterviewNameIDs is null or @InterviewNameIDs = '' OR  
 s.StaffDetailsID in (select StaffID from PreAssessmentStatus  
-where OnboardPositionID is not null and CharIndex(',' + convert(varchar,OnboardPositionID) +',' ,  ',' + @InterviewNameIDs + ',') > 0))  
+where OnboardPositionID is not null and CharIndex(',' + convert(varchar,OnboardPositionID) +',' ,  ',' + @InterviewNameIDs + ',') > 0)) 
+and (@ReportingToList is null or @ReportingToList = '' OR CharIndex(',' + convert(varchar,ob.ReportingTo) +',' ,  ',' + @ReportingToList + ',') > 0)
 )X  
 ) outtbl  
   

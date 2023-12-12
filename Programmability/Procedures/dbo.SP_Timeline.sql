@@ -1021,14 +1021,52 @@ from
   
   UNION ALL --TICKET ASSIGNEE LOG-- (2)  
   
-  select   
+    select   
    CONVERT(varchar, l.AssignToLogID) + '##AssigneeLog' AS [key],  
    l.ChangedBy,  
    null as EntityID,  
    '' as Company,   
    null as EntityContactID,   
    '' AS EntityContactIDStr,   
-   'AssigneeLog' AS Expr1,  
+    'AssigneeLog' AS Expr1,  
+   null as Looup,
+   '' AS SubSubType,
+   u.UserID as CreatedBy,   
+   (CASE WHEN l.OldAssignToID is null THEN '-' ELSE ISNULL(oa.Firstname,'') + ' ' +ISNULL(oa.Surname,'') END) + ' => ' + (CASE WHEN l.NewAssignToID is null THEN '-' ELSE ISNULL(na.Firstname,'') + ' ' +ISNULL(na.Surname,'') END) AS Description,   
+   '' AS Subject,   
+   l.DateChanged as DateCreated,   
+   l.DateChanged as Expr4,    
+   (CASE WHEN l.OldAssignToID is null THEN '-' ELSE ISNULL(oa.Firstname,'') + ' ' +ISNULL(oa.Surname,'') END) + ' => ' + (CASE WHEN l.NewAssignToID is null THEN '-' ELSE ISNULL(na.Firstname,'') + ' ' +ISNULL(na.Surname,'') END) AS Expr6,  
+   null as DivID,   
+   U.FirstName + ' ' + U.Surname AS  Created_By,   
+   l.ChangedBy as AssignedTo,   
+   0 AS Perc, CONVERT(int, l.AssignToLogID) AS ID,   
+   l.DateChanged AS StartDate,   
+   l.DateChanged AS EndDate,  
+   '' as LeadName,   
+   '' as DealName,  
+   '' as Location,  
+   l.Reason as Comments  
+  from assignto_logs l  
+  Left Join Users u   
+   on l.ChangedBy = u.UserID  
+  left join Users oa   
+   on l.OldAssignToID = oa.UserID  
+  left join Users na   
+   on l.NewAssignToID = na.UserID   
+  WHERE (@TicketID is not null and (l.DocID = @TicketID OR ISNULL(l.DocID,1) = ISNULL(@LinkedTicketID,0)) and l.Module = 'Ticket')  
+  or (@OnboardingID is not null and l.DocID = @OnboardingID and l.Module = 'OnboardAssignTo')
+
+    UNION ALL --REPORTTO LOG--   
+  
+  select   
+   CONVERT(varchar, l.AssignToLogID) + '##ReportingToLog' AS [key],  
+   l.ChangedBy,  
+   null as EntityID,  
+   '' as Company,   
+   null as EntityContactID,   
+   '' AS EntityContactIDStr,   
+   'ReportingToLog' AS Expr1,  
    null as Looup,
    '' AS SubSubType,
    u.UserID as CreatedBy,   
@@ -1049,17 +1087,12 @@ from
    l.Reason as Comments  
   from assignto_logs l  
   Left Join Users u   
-   on l.ChangedBy = u.UserID  
-  left join Users oa   
-   on l.OldAssignToID = oa.UserID  
+   on l.ChangedBy = u.UserID   
   left join Staff os   
-   on oa.StaffID = os.StaffID  
-  left join Users na   
-   on l.NewAssignToID = na.UserID  
+   on l.OldAssignToID = os.StaffID  
   left join Staff ns   
-   on na.StaffID = ns.StaffID  
-  WHERE (l.DocID = @TicketID OR ISNULL(l.DocID,1) = ISNULL(@LinkedTicketID,0))   
-   and l.Module = 'Ticket'  
+   on l.NewAssignToID = ns.StaffID  
+  WHERE @OnboardingID is not null and l.DocID = @OnboardingID and l.Module = 'OnboardReportingTo'
   
   UNION ALL --TICKET RESOLUTION LOG-- (2)  
   

@@ -37,7 +37,8 @@ CREATE PROCEDURE [dbo].[SP_STAFF_ONBOARD_LIST](
 @ShowArchived as BIT = 0,
 @StaffNumber as Nvarchar(max) = null,
 @CellNo as Nvarchar(max) = null,
-@IDNumber as Nvarchar(max) = null
+@IDNumber as Nvarchar(max) = null,
+@ReportingToList as Nvarchar(max) = null  
 )    
 as    
 BEGIN    
@@ -126,51 +127,51 @@ select @TotalCount=COUNT(s.StaffDetailsID)
  on s.StaffDetailsID=sopoa.StaffDetailID    
  left join OnboardJobDeparment ojd    
  on ob.DepartmentID = ojd.OnboardJobDepID    
- where (s.InActive is null or s.InActive != 1)  
+ where (s.InActive is null or s.InActive != 1)      
  and (@CitizenshipList is null or @CitizenshipList = '' OR CharIndex(',' + convert(varchar,s.CitizenshipID ) +',' ,  ',' + @CitizenshipList + ',') > 0)     
   and (@EmailAddress IS NULL OR s.EmailAddress like '%'+ @EmailAddress + '%')    
   and (@Name IS NULL OR (ISNULL(s.Firstname+' ','')+ISNULL(s.Surname,'')) like '%'+ @Name + '%')
   and (@StaffNumber IS NULL OR s.StaffNum like '%'+ @StaffNumber + '%')
-  and (@CellNo IS NULL OR s.TelNumber1 like '%'+ @CellNo + '%' OR s.TelNumber2 like '%'+ @CellNo + '%' OR s.TelNumber3 like '%'+ @CellNo + '%')
+    and (@CellNo IS NULL OR s.TelNumber1 like '%'+ @CellNo + '%' OR s.TelNumber2 like '%'+ @CellNo + '%' OR s.TelNumber3 like '%'+ @CellNo + '%')
   and (@IDNumber IS NULL OR s.IDNumber like '%'+ @IDNumber + '%')
   and (@RefNo IS NULL OR Cast(s.StaffDetailsID as nvarchar(max)) like '%'+ @RefNo + '%')    
-  AND ((@ShowConverted = 1 AND ob.IsConverted = 1) OR @ShowConverted = 0)    
+    AND ((@ShowConverted = 1 AND ob.IsConverted = 1) OR @ShowConverted = 0)    
   AND ((@ShowRejected = 1 AND ob.IsConverted = 0) OR @ShowRejected = 0)    
-   AND ((@ShowArchived = 1 AND ob.IsArchived = 1) OR (@ShowArchived = 0 AND ISNULL(ob.IsArchived,0) = 0))    
+     AND ((@ShowArchived = 1 AND ob.IsArchived = 1) OR (@ShowArchived = 0 AND ISNULL(ob.IsArchived,0) = 0))    
   and (@PassportNo IS NULL OR s.PassportNo like '%'+ @PassportNo + '%' OR s.IDNumber like '%'+ @PassportNo + '%')    
-  and (@RaceList is null or @RaceList = '' OR CharIndex(',' + convert(varchar,s.RaceID ) +',' ,  ',' + @RaceList + ',') > 0)    
+  and (@RaceList is null or @RaceList = '' OR CharIndex(',' + convert(varchar,s.RaceID ) +',' ,  ',' + @RaceList + ',') > 0)     
   and (@HowHereAboutUs is null or @HowHereAboutUs = '' OR CharIndex(',' + convert(varchar,r.HowDidYouHereAboutUs ) +',' ,  ',' + @HowHereAboutUs + ',') > 0)    
   and (@OnboardStatusList is null or @OnboardStatusList = '' OR CharIndex(',' + convert(varchar,s.OnboardStaffStatusID ) +',' ,  ',' + @OnboardStatusList + ',') > 0)    
   and (@RegionList is null or @RegionList = '' OR CharIndex(',' + convert(varchar,sopa.Region) +',' ,  ',' + @RegionList + ',') > 0    
-   OR CharIndex(',' + convert(varchar,sopoa.Region) +',' ,  ',' + @RegionList + ',') > 0)   
-    and (@AssignedToList is null or @AssignedToList = '' OR CharIndex(',' + convert(varchar,ob.AssignedTo) +',' ,  ',' + @AssignedToList + ',') > 0)   
+   OR CharIndex(',' + convert(varchar,sopoa.Region) +',' ,  ',' + @RegionList + ',') > 0)    
+and (@AssignedToList is null or @AssignedToList = '' OR CharIndex(',' + convert(varchar,ob.AssignedTo) +',' ,  ',' + @AssignedToList + ',') > 0)    
   and (@InterviewBoardList is null or @InterviewBoardList = '' OR CharIndex(',' + convert(varchar,ob.InterviewBoardID ) +',' ,  ',' + @InterviewBoardList + ',') > 0)    
   and (@InterviewStatusList is null or @InterviewStatusList = '' OR CharIndex(',' + convert(varchar,ob.StatusID ) +',' ,  ',' + @InterviewStatusList + ',') > 0)    
   and (@DepartmentList is null or @DepartmentList = '' OR ojd.DepartmentName LIKE '%' + @DepartmentList+ '%')    
   and (@IsAdmin = 1 OR (@IsAdmin != 1 AND @IsSSIPManager != 1 AND ob.DepartmentID IN (select DepartmentID from @DepartmentIDs))    
-  OR (@IsAdmin != 1 AND @IsSSIPManager = 1 AND (s.DepartmentID IN (select DivisionID from @DivisionIDs) OR ob.DepartmentID IS NULL)))    
-  and (@StaffDetailIDList is null or @StaffDetailIDList = '' OR CharIndex(',' + (convert(varchar, s.StaffDetailsID) + (CASE WHEN ob.OnboardingID IS NULL THEN '' ELSE '~' + convert(varchar, ob.OnboardingID) END)) +',' ,  ',' + @StaffDetailIDList + ',') > 0
-  
+ OR (@IsAdmin != 1 AND @IsSSIPManager = 1 AND (s.DepartmentID IN (select DivisionID from @DivisionIDs) OR ob.DepartmentID IS NULL))) 
+  and (@StaffDetailIDList is null or @StaffDetailIDList = '' OR CharIndex(',' + (convert(varchar, s.StaffDetailsID) + (CASE WHEN ob.OnboardingID IS NULL THEN '' ELSE '~' + convert(varchar, ob.OnboardingID) END)) +',' ,  ',' + @StaffDetailIDList + ',') > 
+0  
 )    
   and (@IsRecommandedSearch = 0 OR CharIndex(',' + convert(varchar, s.StaffDetailsID) +',' ,  ',' + @RecommendStaffDetailID + ',') > 0)    
   AND ((@TimelineOnboardStatusList ='' AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL) OR    
 (@TimelineOnboardStatusList !='' AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL AND s.StaffDetailsID IN (select lst.StaffDetailID from OnboardStatus_Log lst where lst.StatusType = 'OnboardStaff' AND CHARINDEX(','+ convert(varchar,lst.StatusID)+
   
 ',',','+@TimelineOnboardStatusList+',')>0)) OR    
-(@TimelineOnboardStatusList = '' AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND s.StaffDetailsID IN (select lst.StaffDetailID from OnboardStatus_Log lst where lst.StatusType = 'OnboardStaff' AND CAST(lst.Date as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateTo as DATE))) OR    
-(@TimelineOnboardStatusList !='' AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND s.StaffDetailsID IN (select lst.StaffDetailID from OnboardStatus_Log lst where lst.StatusType = 'OnboardStaff' AND  CAST(lst.Date as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateTo as DATE) AND  CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineOnboardStatusList+',')>0))    
-)    
+(@TimelineOnboardStatusList = '' AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND s.StaffDetailsID IN (select lst.StaffDetailID from OnboardStatus_Log lst where lst.StatusType = 'OnboardStaff' AND CAST(lst.Date as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateTo as DATE))) OR  (@TimelineOnboardStatusList !='' AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND s.StaffDetailsID IN (select lst.StaffDetailID from OnboardStatus_Log lst where lst.StatusType = 'OnboardStaff' AND  CAST(lst.Date as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateTo as DATE) AND  CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineOnboardStatusList+',')>0))   )    
 AND ((@TimelineInterviewStatusList ='' AND @TimelineInterviewDateFrom IS NULL AND @TimelineInterviewDateTo IS NULL) OR    
 (@TimelineInterviewStatusList !='' AND @TimelineInterviewDateFrom IS NULL AND @TimelineInterviewDateTo IS NULL AND s.StaffDetailsID IN (select lst.StaffDetailID from OnboardStatus_Log lst where lst.StatusType = 'Onboard' AND CHARINDEX(','+ convert(varchar
   
 ,lst.StatusID)+',',','+@TimelineInterviewStatusList+',')>0)) OR    
 (@TimelineInterviewStatusList ='' AND @TimelineInterviewDateFrom IS NOT NULL AND @TimelineInterviewDateTo IS NOT NULL AND s.StaffDetailsID IN (select lst.StaffDetailID from OnboardStatus_Log lst where lst.StatusType = 'Onboard' AND CAST(lst.Date as DATE) 
+  
 >= CAST(@TimelineInterviewDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineInterviewDateTo as DATE))) OR    
 (@TimelineInterviewStatusList !='' AND @TimelineInterviewDateFrom IS NOT NULL AND @TimelineInterviewDateTo IS NOT NULL AND s.StaffDetailsID IN (select lst.StaffDetailID from OnboardStatus_Log lst where lst.StatusType = 'Onboard' AND CAST(lst.Date as DATE)
   
  >= CAST(@TimelineInterviewDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineInterviewDateTo as DATE) AND  CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineInterviewStatusList+',')>0))    
 )    
 AND (@ProjectIDList ='' OR ob.DepartmentID in (select OnboardJobDepID from OnboardJobDeparment where CHARINDEX(','+ convert(varchar,ProjectID)+',',','+@ProjectIDList+',')>0))    
+AND (@ReportingToList is null or @ReportingToList = '' OR CharIndex(',' + convert(varchar,ob.ReportingTo) +',' ,  ',' + @ReportingToList + ',') > 0)
     
 Declare @Count int=0    
 select @Count=COUNT(s.StaffDetailsID)    
@@ -185,8 +186,7 @@ select @Count=COUNT(s.StaffDetailsID)
  on s.StaffDetailsID=sopoa.StaffDetailID    
  left join OnboardJobDeparment ojd    
  on ob.DepartmentID = ojd.OnboardJobDepID    
- where (s.InActive is null or s.InActive != 1)  
-  AND  ((@ShowConverted = 0 AND @ShowRejected = 0 AND ob.IsConverted IS NULL) OR ((@ShowConverted = 1 OR @ShowRejected = 1) AND ob.IsConverted IS NOT NULL))  
+ where (s.InActive is null or s.InActive != 1)      
  and (@CitizenshipList is null or @CitizenshipList = '' OR CharIndex(',' + convert(varchar,s.CitizenshipID ) +',' ,  ',' + @CitizenshipList + ',') > 0)     
   and (@EmailAddress IS NULL OR s.EmailAddress like '%'+ @EmailAddress + '%')    
   and (@Name IS NULL OR (ISNULL(s.Firstname+' ','')+ISNULL(s.Surname,'')) like '%'+ @Name + '%')
@@ -194,11 +194,11 @@ select @Count=COUNT(s.StaffDetailsID)
     and (@CellNo IS NULL OR s.TelNumber1 like '%'+ @CellNo + '%' OR s.TelNumber2 like '%'+ @CellNo + '%' OR s.TelNumber3 like '%'+ @CellNo + '%')
   and (@IDNumber IS NULL OR s.IDNumber like '%'+ @IDNumber + '%')
   and (@RefNo IS NULL OR Cast(s.StaffDetailsID as nvarchar(max)) like '%'+ @RefNo + '%')    
-   AND ((@ShowConverted = 1 AND ob.IsConverted = CAST(1 as bit)) OR @ShowConverted = 0)    
-  AND ((@ShowRejected = 1 AND ob.IsConverted = CAST(0 as bit)) OR @ShowRejected = 0)    
+    AND ((@ShowConverted = 1 AND ob.IsConverted = 1) OR @ShowConverted = 0)    
+  AND ((@ShowRejected = 1 AND ob.IsConverted = 0) OR @ShowRejected = 0)    
      AND ((@ShowArchived = 1 AND ob.IsArchived = 1) OR (@ShowArchived = 0 AND ISNULL(ob.IsArchived,0) = 0))    
   and (@PassportNo IS NULL OR s.PassportNo like '%'+ @PassportNo + '%' OR s.IDNumber like '%'+ @PassportNo + '%')    
-  and (@RaceList is null or @RaceList = '' OR CharIndex(',' + convert(varchar,s.RaceID ) +',' ,  ',' + @RaceList + ',') > 0)    
+  and (@RaceList is null or @RaceList = '' OR CharIndex(',' + convert(varchar,s.RaceID ) +',' ,  ',' + @RaceList + ',') > 0)     
   and (@HowHereAboutUs is null or @HowHereAboutUs = '' OR CharIndex(',' + convert(varchar,r.HowDidYouHereAboutUs ) +',' ,  ',' + @HowHereAboutUs + ',') > 0)    
   and (@OnboardStatusList is null or @OnboardStatusList = '' OR CharIndex(',' + convert(varchar,s.OnboardStaffStatusID ) +',' ,  ',' + @OnboardStatusList + ',') > 0)    
   and (@RegionList is null or @RegionList = '' OR CharIndex(',' + convert(varchar,sopa.Region) +',' ,  ',' + @RegionList + ',') > 0    
@@ -208,30 +208,30 @@ and (@AssignedToList is null or @AssignedToList = '' OR CharIndex(',' + convert(
   and (@InterviewStatusList is null or @InterviewStatusList = '' OR CharIndex(',' + convert(varchar,ob.StatusID ) +',' ,  ',' + @InterviewStatusList + ',') > 0)    
   and (@DepartmentList is null or @DepartmentList = '' OR ojd.DepartmentName LIKE '%' + @DepartmentList+ '%')    
   and (@IsAdmin = 1 OR (@IsAdmin != 1 AND @IsSSIPManager != 1 AND ob.DepartmentID IN (select DepartmentID from @DepartmentIDs))    
- OR (@IsAdmin != 1 AND @IsSSIPManager = 1 AND (s.DepartmentID IN (select DivisionID from @DivisionIDs) OR ob.DepartmentID IS NULL)))   
-  and (@StaffDetailIDList is null or @StaffDetailIDList = '' OR CharIndex(',' + (convert(varchar, s.StaffDetailsID) + (CASE WHEN ob.OnboardingID IS NULL THEN '' ELSE '~' + convert(varchar, ob.OnboardingID) END)) +',' ,  ',' + @StaffDetailIDList + ',') > 0
-  
+ OR (@IsAdmin != 1 AND @IsSSIPManager = 1 AND (s.DepartmentID IN (select DivisionID from @DivisionIDs) OR ob.DepartmentID IS NULL))) 
+  and (@StaffDetailIDList is null or @StaffDetailIDList = '' OR CharIndex(',' + (convert(varchar, s.StaffDetailsID) + (CASE WHEN ob.OnboardingID IS NULL THEN '' ELSE '~' + convert(varchar, ob.OnboardingID) END)) +',' ,  ',' + @StaffDetailIDList + ',') > 
+0  
 )    
   and (@IsRecommandedSearch = 0 OR CharIndex(',' + convert(varchar, s.StaffDetailsID) +',' ,  ',' + @RecommendStaffDetailID + ',') > 0)    
   AND ((@TimelineOnboardStatusList ='' AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL) OR    
 (@TimelineOnboardStatusList !='' AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL AND s.StaffDetailsID IN (select lst.StaffDetailID from OnboardStatus_Log lst where lst.StatusType = 'OnboardStaff' AND CHARINDEX(','+ convert(varchar,lst.StatusID)+
   
 ',',','+@TimelineOnboardStatusList+',')>0)) OR    
-(@TimelineOnboardStatusList = '' AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND s.StaffDetailsID IN (select lst.StaffDetailID from OnboardStatus_Log lst where lst.StatusType = 'OnboardStaff' AND CAST(lst.Date as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateTo as DATE))) OR    
-(@TimelineOnboardStatusList !='' AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND s.StaffDetailsID IN (select lst.StaffDetailID from OnboardStatus_Log lst where lst.StatusType = 'OnboardStaff' AND  CAST(lst.Date as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateTo as DATE) AND  CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineOnboardStatusList+',')>0))    
-)    
+(@TimelineOnboardStatusList = '' AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND s.StaffDetailsID IN (select lst.StaffDetailID from OnboardStatus_Log lst where lst.StatusType = 'OnboardStaff' AND CAST(lst.Date as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateTo as DATE))) OR  (@TimelineOnboardStatusList !='' AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND s.StaffDetailsID IN (select lst.StaffDetailID from OnboardStatus_Log lst where lst.StatusType = 'OnboardStaff' AND  CAST(lst.Date as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateTo as DATE) AND  CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineOnboardStatusList+',')>0))   )    
 AND ((@TimelineInterviewStatusList ='' AND @TimelineInterviewDateFrom IS NULL AND @TimelineInterviewDateTo IS NULL) OR    
 (@TimelineInterviewStatusList !='' AND @TimelineInterviewDateFrom IS NULL AND @TimelineInterviewDateTo IS NULL AND s.StaffDetailsID IN (select lst.StaffDetailID from OnboardStatus_Log lst where lst.StatusType = 'Onboard' AND CHARINDEX(','+ convert(varchar
   
 ,lst.StatusID)+',',','+@TimelineInterviewStatusList+',')>0)) OR    
 (@TimelineInterviewStatusList ='' AND @TimelineInterviewDateFrom IS NOT NULL AND @TimelineInterviewDateTo IS NOT NULL AND s.StaffDetailsID IN (select lst.StaffDetailID from OnboardStatus_Log lst where lst.StatusType = 'Onboard' AND CAST(lst.Date as DATE) 
+  
 >= CAST(@TimelineInterviewDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineInterviewDateTo as DATE))) OR    
 (@TimelineInterviewStatusList !='' AND @TimelineInterviewDateFrom IS NOT NULL AND @TimelineInterviewDateTo IS NOT NULL AND s.StaffDetailsID IN (select lst.StaffDetailID from OnboardStatus_Log lst where lst.StatusType = 'Onboard' AND CAST(lst.Date as DATE)
   
  >= CAST(@TimelineInterviewDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineInterviewDateTo as DATE) AND  CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineInterviewStatusList+',')>0))    
 )    
 AND (@ProjectIDList ='' OR ob.DepartmentID in (select OnboardJobDepID from OnboardJobDeparment where CHARINDEX(','+ convert(varchar,ProjectID)+',',','+@ProjectIDList+',')>0))    
-    
+AND (@ReportingToList is null or @ReportingToList = '' OR CharIndex(',' + convert(varchar,ob.ReportingTo) +',' ,  ',' + @ReportingToList + ',') > 0)
+
 select @Count AS 'RowCount',  
 s.StaffDetailsID,  
 s.Firstname FirstName,  
@@ -300,8 +300,6 @@ s.WorkPermitNo,
  ISNULL((select TOP 1 StatusColor from StatusViewColumn where ISNULL(isListStatus,0) = 0 AND RoleID = @RoleID AND ClassType = 'OnboardStatus' AND StatusID = ob.StatusID AND LinkTo = ob.InterviewBoardID),'#000000')) as StatusColor,    
  OSSDC.Date as OnboardStaffStatusDateChange,  
  OBSDC.Date as OnboardStatusDateChange,  
- --(select TOP 1 Date from OnboardStatus_Log where StaffDetailID = s.StaffDetailsID AND StatusType = 'OnboardStaff' order by Date desc) as OnboardStaffStatusDateChange,    
- --(select TOP 1 Date from OnboardStatus_Log where StaffDetailID = s.StaffDetailsID AND (OnboardingID IS NULL OR OnboardingID = ob.OnboardingID) AND StatusType = 'Onboard' order by Date desc) as OnboardStatusDateChange,    
  ISNULL(sopa.Region,sopoa.Region) as Region,ob.OnboardingID,    
  (select COUNT(*) from Lookup where Class = 'StaffDoc' AND value2 LIKE '%Onboard%') as TotalDoc,    
  (select COUNT(*) from StaffDoc where StaffDetailId = s.StaffDetailsID AND OnboardingID = ob.OnboardingID) as UploadedDoc,    
@@ -372,8 +370,7 @@ s.WorkPermitNo,
  on s.StaffDetailsID=sopa.StaffDetailID    
  left join (select * from StaffOnboardAddress where AddressType = 'Postal Address') sopoa    
  on s.StaffDetailsID=sopoa.StaffDetailID    
- where (s.InActive is null or s.InActive != 1 )  
- AND  ((@ShowConverted = 0 AND @ShowRejected = 0 AND ob.IsConverted IS NULL) OR ((@ShowConverted = 1 OR @ShowRejected = 1) AND ob.IsConverted IS NOT NULL))  
+ where (s.InActive is null or s.InActive != 1)      
  and (@CitizenshipList is null or @CitizenshipList = '' OR CharIndex(',' + convert(varchar,s.CitizenshipID ) +',' ,  ',' + @CitizenshipList + ',') > 0)     
   and (@EmailAddress IS NULL OR s.EmailAddress like '%'+ @EmailAddress + '%')    
   and (@Name IS NULL OR (ISNULL(s.Firstname+' ','')+ISNULL(s.Surname,'')) like '%'+ @Name + '%')
@@ -381,8 +378,8 @@ s.WorkPermitNo,
     and (@CellNo IS NULL OR s.TelNumber1 like '%'+ @CellNo + '%' OR s.TelNumber2 like '%'+ @CellNo + '%' OR s.TelNumber3 like '%'+ @CellNo + '%')
   and (@IDNumber IS NULL OR s.IDNumber like '%'+ @IDNumber + '%')
   and (@RefNo IS NULL OR Cast(s.StaffDetailsID as nvarchar(max)) like '%'+ @RefNo + '%')    
-    AND ((@ShowConverted = 1 AND ob.IsConverted = CAST(1 as bit)) OR @ShowConverted = 0)    
-  AND ((@ShowRejected = 1 AND ob.IsConverted = CAST(0 as bit)) OR @ShowRejected = 0)    
+    AND ((@ShowConverted = 1 AND ob.IsConverted = 1) OR @ShowConverted = 0)    
+  AND ((@ShowRejected = 1 AND ob.IsConverted = 0) OR @ShowRejected = 0)    
      AND ((@ShowArchived = 1 AND ob.IsArchived = 1) OR (@ShowArchived = 0 AND ISNULL(ob.IsArchived,0) = 0))    
   and (@PassportNo IS NULL OR s.PassportNo like '%'+ @PassportNo + '%' OR s.IDNumber like '%'+ @PassportNo + '%')    
   and (@RaceList is null or @RaceList = '' OR CharIndex(',' + convert(varchar,s.RaceID ) +',' ,  ',' + @RaceList + ',') > 0)     
@@ -390,23 +387,21 @@ s.WorkPermitNo,
   and (@OnboardStatusList is null or @OnboardStatusList = '' OR CharIndex(',' + convert(varchar,s.OnboardStaffStatusID ) +',' ,  ',' + @OnboardStatusList + ',') > 0)    
   and (@RegionList is null or @RegionList = '' OR CharIndex(',' + convert(varchar,sopa.Region) +',' ,  ',' + @RegionList + ',') > 0    
    OR CharIndex(',' + convert(varchar,sopoa.Region) +',' ,  ',' + @RegionList + ',') > 0)    
-   and (@AssignedToList is null or @AssignedToList = '' OR CharIndex(',' + convert(varchar,ob.AssignedTo) +',' ,  ',' + @AssignedToList + ',') > 0)    
+and (@AssignedToList is null or @AssignedToList = '' OR CharIndex(',' + convert(varchar,ob.AssignedTo) +',' ,  ',' + @AssignedToList + ',') > 0)    
   and (@InterviewBoardList is null or @InterviewBoardList = '' OR CharIndex(',' + convert(varchar,ob.InterviewBoardID ) +',' ,  ',' + @InterviewBoardList + ',') > 0)    
   and (@InterviewStatusList is null or @InterviewStatusList = '' OR CharIndex(',' + convert(varchar,ob.StatusID ) +',' ,  ',' + @InterviewStatusList + ',') > 0)    
   and (@DepartmentList is null or @DepartmentList = '' OR ojd.DepartmentName LIKE '%' + @DepartmentList+ '%')    
   and (@IsAdmin = 1 OR (@IsAdmin != 1 AND @IsSSIPManager != 1 AND ob.DepartmentID IN (select DepartmentID from @DepartmentIDs))    
-  OR (@IsAdmin != 1 AND @IsSSIPManager = 1 AND (s.DepartmentID IN (select DivisionID from @DivisionIDs) OR ob.DepartmentID IS NULL)))   
-  and (@StaffDetailIDList is null or @StaffDetailIDList = '' OR CharIndex(',' + (convert(varchar, s.StaffDetailsID) + (CASE WHEN ob.OnboardingID IS NULL THEN '' ELSE '~' + convert(varchar, ob.OnboardingID) END)) +',' ,  ',' + @StaffDetailIDList + ',') >  
- 
-0)    
+ OR (@IsAdmin != 1 AND @IsSSIPManager = 1 AND (s.DepartmentID IN (select DivisionID from @DivisionIDs) OR ob.DepartmentID IS NULL))) 
+  and (@StaffDetailIDList is null or @StaffDetailIDList = '' OR CharIndex(',' + (convert(varchar, s.StaffDetailsID) + (CASE WHEN ob.OnboardingID IS NULL THEN '' ELSE '~' + convert(varchar, ob.OnboardingID) END)) +',' ,  ',' + @StaffDetailIDList + ',') > 
+0  
+)    
   and (@IsRecommandedSearch = 0 OR CharIndex(',' + convert(varchar, s.StaffDetailsID) +',' ,  ',' + @RecommendStaffDetailID + ',') > 0)    
   AND ((@TimelineOnboardStatusList ='' AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL) OR    
 (@TimelineOnboardStatusList !='' AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL AND s.StaffDetailsID IN (select lst.StaffDetailID from OnboardStatus_Log lst where lst.StatusType = 'OnboardStaff' AND CHARINDEX(','+ convert(varchar,lst.StatusID)+
   
 ',',','+@TimelineOnboardStatusList+',')>0)) OR    
-(@TimelineOnboardStatusList = '' AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND s.StaffDetailsID IN (select lst.StaffDetailID from OnboardStatus_Log lst where lst.StatusType = 'OnboardStaff' AND CAST(lst.Date as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateTo as DATE))) OR    
-(@TimelineOnboardStatusList !='' AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND s.StaffDetailsID IN (select lst.StaffDetailID from OnboardStatus_Log lst where lst.StatusType = 'OnboardStaff' AND  CAST(lst.Date as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateTo as DATE) AND  CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineOnboardStatusList+',')>0))    
-)    
+(@TimelineOnboardStatusList = '' AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND s.StaffDetailsID IN (select lst.StaffDetailID from OnboardStatus_Log lst where lst.StatusType = 'OnboardStaff' AND CAST(lst.Date as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateTo as DATE))) OR  (@TimelineOnboardStatusList !='' AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND s.StaffDetailsID IN (select lst.StaffDetailID from OnboardStatus_Log lst where lst.StatusType = 'OnboardStaff' AND  CAST(lst.Date as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateTo as DATE) AND  CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineOnboardStatusList+',')>0))   )    
 AND ((@TimelineInterviewStatusList ='' AND @TimelineInterviewDateFrom IS NULL AND @TimelineInterviewDateTo IS NULL) OR    
 (@TimelineInterviewStatusList !='' AND @TimelineInterviewDateFrom IS NULL AND @TimelineInterviewDateTo IS NULL AND s.StaffDetailsID IN (select lst.StaffDetailID from OnboardStatus_Log lst where lst.StatusType = 'Onboard' AND CHARINDEX(','+ convert(varchar
   
@@ -419,7 +414,8 @@ AND ((@TimelineInterviewStatusList ='' AND @TimelineInterviewDateFrom IS NULL AN
  >= CAST(@TimelineInterviewDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineInterviewDateTo as DATE) AND  CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineInterviewStatusList+',')>0))    
 )    
 AND (@ProjectIDList ='' OR ob.DepartmentID in (select OnboardJobDepID from OnboardJobDeparment where CHARINDEX(','+ convert(varchar,ProjectID)+',',','+@ProjectIDList+',')>0))    
-    order by    
+AND (@ReportingToList is null or @ReportingToList = '' OR CharIndex(',' + convert(varchar,ob.ReportingTo) +',' ,  ',' + @ReportingToList + ',') > 0)
+  order by    
 CASE WHEN @SortBy = 1 AND @SortOrder = 'ASC'    
             THEN s.Firstname END ASC,    
       CASE WHEN @SortBy = 1 AND @SortOrder = 'DESC'    
@@ -666,6 +662,7 @@ AND ((@TimelineInterviewStatusList ='' AND @TimelineInterviewDateFrom IS NULL AN
  >= CAST(@TimelineInterviewDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineInterviewDateTo as DATE) AND  CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineInterviewStatusList+',')>0))    
 )    
 AND (@ProjectIDList ='' OR ob.DepartmentID in (select OnboardJobDepID from OnboardJobDeparment where CHARINDEX(','+ convert(varchar,ProjectID)+',',','+@ProjectIDList+',')>0))    
+AND (@ReportingToList is null or @ReportingToList = '' OR CharIndex(',' + convert(varchar,ob.ReportingTo) +',' ,  ',' + @ReportingToList + ',') > 0)
 Group by s.OnboardStaffStatusID,os.Value    
 ) SLCOUNT    
 ON SL.Status=SLCOUNT.Status    
