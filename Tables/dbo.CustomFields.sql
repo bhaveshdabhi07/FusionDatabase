@@ -10,7 +10,7 @@
   [DefaultVal] [varchar](50) NULL,
   [qfSQL] [varchar](500) NULL,
   [qfType] [varchar](50) NULL,
-  [FieldDescription] [varchar](max) NULL,
+  [FieldDescription] [varchar](500) NULL,
   [isRequired] [int] NULL,
   [LineColour] [varchar](50) NULL,
   [DisableOnApp] [bit] NULL,

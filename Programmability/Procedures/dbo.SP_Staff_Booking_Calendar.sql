@@ -19,6 +19,7 @@ Note			  :
 BEGIN
 SELECT
 SBD.BookingDateID AS id, 
+CAST(SBD.StaffID as varchar(10)) as resourceId,
 ('<b>'+(ST.Value)+'</b> : '+(CONVERT(VARCHAR(10), CAST(SBD.StartTime AS TIME), 0) + ' - ' +CONVERT(VARCHAR(10), CAST(SBD.EndTime AS TIME), 0)) +
 '<br/><b>Pay Rate</b> : ' + FORMAT(ISNULL(SBD.Payrate,0), 'N', 'en-us') + '<br/><b>Notes</b> :' + ISNULL(SBD.Notes,'') + '<br/>'+(CASE WHEN ISNULL(SCST.Value,'') = '' THEN '' ELSE '<span class="StatusBorder" style="width:auto !important;padding:5px 10px !important; background-color:' + ISNULL(SCST.Colour,'#000000') + ';">' + UPPER(ISNULL(SCST.Value,'')) + '</span>' END) +'<label class="btn btn-sm iconBtn" style="background-color:white;margin-left:5px;" onclick="DeleteBookingDate('+CAST(SBD.BookingDateID as varchar(10))+')"><span class="GlyphPro glyphicons-bin" style="color:red;"></span></label><br/>') as title, 
 CONVERT(DATETIME, CONVERT(CHAR(8), SBD.Date, 112) + ' ' + CONVERT(CHAR(8), SBD.StartTime, 108)) as StartDate,
