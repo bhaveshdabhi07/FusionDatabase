@@ -24,6 +24,7 @@ DECLARE @StartDate datetime
 DECLARE @EndDate datetime
 DECLARE @Description nvarchar(max)
 DECLARE @ProjectID int
+DECLARE @DivisionID int
 
 select @EntityID = sc.EntityID,
 @EntityName = e.Company,
@@ -33,11 +34,13 @@ select @EntityID = sc.EntityID,
 @Description = sc.Description
 from StaffCalendar sc join Entity e on sc.EntityID = e.EntityID where StaffCalendarID = @StaffCalendarID
 
+set @DivisionID = (select Top 1 DivisionID from EntityDivision where EntityID = @EntityID)
+
 set @ProjectID = (select TOP 1 ProjectID from Projects where EntityID = @EntityID AND ProjectStateID = @ActiveID AND ISNULL(isJob,0) = 0)
 IF(@ProjectID IS NULL)
 BEGIN
-	insert into Projects(EntityID,EntityContactID,ProjectName,ProjectStateID,DateStart,DateEnd,ProjectNotes,isJob,CreatedBy,DateAdded,IsInActive)
-	values(@EntityID,@EntityContactID,@EntityName + CONVERT(varchar,@StartDate,112),@ActiveID,@StartDate,@EndDate,@Description,0,@UserID,GETDATE(),0)
+	insert into Projects(EntityID,EntityContactID,ProjectName,ProjectStateID,DateStart,DateEnd,ProjectNotes,isJob,CreatedBy,DateAdded,IsInActive,DivID)
+	values(@EntityID,@EntityContactID,@EntityName + CONVERT(varchar,@StartDate,112),@ActiveID,@StartDate,@EndDate,@Description,0,@UserID,GETDATE(),0,@DivisionID)
 	set @ProjectID=SCOPE_IDENTITY()
 END
 
@@ -97,7 +100,9 @@ BEGIN
 		values(@ModuleID,@StaffID)
 	  END
 
-	  exec SP_Timesheet_Save 0,@EntityID,@ProjectID,@moduleID,@Date,@Hours,null,@Notes,@ForUserID,@UserID,null,@DevApptStatusID,null,null,@TimeTicks
+	  DECLARE @RefNo varchar(50) = ('StaffBooking#' + CAST(@StaffCalendarID as varchar(50)))
+
+	  exec SP_Timesheet_Save 0,@EntityID,@ProjectID,@moduleID,@Date,@Hours,@RefNo,@Notes,@ForUserID,@UserID,0,@DevApptStatusID,null,null,@TimeTicks
 
       FETCH NEXT FROM db_cursor INTO @StaffID,@Date,@StartTime,@EndTime,@ShiftTypeID,@ShiftType,@Hours,@Notes
 END 
