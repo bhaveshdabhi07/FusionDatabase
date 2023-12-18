@@ -152,7 +152,7 @@ LEFT JOIN BatchTimesheet bt
                                                 ON T.UniqueGroupID = bt.UniqueGroupID
 LEFT JOIN TimesheetBatch tb
 ON bt.BatchID = tb.BatchID
-                                WHERE (ISNULL(S.isActive,0) = 1 AND CAST(ISNULL(S.TerminationDate,GETDATE()) as date) <= CAST(GETDATE() as date)) AND                                
+                                WHERE (ISNULL(S.isActive,0) = 1 AND (S.TerminationDate IS NULL OR CAST(S.TerminationDate as date) >= CAST(GETDATE() as date))) AND                                
 (T.TimesheetDate between convert(varchar,@PeriodStart,111) + ' 00:00:00' and convert(varchar,@PeriodEnd ,111) + ' 23:59:59')
                                 AND
                                 (@PositionList = '0' OR  charindex( ',' + (convert(varchar, S.position) + ','), ',' + @PositionList + ',',0) > 0)
