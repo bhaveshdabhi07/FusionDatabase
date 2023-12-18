@@ -102,6 +102,8 @@ BEGIN
 
 	  DECLARE @RefNo varchar(50) = ('StaffBooking#' + CAST(@StaffCalendarID as varchar(50)))
 
+	  set @Date = CONVERT(DATETIME, CONVERT(CHAR(8), @Date, 112) + ' ' + CONVERT(CHAR(8), @StartTime, 108))
+
 	  exec SP_Timesheet_Save 0,@EntityID,@ProjectID,@moduleID,@Date,@Hours,@RefNo,@Notes,@ForUserID,@UserID,0,@DevApptStatusID,null,null,@TimeTicks
 
       FETCH NEXT FROM db_cursor INTO @StaffID,@Date,@StartTime,@EndTime,@ShiftTypeID,@ShiftType,@Hours,@Notes

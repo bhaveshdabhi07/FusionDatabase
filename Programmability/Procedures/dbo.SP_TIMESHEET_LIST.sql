@@ -135,7 +135,9 @@ T.Location,
 (select COUNT(*) from EntityDocument where TimesheetID = T.TimesheetID) as TSDocument,
 (select TOP 1 Date from TimesheetStatusLog where TimesheetID = T.DevApptID order by Date desc) as DateChanged,
 ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserId AND StatusID = T.DevApptStatus AND isListStatus = 1 AND ClassType = 'DevApptStatus'),
-			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleID AND StatusID = T.DevApptStatus AND isListStatus = 1 AND ClassType = 'DevApptStatus'),'#000000')) as StatusColor
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleID AND StatusID = T.DevApptStatus AND isListStatus = 1 AND ClassType = 'DevApptStatus'),'#000000')) as StatusColor,
+T.StartTime,
+T.EndTime
 from V_TIMESHEET_LIST T        
 WHERE (T.TimesheetDate BETWEEN @FromDate AND @ToDate OR (@FromDate IS NULL AND @ToDate IS Null))   
 AND (@BillPeriodStart IS NULL OR CAST(T.TimesheetDate as date) >= CAST(@BillPeriodStart as date))
@@ -252,6 +254,14 @@ CASE WHEN @SortBy = 19 AND @SortOrder = 'ASC'
             THEN ProjectID  END ASC,        
       CASE WHEN @SortBy = 20 AND @SortOrder = 'DESC'        
             THEN ProjectID END DESC, 
+CASE WHEN @SortBy = 21 AND @SortOrder = 'ASC'        
+            THEN StartTime  END ASC,        
+      CASE WHEN @SortBy = 21 AND @SortOrder = 'DESC'        
+            THEN StartTime END DESC, 
+CASE WHEN @SortBy = 22 AND @SortOrder = 'ASC'        
+            THEN EndTime  END ASC,        
+      CASE WHEN @SortBy = 22 AND @SortOrder = 'DESC'        
+            THEN EndTime END DESC, 
 CASE WHEN @SortBy = 0          
             THEN CapturedDate END DESC        
 OFFSET     @Start ROWS          --< No. of rows to skip        

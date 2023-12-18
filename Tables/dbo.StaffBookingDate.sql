@@ -12,6 +12,8 @@
   [ReplaceTo] [int] NULL,
   [StatusID] [int] NULL,
   [Notes] [varchar](max) NULL,
+  [ImagePath] [varchar](50) NULL,
+  [TimesheetPONumber] [varchar](50) NULL,
   CONSTRAINT [PK_StaffBookingDate] PRIMARY KEY CLUSTERED ([BookingDateID])
 )
 ON [PRIMARY]

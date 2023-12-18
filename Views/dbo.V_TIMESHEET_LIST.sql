@@ -70,7 +70,9 @@ tm.Location,
 ISNULL((select ISNULL(RateAmount,0) from RateCardAmount rc where ISNULL(rc.IsFixedMonthlyRate,0) = 0 AND ISNULL(rc.IsCostToCompany,0) = 0 AND 
 ISNULL(rc.IsFixedClientRate,0) = 0 AND ISNULL(rc.IsCostPlusMarkup,0) = 0 AND ISNULL(rc.IsCostPlusValue,0) = 0
 AND tm.ProjectID = rc.ProjectID AND tm.ModuleID = rc.ModuleID AND sf.StaffID = rc.ConsultantID
-AND (CAST(rc.ValidFrom as date) <= CAST(tm.TimesheetDate as date) AND CAST(rc.ValidTo as date) >= CAST(tm.TimesheetDate as date))),0) as RateAmount
+AND (CAST(rc.ValidFrom as date) <= CAST(tm.TimesheetDate as date) AND CAST(rc.ValidTo as date) >= CAST(tm.TimesheetDate as date))),0) as RateAmount,
+FORMAT(dev.Date, N'HH:mm') as StartTime,
+FORMAT(dev.EndDate, N'HH:mm') as EndTime
 from Timesheet tm
 join DevAppointment dev
 on tm.DevApptID = dev.DevApptID
