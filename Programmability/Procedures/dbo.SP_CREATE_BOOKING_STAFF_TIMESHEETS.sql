@@ -7,6 +7,7 @@ CREATE PROCEDURE [dbo].[SP_CREATE_BOOKING_STAFF_TIMESHEETS]
 )
 AS
 
+DECLARE @StatusForTimesheetCreate varchar(10) = (select top 1 SettingValue from SystemSetting where SettingName = 'TIMESHEET_CREATE_CALENDAR_STATUS')
 DECLARE @ActiveID int = (select top 1 ProjectStateID from ProjectState where ProjectState = 'Active')
 DECLARE @DevApptStatusID int = (select top 1 LookupID from Lookup where Class = 'DevApptStatus' AND Value = 'Open')
 DECLARE @ModuleStatusID int = (select top 1 LookupID from Lookup where Class = 'modulestatus' AND Value = 'Active')
@@ -56,14 +57,16 @@ CREATE TABLE #BookingDatesList
 	ShiftTypeID int,
 	ShiftType varchar(100),
 	Hours int,
-	Notes varchar(max)
+	Notes varchar(max),
+	Subject varchar(max)
 )
 
 insert into #BookingDatesList
-select BookingDateID,StaffID,Date,StartTime,EndTime,ShiftTypeID,l.Value,Hours,Notes 
-from StaffBookingDate 
-left join Lookup l on ShiftTypeID = LookupID
-where StaffCalendarID = @StaffCalendarID AND ReplaceTo IS NULL AND ReplaceReasonID IS NULL
+select sbd.BookingDateID,sbd.StaffID,sbd.Date,sbd.StartTime,sbd.EndTime,sbd.ShiftTypeID,l.Value,sbd.Hours,sbd.Notes,ISNULL(sbd.TimesheetPONumber,sc.PONumber)
+from StaffBookingDate sbd
+join StaffCalendar sc on sbd.StaffCalendarID = sc.StaffCalendarID
+left join Lookup l on sbd.ShiftTypeID = LookupID
+where sbd.StaffCalendarID = @StaffCalendarID AND ReplaceTo IS NULL AND ReplaceReasonID IS NULL
 
 Declare @StaffID int
 Declare @Date datetime
@@ -73,13 +76,14 @@ Declare @ShiftTypeID int
 Declare @ShiftType varchar(100)
 Declare @Hours int
 Declare @Notes varchar(max)
+Declare @Subject varchar(max)
 
 DECLARE db_cursor CURSOR FOR 
-SELECT StaffID,Date,StartTime,EndTime,ShiftTypeID,ShiftType,Hours,Notes 
+SELECT StaffID,Date,StartTime,EndTime,ShiftTypeID,ShiftType,Hours,Notes,Subject
 FROM #BookingDatesList 
 
 OPEN db_cursor  
-FETCH NEXT FROM db_cursor INTO @StaffID,@Date,@StartTime,@EndTime,@ShiftTypeID,@ShiftType,@Hours,@Notes
+FETCH NEXT FROM db_cursor INTO @StaffID,@Date,@StartTime,@EndTime,@ShiftTypeID,@ShiftType,@Hours,@Notes,@Subject
 
 WHILE @@FETCH_STATUS = 0  
 BEGIN  
@@ -100,17 +104,25 @@ BEGIN
 		values(@ModuleID,@StaffID)
 	  END
 
-	  DECLARE @RefNo varchar(50) = ('StaffBooking#' + CAST(@StaffCalendarID as varchar(50)))
-
 	  set @Date = CONVERT(DATETIME, CONVERT(CHAR(8), @Date, 112) + ' ' + CONVERT(CHAR(8), @StartTime, 108))
 
-	  exec SP_Timesheet_Save 0,@EntityID,@ProjectID,@moduleID,@Date,@Hours,@RefNo,@Notes,@ForUserID,@UserID,0,@DevApptStatusID,null,null,@TimeTicks
+	  exec SP_Timesheet_Save 0,@EntityID,@ProjectID,@moduleID,@Date,@Hours,@Subject,@Notes,@ForUserID,@UserID,0,@DevApptStatusID,null,null,@TimeTicks,@StaffCalendarID
 
-      FETCH NEXT FROM db_cursor INTO @StaffID,@Date,@StartTime,@EndTime,@ShiftTypeID,@ShiftType,@Hours,@Notes
+      FETCH NEXT FROM db_cursor INTO @StaffID,@Date,@StartTime,@EndTime,@ShiftTypeID,@ShiftType,@Hours,@Notes,@Subject
 END 
 
 CLOSE db_cursor  
 DEALLOCATE db_cursor
 
+DECLARE @OldStatus int = (select top 1 StaffCalendarStatusID from StaffCalendar where StaffCalendarID = @StaffCalendarID)
+IF(ISNULL(@StatusForTimesheetCreate,'') != '' AND @OldStatus != CAST(@StatusForTimesheetCreate as int))
+BEGIN
+	insert into StaffBookingStatus_Log
+	values(@StaffCalendarID,@OldStatus,@StatusForTimesheetCreate,GETDATE(),@UserID)
+
+	update StaffCalendar
+	set StaffCalendarStatusID = @StatusForTimesheetCreate
+	where StaffCalendarID = @StaffCalendarID
+END
 
 GO

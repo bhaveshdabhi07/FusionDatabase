@@ -65,7 +65,7 @@ on tm.ModuleID = mod.ModuleID
 join Lookup lkp
 on dev.DevApptStatus = lkp.LookupID
 where lkp.Class='devapptstatus' and sf.isActive='true' and tm.HoursDone is not null
-AND dev.GeneralDescription = ('StaffBooking#'+CAST(@StaffCalendarID as varchar(50)))
+AND tm.DocID = @StaffCalendarID
 
 
 select * from #TimesheetSummary q

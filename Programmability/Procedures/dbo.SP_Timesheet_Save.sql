@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_Timesheet_Save]
 (
 @DevApptID Bigint,
@@ -17,7 +16,8 @@ CREATE PROCEDURE [dbo].[SP_Timesheet_Save]
 @StatusID Int,
 @ClientActivityListItemID Int=null,
 @Completed bit=null,
-@UniqueGroupID bigint=null
+@UniqueGroupID bigint=null,
+@DocID bigint = null
 )
 AS
 --DECLARE @DevApptID Bigint = 0
@@ -59,13 +59,13 @@ BEGIN
 	*************************************************************************************/
 	IF isnull(@DevApptID,0) = 0
 	BEGIN
-	INSERT INTO DevAppointment (EntityID,ProjectID, ModuleID, [Date], [EndDate], IsAllDayAppt, [Notes], [GeneralDescription], CreateUserId, ForUserId, NeedInvoice, DevApptStatus, UniqueGroupID,ClientActivityListItemID,Completed  )
+	INSERT INTO DevAppointment (EntityID,ProjectID, ModuleID, [Date], [EndDate], IsAllDayAppt, [Notes], [GeneralDescription], CreateUserId, ForUserId, NeedInvoice, DevApptStatus, UniqueGroupID,ClientActivityListItemID,Completed)
 	OUTPUT INSERTED.DevApptID INTO @Results(DevApptID)
 	SELECT @EntityID, @ProjectID, @ModuleID, @TimesheetDate, DateAdd(minute, @HoursDone * 60.00, @TimesheetDate), 0, @Comments, @ReferenceNo, @CurrentUserID, @ForUserID, @BillingStatusID, @StatusID, @UniqueGroupID,@ClientActivityListItemID, @Completed
 	WHERE ((@AllowZero <> 'TRUE' AND @HoursDone > 0) OR (@AllowZero = 'TRUE')) AND @HoursDone <= 24
 	
-	INSERT INTO Timesheet (DevApptID, TimesheetDate, DeveloperID, EntityID, ProjectID, ModuleID, ProjectStatus, HoursDone, NeedInvoice, CapturedDate, UniqueGroupID )
-	SELECT DA.DevApptID, DA.[Date], DA.ForUserId, DA.EntityID, DA.ProjectID, DA.ModuleID, DA.[Notes], @HoursDone, DA.NeedInvoice, GETDATE(),DA.UniqueGroupID
+	INSERT INTO Timesheet (DevApptID, TimesheetDate, DeveloperID, EntityID, ProjectID, ModuleID, ProjectStatus, HoursDone, NeedInvoice, CapturedDate, UniqueGroupID,DocID)
+	SELECT DA.DevApptID, DA.[Date], DA.ForUserId, DA.EntityID, DA.ProjectID, DA.ModuleID, DA.[Notes], @HoursDone, DA.NeedInvoice, GETDATE(),DA.UniqueGroupID,@DocID
 	FROM DevAppointment  DA
 	WHERE DA.DevApptID in (SELECT DevApptID FROM @Results)
 

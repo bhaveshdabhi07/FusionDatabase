@@ -20,6 +20,7 @@
   [StartTime] [time] NULL,
   [EndTime] [time] NULL,
   [JobRoleID] [int] NULL,
+  [PONumber] [varchar](10) NULL,
   CONSTRAINT [PK_StaffCalendar] PRIMARY KEY CLUSTERED ([StaffCalendarID])
 )
 ON [PRIMARY]
