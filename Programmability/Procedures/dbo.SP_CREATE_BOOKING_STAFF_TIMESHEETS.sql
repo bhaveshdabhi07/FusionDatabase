@@ -19,6 +19,7 @@ DECLARE @Nanoseconds bigint = DATEPART( NANOSECOND, @TodayDate );
 DECLARE @TimeTicks bigint =  @Days * 864000000000 + @Seconds * 10000000 + @Nanoseconds / 100;
 
 DECLARE @EntityID int
+DECLARE @JobRoleID int
 DECLARE @EntityName varchar(100)
 DECLARE @EntityContactID int
 DECLARE @StartDate datetime
@@ -32,10 +33,11 @@ select @EntityID = sc.EntityID,
 @EntityContactID = sc.EntityContactID,
 @StartDate = sc.StartDate,
 @EndDate = sc.EndDate,
-@Description = sc.Description
+@Description = sc.Description,
+@JobRoleID = sc.JobRoleID
 from StaffCalendar sc join Entity e on sc.EntityID = e.EntityID where StaffCalendarID = @StaffCalendarID
 
-set @DivisionID = (select Top 1 DivisionID from EntityDivision where EntityID = @EntityID)
+set @DivisionID = (select Top 1 Value from SubLinkLookup where Class = 'StaffJobRoleDivisions' AND LinkedTo = @JobRoleID)
 
 set @ProjectID = (select TOP 1 ProjectID from Projects where EntityID = @EntityID AND ProjectStateID = @ActiveID AND ISNULL(isJob,0) = 0)
 IF(@ProjectID IS NULL)
