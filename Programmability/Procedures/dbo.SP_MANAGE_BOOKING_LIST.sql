@@ -24,7 +24,8 @@ CREATE Procedure [dbo].[SP_MANAGE_BOOKING_LIST](
  @StaffName as Nvarchar(max) = null,    
  @CellNo as Nvarchar(max) = null,    
  @IDNumber as Nvarchar(max) = null,    
- @StaffCode as Nvarchar(max) = null    
+ @StaffCode as Nvarchar(max) = null,
+ @DivisionIDs as Nvarchar(max) = null 
  )    
  AS    
  BEGIN    
@@ -67,7 +68,10 @@ DECLARE @BookedStatusID varchar(10) = (select SettingValue from SystemSetting wh
   AND (@IDNumber IS NULL OR s.IDNum LIKE '%'+@IDNumber+'%')    
   AND (@StaffCode IS NULL OR s.StaffNum LIKE '%'+@StaffCode+'%')    
  End    
-    
+
+ select EntityID into #DivisionEntityIDs from EntityDivision     
+  where isnull(@DivisionIDs,'')!='' and CharIndex(',' + convert(varchar,DivisionID) +',' ,  ',' + @DivisionIDs + ',') > 0  
+  
  Declare @Count int    
   IF OBJECT_ID(N'tempdb..#BookingList', 'U') IS NOT NULL BEGIN DROP TABLE #BookingList END    
  CREATE TABLE #BookingList    
@@ -151,7 +155,8 @@ DECLARE @BookedStatusID varchar(10) = (select SettingValue from SystemSetting wh
  and (@StaffName is null or sc.StaffCalendarID IN (select StaffCalendarID from #StaffCalIDs))    
  and (@CellNo is null or sc.StaffCalendarID IN (select StaffCalendarID from #StaffCalIDs))    
  and (@IDNumber is null or sc.StaffCalendarID IN (select StaffCalendarID from #StaffCalIDs))    
- and (@StaffCode is null or sc.StaffCalendarID IN (select StaffCalendarID from #StaffCalIDs))    
+ and (@StaffCode is null or sc.StaffCalendarID IN (select StaffCalendarID from #StaffCalIDs)) 
+ and (@DivisionIDs is null or sc.EntityID IN (select EntityID from #DivisionEntityIDs)) 
     
  select @Count=COUNT(ts.StaffCalendarID) from #BookingList ts    
     
