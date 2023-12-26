@@ -60,8 +60,8 @@ DECLARE @producttypeofinterestcount int = (select count([value]) from @ProductTy
 
 DECLARE @WonStatus INT
 DECLARE @LostStatus INT
-set @WonStatus = (select LookupID from Lookup where Class = 'dealstatus' AND Value = 'WON' AND ((@SalesboardID IS NULL AND LookupID NOT IN (select DISTINCT StatusID from SalesBoardStatusLink)) OR (@SalesboardID IS NOT NULL AND LookupID IN (select DISTINCT StatusID from SalesBoardStatusLink where SalesboardID = @SalesboardID))))
-set @LostStatus = (select LookupID from Lookup where Class = 'dealstatus' AND Value = 'LOST' AND ((@SalesboardID IS NULL AND LookupID NOT IN (select DISTINCT StatusID from SalesBoardStatusLink)) OR (@SalesboardID IS NOT NULL AND LookupID IN (select DISTINCT StatusID from SalesBoardStatusLink where SalesboardID = @SalesboardID))))
+set @WonStatus = (select LookupID from Lookup where Class = 'dealstatus' AND Value = 'WON' AND ((@SalesboardID IS NULL AND LookupID NOT IN (select DISTINCT StatusID from SalesBoardStatusLink where [Type] IS NULL)) OR (@SalesboardID IS NOT NULL AND LookupID IN (select DISTINCT StatusID from SalesBoardStatusLink where [Type] IS NULL AND SalesboardID = @SalesboardID))))
+set @LostStatus = (select LookupID from Lookup where Class = 'dealstatus' AND Value = 'LOST' AND ((@SalesboardID IS NULL AND LookupID NOT IN (select DISTINCT StatusID from SalesBoardStatusLink where [Type] IS NULL)) OR (@SalesboardID IS NOT NULL AND LookupID IN (select DISTINCT StatusID from SalesBoardStatusLink where [Type] IS NULL AND SalesboardID = @SalesboardID))))
 
 select outtbl.* into #tmptbl
 from (

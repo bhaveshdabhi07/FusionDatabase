@@ -45,7 +45,8 @@ CREATE PROCEDURE [dbo].[LEADList]
 @LeadIDs nvarchar(max)=null,
 @RejectReasonIDs nvarchar(max)=null,
 @CreatedBy nvarchar(max) = '0',
-@JobTitle varchar(max) = '0'
+@JobTitle varchar(max) = '0',
+@SalesboardID int = null
 )
 AS
 /***************************************************************************
@@ -103,6 +104,8 @@ if @Start IS NULL Set @Start = 0
 if (@Length IS NULL OR @Length = -1) Set @Length = 2147483647
 if @SortDir IS NULL Set @SortDir = 'desc'
 if @SortColumn IS NULL Set @SortColumn = 0
+
+DECLARE @EnableSalesboard varchar(50) = (select TOP 1 SettingValue from SystemSetting where SettingName = 'ENABLE_SALES_BOARD_LEAD')
 
 Declare @DivisionIDs Table
 (
@@ -254,6 +257,8 @@ CASE WHEN @SortDir = 'asc' AND @SortColumn = 31 THEN B.Firstname END,
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 31 THEN B.Firstname END desc,
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 34 THEN B.CreatedByName END,
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 34 THEN B.CreatedByName END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 38 THEN B.Salesboard END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 38 THEN B.Salesboard END desc,
 CASE WHEN @SortDir is null AND @SortColumn = 0 THEN B.DateCreated END desc
 --DateCreated
 ) AS [Key],*
@@ -329,8 +334,8 @@ FROM
 		--'NVARCHAR(MAX)'), 1, 2, '')) ProductTypeList,
 		P.ProductTypes as ProductTypeList,
 		ISNULL(EA.Address1,'') + ISNULL(', ' + EA.Address2,'') + ISNULL(', ' + EA.City,'') + ISNULL(', ' + EA.Province, '') + ISNULL(', ' + EA.Country,'') as [Address],
-		ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserId AND StatusID = LD.StatusID AND isListStatus = 1 AND ClassType = 'leadstatus'),
-					ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLevel AND StatusID = LD.StatusID AND isListStatus = 1 AND ClassType = 'leadstatus'),'#000000')) as StatusColor,
+		ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserId AND StatusID = LD.StatusID AND isListStatus = 1 AND ClassType = 'leadstatus' AND ((@EnableSalesboard = 'FALSE' AND LinkTo IS NULL) OR (@EnableSalesboard = 'TRUE' AND LinkTo = LD.SalesboardID))),
+					ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLevel AND StatusID = LD.StatusID AND isListStatus = 1 AND ClassType = 'leadstatus' AND ((@EnableSalesboard = 'FALSE' AND LinkTo IS NULL) OR (@EnableSalesboard = 'TRUE' AND LinkTo = LD.SalesboardID))),'#000000')) as StatusColor,
 		CASE WHEN ISNULL(OVDUE.Overdue,0) = 0 AND ISNULL(FUT.Future,0) = 0 THEN 'Orange'
 			WHEN ISNULL(OVDUE.Overdue,0) > 0 AND ISNULL(FUT.Future,0) > 0 THEN 'Purple'
 			WHEN ISNULL(OVDUE.Overdue,0) = 0 AND ISNULL(FUT.Future,0) > 0 THEN 'Green'
@@ -347,7 +352,10 @@ FROM
 		EAA.City,
 		EAA.Code,
 		EAA.Country,
-		EAA.Province
+		EAA.Province,
+		ISNULL(sb.Value,'') as Salesboard,
+LD.SalesboardID,
+ISNULL(sb.Colour,'#373b3c') as SalesboardColor
 	FROM LeadDetails AS LD
 	LEFT JOIN (Select EntityID, VATNum, Email, Switchboard, Company From Entity) EN 
 		ON LD.EntityID = EN.EntityID
@@ -371,6 +379,7 @@ FROM
 		ON LD.Sales_Region = REG.LookupID
 	LEFT JOIN (Select LookupID, Class, VAlue From Lookup) AS JD 
 		ON EC.JobTitle = JD.LookupID
+	LEFT JOIN (Select LookupID, Class, VAlue, Colour From Lookup) sb ON LD.SalesboardID = sb.LookupID
 	LEFT JOIN COST_ESTIMATE_MASTER AS CEM 
 		ON LD.LeadID = CEM.PipelineLeadFromId
 	LEFT JOIN (Select LookupID, Class, VAlue From Lookup) AS typ 
@@ -438,7 +447,7 @@ FROM
 	AND (@LeadName IS NULL OR LD.LeadName like '%'+ @LeadName + '%' OR CAST(LD.LeadID as varchar(50)) like '%'+ @LeadName + '%')
 	AND (@Company IS NULL OR EN.EntityID = @Company)
 	AND (@CompanyName IS NULL OR EN.Company like '%' + @CompanyName + '%' OR EC.Cell like '%' + @CompanyName + '%' OR EC.Phone1 like '%' + @CompanyName + '%' OR (EC.Firstname +' '+EC.Surname) like '%' + @CompanyName + '%' OR EC.Email like '%' + @CompanyName + '%')
-
+	AND (@SalesboardID IS NULL OR LD.SalesboardID = @SalesboardID)
 	AND (@Name IS NULL OR EC.FirstName like '%' + @Name + '%')
 	AND (@SurName IS NULL OR EC.Surname like '%' + @SurName + '%')
 	AND (@AreaCountry IS NULL OR EN.EntityID IN (select EntityID from EntityAddress where Region LIKE '%'+@AreaCountry+'%' OR Country LIKE '%'+@AreaCountry+'%'))
@@ -556,6 +565,8 @@ CASE WHEN @SortDir = 'asc' AND @SortColumn = 31 THEN B.Firstname END,
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 31 THEN B.Firstname END desc,
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 34 THEN B.CreatedByName END,
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 34 THEN B.CreatedByName END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 38 THEN B.Salesboard END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 38 THEN B.Salesboard END desc,
 CASE WHEN @SortDir is null AND @SortColumn = 0 THEN B.DateCreated END desc
 --DateCreated
 ) AS [Key],*
@@ -635,15 +646,18 @@ SELECT
 	--'NVARCHAR(MAX)'), 1, 2, '')) ProductTypeList,
 	P.ProductTypes as ProductTypeList,
 	ISNULL(EA.Address1,'') + ISNULL(', ' + EA.Address2,'') + ISNULL(', ' + EA.City,'') + ISNULL(', ' + EA.Province, '') + ISNULL(', ' + EA.Country,'') as [Address],
-	ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserId AND StatusID = LD.StatusID AND isListStatus = 1 AND ClassType = 'leadstatus'),
-				ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLevel AND StatusID = LD.StatusID AND isListStatus = 1 AND ClassType = 'leadstatus'),'#000000')) as StatusColor,
+	ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserId AND StatusID = LD.StatusID AND isListStatus = 1 AND ClassType = 'leadstatus' AND ((@EnableSalesboard = 'FALSE' AND LinkTo IS NULL) OR (@EnableSalesboard = 'TRUE' AND LinkTo = LD.SalesboardID))),
+				ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLevel AND StatusID = LD.StatusID AND isListStatus = 1 AND ClassType = 'leadstatus' AND ((@EnableSalesboard = 'FALSE' AND LinkTo IS NULL) OR (@EnableSalesboard = 'TRUE' AND LinkTo = LD.SalesboardID))),'#000000')) as StatusColor,
 	CASE WHEN ISNULL(OVDUE.Overdue,0) = 0 AND ISNULL(FUT.Future,0) = 0 THEN 'Orange'
 		WHEN ISNULL(OVDUE.Overdue,0) > 0 AND ISNULL(FUT.Future,0) > 0 THEN 'Purple'
 		WHEN ISNULL(OVDUE.Overdue,0) = 0 AND ISNULL(FUT.Future,0) > 0 THEN 'Green'
 		WHEN ISNULL(OVDUE.Overdue,0) > 0 AND ISNULL(FUT.Future,0) = 0 THEN 'Red'
 		ELSE 'Orange' END as LeadHasActivity,
 	CB.FirstName + ' ' + CB.Surname as CreatedByName,
-	CBS.StaffPicture as CreatedByPicture
+	CBS.StaffPicture as CreatedByPicture,
+	ISNULL(sb.Value,'') as Salesboard,
+LD.SalesboardID,
+ISNULL(sb.Colour,'#373b3c') as SalesboardColor
 FROM LeadDetails AS LD
 LEFT OUTER JOIN Entity AS EN 
 	ON LD.EntityID = EN.EntityID
@@ -671,6 +685,7 @@ LEFT JOIN COST_ESTIMATE_MASTER AS CEM
 	ON LD.LeadID = CEM.PipelineLeadFromId
 LEFT JOIN Lookup AS typ 
 	ON LD.EntityTypeID = typ.LookupID
+LEFT JOIN (Select LookupID, Class, VAlue, Colour From Lookup) sb ON LD.SalesboardID = sb.LookupID
 LEFT JOIN LinkLookup AS styp 
 	ON LD.EntitySubTypeID = styp.LinkLookupID
 LEFT JOIN Lookup ABC 
@@ -730,7 +745,7 @@ AND (@CreatedBy = '0' OR CharIndex(','+convert(varchar,LD.CreatedBy)+',',',' +@C
 AND (@LeadName IS NULL OR LD.LeadName like '%'+ @LeadName + '%' OR CAST(LD.LeadID as varchar(50)) like '%'+ @LeadName + '%')
 AND (@Company IS NULL OR EN.EntityID = @Company)
 AND (@CompanyName IS NULL OR EN.Company like '%' + @CompanyName + '%' OR EC.Cell like '%' + @CompanyName + '%' OR EC.Phone1 like '%' + @CompanyName + '%' OR (EC.Firstname +' '+EC.Surname) like '%' + @CompanyName + '%' OR EC.Email like '%' + @CompanyName + '%')
-
+AND (@SalesboardID IS NULL OR LD.SalesboardID = @SalesboardID)
 AND (@Name IS NULL OR EC.FirstName like '%' + @Name + '%')
 AND (@SurName IS NULL OR EC.Surname like '%' + @SurName + '%')
 AND (@AreaCountry IS NULL OR EN.EntityID IN (select EntityID from EntityAddress where Region LIKE '%'+@AreaCountry+'%' OR Country LIKE '%'+@AreaCountry+'%'))

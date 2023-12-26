@@ -33,7 +33,8 @@ CREATE PROCEDURE [dbo].[LEADPipelineList]
 @RegionList nvarchar(max)=null,
 @StatusList nvarchar(max)=null,
 @TypeList nvarchar(max)=null,
-@SubTypeList nvarchar(max)=null
+@SubTypeList nvarchar(max)=null,
+@SalesboardID int = null
 --@TimelineStatus nvarchar(max) = null,
 --@TimelineDateFrom datetime = null,
 --@TimelineDateTo datetime = null
@@ -61,7 +62,7 @@ DECLARE @productofinterestcount int = (select count([value]) from @ProductOfInte
 DECLARE @producttypeofinterestcount int = (select count([value]) from @ProductTypeOfInterest);
 
 DECLARE @DisqStatus INT
-set @DisqStatus = (select LookupID from Lookup where Class = 'leadstatus' AND Value = 'DISQUALIFIED')
+set @DisqStatus = (select LookupID from Lookup where Class = 'leadstatus' AND Value = 'DISQUALIFIED' AND ((@SalesboardID IS NULL AND LookupID NOT IN (select DISTINCT StatusID from SalesBoardStatusLink where [Type] = 'Lead')) OR (@SalesboardID IS NOT NULL AND LookupID IN (select DISTINCT StatusID from SalesBoardStatusLink where [Type] = 'Lead' AND SalesboardID = @SalesboardID))))
 
 SELECT outtbl.* into #tmptbl
 FROM (
@@ -156,7 +157,7 @@ AND (@DateFrom IS NULL OR CAST(LD.DateCreated as DATE) >= CAST(@DateFrom as DATE
 AND (@DateTo IS NULL OR CAST(LD.DateCreated as DATE) <= CAST(@DateTo as DATE))
 AND (@ExpectedCloseDateFrom IS NULL OR CAST(LD.ExpectedCloseDate as DATE) >= CAST(@ExpectedCloseDateFrom as DATE))
 AND (@ExpectedCloseDateTo IS NULL OR CAST(LD.ExpectedCloseDate as DATE) <= CAST(@ExpectedCloseDateTo as DATE))
-
+AND (@SalesboardID IS NULL OR LD.SalesboardID = @SalesboardID)
 AND (@PreSalesRepId IS NULL OR CharIndex(',' + convert(varchar,LD.SalesPresalesID ) +',' ,  ',' + @PreSalesRepId + ',') > 0) 
 AND (@TeleSalesRep IS NULL OR CharIndex(',' + convert(varchar,LD.SalesTeleID ) +',' ,  ',' + @TeleSalesRep + ',') > 0) 
 AND (@LeadGenerator IS NULL OR CharIndex(',' + convert(varchar,LD.SaleLeadID ) +',' ,  ',' + @LeadGenerator + ',') > 0) 
