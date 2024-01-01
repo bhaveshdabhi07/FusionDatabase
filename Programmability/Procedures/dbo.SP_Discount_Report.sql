@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE procedure [dbo].[SP_Discount_Report] (@UserID INT, @IsAdmin INT, @DivID INT, @entityID INT, @StockCode VARCHAR(100), @StockDescription VARCHAR(100), @StockTypeID VARCHAR(max), @StockSubTypeID INT, @PriceCatID INT)
 AS
 /***************************************************************************
@@ -44,6 +43,7 @@ SELECT
       Div.Value as [Division],
       PC.Value as [PriceCategory],
   ST.Value as [Type],
+  S.StockType AS [TypeID],
       DiscountDescription as [DiscountDescription],
       convert(varchar,cast(DiscountPercent as money),1) +'%' as [Discount],
       convert(varchar,cast(DiscountFixed as money),1)  as [FixedPrice],
@@ -92,7 +92,8 @@ GROUP BY
       SP.Markup,
       Div.Value,
       PC.Value,
-  ST.Value
+  ST.Value,
+  S.StockType
 
 UNION ALL
 
@@ -107,6 +108,7 @@ SELECT
       Div.Value as [Division],
       PC.Value as [Price Category],
   ST.Value as [Type],
+  S.StockType AS [TypeID],
       '' as [Discount Description],
       convert(varchar,cast(0 as money),1) +'%' as [Discount],
       convert(varchar,cast(0 as money),1)  as [Fixed Price],
@@ -155,5 +157,6 @@ GROUP BY
       SP.Markup,
       Div.Value,
       PC.Value,
-  ST.Value
+  ST.Value,
+   S.StockType
 GO

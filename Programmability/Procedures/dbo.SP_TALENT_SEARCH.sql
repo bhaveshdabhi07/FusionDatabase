@@ -249,7 +249,7 @@ CREATE Procedure [dbo].[SP_TALENT_SEARCH](
   
  insert into @StatusViewColumn  
  select StatusID,StatusColor,Position from StatusViewColumn  
- where UserID=@UserID and ClassType='StaffBookingStatus' and isListStatus=1 AND ISNULL(isHidden,0) = 0  
+ where UserID=@UserID and ClassType='TalentSearchStatus' and isListStatus=1 AND ISNULL(isHidden,0) = 0  
   
  Declare @UserCount int=0  
  set @UserCount=(SELECT COUNT(*) FROM @StatusViewColumn)  
@@ -257,7 +257,7 @@ CREATE Procedure [dbo].[SP_TALENT_SEARCH](
  BEGIN  
  insert into @StatusViewColumn  
  select StatusID,StatusColor,Position from StatusViewColumn  
- where RoleID=@RoleID and ClassType='StaffBookingStatus' and isListStatus=1 AND ISNULL(isHidden,0) = 0  
+ where RoleID=@RoleID and ClassType='TalentSearchStatus' and isListStatus=1 AND ISNULL(isHidden,0) = 0  
  END  
   
  select SL.StatusID,  

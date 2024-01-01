@@ -273,7 +273,7 @@ Position int
 
 insert into @StatusViewColumn
 select StatusID,StatusColor,Position from StatusViewColumn
-where UserID=@UserID and ClassType='MemberStats' and isListStatus=1 AND ISNULL(isHidden,0) = 0
+where UserID=@UserID and ClassType='SRStockType' and isListStatus=1 AND ISNULL(isHidden,0) = 0
 
 Declare @UserCount int=0
 set @UserCount=(SELECT COUNT(*) FROM @StatusViewColumn)
@@ -281,7 +281,7 @@ if @UserCount = 0
 BEGIN
 insert into @StatusViewColumn
 select StatusID,StatusColor,Position from StatusViewColumn
-where RoleID=@RoleID and ClassType='MemberStats' and isListStatus=1 AND ISNULL(isHidden,0) = 0
+where RoleID=@RoleID and ClassType='SRStockType' and isListStatus=1 AND ISNULL(isHidden,0) = 0
 END
 
 select SL.StatusID,

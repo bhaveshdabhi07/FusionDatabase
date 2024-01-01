@@ -213,7 +213,7 @@ Position int
   
 insert into @StatusViewColumn  
 select StatusID,StatusColor,Position from StatusViewColumn  
-where UserID=@UserID and ClassType=@PageType and isListStatus=1 and isHidden !=1 and ((@EnableJobTypeConfig = 'TRUE' AND CharIndex(',' + convert(varchar,LinkTo) +',' ,  ',' + @JobTypeID + ',') > 0) OR (@EnableJobTypeConfig = 'FALSE' AND LinkTo IS NULL))  
+where UserID=@UserID and ClassType=@PageType and isListStatus=1 and isHidden !=1 and ((@EnableJobTypeConfig = 'TRUE' AND @PageType='ProjectState' AND CharIndex(',' + convert(varchar,LinkTo) +',' ,  ',' + @JobTypeID + ',') > 0) OR ((@EnableJobTypeConfig = 'FALSE' OR @PageType!='ProjectState') AND LinkTo IS NULL))  
  
   
 Declare @UserCount int=0  
@@ -222,7 +222,7 @@ if @UserCount = 0
 BEGIN  
 insert into @StatusViewColumn  
 select StatusID,StatusColor,Position from StatusViewColumn  
-where RoleID=@RoleID and ClassType=@PageType and isListStatus=1 and isHidden !=1 and ((@EnableJobTypeConfig = 'TRUE' AND CharIndex(',' + convert(varchar,LinkTo) +',' ,  ',' + @JobTypeID + ',') > 0) OR (@EnableJobTypeConfig = 'FALSE' AND LinkTo IS NULL))  
+where RoleID=@RoleID and ClassType=@PageType and isListStatus=1 and isHidden !=1 and ((@EnableJobTypeConfig = 'TRUE' AND @PageType='ProjectState' AND CharIndex(',' + convert(varchar,LinkTo) +',' ,  ',' + @JobTypeID + ',') > 0) OR ((@EnableJobTypeConfig = 'FALSE' OR @PageType!='ProjectState') AND LinkTo IS NULL))  
  
 END  
   

@@ -51,7 +51,6 @@ CREATE PROCEDURE [dbo].[SP_TICKET_LIST](
 @TicketSubSubStatusList nvarchar(max) = null,
 @Text nvarchar(max) = null,
 @CreatedByList nvarchar(max) = null,
-@ShowStatusBlocks as BIT = 1,
 @ShowArchived as BIT = 0,
 @ReportedProblemType nvarchar(max) = null,
 @ReportedProblemSubType nvarchar(max) = null
@@ -106,7 +105,6 @@ AS
 --DECLARE @TicketSubSubStatusList nvarchar(max) = ''
 --DECLARE @Text nvarchar(max) = null
 --DECLARE @CreatedByList nvarchar(max) = ''
---DECLARE @ShowStatusBlocks as BIT = 1
 --DECLARE @ShowArchived as BIT = 0
 --DECLARE @ProjectID AS INT = NULL
 
@@ -987,7 +985,6 @@ ORDER BY [RowNumber]
 /******************************************************************************************  
 Get the timesheet totals:  
 ******************************************************************************************/  
-  
 DECLARE @StatusTotals as Table  
 (  
 [StatusID] INT,  
@@ -997,9 +994,7 @@ DECLARE @StatusTotals as Table
 [Color] varchar(100),  
 [Position] int  
 )  
-  
-IF(ISNULL(@ShowStatusBlocks,1) = 1)
-BEGIN
+
 --Get hours based on timesheet status  
 INSERT INTO @StatusTotals ([StatusID], [Value], [Status], [Count])  
 SELECT L.LookupID,  
@@ -1013,32 +1008,32 @@ GROUP BY T.StatusID, T.CurrentStatus
 ) T  
 ON L.LookupID = T.StatusID  
 WHERE L.[Class] = 'TicketStatus'  
-  
+
 --Get Total time  
 INSERT INTO @StatusTotals ([StatusID], [Value], [Status], [Count])  
 SELECT 0, 0 as [Value], 'TOTAL TICKETS' , Count(T.StatusID) as [RecCount]  
 FROM #TicketList T  
-  
+
 Declare @StatusViewColumn Table  
 (  
 StatusID int,  
 Color nvarchar(max),  
 Position int  
 )  
-  
+
 insert into @StatusViewColumn  
 select StatusID,StatusColor,Position from StatusViewColumn  
 where UserID=@UserID and ClassType=@PageType and isListStatus=1 AND ISNULL(isHidden,0)<>1  
-  
+
 Declare @UserCount int=0  
 set @UserCount=(SELECT COUNT(*) FROM @StatusViewColumn)  
 if @UserCount = 0  
 BEGIN  
-insert into @StatusViewColumn  
-select StatusID,StatusColor,Position from StatusViewColumn  
-where RoleID=@RoleID and ClassType=@PageType and isListStatus=1 AND ISNULL(isHidden,0)<>1  
+	insert into @StatusViewColumn  
+	select StatusID,StatusColor,Position from StatusViewColumn  
+	where RoleID=@RoleID and ClassType=@PageType and isListStatus=1 AND ISNULL(isHidden,0)<>1  
 END  
-  
+
 --Set colours and positions:  
 UPDATE @StatusTotals SET  
 Position = isnull(SVC.Position,-10 ),  
@@ -1046,9 +1041,9 @@ Color = isnull(SVC.Color ,'#000000')
 FROM @StatusTotals ST  
 LEFT JOIN @StatusViewColumn SVC  
 ON ST.StatusID = SVC.StatusID  
-  
+
 DELETE FROM @StatusTotals where Position = -10  
-END
+
 SELECT * FROM @StatusTotals ORDER BY Position  
   
 DROP TABLE #TicketList
