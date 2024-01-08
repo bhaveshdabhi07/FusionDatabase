@@ -6,10 +6,11 @@ CREATE PROCEDURE [dbo].[SP_GET_AVAILABLE_BOOKING_STAFF]
 @SortColumn as int ,
 @SortDir as Nvarchar(max),
 @BasicData as Nvarchar(max),
---@JobRoles as Nvarchar(max),
 @JobRoleID as int,
 @StartDate as datetime = null,
-@EndDate as datetime = null
+@EndDate as datetime = null,
+@EntityID as int,
+@IsPrefefferedStaff as bit
 )
 AS
 BEGIN
@@ -76,6 +77,9 @@ CREATE TABLE #StaffIDs
 insert into #StaffIDs(StaffID)
 select StaffID from StaffJobRoleMapping where JobRoleID = @JobRoleID
 
+select StaffID into #PrefferedStaffIDs from EntityPreferredStaff where EntityID=@EntityID
+select StaffID into #NotBookStaffIDs from EntityNotBookStaff where EntityID=@EntityID
+
 IF OBJECT_ID(N'tempdb..#StaffList', 'U') IS NOT NULL BEGIN DROP TABLE #StaffList END
 CREATE TABLE #StaffList
 (
@@ -117,10 +121,11 @@ s.Email
 From Staff s
 left join #BookingList bl on s.StaffID = bl.StaffID
 left join #StaffAvailList al on s.StaffID = al.StaffID
-where ISNULL(s.isActive,0) = 1 AND 
+left join #PrefferedStaffIDs ps on s.StaffID = ps.StaffID
+where ISNULL(s.isActive,0) = 1 AND (s.StaffID NOT IN (select StaffID from #NotBookStaffIDs)) AND
 (@BasicData IS NULL OR s.Firstname LIKE '%'+@BasicData+'%' OR s.Surname LIKE '%'+@BasicData+'%' OR s.StaffNum LIKE '%'+@BasicData+'%') AND
---(@JobRoles IS NULL OR s.StaffID IN (select StaffID from @StaffIDs)) AND
-(@JobRoleID IS NULL OR s.StaffID IN (select StaffID from #StaffIDs))
+(@JobRoleID IS NULL OR s.StaffID IN (select StaffID from #StaffIDs)) AND
+(isnull(@IsPrefefferedStaff,0)=0 or ps.StaffID is not null)
 
 
 select * from #StaffList q
