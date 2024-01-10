@@ -15,11 +15,13 @@ begin try
 	DECLARE @OnboardFormName varchar(500)
 	DECLARE @StaffFormName varchar(500)
 	DECLARE @StaffDefaultStatus varchar(500)
+	DECLARE @FieldForUserName varchar(50)
 
 	DECLARE @ConvertInterviewStatus varchar(500)
 	DECLARE @ConvertInterviewStatusID int
 	DECLARE @ConvertInterviewBoardID int
 
+	set @FieldForUserName = (select TOP 1 SettingValue from SystemSetting where SettingName = 'FIELD_USED_FOR_STAFF_USERNAME')
 	set @CreateUser = (select TOP 1 SettingValue from SystemSetting where SettingName = 'CREATE_USER_ON_CONVERT')
 	set @DefaultUserLevel = (select TOP 1 SettingValue from SystemSetting where SettingName = 'USER_PROFILE_WHEN_CONVERT')
 	set @OnboardFormName = (select TOP 1 SettingValue from SystemSetting where SettingName = 'UDF_ONBOARD_FORM_NAME')
@@ -39,22 +41,22 @@ begin try
 	BEGIN
 		--Insert into Staff Details,Bank Details
 		Insert into Staff(Initials,Firstname,Surname,FullName,title,Gender,IDNum,NickName,Profile,
-		PassportNum,WorkPermitNo,CountryOfIssue,ExpiryDate,Citizenship,Tel,Email,PhysicallyDisabled,
+		PassportNum,WorkPermitNo,CountryOfIssue,ExpiryDate,Citizenship,Cell,Email,PhysicallyDisabled,
 		NatureOfDisablity,MaritalStatus,SpouseName,SpouseSurname,SpouseTelNo1,
 		SpouseTelNo2,SpouseCellNo,StaffPicture,BankID,Accountname,AccountNum,
 		AccountTypeID,BranchName,BranchCode,SwiftCode,IBANNumber,Ethnicity,TrailerExpId,HazchemExpId,OtherTraining,PDPTypeID,
-		PDPExpiryDate,sTel,sTel2,Ext,BusinessEmail,BusinessEmail2,TaxRefNo,Maidenname,StaffDetailID,isActive,BirthDate,StaffNum,Departmentid,JobDepartment,WorkPermitExpiryDate,
+		PDPExpiryDate,Tel,BusCell,sTel2,BusinessEmail,BusinessEmail2,TaxRefNo,Maidenname,StaffDetailID,isActive,BirthDate,StaffNum,Departmentid,JobDepartment,WorkPermitExpiryDate,
 		StaffTypeID,position,OccCat,OccLevel,location,PaypointID,PositionTypeId,LeaveProfileID,UseLeaveStartDate,LeaveStartDate,CycleStart,
-		LeaveOBDate,ispermanent,isContract,isOther,EmploymentTypeID)
+		LeaveOBDate,ispermanent,IsContractor, isContract,isOther,EmploymentTypeID,DateEmployed)
 		select s.Intials,s.Firstname,s.Surname,isnull(s.Firstname,'')+' '+ISNULL(s.Surname,''),s.TitleID,s.GenderID,s.IDNumber,s.NickName,s.Profile,
 		s.PassportNo,s.WorkPermitNo,s.IssuedCountryID,s.ExpiryDate,s.CitizenshipID,s.TelNumber1,s.EmailAddress,s.Disability,
 		s.NatureOfDisablility,s.MaritialStatusId,s.SpouseRelativeFirstName,s.SpouseRelativeSurname,s.SpouseRelativeTelNo1,
 		s.SpouseRelativeTelNo2,s.SpouseRelativeCellNo,s.StaffPicture,sb.BankID,sb.AccountHolderName,sb.AccountNumber,
 		sb.AccountTypeID,sb.Branch,sb.BrandCode,sb.SwiftCode,sb.IBANNumber,s.RaceID,od.TrailerExpId,od.HazchemExpId,od.OtherTraining,od.PDPTypeID,
 		od.PDPExpiryDate,s.TelNumber2,s.TelNumber3,s.TelNumber4,BusinessEmail,BusinessEmail2,SARSTaxNo,Maidenname,@StaffDetailID,(CASE WHEN @StaffDefaultStatus = 'Active' THEN CAST(1 as bit) ELSE CAST(0 as bit) END),s.BirthDate,
-		s.StaffNum,ojd.DivisionID,s.JobDepartment,s.WorkPermitExpiryDate,s.StaffTypeID,s.position,s.OccCat,s.OccLevel,
+		s.StaffNum,s.DepartmentID,s.JobDepartment,s.WorkPermitExpiryDate,s.StaffTypeID,s.position,s.OccCat,s.OccLevel,
 		s.location,s.PaypointID,s.PositionTypeId,s.LeaveProfileID,s.UseLeaveStartDate,s.LeaveStartDate,s.CycleStart,s.LeaveOBDate,s.ispermanent,
-		s.isContract,s.isOther,s.EmploymentTypeID
+		s.IsContractor, s.isContract,s.isOther,s.EmploymentTypeID,o.StartDate
 		from StaffDetails s
 		left join StaffBankDetails sb on s.StaffDetailsID=sb.StaffDetailID
 		left join OtherDetails od on s.StaffDetailsID=od.StaffDetailId
@@ -83,6 +85,7 @@ begin try
 		DECLARE @ExpiryDate as datetime
 		DECLARE @BirthDate as datetime
 		DECLARE @Citizenship as int
+		DECLARE @Cell as varchar(50)
 		DECLARE @Tel as varchar(50)
 		DECLARE @Email as varchar(50)
 		DECLARE @PhysicallyDisabled as int
@@ -108,7 +111,6 @@ begin try
 		DECLARE @PDPExpiryDate as datetime
 		DECLARE @sTel as varchar(50)
 		DECLARE @sTel2 as varchar(50)
-		DECLARE @Ext as varchar(50)
 		DECLARE @BusinessEmail as varchar(50)
 		DECLARE @BusinessEmail2 as varchar(50)
 		DECLARE @TaxRefNo as varchar(50)
@@ -133,25 +135,26 @@ begin try
 		DECLARE @isOther as bit
 		DECLARE @UseLeaveStartDate as bit
 		DECLARE @EmploymentTypeID as int
+		DECLARE @DateEmployed as datetime
 
 		select @Initials=s.Intials,@Firstname = s.Firstname,@Surname = s.Surname,@FullName = isnull(s.Firstname,'')+' '+ISNULL(s.Surname,''),
 		@title = s.TitleID,@Gender = s.GenderID,@IDNum = s.IDNumber,@StaffNum = s.StaffNum,
 		@PassportNum = s.PassportNo,@WorkPermitNo = s.WorkPermitNo,@CountryOfIssue = s.IssuedCountryID,@ExpiryDate = s.ExpiryDate,
-		@Citizenship = s.CitizenshipID,@Tel = s.TelNumber1,@Email = s.EmailAddress,@PhysicallyDisabled = s.Disability,
+		@Citizenship = s.CitizenshipID,@Cell = s.TelNumber1,@Email = s.EmailAddress,@PhysicallyDisabled = s.Disability,
 		@NatureOfDisablity = s.NatureOfDisablility,@MaritalStatus = s.MaritialStatusId,@SpouseName = s.SpouseRelativeFirstName,
 		@SpouseSurname = s.SpouseRelativeSurname,@SpouseTelNo1 = s.SpouseRelativeTelNo1,
 		@SpouseTelNo2 = s.SpouseRelativeTelNo2,@SpouseCellNo = s.SpouseRelativeCellNo,@StaffPicture = s.StaffPicture,@BankID = sb.BankID,
 		@Accountname = sb.AccountHolderName,@AccountNum = sb.AccountNumber,
 		@AccountTypeID = sb.AccountTypeID,@BranchName = sb.Branch,@BranchCode = sb.BrandCode,@Ethnicity = s.RaceID,@TrailerExpId = od.TrailerExpId,
 		@HazchemExpId = od.HazchemExpId,@OtherTraining = od.OtherTraining,@PDPTypeID = od.PDPTypeID,
-		@PDPExpiryDate = od.PDPExpiryDate,@sTel = s.TelNumber2,@sTel2 = s.TelNumber3,@Ext = s.TelNumber4,@BusinessEmail = s.BusinessEmail,
+		@PDPExpiryDate = od.PDPExpiryDate,@Tel = s.TelNumber2,@sTel = s.TelNumber3,@sTel2 = s.TelNumber4,@BusinessEmail = s.BusinessEmail,
 		@BusinessEmail2 = s.BusinessEmail2,@TaxRefNo = SARSTaxNo,
-		@Maidenname = Maidenname,@StaffDetailID1 = @StaffDetailID,@BirthDate = BirthDate,@DepartmentID = ojd.DivisionID,
+		@Maidenname = Maidenname,@StaffDetailID1 = @StaffDetailID,@BirthDate = BirthDate,@DepartmentID = s.DepartmentID,
 		@BusinessUnitID = s.JobDepartment,@NickName = s.NickName,@Profile = s.Profile,@WorkPermitExpiryDate=s.WorkPermitExpiryDate,
 		@StaffTypeID = s.StaffTypeID,@position = s.position,@OccCat = s.OccCat,@OccLevel = s.OccLevel,@location = s.location,
 		@PaypointID = s.PaypointID,@PositionTypeId = s.PositionTypeId,@LeaveProfileID = s.LeaveProfileID,@LeaveStartDate = s.LeaveStartDate,
 		@CycleStart = s.CycleStart,@LeaveOBDate = s.LeaveOBDate,@ispermanent = s.ispermanent,@isContract = s.isContract,
-		@isOther = s.isOther,@UseLeaveStartDate = s.UseLeaveStartDate,@EmploymentTypeID=s.EmploymentTypeID
+		@isOther = s.isOther,@UseLeaveStartDate = s.UseLeaveStartDate,@EmploymentTypeID=s.EmploymentTypeID,@DateEmployed = o.StartDate
 		from StaffDetails s
 		left join StaffBankDetails sb on s.StaffDetailsID=sb.StaffDetailID
 		left join OtherDetails od on s.StaffDetailsID=od.StaffDetailId
@@ -163,17 +166,17 @@ begin try
 		update Staff
 		set Initials = @Initials,Firstname = @Firstname,Surname = @Surname,FullName = @FullName,title = @title,Gender = @Gender,IDNum = @IDNum,
 		PassportNum = @PassportNum,WorkPermitNo = @WorkPermitNo,CountryOfIssue = @CountryOfIssue,ExpiryDate = @ExpiryDate,Citizenship = @Citizenship,
-		Tel = @Tel,Email = @Email,PhysicallyDisabled = @PhysicallyDisabled,StaffNum = @StaffNum,
+		Cell = @Cell,Tel = @Tel,Email = @Email,PhysicallyDisabled = @PhysicallyDisabled,StaffNum = @StaffNum,
 		NatureOfDisablity = @NatureOfDisablity,MaritalStatus = @MaritalStatus,SpouseName = @SpouseName,SpouseSurname = @SpouseSurname,
 		SpouseTelNo1 = @SpouseTelNo1,SpouseTelNo2 = @SpouseTelNo2,SpouseCellNo = @SpouseCellNo,StaffPicture = @StaffPicture,BankID = @BankID,
 		Accountname = @Accountname,AccountNum = @AccountNum,Departmentid = @DepartmentID,JobDepartment = @BusinessUnitID,
 		AccountTypeID = @AccountTypeID,BranchName = @BranchName,BranchCode = @BranchCode,Ethnicity = @Ethnicity,TrailerExpId = @TrailerExpId,
 		HazchemExpId = @HazchemExpId,OtherTraining = @OtherTraining,PDPTypeID = @PDPTypeID,BirthDate = @BirthDate,
-		PDPExpiryDate = @PDPExpiryDate,sTel = @sTel,sTel2 = @sTel2,Ext = @Ext,BusinessEmail = @BusinessEmail,@BusinessEmail2 = @BusinessEmail2,TaxRefNo = @TaxRefNo,Maidenname = @Maidenname,StaffDetailID = @StaffDetailID1,
+		PDPExpiryDate = @PDPExpiryDate,BusCell = @sTel,sTel2 = @sTel2,BusinessEmail = @BusinessEmail,@BusinessEmail2 = @BusinessEmail2,TaxRefNo = @TaxRefNo,Maidenname = @Maidenname,StaffDetailID = @StaffDetailID1,
 		NickName = @NickName,Profile = @Profile, WorkPermitExpiryDate=@WorkPermitExpiryDate,StaffTypeID = @StaffTypeID,position = @position,
 		OccCat = @OccCat,OccLevel = @OccLevel,location= @location,PaypointID = @PaypointID,PositionTypeId = @PositionTypeId,LeaveProfileID = @LeaveProfileID,
 		LeaveStartDate = @LeaveStartDate,CycleStart = @CycleStart,LeaveOBDate = @LeaveOBDate,ispermanent = @ispermanent,isContract = @isContract,
-		isOther = @isOther,UseLeaveStartDate = @UseLeaveStartDate,EmploymentTypeID=@EmploymentTypeID
+		isOther = @isOther,UseLeaveStartDate = @UseLeaveStartDate,EmploymentTypeID=@EmploymentTypeID,DateEmployed = @DateEmployed
 		where StaffID = @StaffID
 	END
 
@@ -181,12 +184,18 @@ begin try
 	BEGIN
 		DECLARE @UserID as int
 		set @UserID = (select TOP 1 UserID from Users where StaffID = @StaffID)
-		
+
 		IF(@UserID IS NULL)
 		BEGIN
 			--Create User From Staff
 			insert into Users(FirstName,Surname,StaffID,DefaultdivisionID,EMail,Username,OnlinePassword,UserlevelID)
-			select Firstname,Surname,StaffID,Departmentid,Email,Firstname,@Password,@DefaultUserLevel from Staff where StaffID = @StaffID
+			select Firstname,Surname,StaffID,Departmentid,Email,
+			(CASE WHEN @FieldForUserName = 'First name' THEN Firstname 
+			WHEN @FieldForUserName = 'First name and Surname' THEN Firstname + ' ' + Surname
+			WHEN @FieldForUserName = 'Staff number' THEN Cell
+			WHEN @FieldForUserName = 'Staff email' THEN Email
+			ELSE Firstname END),
+			@Password,@DefaultUserLevel from Staff where StaffID = @StaffID
 
 			set @UserID=SCOPE_IDENTITY()
 
@@ -205,7 +214,11 @@ begin try
 			DECLARE @uUserlevelID as int
 
 			select @uFirstName = Firstname,@uSurname = Surname,@uStaffID = StaffID,@uDefaultdivisionID = Departmentid,
-			@uEMail = Email,@uUsername = Firstname,@uOnlinePassword = @Password,@uUserlevelID = @DefaultUserLevel from Staff where StaffID = @StaffID
+			@uEMail = Email,@uUsername = (CASE WHEN @FieldForUserName = 'First name' THEN Firstname 
+			WHEN @FieldForUserName = 'First name and Surname' THEN Firstname + ' ' + Surname
+			WHEN @FieldForUserName = 'Staff number' THEN Cell
+			WHEN @FieldForUserName = 'Staff email' THEN Email
+			ELSE Firstname END),@uOnlinePassword = @Password,@uUserlevelID = @DefaultUserLevel from Staff where StaffID = @StaffID
 
 			update Users
 			set FirstName = @uFirstName,Surname = @uSurname,StaffID = @uStaffID,DefaultdivisionID = @uDefaultdivisionID,
