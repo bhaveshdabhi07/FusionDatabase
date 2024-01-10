@@ -7,7 +7,8 @@ CREATE PROCEDURE [dbo].[SP_ACTIVE_STAFF_LIST](
 @SortOrder as Nvarchar(max),  
 @RoleID AS INT,  
 @UserID AS INT,  
-@Search AS Nvarchar(max)
+@Search AS Nvarchar(max),
+@EntityID AS INT
 )  
 AS 
 --Created by : MUBIN SAIYED
@@ -16,20 +17,32 @@ AS
 --Last modified :
 --Comments    : 
 
+select JobRoleID into #EntityRoleIDs from EntityJobRole where EntityID=@EntityID
+
+select distinct StaffID into #EntityRoleStaffIDs from StaffJobRoleMapping sm
+join #EntityRoleIDs er on sm.JobRoleID=er.JobRoleID
+
 Select st.StaffID,st.FirstName + ' ' + st.Surname AS StaffName,
-st.StaffPicture,st.StaffNum StaffNumber,ps.Value PositionName into #ActiveStaffs  
+st.StaffPicture,st.StaffNum StaffNumber,
+STUFF((SELECT ', ' + CAST(Value AS VARCHAR(10)) [text()]
+         FROM StaffJobRoleMapping jr
+		 join Lookup rn on jr.JobRoleID=rn.LookupID 
+         WHERE StaffID = st.StaffID
+         FOR XML PATH(''), TYPE)
+        .value('.','NVARCHAR(MAX)'),1,2,' ') JobRoles into #ActiveStaffs  
 from Staff st 
-left join Lookup ps on st.position=ps.LookupID
+join #EntityRoleStaffIDs er on st.StaffID=er.StaffID
 where isnull(st.isActive,'false') != 'false' 
 and (isnull(@Search,'')='' 
 or ISNULL(st.FirstName + ' ' + st.Surname,'') like '%'+ @Search + '%' 
-or ISNULL(st.StaffNum,'') like '%'+ @Search + '%'
-or ISNULL(ps.Value,'') like '%'+ @Search + '%')
+or ISNULL(st.StaffNum,'') like '%'+ @Search + '%')
 
 Declare @Count int=0
 select @Count=COUNT(StaffID) from #ActiveStaffs
+where isnull(@Search,'')='' or ISNULL(JobRoles,'') like '%'+ @Search + '%'
 
 select @Count AS 'RowCount',* from #ActiveStaffs
+where isnull(@Search,'')='' or ISNULL(JobRoles,'') like '%'+ @Search + '%'
 order by
 CASE WHEN @SortBy = 1 AND @SortOrder = 'ASC'
             THEN StaffName END ASC,
@@ -40,9 +53,9 @@ CASE WHEN @SortBy = 2 AND @SortOrder = 'ASC'
       CASE WHEN @SortBy = 2 AND @SortOrder = 'DESC'
             THEN StaffNumber END DESC,
 CASE WHEN @SortBy = 3 AND @SortOrder = 'ASC'
-            THEN PositionName END ASC,
+            THEN JobRoles END ASC,
       CASE WHEN @SortBy = 3 AND @SortOrder = 'DESC'
-            THEN PositionName END DESC
+            THEN JobRoles END DESC
 OFFSET     @Start ROWS       -- skip 10 rows
 FETCH NEXT @Length ROWS ONLY
 GO
