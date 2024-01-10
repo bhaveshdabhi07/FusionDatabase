@@ -1,7 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
 CREATE PROCEDURE [dbo].[SP_ENTITY_NOTBOOKSTAFF_LIST](
 @Start AS INT,  
 @Length AS INT,  
@@ -19,9 +17,15 @@ AS
 --Comments    : 
 
 Select es.EntityNotBookStaffID,es.StaffID,st.FirstName + ' ' + st.Surname AS StaffName,
-st.StaffPicture,st.StaffNum StaffNumber,ps.Value PositionName into #PreferredStaffs  from EntityNotBookStaff es
+st.StaffPicture,st.StaffNum StaffNumber,
+STUFF((SELECT ', ' + CAST(Value AS VARCHAR(10)) [text()]
+         FROM StaffJobRoleMapping jr
+		 join Lookup rn on jr.JobRoleID=rn.LookupID 
+         WHERE StaffID = st.StaffID
+         FOR XML PATH(''), TYPE)
+        .value('.','NVARCHAR(MAX)'),1,2,' ') JobRoles 
+into #PreferredStaffs  from EntityNotBookStaff es
 left join Staff st on es.StaffID=st.StaffID
-left join Lookup ps on st.position=ps.LookupID
 where es.EntityID=@EntityID
 
 Declare @Count int=0
@@ -38,9 +42,9 @@ CASE WHEN @SortBy = 1 AND @SortOrder = 'ASC'
       CASE WHEN @SortBy = 1 AND @SortOrder = 'DESC'
             THEN StaffNumber END DESC,
 CASE WHEN @SortBy = 2 AND @SortOrder = 'ASC'
-            THEN PositionName END ASC,
+            THEN JobRoles END ASC,
       CASE WHEN @SortBy = 2 AND @SortOrder = 'DESC'
-            THEN PositionName END DESC
+            THEN JobRoles END DESC
 OFFSET     @Start ROWS       -- skip 10 rows
 FETCH NEXT @Length ROWS ONLY
 GO

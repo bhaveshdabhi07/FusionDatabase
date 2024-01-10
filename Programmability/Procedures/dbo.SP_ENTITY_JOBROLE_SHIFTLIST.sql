@@ -9,6 +9,12 @@ AS
 --Modified by : 
 --Last modified :
 --Comments    : 
+
+select js.ShiftTypeID,count(js.EntityJobRoleShiftRateID) ShiftCount into #ShiftCounts from EntityJobRoleShiftRate js
+join EntityJobRole jr on js.EntityJobRoleID=jr.EntityJobRoleID
+where jr.EntityJobRoleID=@EntityJobRoleID
+group by js.ShiftTypeID
+
 Declare @ShiftCount int=(select  count(EntityJobRoleShiftID) from EntityJobRoleShift where EntityJobRoleID=@EntityJobRoleID)
 
 select st.LookupID ID,st.Value [Name] into #TempShift from Lookup st
@@ -16,7 +22,8 @@ left join EntityJobRoleShift es on st.LookupID=es.ShiftTypeID and es.EntityJobRo
 where Class='ShiftType' 
 and (@ShiftCount=0 or es.EntityJobRoleShiftID is not null)
 
-Select st.ID ShiftTypeID,st.Name ShiftTypeName,sr.PayRate,sr.ChargeRate,@EntityJobRoleID EntityJobRoleID  
+Select st.ID ShiftTypeID,st.Name ShiftTypeName,sr.PayRate,sr.ChargeRate,@EntityJobRoleID EntityJobRoleID,sc.ShiftCount  
 from #TempShift st 
 left join EntityJobRoleShiftRate sr on st.ID=sr.ShiftTypeID and sr.EntityJobRoleID=@EntityJobRoleID
+left join #ShiftCounts sc on st.ID=sc.ShiftTypeID
 GO

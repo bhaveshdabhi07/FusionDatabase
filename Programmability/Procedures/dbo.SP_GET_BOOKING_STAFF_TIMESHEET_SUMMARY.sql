@@ -79,17 +79,17 @@ THEN StaffNum END ASC,
   CASE WHEN @SortColumn = 1 AND @SortDir = 'desc'
 THEN StaffNum END DESC,
 CASE WHEN @SortColumn = 2 AND @SortDir = 'asc'
-THEN StaffNum END ASC,
-  CASE WHEN @SortColumn = 2 AND @SortDir = 'desc'
-THEN StaffNum END DESC,
-CASE WHEN @SortColumn = 3 AND @SortDir = 'asc'
 THEN TimesheetDate END ASC,
-  CASE WHEN @SortColumn = 3 AND @SortDir = 'desc'
+  CASE WHEN @SortColumn = 2 AND @SortDir = 'desc'
 THEN TimesheetDate END DESC,
-CASE WHEN @SortColumn = 4 AND @SortDir = 'asc'
+CASE WHEN @SortColumn = 3 AND @SortDir = 'asc'
 THEN HoursDone END ASC,
-  CASE WHEN @SortColumn = 4 AND @SortDir = 'desc'
+  CASE WHEN @SortColumn = 3 AND @SortDir = 'desc'
 THEN HoursDone END DESC,
+CASE WHEN @SortColumn = 4 AND @SortDir = 'asc'
+THEN ProjectName END ASC,
+  CASE WHEN @SortColumn = 4 AND @SortDir = 'desc'
+THEN ProjectName END DESC,
 CASE WHEN @SortColumn = 5 AND @SortDir = 'asc'
 THEN ModuleName END ASC,
   CASE WHEN @SortColumn = 5 AND @SortDir = 'desc'
@@ -97,7 +97,9 @@ THEN ModuleName END DESC,
 CASE WHEN @SortColumn = 6 AND @SortDir = 'asc'
 THEN Status END ASC,
   CASE WHEN @SortColumn = 6 AND @SortDir = 'desc'
-THEN Status END DESC
+THEN Status END DESC,
+CASE WHEN @SortColumn = 0 AND @SortDir is null
+THEN TimesheetDate END DESC
 OFFSET     @Start ROWS       -- skip 10 rows
 FETCH NEXT @Length ROWS ONLY
 
