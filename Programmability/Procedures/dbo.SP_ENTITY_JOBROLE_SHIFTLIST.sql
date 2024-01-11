@@ -22,8 +22,8 @@ left join EntityJobRoleShift es on st.LookupID=es.ShiftTypeID and es.EntityJobRo
 where Class='ShiftType' 
 and (@ShiftCount=0 or es.EntityJobRoleShiftID is not null)
 
-Select st.ID ShiftTypeID,st.Name ShiftTypeName,sr.PayRate,sr.ChargeRate,@EntityJobRoleID EntityJobRoleID,sc.ShiftCount  
-from #TempShift st 
+Select st.ID ShiftTypeID,st.Name ShiftTypeName,sr.PayRate,sr.ChargeRate,@EntityJobRoleID EntityJobRoleID,
+isnull(sc.ShiftCount,0) ShiftCount from #TempShift st 
 left join EntityJobRoleShiftRate sr on st.ID=sr.ShiftTypeID and sr.EntityJobRoleID=@EntityJobRoleID
 left join #ShiftCounts sc on st.ID=sc.ShiftTypeID
 GO
