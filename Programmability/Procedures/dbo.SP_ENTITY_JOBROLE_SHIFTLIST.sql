@@ -9,9 +9,6 @@ AS
 --Modified by : 
 --Last modified :
 --Comments    : 
-
-Declare @ShiftCount int=(select  count(EntityJobRoleShiftID) from EntityJobRoleShift where EntityJobRoleID=@EntityJobRoleID)
-
 select st.LookupID ID,st.Value [Name] into #TempShift from Lookup st
 left join EntityJobRoleShift es on st.LookupID=es.ShiftTypeID and es.EntityJobRoleID=@EntityJobRoleID
 where Class='ShiftType' 
