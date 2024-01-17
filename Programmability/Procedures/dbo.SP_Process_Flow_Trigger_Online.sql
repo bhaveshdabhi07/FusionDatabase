@@ -1,6 +1,5 @@
-﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
-GO
-CREATE PROCEDURE [dbo].[SP_Process_Flow_Trigger_Online]
+﻿
+ALTER PROCEDURE [dbo].[SP_Process_Flow_Trigger_Online]
 (
 @TriggerArea varchar(500),
 @TriggerID bigint,
@@ -12,9 +11,9 @@ AS
 
 --Created by		:      Bhavesh Dabhi
 --Created date      :      2021/06/24 13:10
---Modified by		:      Mubin Saiyed
---Last modified     :      2023/07/04
---Comment			:	   solve same email issue for different type
+--Modified by		:      Dylan
+--Last modified     :      2024/01/17
+--Comment			:	   added API type
 
 /*
 --SP Test Params
@@ -414,8 +413,6 @@ BEGIN
 	WHERE CAL.ClientActivityListID  = @TriggerID 
 END
 
-
-
 --LEAD
 IF lower(@TriggerArea) = 'lead'  
 BEGIN
@@ -500,7 +497,6 @@ BEGIN
 		ON  EA.EntityAddressID = A.EntityAddressID 
 	WHERE O.OpportunityID   = @TriggerID 
 END
-
 
 --JOB
 IF lower(@TriggerArea) = 'job'  
@@ -665,7 +661,6 @@ BEGIN
 	WHERE M.ModuleID    = @TriggerID 
 END
 
-
 --CLIENT
 IF lower(@TriggerArea) = 'client'  
 BEGIN
@@ -716,6 +711,7 @@ BEGIN
 		ON  EA.EntityAddressID = A.EntityAddressID 
 	WHERE EC.EntityContactID  = @TriggerID 
 END
+
 --SUPPLIER
 IF lower(@TriggerArea) = 'supplier'  
 BEGIN
@@ -841,7 +837,6 @@ BEGIN
 		ON  EA.StaffAddressID = A.StaffAddressID 
 	WHERE L.LeaveID  = @TriggerID 
 END
-
 
 --QUOTE
 IF lower(@TriggerArea) = 'quote'  
@@ -1284,7 +1279,6 @@ BEGIN
 	
 END
 
-
 --Disciplinary
 IF lower(@TriggerArea) = 'disciplinary'  
 BEGIN
@@ -1381,26 +1375,35 @@ TriggerArea varchar(200),
 TriggerID bigint
 )
 INSERT INTO @ProcessFlow (ProcessFlowID, ID, [MessageSubject],[MessageContent], MessageBody,SMSBody,WhatsAppBody, ActionComments, AttachDocument ,BCCTo,ModuleID,NotifyLinkedTicket)
-SELECT PF.ProcessFlowID, T.ID, 
-DT.Subject, 
-'',
-DT.Data, 
-CASE WHEN PF.SendSMS = 1 THEN  ST.Data ELSE NULL END, 
-CASE WHEN PF.Iswhatsapp = 1 THEN WT.Data ELSE NULL END, 
-CASE WHEN PF.SendAction = 1 THEN  PF.ActionComments  ELSE null END, 
-isnull(PF.AttachDocument ,0),
-DT.Bcc,ISNULL(DT.ModuleID,ISNULL(ST.ModuleID,WT.ModuleID)) as ModuleID,
-isnull(PF.NotifyLinkedTicket ,0)
+SELECT 
+	PF.ProcessFlowID, 
+	T.ID, 
+	DT.Subject, 
+	'',
+	DT.Data, 
+	CASE WHEN PF.SendSMS = 1 THEN  ST.Data ELSE NULL END, 
+	CASE WHEN PF.Iswhatsapp = 1 THEN WT.Data ELSE NULL END, 
+	CASE WHEN PF.SendAction = 1 THEN  PF.ActionComments  ELSE null END, 
+	isnull(PF.AttachDocument ,0),
+	DT.Bcc,ISNULL(DT.ModuleID,ISNULL(ST.ModuleID,WT.ModuleID)) as ModuleID,
+	isnull(PF.NotifyLinkedTicket ,0)
 FROM @Trigger T
-JOIN (SELECT * FROM ProcessFlow) PF
-	ON T.TriggerArea = PF.TriggerArea and T.TriggerField = PF.Triggerfield AND (ISNULL(PF.TriggerValue,'') = '' OR T.TriggerValue = PF.TriggerValue) AND (T.DivisionID = PF.DivisionID  OR PF.DivisionID = 0)
+JOIN ProcessFlow PF
+	ON T.TriggerArea = PF.TriggerArea 
+		and T.TriggerField = PF.Triggerfield
+		AND (ISNULL(PF.TriggerValue,'') = '' OR T.TriggerValue = PF.TriggerValue) 
+		AND (T.DivisionID = PF.DivisionID OR PF.DivisionID = 0)
 LEFT JOIN (SELECT * FROM DocumentTemplate where TemplateType = 6) DT
-	ON PF.EmailTemplateID = DT.ID AND isnull(PF.SendEmail,0) = 1
+	ON PF.EmailTemplateID = DT.ID 
+		AND isnull(PF.SendEmail,0) = 1
 LEFT JOIN (SELECT * FROM DocumentTemplate where TemplateType = 5) ST
-	ON PF.SMSTemplateID = ST.ID AND isnull(PF.SendSMS,0) = 1
+	ON PF.SMSTemplateID = ST.ID 
+		AND isnull(PF.SendSMS,0) = 1
 LEFT JOIN (SELECT * FROM DocumentTemplate where TemplateType = 7) WT
-	ON PF.WhatsAppTemplateID = WT.ID AND isnull(PF.Iswhatsapp,0) = 1
-WHERE PF.ProcessFlowID is not null AND ISNULL(PF.InActive,1) = 0
+	ON PF.WhatsAppTemplateID = WT.ID 
+		AND isnull(PF.Iswhatsapp,0) = 1
+WHERE PF.ProcessFlowID is not null 
+	AND ISNULL(PF.InActive,1) = 0
 
 DELETE FROM @Trigger WHERE ID not in (SELECT ID FROM @ProcessFlow )
 
@@ -1639,6 +1642,7 @@ MessageType int,
 SendEmail bit,
 SendSMS bit,
 SendWhatsApp bit,
+SendAPI BIT,
 SendTo varchar(max),
 SentFrom varchar(max),
 MessageSubject varchar(max),
@@ -1836,5 +1840,17 @@ LEFT JOIN (
 WHERE PF.Iswhatsapp = 1
 AND  len(isnull(ST.Cell,'')) > 9
 
+--API
+INSERT INTO @MessageList (SendAPI, SendTo)
+SELECT 
+	1 AS SendAPI,
+	PF.AllwaysEmail as [SendTo]
+FROM @Trigger T
+JOIN @ProcessFlow P
+	ON T.ID = P.ID
+JOIN ProcessFlow PF
+	ON P.ProcessFlowID = PF.ProcessFlowID
+WHERE PF.SendAPI = 1
+
+
 select * from @MessageList
-GO
