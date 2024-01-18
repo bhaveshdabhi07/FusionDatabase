@@ -1,4 +1,5 @@
-﻿
+﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
+GO
 ALTER PROCEDURE [dbo].[SP_Process_Flow_Trigger_Online]
 (
 @TriggerArea varchar(500),
@@ -1854,3 +1855,4 @@ WHERE PF.SendAPI = 1
 
 
 select * from @MessageList
+GO
