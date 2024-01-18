@@ -169,7 +169,8 @@ left join AccTaxType tt on cl.TaxTypeID = tt.TaxTypeID
 left join AccTaxType ttt on ttt.IsDefault = 1      
 left join (select * from Projects where ISNULL(isJob,0) = 1) p on d.DocID = p.CEDocID  
 left join (select * from Projects where ISNULL(isJob,0) = 1) pp on d.ProjectID = pp.ProjectID  
-CROSS APPLY (select top(1)* from EntityAddress where AddressType LIKE '%Physical%' and EntityID  = d.EntityID order by EntityAddressID desc )pAdd
-CROSS APPLY (select top(1)* from EntityAddress where AddressType LIKE '%Postal%' and EntityID  = d.EntityID order by EntityAddressID desc)poAdd
+OUTER APPLY (select top(1)* from EntityAddress where AddressType LIKE '%Physical%' and EntityID  = d.EntityID order by EntityAddressID desc )pAdd
+OUTER APPLY (select top(1)* from EntityAddress where AddressType LIKE '%Postal%' and EntityID  = d.EntityID order by EntityAddressID desc)poAdd
 where d.DocID = @DocID
+
 GO
