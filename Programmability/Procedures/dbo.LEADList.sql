@@ -119,11 +119,7 @@ set @IsSalesManager = (Select ISNULL(IsSalesManager,0) From Users U Left Join St
 DECLARE @UserModuleID int
 SET @UserModuleID = (select TOP 1 UserModuleId from UserModule where ModuleName = 'MiLeads')
 
-IF (ISNULL(@IsAdmin,0) = 0)
-BEGIN
-	DECLARE @UserLevel int = (Select UL.UserLevelID From USers U Left Join UserLevel UL ON U.UserLevelID = UL.UserLevelID Where U.USerID = @UserId)
-	SET @IsAdmin = CASE WHEN @UserLevel = 1 THEN 1 ELSE 0 END
-END
+DECLARE @UserLevel int = (Select U.UserlevelID From USers U Where U.USerID = @UserId)
 
 IF @IsSalesManager = 1 AND ISNULL(@IsAdmin,0) = 0
 BEGIN
