@@ -443,7 +443,7 @@ ISNULL(sb.Colour,'#373b3c') as SalesboardColor
 	AND (@LeadName IS NULL OR LD.LeadName like '%'+ @LeadName + '%' OR CAST(LD.LeadID as varchar(50)) like '%'+ @LeadName + '%')
 	AND (@Company IS NULL OR EN.EntityID = @Company)
 	AND (@CompanyName IS NULL OR EN.Company like '%' + @CompanyName + '%' OR EC.Cell like '%' + @CompanyName + '%' OR EC.Phone1 like '%' + @CompanyName + '%' OR (EC.Firstname +' '+EC.Surname) like '%' + @CompanyName + '%' OR EC.Email like '%' + @CompanyName + '%')
-	AND (@SalesboardID IS NULL OR LD.SalesboardID = @SalesboardID)
+	AND (@EnableSalesboard = 'FALSE' OR (@EnableSalesboard = 'TRUE' AND (@SalesboardID IS NULL OR LD.SalesboardID = @SalesboardID)))
 	AND (@Name IS NULL OR EC.FirstName like '%' + @Name + '%')
 	AND (@SurName IS NULL OR EC.Surname like '%' + @SurName + '%')
 	AND (@AreaCountry IS NULL OR EN.EntityID IN (select EntityID from EntityAddress where Region LIKE '%'+@AreaCountry+'%' OR Country LIKE '%'+@AreaCountry+'%'))
