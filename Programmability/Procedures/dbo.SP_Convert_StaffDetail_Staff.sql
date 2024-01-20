@@ -2,7 +2,9 @@
 GO
 CREATE Procedure [dbo].[SP_Convert_StaffDetail_Staff]
 (@StaffDetailID int,
-@Password varchar(5000))
+@Password varchar(5000),
+@StaffIDs varchar(max)
+)
 as
 Begin
 Declare @StaffID int
@@ -32,12 +34,10 @@ begin try
 	set @ConvertInterviewStatusID = (CASE WHEN ISNULL(@ConvertInterviewStatus,'') = '' THEN NULL ELSE Convert(int,@ConvertInterviewStatus) END)
 	set @ConvertInterviewBoardID = (select TempID from Lookup where LookupID = @ConvertInterviewStatusID)
 
-	set @StaffID = (select TOP 1 StaffID from Staff s join StaffDetails sd on s.Firstname = sd.Firstname AND s.Surname = sd.Surname AND 
-	s.IDNum = sd.IDNumber AND s.Email = sd.EmailAddress where sd.StaffDetailsID = @StaffDetailID)
+	--set @StaffID = (select TOP 1 StaffID from Staff s join StaffDetails sd on s.Firstname = sd.Firstname AND s.Surname = sd.Surname AND 
+	--s.IDNum = sd.IDNumber AND s.Email = sd.EmailAddress where sd.StaffDetailsID = @StaffDetailID)
 
-	select @StaffID
-
-	IF(@StaffID IS NULL)
+	IF(@StaffIDs = '')
 	BEGIN
 		--Insert into Staff Details,Bank Details
 		Insert into Staff(Initials,Firstname,Surname,FullName,title,Gender,IDNum,NickName,Profile,
@@ -177,132 +177,135 @@ begin try
 		OccCat = @OccCat,OccLevel = @OccLevel,location= @location,PaypointID = @PaypointID,PositionTypeId = @PositionTypeId,LeaveProfileID = @LeaveProfileID,
 		LeaveStartDate = @LeaveStartDate,CycleStart = @CycleStart,LeaveOBDate = @LeaveOBDate,ispermanent = @ispermanent,isContract = @isContract,
 		isOther = @isOther,UseLeaveStartDate = @UseLeaveStartDate,EmploymentTypeID=@EmploymentTypeID,DateEmployed = @DateEmployed
-		where StaffID = @StaffID
+		where CharIndex(',' + convert(varchar,StaffID) +',' ,  ',' + @StaffIDs + ',') > 0
 	END
 
-	IF(@CreateUser = 'TRUE')
+	IF(@StaffIDs = '')
 	BEGIN
-		DECLARE @UserID as int
-		set @UserID = (select TOP 1 UserID from Users where StaffID = @StaffID)
-
-		IF(@UserID IS NULL)
+		IF(@CreateUser = 'TRUE')
 		BEGIN
-			--Create User From Staff
-			insert into Users(FirstName,Surname,StaffID,DefaultdivisionID,EMail,Username,OnlinePassword,UserlevelID)
-			select Firstname,Surname,StaffID,Departmentid,Email,
-			(CASE WHEN @FieldForUserName = 'First name' THEN Firstname 
-			WHEN @FieldForUserName = 'First name and Surname' THEN Firstname + ' ' + Surname
-			WHEN @FieldForUserName = 'Staff number' THEN Cell
-			WHEN @FieldForUserName = 'Staff email' THEN Email
-			ELSE Firstname END),
-			@Password,@DefaultUserLevel from Staff where StaffID = @StaffID
+			DECLARE @UserID as int
+			set @UserID = (select TOP 1 UserID from Users where StaffID = @StaffID)
 
-			set @UserID=SCOPE_IDENTITY()
+			IF(@UserID IS NULL)
+			BEGIN
+				--Create User From Staff
+				insert into Users(FirstName,Surname,StaffID,DefaultdivisionID,EMail,Username,OnlinePassword,UserlevelID)
+				select Firstname,Surname,StaffID,Departmentid,Email,
+				(CASE WHEN @FieldForUserName = 'First name' THEN Firstname 
+				WHEN @FieldForUserName = 'First name and Surname' THEN Firstname + ' ' + Surname
+				WHEN @FieldForUserName = 'Staff number' THEN Cell
+				WHEN @FieldForUserName = 'Staff email' THEN Email
+				ELSE Firstname END),
+				@Password,@DefaultUserLevel from Staff where StaffID = @StaffID
 
-			insert into UserDivisions(DivisionID,IsDefault,UserID)
-			values((select Departmentid from Staff where StaffID = @StaffID),1,@UserID)
+				set @UserID=SCOPE_IDENTITY()
+
+				insert into UserDivisions(DivisionID,IsDefault,UserID)
+				values((select Departmentid from Staff where StaffID = @StaffID),1,@UserID)
+			END
+			ELSE
+			BEGIN
+				DECLARE @uFirstName as varchar(50)
+				DECLARE @uSurname as varchar(50)
+				DECLARE @uStaffID as int
+				DECLARE @uDefaultdivisionID as int
+				DECLARE @uEMail as varchar(50)
+				DECLARE @uUsername as varchar(50)
+				DECLARE @uOnlinePassword as varchar(50)
+				DECLARE @uUserlevelID as int
+
+				select @uFirstName = Firstname,@uSurname = Surname,@uStaffID = StaffID,@uDefaultdivisionID = Departmentid,
+				@uEMail = Email,@uUsername = (CASE WHEN @FieldForUserName = 'First name' THEN Firstname 
+				WHEN @FieldForUserName = 'First name and Surname' THEN Firstname + ' ' + Surname
+				WHEN @FieldForUserName = 'Staff number' THEN Cell
+				WHEN @FieldForUserName = 'Staff email' THEN Email
+				ELSE Firstname END),@uOnlinePassword = @Password,@uUserlevelID = @DefaultUserLevel from Staff where StaffID = @StaffID
+
+				update Users
+				set FirstName = @uFirstName,Surname = @uSurname,StaffID = @uStaffID,DefaultdivisionID = @uDefaultdivisionID,
+				EMail = @uEMail,Username = @uUsername,OnlinePassword = @uOnlinePassword,UserlevelID = @uUserlevelID
+				where UserID = @UserID
+
+				delete from UserDivisions where DivisionID = @uDefaultdivisionID AND UserID = @UserID
+
+				insert into UserDivisions(DivisionID,IsDefault,UserID)
+				values(@uDefaultdivisionID,1,@UserID)
+			END
 		END
-		ELSE
-		BEGIN
-			DECLARE @uFirstName as varchar(50)
-			DECLARE @uSurname as varchar(50)
-			DECLARE @uStaffID as int
-			DECLARE @uDefaultdivisionID as int
-			DECLARE @uEMail as varchar(50)
-			DECLARE @uUsername as varchar(50)
-			DECLARE @uOnlinePassword as varchar(50)
-			DECLARE @uUserlevelID as int
 
-			select @uFirstName = Firstname,@uSurname = Surname,@uStaffID = StaffID,@uDefaultdivisionID = Departmentid,
-			@uEMail = Email,@uUsername = (CASE WHEN @FieldForUserName = 'First name' THEN Firstname 
-			WHEN @FieldForUserName = 'First name and Surname' THEN Firstname + ' ' + Surname
-			WHEN @FieldForUserName = 'Staff number' THEN Cell
-			WHEN @FieldForUserName = 'Staff email' THEN Email
-			ELSE Firstname END),@uOnlinePassword = @Password,@uUserlevelID = @DefaultUserLevel from Staff where StaffID = @StaffID
+		
+		--Insert Physical address & Postal Address
+		Insert into StaffAddress(AddressType,Address1,Address2,Address3,City,Region,Code,Country,StaffID)
+		select AddressType,Address1,Address2,Address3,City,Region,Code,Country,@StaffID from StaffOnboardAddress 
+		where StaffDetailId=@StaffDetailID
 
-			update Users
-			set FirstName = @uFirstName,Surname = @uSurname,StaffID = @uStaffID,DefaultdivisionID = @uDefaultdivisionID,
-			EMail = @uEMail,Username = @uUsername,OnlinePassword = @uOnlinePassword,UserlevelID = @uUserlevelID
-			where UserID = @UserID
+		---Insert Staff Driving License
+		Insert into StaffDriving(LicenseTypeId,DateOfIssue,PlaceOfIssue,DrivingPeriod,LicenseExpiryDate,
+		OperatingLicenseType,OperatingLicenseExpiryDate,Document,FileName,StaffID)
+		select LicenseTypeId,DateOfIssue,PlaceOfIssue,DrivingPeriod,LicenseExpiryDate,
+		OperatingLicenseType,OperatingLicenseExpiryDate,Document,FileName,@StaffID from DrivingLicense
+		where StaffDetailsId=@StaffDetailID
 
-			delete from UserDivisions where DivisionID = @uDefaultdivisionID AND UserID = @UserID
+		--Insert Staff Document
+		Insert into CommonDocument(CommonId,CommonType,LabelName,FileName,Description,DocumentTypeId,DateAdded,AddedBy,IsApproved)
+		select @StaffID,'Staff',LabelName,FileName,Description,DocumentTypeId,DateAdded,@StaffID,IsCorrect from StaffDoc
+		where StaffDetailId=@StaffDetailID
 
-			insert into UserDivisions(DivisionID,IsDefault,UserID)
-			values(@uDefaultdivisionID,1,@UserID)
-		END
+		--Insert into Staff History
+		Insert into History(HistoryFrom,HistoryTo,Company,Position,StaffID)
+		select HistoryFrom,HistoryTo,Company,Position,@StaffID from StaffHistory
+		where StaffDetailId=@StaffDetailID
+
+		--Insert into Staff Reference
+		Insert into StaffRef(RefereeName,Company,ContactNo,Designation,CellNo,StaffId)
+		select RefereeName,Company,ContactNo,Designation,CellNo,@StaffID from StaffReference
+		where StaffDetailId=@StaffDetailID
+
+		--Insert Staff Skills(Key,Business,Qualification)
+		Insert into UserSkill(SkillTypeID,Description,InstitutionID,FromDate,ToDate,
+		RatingID,QualFilename,CreatedDate,StaffID)
+		select SkillTypeID,Description,InstitutionID,FromDate,ToDate,
+		RatingID,QualFilename,CreatedDate,@StaffID from StaffSkill
+		where StaffDetailID=@StaffDetailID
+
+		--Insert into Staff Vehicle And Trailer Experiance
+		Insert into VehicleAndTrailerExp(MakeAndModel,DateFrom,DateTo,Description,StaffID)
+		select MakeAndModel,DateFrom,DateTo,Description,@StaffID from StaffVehicleAndTrailerExp
+		where StaffDetailsId=@StaffDetailID
+
+			--Insert into Staff Education And Other Skills
+		Insert into Education(Type,StartDate,EndDate,Qualification,NameOfInstitutions,StaffID)
+		select Type,StartDate,EndDate,Qualification,NameOfInstitutions,@StaffID from StaffEducation
+		where StaffDetailsId=@StaffDetailID
+
+			--Insert into Staff Job Roles
+		Insert into StaffJobRoleMapping(StaffID,JobRoleID)
+		select @StaffID,JobRoleID from StaffDetailJobRoleMapping
+		where StaffDetailID=@StaffDetailID
+
+		--Update Next Of Kin 1 details
+
+		update stf
+		set stf.SName = Nk1.FirstName,stf.SSurname = Nk1.Surname,stf.SCell = Nk1.Cell,stf.sTel = Nk1.Tel,stf.sEmail = Nk1.Email,stf.Relationship = Nk1.Relationship
+		from Staff stf
+		inner join (select * from StaffNextOfKin where Type = 'Next Of Kin 1') Nk1 on stf.StaffDetailID = Nk1.StaffDetailsID
+		where stf.StaffID = @StaffID AND stf.StaffDetailID = @StaffDetailID
+
+		update stf
+		set stf.SName2 = Nk2.FirstName,stf.SSurname2 = Nk2.Surname,stf.SCell2 = Nk2.Cell,stf.sTel2 = Nk2.Tel,stf.sEmail2 = Nk2.Email,stf.Relationship2 = Nk2.Relationship
+		from Staff stf
+		inner join (select * from StaffNextOfKin where Type = 'Next Of Kin 2') Nk2 on stf.StaffDetailID = Nk2.StaffDetailsID
+		where stf.StaffID = @StaffID AND stf.StaffDetailID = @StaffDetailID
+		
+		Insert into StaffAddress(AddressType,Address1,Address2,Address3,City,Region,Code,Country,StaffID)
+		select 'Next Of Kin Address1',Address1,Address2,Address3,City,Province,Code,Country,@StaffID from StaffNextOfKin 
+		where Type = 'Next Of Kin 1' AND StaffDetailsID=@StaffDetailID
+
+		Insert into StaffAddress(AddressType,Address1,Address2,Address3,City,Region,Code,Country,StaffID)
+		select 'Next Of Kin Address2',Address1,Address2,Address3,City,Province,Code,Country,@StaffID from StaffNextOfKin 
+		where Type = 'Next Of Kin 2' AND StaffDetailsID=@StaffDetailID
 	END
-
-	--Insert Physical address & Postal Address
-	Insert into StaffAddress(AddressType,Address1,Address2,Address3,City,Region,Code,Country,StaffID)
-	select AddressType,Address1,Address2,Address3,City,Region,Code,Country,@StaffID from StaffOnboardAddress 
-	where StaffDetailId=@StaffDetailID
-
-	---Insert Staff Driving License
-	Insert into StaffDriving(LicenseTypeId,DateOfIssue,PlaceOfIssue,DrivingPeriod,LicenseExpiryDate,
-	OperatingLicenseType,OperatingLicenseExpiryDate,Document,FileName,StaffID)
-	select LicenseTypeId,DateOfIssue,PlaceOfIssue,DrivingPeriod,LicenseExpiryDate,
-	OperatingLicenseType,OperatingLicenseExpiryDate,Document,FileName,@StaffID from DrivingLicense
-	where StaffDetailsId=@StaffDetailID
-
-	--Insert Staff Document
-	Insert into CommonDocument(CommonId,CommonType,LabelName,FileName,Description,DocumentTypeId,DateAdded,AddedBy,IsApproved)
-	select @StaffID,'Staff',LabelName,FileName,Description,DocumentTypeId,DateAdded,@StaffID,IsCorrect from StaffDoc
-	where StaffDetailId=@StaffDetailID
-
-	--Insert into Staff History
-	Insert into History(HistoryFrom,HistoryTo,Company,Position,StaffID)
-	select HistoryFrom,HistoryTo,Company,Position,@StaffID from StaffHistory
-	where StaffDetailId=@StaffDetailID
-
-	--Insert into Staff Reference
-	Insert into StaffRef(RefereeName,Company,ContactNo,Designation,CellNo,StaffId)
-	select RefereeName,Company,ContactNo,Designation,CellNo,@StaffID from StaffReference
-	where StaffDetailId=@StaffDetailID
-
-	--Insert Staff Skills(Key,Business,Qualification)
-	Insert into UserSkill(SkillTypeID,Description,InstitutionID,FromDate,ToDate,
-	RatingID,QualFilename,CreatedDate,StaffID)
-	select SkillTypeID,Description,InstitutionID,FromDate,ToDate,
-	RatingID,QualFilename,CreatedDate,@StaffID from StaffSkill
-	where StaffDetailID=@StaffDetailID
-
-	--Insert into Staff Vehicle And Trailer Experiance
-	Insert into VehicleAndTrailerExp(MakeAndModel,DateFrom,DateTo,Description,StaffID)
-	select MakeAndModel,DateFrom,DateTo,Description,@StaffID from StaffVehicleAndTrailerExp
-	where StaffDetailsId=@StaffDetailID
-
-		--Insert into Staff Education And Other Skills
-	Insert into Education(Type,StartDate,EndDate,Qualification,NameOfInstitutions,StaffID)
-	select Type,StartDate,EndDate,Qualification,NameOfInstitutions,@StaffID from StaffEducation
-	where StaffDetailsId=@StaffDetailID
-
-		--Insert into Staff Job Roles
-	Insert into StaffJobRoleMapping(StaffID,JobRoleID)
-	select @StaffID,JobRoleID from StaffDetailJobRoleMapping
-	where StaffDetailID=@StaffDetailID
-
-	--Update Next Of Kin 1 details
-
-	update stf
-	set stf.SName = Nk1.FirstName,stf.SSurname = Nk1.Surname,stf.SCell = Nk1.Cell,stf.sTel = Nk1.Tel,stf.sEmail = Nk1.Email,stf.Relationship = Nk1.Relationship
-	from Staff stf
-	inner join (select * from StaffNextOfKin where Type = 'Next Of Kin 1') Nk1 on stf.StaffDetailID = Nk1.StaffDetailsID
-	where stf.StaffID = @StaffID AND stf.StaffDetailID = @StaffDetailID
-
-	update stf
-	set stf.SName2 = Nk2.FirstName,stf.SSurname2 = Nk2.Surname,stf.SCell2 = Nk2.Cell,stf.sTel2 = Nk2.Tel,stf.sEmail2 = Nk2.Email,stf.Relationship2 = Nk2.Relationship
-	from Staff stf
-	inner join (select * from StaffNextOfKin where Type = 'Next Of Kin 2') Nk2 on stf.StaffDetailID = Nk2.StaffDetailsID
-	where stf.StaffID = @StaffID AND stf.StaffDetailID = @StaffDetailID
-	
-	Insert into StaffAddress(AddressType,Address1,Address2,Address3,City,Region,Code,Country,StaffID)
-	select 'Next Of Kin Address1',Address1,Address2,Address3,City,Province,Code,Country,@StaffID from StaffNextOfKin 
-	where Type = 'Next Of Kin 1' AND StaffDetailsID=@StaffDetailID
-
-	Insert into StaffAddress(AddressType,Address1,Address2,Address3,City,Region,Code,Country,StaffID)
-	select 'Next Of Kin Address2',Address1,Address2,Address3,City,Province,Code,Country,@StaffID from StaffNextOfKin 
-	where Type = 'Next Of Kin 2' AND StaffDetailsID=@StaffDetailID
-
 	--updating IsConverted
 
 	SET @OnboardID = (select TOP 1 OnboardingID From Onboarding where StaffDetailID=@StaffDetailID)
