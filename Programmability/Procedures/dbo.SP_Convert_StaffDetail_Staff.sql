@@ -194,7 +194,7 @@ begin try
 				select Firstname,Surname,StaffID,Departmentid,Email,
 				(CASE WHEN @FieldForUserName = 'First name' THEN Firstname 
 				WHEN @FieldForUserName = 'First name and Surname' THEN Firstname + ' ' + Surname
-				WHEN @FieldForUserName = 'Staff number' THEN Cell
+				WHEN @FieldForUserName = 'Staff number' THEN StaffNum
 				WHEN @FieldForUserName = 'Staff email' THEN Email
 				ELSE Firstname END),
 				@Password,@DefaultUserLevel from Staff where StaffID = @StaffID
