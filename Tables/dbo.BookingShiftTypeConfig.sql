@@ -4,6 +4,7 @@
   [StartTime] [time] NULL,
   [hours] [int] NULL,
   [EndTime] [time] NULL,
+  [IsPublicHoliday] [bit] NULL,
   CONSTRAINT [PK_BookingShiftTypeConfig] PRIMARY KEY CLUSTERED ([ShiftDateConfigID])
 )
 ON [PRIMARY]

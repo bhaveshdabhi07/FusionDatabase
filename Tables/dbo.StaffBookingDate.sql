@@ -15,6 +15,9 @@
   [ImagePath] [varchar](100) NULL,
   [TimesheetPONumber] [varchar](50) NULL,
   [ChargeRate] [decimal](18, 2) NULL,
+  [IsPublicHoliday] [bit] NULL,
+  [IsSaturday] [bit] NULL,
+  [IsSunday] [bit] NULL,
   CONSTRAINT [PK_StaffBookingDate] PRIMARY KEY CLUSTERED ([BookingDateID])
 )
 ON [PRIMARY]

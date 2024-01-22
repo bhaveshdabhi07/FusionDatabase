@@ -161,7 +161,7 @@ DECLARE @BookedStatusID varchar(10) = (select SettingValue from SystemSetting wh
  select @Count=COUNT(ts.StaffCalendarID) from #BookingList ts    
     
  --SP    
- select @Count [RowCount],ts.StaffCalendarID,ts.Company,ts.ContactName,ts.AssigneeWithImage,ts.StatusName,    
+ select @Count [RowCount],ts.StaffCalendarID,ts.Company,ts.ContactName,ts.AssigneeWithImage,ts.StaffCalendarStatusID,ts.StatusName,    
  ts.StatusColor,ts.StaffCalendarType,ts.StaffCalendarTypeColor,ts.FromDate,ts.ToDate,ts.JobRole,ts.DepartmentContact,ts.JobName,    
  ts.Departments,ts.CompanyAddress,ts.Description,ts.TotalStaff    
  from #BookingList ts    
