@@ -11,7 +11,7 @@ AS
 BEGIN
 --Created by : BHAVESH DABHI
 --Created date : 2023/10/30	
---Modified by : 	
+--Modified by : 
 --Last modified : 
 --Comments    : 
 
@@ -30,7 +30,8 @@ StaffPicture varchar(5000),
 FromDate datetime,
 ToDate datetime,
 ShiftTypeID	int,
-ShiftType varchar(100)
+ShiftType varchar(100),
+JobRoles varchar(5000)
 )
 
 INSERT INTO #StaffList
@@ -42,7 +43,13 @@ s.StaffPicture,
 bsa.FromDate,
 bsa.ToDate,
 bsa.ShiftTypeID,
-l.Value
+l.Value,
+STUFF((SELECT ', ' + CAST(Value AS VARCHAR(10)) [text()]
+         FROM StaffJobRoleMapping jr
+		 join Lookup rn on jr.JobRoleID=rn.LookupID 
+         WHERE StaffID = bsa.StaffID
+         FOR XML PATH(''), TYPE)
+        .value('.','NVARCHAR(MAX)'),1,2,' ') JobRoles
 From BookingStaffAvailability bsa
 join Staff s on bsa.StaffID = s.StaffID
 left join Lookup l on bsa.ShiftTypeID = l.LookupID
@@ -57,17 +64,23 @@ THEN StaffName END ASC,
   CASE WHEN @SortColumn = 0 AND @SortDir = 'desc'
 THEN StaffName END DESC,
 CASE WHEN @SortColumn = 1 AND @SortDir = 'asc'
-THEN FromDate END ASC,
-  CASE WHEN @SortColumn = 1 AND @SortDir = 'desc'
-THEN FromDate END DESC,
-CASE WHEN @SortColumn = 2 AND @SortDir = 'asc'
-THEN ToDate END ASC,
-  CASE WHEN @SortColumn = 2 AND @SortDir = 'desc'
-THEN ToDate END DESC,
-CASE WHEN @SortColumn = 3 AND @SortDir = 'asc'
 THEN ShiftType END ASC,
+  CASE WHEN @SortColumn = 1 AND @SortDir = 'desc'
+THEN ShiftType END DESC,
+CASE WHEN @SortColumn = 2 AND @SortDir = 'asc'
+THEN FromDate END ASC,
+  CASE WHEN @SortColumn = 2 AND @SortDir = 'desc'
+THEN FromDate END DESC,
+CASE WHEN @SortColumn = 3 AND @SortDir = 'asc'
+THEN ToDate END ASC,
   CASE WHEN @SortColumn = 3 AND @SortDir = 'desc'
-THEN ShiftType END DESC
+THEN ToDate END DESC,
+CASE WHEN @SortColumn = 4 AND @SortDir = 'asc'
+THEN JobRoles END ASC,
+  CASE WHEN @SortColumn = 4 AND @SortDir = 'desc'
+THEN JobRoles END DESC,
+CASE WHEN @SortColumn = 0 AND @SortDir = ''
+THEN FromDate END DESC
 OFFSET     @Start ROWS       -- skip 10 rows
 FETCH NEXT @Length ROWS ONLY
 
