@@ -45,7 +45,7 @@ begin try
 		NatureOfDisablity,MaritalStatus,SpouseName,SpouseSurname,SpouseTelNo1,
 		SpouseTelNo2,SpouseCellNo,StaffPicture,BankID,Accountname,AccountNum,
 		AccountTypeID,BranchName,BranchCode,SwiftCode,IBANNumber,Ethnicity,TrailerExpId,HazchemExpId,OtherTraining,PDPTypeID,
-		PDPExpiryDate,Tel,BusCell,sTel2,BusinessEmail,BusinessEmail2,TaxRefNo,Maidenname,StaffDetailID,isActive,BirthDate,StaffNum,Departmentid,JobDepartment,WorkPermitExpiryDate,
+		PDPExpiryDate,Tel,BusCell,Ext,BusinessEmail,BusinessEmail2,TaxRefNo,Maidenname,StaffDetailID,isActive,BirthDate,StaffNum,Departmentid,JobDepartment,WorkPermitExpiryDate,
 		StaffTypeID,position,OccCat,OccLevel,location,PaypointID,PositionTypeId,LeaveProfileID,UseLeaveStartDate,LeaveStartDate,CycleStart,
 		LeaveOBDate,ispermanent,IsContractor, isContract,isOther,EmploymentTypeID,DateEmployed)
 		select s.Intials,s.Firstname,s.Surname,isnull(s.Firstname,'')+' '+ISNULL(s.Surname,''),s.TitleID,s.GenderID,s.IDNumber,s.NickName,s.Profile,
@@ -109,8 +109,8 @@ begin try
 		DECLARE @OtherTraining as varchar(5000)
 		DECLARE @PDPTypeID as int
 		DECLARE @PDPExpiryDate as datetime
-		DECLARE @sTel as varchar(50)
-		DECLARE @sTel2 as varchar(50)
+		DECLARE @BusCell as varchar(50)
+		DECLARE @Ext as varchar(50)
 		DECLARE @BusinessEmail as varchar(50)
 		DECLARE @BusinessEmail2 as varchar(50)
 		DECLARE @TaxRefNo as varchar(50)
@@ -147,7 +147,7 @@ begin try
 		@Accountname = sb.AccountHolderName,@AccountNum = sb.AccountNumber,
 		@AccountTypeID = sb.AccountTypeID,@BranchName = sb.Branch,@BranchCode = sb.BrandCode,@Ethnicity = s.RaceID,@TrailerExpId = od.TrailerExpId,
 		@HazchemExpId = od.HazchemExpId,@OtherTraining = od.OtherTraining,@PDPTypeID = od.PDPTypeID,
-		@PDPExpiryDate = od.PDPExpiryDate,@Tel = s.TelNumber2,@sTel = s.TelNumber3,@sTel2 = s.TelNumber4,@BusinessEmail = s.BusinessEmail,
+		@PDPExpiryDate = od.PDPExpiryDate,@Tel = s.TelNumber2,@BusCell = s.TelNumber3,@Ext = s.TelNumber4,@BusinessEmail = s.BusinessEmail,
 		@BusinessEmail2 = s.BusinessEmail2,@TaxRefNo = SARSTaxNo,
 		@Maidenname = Maidenname,@StaffDetailID1 = @StaffDetailID,@BirthDate = BirthDate,@DepartmentID = s.DepartmentID,
 		@BusinessUnitID = s.JobDepartment,@NickName = s.NickName,@Profile = s.Profile,@WorkPermitExpiryDate=s.WorkPermitExpiryDate,
@@ -172,7 +172,7 @@ begin try
 		Accountname = @Accountname,AccountNum = @AccountNum,Departmentid = @DepartmentID,JobDepartment = @BusinessUnitID,
 		AccountTypeID = @AccountTypeID,BranchName = @BranchName,BranchCode = @BranchCode,Ethnicity = @Ethnicity,TrailerExpId = @TrailerExpId,
 		HazchemExpId = @HazchemExpId,OtherTraining = @OtherTraining,PDPTypeID = @PDPTypeID,BirthDate = @BirthDate,
-		PDPExpiryDate = @PDPExpiryDate,BusCell = @sTel,sTel2 = @sTel2,BusinessEmail = @BusinessEmail,@BusinessEmail2 = @BusinessEmail2,TaxRefNo = @TaxRefNo,Maidenname = @Maidenname,StaffDetailID = @StaffDetailID1,
+		PDPExpiryDate = @PDPExpiryDate,BusCell = @BusCell,Ext = @Ext,BusinessEmail = @BusinessEmail,@BusinessEmail2 = @BusinessEmail2,TaxRefNo = @TaxRefNo,Maidenname = @Maidenname,StaffDetailID = @StaffDetailID1,
 		NickName = @NickName,Profile = @Profile, WorkPermitExpiryDate=@WorkPermitExpiryDate,StaffTypeID = @StaffTypeID,position = @position,
 		OccCat = @OccCat,OccLevel = @OccLevel,location= @location,PaypointID = @PaypointID,PositionTypeId = @PositionTypeId,LeaveProfileID = @LeaveProfileID,
 		LeaveStartDate = @LeaveStartDate,CycleStart = @CycleStart,LeaveOBDate = @LeaveOBDate,ispermanent = @ispermanent,isContract = @isContract,
