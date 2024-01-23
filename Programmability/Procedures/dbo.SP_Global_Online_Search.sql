@@ -409,7 +409,8 @@ s.StaffPicture as SalesConPic,
 NULL as [SalesBoard],
 NULL as ParentID,
 E.EntityID,
-null as EntityContactID
+null as EntityContactID,
+E.IsHighPriority
 From @EntityList EL
 Left Join Entity E
 ON EL.EntityID = E.EntityId
@@ -460,7 +461,8 @@ s.StaffPicture as SalesConPic,
 NULL as [SalesBoard],
 EC.EntityID as ParentID,
 EC.EntityID,
-EC.EntityContactID
+EC.EntityContactID,
+EC.IsHighPriority
 From @EntityList ELL
 Left Join EntityContact EC
 ON EC.EntityID = ELL.EntityID
@@ -502,7 +504,8 @@ s.StaffPicture as SalesConPic,
 NULL as [SalesBoard],
 NULL as ParentID,
 E.EntityID,
-EC.EntityContactID
+EC.EntityContactID,
+null as IsHighPriority
 From @EntityList ELL
 Left Join  LeadDetails LD 
 ON LD.EntityID = ELL.EntityID
@@ -552,7 +555,8 @@ s.StaffPicture as SalesConPic,
 LSB.Value as [SalesBoard],
 NULL as ParentID,
 E.EntityID,
-EC.EntityContactID
+EC.EntityContactID,
+null as IsHighPriority
 From @EntityList ELL
 Left Join LeadDetails LD
 ON ELL.EntityID = LD.EntityID
@@ -606,7 +610,8 @@ s.StaffPicture as SalesConPic,
 LAB.Value as [SalesBoard],
 NULL as ParentID,
 E.EntityID,
-EC.EntityContactID
+EC.EntityContactID,
+null as IsHighPriority
 From @EntityList ELL
 Left Join Activity A
 ON ELL.EntityId = A.EntityID
@@ -662,7 +667,8 @@ s.StaffPicture as SalesConPic,
 NULL as [SalesBoard],
 NULL as ParentID,
 E.EntityID,
-EC.EntityContactID
+EC.EntityContactID,
+null as IsHighPriority
 From @EntityList ELL
 Left Join COST_ESTIMATE_MASTER CM
 ON ELL.EntityID = CM.EntityId
@@ -713,7 +719,8 @@ s.StaffPicture as SalesConPic,
 NULL as [SalesBoard],
 NULL as ParentID,
 E.EntityID,
-EC.EntityContactID
+EC.EntityContactID,
+null as IsHighPriority
 From Projects P
 Left Join Entity E
 ON P.EntityID = E.EntityID
@@ -767,7 +774,8 @@ s.StaffPicture as SalesConPic,
 NULL as [SalesBoard],
 NULL as ParentID,
 E.EntityID,
-EC.EntityContactID
+EC.EntityContactID,
+null as IsHighPriority
 From @EntityList ELL
 Left Join Tickets T
 ON ELL.EntityID = T.EntityID
@@ -818,7 +826,8 @@ null as SalesConPic,
 NULL as [SalesBoard],
 NULL as ParentID,
 null as EntityID,
-null as EntityContactID
+null as EntityContactID,
+null as IsHighPriority
 From Staff S
 Left Join Lookup LD
 ON S.Departmentid = LD.LookupID
@@ -858,7 +867,8 @@ NULL as SalesConPic,
 NULL as [SalesBoard],
 HOL.EntityID as ParentID,
 E.EntityID,
-EC.EntityContactID
+EC.EntityContactID,
+null as IsHighPriority
 From @EntityList ELL
 Left Join MachineDetails MD
 ON ELL.EntityID = MD.EntityID
