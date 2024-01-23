@@ -191,7 +191,7 @@ begin try
 			BEGIN
 				--Create User From Staff
 				insert into Users(FirstName,Surname,StaffID,DefaultdivisionID,EMail,Username,OnlinePassword,UserlevelID)
-				select Firstname,Surname,StaffID,Departmentid,Email,
+				select Firstname,Surname,StaffID,Departmentid,BusinessEmail,
 				(CASE WHEN @FieldForUserName = 'First name' THEN Firstname 
 				WHEN @FieldForUserName = 'First name and Surname' THEN Firstname + ' ' + Surname
 				WHEN @FieldForUserName = 'Staff number' THEN StaffNum
@@ -216,7 +216,7 @@ begin try
 				DECLARE @uUserlevelID as int
 
 				select @uFirstName = Firstname,@uSurname = Surname,@uStaffID = StaffID,@uDefaultdivisionID = Departmentid,
-				@uEMail = Email,@uUsername = (CASE WHEN @FieldForUserName = 'First name' THEN Firstname 
+				@uEMail = BusinessEmail,@uUsername = (CASE WHEN @FieldForUserName = 'First name' THEN Firstname 
 				WHEN @FieldForUserName = 'First name and Surname' THEN Firstname + ' ' + Surname
 				WHEN @FieldForUserName = 'Staff number' THEN Cell
 				WHEN @FieldForUserName = 'Staff email' THEN Email
@@ -234,6 +234,19 @@ begin try
 			END
 		END
 
+		DECLARE @ReportingTo as int
+		set @ReportingTo = (select TOP 1 ReportingTo From Onboarding where StaffDetailID=@StaffDetailID)
+
+		IF(@ReportingTo IS NOT NULL)
+		BEGIN
+			
+			update Staff
+			set IsHRDepartment = 1
+			where StaffID = @ReportingTo
+
+			Insert into ReviewHRReviewer(StaffID,ReviewerID)
+			values(@StaffID,@ReportingTo)
+		END
 		
 		--Insert Physical address & Postal Address
 		Insert into StaffAddress(AddressType,Address1,Address2,Address3,City,Region,Code,Country,StaffID)
