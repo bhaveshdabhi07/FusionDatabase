@@ -13,15 +13,15 @@ AS
 ----Created By : Freddy Schlechter
 ----Created Date : 21/12/2020
 ----Modified By : Freddy Schlechter
-----Modified Date : 16/11/2023
-----Comments : Added Account Number search to Where Clause and 3rd level Holding Company Filter
+----Modified Date : 24/01/2024
+----Comments : Optimized Holding Company Tier Logic
 -------------------------------------------------
 
 
---DECLARE @SearchString varchar(5000) = 'Schutte'
+--DECLARE @SearchString varchar(5000) = 'feedmix'
 --DECLARE @UserID int = 1
 --DECLARE @IsAdmin bit = 1
---DECLARE @Modules nvarchar(max) = N'CRM,MiLeads,MiDeals,QUOTE,MiActivities,TICKETREPORT,STAFF'
+--DECLARE @Modules nvarchar(max) = N'CRM,MiLeads,QUOTE,MiActivities,MiDeals,TICKETREPORT,JOBS,STAFF'
 --DECLARE @DivisionID int = 23039
 --DECLARE @FilterModule nvarchar(max) = null
 
@@ -105,48 +105,26 @@ Select
 E.[Rank],
 E.EntityID
 From (Select 0 as [Rank], * From Entity) E 
-Left Join Users U
+Left Join (Select * From Users U Where U.FirstName LIKE '%' + @SearchString + '%' OR U.Surname LIKE '%' + @SearchString + '%')  U
 ON E.SalesConsID = U.UserID
-Left Join (Select EntityId, MAX(Address1) as Address1, MAX(Address2) as Address2 From EntityAddress Where AddressType LIKE '%Physical%' AND (ISNULL(Address1,'') <> '' OR ISNULL(Address2,'') <> '') Group By EntityID) EA
+Left Join (Select EntityId, MAX(Address1) as Address1, MAX(Address2) as Address2 From EntityAddress Where AddressType LIKE '%Physical%' AND (ISNULL(Address1,'') <> '' OR ISNULL(Address2,'') <> '') OR Address1 LIKE + '%' + @SearchString + '%' OR Address2 LIKE + '%' + @SearchString + '%' Group By EntityID) EA
 ON E.EntityID = EA.EntityID
-Left Join EntityContact EC
+Left Join (Select * From EntityContact EC Where EC.FirstName LIKE '%' + @SearchString + '%' OR EC.Surname LIKE '%' + @SearchString + '%' OR ISNULL(EC.FirstName,'') + ' ' + ISNULL(EC.Surname,'') LIKE '%' + @SearchString + '%' OR EC.Phone1 LIKE '%' + @SearchString + '%' OR EC.Cell LIKE '%' + @SearchString + '%' OR EC.Email LIKE '%' + @SearchString + '%') EC
 ON E.EntityID = EC.EntityID
-Left Join LeadDetails LD
+Left Join (Select * From LeadDetails LD Left Join Lookup L ON LD.StatusID = L.LookupID Where LD.LeadName LIKE '%' + @SearchString + '%' OR L.Value LIKE '%' + @SearchString + '%') LD
 ON E.EntityID = LD.EntityID
-Left Join Lookup L
-ON LD.StatusID = L.LookupID
-Left Join Projects P
+Left Join (Select * From Projects P Where P.ProjectID LIKE '%' + @SearchString + '%') P
 ON E.EntityID = P.EntityID
-Left Join Tickets T
+Left Join (Select * From Tickets T Where T.TicketID LIKE '%' + @SearchString + '%') T
 ON E.EntityID = T.EntityID
-Left Join TicketMachine TM
+Left Join (Select * From TicketMachine TM Left Join MachineDetails MD ON TM.MachineID = MD.MachineConfigID Where MD.Serialno LIKE '%' + @SearchString +'%' OR MD.MachineNumber LIKE '%' + @SearchString +'%')  TM
 ON TM.TicketID = T.TicketID
-Left Join MachineDetails MD
-ON TM.MachineID = MD.MachineConfigID
-Left Join MachineDetails MDD
+Left Join (Select * From MachineDetails MDD Where MDD.Serialno LIKE '%' + @SearchString +'%' OR MDD.MachineNumber LIKE '%' + @SearchString +'%') MDD 
 ON E.EntityId = MDD.EntityID
 Where E.Company LIKE '%' + @SearchString + '%' 
 		OR E.accountnum LIKE '%' + @SearchString + '%' 
 		OR E.Switchboard LIKE '%' + @SearchString + '%' 
 		OR E.Email LIKE '%' + @SearchString + '%' 
-		OR U.FirstName LIKE '%' + @SearchString + '%'
-		OR U.Surname LIKE '%' + @SearchString + '%'
-		OR EA.Address1 LIKE + '%' + @SearchString + '%' 
-		OR EA.Address2 LIKE + '%' + @SearchString + '%'
-		OR EC.FirstName LIKE '%' + @SearchString + '%' 
-		OR EC.Surname LIKE '%' + @SearchString + '%' 
-		OR ISNULL(EC.FirstName,'') + ' ' + ISNULL(EC.Surname,'') LIKE '%' + @SearchString + '%'
-		OR EC.Phone1 LIKE '%' + @SearchString + '%' 
-		OR EC.Cell LIKE '%' + @SearchString + '%' 
-		OR EC.Email LIKE '%' + @SearchString + '%'
-		OR LD.LeadName LIKE '%' + @SearchString + '%' 
-		OR L.Value LIKE '%' + @SearchString + '%'
-		OR P.ProjectID LIKE '%' + @SearchString + '%'
-		OR T.TicketID LIKE '%' + @SearchString + '%'
-		OR MD.Serialno LIKE '%' + @SearchString +'%'
-		OR MD.MachineNumber LIKE '%' + @SearchString +'%'
-		OR MDD.Serialno LIKE '%' + @SearchString +'%'
-		OR MDD.MachineNumber LIKE '%' + @SearchString +'%'
 
 UNION ALL
 
@@ -154,48 +132,26 @@ Select
 E.[Rank],
 E.AlternateCompanyID
 From (Select 1 as [Rank], * From Entity) E 
-Left Join Users U
+Left Join (Select * From Users U Where U.FirstName LIKE '%' + @SearchString + '%' OR U.Surname LIKE '%' + @SearchString + '%')  U
 ON E.SalesConsID = U.UserID
-Left Join (Select EntityId, MAX(Address1) as Address1, MAX(Address2) as Address2 From EntityAddress Where AddressType LIKE '%Physical%' AND (ISNULL(Address1,'') <> '' OR ISNULL(Address2,'') <> '') Group By EntityID) EA
+Left Join (Select EntityId, MAX(Address1) as Address1, MAX(Address2) as Address2 From EntityAddress Where AddressType LIKE '%Physical%' AND (ISNULL(Address1,'') <> '' OR ISNULL(Address2,'') <> '') OR Address1 LIKE + '%' + @SearchString + '%' OR Address2 LIKE + '%' + @SearchString + '%' Group By EntityID) EA
 ON E.EntityID = EA.EntityID
-Left Join EntityContact EC
+Left Join (Select * From EntityContact EC Where EC.FirstName LIKE '%' + @SearchString + '%' OR EC.Surname LIKE '%' + @SearchString + '%' OR ISNULL(EC.FirstName,'') + ' ' + ISNULL(EC.Surname,'') LIKE '%' + @SearchString + '%' OR EC.Phone1 LIKE '%' + @SearchString + '%' OR EC.Cell LIKE '%' + @SearchString + '%' OR EC.Email LIKE '%' + @SearchString + '%') EC
 ON E.EntityID = EC.EntityID
-Left Join LeadDetails LD
+Left Join (Select * From LeadDetails LD Left Join Lookup L ON LD.StatusID = L.LookupID Where LD.LeadName LIKE '%' + @SearchString + '%' OR L.Value LIKE '%' + @SearchString + '%') LD
 ON E.EntityID = LD.EntityID
-Left Join Lookup L
-ON LD.StatusID = L.LookupID
-Left Join Projects P
-ON E.AlternateCompanyID = P.EntityID
-Left Join Tickets T
-ON E.AlternateCompanyID = T.EntityID
-Left Join TicketMachine TM
+Left Join (Select * From Projects P Where P.ProjectID LIKE '%' + @SearchString + '%') P
+ON E.EntityID = P.EntityID
+Left Join (Select * From Tickets T Where T.TicketID LIKE '%' + @SearchString + '%') T
+ON E.EntityID = T.EntityID
+Left Join (Select * From TicketMachine TM Left Join MachineDetails MD ON TM.MachineID = MD.MachineConfigID Where MD.Serialno LIKE '%' + @SearchString +'%' OR MD.MachineNumber LIKE '%' + @SearchString +'%')  TM
 ON TM.TicketID = T.TicketID
-Left Join MachineDetails MD
-ON TM.MachineID = MD.MachineConfigID
-Left Join MachineDetails MDD
+Left Join (Select * From MachineDetails MDD Where MDD.Serialno LIKE '%' + @SearchString +'%' OR MDD.MachineNumber LIKE '%' + @SearchString +'%') MDD 
 ON E.EntityId = MDD.EntityID
 Where E.Company LIKE '%' + @SearchString + '%' 
 		OR E.accountnum LIKE '%' + @SearchString + '%' 
 		OR E.Switchboard LIKE '%' + @SearchString + '%' 
 		OR E.Email LIKE '%' + @SearchString + '%' 
-		OR U.FirstName LIKE '%' + @SearchString + '%'
-		OR U.Surname LIKE '%' + @SearchString + '%'
-		OR EA.Address1 LIKE + '%' + @SearchString + '%' 
-		OR EA.Address2 LIKE + '%' + @SearchString + '%'
-		OR EC.FirstName LIKE '%' + @SearchString + '%' 
-		OR EC.Surname LIKE '%' + @SearchString + '%' 
-		OR ISNULL(EC.FirstName,'') + ' ' + ISNULL(EC.Surname,'') LIKE '%' + @SearchString + '%'
-		OR EC.Phone1 LIKE '%' + @SearchString + '%' 
-		OR EC.Cell LIKE '%' + @SearchString + '%' 
-		OR EC.Email LIKE '%' + @SearchString + '%'
-		OR LD.LeadName LIKE '%' + @SearchString + '%' 
-		OR L.Value LIKE '%' + @SearchString + '%'
-		OR P.ProjectID LIKE '%' + @SearchString + '%'
-		OR T.TicketID LIKE '%' + @SearchString + '%'
-		OR MD.Serialno LIKE '%' + @SearchString +'%'
-		OR MD.MachineNumber LIKE '%' + @SearchString +'%'
-		OR MDD.Serialno LIKE '%' + @SearchString +'%'
-		OR MDD.MachineNumber LIKE '%' + @SearchString +'%'
 
 
 UNION ALL
@@ -206,48 +162,26 @@ EA.AlternateCompanyID
 From (Select 1 as [Rank], * From Entity) E 
 Left Join (Select 2 as [Rank], * From Entity) EA
 	ON E.AlternateCompanyID = EA.EntityID
-Left Join Users U
-ON E.SalesConsID = U.UserID
-Left Join (Select EntityId, MAX(Address1) as Address1, MAX(Address2) as Address2 From EntityAddress Where AddressType LIKE '%Physical%' AND (ISNULL(Address1,'') <> '' OR ISNULL(Address2,'') <> '') Group By EntityID) EAA
-ON E.EntityID = EA.EntityID
-Left Join EntityContact EC
+Left Join (Select * From Users U Where U.FirstName LIKE '%' + @SearchString + '%' OR U.Surname LIKE '%' + @SearchString + '%')  U
+ON EA.SalesConsID = U.UserID
+Left Join (Select EntityId, MAX(Address1) as Address1, MAX(Address2) as Address2 From EntityAddress Where AddressType LIKE '%Physical%' AND (ISNULL(Address1,'') <> '' OR ISNULL(Address2,'') <> '') OR Address1 LIKE + '%' + @SearchString + '%' OR Address2 LIKE + '%' + @SearchString + '%' Group By EntityID) EAD
+ON EA.AlternateCompanyID = EAD.EntityID
+Left Join (Select * From EntityContact EC Where EC.FirstName LIKE '%' + @SearchString + '%' OR EC.Surname LIKE '%' + @SearchString + '%' OR ISNULL(EC.FirstName,'') + ' ' + ISNULL(EC.Surname,'') LIKE '%' + @SearchString + '%' OR EC.Phone1 LIKE '%' + @SearchString + '%' OR EC.Cell LIKE '%' + @SearchString + '%' OR EC.Email LIKE '%' + @SearchString + '%') EC
 ON EA.AlternateCompanyID = EC.EntityID
-Left Join LeadDetails LD
+Left Join (Select * From LeadDetails LD Left Join Lookup L ON LD.StatusID = L.LookupID Where LD.LeadName LIKE '%' + @SearchString + '%' OR L.Value LIKE '%' + @SearchString + '%') LD
 ON EA.AlternateCompanyID = LD.EntityID
-Left Join Lookup L
-ON LD.StatusID = L.LookupID
-Left Join Projects P
+Left Join (Select * From Projects P Where P.ProjectID LIKE '%' + @SearchString + '%') P
 ON EA.AlternateCompanyID = P.EntityID
-Left Join Tickets T
+Left Join (Select * From Tickets T Where T.TicketID LIKE '%' + @SearchString + '%') T
 ON EA.AlternateCompanyID = T.EntityID
-Left Join TicketMachine TM
+Left Join (Select * From TicketMachine TM Left Join MachineDetails MD ON TM.MachineID = MD.MachineConfigID Where MD.Serialno LIKE '%' + @SearchString +'%' OR MD.MachineNumber LIKE '%' + @SearchString +'%')  TM
 ON TM.TicketID = T.TicketID
-Left Join MachineDetails MD
-ON TM.MachineID = MD.MachineConfigID
-Left Join MachineDetails MDD
+Left Join (Select * From MachineDetails MDD Where MDD.Serialno LIKE '%' + @SearchString +'%' OR MDD.MachineNumber LIKE '%' + @SearchString +'%') MDD 
 ON EA.AlternateCompanyID = MDD.EntityID
 Where E.Company LIKE '%' + @SearchString + '%' 
 		OR E.accountnum LIKE '%' + @SearchString + '%' 
 		OR E.Switchboard LIKE '%' + @SearchString + '%' 
 		OR E.Email LIKE '%' + @SearchString + '%' 
-		OR U.FirstName LIKE '%' + @SearchString + '%'
-		OR U.Surname LIKE '%' + @SearchString + '%'
-		OR EAA.Address1 LIKE + '%' + @SearchString + '%' 
-		OR EAA.Address2 LIKE + '%' + @SearchString + '%'
-		OR EC.FirstName LIKE '%' + @SearchString + '%' 
-		OR EC.Surname LIKE '%' + @SearchString + '%' 
-		OR ISNULL(EC.FirstName,'') + ' ' + ISNULL(EC.Surname,'') LIKE '%' + @SearchString + '%'
-		OR EC.Phone1 LIKE '%' + @SearchString + '%' 
-		OR EC.Cell LIKE '%' + @SearchString + '%' 
-		OR EC.Email LIKE '%' + @SearchString + '%'
-		OR LD.LeadName LIKE '%' + @SearchString + '%' 
-		OR L.Value LIKE '%' + @SearchString + '%'
-		OR P.ProjectID LIKE '%' + @SearchString + '%'
-		OR T.TicketID LIKE '%' + @SearchString + '%'
-		OR MD.Serialno LIKE '%' + @SearchString +'%'
-		OR MD.MachineNumber LIKE '%' + @SearchString +'%'
-		OR MDD.Serialno LIKE '%' + @SearchString +'%'
-		OR MDD.MachineNumber LIKE '%' + @SearchString +'%'
 
 Insert Into @EntityList
 Select
@@ -272,48 +206,26 @@ Select
 From Entity E
 Left Join (Select 5 as [Rank], * From Entity) EA
 ON E.EntityID = EA.AlternateCompanyID
-Left Join (Select EntityId, MAX(Address1) as Address1, MAX(Address2) as Address2 From EntityAddress Where AddressType LIKE '%Physical%' AND (ISNULL(Address1,'') <> '' OR ISNULL(Address2,'') <> '') Group By EntityID) EADD
-ON EA.EntityID = EADD.EntityID
-Left Join Users U
+Left Join (Select EntityId, MAX(Address1) as Address1, MAX(Address2) as Address2 From EntityAddress Where AddressType LIKE '%Physical%' AND (ISNULL(Address1,'') <> '' OR ISNULL(Address2,'') <> '') OR Address1 LIKE + '%' + @SearchString + '%' OR Address2 LIKE + '%' + @SearchString + '%' Group By EntityID) EAD
+ON EA.EntityID = EAD.EntityID
+Left Join (Select * From Users U Where U.FirstName LIKE '%' + @SearchString + '%' OR U.Surname LIKE '%' + @SearchString + '%')  U
 ON EA.SalesConsID = U.UserID
-Left Join EntityContact EC
+Left Join (Select * From EntityContact EC Where EC.FirstName LIKE '%' + @SearchString + '%' OR EC.Surname LIKE '%' + @SearchString + '%' OR ISNULL(EC.FirstName,'') + ' ' + ISNULL(EC.Surname,'') LIKE '%' + @SearchString + '%' OR EC.Phone1 LIKE '%' + @SearchString + '%' OR EC.Cell LIKE '%' + @SearchString + '%' OR EC.Email LIKE '%' + @SearchString + '%') EC
 ON EA.EntityID = EC.EntityID
-Left Join LeadDetails LD
+Left Join (Select * From LeadDetails LD Left Join Lookup L ON LD.StatusID = L.LookupID Where LD.LeadName LIKE '%' + @SearchString + '%' OR L.Value LIKE '%' + @SearchString + '%') LD
 ON EA.EntityID = LD.EntityID
-Left Join Lookup L
-ON LD.StatusID = L.LookupID
-Left Join Projects P
+Left Join (Select * From Projects P Where P.ProjectID LIKE '%' + @SearchString + '%') P
 ON EA.EntityID = P.EntityID
-Left Join Tickets T
+Left Join (Select * From Tickets T Where T.TicketID LIKE '%' + @SearchString + '%') T
 ON EA.EntityID = T.EntityID
-Left Join TicketMachine TM
+Left Join (Select * From TicketMachine TM Left Join MachineDetails MD ON TM.MachineID = MD.MachineConfigID Where MD.Serialno LIKE '%' + @SearchString +'%' OR MD.MachineNumber LIKE '%' + @SearchString +'%')  TM
 ON TM.TicketID = T.TicketID
-Left Join MachineDetails MD
-ON TM.MachineID = MD.MachineConfigID
-Left Join MachineDetails MDD
+Left Join (Select * From MachineDetails MDD Where MDD.Serialno LIKE '%' + @SearchString +'%' OR MDD.MachineNumber LIKE '%' + @SearchString +'%') MDD 
 ON EA.EntityId = MDD.EntityID
 Where E.Company LIKE '%' + @SearchString + '%' 
 	OR E.accountnum LIKE '%' + @SearchString + '%' 
 	OR E.Switchboard LIKE '%' + @SearchString + '%' 
 	OR E.Email LIKE '%' + @SearchString + '%'
-	OR U.FirstName LIKE '%' + @SearchString + '%'
-	OR U.Surname LIKE '%' + @SearchString + '%'
-	OR EADD.Address1 LIKE + '%' + @SearchString + '%' 
-	OR EADD.Address2 LIKE + '%' + @SearchString + '%'
-	OR EC.FirstName LIKE '%' + @SearchString + '%' 
-	OR EC.Surname LIKE '%' + @SearchString + '%' 
-	OR ISNULL(EC.FirstName,'') + ' ' + ISNULL(EC.Surname,'') LIKE '%' + @SearchString + '%'
-	OR EC.Phone1 LIKE '%' + @SearchString + '%' 
-	OR EC.Cell LIKE '%' + @SearchString + '%' 
-	OR EC.Email LIKE '%' + @SearchString + '%'
-	OR LD.LeadName LIKE '%' + @SearchString + '%' 
-	OR L.Value LIKE '%' + @SearchString + '%'
-	OR P.ProjectID LIKE '%' + @SearchString + '%'
-	OR T.TicketID LIKE '%' + @SearchString + '%'
-	OR MD.Serialno LIKE '%' + @SearchString +'%'
-	OR MD.MachineNumber LIKE '%' + @SearchString +'%'
-	OR MDD.Serialno LIKE '%' + @SearchString +'%'
-	OR MDD.MachineNumber LIKE '%' + @SearchString +'%'
 
 Insert Into @EntityList
 Select
@@ -324,48 +236,27 @@ Left Join (Select 5 as [Rank], * From Entity) EA
 ON E.EntityID = EA.AlternateCompanyID
 Left Join (Select 6 as [Rank], * From Entity) EAA
 ON EA.EntityID = EAA.AlternateCompanyID
-Left Join (Select EntityId, MAX(Address1) as Address1, MAX(Address2) as Address2 From EntityAddress Where AddressType LIKE '%Physical%' AND (ISNULL(Address1,'') <> '' OR ISNULL(Address2,'') <> '') Group By EntityID) EADD
-ON EADD.EntityID = EAA.EntityID
-Left Join Users U
+Left Join (Select EntityId, MAX(Address1) as Address1, MAX(Address2) as Address2 From EntityAddress Where AddressType LIKE '%Physical%' AND (ISNULL(Address1,'') <> '' OR ISNULL(Address2,'') <> '') OR Address1 LIKE + '%' + @SearchString + '%' OR Address2 LIKE + '%' + @SearchString + '%' Group By EntityID) EAD
+ON EAD.EntityID = EAA.EntityID
+Left Join (Select * From Users U Where U.FirstName LIKE '%' + @SearchString + '%' OR U.Surname LIKE '%' + @SearchString + '%')  U
 ON EAA.SalesConsID = U.UserID
-Left Join EntityContact EC
+Left Join (Select * From EntityContact EC Where EC.FirstName LIKE '%' + @SearchString + '%' OR EC.Surname LIKE '%' + @SearchString + '%' OR ISNULL(EC.FirstName,'') + ' ' + ISNULL(EC.Surname,'') LIKE '%' + @SearchString + '%' OR EC.Phone1 LIKE '%' + @SearchString + '%' OR EC.Cell LIKE '%' + @SearchString + '%' OR EC.Email LIKE '%' + @SearchString + '%') EC
 ON EAA.EntityID = EC.EntityID
-Left Join LeadDetails LD
+Left Join (Select * From LeadDetails LD Left Join Lookup L ON LD.StatusID = L.LookupID Where LD.LeadName LIKE '%' + @SearchString + '%' OR L.Value LIKE '%' + @SearchString + '%') LD
 ON EAA.EntityID = LD.EntityID
-Left Join Lookup L
-ON LD.StatusID = L.LookupID
-Left Join Projects P
+Left Join (Select * From Projects P Where P.ProjectID LIKE '%' + @SearchString + '%') P
 ON EAA.EntityID = P.EntityID
-Left Join Tickets T
+Left Join (Select * From Tickets T Where T.TicketID LIKE '%' + @SearchString + '%') T
 ON EAA.EntityID = T.EntityID
-Left Join TicketMachine TM
+Left Join (Select * From TicketMachine TM Left Join MachineDetails MD ON TM.MachineID = MD.MachineConfigID Where MD.Serialno LIKE '%' + @SearchString +'%' OR MD.MachineNumber LIKE '%' + @SearchString +'%')  TM
 ON TM.TicketID = T.TicketID
-Left Join MachineDetails MD
-ON TM.MachineID = MD.MachineConfigID
-Left Join MachineDetails MDD
+Left Join (Select * From MachineDetails MDD Where MDD.Serialno LIKE '%' + @SearchString +'%' OR MDD.MachineNumber LIKE '%' + @SearchString +'%') MDD 
 ON EAA.EntityId = MDD.EntityID
 Where E.Company LIKE '%' + @SearchString + '%' 
 	OR E.accountnum LIKE '%' + @SearchString + '%' 
 	OR E.Switchboard LIKE '%' + @SearchString + '%' 
 	OR E.Email LIKE '%' + @SearchString + '%'
-	OR U.FirstName LIKE '%' + @SearchString + '%'
-	OR U.Surname LIKE '%' + @SearchString + '%'
-	OR EADD.Address1 LIKE + '%' + @SearchString + '%' 
-	OR EADD.Address2 LIKE + '%' + @SearchString + '%'
-	OR EC.FirstName LIKE '%' + @SearchString + '%' 
-	OR EC.Surname LIKE '%' + @SearchString + '%' 
-	OR ISNULL(EC.FirstName,'') + ' ' + ISNULL(EC.Surname,'') LIKE '%' + @SearchString + '%'
-	OR EC.Phone1 LIKE '%' + @SearchString + '%' 
-	OR EC.Cell LIKE '%' + @SearchString + '%' 
-	OR EC.Email LIKE '%' + @SearchString + '%'
-	OR LD.LeadName LIKE '%' + @SearchString + '%' 
-	OR L.Value LIKE '%' + @SearchString + '%'
-	OR P.ProjectID LIKE '%' + @SearchString + '%'
-	OR T.TicketID LIKE '%' + @SearchString + '%'
-	OR MD.Serialno LIKE '%' + @SearchString +'%'
-	OR MD.MachineNumber LIKE '%' + @SearchString +'%'
-	OR MDD.Serialno LIKE '%' + @SearchString +'%'
-	OR MDD.MachineNumber LIKE '%' + @SearchString +'%'
+
 
 ;
 WITH CTE AS 
