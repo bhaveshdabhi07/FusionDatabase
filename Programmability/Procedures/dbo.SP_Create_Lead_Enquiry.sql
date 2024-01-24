@@ -74,10 +74,17 @@ BEGIN
 
 				SET @entity_id = SCOPE_IDENTITY()
 			END
-			INSERT INTO EntityContact(EntityID, FirstName, Surname, Phone1, Email, InActive, DateAdded, DateModified,SendEmail)
+			DECLARE @entity_contact_id INT = (select Top 1 EntityContactID from EntityContact where FirstName=@FirstName and Surname=@Surname)
+			IF ISNULL(@entity_contact_id, 0) = 0 
+			BEGIN
+				INSERT INTO EntityContact(EntityID, FirstName, Surname, Phone1, Email, InActive, DateAdded, DateModified,SendEmail)
 				VALUES (@entity_id, @FirstName, @Surname, @Tel, @Email, @InActive, @date, @date,@SendEmail)
-
-			declare @entity_contact_id INT = SCOPE_IDENTITY()
+				set @entity_contact_id = SCOPE_IDENTITY()
+			END
+			ELSE
+			BEGIN
+				UPDATE EntityContact SET Phone1=@Tel,Email=@Email,DateModified=@date where EntityContactID=@entity_contact_id
+			END
 
 			INSERT INTO LeadDetails(EntityID, EntityContactID, DivisionID, Converted, DateCreated, LeadFromID, StatusID)
 				VALUES (@entity_id, @entity_contact_id, @DivisionID, @Converted, @date, @LeadFromID, @LeadStatusID)
