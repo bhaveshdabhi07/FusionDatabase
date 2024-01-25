@@ -236,7 +236,7 @@ from
   AND(@StaffDetailID Is NUll OR @StaffDetailID=-1)  
   AND (@OnboardingID IS NULL OR @OnboardingID = -1)  
   AND(@StaffDisciplinaryID Is NUll OR (tl.OriginDocID = @StaffDisciplinaryID AND tl.OriginDoc = 'StaffDisciplinary'))  
-  AND (@StaffID is NUll OR @StaffID=-1)  
+  AND (@StaffID is NUll OR (tl.OriginDocID = @StaffID AND tl.OriginDoc = 'Staff')) 
   AND(@MachineID Is NUll OR (tl.OriginDocID = @MachineID AND tl.OriginDoc = 'Machine'))  
    AND(@QuoteID Is NUll OR @QuoteID=-1) 
    AND(@StaffCalendarID Is NUll OR @StaffCalendarID=-1) 
@@ -344,10 +344,8 @@ from
    ON L_1_1.LookupID = N.NoteTypeID 
   LEFT OUTER JOIN (SELECT LinkLookupID, Value AS LinkLookup FROM LinkLookup AS Lookup_2) L_1_2   
    ON L_1_2.LinkLookupID = N.NoteSubTypeID 
-    LEFt JOIn (select * from dbo.TimelineLink where NewDoc = 'Note' AND OriginDoc = 'Machine') tl   
-   on N.NoteID = tl.NewDocID  
-    LEFt JOIn (select * from dbo.TimelineLink where NewDoc = 'Note' AND OriginDoc = 'StaffBooking') t2   
-   on N.NoteID = t2.NewDocID  
+    LEFt JOIn (select * from dbo.TimelineLink where NewDoc = 'Note') tl   
+   on N.NoteID = tl.NewDocID 
   WHERE (@EntityId IS NULL OR ISNULL(N.EntityID, 0) = @EntityId) AND (@IsDeal Is NUll OR ((@IsDeal = 0 AND N.LeadID = @LeadId) OR (@IsDeal = 1 AND N.DealID = @LeadId)))  
     AND (@TicketID Is NUll OR (N.TicketID = @TicketID OR ISNULL(N.TicketID,1) = ISNULL(@LinkedTicketID,0)))  
   AND (@ActionID is NUll OR N.ActivityID = @ActionID)  
@@ -358,11 +356,11 @@ from
   AND (@StaffDetailID is NUll OR N.StaffDetailID = @StaffDetailID)  
   AND (@OnboardingID IS NULL OR @OnboardingID = -1)  
   AND (@StaffDisciplinaryID is NUll OR N.StaffDisciplinaryID = @StaffDisciplinaryID)  
-  AND (@StaffID is NUll OR @StaffID=-1)  
-  AND(@MachineID Is NUll OR tl.OriginDocID = @MachineID)  
+  AND (@StaffID is NUll OR (tl.OriginDocID = @StaffID AND tl.OriginDoc = 'Staff')) 
+  AND(@MachineID Is NUll OR (tl.OriginDocID = @MachineID AND tl.OriginDoc = 'Machine'))  
   AND(@fleetID is NUll OR @fleetID=-1)  
   AND(@QuoteID is NUll OR N.QuoteID = @QuoteID)  
-  AND(@StaffCalendarID Is NUll OR t2.OriginDocID = @StaffCalendarID)  
+  AND(@StaffCalendarID Is NUll OR (tl.OriginDocID = @StaffCalendarID AND tl.OriginDoc = 'StaffBooking'))  
   
     --UNION ALL  
   
@@ -1352,6 +1350,7 @@ from
    (@Module = 'Company' AND e.ModuleName = 'CRMCompanies' AND e.DocID = @EntityId) OR  
    (@Module = 'Onboard' AND e.ModuleName = 'Onboard' AND e.DocID = @StaffDetailID) OR  
    (@Module = 'Disciplinary' AND e.ModuleName = 'Disciplinary' AND e.DocID = @StaffDisciplinaryID) OR  
+      (@Module = 'Staff' AND e.ModuleName = 'Staff' AND e.DocID = @StaffID) OR  
    (@Module = 'Machine' AND e.ModuleName = 'Machine' AND e.DocID = @MachineID)  OR
    (@Module = 'Quote' AND e.ModuleName = 'Quote' AND e.DocID = @QuoteID)  OR
    ((@Module = 'StaffBooking' OR @Module = 'STAFF' OR @Module = 'DETAILS') AND e.ModuleName = 'StaffBooking' AND e.DocID = @StaffCalendarID)  
@@ -1397,6 +1396,7 @@ from
    (@Module = 'Company' AND s.Module = 'CRMCompanies' AND s.DocID = @EntityId) OR  
    (@Module = 'Onboard' AND s.Module = 'Onboard' AND s.DocID = @StaffDetailID) OR   
    (@Module = 'Disciplinary' AND s.Module = 'Disciplinary' AND s.DocID = @StaffDisciplinaryID) OR   
+    (@Module = 'Staff' AND s.Module = 'Staff' AND s.DocID = @StaffID) OR   
    (@Module = 'Machine' AND s.Module = 'Machine' AND s.DocID = @MachineID)  OR
     (@Module = 'Quote' AND s.Module = 'Quote' AND s.DocID = @QuoteID)  OR
 	((@Module = 'StaffBooking' OR @Module = 'STAFF' OR @Module = 'DETAILS') AND s.Module = 'StaffBooking' AND s.DocID = @StaffCalendarID) 
