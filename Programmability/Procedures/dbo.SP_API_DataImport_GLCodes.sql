@@ -8,9 +8,9 @@ CREATE PROCEDURE [dbo].[SP_API_DataImport_GLCodes]
 	@ReportHeading varchar(64),
 	@GLCode int,
 	@GLNotes varchar(255),
-	@IsTax bit,
-	@IsOverhead bit,
-	@AlwaysShowOnReports bit
+	@IsTax varchar(8),
+	@IsOverhead varchar(8),
+	@AlwaysShowOnReports varchar(8)
 )
 AS
 
@@ -28,48 +28,125 @@ DECLARE	@IsOverhead bit = 0
 DECLARE	@AlwaysShowOnReports bit = 0
 */
 
+SET @Division = 
+(
+	SELECT 
+		LookupID 
+	FROM [Lookup] 
+	WHERE Class = 'divisions' 
+	AND [Value] = @Division
+)
+
 -- GL GROUPS 
 
-INSERT INTO [Lookup]([Value], Class, IsOnlineLookup, IsAllDiv, IsDefault)
-SELECT
-	@GLGroup,
-	'JournalType',
-	1,
-	1,
-	0
-WHERE @GLGroup 
-NOT IN (
-	'ACCOUNTS RECEIVABLE',
-	'OUTPUT VAT CONTROL',
-	'COST OF SALES',
-	'INVENTORY',
-	'INPUT VAT CONTROL',
-	'BANK',
-	'FOREIGN EXCHANGE',
-	'ACCOUNTS PAYABLE',
-	'UN-RECEIVED INVENTORY',
-	'PREPAID EXPENSE',
-	'CAPITAL',
-	'INVENTORY ADJUSTMENT',
-	'CAPITAL INPUT VAT CONTROL',
-	'CAPITAL OUTPUT VAT CONTROL',
-	'DISCOUNT ALLOWED',
-	'DISCOUNT RECEIVED',
-	'OPENING BALANCE')
+IF EXISTS 
+(
+	SELECT 1
+	FROM AccGLCode
+	WHERE GLCode = @GLCode
+	AND	DivisionID = @Division
+)
+OR @GLCode IS NULL
+OR @Division IS NULL
+OR @GLGroup IS NULL	
+BEGIN
+	INSERT INTO DataImportErrorLog
+	(
+		ImportType, ErrorMessage, LogDate
+	) 
+	SELECT 
+		'GLCode', 
+		('GL Code "' + ISNULL(@GLCode, 'NULL') + '" already exists for this division. DivisionID: ' + ISNULL(@Division, 'NULL') + 'GL Group' + ISNULL(@GLGroup, 'NULL')),
+		GETDATE();
+	RETURN;
+END;
 
+BEGIN TRY
+	BEGIN TRANSACTION;
 
--- GL CODES
+	IF NOT EXISTS 
+	(
+		SELECT 1
+		FROM Lookup
+		WHERE Class = 'JournalType' 
+		AND	@GLGroup = [Value]
+	)
+	AND @GLGroup 
+	NOT IN 
+	(
+		'ACCOUNTS RECEIVABLE',
+		'OUTPUT VAT CONTROL',
+		'COST OF SALES',
+		'INVENTORY',
+		'INPUT VAT CONTROL',
+		'BANK',
+		'FOREIGN EXCHANGE',
+		'ACCOUNTS PAYABLE',
+		'UN-RECEIVED INVENTORY',
+		'PREPAID EXPENSE',
+		'CAPITAL',
+		'INVENTORY ADJUSTMENT',
+		'CAPITAL INPUT VAT CONTROL',
+		'CAPITAL OUTPUT VAT CONTROL',
+		'DISCOUNT ALLOWED',
+		'DISCOUNT RECEIVED',
+		'OPENING BALANCE'
+	)
+	BEGIN
+	INSERT INTO [Lookup]
+	(
+		[Value], Class, IsOnlineLookup, IsAllDiv, IsDefault
+	)
+	SELECT
+		@GLGroup,
+		'JournalType',
+		1,
+		1,
+		0;
+	END;
+	
+	SET @IsTax =
+		CASE 
+			WHEN @IsTax = 'Yes' THEN 1
+			WHEN @IsTax = 'No' THEN 0
+			WHEN @IsTax = 1 THEN 1
+			ELSE 0
+		END;
 
-INSERT INTO AccGLCode
-(GLCategoryID, GLType, DivisionID, GLCode, ReportHeading, IsInActive)
-SELECT 
+	SET @IsOverhead
+	=
+		CASE 
+			WHEN @IsOverhead = 'Yes' THEN 1
+			WHEN @IsOverhead = 'No' THEN 0
+			WHEN @IsOverhead = 1 THEN 1
+			ELSE 0
+		END;
+
+	SET @AlwaysShowOnReports =
+		CASE 
+			WHEN @AlwaysShowOnReports = 'Yes' THEN 1
+			WHEN @AlwaysShowOnReports = 'No' THEN 0
+			WHEN @AlwaysShowOnReports = 1 THEN 1
+			ELSE 0
+		END;
+	
+	INSERT INTO AccGLCode
+	(
+		GLCategoryID, GLType, DivisionID, GLCode, ReportHeading, IsInActive, GLNotes, IsTax, IsOverhead, AlwaysShowOnReports
+	)
+	SELECT 
 		GLG.LookupID, 
 		@GLType, 
-		(SELECT LookupID FROM [Lookup] WHERE Class = 'divisions' AND [Value] = @Division),
+		@Division,
 		@GLCode, 
 		@ReportHeading, 
-		0
-FROM (
+		0,
+		@IsTax,
+		@GLNotes,
+		@IsOverhead,
+		@AlwaysShowOnReports
+	FROM 
+	(
 		SELECT LookupID, [Value] FROM [Lookup] WHERE Class = 'JournalType'
 		UNION ALL
 		SELECT -1, 'ACCOUNTS RECEIVABLE'
@@ -105,9 +182,28 @@ FROM (
 		SELECT -17, 'DISCOUNT RECEIVED'
 		UNION ALL
 		SELECT -18, 'OPENING BALANCE'
-			)GLG
-WHERE GLG.[Value] = @GLGroup
+	)GLG
+	WHERE GLG.[Value] = @GLGroup;
 
+	COMMIT TRANSACTION;
+END TRY
+BEGIN CATCH
+	INSERT INTO DataImportErrorLog
+	(
+		ImportType, ErrorProcedure, ErrorMessage, ErrorLine, ErrorNumber, LogDate
+	)
+	SELECT
+		'GLCode',
+		ERROR_PROCEDURE() AS ErrorProcedure,
+		ERROR_MESSAGE() AS ErrorMessage,
+		ERROR_LINE() AS ErrorLine,
+		ERROR_NUMBER() AS ErrorNumber,
+		GETDATE() AS LogDate
+
+	IF @@TRANCOUNT > 0			
+			ROLLBACK TRANSACTION;					
+	THROW;
+END CATCH;
 
 END;
 GO

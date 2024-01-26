@@ -2,278 +2,588 @@
 GO
 CREATE PROCEDURE [dbo].[SP_API_DataImport_Customers]
 (
--- Entity
-		--Required
-@Company nvarchar(255),		
-@LegalName nvarchar(255),	
-@InActive bit,				
-
-@EntityType nvarchar(64),		--Lookup Class 'Type'
-@EntityCategory nvarchar(64),	--Lookup Class 'Category'
-@BusCat nvarchar(64),			--Lookup Class 'BusCat'
-@ABCCat nvarchar(64),			--Lookup Class 'abc'
-
-@Switchboard nvarchar(255),
-@Fax nvarchar(255),
-@URL nvarchar(255),
-@Email varchar(100),
-@TaxType nvarchar(64),			--AccTaxType TaxtypeName
-@VATnum nvarchar(50),
-@VATexemptNum nvarchar(50),
-@compregnum nvarchar(50),
-@VendorNumber nvarchar(50),
-@accountnum nvarchar(50),
-@accounttype nvarchar (64),		--Lookup Class 'AccountType'
-@PaymentTerms nvarchar(64),		--Lookup Class 'PaymentTerms'
-@AccountStatus nvarchar(64),	--Lookup Class 'AccStat'
-@CreditLimit money,
-@Currency nvarchar(64),			--Lookup Class 'Currency'
-@SalesConsultant varchar(64),	--Staff FirstName + ' ' + LastName / FullName
-@SalesRegion nvarchar(64),		--Lookup Class 'salesregions'
-@DateAdded nvarchar(32),
-@Notes nvarchar(256),
-
--- Entity Division
-@Division nvarchar(128),		--Lookup Class 'Divisions'
-
---EntityAddress
-	-- Physical Address
-@PhysicalAddress1 nvarchar(255),
-@PhysicalAddress2 nvarchar (255),
-@PhysicalAddress3 nvarchar (255),
-@PhysicalCity nvarchar (255),
-@PhysicalRegion nvarchar (255),
-@PhysicalCode nvarchar(50),
-@PhysicalCountry nvarchar (255),
-
-	-- Postal Address
-@PostalAddress1 nvarchar(255),
-@PostalAddress2 nvarchar (255),
-@PostalAddress3 nvarchar (255),
-@PostalCity nvarchar (255),
-@PostalRegion nvarchar (255),
-@PostalCode nvarchar(50),
-@PostalCountry nvarchar(255)
+	-- Entity
+			--Required
+	@Company nvarchar(255),		
+	@LegalName nvarchar(255),	
+	@InActive varchar(8),				
+	
+	@EntityType nvarchar(64),		--Lookup Class 'Type'
+	@EntityCategory nvarchar(64),	--Lookup Class 'Category'
+	@BusCat nvarchar(64),			--Lookup Class 'BusCat'
+	@ABCCat nvarchar(64),			--Lookup Class 'abc'
+	@EntitySubType varchar(64),		--LinkLookup Class 'SubType'
+	@Switchboard nvarchar(255),
+	@Fax nvarchar(255),
+	@URL nvarchar(255),
+	@Email varchar(100),
+	@TaxType varchar(32),			--AccTaxType TaxtypeName
+	@VATnum nvarchar(50),
+	@VATexemptNum nvarchar(50),
+	@compregnum nvarchar(50),
+	@VendorNumber nvarchar(50),
+	@accountnum nvarchar(50),
+	@accounttype nvarchar (64),		--Lookup Class 'AccountType'
+	@PaymentTerms nvarchar(64),		--Lookup Class 'PaymentTerms'
+	@AccountStatus nvarchar(64),	--Lookup Class 'AccStat'
+	@Currency nvarchar(64),			--Lookup Class 'Currency'
+	@CreditLimit money,	
+	@SalesConsultant varchar(64),	--Staff FirstName + ' ' + LastName / FullName
+	@SalesRegion nvarchar(64),		--Lookup Class 'salesregions'
+	@DateAdded nvarchar(32),
+	@Notes nvarchar(256),
+	
+	-- Entity Division
+	@Division nvarchar(128),		--Lookup Class 'Divisions'
+	
+	--EntityAddress
+		-- Physical Address
+	@PhysicalAddress1 nvarchar(255),
+	@PhysicalAddress2 nvarchar (255),
+	@PhysicalAddress3 nvarchar (255),
+	@PhysicalCity nvarchar (255),
+	@PhysicalRegion nvarchar (255),
+	@PhysicalCode nvarchar(50),
+	@PhysicalCountry nvarchar (255),
+	
+		-- Postal Address
+	@PostalAddress1 nvarchar(255),
+	@PostalAddress2 nvarchar (255),
+	@PostalAddress3 nvarchar (255),
+	@PostalCity nvarchar (255),
+	@PostalRegion nvarchar (255),
+	@PostalCode nvarchar(50),
+	@PostalCountry nvarchar(255)
 )
 AS
-
 BEGIN
 
-DECLARE @EntityID int
-DECLARE @DivisionID int = (SELECT LookupID FROM Lookup WHERE [Value] = @Division AND Class = 'Divisions')
-DECLARE @IsDefaultAddress bit = 1
-DECLARE @AddressType nvarchar(8) = 'Physical'
-
-
--- Lookup Inserts
-
-IF(@EntityType NOT IN(SELECT [Value] FROM Lookup WHERE Class = 'Type') AND @EntityType IS NOT NULL)
-BEGIN
-
-INSERT INTO Lookup([Value], Class, IsAllDiv, IsOnlineLookup, IsDefault)
-SELECT
-@EntityType, 'Type', 1, 1, 0
-
-END
-
-
-IF(@EntityCategory NOT IN(SELECT [Value] FROM Lookup WHERE Class = 'Category') AND @EntityCategory IS NOT NULL)
-BEGIN
-
-INSERT INTO Lookup([Value], Class, IsAllDiv, IsOnlineLookup, IsDefault)
-SELECT
-@EntityCategory, 'Category', 1, 1, 0
-
-END
-
-
-IF(@ABCCat NOT IN(SELECT [Value] FROM Lookup WHERE Class = 'ABC') AND @ABCCat IS NOT NULL)
-BEGIN
-
-INSERT INTO Lookup([Value], Class, IsAllDiv, IsOnlineLookup, IsDefault)
-SELECT
-@ABCCat, 'ABC', 1, 1, 0
-
-END
-
-
-IF(@BusCat NOT IN(SELECT [Value] FROM Lookup WHERE Class = 'BusCat') AND @BusCat IS NOT NULL)
-BEGIN
-
-INSERT INTO Lookup([Value], Class, IsAllDiv, IsOnlineLookup, IsDefault)
-SELECT
-@BusCat, 'BusCat', 1, 1, 0
-
-END
-
-
-IF(@accounttype NOT IN(SELECT [Value] FROM Lookup WHERE Class = 'AccountType') AND @accounttype IS NOT NULL)
-BEGIN
-
-INSERT INTO Lookup([Value], Class, IsAllDiv, IsOnlineLookup, IsDefault)
-SELECT
-@accounttype, 'AccountType', 1, 1, 0
-
-END
-
-
-IF(@PaymentTerms NOT IN(SELECT [Value] FROM Lookup WHERE Class = 'PaymentTerms') AND @PaymentTerms IS NOT NULL)
-BEGIN
-
-INSERT INTO Lookup([Value], Class, IsAllDiv, IsOnlineLookup, IsDefault)
-SELECT
-@PaymentTerms, 'PaymentTerms', 1, 1, 0
-
-END
-
-
-IF(@AccountStatus NOT IN(SELECT [Value] FROM Lookup WHERE Class = 'AccStat') AND @AccountStatus IS NOT NULL)
-BEGIN
-
-INSERT INTO Lookup([Value], Class, IsAllDiv, IsOnlineLookup, IsDefault)
-SELECT
-@AccountStatus, 'AccStat', 1, 1, 0
-
-END
-
-	
-IF(@SalesRegion NOT IN(SELECT [Value] FROM Lookup WHERE Class = 'SalesRegions') AND @SalesRegion IS NOT NULL)
-BEGIN
-
-INSERT INTO Lookup([Value], Class, IsAllDiv, IsOnlineLookup, IsDefault)
-SELECT
-@SalesRegion, 'SalesRegions', 1, 1, 0
-
-END
-
-
--- Entity
-
-INSERT INTO Entity
-(InActive, IsSupplier, Company, LegalName, EntityTypeID, EntityCategoryID, EntityCreatorID, EntityUpdaterID, ABCCatID, BusCatID, Notes, DateAdded, DateModified, Switchboard, Fax, [URL], Email, VATnum, VATexemptNum, TaxTypeID, accounttypeid, compregnum, accountnum, Currency, CreditLimit, PaymentTerms, AccStatID, VendorNumber, SalesConsID, SalesRegionID)
-SELECT TOP 1
-ISNULL(@InActive, 0),
-0,
-@Company,
-@LegalName,
-ET.LookupID,
-EC.LookupID, 
-ISNULL((SELECT TOP 1 StaffID FROM Staff WHERE Firstname = 'Admin'), (SELECT TOP 1 StaffID FROM Staff)) AS EntityCreatorID,
-ISNULL((SELECT TOP 1 StaffID FROM Staff WHERE Firstname = 'Admin'), (SELECT TOP 1 StaffID FROM Staff)) AS EntityUpdaterID,
-ABC.LookupID,
-BC.LookupID, 
-@Notes,
-ISNULL(TRY_CONVERT(DATETIME, @DateAdded), GETDATE()),
-GETDATE(),
-@Switchboard,
-@Fax,
-@URL,
-@Email,
-@VATnum,
-@VATexemptNum,
-TT.TaxTypeID,
-AC.LookupID,
-@compregnum, 
-@accountnum,
-CU.LookupID,
-@CreditLimit,
-PT.LookupID,
-ACS.LookupID, 
-@VendorNumber,
-(SELECT TOP 1 StaffID FROM Staff WHERE FullName = @SalesConsultant OR CONCAT(Firstname, ' ', Surname) = @SalesConsultant),
-SR.LookupID
-FROM Entity
-LEFT JOIN Lookup ET
-	ON ET.[Value] = @EntityType
-	AND ET.Class = 'Type'
-LEFT JOIN Lookup EC
-	ON EC.[Value] = @EntityCategory
-	AND EC.Class = 'Category'
-LEFT JOIN Lookup ABC
-	ON ABC.[Value] = @ABCCat
-	AND ABC.Class = 'abc'
-LEFT JOIN Lookup BC
-	ON BC.[Value] = @BusCat
-	AND BC.Class = 'BusCat'
-LEFT JOIN Lookup AC
-	ON AC.[Value] = @accounttype
-	AND AC.Class = 'AccountType'
-LEFT JOIN Lookup CU
-	ON CU.[Value] = ISNULL(@Currency, ISNULL((SELECT TOP 1 [Value] FROM Lookup WHERE Class = 'Currency' AND [Value] = 'ZAR'), 
-						(SELECT TOP 1 [Value] FROM Lookup WHERE Class = 'Currency')))
-	AND CU.Class = 'Currency'
-LEFT JOIN Lookup PT
-	ON PT.[Value] = @PaymentTerms
-	AND PT.Class = 'PaymentTerms'
-LEFT JOIN Lookup ACS
-	ON ACS.[Value] = @accountstatus
-	AND ACS.Class = 'AccStat'	
-LEFT JOIN Lookup SR
-	ON SR.[Value] = @SalesRegion
-	AND SR.Class = 'SalesRegions'
-LEFT JOIN AccTaxType TT
-	ON TT.TaxTypeName = @TaxType
-WHERE
-@Company <> ISNULL((SELECT TOP 1 Company FROM Entity WHERE Company = @Company AND IsSupplier = 0), ' ')
-AND @accountnum <> ISNULL((SELECT TOP 1 accountnum FROM Entity WHERE accountnum = @accountnum AND IsSupplier = 0), ' ')
-AND @Company IS NOT NULL
-
-
---EntityDivision
-
-SET @EntityID = (SELECT MAX(EntityID) FROM Entity WHERE Company = @Company AND IsSupplier = 0)
-
-
-INSERT INTO EntityDivision(
-EntityID, DivisionID)
-SELECT TOP 1
-@EntityID,
-@DivisionID
-WHERE @EntityID IS NOT NULL
-AND @DivisionID IS NOT NULL
-AND NOT EXISTS(SELECT TOP 1 EntityID FROM EntityDivision WHERE EntityID = @EntityID AND DivisionID = @DivisionID)
-
-
--- EntityAddress
-
-SET @AddressType = 'Physical'
-
-INSERT INTO EntityAddress(EntityID, AddressType, Address1, Address2, Address3, City, Region, Code, Country, IsDefault
+IF EXISTS
+(
+	SELECT 1
+	FROM Entity
+	WHERE (AccountNum = @AccountNum AND IsSupplier = 0)	
 )
-SELECT TOP 1
-@EntityID,
-@AddressType,
-@PhysicalAddress1,
-@PhysicalAddress2,
-@PhysicalAddress3,
-@PhysicalCity,
-@PhysicalRegion,
-@PhysicalCode,
-@PhysicalCountry,
-@IsDefaultAddress
-WHERE @PhysicalAddress1 IS NOT NULL
-AND NOT EXISTS (SELECT TOP 1 EntityID FROM EntityAddress EA WHERE EA.AddressType = 'Physical' AND EA.EntityID = @EntityID)
+OR @Company IS NULL
+OR @AccountNum IS NULL
+OR @LegalName IS NULL
+BEGIN
+	INSERT INTO DataImportErrorLog
+	(
+		ImportType, ErrorMessage, LogDate
+	) 
+	SELECT 
+		'Customer', 
+		('AccountNumber "' + ISNULL(@accountnum, 'NULL') + '" already exists or is invalid. Company: ' + ISNULL(@Company, 'NULL') + ' LegalName: ' + ISNULL(@LegalName, 'NULL') ),
+		GETDATE();
+	RETURN;
+END;	
+
+	BEGIN TRY
+		BEGIN TRANSACTION;
+
+		
+
+		DECLARE @IsDefaultAddress bit = 1;
+		DECLARE @AddressType nvarchar(32) = 'Physical';
+		DECLARE @EntityID int;
+
+		DECLARE @DivisionID INT = 
+		ISNULL(
+				(
+					SELECT TOP 1 
+						LookupID
+					FROM Lookup
+					WHERE [Value] = @Division
+					AND Class = 'Divisions'
+				), 
+				(
+					SELECT TOP 1 
+						LookupID
+					FROM Lookup
+					WHERE Class = 'Divisions'
+				));
 
 
-SET @AddressType = 'Postal'
-SET @IsDefaultAddress = CASE WHEN @PhysicalAddress1 IS NOT NULL THEN 0 ELSE 1 END
+		IF
+		(
+			@Email NOT LIKE '%_@_%._%' 
+			OR @Email LIKE '%[^a-zA-Z0-9@._]%'
+		)
+		BEGIN
+			SET @Email = NULL;
+		END;
+	
+		-- Lookup Inserts
+		
+		IF NOT EXISTS
+		(
+			SELECT 1
+			FROM Lookup
+			WHERE Class = 'Type'
+			AND [Value] = @EntityType
+		) 
+		AND @EntityType IS NOT NULL
+		BEGIN
+			INSERT INTO Lookup
+			(
+				[Value], Class, IsAllDiv, IsOnlineLookup, IsDefault
+			)
+			SELECT
+				@EntityType, 
+				'Type', 
+				1, 
+				1, 
+				0;
+		END;
+				
+			
+		IF NOT EXISTS
+		(
+			SELECT 1
+			FROM Lookup
+			WHERE Class = 'Category'
+			AND [Value] = @EntityCategory
+		) 
+		AND @EntityCategory IS NOT NULL
+		BEGIN
+			INSERT INTO Lookup
+			(
+				[Value], Class, IsAllDiv, IsOnlineLookup, IsDefault
+			)
+			SELECT
+				@EntityCategory, 
+				'Category', 
+				1, 
+				1, 
+				0;	
+		END;
+			
+		IF NOT EXISTS
+		(
+			SELECT 1
+			FROM Lookup
+			WHERE Class = 'ABC'
+			AND [Value] = @ABCCat
+		) 
+		AND @ABCCat IS NOT NULL
+		BEGIN	
+			INSERT INTO Lookup([Value], Class, IsAllDiv, IsOnlineLookup, IsDefault)
+			SELECT
+				@ABCCat, 
+				'ABC', 
+				1, 
+				1, 
+				0;	
+		END;
+				
+		IF NOT EXISTS
+		(
+			SELECT 1
+			FROM Lookup
+			WHERE Class = 'BusCat'
+			AND [Value] = @BusCat
+		) 
+		AND @BusCat IS NOT NULL
+		BEGIN
+			INSERT INTO Lookup([Value], Class, IsAllDiv, IsOnlineLookup, IsDefault)
+			SELECT
+				@BusCat, 
+				'BusCat', 
+				1, 
+				1, 
+				0;		
+		END;
+			
+		IF NOT EXISTS
+		(
+			SELECT 1
+			FROM Lookup
+			WHERE Class = 'AccountType'
+			AND [Value] = @accounttype
+		) 
+		AND @accounttype IS NOT NULL
+		BEGIN
+			INSERT INTO Lookup
+			(
+				[Value], Class, IsAllDiv, IsOnlineLookup, IsDefault
+			)
+			SELECT
+				@accounttype, 
+				'AccountType', 
+				1, 
+				1, 
+				0;		
+		END;		
+		
+		IF NOT EXISTS
+			(
+				SELECT 1
+				FROM Lookup
+				WHERE Class = 'PaymentTerms'
+				AND [Value] = @PaymentTerms
+			) 
+		AND @PaymentTerms IS NOT NULL
+		BEGIN
+			INSERT INTO Lookup
+			(
+				[Value], Class, IsAllDiv, IsOnlineLookup, IsDefault
+			)
+			SELECT
+				@PaymentTerms, 
+				'PaymentTerms', 
+				1, 
+				1, 
+				0;		
+		END;
+			
+		IF NOT EXISTS
+		(
+			SELECT 1
+			FROM Lookup
+			WHERE Class = 'AccStat'
+			AND [Value] = @AccountStatus
+		) 
+		AND @AccountStatus IS NOT NULL
+		BEGIN
+			INSERT INTO Lookup
+			(
+				[Value], Class, IsAllDiv, IsOnlineLookup, IsDefault
+			)
+			SELECT
+				@AccountStatus, 
+				'AccStat', 
+				1, 
+				1, 
+				0;		
+		END;
+				
+		IF NOT EXISTS
+		(
+			SELECT 1
+			FROM Lookup
+			WHERE Class = 'SalesRegions'
+			AND [Value] = @SalesRegion
+		) 
+		AND @SalesRegion IS NOT NULL
+		BEGIN
+			INSERT INTO Lookup
+			(
+				[Value], Class, IsAllDiv, IsOnlineLookup, IsDefault
+			)
+			SELECT
+				@SalesRegion, 
+				'SalesRegions', 
+				1, 
+				1, 
+				0;	
+		END;
+		
+		-- Set LookupIDs
+		SET @EntityType = 
+		(	
+			SELECT TOP 1
+				LookupID 
+			FROM Lookup 
+			WHERE Class = 'Type' 
+			AND [Value] = @EntityType
+		);
+
+		IF NOT EXISTS
+		(
+			SELECT 1
+			FROM LinkLookup
+			WHERE Class = 'SubType'
+			AND [Value] = @EntitySubType
+		) 
+		AND @EntityType IS NOT NULL
+		AND @EntitySubType IS NOT NULL
+		BEGIN
+			INSERT INTO LinkLookup
+			(
+				[Value], Class, LinkedTo
+			)
+			SELECT
+				@EntitySubType, 
+				'SubType', 
+				@EntityType;
+		END;
+
+		SET @EntitySubType = 
+		(	
+			SELECT TOP 1
+				LinkLookupID 
+			FROM LinkLookup 
+			WHERE Class = 'SubType' 
+			AND [Value] = @EntitySubType
+		);
+
+		SET @EntityCategory = 
+		(	
+			SELECT TOP 1
+				LookupID 
+			FROM Lookup 
+			WHERE Class = 'Category' 
+			AND [Value] = @EntityCategory
+		);
+		
+		SET @ABCCat =
+		(		
+			SELECT TOP 1
+				LookupID 
+			FROM Lookup 
+			WHERE Class = 'abc' 
+			AND [Value] = @ABCCat
+		);
+		
+		SET @BusCat =
+		(	
+			SELECT TOP 1
+				LookupID 
+			FROM Lookup 
+			WHERE Class = 'BusCat' 
+			AND [Value] = @BusCat
+		);
+		
+		SET @accounttype =
+		(
+			SELECT TOP 1
+				LookupID 
+			FROM Lookup 
+			WHERE Class = 'AccountType' 
+			AND [Value] = @accounttype
+		);
+		
+		SET @Currency = 
+			COALESCE(
+						(SELECT TOP 1 LookupID FROM Lookup WHERE Class = 'Currency' AND [Value] = @Currency),
+						(SELECT TOP 1 LookupID FROM Lookup WHERE Class = 'Currency' AND [Value] = 'ZAR'),
+						(SELECT TOP 1 LookupID FROM Lookup WHERE Class = 'Currency')
+					);
+
+		
+		SET @PaymentTerms = 
+		(	
+			SELECT TOP 1
+				LookupID 
+			FROM Lookup 
+			WHERE Class = 'PaymentTerms' 
+			AND [Value] = @PaymentTerms
+		);
+		
+		SET @accountstatus = 
+		(	
+			SELECT TOP 1
+				LookupID 
+			FROM Lookup 
+			WHERE Class = 'AccStat' 
+			AND [Value] = @accountstatus
+		);
+		
+		SET @SalesRegion = 
+		(
+			SELECT TOP 1
+				LookupID 
+			FROM Lookup 
+			WHERE Class = 'SalesRegions' 
+			AND [Value] = @SalesRegion
+		);
+		
+		DECLARE @DecimalTaxType decimal(18, 4) = TRY_CAST(REPLACE(@TaxType, '.', '') AS decimal(18,4))
+		SET @TaxType = 
+		COALESCE
+		(
+			(SELECT TOP 1 TaxTypeID FROM AccTaxType WHERE TaxTypeName = @TaxType), --15% / VAT 15%
+			(SELECT TOP 1 TaxTypeID FROM AccTaxType WHERE Taxpercentage = (@DecimalTaxType)), --0.15
+			(SELECT TOP 1 TaxTypeID FROM AccTaxType WHERE Taxpercentage = @Taxtype) --15
+		); 
+
+		SET @Inactive =
+		CASE 
+			WHEN @Inactive = 'Yes' THEN 1
+			WHEN @Inactive = 'No' THEN 0
+			WHEN @Inactive = 1 THEN 1
+			ELSE 0
+		END;
+		
+		-- Entity
+			
+		INSERT INTO Entity
+		(InActive, IsSupplier, Company, LegalName, EntityTypeID, entitysubtypeid, EntityCategoryID, EntityCreatorID, EntityUpdaterID, ABCCatID, BusCatID, Notes, DateAdded, DateModified, Switchboard, Fax, [URL], Email, VATnum, VATexemptNum, TaxTypeID, accounttypeid, compregnum, accountnum, Currency, CreditLimit, PaymentTerms, AccStatID,	VendorNumber, SalesConsID, SalesRegionID)
+		SELECT TOP 1
+			@InActive,
+			0,
+			@Company,
+			@LegalName,
+			@EntityType,
+			@EntitySubType,
+			@EntityCategory, 
+			ISNULL((SELECT TOP 1 StaffID FROM Staff WHERE Firstname = 'Admin'), (SELECT TOP 1 StaffID FROM Staff)) AS EntityCreatorID,
+			ISNULL((SELECT TOP 1 StaffID FROM Staff WHERE Firstname = 'Admin'), (SELECT TOP 1 StaffID FROM Staff)) AS EntityUpdaterID,
+			@ABCCat,
+			@BusCat, 
+			@Notes,
+			ISNULL(TRY_CONVERT(DATETIME, @DateAdded), GETDATE()),
+			GETDATE(),
+			@Switchboard,
+			@Fax,
+			@URL,
+			@Email,
+			@VATnum,
+			@VATexemptNum,
+			@TaxType,
+			@accounttype,
+			@compregnum, 
+			@accountnum,
+			@Currency,
+			@CreditLimit,
+			@PaymentTerms,
+			@AccountStatus, 
+			@VendorNumber,
+			(SELECT TOP 1 StaffID FROM Staff WHERE FullName = @SalesConsultant OR CONCAT(Firstname, ' ', Surname) = @SalesConsultant),
+			@SalesRegion;
+		
+		
+		--EntityDivision
+		
+		SET @EntityID = 
+		(
+			SELECT 
+				MAX(EntityID) 
+			FROM Entity 
+			WHERE accountnum = @accountnum 
+			AND IsSupplier = 0
+		);
+		
+		IF @Division = 'All'
+		BEGIN
+			SELECT 
+				LookupID
+			INTO #Temp
+			FROM Lookup
+			WHERE Class = 'divisions';
+			
+			DECLARE @CurrentLookupID INT;
+			
+			WHILE (SELECT COUNT(*) FROM #Temp) > 0
+			BEGIN
+			    SET @CurrentLookupID = (SELECT TOP 1 LookupID FROM #Temp);
+
+				IF NOT EXISTS
+					(
+						SELECT 1
+						FROM EntityDivision 
+						WHERE EntityID = @EntityID 
+						AND DivisionID = @CurrentLookupID
+					)
+				AND @EntityID IS NOT NULL
+				AND @CurrentLookupID IS NOT NULL
+				BEGIN
+					INSERT INTO EntityDivision
+					(
+						EntityID, DivisionID
+					)
+					SELECT
+						@EntityID, 
+						@CurrentLookupID;
+				END;
+
+			    DELETE TOP(1) FROM #Temp
+			END;
+
+			DROP TABLE #Temp;
+		END
+		ELSE
+		IF NOT EXISTS
+			(
+				SELECT 1
+				FROM EntityDivision 
+				WHERE EntityID = @EntityID 
+				AND DivisionID = @DivisionID
+			)
+		AND @EntityID IS NOT NULL
+		AND @DivisionID IS NOT NULL
+	
+		BEGIN
+			INSERT INTO EntityDivision
+			(
+				EntityID, DivisionID
+			)
+			SELECT TOP 1
+				@EntityID,
+				@DivisionID;		
+		END;
+		
+		
+		-- EntityAddress
+				
+		INSERT INTO EntityAddress(EntityID, AddressType, Address1, Address2, Address3, City, Region, Code, Country, IsDefault)
+		SELECT TOP 1
+			@EntityID,
+			@AddressType,
+			@PhysicalAddress1,
+			@PhysicalAddress2,
+			@PhysicalAddress3,
+			@PhysicalCity,
+			@PhysicalRegion,
+			@PhysicalCode,
+			@PhysicalCountry,
+			@IsDefaultAddress
+		WHERE @PhysicalAddress1 IS NOT NULL
+		AND NOT EXISTS
+			(
+				SELECT TOP 1 
+					EntityID 
+				FROM EntityAddress EA
+				WHERE EA.AddressType = 'Physical' 
+				AND	EA.EntityID = @EntityID
+			);
+		
+		
+		SET @AddressType = 'Postal';		
+		SET @IsDefaultAddress = CASE WHEN @PhysicalAddress1 IS NULL THEN 1 ELSE 0 END;
+		
+		INSERT INTO EntityAddress(EntityID, AddressType, Address1, Address2, Address3, City, Region, Code, Country, IsDefault)
+		SELECT TOP 1
+			@EntityID,
+			@AddressType,
+			@PostalAddress1,
+			@PostalAddress2,
+			@PostalAddress3,
+			@PostalCity,
+			@PostalRegion,
+			@PostalCode,
+			@PostalCountry,
+			@IsDefaultAddress
+		WHERE @PostalAddress1 IS NOT NULL 
+		AND NOT EXISTS
+			(
+				SELECT TOP 1 
+					EntityID 
+				FROM EntityAddress EA 
+				WHERE EA.AddressType = 'Postal' 
+				AND EA.EntityID = @EntityID
+			);
 
 
-INSERT INTO EntityAddress(EntityID, AddressType, Address1, Address2, Address3, City, Region, Code, Country, IsDefault)
-SELECT TOP 1
-@EntityID,
-@AddressType,
-@PostalAddress1,
-@PostalAddress2,
-@PostalAddress3,
-@PostalCity,
-@PostalRegion,
-@PostalCode,
-@PostalCountry,
-@IsDefaultAddress
-WHERE @PostalAddress1 IS NOT NULL 
-AND NOT EXISTS (SELECT TOP 1 EntityID FROM EntityAddress EA WHERE EA.AddressType = 'Postal' AND EA.EntityID = @EntityID)
+		COMMIT TRANSACTION;
+	END TRY
+	BEGIN CATCH
+		INSERT INTO DataImportErrorLog
+		(
+			ImportType, ErrorProcedure, ErrorMessage, ErrorLine, ErrorNumber, LogDate
+		)
+		SELECT
+			'Customer',
+			ERROR_PROCEDURE() AS ErrorProcedure,
+			ERROR_MESSAGE() AS ErrorMessage,
+			ERROR_LINE() AS ErrorLine,
+			ERROR_NUMBER() AS ErrorNumber,
+			GETDATE() AS LogDate
 
-
+		IF @@TRANCOUNT > 0			
+				ROLLBACK TRANSACTION;					
+		THROW;
+	END CATCH;
 END;
 GO

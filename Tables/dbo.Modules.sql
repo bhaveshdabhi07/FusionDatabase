@@ -32,6 +32,7 @@
   [DueDate] [datetime] NULL,
   [SkillGroup] [int] NULL,
   [DisableBillingStatus] [bit] NULL,
+  [PayrollItemID] [int] NULL,
   CONSTRAINT [PK_Modules] PRIMARY KEY CLUSTERED ([ModuleID])
 )
 ON [PRIMARY]

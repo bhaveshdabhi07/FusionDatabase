@@ -13,7 +13,8 @@ CREATE PROCEDURE [dbo].[SP_API_RPT_StockControl]
 @FilterBinIDs varchar(8000)  = '',
 @GLFrom bigint = 0,
 @GLTo bigint = 0,
-@FilterLocationIDs varchar(MAX)
+@FilterLocationIDs varchar(MAX),
+@IsHidden BIT = null
 )
 AS
 
@@ -76,7 +77,7 @@ Bin Varchar(8000)
 
 --Get Sales Order quantities
 INSERT INTO #StockCount (DateCompleted,DivisionID,LineID, Docid, DocType, DocNo, EntityID, StockID,ContainerID,ProjectID,StockBatchID,SerialNumber,QtyOnSalesOrder, QtyAvailable, SplitQty,SplitLength, SplitWidth, SplitHeight, QtyOnDoc )
-SELECT DM.DateCompleted, isnull(DD.DivisionID, DM.DivisionID), DD.LineID, DM.DocID, DM.DocType, DM.DocNo, DM.EntityID , StockID, ContainerID, isnull(DD.ProjectID, DM.ProjectID) as [ProjectID],DD.StockBatchID, DD.SerialNumber,  Qty, - Qty as [QtyAvailable], SplitQty,SplitLength, SplitWidth, SplitHeight, Qty
+SELECT DM.DateCompleted, isnull(DD.DivisionID, DM.DivisionID), DD.LineID, DM.DocID, DM.DocType, DM.DocNo, DM.EntityID , StockID, DD.ContainerID, isnull(DD.ProjectID, DM.ProjectID) as [ProjectID],DD.StockBatchID, DD.SerialNumber,  Qty, - Qty as [QtyAvailable], SplitQty,SplitLength, SplitWidth, SplitHeight, Qty
 FROM DEBTOR_MASTER DM
 LEFT JOIN DEBTOR_DETAIL DD
 ON DM.DocID = DD.DocID
@@ -318,7 +319,7 @@ LEFT JOIN (SELECT * FROM AccStockBatch ) SB
 ON S.StockBatchID = SB.StockBatchID
 WHERE
 STK.IsTangible = 1
-AND isnull(IsHidden,0) = 0
+AND isnull(IsHidden,0) IN (0, @IsHidden)
 AND S.DateCompleted   <= @DateTo
 AND ((@FilterLocationIDs='') OR Charindex( ',' + convert(varchar,isnull(LLC.LocationID,0)) +',' , ',' + @FilterLocationIDs + ','  ) > 0)
 AND Charindex( ',' + convert(varchar,isnull(LLC.LinkedTo,0)) +',' , ',' + @FilterDivsionIDs + ','  ) > 0

@@ -251,7 +251,7 @@ BEGIN
 		IF @TriggerDocument in ('Ticket')
 		BEGIN
 			INSERT INTO #MasterTable (DocID,DocNo,DocType,DocStatus,CreatedBy,SalesRepID,DateCreated,LastUpdated,Notes,Ref,Other4,Other5,Other6,EntityID,EntityContactID,SupplierEntityID,SupplierEntityContactID,ProjectID,DivisionID,Currency,ROE,TaxTypeID,Tax,LineID,AddToExisting,BasedOnField,BasedOnValue,FutureDated,[Delivery],[Courier],[Address],[City],[Region],[Country],[Code])
-			SELECT T.TicketID, T.TicketID, 'Ticket', LS.Value as [Status], @CreatedBy, UserID as [SalesRep], getdate(), getdate(),T.tMessage, ISNULL(T.Reference,''), null, null,null, t.EntityID, TC.EntityContactID, T.SupplierID, 
+			SELECT T.TicketID, T.TicketID, 'Ticket', LS.Value as [Status], @CreatedBy, UserID as [SalesRep], getdate(), getdate(),T.tMessage, ISNULL(T.ticketID,''), null, null,null, t.EntityID, TC.EntityContactID, T.SupplierID, 
 			null as [SupplierEntityContactID], T.projectID, T.DivID, ER.Currency, ER.Rate , TT.TaxTypeID, TT.TaxPercentage, null as [LineID], 
 			DF.AddToExisting, DF.NamedFrom, DF.FutureDated, null as [BasedOnValue],
 			0 as [Delivery], null as [Courier], isnull(TA.Address1,'')  + isnull(TA.Address2 +  char(13),'') + isnull(TA.Address3 +  char(13),'')  as  [Address], TA.City, TA.[Region], TA.[Country],TA.[Code]

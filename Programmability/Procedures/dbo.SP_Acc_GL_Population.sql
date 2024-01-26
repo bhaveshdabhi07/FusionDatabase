@@ -28,6 +28,7 @@ DECLARE @COSonInvoice as bit
 
 DECLARE @ReceiptIntangibleGoods AS BIT
 DECLARE @NonStockReceivingGL AS INT
+
 SET @ReceiptIntangibleGoods = ( SELECT Selected FROM crmSetup WHERE Description = 'GenAccSettings' AND Variable = 'ReceiptIntangibleGoods')
 SET @NonStockReceivingGL = (SELECT custValue FROM CRMSetup WHERE Description = 'GenAccSettings' AND Variable = 'NonStockReceivingGL')
 
@@ -35,6 +36,53 @@ SET @NonStockReceivingGL = (SELECT custValue FROM CRMSetup WHERE Description = '
 SET @SupplierSuspenseGLCodeID = (SELECT  top 1 cast(CustValue as integer) FROM CRMSetup where Variable = 'SupplierSuspenseGLCodeID' AND [Description] =  'Freight' AND (SELECT top 1 Selected FROM CRMSetup where Variable = 'EnableFreight' AND [Description] =  'Freight') = 1)
 SET @COSonInvoice =  (SELECT top 1 Selected FROM CRMSetup  where [Description]= 'COS' AND [Variable] = 'COSFromInvoice') 
 
+DECLARE @StandardCostSetting bit = (Select Top 1 Selected From CRMSetup Where Description = 'GenAccSettings' AND Variable = 'CalculateUsingStandardCost')
+DECLARE @StandardCostGL int = (Select Top 1 Convert(int,ISNULL(custValue,0)) From CRMSetup where Description = 'GenAccSettings' AND Variable = 'CostDifferenceWithThisGL')
+
+DECLARE @StandardCostGLName varchar(200) = (Select 
+												Top 1 L.Value 
+											From AccGLCode GL 
+											Left Join (SELECT LookupID, upper(Value) as [Value]
+														FROM Lookup
+														where class like 'JournalType'
+														UNION ALL
+														SELECT -1, 'ACCOUNTS RECEIVABLE'
+														UNION ALL
+														SELECT -2, 'OUTPUT VAT CONTROL'
+														UNION ALL
+														SELECT -3, 'COST OF SALES'
+														UNION ALL
+														SELECT -4, 'INVENTORY'
+														UNION ALL
+														SELECT -5, 'INPUT VAT CONTROL'
+														UNION ALL
+														SELECT -6, 'BANK'
+														UNION ALL
+														SELECT -8, 'FOREIGN EXCHANGE'
+														UNION ALL
+														SELECT -9, 'ACCOUNTS PAYABLE'
+														UNION ALL
+														SELECT -10, 'UN-RECEIVED INVENTORY'
+														UNION ALL
+														SELECT -11, 'PREPAID EXPENSE'
+														UNION ALL
+														SELECT -12, 'CAPITAL'
+														UNION ALL
+														SELECT -13, 'INVENTORY ADJUSTMENT'
+														UNION ALL
+														SELECT -14, 'CAPITAL INPUT VAT CONTROL'
+														UNION ALL
+														SELECT -15, 'CAPITAL OUTPUT VAT CONTROL'
+														UNION ALL
+														SELECT -16, 'DISCOUNT ALLOWED'
+														UNION ALL
+														SELECT -17, 'DISCOUNT RECEIVED'  
+														UNION ALL
+														SELECT -18, 'OPENING BALANCE') L
+													ON GL.GLCategoryID = L.LookupID
+													Where GL.GLCodeID = @StandardCostGL)
+
+DECLARE @StandardCostGLType varchar(100) = (Select Top 1 GLType From AccGLCode Where GLCodeID = @StandardCostGL)
 
 --Create a temp table of all divisions and their earliest open periods
 DECLARE @DivPeriod TABLE
@@ -2392,10 +2440,12 @@ END
 IF @DocType in ( 'Dispatch Note','')
 BEGIN
 
+
+
 		INSERT INTO AccGL ([DateCompleted],[DocID],[LineID],[DivisionID],[Doc],[GL],[Type],[Description],[Dr],[Cr],[ForeignDr],[ForeignCr],[Currency],[ROE],[StockID],[Ref],[JournalID],[ReportCategoryID],[Notes],[Comments],[ProjectID],AssetID, TaxTypeID, IsOutputTax,IsTax, EntityID, JobDepartmentID)
 		SELECT * FROM (
 
-		--Dispatch Note Completed : Debit Cost Of Sales or Expense
+		--Dispatch Note Completed : Debit Cost Of Sales or Expense without Standard Cost
 		SELECT SC.AdjustDate, SC.DocID, SC.LineID, SC.DivisionID, 'Dispatch Note' AS [Doc], upper(L.Value)  as [GL], ISNULL(GLCC.GLType, 'EXPENSE') as [Type], 'Stock dispatched to: ' + Upper(CASE isnull(dm.UseEC,0) WHEN 0 then [Company] WHEN 1 THEN Contact END) as [Description],
 		CASE WHEN SCV.AdjustQty < 0 THEN SCV.CalculatedCost ELSE - SCV.AdjustQty * SCV.LastUnitPrice  END  as [Dr], Null as [Cr],
 		CASE WHEN SCV.AdjustQty < 0 THEN SCV.CalculatedCost ELSE - SCV.AdjustQty * SCV.LastUnitPrice  END / isnull(DM.ROE,1) as [ForeignDr], Null as [ForeignCr],
@@ -2426,6 +2476,81 @@ BEGIN
 		WHERE SC.DocType in ('Dispatch Note', 'Invoice')
 		AND SC.AdjustDate between DivPer.FromDate and @EndDate
 		AND @DocID in (SC.DocID, 0)
+		AND (@StandardCostSetting = 0 OR @StandardCostGL = 0)
+
+		UNION ALL
+
+		--Dispatch Note Completed : Debit Cost Of Sales or Expense with Standard Cost
+		SELECT SC.AdjustDate, SC.DocID, SC.LineID, SC.DivisionID, 'Dispatch Note' AS [Doc], @StandardCostGLName  as [GL], @StandardCostGLType as [Type], 'Stock dispatched to: ' + Upper(CASE isnull(dm.UseEC,0) WHEN 0 then [Company] WHEN 1 THEN Contact END) as [Description],
+		CASE WHEN DD.CostPriceEx < (CASE WHEN SCV.AdjustQty < 0 THEN SCV.CalculatedCost ELSE - SCV.AdjustQty * SCV.LastUnitPrice END) THEN DD.CostPriceEx - CASE WHEN SCV.AdjustQty < 0 THEN SCV.CalculatedCost ELSE - SCV.AdjustQty * SCV.LastUnitPrice  END ELSE 0 END as [Dr], 
+		CASE WHEN DD.CostPriceEx > (CASE WHEN SCV.AdjustQty < 0 THEN SCV.CalculatedCost ELSE - SCV.AdjustQty * SCV.LastUnitPrice END) THEN DD.CostPriceEx - CASE WHEN SCV.AdjustQty < 0 THEN SCV.CalculatedCost ELSE - SCV.AdjustQty * SCV.LastUnitPrice  END ELSE 0 END as [Cr],
+		CASE WHEN DD.CostPriceEx < (CASE WHEN SCV.AdjustQty < 0 THEN SCV.CalculatedCost ELSE - SCV.AdjustQty * SCV.LastUnitPrice END) THEN DD.CostPriceEx - CASE WHEN SCV.AdjustQty < 0 THEN SCV.CalculatedCost ELSE - SCV.AdjustQty * SCV.LastUnitPrice  END ELSE 0 END / isnull(DM.ROE,1) as [ForeignDr], 
+		CASE WHEN DD.CostPriceEx > (CASE WHEN SCV.AdjustQty < 0 THEN SCV.CalculatedCost ELSE - SCV.AdjustQty * SCV.LastUnitPrice END) THEN DD.CostPriceEx - CASE WHEN SCV.AdjustQty < 0 THEN SCV.CalculatedCost ELSE - SCV.AdjustQty * SCV.LastUnitPrice  END ELSE 0 END as [ForeignCr],
+		DM.Currency, DM.ROE,
+		SC.StockID,DM.ClientPO as [Ref], STK.JournalID,SC.ReportCategoryID,DM.Memo, DD.Comments, isnull(DD.ProjectID, DM.ProjectID) as [ProjectID], DD.AssetID,
+		0 as [TaxTypeID], 0 as [isOutputTax], 0 as [isTax], DM.EntityID, SC.JobDepartmentID
+		FROM AccStockControl SC
+		LEFT JOIN (SELECT * FROM AccStockControlValuation) SCV
+		ON SC.StockControlID = SCV.StockControlID
+		LEFT JOIN (SELECT DocID, DocType, DocStatus, DateCompleted, UseEC,Entityid,DivisionID,ROE,clientpo, Memo, Currency, ProjectID  FROM DEBTOR_MASTER) DM
+		ON SC.DocID = DM.DocID
+		LEFT JOIN (SELECT DocID, LineID, Comments, ProjectID, AssetID, CostPriceEx FROM DEBTOR_DETAIL ) DD
+		ON SC.DocID = DD.DocID AND SC.LineID = DD.LineID 
+		LEFT JOIN (SELECT EntityID, Company FROM Entity) E
+		ON DM.Entityid = E.Entityid AND isnull(DM.UseEC,0) = 0
+		LEFT JOIN (SELECT EntitycontactID, isnull(firstname, '') + ' ' + Isnull(Surname,'') AS [Contact] FROM EntityContact)  EC
+		ON DM.Entityid = EC.EntityContactID AND isnull(DM.UseEC,0) = 1
+		LEFT JOIN (SELECT StockID, JournalID FROM AccStock) STK
+		ON SC.Stockid = STK.StockID
+		LEFT JOIN (SELECT distinct GLCategoryID, GLType, DivisionID  FROM AccGLCode where GLType= 'COST OF SALES' ) GLCC
+		ON STK.JournalID = GLCC.GLCategoryID AND (SC.DivisionID = GLCC.DivisionID OR GLCC.DivisionID = 0 )
+		LEFT JOIN (SELECT * FROM Lookup WHERE Class ='GLReportCategory') RC
+		ON SC.ReportCategoryID = RC.LookupID
+		LEFT JOIN @Journal  L
+		ON STK.JournalID = L.LookupID
+		LEFT JOIN @DivPeriod DivPer
+		ON DM.DivisionID = DivPer.DivisionID
+		WHERE SC.DocType in ('Dispatch Note')
+		AND SC.AdjustDate between DivPer.FromDate and @EndDate
+		AND @DocID in (SC.DocID, 0)
+		AND @StandardCostGL > 0
+		AND @StandardCostSetting = 1
+
+		UNION ALL
+
+		--Dispatch Note Completed : Debit Cost Of Sales or Expense with Standard Cost
+		SELECT SC.AdjustDate, SC.DocID, SC.LineID, SC.DivisionID, 'Dispatch Note' AS [Doc], upper(L.Value)  as [GL], ISNULL(GLCC.GLType, 'EXPENSE') as [Type], 'Stock dispatched to: ' + Upper(CASE isnull(dm.UseEC,0) WHEN 0 then [Company] WHEN 1 THEN Contact END) as [Description],
+		DD.CostPriceEx  as [Dr], Null as [Cr],
+		DD.CostPriceEx / isnull(DM.ROE,1) as [ForeignDr], Null as [ForeignCr],
+		DM.Currency, DM.ROE,
+		SC.StockID,DM.ClientPO as [Ref], STK.JournalID,SC.ReportCategoryID,DM.Memo, DD.Comments, isnull(DD.ProjectID, DM.ProjectID) as [ProjectID], DD.AssetID,
+		0 as [TaxTypeID], 0 as [isOutputTax], 0 as [isTax], DM.EntityID, SC.JobDepartmentID
+		FROM AccStockControl SC
+		LEFT JOIN (SELECT * FROM AccStockControlValuation) SCV
+		ON SC.StockControlID = SCV.StockControlID
+		LEFT JOIN (SELECT DocID, DocType, DocStatus, DateCompleted, UseEC,Entityid,DivisionID,ROE,clientpo, Memo, Currency, ProjectID  FROM DEBTOR_MASTER) DM
+		ON SC.DocID = DM.DocID
+		LEFT JOIN (SELECT DocID, LineID, Comments, ProjectID, AssetID, CostPriceEx FROM DEBTOR_DETAIL ) DD
+		ON SC.DocID = DD.DocID AND SC.LineID = DD.LineID 
+		LEFT JOIN (SELECT EntityID, Company FROM Entity) E
+		ON DM.Entityid = E.Entityid AND isnull(DM.UseEC,0) = 0
+		LEFT JOIN (SELECT EntitycontactID, isnull(firstname, '') + ' ' + Isnull(Surname,'') AS [Contact] FROM EntityContact)  EC
+		ON DM.Entityid = EC.EntityContactID AND isnull(DM.UseEC,0) = 1
+		LEFT JOIN (SELECT StockID, JournalID FROM AccStock) STK
+		ON SC.Stockid = STK.StockID
+		LEFT JOIN (SELECT distinct GLCategoryID, GLType, DivisionID  FROM AccGLCode where GLType= 'COST OF SALES' ) GLCC
+		ON STK.JournalID = GLCC.GLCategoryID AND (SC.DivisionID = GLCC.DivisionID OR GLCC.DivisionID = 0 )
+		LEFT JOIN (SELECT * FROM Lookup WHERE Class ='GLReportCategory') RC
+		ON SC.ReportCategoryID = RC.LookupID
+		LEFT JOIN @Journal  L
+		ON STK.JournalID = L.LookupID
+		LEFT JOIN @DivPeriod DivPer
+		ON DM.DivisionID = DivPer.DivisionID
+		WHERE SC.DocType in ('Dispatch Note')
+		AND SC.AdjustDate between DivPer.FromDate and @EndDate
+		AND @DocID in (SC.DocID, 0)
+		AND @StandardCostGL > 0
+		AND @StandardCostSetting = 1
 
 		UNION ALL
 

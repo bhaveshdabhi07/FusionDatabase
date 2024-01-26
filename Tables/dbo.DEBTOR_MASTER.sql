@@ -82,6 +82,10 @@
   [LiabilityID] [bigint] NULL,
   [RentalID] [int] NULL,
   [CollectionAddressID] [bigint] NULL,
+  [OrderForID] [int] NULL,
+  [OrderSourceID] [int] NULL,
+  [OrderTypeID] [int] NULL,
+  [ContainerID] [bigint] NULL,
   CONSTRAINT [PK_DEBTOR_MASTER] PRIMARY KEY CLUSTERED ([DocID])
 )
 ON [PRIMARY]

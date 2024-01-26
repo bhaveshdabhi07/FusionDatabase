@@ -7,7 +7,8 @@
   [Width] [float] NULL,
   [Height] [float] NULL,
   [Volume] [float] NULL,
-  [Weight] [float] NULL
+  [Weight] [float] NULL,
+  [UOMbarcode] [varchar](50) NULL
 )
 ON [PRIMARY]
 GO
