@@ -1589,7 +1589,7 @@ from
    '' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   l.Reason as Comments  
   from StaffBookingStatus_Log l  
   left join Staff s   
    on l.UserID = s.StaffID  

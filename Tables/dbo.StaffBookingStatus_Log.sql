@@ -5,6 +5,7 @@
   [NewStatusID] [int] NULL,
   [Date] [datetime] NULL,
   [UserID] [int] NULL,
+  [Reason] [varchar](1000) NULL,
   CONSTRAINT [PK_StaffBookingStatus_Log] PRIMARY KEY CLUSTERED ([LogID])
 )
 ON [PRIMARY]
