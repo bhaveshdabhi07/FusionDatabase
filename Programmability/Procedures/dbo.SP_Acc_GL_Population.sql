@@ -2480,11 +2480,12 @@ BEGIN
 
 		UNION ALL
 
+		
 		--Dispatch Note Completed : Debit Cost Of Sales or Expense with Standard Cost
 		SELECT SC.AdjustDate, SC.DocID, SC.LineID, SC.DivisionID, 'Dispatch Note' AS [Doc], @StandardCostGLName  as [GL], @StandardCostGLType as [Type], 'Stock dispatched to: ' + Upper(CASE isnull(dm.UseEC,0) WHEN 0 then [Company] WHEN 1 THEN Contact END) as [Description],
-		CASE WHEN DD.CostPriceEx < (CASE WHEN SCV.AdjustQty < 0 THEN SCV.CalculatedCost ELSE - SCV.AdjustQty * SCV.LastUnitPrice END) THEN DD.CostPriceEx - CASE WHEN SCV.AdjustQty < 0 THEN SCV.CalculatedCost ELSE - SCV.AdjustQty * SCV.LastUnitPrice  END ELSE 0 END as [Dr], 
+		CASE WHEN DD.CostPriceEx < (CASE WHEN SCV.AdjustQty < 0 THEN SCV.CalculatedCost ELSE - SCV.AdjustQty * SCV.LastUnitPrice END) THEN CASE WHEN SCV.AdjustQty < 0 THEN SCV.CalculatedCost ELSE - SCV.AdjustQty * SCV.LastUnitPrice  END - DD.CostPriceEx ELSE 0 END as [Dr], 
 		CASE WHEN DD.CostPriceEx > (CASE WHEN SCV.AdjustQty < 0 THEN SCV.CalculatedCost ELSE - SCV.AdjustQty * SCV.LastUnitPrice END) THEN DD.CostPriceEx - CASE WHEN SCV.AdjustQty < 0 THEN SCV.CalculatedCost ELSE - SCV.AdjustQty * SCV.LastUnitPrice  END ELSE 0 END as [Cr],
-		CASE WHEN DD.CostPriceEx < (CASE WHEN SCV.AdjustQty < 0 THEN SCV.CalculatedCost ELSE - SCV.AdjustQty * SCV.LastUnitPrice END) THEN DD.CostPriceEx - CASE WHEN SCV.AdjustQty < 0 THEN SCV.CalculatedCost ELSE - SCV.AdjustQty * SCV.LastUnitPrice  END ELSE 0 END / isnull(DM.ROE,1) as [ForeignDr], 
+		CASE WHEN DD.CostPriceEx < (CASE WHEN SCV.AdjustQty < 0 THEN SCV.CalculatedCost ELSE - SCV.AdjustQty * SCV.LastUnitPrice END) THEN CASE WHEN SCV.AdjustQty < 0 THEN SCV.CalculatedCost ELSE - SCV.AdjustQty * SCV.LastUnitPrice  END - DD.CostPriceEx  ELSE 0 END / isnull(DM.ROE,1) as [ForeignDr], 
 		CASE WHEN DD.CostPriceEx > (CASE WHEN SCV.AdjustQty < 0 THEN SCV.CalculatedCost ELSE - SCV.AdjustQty * SCV.LastUnitPrice END) THEN DD.CostPriceEx - CASE WHEN SCV.AdjustQty < 0 THEN SCV.CalculatedCost ELSE - SCV.AdjustQty * SCV.LastUnitPrice  END ELSE 0 END as [ForeignCr],
 		DM.Currency, DM.ROE,
 		SC.StockID,DM.ClientPO as [Ref], STK.JournalID,SC.ReportCategoryID,DM.Memo, DD.Comments, isnull(DD.ProjectID, DM.ProjectID) as [ProjectID], DD.AssetID,

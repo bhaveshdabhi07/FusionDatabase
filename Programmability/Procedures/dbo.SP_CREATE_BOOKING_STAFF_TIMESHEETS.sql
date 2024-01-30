@@ -1,181 +1,181 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE PROCEDURE [dbo].[SP_CREATE_BOOKING_STAFF_TIMESHEETS]
-(
-@StaffCalendarID int,
-@UserID int
-)
-AS
-
-DECLARE @StatusForTimesheetCreate varchar(10) = (select top 1 SettingValue from SystemSetting where SettingName = 'TIMESHEET_CREATE_CALENDAR_STATUS')
-DECLARE @ActiveID int = (select top 1 ProjectStateID from ProjectState where ProjectState = 'Active')
-DECLARE @DevApptStatusID int = (select top 1 LookupID from Lookup where Class = 'DevApptStatus' AND Value = 'Open')
-DECLARE @ModuleStatusID int = (select top 1 LookupID from Lookup where Class = 'modulestatus' AND Value = 'Active')
-
-DECLARE @TodayDate datetime = GETDATE()
-DECLARE @Days bigint = DATEDIFF( DAY, '00010101', cast( @TodayDate as date ) );
-DECLARE @Seconds bigint = DATEDIFF( SECOND, '00:00', cast( @TodayDate as time( 7 ) ) );
-DECLARE @Nanoseconds bigint = DATEPART( NANOSECOND, @TodayDate );
-DECLARE @TimeTicks bigint =  @Days * 864000000000 + @Seconds * 10000000 + @Nanoseconds / 100;
-
-DECLARE @EntityID int
-DECLARE @JobRoleID int
-DECLARE @EntityName varchar(100)
-DECLARE @EntityContactID int
-DECLARE @StartDate datetime
-DECLARE @EndDate datetime
-DECLARE @Description nvarchar(max)
-DECLARE @ProjectID int
-DECLARE @DivisionID int
-
-select @EntityID = sc.EntityID,
-@EntityName = e.Company,
-@EntityContactID = sc.EntityContactID,
-@StartDate = sc.StartDate,
-@EndDate = sc.EndDate,
-@Description = sc.Description,
-@JobRoleID = sc.JobRoleID
-from StaffCalendar sc join Entity e on sc.EntityID = e.EntityID where StaffCalendarID = @StaffCalendarID
-
-set @DivisionID = (select Top 1 Value from SubLinkLookup where Class = 'StaffJobRoleDivisions' AND LinkedTo = @JobRoleID)
-
-set @ProjectID = (select TOP 1 ProjectID from Projects where EntityID = @EntityID AND ProjectStateID = @ActiveID AND ISNULL(isJob,0) = 0)
-IF(@ProjectID IS NULL)
-BEGIN
-	insert into Projects(EntityID,EntityContactID,ProjectName,ProjectStateID,DateStart,DateEnd,ProjectNotes,isJob,CreatedBy,DateAdded,IsInActive,DivID)
-	values(@EntityID,@EntityContactID,@EntityName + CONVERT(varchar,@StartDate,112),@ActiveID,@StartDate,@EndDate,@Description,0,@UserID,GETDATE(),0,@DivisionID)
-	set @ProjectID=SCOPE_IDENTITY()
-END
-
---Adding Project Rates Tab Permission
-Declare @ProjectBillingID int = (select top 1 ProjectBillingID from ProjectBilling where ProjectID = @ProjectID)
-IF(@ProjectBillingID IS NULL)
-BEGIN
- insert into ProjectBilling(ProjectID,BillingTypeID)
- values(@ProjectID,0)
-END
-
---Adding Project Date Range
-Declare @ProjectRatesDateRangeID int = (select top 1 ProjectRatesDateRangeID from ProjectRatesDateRange where DateFrom = @StartDate AND DateTo = @EndDate)
-IF(@ProjectRatesDateRangeID IS NULL)
-BEGIN
- insert into ProjectRatesDateRange(ProjectID,DateFrom,DateTo)
- values(@ProjectID,@StartDate,@EndDate)
- set @ProjectRatesDateRangeID=SCOPE_IDENTITY()
-END
-
-IF OBJECT_ID(N'tempdb..#BookingDatesList', 'U') IS NOT NULL BEGIN DROP TABLE #BookingDatesList END
-CREATE TABLE #BookingDatesList
-(
-	ID int Identity(1,1),
-	BookingDateID int,
-	StaffID int,
-	Date datetime,
-	StartTime time(7),
-	EndTime time(7),
-	ShiftTypeID int,
-	ShiftType varchar(100),
-	Hours int,
-	Notes varchar(max),
-	Subject varchar(max),
-	PayRate decimal(18,2),
-	ChargeRate decimal(18,2)
-)
-
-insert into #BookingDatesList
-select sbd.BookingDateID,sbd.StaffID,sbd.Date,sbd.StartTime,sbd.EndTime,sbd.ShiftTypeID,l.Value,sbd.Hours,sbd.Notes,
-ISNULL(sbd.TimesheetPONumber,sc.PONumber),sbd.Payrate,sbd.ChargeRate
-from StaffBookingDate sbd
-join StaffCalendar sc on sbd.StaffCalendarID = sc.StaffCalendarID
-left join Lookup l on sbd.ShiftTypeID = LookupID
-where sbd.StaffCalendarID = @StaffCalendarID AND ReplaceTo IS NULL AND ReplaceReasonID IS NULL
-
-
-Declare @StaffID int
-Declare @Date datetime
-Declare @StartTime time(7)
-Declare @EndTime time(7)
-Declare @ShiftTypeID int
-Declare @ShiftType varchar(100)
-Declare @Hours int
-Declare @Notes varchar(max)
-Declare @Subject varchar(max)
-Declare @PayRate decimal(18,2)
-Declare @ChargeRate decimal(18,2)
-
-DECLARE db_cursor CURSOR FOR 
-SELECT StaffID,Date,StartTime,EndTime,ShiftTypeID,ShiftType,Hours,Notes,Subject,PayRate,ChargeRate
-FROM #BookingDatesList 
-
-OPEN db_cursor  
-FETCH NEXT FROM db_cursor INTO @StaffID,@Date,@StartTime,@EndTime,@ShiftTypeID,@ShiftType,@Hours,@Notes,@Subject,@PayRate,@ChargeRate
-
-WHILE @@FETCH_STATUS = 0  
+CREATE PROCEDURE [dbo].[SP_CREATE_BOOKING_STAFF_TIMESHEETS]  
+(  
+@StaffCalendarID int,  
+@UserID int  
+)  
+AS  
+  
+DECLARE @StatusForTimesheetCreate varchar(10) = (select top 1 SettingValue from SystemSetting where SettingName = 'TIMESHEET_CREATE_CALENDAR_STATUS')  
+DECLARE @ActiveID int = (select top 1 ProjectStateID from ProjectState where ProjectState = 'Active')  
+DECLARE @DevApptStatusID int = (select top 1 LookupID from Lookup where Class = 'DevApptStatus' AND Value = 'Open')  
+DECLARE @ModuleStatusID int = (select top 1 LookupID from Lookup where Class = 'modulestatus' AND Value = 'Active')  
+  
+DECLARE @TodayDate datetime = GETDATE()  
+DECLARE @Days bigint = DATEDIFF( DAY, '00010101', cast( @TodayDate as date ) );  
+DECLARE @Seconds bigint = DATEDIFF( SECOND, '00:00', cast( @TodayDate as time( 7 ) ) );  
+DECLARE @Nanoseconds bigint = DATEPART( NANOSECOND, @TodayDate );  
+DECLARE @TimeTicks bigint =  @Days * 864000000000 + @Seconds * 10000000 + @Nanoseconds / 100;  
+  
+DECLARE @EntityID int  
+DECLARE @JobRoleID int  
+DECLARE @EntityName varchar(100)  
+DECLARE @EntityContactID int  
+DECLARE @StartDate datetime  
+DECLARE @EndDate datetime  
+DECLARE @Description nvarchar(max)  
+DECLARE @ProjectID int  
+DECLARE @DivisionID int  
+  
+select @EntityID = sc.EntityID,  
+@EntityName = e.Company,  
+@EntityContactID = sc.EntityContactID,  
+@StartDate = sc.StartDate,  
+@EndDate = sc.EndDate,  
+@Description = sc.Description,  
+@JobRoleID = sc.JobRoleID  
+from StaffCalendar sc join Entity e on sc.EntityID = e.EntityID where StaffCalendarID = @StaffCalendarID  
+  
+set @DivisionID = (select Top 1 Value from SubLinkLookup where Class = 'StaffJobRoleDivisions' AND LinkedTo = @JobRoleID)  
+  
+set @ProjectID = (select TOP 1 ProjectID from Projects where EntityID = @EntityID AND ProjectStateID = @ActiveID AND ISNULL(isJob,0) = 0)  
+IF(@ProjectID IS NULL)  
 BEGIN  
-
-	  DECLARE @ForUserID int = (select top 1 UserID from Users where StaffID = @StaffID)
-	  Declare @RoleName nvarchar(100)=(select  top 1 Value from Lookup where LookupID=@JobRoleID)
-	  Declare @ModuleName nvarchar(100)=@RoleName+' - '+@ShiftType
-      Declare @ModuleID int = (select ModuleID from Modules where ProjectID = @ProjectID AND ModuleName = @ModuleName)
-	  IF(@ModuleID IS NULL)
-	  BEGIN
-		insert into Modules(ProjectID,ModuleName,Status,IsActive,isOpen)
-		values(@ProjectID,@ModuleName,@ModuleStatusID,1,1)
-		set @ModuleID=SCOPE_IDENTITY()
-	  END
-
-	  DECLARE @ModuleAssigneeID int = (select ModAssID from ModuleAssignees where ModuleID = @ModuleID AND StaffID = @StaffID)
-	  IF(@ModuleAssigneeID IS NULL)
-	  BEGIN
-		insert into ModuleAssignees(ModuleID,StaffID)
-		values(@ModuleID,@StaffID)
-	  END
-
-	  --Adding Project Pay Rates
-		Declare @PayRateID int = (select top 1 RateCardAmountID from RateCardAmount 
-		where ProjectID = @ProjectID and ModuleID=@ModuleID and ConsultantID=@StaffID and IsCostToCompany=1
-		and IsFixedMonthlyRate=0 and ValidFrom=@StartDate and ValidTo=@EndDate and IsCostPlusMarkup=0 and
-		IsCostPlusValue=0)
-		IF(@PayRateID IS NULL)
-		BEGIN
-		 insert into RateCardAmount(RateCardID,ModuleID,RateAmount,ConsultantID,ProjectID,IsCostToCompany,IsFixedMonthlyRate,IsFixedClientRate,ValidFrom,ValidTo,IsCostPlusMarkup,IsCostPlusValue)
-		 values(0,@ModuleID,@PayRate,@StaffID, @ProjectID,1,0,0,@StartDate,@EndDate,0,0)
-		END
-
-	  --Adding Project Charge Rates
-		Declare @SellRateID int = (select top 1 RateCardAmountID from RateCardAmount 
-		where ProjectID = @ProjectID and ModuleID=@ModuleID and ConsultantID=@StaffID and IsCostToCompany=0
-		and IsFixedMonthlyRate=0 and ValidFrom=@StartDate and ValidTo=@EndDate and IsCostPlusMarkup=0 and
-		IsCostPlusValue=0)
-		IF(@SellRateID IS NULL)
-		BEGIN
-		 insert into RateCardAmount(RateCardID,ModuleID,RateAmount,ConsultantID,ProjectID,IsCostToCompany,IsFixedMonthlyRate,IsFixedClientRate,ValidFrom,ValidTo,IsCostPlusMarkup,IsCostPlusValue)
-		 values(0,@ModuleID,@ChargeRate,@StaffID, @ProjectID,0,0,0,@StartDate,@EndDate,0,0)
-		END
-
-	  set @Date = CONVERT(DATETIME, CONVERT(CHAR(8), @Date, 112) + ' ' + CONVERT(CHAR(8), @StartTime, 108))
-
-	  DECLARE @TimesheetID int = (select TimesheetID from Timesheet where ProjectID = @ProjectID AND 
-	  ModuleID = @ModuleID AND TimesheetDate=@Date AND HoursDone=@Hours AND DeveloperID=@ForUserID)
-	  IF(@TimesheetID IS NULL)
-	  BEGIN
-	    exec SP_Timesheet_Save 0,@EntityID,@ProjectID,@moduleID,@Date,@Hours,@Subject,@Notes,@ForUserID,@UserID,0,@DevApptStatusID,null,null,@TimeTicks,@StaffCalendarID
-	  END
-      FETCH NEXT FROM db_cursor INTO @StaffID,@Date,@StartTime,@EndTime,@ShiftTypeID,@ShiftType,@Hours,@Notes,@Subject,@PayRate,@ChargeRate
-END 
-
-CLOSE db_cursor  
-DEALLOCATE db_cursor
-
-
-DECLARE @OldStatus int = (select top 1 StaffCalendarStatusID from StaffCalendar where StaffCalendarID = @StaffCalendarID)
-IF(ISNULL(@StatusForTimesheetCreate,'') != '' AND @OldStatus != CAST(@StatusForTimesheetCreate as int))
-BEGIN
-	insert into StaffBookingStatus_Log
-	values(@StaffCalendarID,@OldStatus,@StatusForTimesheetCreate,GETDATE(),@UserID)
-
-	update StaffCalendar
-	set StaffCalendarStatusID = @StatusForTimesheetCreate
-	where StaffCalendarID = @StaffCalendarID
+ insert into Projects(EntityID,EntityContactID,ProjectName,ProjectStateID,DateStart,DateEnd,ProjectNotes,isJob,CreatedBy,DateAdded,IsInActive,DivID)  
+ values(@EntityID,@EntityContactID,@EntityName + CONVERT(varchar,@StartDate,112),@ActiveID,@StartDate,@EndDate,@Description,0,@UserID,GETDATE(),0,@DivisionID)  
+ set @ProjectID=SCOPE_IDENTITY()  
+END  
+  
+--Adding Project Rates Tab Permission  
+Declare @ProjectBillingID int = (select top 1 ProjectBillingID from ProjectBilling where ProjectID = @ProjectID)  
+IF(@ProjectBillingID IS NULL)  
+BEGIN  
+ insert into ProjectBilling(ProjectID,BillingTypeID)  
+ values(@ProjectID,0)  
+END  
+  
+--Adding Project Date Range  
+Declare @ProjectRatesDateRangeID int = (select top 1 ProjectRatesDateRangeID from ProjectRatesDateRange where DateFrom = @StartDate AND DateTo = @EndDate)  
+IF(@ProjectRatesDateRangeID IS NULL)  
+BEGIN  
+ insert into ProjectRatesDateRange(ProjectID,DateFrom,DateTo)  
+ values(@ProjectID,@StartDate,@EndDate)  
+ set @ProjectRatesDateRangeID=SCOPE_IDENTITY()  
+END  
+  
+IF OBJECT_ID(N'tempdb..#BookingDatesList', 'U') IS NOT NULL BEGIN DROP TABLE #BookingDatesList END  
+CREATE TABLE #BookingDatesList  
+(  
+ ID int Identity(1,1),  
+ BookingDateID int,  
+ StaffID int,  
+ Date datetime,  
+ StartTime time(7),  
+ EndTime time(7),  
+ ShiftTypeID int,  
+ ShiftType varchar(100),  
+ Hours int,  
+ Notes varchar(max),  
+ Subject varchar(max),  
+ PayRate decimal(18,2),  
+ ChargeRate decimal(18,2)  
+)  
+  
+insert into #BookingDatesList  
+select sbd.BookingDateID,sbd.StaffID,sbd.Date,sbd.StartTime,sbd.EndTime,sbd.ShiftTypeID,l.Value,sbd.Hours,sbd.Notes,  
+ISNULL(sbd.TimesheetPONumber,sc.PONumber),sbd.Payrate,sbd.ChargeRate  
+from StaffBookingDate sbd  
+join StaffCalendar sc on sbd.StaffCalendarID = sc.StaffCalendarID  
+left join Lookup l on sbd.ShiftTypeID = LookupID  
+where sbd.StaffCalendarID = @StaffCalendarID AND ReplaceTo IS NULL AND ReplaceReasonID IS NULL  
+  
+  
+Declare @StaffID int  
+Declare @Date datetime  
+Declare @StartTime time(7)  
+Declare @EndTime time(7)  
+Declare @ShiftTypeID int  
+Declare @ShiftType varchar(100)  
+Declare @Hours int  
+Declare @Notes varchar(max)  
+Declare @Subject varchar(max)  
+Declare @PayRate decimal(18,2)  
+Declare @ChargeRate decimal(18,2)  
+  
+DECLARE db_cursor CURSOR FOR   
+SELECT StaffID,Date,StartTime,EndTime,ShiftTypeID,ShiftType,Hours,Notes,Subject,PayRate,ChargeRate  
+FROM #BookingDatesList   
+  
+OPEN db_cursor    
+FETCH NEXT FROM db_cursor INTO @StaffID,@Date,@StartTime,@EndTime,@ShiftTypeID,@ShiftType,@Hours,@Notes,@Subject,@PayRate,@ChargeRate  
+  
+WHILE @@FETCH_STATUS = 0    
+BEGIN    
+  
+   DECLARE @ForUserID int = (select top 1 UserID from Users where StaffID = @StaffID)  
+   Declare @RoleName nvarchar(100)=(select  top 1 Value from Lookup where LookupID=@JobRoleID)  
+   Declare @ModuleName nvarchar(100)=@RoleName+' - '+@ShiftType  
+      Declare @ModuleID int = (select ModuleID from Modules where ProjectID = @ProjectID AND ModuleName = @ModuleName)  
+   IF(@ModuleID IS NULL)  
+   BEGIN  
+  insert into Modules(ProjectID,ModuleName,Status,IsActive,isOpen)  
+  values(@ProjectID,@ModuleName,@ModuleStatusID,1,1)  
+  set @ModuleID=SCOPE_IDENTITY()  
+   END  
+  
+   DECLARE @ModuleAssigneeID int = (select ModAssID from ModuleAssignees where ModuleID = @ModuleID AND StaffID = @StaffID)  
+   IF(@ModuleAssigneeID IS NULL)  
+   BEGIN  
+  insert into ModuleAssignees(ModuleID,StaffID)  
+  values(@ModuleID,@StaffID)  
+   END  
+  
+   --Adding Project Pay Rates  
+  Declare @PayRateID int = (select top 1 RateCardAmountID from RateCardAmount   
+  where ProjectID = @ProjectID and ModuleID=@ModuleID and ConsultantID=@StaffID and IsCostToCompany=1  
+  and IsFixedMonthlyRate=0 and ValidFrom=@StartDate and ValidTo=@EndDate and IsCostPlusMarkup=0 and  
+  IsCostPlusValue=0)  
+  IF(@PayRateID IS NULL)  
+  BEGIN  
+   insert into RateCardAmount(RateCardID,ModuleID,RateAmount,ConsultantID,ProjectID,IsCostToCompany,IsFixedMonthlyRate,IsFixedClientRate,ValidFrom,ValidTo,IsCostPlusMarkup,IsCostPlusValue)  
+   values(0,@ModuleID,@PayRate,@StaffID, @ProjectID,1,0,0,@StartDate,@EndDate,0,0)  
+  END  
+  
+   --Adding Project Charge Rates  
+  Declare @SellRateID int = (select top 1 RateCardAmountID from RateCardAmount   
+  where ProjectID = @ProjectID and ModuleID=@ModuleID and ConsultantID=@StaffID and IsCostToCompany=0  
+  and IsFixedMonthlyRate=0 and ValidFrom=@StartDate and ValidTo=@EndDate and IsCostPlusMarkup=0 and  
+  IsCostPlusValue=0)  
+  IF(@SellRateID IS NULL)  
+  BEGIN  
+   insert into RateCardAmount(RateCardID,ModuleID,RateAmount,ConsultantID,ProjectID,IsCostToCompany,IsFixedMonthlyRate,IsFixedClientRate,ValidFrom,ValidTo,IsCostPlusMarkup,IsCostPlusValue)  
+   values(0,@ModuleID,@ChargeRate,@StaffID, @ProjectID,0,0,0,@StartDate,@EndDate,0,0)  
+  END  
+  
+   set @Date = CONVERT(DATETIME, CONVERT(CHAR(8), @Date, 112) + ' ' + CONVERT(CHAR(8), @StartTime, 108))  
+  
+   DECLARE @TimesheetID int = (select TimesheetID from Timesheet where ProjectID = @ProjectID AND   
+   ModuleID = @ModuleID AND TimesheetDate=@Date AND HoursDone=@Hours AND DeveloperID=@ForUserID)  
+   IF(@TimesheetID IS NULL)  
+   BEGIN  
+     exec SP_Timesheet_Save 0,@EntityID,@ProjectID,@moduleID,@Date,@Hours,@Subject,@Notes,@ForUserID,@UserID,0,@DevApptStatusID,null,null,@TimeTicks,@StaffCalendarID  
+   END  
+      FETCH NEXT FROM db_cursor INTO @StaffID,@Date,@StartTime,@EndTime,@ShiftTypeID,@ShiftType,@Hours,@Notes,@Subject,@PayRate,@ChargeRate  
+END   
+  
+CLOSE db_cursor    
+DEALLOCATE db_cursor  
+  
+  
+DECLARE @OldStatus int = (select top 1 StaffCalendarStatusID from StaffCalendar where StaffCalendarID = @StaffCalendarID)  
+IF(ISNULL(@StatusForTimesheetCreate,'') != '' AND @OldStatus != CAST(@StatusForTimesheetCreate as int))  
+BEGIN  
+ insert into StaffBookingStatus_Log([StaffCalendarID],[OldStatusID],[NewStatusID],[Date],[UserID])
+ values(@StaffCalendarID,@OldStatus,@StatusForTimesheetCreate,GETDATE(),@UserID)  
+  
+ update StaffCalendar  
+ set StaffCalendarStatusID = @StatusForTimesheetCreate  
+ where StaffCalendarID = @StaffCalendarID  
 END
 GO
