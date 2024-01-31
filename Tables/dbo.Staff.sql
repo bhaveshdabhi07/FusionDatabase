@@ -275,6 +275,7 @@
   [isPerformanceContractManager] [bit] NULL,
   [SwiftCode] [varchar](100) NULL,
   [IBANNumber] [varchar](100) NULL,
+  [OverridePayroll] [bit] NULL,
   CONSTRAINT [PK_Staff] PRIMARY KEY CLUSTERED ([StaffID])
 )
 ON [PRIMARY]
