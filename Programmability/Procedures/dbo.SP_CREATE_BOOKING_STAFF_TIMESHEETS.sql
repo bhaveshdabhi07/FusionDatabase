@@ -39,7 +39,7 @@ from StaffCalendar sc join Entity e on sc.EntityID = e.EntityID where StaffCalen
   
 set @DivisionID = (select Top 1 Value from SubLinkLookup where Class = 'StaffJobRoleDivisions' AND LinkedTo = @JobRoleID)  
   
-set @ProjectID = (select TOP 1 ProjectID from Projects where EntityID = @EntityID AND ProjectStateID = @ActiveID AND ISNULL(isJob,0) = 0)  
+set @ProjectID = (select TOP 1 ProjectID from Projects where EntityID = @EntityID AND ProjectStateID = @ActiveID AND ISNULL(isJob,0) = 0 AND ProjectName = (@EntityName + CONVERT(varchar,@StartDate,112)))  
 IF(@ProjectID IS NULL)  
 BEGIN  
  insert into Projects(EntityID,EntityContactID,ProjectName,ProjectStateID,DateStart,DateEnd,ProjectNotes,isJob,CreatedBy,DateAdded,IsInActive,DivID)  
@@ -114,16 +114,22 @@ WHILE @@FETCH_STATUS = 0
 BEGIN    
   
    DECLARE @ForUserID int = (select top 1 UserID from Users where StaffID = @StaffID)  
-   Declare @RoleName nvarchar(100)=(select  top 1 Value from Lookup where LookupID=@JobRoleID)  
-   Declare @ModuleName nvarchar(100)=@RoleName+' - '+@ShiftType  
-      Declare @ModuleID int = (select ModuleID from Modules where ProjectID = @ProjectID AND ModuleName = @ModuleName)  
+   Declare @RoleName nvarchar(100)=(select  top 1 Value from Lookup where LookupID=@JobRoleID) 
+   Declare @PayrollItemID int=(select  top 1 Hierarchy from Lookup where LookupID=@ShiftTypeID)
+   Declare @ModuleName nvarchar(100)= @RoleName+' - '+@ShiftType  
+   Declare @ModuleID int = (select ModuleID from Modules where ProjectID = @ProjectID AND ModuleName = @ModuleName)  
    IF(@ModuleID IS NULL)  
    BEGIN  
-  insert into Modules(ProjectID,ModuleName,Status,IsActive,isOpen)  
-  values(@ProjectID,@ModuleName,@ModuleStatusID,1,1)  
-  set @ModuleID=SCOPE_IDENTITY()  
+		insert into Modules(ProjectID,ModuleName,Status,IsActive,isOpen,PayrollItemID)  
+		values(@ProjectID,@ModuleName,@ModuleStatusID,1,1,@PayrollItemID)  
+		set @ModuleID=SCOPE_IDENTITY()  
    END  
-  
+   ELSE
+   BEGIN
+		update Modules
+		set PayrollItemID = @PayrollItemID
+		where ModuleID = @ModuleID
+   END
    DECLARE @ModuleAssigneeID int = (select ModAssID from ModuleAssignees where ModuleID = @ModuleID AND StaffID = @StaffID)  
    IF(@ModuleAssigneeID IS NULL)  
    BEGIN  
