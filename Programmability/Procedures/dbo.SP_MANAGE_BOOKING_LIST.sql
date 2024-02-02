@@ -25,7 +25,8 @@ CREATE Procedure [dbo].[SP_MANAGE_BOOKING_LIST](
  @CellNo as Nvarchar(max) = null,    
  @IDNumber as Nvarchar(max) = null,    
  @StaffCode as Nvarchar(max) = null,
- @DivisionIDs as Nvarchar(max) = null 
+ @DivisionIDs as Nvarchar(max) = null,
+ @Wildcard as Nvarchar(max) = null
  )    
  AS    
  BEGIN    
@@ -46,27 +47,35 @@ DECLARE @BookedStatusID varchar(10) = (select SettingValue from SystemSetting wh
   StaffCalendarID int    
  )    
     
- IF (@Assignee IS NOT NULL)    
+ IF (@Assignee IS NOT NULL OR @Wildcard IS NOT NULL)    
  Begin    
   insert into #StaffCalIDs(StaffCalendarID)    
-  select StaffCalendarID from StaffCalendarAssignee     
-  where CharIndex(',' + convert(varchar,StaffID) +',' ,  ',' + @Assignee + ',') > 0    
+  select StaffCalendarID from StaffCalendarAssignee sca 
+  join Users u on sca.StaffID = u.UserID
+  where (@Assignee IS NULL OR CharIndex(',' + convert(varchar,sca.StaffID) +',' ,  ',' + @Assignee + ',') > 0)
+  AND (@Wildcard IS NULL OR (u.FirstName + ' ' + u.Surname) LIKE '%'+@Wildcard+'%')
  End    
     
- IF(@ShiftTypeIDs IS NOT NULL)    
+ IF(@ShiftTypeIDs IS NOT NULL OR @Wildcard IS NOT NULL)    
  BEGIN    
   Insert into #StaffCalIDs(StaffCalendarID)    
-  select StaffCalendarID from StaffBookingDate where CharIndex(',' + convert(nvarchar(max),ShiftTypeID) +',' ,  ',' + @ShiftTypeIDs + ',') > 0    
+  select StaffCalendarID from StaffBookingDate sbd left join Lookup l on sbd.ShiftTypeID = l.LookupID
+  where (@ShiftTypeIDs IS NULL OR CharIndex(',' + convert(nvarchar(max),ShiftTypeID) +',' ,  ',' + @ShiftTypeIDs + ',') > 0)
+  AND (@Wildcard IS NULL OR l.Value LIKE '%'+@Wildcard+'%')
  END    
     
- IF (@StaffName IS NOT NULL OR @CellNo IS NOT NULL OR @IDNumber IS NOT NULL OR @StaffCode IS NOT NULL)    
+ IF (@StaffName IS NOT NULL OR @CellNo IS NOT NULL OR @IDNumber IS NOT NULL OR @StaffCode IS NOT NULL OR @Wildcard IS NOT NULL)    
  Begin    
   insert into #StaffCalIDs(StaffCalendarID)    
   select StaffCalendarID from StaffBookingDate sbd join Staff s on sbd.StaffID = s.StaffID     
   where (@StaffName IS NULL OR s.Firstname LIKE '%'+@StaffName+'%' OR s.Surname LIKE '%'+@StaffName+'%')    
   AND (@CellNo IS NULL OR s.Cell LIKE '%'+@CellNo+'%' OR s.BusCell LIKE '%'+@CellNo+'%')    
   AND (@IDNumber IS NULL OR s.IDNum LIKE '%'+@IDNumber+'%')    
-  AND (@StaffCode IS NULL OR s.StaffNum LIKE '%'+@StaffCode+'%')    
+  AND (@StaffCode IS NULL OR s.StaffNum LIKE '%'+@StaffCode+'%')  
+  AND (@Wildcard IS NULL OR s.Firstname LIKE '%'+@Wildcard+'%' OR s.Surname LIKE '%'+@Wildcard+'%'
+  OR s.Cell LIKE '%'+@Wildcard+'%' OR s.BusCell LIKE '%'+@Wildcard+'%'
+   OR s.IDNum LIKE '%'+@Wildcard+'%'
+    OR s.StaffNum LIKE '%'+@Wildcard+'%')  
  End    
 
  select EntityID into #DivisionEntityIDs from EntityDivision     
@@ -157,6 +166,11 @@ DECLARE @BookedStatusID varchar(10) = (select SettingValue from SystemSetting wh
  and (@IDNumber is null or sc.StaffCalendarID IN (select StaffCalendarID from #StaffCalIDs))    
  and (@StaffCode is null or sc.StaffCalendarID IN (select StaffCalendarID from #StaffCalIDs)) 
  and (@DivisionIDs is null or sc.EntityID IN (select EntityID from #DivisionEntityIDs)) 
+ and (@Wildcard is null or ISNULL(e.Company,'') like '%'+ @Wildcard + '%' or ISNULL(ec.FirstName + ' ' + ec.Surname,'') like '%'+ @Wildcard + '%' or ISNULL(l.Value,'') like '%'+ @Wildcard + '%'
+  or ISNULL(t.Value,'') like '%'+ @Wildcard + '%' or ISNULL(jr.Value,'') like '%'+ @Wildcard + '%' or ISNULL(dc.FirstName + ' ' + dc.Surname,'') like '%'+ @Wildcard + '%'
+   or ISNULL(p.ProjectName,'') like '%'+ @Wildcard + '%' or ISNULL(p.ProjectNum,'') like '%'+ @Wildcard + '%' or ISNULL(p.JobCode,'') like '%'+ @Wildcard + '%'
+    or ISNULL(sc.Description,'') like '%'+ @Wildcard + '%' or ISNULL(sc.PONumber,'') like '%'+ @Wildcard + '%'
+	 or sc.StaffCalendarID IN (select StaffCalendarID from #StaffCalIDs))  
     
  select @Count=COUNT(ts.StaffCalendarID) from #BookingList ts    
     
