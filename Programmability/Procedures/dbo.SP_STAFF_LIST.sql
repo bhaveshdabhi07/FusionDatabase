@@ -31,7 +31,8 @@ CREATE PROCEDURE [dbo].[SP_STAFF_LIST](
 @LocationList as Nvarchar(max),  
 @StaffIDs as Nvarchar(max) = null,  
 @PaypointList as Nvarchar(max) = null,
-@JobRoleList as Nvarchar(max) = null
+@JobRoleList as Nvarchar(max) = null,
+@PreferredLanguageList as Nvarchar(max) = null
 )  
 AS  
 --------------------------------------------  
@@ -188,7 +189,9 @@ CREATE TABLE #TEMP
  BranchCode varchar(4000),  
  AccountType varchar(4000),
  PositionTypeName varchar(4000),
- JobRoleName varchar(8000)
+ JobRoleName varchar(8000),
+ PreferredLanguage1Name varchar(4000),
+ PreferredLanguage2Name varchar(4000)
 )  
   
 CREATE TABLE #StaffView  
@@ -306,8 +309,10 @@ CREATE TABLE #StaffView
  BranchName varchar(4000),  
  BranchCode varchar(4000),  
  AccountType varchar(4000),
-  PositionTypeName varchar(4000),
-  JobRoleName varchar(8000)
+ PositionTypeName varchar(4000),
+ JobRoleName varchar(8000),
+ PreferredLanguage1Name varchar(4000),
+ PreferredLanguage2Name varchar(4000)
 )  
   
 Insert Into #TEMP  
@@ -430,7 +435,9 @@ pt.Value as PositionTypeName,
  [JobRoleName] = JSON_VALUE(  
        REPLACE(  
         (Select _ = ISNULL(l.Value,'') From StaffJobRoleMapping SJM Left Join Lookup l ON SJM.JobRoleID = l.LookupID Where SJM.StaffID = s.StaffID FOR JSON PATH)  
-        ,'"},{"_":"',', '),'$[0]._') 
+        ,'"},{"_":"',', '),'$[0]._'),
+pl1.Value PreferredLanguage1Name,
+pl2.Value PreferredLanguage2Name
 from Staff s  
 left join Lookup l on s.position = l.LookupID  
 left join Lookup ll on s.JobDepartment = ll.LookupID  
@@ -447,6 +454,8 @@ left join Lookup ST on s.StaffTypeID = ST.LookupID
 left join Lookup pp on s.PaypointID = pp.LookupID  
 left join Lookup rc on s.ProjectReportCategoryID = rc.LookupID  
 left join Lookup pt on s.PositionTypeId = pt.LookupID  
+left join Lookup pl1 on s.PrefferedLanguage1 = pl1.LookupID  
+left join Lookup pl2 on s.PrefferedLanguage2 = pl2.LookupID  
 left join (select TOP 1 * from StaffAddress where AddressType = 'Physical Address')spha on s.StaffID = spha.StaffID  
 left join (select TOP 1 * from StaffAddress where AddressType = 'Postal Address') spa on s.StaffID = spa.StaffID  
 left join (select TOP 1 * from StaffAddress where AddressType = 'Next Of Kin Address1') sk1 on s.StaffID = sk1.StaffID  
@@ -489,8 +498,10 @@ and (@ReportCategoryList is null or @ReportCategoryList = '' OR CharIndex(',' + 
 and (@RaceList is null or @RaceList = '' OR CharIndex(',' + convert(varchar,s.Ethnicity ) +',' ,  ',' + @RaceList + ',') > 0)  
 and (@LocationList is null or @LocationList = '' OR CharIndex(',' + convert(varchar,(CASE ISNUMERIC(s.location) WHEN 1 THEN CAST(s.location as int) ELSE null END) ) +',' ,  ',' + @LocationList + ',') > 0)  
 and (@PaypointList is null or @PaypointList = '' OR CharIndex(',' + convert(varchar,s.PaypointID ) +',' ,  ',' + @PaypointList + ',') > 0)  
-and (@StaffIDs is null or @StaffIDs = '' OR CharIndex(',' + convert(varchar,s.StaffID ) +',' ,  ',' + @StaffIDs + ',') > 0)  
-  
+and (@StaffIDs is null or @StaffIDs = '' OR CharIndex(',' + convert(varchar,s.StaffID ) +',' ,  ',' + @StaffIDs + ',') > 0)
+and (@PreferredLanguageList is null or @PreferredLanguageList = '' OR (CharIndex(',' + convert(varchar,s.PrefferedLanguage1 ) +',' ,  ',' + @PreferredLanguageList + ',') > 0
+ OR CharIndex(',' + convert(varchar,s.PrefferedLanguage2 ) +',' ,  ',' + @PreferredLanguageList + ',') > 0))
+
 insert into #StaffView  
 (StaffID,Initials,Firstname,FullName,StaffNum,Active,IDNum,Tel,Cell,Email,Address1,Address2,Address3,Code,CityID,StateID,CountryID,POAddress1,Surname,POAddress2,  
 POAddress3,POCode,POCityID,POStateID,POCountryID,JobDiscr,SendEmail,SendSMS,title ,location ,reviewername,JobDepartmentString,MaritalStatusString,BusCell,Dependants,  
@@ -499,7 +510,7 @@ NKAddress3,NKCode,NKCityID,NKStateID,NKCountryID,CountryOfIssue,CountryOfIssueSt
 OccCatString,OccLevelString,OccLevel,PassportNum,DateEmployed,Departmentid,DepName,position,PositionName,AccountNum,MiSkillLastUpdate,Citizenship,  
 CitizenshipString,PhysicallyDisabledString,Ethnicity,EthnicityString,Gender,GenderString,isContract,ModifiedBy,NoOfChildren,Relationship,PhysicallyDisabled,SupplierID,  
 TerminationDate,SName,SName2,SCell,sCell2,sEmail,sEmail2,BirthDate,DateCreated,DateModified,isActive,StaffPic,StaffSilo,StaffType,Appr1Picture,Appr2Picture,Appr3Picture,  
-CAppr1Picture,CAppr2Picture,CAppr3Picture,PaypointName,Accountname,BranchName,BranchCode,AccountType,PositionTypeName)  
+CAppr1Picture,CAppr2Picture,CAppr3Picture,PaypointName,Accountname,BranchName,BranchCode,AccountType,PositionTypeName,JobRoleName,PreferredLanguage1Name,PreferredLanguage2Name)  
 select StaffID, Initials,isNull(Firstname,'') as Firstname,FullName,  
 StaffNum,Active,IDNum,Tel,Cell,Email,Address1,Address2,Address3,Code,CityID,StateID,CountryID,POAddress1,isNull(Surname,'') as Surname,  
 POAddress2,POAddress3,POCode,POCityID,POStateID,POCountryID,JobDiscr,SendEmail,SendSMS,title,location,reviewername,JobDepartmentString,MaritalStatusString,  
@@ -509,7 +520,7 @@ JobDepartment,OccCat,OccCatString,OccLevelString,OccLevel,PassportNum,DateEmploy
 Citizenship,CitizenshipString, PhysicallyDisabledString,Ethnicity,EthnicityString,Gender,GenderString,isContract,ModifiedBy,NoOfChildren,Relationship,  
 PhysicallyDisabled,SupplierID,TerminationDate,SName,SName2,SCell,sCell2,sEmail,sEmail2,BirthDate,DateCreated,DateModified,isActive,StaffPic,  
 StaffSilo,StaffType,Appr1Picture,Appr2Picture,Appr3Picture,CAppr1Picture,CAppr2Picture,CAppr3Picture,PaypointName,Accountname,BranchName,BranchCode,AccountType,
-PositionTypeName
+PositionTypeName,JobRoleName,PreferredLanguage1Name,PreferredLanguage2Name
 FROM #TEMP  
 where (@isActive IS NULL OR ISNULL(isActive,0) = @isActive)  
 ORDER BY StaffID DESC  
@@ -614,6 +625,8 @@ CASE ISNULL(@SortBy,0)
       WHEN 92 THEN 'AccountType'  
 	  WHEN 93 THEN 'PositionTypeName'  
 	   WHEN 94 THEN 'JobRoleName'  
+	    WHEN 97 THEN 'PreferredLanguage1Name'  
+		WHEN 98 THEN 'PreferredLanguage2Name'  
                      WHEN 0 THEN 'StaffID' END  
   
 SET @DynamicSQL = 'UPDATE #StaffView SET [RowNumber] = R FROM(SELECT StaffID, ROW_NUMBER() OVER (ORDER BY ' + @Colname + ' ' + ISNULL(@SortOrder,'desc') + ') AS R FROM #StaffView) AS A WHERE A.StaffID = #StaffView.StaffID'  

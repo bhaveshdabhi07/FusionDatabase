@@ -22,7 +22,8 @@ CREATE Procedure [dbo].[SP_TALENT_SEARCH](
  @FromDate as datetime,  
  @ToDate as datetime,  
  @ShowBooked as bit = 0,  
- @ShowAvailable bit = 0  
+ @ShowAvailable bit = 0,
+ @PreferredLanguageList as Nvarchar(max)  
  )  
  AS  
  BEGIN  
@@ -164,7 +165,9 @@ CREATE Procedure [dbo].[SP_TALENT_SEARCH](
  and (@Country is null or ISNULL(sa.Country,'') like '%'+ @Country + '%')  
  and (@Type is null or @Type='Staff')  
  and ((isnull(@Company,'') = '' and isnull(@Position,'') = '') or (hsf.StaffID is not null))  
- and ((isnull(@EducationDetails,'') = '' and isnull(@OtherSkills,'') = '') or (esf.StaffID is not null))  
+ and ((isnull(@EducationDetails,'') = '' and isnull(@OtherSkills,'') = '') or (esf.StaffID is not null)) 
+ and (isnull(@PreferredLanguageList,'')='' or (CharIndex(',' + convert(varchar,sf.PrefferedLanguage1) +',' ,  ',' + @PreferredLanguageList + ',') > 0
+ or CharIndex(',' + convert(varchar,sf.PrefferedLanguage2) +',' ,  ',' + @PreferredLanguageList + ',') > 0)) 
   
  Insert into @TalentSearch  
  select sf.StaffDetailsID,sf.StaffPicture,ISNULL(sf.Firstname,'')+' '+ISNULL(sf.Surname,'') StaffName,sf.Firstname,sf.Surname,sf.EmailAddress,  
@@ -187,7 +190,8 @@ CREATE Procedure [dbo].[SP_TALENT_SEARCH](
  and (@Country is null or ISNULL(sa.Country,'') like '%'+ @Country + '%')  
  and (@Type is null or @Type='Onboarding')  
  and ((isnull(@Company,'') = '' and isnull(@Position,'') = '') or (hsf.StaffDetailID is not null))  
- and ((isnull(@EducationDetails,'') = '' and isnull(@OtherSkills,'') = '') or (esf.StaffDetailID is not null))  
+ and ((isnull(@EducationDetails,'') = '' and isnull(@OtherSkills,'') = '') or (esf.StaffDetailID is not null)) 
+  and (isnull(@PreferredLanguageList,'')='' or @PreferredLanguageList='-1') 
   
  Declare @TALENTCOUNT INT  
  --Count Query  

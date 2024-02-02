@@ -26,7 +26,8 @@ CREATE Procedure [dbo].[SP_MANAGE_BOOKING_LIST](
  @IDNumber as Nvarchar(max) = null,    
  @StaffCode as Nvarchar(max) = null,
  @DivisionIDs as Nvarchar(max) = null,
- @Wildcard as Nvarchar(max) = null
+ @Wildcard as Nvarchar(max) = null,
+  @EntityID AS INT=null
  )    
  AS    
  BEGIN    
@@ -170,7 +171,8 @@ DECLARE @BookedStatusID varchar(10) = (select SettingValue from SystemSetting wh
   or ISNULL(t.Value,'') like '%'+ @Wildcard + '%' or ISNULL(jr.Value,'') like '%'+ @Wildcard + '%' or ISNULL(dc.FirstName + ' ' + dc.Surname,'') like '%'+ @Wildcard + '%'
    or ISNULL(p.ProjectName,'') like '%'+ @Wildcard + '%' or ISNULL(p.ProjectNum,'') like '%'+ @Wildcard + '%' or ISNULL(p.JobCode,'') like '%'+ @Wildcard + '%'
     or ISNULL(sc.Description,'') like '%'+ @Wildcard + '%' or ISNULL(sc.PONumber,'') like '%'+ @Wildcard + '%'
-	 or sc.StaffCalendarID IN (select StaffCalendarID from #StaffCalIDs))  
+	 or sc.StaffCalendarID IN (select StaffCalendarID from #StaffCalIDs))
+ and (@EntityID is null or sc.EntityID=@EntityID)
     
  select @Count=COUNT(ts.StaffCalendarID) from #BookingList ts    
     

@@ -276,6 +276,8 @@
   [SwiftCode] [varchar](100) NULL,
   [IBANNumber] [varchar](100) NULL,
   [OverridePayroll] [bit] NULL,
+  [PreferredLanguage1] [int] NULL,
+  [PreferredLanguage2] [int] NULL,
   CONSTRAINT [PK_Staff] PRIMARY KEY CLUSTERED ([StaffID])
 )
 ON [PRIMARY]
