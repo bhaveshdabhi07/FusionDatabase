@@ -14,7 +14,8 @@ CREATE PROCEDURE [dbo].[SP_API_RPT_StockControl]
 @GLFrom bigint = 0,
 @GLTo bigint = 0,
 @FilterLocationIDs varchar(MAX),
-@IsHidden BIT = null
+@IsHidden BIT = NULL,
+@IsHideZero BIT = 0
 )
 AS
 
@@ -45,6 +46,15 @@ SET ANSI_WARNINGS OFF
 
 IF OBJECT_ID('tempdb..#StockCount') IS NOT NULL DROP TABLE #StockCount
 
+DECLARE @Value AS BIGINT 
+IF @IsHideZero = 1
+	BEGIN
+		SET @Value = 0
+	END
+ELSE
+	BEGIN
+		SET @Value = -999999999999999
+	END
 
 CREATE Table #StockCount
 (
@@ -256,9 +266,8 @@ UPDATE #StockCount
 SET LineID = 0, DocID =0, DocType = 'Balance brought forward', DateCompleted =@DateFrom, DocNo = Null, QtyOnDoc = 0
 WHERE  DateCompleted < @DateFrom
 
-
-
 --Final Report:
+SELECT * FROM (
 SELECT
 '0#' + convert(varchar,S.DocID) + '#' + S.DocType as [ID],
 S.DivisionID,
@@ -320,7 +329,7 @@ ON S.StockBatchID = SB.StockBatchID
 WHERE
 STK.IsTangible = 1
 AND isnull(IsHidden,0) IN (0, @IsHidden)
-AND S.DateCompleted   <= @DateTo
+AND S.DateCompleted  <= @DateTo
 AND ((@FilterLocationIDs='') OR Charindex( ',' + convert(varchar,isnull(LLC.LocationID,0)) +',' , ',' + @FilterLocationIDs + ','  ) > 0)
 AND Charindex( ',' + convert(varchar,isnull(LLC.LinkedTo,0)) +',' , ',' + @FilterDivsionIDs + ','  ) > 0
 AND LLC.LinkedTo IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserID)
@@ -360,5 +369,6 @@ STK.Length,
 STK.Width,
 STK.Height,
 S.Bin
-ORDER BY S.DateCompleted, STK.StockID
+) t WHERE isnull(CAST([Qty On Hand] AS BIGINT),0) NOT IN ( @Value)
+ORDER BY [Doc. Full Description], StockID
 GO

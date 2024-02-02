@@ -13,7 +13,9 @@ CREATE PROCEDURE [dbo].[SP_API_RPT_Stock]
 @FilterBinIDs varchar(8000)  = '',
 @GLFrom bigint = 0,
 @GLTo bigint = 0,
-@FilterLocationIDs varchar(MAX)
+@FilterLocationIDs varchar(MAX),
+@IsHidden BIT = NULL,
+@IsHideZero BIT = 0
 )
 AS
 /*
