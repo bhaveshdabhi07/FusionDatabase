@@ -7,7 +7,8 @@ CREATE PROCEDURE [dbo].[SP_ENTITY_JOBROLE_LIST](
 @SortOrder as Nvarchar(max),  
 @RoleID AS INT,  
 @UserID AS INT,  
-@EntityID AS INT
+@EntityID AS INT,
+@Search as Nvarchar(max)
 )  
 AS 
 --Created by : MUBIN SAIYED
@@ -25,6 +26,7 @@ into #EntityJobRoles from EntityJobRole er
 left join Lookup rl on er.JobRoleID=rl.LookupID
 left join #JobRoleShifts js on er.EntityJobRoleID=js.EntityJobRoleID
 where er.EntityID=@EntityID
+and (ISNULL(@Search,'')='' or rl.Value like '%'+@Search+'%')
 
 Declare @Count int=0
 select @Count=COUNT(EntityJobRoleID) from #EntityJobRoles
