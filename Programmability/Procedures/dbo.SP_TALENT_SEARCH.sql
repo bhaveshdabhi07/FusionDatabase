@@ -23,7 +23,9 @@ CREATE Procedure [dbo].[SP_TALENT_SEARCH](
  @ToDate as datetime,  
  @ShowBooked as bit = 0,  
  @ShowAvailable bit = 0,
- @PreferredLanguageList as Nvarchar(max)  
+ @PreferredLanguageList as Nvarchar(max),
+ @JobRolesList as Nvarchar(max),
+ @RaceList as Nvarchar(max)
  )  
  AS  
  BEGIN  
@@ -138,15 +140,27 @@ CREATE Procedure [dbo].[SP_TALENT_SEARCH](
   Country nvarchar(max),  
   Type nvarchar(max),  
   IsBooked bit,  
-  IsBookingDetails bit  
+  IsBookingDetails bit,
+  Address3 nvarchar(max),
+  ForeignNationalName nvarchar(max),
+  GenderName nvarchar(max),
+  Roles nvarchar(max)
  )  
   
  Insert into @TalentSearch  
  select sf.StaffID,sf.StaffPicture,ISNULL(sf.Firstname,'')+' '+ISNULL(sf.Surname,'') StaffName,sf.Firstname,sf.Surname,  
  sf.Email,sf.Cell,sa.Region,sa.City,sa.Country,'Staff',(CASE WHEN bs.StaffID IS NOT NULL THEN 1 ELSE 0 END),  
- (CASE WHEN (select COUNT(*) from StaffCalendar sc join StaffBookingMapping sbm on sc.StaffCalendarID = sbm.StaffCalendarID where sbm.StaffID = sf.StaffID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END)  
+ (CASE WHEN (select COUNT(*) from StaffCalendar sc join StaffBookingMapping sbm on sc.StaffCalendarID = sbm.StaffCalendarID where sbm.StaffID = sf.StaffID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END),
+ sa.Address3,fn.Value ForeignNationalName,gn.Value GenderName,
+ [Roles] = JSON_VALUE(  
+       REPLACE(  
+        (Select _ = ISNULL(l.Value,'') From StaffJobRoleMapping SJM 
+		Left Join Lookup l ON SJM.JobRoleID = l.LookupID Where SJM.StaffID = sf.StaffID FOR JSON PATH)  
+        ,'"},{"_":"',', '),'$[0]._')
  from Staff sf  
- left join StaffAddress sa on sf.StaffID= sa.StaffID  
+ left join StaffAddress sa on sf.StaffID= sa.StaffID
+ left join Lookup fn on sf.ForeignNationalID= fn.LookupID
+ left join Lookup gn on sf.Gender= fn.LookupID
  left join (select DISTINCT StaffID from @BookingStaffIDs) bs on sf.StaffID= bs.StaffID  
  left join (select DISTINCT StaffID from @EduStaffIDs) esf on esf.StaffID=sf.StaffID  
  left join (select DISTINCT StaffID from @HisStaffIDs) hsf on hsf.StaffID=sf.StaffID  
@@ -161,18 +175,22 @@ CREATE Procedure [dbo].[SP_TALENT_SEARCH](
  or (@ContactDetails is null or ISNULL(sf.Tel,'') like '%'+ @ContactDetails + '%')  
  or (@ContactDetails is null or ISNULL(sf.Email,'') like '%'+ @ContactDetails + '%'))  
  and (@City is null or ISNULL(sa.City,'') like '%'+ @City + '%')  
- and (@Suburb is null or ISNULL(sa.Region,'') like '%'+ @Suburb + '%')  
+ and (@Suburb is null or ISNULL(sa.Address3,'') like '%'+ @Suburb + '%')  
  and (@Country is null or ISNULL(sa.Country,'') like '%'+ @Country + '%')  
  and (@Type is null or @Type='Staff')  
  and ((isnull(@Company,'') = '' and isnull(@Position,'') = '') or (hsf.StaffID is not null))  
  and ((isnull(@EducationDetails,'') = '' and isnull(@OtherSkills,'') = '') or (esf.StaffID is not null)) 
  and (isnull(@PreferredLanguageList,'')='' or (CharIndex(',' + convert(varchar,sf.PrefferedLanguage1) +',' ,  ',' + @PreferredLanguageList + ',') > 0
  or CharIndex(',' + convert(varchar,sf.PrefferedLanguage2) +',' ,  ',' + @PreferredLanguageList + ',') > 0)) 
-  
+ and (@JobRolesList is null or sa.StaffID in (select StaffID from StaffJobRoleMapping 
+ where CharIndex(',' + convert(varchar,JobRoleID) +',' ,  ',' + @JobRolesList + ',') > 0)) 
+  and (@RaceList is null or @RaceList='-1')
+
  Insert into @TalentSearch  
  select sf.StaffDetailsID,sf.StaffPicture,ISNULL(sf.Firstname,'')+' '+ISNULL(sf.Surname,'') StaffName,sf.Firstname,sf.Surname,sf.EmailAddress,  
- sf.TelNumber1,sa.Region,sa.City,sa.Country,'Onboarding',0,0  
- from StaffDetails sf left join StaffOnboardAddress sa on sf.StaffDetailsID= sa.StaffDetailID  
+ sf.TelNumber1,sa.Region,sa.City,sa.Country,'Onboarding',0,0,sa.Address3,null,gn.Value GenderName,null
+ from StaffDetails sf left join StaffOnboardAddress sa on sf.StaffDetailsID= sa.StaffDetailID
+ left join Lookup gn on sf.GenderID= gn.LookupID
  left join Onboarding ob on sf.StaffDetailsID= ob.StaffDetailID  
  left join (select DISTINCT StaffDetailID from @EduStaffDetailIDs) esf on esf.StaffDetailID=sf.StaffDetailsID  
  left join (select DISTINCT StaffDetailID from @HisStaffDetailIDs) hsf on hsf.StaffDetailID=sf.StaffDetailsID  
@@ -180,18 +198,19 @@ CREATE Procedure [dbo].[SP_TALENT_SEARCH](
  and ((@StaffName is null or ISNULL(sf.Firstname,'') like '%'+ @StaffName + '%')  
  or (@StaffName is null or ISNULL(sf.Surname,'') like '%'+ @StaffName + '%')  
  or (@StaffName is null or ISNULL(sf.Maidenname,'') like '%'+ @StaffName + '%'))  
- --or (@StaffName is null or ISNULL(sf.NickName,'') like '%'+ @StaffName + '%'))  
  and (@IDNumber is null or ISNULL(sf.IDNumber,'') like '%'+ @IDNumber + '%')  
  and (@GenderList is null or CharIndex(',' + convert(varchar,sf.GenderID) +',' ,  ',' + @GenderList + ',') > 0)  
  and ((@ContactDetails is null or ISNULL(sf.TelNumber1,'') like '%'+ @ContactDetails + '%')  
  or (@ContactDetails is null or ISNULL(sf.EmailAddress,'') like '%'+ @ContactDetails + '%'))  
  and (@City is null or ISNULL(sa.City,'') like '%'+ @City + '%')  
- and (@Suburb is null or ISNULL(sa.Region,'') like '%'+ @Suburb + '%')  
+ and (@Suburb is null or ISNULL(sa.Address3,'') like '%'+ @Suburb + '%')  
  and (@Country is null or ISNULL(sa.Country,'') like '%'+ @Country + '%')  
  and (@Type is null or @Type='Onboarding')  
  and ((isnull(@Company,'') = '' and isnull(@Position,'') = '') or (hsf.StaffDetailID is not null))  
  and ((isnull(@EducationDetails,'') = '' and isnull(@OtherSkills,'') = '') or (esf.StaffDetailID is not null)) 
-  and (isnull(@PreferredLanguageList,'')='' or @PreferredLanguageList='-1') 
+ and (isnull(@PreferredLanguageList,'')='' or @PreferredLanguageList='-1')
+ and (isnull(@JobRolesList,'')='' or @JobRolesList='-1')
+ and (@RaceList is null or CharIndex(',' + convert(varchar,sf.RaceID) +',' ,  ',' + @RaceList + ',') > 0)
   
  Declare @TALENTCOUNT INT  
  --Count Query  
@@ -200,7 +219,8 @@ CREATE Procedure [dbo].[SP_TALENT_SEARCH](
   
  --SP  
  select @TALENTCOUNT [RowCount],ts.StaffID,ts.StaffPicture,ts.StaffName,ts.Firstname,ts.Surname,  
- ts.Email,ts.Cell,ts.Region,ts.City,ts.Country,ts.Type,ts.IsBooked,ts.IsBookingDetails  
+ ts.Email,ts.Cell,ts.Region,ts.City,ts.Country,ts.Type,ts.IsBooked,ts.IsBookingDetails,ts.Region,
+ ts.Address3,ts.ForeignNationalName,ts.GenderName,ts.Roles
  from @TalentSearch ts  
  where ((@ShowBooked = 0 AND @ShowAvailable = 0) or (@ShowBooked = 1 AND @ShowAvailable = 0 AND ISNULL(ts.IsBooked,0) = 1)  
  or (@ShowBooked = 0 AND @ShowAvailable = 1 AND ISNULL(ts.IsBooked,0) = 0) or (@ShowBooked = 1 AND @ShowAvailable = 1))  
@@ -236,7 +256,27 @@ CREATE Procedure [dbo].[SP_TALENT_SEARCH](
  CASE WHEN @SortBy = 8 AND @SortOrder = 'ASC'  
     THEN ts.Type END ASC,  
     CASE WHEN @SortBy = 8 AND @SortOrder = 'DESC'  
-    THEN ts.Type END DESC,  
+    THEN ts.Type END DESC, 
+CASE WHEN @SortBy = 10 AND @SortOrder = 'ASC'  
+    THEN ts.IsBooked END ASC,  
+    CASE WHEN @SortBy = 10 AND @SortOrder = 'DESC'  
+    THEN ts.IsBooked END DESC, 
+CASE WHEN @SortBy = 11 AND @SortOrder = 'ASC'  
+    THEN ts.Address3 END ASC,  
+    CASE WHEN @SortBy = 11 AND @SortOrder = 'DESC'  
+    THEN ts.Address3 END DESC, 
+CASE WHEN @SortBy = 12 AND @SortOrder = 'ASC'  
+    THEN ts.ForeignNationalName END ASC,  
+    CASE WHEN @SortBy = 12 AND @SortOrder = 'DESC'  
+    THEN ts.ForeignNationalName END DESC,
+CASE WHEN @SortBy = 13 AND @SortOrder = 'ASC'  
+    THEN ts.GenderName END ASC,  
+    CASE WHEN @SortBy = 13 AND @SortOrder = 'DESC'  
+    THEN ts.GenderName END DESC,
+CASE WHEN @SortBy = 13 AND @SortOrder = 'ASC'  
+    THEN ts.Roles END ASC,  
+    CASE WHEN @SortBy = 13 AND @SortOrder = 'DESC'  
+    THEN ts.Roles END DESC,
  CASE WHEN @SortBy = 0  
     THEN ts.Firstname END ASC  
  OFFSET     @Start ROWS       -- skip 10 rows  
