@@ -45,13 +45,15 @@ AS
 BEGIN  
   
 if @Length = -1 Set @Length = 2147483647  
+
+DECLARE @IsHRManager bit = (select isHRManager from Users where UserID =@UserID)
   
 Declare @tblStaffIDs Table    
 (    
   StaffID int    
 )    
   
-if(@IsAdmin != 1)    
+if(@IsAdmin != 1 AND @IsHRManager != 1)    
 Begin    
        Insert into @tblStaffIDs    
     select u.StaffID from UserDivisions ud join Users u on ud.UserID = u.UserID AND ud.DivisionID IN (select DivisionID from UserDivisions where UserID = @UserID)  
@@ -488,7 +490,7 @@ OR (CASE WHEN CharIndex(',' + '1' +',' ,  ',' + @StaffTypeList + ',') > 0 THEN I
 OR (CASE WHEN CharIndex(',' + '2' +',' ,  ',' + @StaffTypeList + ',') > 0 THEN ISNULL(IsContractor,0) ELSE 0 END)  = 1  
 OR (CASE WHEN CharIndex(',' + '3' +',' ,  ',' + @StaffTypeList + ',') > 0 THEN ISNULL(isOther,0) ELSE 0 END) = 1  
 )  
-and (@IsAdmin = 1 OR s.StaffID IN (select StaffID from @tblStaffIDs))  
+and (@IsAdmin = 1 OR @IsHRManager = 1 OR s.StaffID IN (select StaffID from @tblStaffIDs))  
 and (@DivisionList is null or @DivisionList = '' OR CharIndex(',' + convert(varchar,s.Departmentid ) +',' ,  ',' + @DivisionList + ',') > 0)  
 and (@IDPassportNo IS NULL OR @IDPassportNo = '' OR (s.IDNum) like '%'+ @IDPassportNo + '%' OR (s.PassportNum) like '%'+ @IDPassportNo + '%' )  
 and (@ContactNo IS NULL OR @ContactNo = '' OR (s.Tel) like '%'+ @ContactNo + '%' OR (Cell) like '%'+ @ContactNo + '%' OR (s.BusCell) like '%'+ @ContactNo + '%')  
