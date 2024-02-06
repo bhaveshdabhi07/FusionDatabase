@@ -16,10 +16,11 @@ AS
 --Modified by : 
 --Last modified :
 --Comments    : 
-Select sr.EntityJobRoleShiftRateID,rl.Value JobRole,st.Value ShiftType,sr.PayRate,sr.ChargeRate into #EntityJobRoles
-from EntityJobRoleShiftRate sr 
-join EntityJobRole jr on sr.EntityJobRoleID=jr.EntityJobRoleID
-left join Lookup st on sr.ShiftTypeID=st.LookupID
+Select sr.EntityJobRoleShiftRateID,rl.Value JobRole,st.Value ShiftType,ISNULL(sr.PayRate,0) as PayRate,ISNULL(sr.ChargeRate,0) as ChargeRate into #EntityJobRoles
+from EntityJobRole jr 
+left join EntityJobRoleShift jrs on jr.EntityJobRoleID = jrs.EntityJobRoleID
+left join EntityJobRoleShiftRate sr on jr.EntityJobRoleID = sr.EntityJobRoleID AND jrs.ShiftTypeID = sr.ShiftTypeID
+left join Lookup st on jrs.ShiftTypeID=st.LookupID
 left join Lookup rl on jr.JobRoleID=rl.LookupID
 where jr.EntityID=@EntityID and (@JobRoleID is null or jr.JobRoleID=@JobRoleID)
 
