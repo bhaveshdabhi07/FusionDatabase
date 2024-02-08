@@ -306,11 +306,13 @@ s.WorkPermitNo,
  hh.Value as HowDidYouHereAboutUsString,ob.IsConverted,  
  ass.FirstName + ' ' + ass.Surname as AssignedToName,  
  ob.AssignedTo,  
- assstf.StaffPicture as AssignedToPicture  
+ assstf.StaffPicture as AssignedToPicture,
+ sbd.IBANNumber,
+ sbd.SwiftCode
  from StaffDetails s     
  Left Join (Select MAX(Date) as [Date], StaffDetailID From OnboardStatus_Log Where StatusType = 'OnboardStaff' Group by StaffDetailID) OSSDC  
  ON S.StaffDetailsID = OSSDC.StaffDetailID  
-   
+ left join StaffBankDetails sbd on s.StaffDetailsID = sbd.StaffDetailID
  left join (select LookupID,Value from Lookup where Class='title') ttl    
  on s.TitleID=ttl.LookupID    
  left join (select LookupID,Value from Lookup where Class='gender') gn    
@@ -567,7 +569,19 @@ CASE WHEN @SortBy = 23 AND @SortOrder = 'ASC'
    CASE WHEN @SortBy = 44 AND @SortOrder = 'ASC'    
             THEN ass.FirstName + ' ' + ass.Surname END ASC,    
       CASE WHEN @SortBy = 44 AND @SortOrder = 'DESC'    
-  THEN ass.FirstName + ' ' + ass.Surname END DESC,    
+  THEN ass.FirstName + ' ' + ass.Surname END DESC, 
+    CASE WHEN @SortBy = 48 AND @SortOrder = 'ASC'    
+            THEN s.StaffNum END ASC,    
+      CASE WHEN @SortBy = 48 AND @SortOrder = 'DESC'    
+  THEN s.StaffNum END DESC, 
+    CASE WHEN @SortBy = 49 AND @SortOrder = 'ASC'    
+            THEN sbd.IBANNumber END ASC,    
+      CASE WHEN @SortBy = 49 AND @SortOrder = 'DESC'    
+  THEN sbd.IBANNumber END DESC, 
+    CASE WHEN @SortBy = 50 AND @SortOrder = 'ASC'    
+            THEN sbd.SwiftCode END ASC,    
+      CASE WHEN @SortBy = 50 AND @SortOrder = 'DESC'    
+  THEN sbd.SwiftCode END DESC,
    CASE WHEN @SortBy = 0      
             THEN s.Firstname+' '+s.Surname  END     
  OFFSET     @Start ROWS       -- skip 10 rows    
