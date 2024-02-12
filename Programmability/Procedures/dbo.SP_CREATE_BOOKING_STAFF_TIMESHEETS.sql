@@ -117,19 +117,22 @@ BEGIN
   
    DECLARE @ForUserID int = (select top 1 UserID from Users where StaffID = @StaffID)  
    Declare @RoleName nvarchar(100)=(select  top 1 Value from Lookup where LookupID=@JobRoleID) 
-   Declare @PayrollItemID int=(select  top 1 Hierarchy from Lookup where LookupID=@ShiftTypeID)
+   Declare @PayrollItemID int
+   Declare @BillingCodeID int
+   select @PayrollItemID=Hierarchy,@BillingCodeID= (CASE WHEN ISNULL(info,'') = '' THEN null ELSE CONVERT(int,info) END) from Lookup where LookupID=@ShiftTypeID
    Declare @ModuleName nvarchar(100)= @RoleName+' - '+@ShiftType  
    Declare @ModuleID int = (select ModuleID from Modules where ProjectID = @ProjectID AND ModuleName = @ModuleName)  
    IF(@ModuleID IS NULL)  
    BEGIN  
-		insert into Modules(ProjectID,ModuleName,Status,IsActive,isOpen,PayrollItemID)  
-		values(@ProjectID,@ModuleName,@ModuleStatusID,1,1,@PayrollItemID)  
+		insert into Modules(ProjectID,ModuleName,Status,IsActive,isOpen,PayrollItemID,StockID)  
+		values(@ProjectID,@ModuleName,@ModuleStatusID,1,1,@PayrollItemID,@BillingCodeID)  
 		set @ModuleID=SCOPE_IDENTITY()  
    END  
    ELSE
    BEGIN
 		update Modules
-		set PayrollItemID = @PayrollItemID
+		set PayrollItemID = @PayrollItemID,
+		StockID = @BillingCodeID
 		where ModuleID = @ModuleID
    END
    DECLARE @ModuleAssigneeID int = (select ModAssID from ModuleAssignees where ModuleID = @ModuleID AND StaffID = @StaffID)  
