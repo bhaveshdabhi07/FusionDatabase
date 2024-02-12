@@ -10,6 +10,8 @@
   [ExtraComments] [varchar](max) NULL,
   [EmployeeRatingID] [int] NULL,
   [PerformanceManagerRatingID] [int] NULL,
+  [ManagerAnswer] [varchar](max) NULL,
+  [ManagerComment] [varchar](max) NULL,
   CONSTRAINT [PK_PerformanceMgmtContractNavAnswer] PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]

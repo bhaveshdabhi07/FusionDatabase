@@ -37,6 +37,8 @@ Comments          :     Added new columns for performance ratings
 
 BEGIN
 
+DECLARE @EnableFinalEvaluation varchar(10) = (select SettingValue from SystemSetting where SettingName = 'ENABLE_FINAL_EVALUATION_TAB_AND_PROCESS')
+
 IF (@IsAdmin = 1)
 BEGIN
 
@@ -104,7 +106,9 @@ BEGIN
 			 where Year = pc.Year and pmci.UserId = pc.UserId and pmci.Section = 2 and ISNULL(pmci.ContractType,0) = ISNULL(pc.ContractType,0) order by pmci.CreateDate desc),'Pending') as Interim,
 			ISNULL((select TOP 1 (CASE 
 			WHEN Action = 'A' THEN 'Completed'
-			WHEN Action = 'S' THEN 'Submitted'
+			WHEN Action = 'S' AND @EnableFinalEvaluation != 'TRUE' THEN 'Submitted'
+			WHEN Action = 'S' AND @EnableFinalEvaluation = 'TRUE' THEN 'Employee Submitted'
+			WHEN Action = 'PA' AND @EnableFinalEvaluation = 'TRUE' THEN 'Pending Approval'
 			ELSE 'Pending' END) + '~' +  ISNULL(convert(varchar,(select top 1 Date from PerformanceContractStatus_Log where ContractID = pmcf.ID order by Date desc), 0),'') + '~' + Convert(varchar,ISNULL(pmcf.ContractType,0))
 			from PerformanceMgmtComplete pmcf
 			 where Year = pc.Year and pmcf.UserId = pc.UserId and pmcf.Section = 3 and ISNULL(pmcf.ContractType,0) = ISNULL(pc.ContractType,0) order by pmcf.CreateDate desc),'Pending') as Finally,
@@ -207,7 +211,9 @@ BEGIN
 				 where Year = pc.Year and pmci.UserId = pc.UserId and pmci.Section = 2 and ISNULL(pmci.ContractType,0) = ISNULL(pc.ContractType,0) order by pmci.CreateDate desc),'Pending') as Interim,
 				ISNULL((select TOP 1 (CASE 
 				WHEN Action = 'A' THEN 'Completed'
-				WHEN Action = 'S' THEN 'Submitted'
+				WHEN Action = 'S' AND @EnableFinalEvaluation != 'TRUE' THEN 'Submitted'
+				WHEN Action = 'S' AND @EnableFinalEvaluation = 'TRUE' THEN 'Employee Submitted'
+				WHEN Action = 'PA' AND @EnableFinalEvaluation = 'TRUE' THEN 'Pending Approval'
 				ELSE 'Pending' END) + '~' +  ISNULL(convert(varchar,(select top 1 Date from PerformanceContractStatus_Log where ContractID = pmcf.ID order by Date desc), 0),'') + '~' + Convert(varchar,ISNULL(pmcf.ContractType,0))
 				from PerformanceMgmtComplete pmcf
 				 where Year = pc.Year and pmcf.UserId = pc.UserId and pmcf.Section = 3 and ISNULL(pmcf.ContractType,0) = ISNULL(pc.ContractType,0) order by pmcf.CreateDate desc),'Pending') as Finally,
@@ -310,7 +316,9 @@ BEGIN
 				 where Year = pc.Year and pmci.UserId = pc.UserId and pmci.Section = 2 and ISNULL(pmci.ContractType,0) = ISNULL(pc.ContractType,0) order by pmci.CreateDate desc),'Pending') as Interim,
 				ISNULL((select TOP 1 (CASE 
 				WHEN Action = 'A' THEN 'Completed'
-				WHEN Action = 'S' THEN 'Submitted'
+				WHEN Action = 'S' AND @EnableFinalEvaluation != 'TRUE' THEN 'Submitted'
+				WHEN Action = 'S' AND @EnableFinalEvaluation = 'TRUE' THEN 'Employee Submitted'
+				WHEN Action = 'PA' AND @EnableFinalEvaluation = 'TRUE' THEN 'Pending Approval'
 				ELSE 'Pending' END) + '~' +  ISNULL(convert(varchar,(select top 1 Date from PerformanceContractStatus_Log where ContractID = pmcf.ID order by Date desc), 0),'') + '~' + Convert(varchar,ISNULL(pmcf.ContractType,0))
 				from PerformanceMgmtComplete pmcf
 				 where Year = pc.Year and pmcf.UserId = pc.UserId and pmcf.Section = 3 and ISNULL(pmcf.ContractType,0) = ISNULL(pc.ContractType,0) order by pmcf.CreateDate desc),'Pending') as Finally,
