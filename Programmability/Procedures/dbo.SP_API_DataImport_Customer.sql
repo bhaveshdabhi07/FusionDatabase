@@ -7,7 +7,8 @@ CREATE PROCEDURE [dbo].[SP_API_DataImport_Customer]
 	@Company nvarchar(255),		
 	@LegalName nvarchar(255),	
 	@InActive varchar(8),				
-	
+	@accountnum nvarchar(50),
+
 	@EntityType nvarchar(64),		--Lookup Class 'Type'
 	@EntityCategory nvarchar(64),	--Lookup Class 'Category'
 	@BusCat nvarchar(64),			--Lookup Class 'BusCat'
@@ -22,11 +23,10 @@ CREATE PROCEDURE [dbo].[SP_API_DataImport_Customer]
 	@VATexemptNum nvarchar(50),
 	@compregnum nvarchar(50),
 	@VendorNumber nvarchar(50),
-	@accountnum nvarchar(50),
 	@accounttype nvarchar (64),		--Lookup Class 'AccountType'
 	@PaymentTerms nvarchar(64),		--Lookup Class 'PaymentTerms'
 	@AccountStatus nvarchar(64),	--Lookup Class 'AccStat'
-	@Currency nvarchar(64),			--Lookup Class 'Currency'
+	@Currency nvarchar(64),			--ExchangeRates Table
 	@CreditLimit money,	
 	@SalesConsultant varchar(64),	--Staff FirstName + ' ' + LastName / FullName
 	@SalesRegion nvarchar(64),		--Lookup Class 'salesregions'
@@ -62,7 +62,7 @@ IF EXISTS
 (
 	SELECT 1
 	FROM Entity
-	WHERE (AccountNum = @AccountNum AND IsSupplier = 0)	
+	WHERE (AccountNum = TRY_CONVERT(varchar, @AccountNum) AND IsSupplier = 0)	
 )
 OR @Company IS NULL
 OR @AccountNum IS NULL
@@ -74,7 +74,7 @@ BEGIN
 	) 
 	SELECT 
 		'Customer', 
-		('AccountNumber "' + ISNULL(@accountnum, 'NULL') + '" already exists or is invalid. Company: ' + ISNULL(@Company, 'NULL') + ' LegalName: ' + ISNULL(@LegalName, 'NULL') ),
+		('AccountNumber "' + ISNULL(TRY_CONVERT(varchar, @AccountNum), 'NULL') + '" already exists or is invalid. Company: ' + ISNULL(@Company, 'NULL') + ' LegalName: ' + ISNULL(@LegalName, 'NULL') ),
 		GETDATE();
 	RETURN;
 END;	
@@ -103,7 +103,6 @@ END;
 					FROM Lookup
 					WHERE Class = 'Divisions'
 				));
-
 
 		IF
 		(
@@ -356,11 +355,12 @@ END;
 		
 		SET @Currency = 
 			COALESCE(
-						(SELECT TOP 1 LookupID FROM Lookup WHERE Class = 'Currency' AND [Value] = @Currency),
-						(SELECT TOP 1 LookupID FROM Lookup WHERE Class = 'Currency' AND [Value] = 'ZAR'),
-						(SELECT TOP 1 LookupID FROM Lookup WHERE Class = 'Currency')
-					);
-
+						(SELECT TOP 1 ExchangeRateID FROM ExchangeRates WHERE CurrencyCode = @Currency),
+						(SELECT TOP 1 ExchangeRateID FROM ExchangeRates WHERE Currency = @Currency),
+						(SELECT TOP 1 ExchangeRateID FROM ExchangeRates WHERE IsDefault = 1),
+						(SELECT TOP 1 ExchangeRateID FROM ExchangeRates WHERE CurrencyCode = 'ZAR' OR Currency = 'R'),
+						(SELECT TOP 1 ExchangeRateID FROM ExchangeRates)
+					)
 		
 		SET @PaymentTerms = 
 		(	
@@ -402,6 +402,8 @@ END;
 		CASE 
 			WHEN @Inactive = 'Yes' THEN 1
 			WHEN @Inactive = 'No' THEN 0
+			WHEN @Inactive = 'Y' THEN 1
+			WHEN @Inactive = 'N' THEN 0
 			WHEN @Inactive = 1 THEN 1
 			ELSE 0
 		END;
@@ -423,7 +425,7 @@ END;
 			@ABCCat,
 			@BusCat, 
 			@Notes,
-			ISNULL(TRY_CONVERT(DATETIME, @DateAdded), GETDATE()),
+			ISNULL(TRY_CONVERT(DATETIME, @DateAdded, 101), GETDATE()),
 			GETDATE(),
 			@Switchboard,
 			@Fax,

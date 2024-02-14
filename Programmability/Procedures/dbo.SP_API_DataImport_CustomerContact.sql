@@ -131,6 +131,8 @@ BEGIN TRY
 		CASE 
 			WHEN @Inactive = 'Yes' THEN 1
 			WHEN @Inactive = 'No' THEN 0
+			WHEN @Inactive = 'Y' THEN 1
+			WHEN @Inactive = 'N' THEN 0
 			WHEN @Inactive = 1 THEN 1
 			ELSE 0
 		END;
@@ -139,6 +141,8 @@ BEGIN TRY
 		CASE 
 			WHEN @IsDefault = 'Yes' THEN 1
 			WHEN @IsDefault = 'No' THEN 0
+			WHEN @IsDefault = 'Y' THEN 1
+			WHEN @IsDefault = 'N' THEN 0
 			WHEN @IsDefault = 1 THEN 1
 			ELSE 0
 		END;

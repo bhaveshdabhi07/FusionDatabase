@@ -1,0 +1,314 @@
+﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
+GO
+CREATE PROCEDURE [dbo].[SP_API_DataImport_Lead]
+(
+		--Required
+	@accountnum nvarchar(50),			--Entity Account Number
+	@Contact varchar(64),				--EntityContactID
+
+		--Important
+	@Division nvarchar(128),			--Lookup Class 'Divisions'
+	@LeadNum varchar(250),
+	@LeadName varchar(250),
+	@SalesConsultant varchar(64),		--staffid
+
+
+	@LeadFrom nvarchar(128),			--Lookup Class 'LeadFrom'
+	@LeadStatus nvarchar(128),			--Lookup Class 'leadstatus'
+	@PipelineProbability nvarchar(32),	--Lookup Class 'pipelineprobability'
+
+	@Description varchar(500),
+	@CreationDate varchar(16),
+	@ExpectedCloseDate varchar(16),
+
+	@InitialAmount money,
+	@Notes nvarchar(256)
+)
+AS
+BEGIN
+
+DECLARE @EntityID int = 
+ISNULL
+(
+	(SELECT TOP 1 
+		EntityID 
+	FROM Entity
+	WHERE accountnum = @accountnum
+	AND IsSupplier = 0),
+	(SELECT TOP 1 
+		EntityID 
+	FROM Entity
+	WHERE Company = @accountnum
+	AND IsSupplier = 0)
+)
+
+SET @Contact = REPLACE(@Contact, ' ', '')
+
+DECLARE @ContactID int =
+(
+	ISNULL
+	(
+		(SELECT TOP 1 EntityContactID FROM EntityContact WHERE REPLACE((FirstName + Surname), ' ', '') = @Contact),
+		(SELECT TOP 1 EntityContactID FROM EntityContact WHERE EntityID = @EntityID)
+	)
+)
+
+DECLARE @DivisionID int =
+(
+	COALESCE
+	(
+		(SELECT TOP 1 LookupID FROM Lookup WHERE Class = 'divisions' AND [Value] = @Division),
+		(SELECT TOP 1 DivisionID FROM EntityDivision WHERE EntityID = @EntityID),
+		(SELECT TOP 1 LookupID FROM Lookup WHERE Class = 'divisions')
+	)
+)
+
+SET @InitialAmount = ISNULL(@InitialAmount, 0.00)
+
+IF @EntityID IS NULL
+OR @ContactID IS NULL
+OR @DivisionID IS NULL
+BEGIN
+	INSERT INTO DataImportErrorLog
+	(
+		ImportType, ErrorMessage, LogDate
+	) 
+	SELECT 
+		'Lead', 
+			(
+				'EntityID: ' + ISNULL(@EntityID, 'Company account number does not exist. ') +
+				'Account number / Company: ' + ISNULL(@accountnum, 'Company account number is required. ') +
+				'ContactID: ' + ISNULL(@ContactID, 'No contacts exist for this company. ') +
+				'DivisionID: ' + ISNULL(@DivisionID, 'No divisions exist in the system.')
+			),
+		GETDATE();
+	RETURN;
+END;
+
+BEGIN TRY;
+	BEGIN TRANSACTION;
+
+	DECLARE @EntityTypeID int =
+		(
+			SELECT TOP 1
+				EntityTypeID 
+			FROM Entity
+			WHERE EntityID = @EntityID
+		)
+
+	DECLARE @EntitySubTypeID int =
+		(
+			SELECT TOP 1
+				entitysubtypeid 
+			FROM Entity
+			WHERE EntityID = @EntityID
+		)
+
+	DECLARE @ABCCatID int =
+		(
+			SELECT TOP 1
+				ABCCatID 
+			FROM Entity
+			WHERE EntityID = @EntityID
+		)
+
+	DECLARE @SalesRegionID int =
+		(
+			SELECT TOP 1
+				SalesRegionID 
+			FROM Entity
+			WHERE EntityID = @EntityID
+		)
+
+	IF PATINDEX('%[0-9]%', @PipelineProbability) = 0
+		BEGIN
+			SET @PipelineProbability = NULL
+		END;
+	ELSE
+		BEGIN
+			SET @PipelineProbability = REPLACE(@PipelineProbability, ' ', '')
+			SET @PipelineProbability = REPLACE(@PipelineProbability, 'percent', '%')
+			SET @PipelineProbability = REPLACE(@PipelineProbability, 'perc', '%')
+
+			IF CHARINDEX('%', @PipelineProbability) = 0
+			BEGIN
+				SET @PipelineProbability = @PipelineProbability + '%'
+			END;
+		END
+
+	-- Lookup Inserts
+
+	IF NOT EXISTS
+	(
+		SELECT TOP 1 1
+		FROM Lookup
+		WHERE Class = 'LeadFrom'
+		AND [Value] = @LeadFrom
+	) 
+	AND @LeadFrom IS NOT NULL
+	BEGIN
+		INSERT INTO Lookup
+		(
+			[Value], Class, IsAllDiv, IsOnlineLookup, IsDefault
+		)
+		SELECT
+			@LeadFrom, 
+			'LeadFrom', 
+			1, 
+			1, 
+			0;	
+	END;
+
+	IF NOT EXISTS
+	(
+		SELECT TOP 1 1
+		FROM Lookup
+		WHERE Class = 'leadstatus'
+		AND [Value] = @LeadStatus
+	) 
+	AND @LeadStatus IS NOT NULL
+	BEGIN
+		INSERT INTO Lookup
+		(
+			[Value], Class, IsAllDiv, IsOnlineLookup, IsDefault
+		)
+		SELECT
+			@LeadStatus, 
+			'leadstatus', 
+			1, 
+			1, 
+			0;	
+	END;
+
+	IF NOT EXISTS
+	(
+		SELECT TOP 1 1
+		FROM Lookup
+		WHERE Class = 'pipelineprobability'
+		AND [Value] = @PipelineProbability
+	) 
+	AND @PipelineProbability IS NOT NULL
+	BEGIN
+		INSERT INTO Lookup
+		(
+			[Value], Class, IsAllDiv, IsOnlineLookup, IsDefault
+		)
+		SELECT
+			@PipelineProbability, 
+			'pipelineprobability', 
+			1, 
+			1, 
+			0;	
+	END;
+
+	SET @SalesConsultant = REPLACE(@SalesConsultant, ' ', '')
+
+	DECLARE @SalesConsID int = 
+	(
+		SELECT TOP 1 
+			StaffID 
+		FROM Staff
+		WHERE REPLACE((FirstName + Surname), ' ', '') = @SalesConsultant
+		OR REPLACE(FullName, ' ', '') = @SalesConsultant
+	)
+
+
+	DECLARE @LeadFromID int = 
+	(
+		SELECT TOP 1 
+			LookupID 
+		FROM Lookup 
+		WHERE [Value] = @LeadFrom
+		AND Class = 'LeadFrom'			
+	)
+	
+	DECLARE @LeadStatusID int = 
+	(
+		SELECT TOP 1 
+			LookupID 
+		FROM Lookup 
+		WHERE [Value] = @LeadStatus
+		AND Class = 'leadstatus'
+	)
+
+	
+	DECLARE @PipelineProbabilityID int = 
+	ISNULL
+	(
+		(SELECT TOP 1 
+			LookupID 
+		FROM Lookup 
+		WHERE [Value] = @PipelineProbability
+		AND Class = 'pipelineprobability'),
+		(SELECT TOP 1 
+			LookupID 
+		FROM Lookup 
+		WHERE Class = 'pipelineprobability')
+	)
+
+
+	IF @LeadNum IS NULL
+	BEGIN
+		SET @LeadNum =  
+		CONCAT
+		(
+			(SELECT TOP 1 accountnum FROM Entity WHERE accountnum = @accountnum), '-',
+			 FLOOR(RAND() * 100000)
+		)
+	END;
+
+	IF @LeadName IS NULL
+	BEGIN
+		SET @LeadName = @LeadNum
+	END;
+
+	INSERT INTO LeadDetails
+	(
+		EntityID, EntityContactID, LeadNum, LeadName, SalesConsID, LeadFromID, StatusID, DivisionID, [Description], /*Converted,*/ ProbabilityID, 
+		DateCreated,ExpectedCloseDate, InitialAmount, Notes, isDeal,
+		EntityTypeID, EntitySubTypeID, ABCCatID, Sales_region
+	)
+	SELECT
+		@EntityID,
+		@ContactID,
+		@LeadNum, 
+		@LeadName,
+		@SalesConsID,
+		@LeadFromID,
+		@LeadStatusID,
+		@DivisionID,
+		@Description,
+		--@Converted,
+		@PipelineProbabilityID,
+		ISNULL(TRY_CONVERT(DATETIME, @CreationDate, 101), GETDATE()),
+		TRY_CONVERT(DATETIME, @ExpectedCloseDate, 101),
+		@InitialAmount,
+		@Notes,
+		0,
+		@EntityTypeID,
+		@EntitySubTypeID,
+		@ABCCatID,
+		@SalesRegionID;
+
+
+		COMMIT TRANSACTION;
+	END TRY
+	BEGIN CATCH
+		INSERT INTO DataImportErrorLog
+		(
+			ImportType, ErrorProcedure, ErrorMessage, ErrorLine, ErrorNumber, LogDate
+		)
+		SELECT
+			'Lead',
+			ERROR_PROCEDURE() AS ErrorProcedure,
+			ERROR_MESSAGE() AS ErrorMessage,
+			ERROR_LINE() AS ErrorLine,
+			ERROR_NUMBER() AS ErrorNumber,
+			GETDATE() AS LogDate
+
+		IF @@TRANCOUNT > 0			
+				ROLLBACK TRANSACTION;					
+		THROW;
+	END CATCH;
+END;
+GO

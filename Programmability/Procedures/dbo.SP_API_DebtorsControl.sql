@@ -16,22 +16,23 @@ CREATE PROCEDURE [dbo].[SP_API_DebtorsControl]
 	@EndDateCreated datetime = NULL,
 	@Other4 varchar(500) = null,
 	@Other5 varchar(500) = null,
-	@Other6 varchar(500) = null
+	@Other6 varchar(500) = null,
+	@DocStatuses varchar(500) = null
 )
 AS
 
 --Created by		: Unknown
 --Created date		: Unknown
 --Last modified by	: Jarod
---Last modified		: 2023/10/03 11:55
---Comment			: Changed 'Other6' field to be a csv search field
+--Last modified		: 2024/02/13 14:45
+--Comment			: Adjustments made as per ticket 74532
 
 
 
 --DECLARE @FromDate datetime = null
 --DECLARE @EndDate datetime = null
 --DECLARE @DocNo bigint = 0
---DECLARE @Client varchar(max) = ''
+--DECLARE @Client varchar(max) = '7277'
 --DECLARE @Division varchar(max) = 'Healthcare,Hospitality,Hygiene,Industrial'
 --DECLARE @Description varchar(max) = ''
 --DECLARE @ReportCat varchar(max) = ''
@@ -43,6 +44,7 @@ AS
 --Declare @Other4 varchar(500) = null
 --Declare @Other5 varchar(500) = null
 --Declare @Other6 varchar(500) = 'BCEA Fortnightly Contract,BCEA Monthly Basic Contract'
+--Declare @DocStatuses varchar(500) = null
 
 
 --Jarod - 2023/08/25 - This was changed as per Mubins request to facilitate multiple divisions in the search
@@ -61,6 +63,23 @@ Declare @Other6ToReturn table
 	RecordValue varchar(100)
 )
 
+--Jarod - 2024/02/13 - Ticket 74532
+Declare @StatusesToReturn table
+(
+	StatusValue varchar(15)
+)
+
+--Jarod - 2024/02/13 - Ticket 74532
+Declare @ReportCategoriesToReturn table
+(
+	ReportCategory varchar(15)
+)
+
+--Jarod - 2024/02/13 - Ticket 74532
+Declare @ClientsIDsToReturn table
+(
+	ClientID integer
+)
 
 --Jarod - 2023/06/26 - This was changed from a wildcard search to an explicit search
 --This was due to PPLE having a division 'Pple Hospitality'(ID 23039) and 'Hospitality'(ID 32735)
@@ -89,6 +108,22 @@ cross Apply STRING_SPLIT(ISNULL(@Other6, ''),',') split
 where Dm.other6 in (split.value)
 	or (ISNULL(@Other6, '') = '')
 
+insert into @StatusesToReturn
+select split.value
+from STRING_SPLIT(ISNULL(@DocStatuses, ''),',') split
+
+insert into @ClientsIDsToReturn
+select cast(split.value as int)
+from STRING_SPLIT(ISNULL(@Client, ''),',') split
+
+insert into @ReportCategoriesToReturn
+select LookupID
+from (select LookupID, Value from Lookup where Class = 'GLReportCategory') lkUp
+cross Apply STRING_SPLIT(isnull(@ReportCat, ''),',') split
+where 
+	lkUp.Value in (split.value)
+	or (isnull(@ReportCat, '') = '')
+
 DECLARE @ReportCatID int = (Select Top 1 LookupID From Lookup where Class = 'GLReportCategory' AND Value = @ReportCat Order By LookupID)
 
 Select
@@ -108,8 +143,8 @@ Select
 	ISNULL(DD.TotalIncl,0) as [TotalIncl],
 	DM.other4,
 	DM.other5,
-	DM.other6
-
+	DM.other6,
+	E.EntityID
 From Debtor_Master DM
 Left Join Entity E
 ON DM.EntityID = E.EntityID
@@ -132,10 +167,12 @@ ON E.ReportCategoryID = RC.LookupID
 Left join @DivisionsToSearch divSearch on DM.DivisionID = divSearch.DivisionID
 Left join @DocTypesToReturn docReturn on DM.DocType = docReturn.DocType
 Left join @Other6ToReturn other6Return on DM.other6 = other6Return.RecordValue
+left join @StatusesToReturn statusSearch on DM.DocStatus = statusSearch.StatusValue
+left join @ClientsIDsToReturn clientSearch on E.EntityID = clientSearch.ClientID
 Where (DM.DateCompleted BETWEEN @FromDate AND @EndDate or isnull(@FromDate, '') = '' or isnull(@EndDate, '') = '')
 AND (DM.DateCreated BETWEEN @FromDateCreated AND @EndDateCreated or isnull(@FromDateCreated, '') = '' or isnull(@EndDateCreated, '') = '')
 AND (ISNULL(@DocNo,0) = 0 OR DM.DocNo = @DocNo)
-AND (ISNULL(@Client,'') = '' OR E.Company LIKE '%' + @Client + '%')
+AND (Isnull(@client, '') = '' or clientSearch.ClientID is not null)
 AND (ISNULL(@Description,'') = '' OR DM.Descr LIKE '%' + @Description + '%')
 AND (ISNULL(@ReportCatID,0) = 0 OR E.ReportCategoryID = @ReportCatID)
 AND (divSearch.DivisionID is not null)
@@ -143,6 +180,7 @@ AND (docReturn.DocType is not null)
 AND (ISNULL(@Other6,'') = '' OR other6Return.RecordValue is not null)
 And (isnull(@Other4,'') = '' or DM.other4 like '%' + @Other4 + '%')
 And (isnull(@Other5,'') = '' or DM.other5 like '%' + @Other5 + '%')
+and (isnull(@DocStatuses,'') = '' or statusSearch.StatusValue is not null)
 
 Order By DM.DateCompleted
 OFFSET @Start ROWS FETCH NEXT @Length ROWS ONLY  
@@ -175,10 +213,12 @@ ON E.ReportCategoryID = RC.LookupID
 Left join @DivisionsToSearch divSearch on DM.DivisionID = divSearch.DivisionID
 Left join @DocTypesToReturn docReturn on DM.DocType = docReturn.DocType
 Left join @Other6ToReturn other6Return on DM.other6 = other6Return.RecordValue
+left join @StatusesToReturn statusSearch on DM.DocStatus = statusSearch.StatusValue
+left join @ClientsIDsToReturn clientSearch on E.EntityID = clientSearch.ClientID
 Where (DM.DateCompleted BETWEEN @FromDate AND @EndDate or isnull(@FromDate, '') = '' or isnull(@EndDate, '') = '')
 AND (DM.DateCreated BETWEEN @FromDateCreated AND @EndDateCreated or isnull(@FromDateCreated, '') = '' or isnull(@EndDateCreated, '') = '')
 AND (ISNULL(@DocNo,0) = 0 OR DM.DocNo = @DocNo)
-AND (ISNULL(@Client,'') = '' OR E.Company LIKE '%' + @Client + '%')
+AND (Isnull(@client, '') = '' or clientSearch.ClientID is not null)
 AND (ISNULL(@Description,'') = '' OR DM.Descr LIKE '%' + @Description + '%')
 AND (ISNULL(@ReportCatID,0) = 0 OR E.ReportCategoryID = @ReportCatID)
 AND (divSearch.DivisionID is not null)
@@ -186,6 +226,7 @@ AND (docReturn.DocType is not null)
 AND (ISNULL(@Other6,'') = '' OR other6Return.RecordValue is not null)
 And (isnull(@Other4,'') = '' or DM.other4 like '%' + @Other4 + '%')
 And (isnull(@Other5,'') = '' or DM.other5 like '%' + @Other5 + '%')
+and (isnull(@DocStatuses,'') = '' or statusSearch.StatusValue is not null)
 
 Select
 	--DIV.Value as [Division],
@@ -222,10 +263,12 @@ ON E.ReportCategoryID = RC.LookupID
 Left join @DivisionsToSearch divSearch on DM.DivisionID = divSearch.DivisionID
 Left join @DocTypesToReturn docReturn on DM.DocType = docReturn.DocType
 Left join @Other6ToReturn other6Return on DM.other6 = other6Return.RecordValue
+left join @StatusesToReturn statusSearch on DM.DocStatus = statusSearch.StatusValue
+left join @ClientsIDsToReturn clientSearch on E.EntityID = clientSearch.ClientID
 Where (DM.DateCompleted BETWEEN @FromDate AND @EndDate or isnull(@FromDate, '') = '' or isnull(@EndDate, '') = '')
 AND (DM.DateCreated BETWEEN @FromDateCreated AND @EndDateCreated or isnull(@FromDateCreated, '') = '' or isnull(@EndDateCreated, '') = '')
 AND (ISNULL(@DocNo,0) = 0 OR DM.DocNo = @DocNo)
-AND (ISNULL(@Client,'') = '' OR E.Company LIKE '%' + @Client + '%')
+AND (Isnull(@client, '') = '' or clientSearch.ClientID is not null)
 AND (ISNULL(@Description,'') = '' OR DM.Descr LIKE '%' + @Description + '%')
 AND (ISNULL(@ReportCatID,0) = 0 OR E.ReportCategoryID = @ReportCatID)
 AND (divSearch.DivisionID is not null)
@@ -233,4 +276,5 @@ AND (docReturn.DocType is not null)
 AND (ISNULL(@Other6,'') = '' OR other6Return.RecordValue is not null)
 And (isnull(@Other4,'') = '' or DM.other4 like '%' + @Other4 + '%')
 And (isnull(@Other5,'') = '' or DM.other5 like '%' + @Other5 + '%')
+and (isnull(@DocStatuses,'') = '' or statusSearch.StatusValue is not null)
 GO

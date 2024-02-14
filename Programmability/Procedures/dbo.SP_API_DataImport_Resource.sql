@@ -5,6 +5,7 @@ CREATE PROCEDURE [dbo].[SP_API_DataImport_Resource]
 	@StockCode VARCHAR(128),
 	@StockDescription VARCHAR(256),
 	@StockType VARCHAR(64),
+	@StockSubType VARCHAR(64),
 	@DefaultContainer VARCHAR(64),
 	@DefaultBin VARCHAR(64),
 	@IsTangible varchar(8),
@@ -13,6 +14,7 @@ CREATE PROCEDURE [dbo].[SP_API_DataImport_Resource]
 	@PurchasedBy VARCHAR(64),
 	@SoldByToPurchasedByRatio INT,	
 	@GLGroup VARCHAR(64),
+	@ReportCategory varchar(255),
 	@RequiresScanning varchar(8),
 	@Length FLOAT,
 	@Width FLOAT,
@@ -27,34 +29,6 @@ CREATE PROCEDURE [dbo].[SP_API_DataImport_Resource]
 AS
 
 BEGIN
-
-/*
-DECLARE @StockCode VARCHAR(128) = 'stockcode-1'
-DECLARE @StockDescription VARCHAR(256) = 'stockdescription-1'
-DECLARE	@StockType VARCHAR(64) = 'Software'
-DECLARE	@DefaultContainer VARCHAR(64) = 'Test'
-DECLARE	@DefaultBin VARCHAR(64) = 'bintest'
-DECLARE @IsTangible BIT = 1
-DECLARE	@ValuationMethod VARCHAR(16) = 3
-
-DECLARE	@SoldBy VARCHAR(64) = 'Each'
-DECLARE @PurchasedBy VARCHAR(64) = 'm'
-DECLARE	@SoldByToPurchasedByRatio INT = 1
-
-DECLARE	@JournalID VARCHAR(64) = -4
-DECLARE @RequiresScanning BIT = 0
-DECLARE	@Length FLOAT = 0.12
-DECLARE	@Width FLOAT = 3.45
-DECLARE	@Height FLOAT = 6.78
-DECLARE	@Weight FLOAT = 9.01
-
-DECLARE	@DateCreated DATETIME = GETDATE()
-DECLARE	@DateModified DATETIME = GETDATE()
-DECLARE	@Notes VARCHAR(256) = 'Notes Test'  --Additional8
- 
-DECLARE	@IsHidden BIT = 0
-DECLARE	@Discontinued BIT = 0
---*/
 
 	-- Check if StockCode or StockDescription is NULL or if StockCode exists already
 IF EXISTS 
@@ -127,6 +101,28 @@ BEGIN TRY;
 		);
 
 	-- Lookup inserts
+
+	IF NOT EXISTS 
+	(
+		SELECT TOP 1 LookupID
+		FROM Lookup
+		WHERE Class = 'GLReportCategory'
+		AND [Value] = @ReportCategory
+	) 
+	AND @ReportCategory IS NOT NULL
+	BEGIN
+		INSERT INTO Lookup
+		(
+			[Value], Class, IsAllDiv, IsOnlineLookup, IsDefault
+		)
+		SELECT
+			@ReportCategory, 
+			'GLReportCategory', 
+			1, 
+			1, 
+			0;	
+	END;
+
 
 	IF NOT EXISTS 
 	(
@@ -206,7 +202,17 @@ BEGIN TRY;
 
 	-- Set Values
 	
-	SET @DefaultContainer = 
+	DECLARE @ReportCategoryID bigint =
+	(
+		SELECT 
+			LinkLookupID 
+		FROM LinkLookup
+		WHERE Class = 'GLReportCategory' 
+		AND [Value] = @ReportCategory
+	)
+
+
+	DECLARE @DefaultContainerID bigint = 
 	(
 		SELECT 
 			LinkLookupID 
@@ -215,7 +221,7 @@ BEGIN TRY;
 		AND [Value] = @DefaultContainer
 	);
 	
-	SET @DefaultBin = 
+	DECLARE @DefaultBinID bigint = 
 	(
 		SELECT 
 			LinkLookupID 
@@ -224,7 +230,7 @@ BEGIN TRY;
 		AND [Value] = @DefaultBin
 	);
 	
-	SET @SoldBy = 
+	DECLARE @SoldByID bigint = 
 	(
 		SELECT 
 			LookupID 
@@ -233,7 +239,7 @@ BEGIN TRY;
 		AND [Value] = @SoldBy
 	);
 	
-	SET @PurchasedBy = 
+	DECLARE @PurchasedByID bigint = 
 	(
 		SELECT 
 			LookupID 
@@ -242,13 +248,42 @@ BEGIN TRY;
 		AND [Value] = @PurchasedBy
 	);
 	
-	SET @StockType = 
+	DECLARE @StockTypeID bigint = 
 	(
 		SELECT 
 			LookupID 
 		FROM Lookup 
 		WHERE Class = 'StockType' 
 		AND [Value] = @StockType
+	);
+
+	IF NOT EXISTS
+		(
+			SELECT 1
+			FROM LinkLookup
+			WHERE Class = 'StockSubType'
+			AND [Value] = @StockSubType
+		) 
+		AND @StockType IS NOT NULL
+		AND @StockSubType IS NOT NULL
+		BEGIN
+			INSERT INTO LinkLookup
+			(
+				[Value], Class, LinkedTo
+			)
+			SELECT
+				@StockSubType, 
+				'StockSubType', 
+				@StockType;
+		END;
+
+	DECLARE @StockSubTypeID int = 
+	(
+		SELECT 
+			LinkLookupID 
+		FROM LinkLookup 
+		WHERE Class = 'StockSubType' 
+		AND [Value] = @StockSubType
 	);
 
 	SET @IsTangible =
@@ -285,20 +320,22 @@ BEGIN TRY;
 	
 	INSERT INTO AccStock
 	(
-		StockCode, StockDescription, StockType, DefaultContainerID, DefaultBinName, IsTangible, StockValuationMethod, SoldBy, PurchasedBy,SoldByToPurchasedByRatio, JournalID, RequiresScanning, [Length], [Width], [Height], [Weight], DateCreated, DateModified, ModifiedBy, Additional8, IsHidden, Discontinued
+		StockCode, StockDescription, StockType, SubTypeID, DefaultContainerID, DefaultBinName, IsTangible, StockValuationMethod, SoldBy, PurchasedBy,SoldByToPurchasedByRatio, JournalID, ReportCategoryID, RequiresScanning, [Length], [Width], [Height], [Weight], DateCreated, DateModified, ModifiedBy, Additional8, IsHidden, Discontinued
 	)
 	SELECT TOP 1
 		@StockCode, 
 		@StockDescription, 
-		@StockType, 
-		ISNULL(@DefaultContainer, (SELECT TOP 1 LinkLookupID FROM Linklookup WHERE Class = 'stockcontainer')),
-		ISNULL(@DefaultBin, (SELECT TOP 1 LinkLookupID FROM Linklookup WHERE Class = 'StockBin')),
+		@StockTypeID,
+		@StockSubTypeID,
+		ISNULL(@DefaultContainerID, (SELECT TOP 1 LinkLookupID FROM Linklookup WHERE Class = 'stockcontainer')),
+		ISNULL(@DefaultBinID, (SELECT TOP 1 LinkLookupID FROM Linklookup WHERE Class = 'StockBin')),
 		@IsTangible, 
 		@ValuationMethod, 
-		@SoldBy, 
+		@SoldByID,
 		@PurchasedBy, 
 		ISNULL(@SoldByToPurchasedByRatio, 1), 
 		ISNULL(@JournalID, -4),
+		@ReportCategoryID,
 		@RequiresScanning,
 		@Length, 
 		@Width, 

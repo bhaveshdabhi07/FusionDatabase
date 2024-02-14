@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE PROCEDURE [dbo].[SP_API_DataImport_SupplierContacts]
+CREATE PROCEDURE [dbo].[SP_API_DataImport_SupplierContact]
 (
 	@AccountNum varchar(100),
 	@FirstName varchar(100),
@@ -28,7 +28,7 @@ BEGIN
 			SELECT TOP 1
 				EntityID 
 			FROM Entity 
-			WHERE IsSupplier = 1 
+			WHERE IsSupplier = 1
 			AND accountnum = @AccountNum					
 		);
 
@@ -58,7 +58,7 @@ ISNULL(
 		)
 	 )
 
-	 -- Check if record is valid.
+	 -- Valid record check.
 
 IF @EntityID IS NULL
 OR @FirstName IS NULL
@@ -68,7 +68,7 @@ BEGIN
 		ImportType, ErrorMessage, LogDate
 	) 
 	SELECT 
-		'CustomerContact', 
+		'SupplierContact', 
 		('AccountNumber "' + ISNULL(@accountnum, 'NULL') + '" does not exist or is invalid. Firstname: ' + ISNULL(@FirstName, 'NULL')),
 		GETDATE();
 			RETURN;
@@ -77,8 +77,29 @@ END;
 BEGIN TRY
 
 	BEGIN TRANSACTION;
+
+		IF NOT EXISTS
+		(
+			SELECT 1
+			FROM Lookup
+			WHERE Class = 'Title'
+			AND [Value] = @Title
+		) 
+		AND @Title IS NOT NULL
+		BEGIN
+			INSERT INTO Lookup
+			(
+				[Value], Class, IsAllDiv, IsOnlineLookup, IsDefault
+			)
+			SELECT
+				@Title, 
+				'Title', 
+				1, 
+				1, 
+				0;
+		END;
 	
-		-- Valid Email Check
+		-- Valid Email check.
 
 		IF (@Email NOT LIKE '%_@_%._%' OR
 			@Email LIKE '%[^a-zA-Z0-9@._]%')
@@ -110,6 +131,8 @@ BEGIN TRY
 		CASE 
 			WHEN @Inactive = 'Yes' THEN 1
 			WHEN @Inactive = 'No' THEN 0
+			WHEN @Inactive = 'Y' THEN 1
+			WHEN @Inactive = 'N' THEN 0
 			WHEN @Inactive = 1 THEN 1
 			ELSE 0
 		END;
@@ -118,6 +141,8 @@ BEGIN TRY
 		CASE 
 			WHEN @IsDefault = 'Yes' THEN 1
 			WHEN @IsDefault = 'No' THEN 0
+			WHEN @IsDefault = 'Y' THEN 1
+			WHEN @IsDefault = 'N' THEN 0
 			WHEN @IsDefault = 1 THEN 1
 			ELSE 0
 		END;
@@ -173,7 +198,7 @@ BEGIN TRY
 			ImportType, ErrorProcedure, ErrorMessage, ErrorLine, ErrorNumber, LogDate
 		)
 		SELECT
-			'CustomerContact',
+			'SupplierContact',
 			ERROR_PROCEDURE() AS ErrorProcedure,
 			ERROR_MESSAGE() AS ErrorMessage,
 			ERROR_LINE() AS ErrorLine,

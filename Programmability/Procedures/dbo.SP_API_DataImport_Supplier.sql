@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE PROCEDURE [dbo].[SP_API_DataImport_Customers]
+CREATE PROCEDURE [dbo].[SP_API_DataImport_Supplier]
 (
 	-- Entity
 			--Required
@@ -26,13 +26,13 @@ CREATE PROCEDURE [dbo].[SP_API_DataImport_Customers]
 	@accounttype nvarchar (64),		--Lookup Class 'AccountType'
 	@PaymentTerms nvarchar(64),		--Lookup Class 'PaymentTerms'
 	@AccountStatus nvarchar(64),	--Lookup Class 'AccStat'
-	@Currency nvarchar(64),			--Lookup Class 'Currency'
+	@Currency nvarchar(64),			--ExchangeRates Table
 	@CreditLimit money,	
 	@SalesConsultant varchar(64),	--Staff FirstName + ' ' + LastName / FullName
 	@SalesRegion nvarchar(64),		--Lookup Class 'salesregions'
 	@DateAdded nvarchar(32),
 	@Notes nvarchar(256),
-	
+
 	-- Entity Division
 	@Division nvarchar(128),		--Lookup Class 'Divisions'
 	
@@ -62,7 +62,7 @@ IF EXISTS
 (
 	SELECT 1
 	FROM Entity
-	WHERE (AccountNum = @AccountNum AND IsSupplier = 0)	
+	WHERE (AccountNum = @AccountNum AND IsSupplier = 1)	
 )
 OR @Company IS NULL
 OR @AccountNum IS NULL
@@ -73,8 +73,8 @@ BEGIN
 		ImportType, ErrorMessage, LogDate
 	) 
 	SELECT 
-		'Customer', 
-		('AccountNumber "' + ISNULL(@accountnum, 'NULL') + '" already exists or is invalid. Company: ' + ISNULL(@Company, 'NULL') + ' LegalName: ' + ISNULL(@LegalName, 'NULL') ),
+		'Supplier', 
+		('AccountNumber "' + ISNULL(@accountnum, 'NULL') + '" already exists or is invalid. Supplier: ' + ISNULL(@Company, 'NULL') + ' LegalName: ' + ISNULL(@LegalName, 'NULL') ),
 		GETDATE();
 	RETURN;
 END;	
@@ -356,10 +356,12 @@ END;
 		
 		SET @Currency = 
 			COALESCE(
-						(SELECT TOP 1 LookupID FROM Lookup WHERE Class = 'Currency' AND [Value] = @Currency),
-						(SELECT TOP 1 LookupID FROM Lookup WHERE Class = 'Currency' AND [Value] = 'ZAR'),
-						(SELECT TOP 1 LookupID FROM Lookup WHERE Class = 'Currency')
-					);
+						(SELECT TOP 1 ExchangeRateID FROM ExchangeRates WHERE CurrencyCode = @Currency),
+						(SELECT TOP 1 ExchangeRateID FROM ExchangeRates WHERE Currency = @Currency),
+						(SELECT TOP 1 ExchangeRateID FROM ExchangeRates WHERE IsDefault = 1),
+						(SELECT TOP 1 ExchangeRateID FROM ExchangeRates WHERE CurrencyCode = 'ZAR' OR Currency = 'R'),
+						(SELECT TOP 1 ExchangeRateID FROM ExchangeRates)
+					)
 
 		
 		SET @PaymentTerms = 
@@ -402,6 +404,8 @@ END;
 		CASE 
 			WHEN @Inactive = 'Yes' THEN 1
 			WHEN @Inactive = 'No' THEN 0
+			WHEN @Inactive = 'Y' THEN 1
+			WHEN @Inactive = 'N' THEN 0
 			WHEN @Inactive = 1 THEN 1
 			ELSE 0
 		END;
@@ -412,7 +416,7 @@ END;
 		(InActive, IsSupplier, Company, LegalName, EntityTypeID, entitysubtypeid, EntityCategoryID, EntityCreatorID, EntityUpdaterID, ABCCatID, BusCatID, Notes, DateAdded, DateModified, Switchboard, Fax, [URL], Email, VATnum, VATexemptNum, TaxTypeID, accounttypeid, compregnum, accountnum, Currency, CreditLimit, PaymentTerms, AccStatID,	VendorNumber, SalesConsID, SalesRegionID)
 		SELECT TOP 1
 			@InActive,
-			0,
+			1,
 			@Company,
 			@LegalName,
 			@EntityType,
@@ -452,7 +456,7 @@ END;
 				MAX(EntityID) 
 			FROM Entity 
 			WHERE accountnum = @accountnum 
-			AND IsSupplier = 0
+			AND IsSupplier = 1
 		);
 		
 		IF @Division = 'All'
@@ -574,7 +578,7 @@ END;
 			ImportType, ErrorProcedure, ErrorMessage, ErrorLine, ErrorNumber, LogDate
 		)
 		SELECT
-			'Customer',
+			'Supplier',
 			ERROR_PROCEDURE() AS ErrorProcedure,
 			ERROR_MESSAGE() AS ErrorMessage,
 			ERROR_LINE() AS ErrorLine,
