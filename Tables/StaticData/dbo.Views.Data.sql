@@ -23097,35 +23097,35 @@ SET @ProjectID = {projectid}
 		
 		SELECT 
 		JS.LineID,
-		'''' As [Supplier],
-		CF.Fieldname  as [Code], 
-		CFV.Value as [Description],
-		''''  AS [Asset],
-		null As [QTY],
-		null As [QTY Used],
-		null as [Price],
-		null as [Unit Price],
-		null as [Total Incl.],
-		null as [Tax],
-		null as [Disc],
-		null as [Units],
-		1 as [Rank2],
+		null As [Supplier],
+		''-    '' + CF.Fieldname  COLLATE DATABASE_DEFAULT as [Code], 
+		''-    '' + CFV.Value COLLATE DATABASE_DEFAULT as [Description],
+		'''' COLLATE DATABASE_DEFAULT  AS [Asset],
+		0 As [QTY],
+		0 As [QTY Used],
+		''''  COLLATE DATABASE_DEFAULT  as [Price],
+		''''  COLLATE DATABASE_DEFAULT  as [Unit Price],
+		''''  COLLATE DATABASE_DEFAULT  as [Total Incl.],
+		''''  COLLATE DATABASE_DEFAULT  as [Tax],
+		''''  COLLATE DATABASE_DEFAULT  as [Disc],
+		''''  COLLATE DATABASE_DEFAULT  as [Units],
+		2 as [Rank2],
 		JS.LineID as [Rank],
-		'''' as [Comments],
-		isnull(GroupName,'''') as [Group Name],
-		'''' as [Project Name],
+		'''' COLLATE DATABASE_DEFAULT as [Comments],
+		isnull(GroupName,'''') COLLATE DATABASE_DEFAULT  as [Group Name],
+		'''' COLLATE DATABASE_DEFAULT as [Project Name],
 		null as [EntityID],
 		null as [UDField],
-		'''' as [Additional1],
-		'''' as [Additional2],
-		'''' as [Additional3],
-		'''' as [Additional4],
-		'''' as [Additional5],
-		'''' as [Additional6],
-		'''' as [Additional7],
-		'''' as [Additional8],
-		'''' as [Additional9],
-		'''' as [Additional10]
+		'''' COLLATE DATABASE_DEFAULT as [Additional1],
+		'''' COLLATE DATABASE_DEFAULT as [Additional2],
+		'''' COLLATE DATABASE_DEFAULT as [Additional3],
+		'''' COLLATE DATABASE_DEFAULT as [Additional4],
+		'''' COLLATE DATABASE_DEFAULT as [Additional5],
+		'''' COLLATE DATABASE_DEFAULT as [Additional6],
+		'''' COLLATE DATABASE_DEFAULT as [Additional7],
+		'''' COLLATE DATABASE_DEFAULT as [Additional8],
+		'''' COLLATE DATABASE_DEFAULT as [Additional9],
+		'''' COLLATE DATABASE_DEFAULT as [Additional10]
 		FROM Job_Stock JS
 		CROSS JOIN (SELECT * FROM CustomFieldForms WHERE Displayname = ''Job Stock'') CFF
 		LEFT JOIN (SELECT * FROM CustomFields) CF
@@ -23136,7 +23136,7 @@ SET @ProjectID = {projectid}
 		AND isnull(CFV.Value ,'''') <>''''
 		AND @ShowComponents = 1
 ) A
-Order by Rank,Rank2,Code', 0, '2021-09-10 11:10:57.000', NULL, 0, 1, 'FUSIONDEV', 'JohanB')
+Order by Rank,Rank2,Code', 0, '2021-09-10 11:10:57.000', NULL, 0, 1, 'FUSIONDEV', 'JohanB');
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (460, N'cv_Print_JobCard_Header', N'', N'DECLARE @ProjectID as integer
 SET @ProjectID = {projectid}
 
