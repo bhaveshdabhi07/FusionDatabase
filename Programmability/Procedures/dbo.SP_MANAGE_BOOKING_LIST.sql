@@ -27,7 +27,7 @@ CREATE Procedure [dbo].[SP_MANAGE_BOOKING_LIST](
  @StaffCode as Nvarchar(max) = null,
  @DivisionIDs as Nvarchar(max) = null,
  @Wildcard as Nvarchar(max) = null,
-  @EntityID AS INT=null
+ @EntityID AS INT=null
  )    
  AS    
  BEGIN    
@@ -87,8 +87,10 @@ DECLARE @BookedStatusID varchar(10) = (select SettingValue from SystemSetting wh
  CREATE TABLE #BookingList    
  (    
   ID int Identity(1,1),    
-  StaffCalendarID int,    
+  StaffCalendarID int,
+  EntityID int,
   Company nvarchar(max),    
+  EntityContactID int,
   ContactName nvarchar(max),    
   AssigneeWithImage nvarchar(max),    
   StaffCalendarStatusID int,    
@@ -108,11 +110,13 @@ DECLARE @BookedStatusID varchar(10) = (select SettingValue from SystemSetting wh
   IsBooked bit    
  )    
     
- Insert into #BookingList(StaffCalendarID,Company,ContactName,AssigneeWithImage,StaffCalendarStatusID,StatusName,StatusColor,StaffCalendarType,StaffCalendarTypeColor,    
+ Insert into #BookingList(StaffCalendarID,EntityID,Company,EntityContactID,ContactName,AssigneeWithImage,StaffCalendarStatusID,StatusName,StatusColor,StaffCalendarType,StaffCalendarTypeColor,    
  FromDate,ToDate,JobRole,DepartmentContact,JobName,Departments,CompanyAddress,Description,TotalStaff,IsBooked)    
  select     
- sc.StaffCalendarID,    
+ sc.StaffCalendarID, 
+ e.EntityID,
  e.Company,    
+ ec.EntityContactID,
  ec.FirstName + ' ' + ec.Surname as ContactName,    
  AssigneeWithImage = JSON_VALUE(      
         REPLACE(      
@@ -170,14 +174,14 @@ DECLARE @BookedStatusID varchar(10) = (select SettingValue from SystemSetting wh
  and (@Wildcard is null or ISNULL(e.Company,'') like '%'+ @Wildcard + '%' or ISNULL(ec.FirstName + ' ' + ec.Surname,'') like '%'+ @Wildcard + '%' or ISNULL(l.Value,'') like '%'+ @Wildcard + '%'
   or ISNULL(t.Value,'') like '%'+ @Wildcard + '%' or ISNULL(jr.Value,'') like '%'+ @Wildcard + '%' or ISNULL(dc.FirstName + ' ' + dc.Surname,'') like '%'+ @Wildcard + '%'
    or ISNULL(p.ProjectName,'') like '%'+ @Wildcard + '%' or ISNULL(p.ProjectNum,'') like '%'+ @Wildcard + '%' or ISNULL(p.JobCode,'') like '%'+ @Wildcard + '%'
-    or ISNULL(sc.Description,'') like '%'+ @Wildcard + '%' or ISNULL(sc.PONumber,'') like '%'+ @Wildcard + '%' or CAST(sc.StaffCalendarID as varchar(10)) like '%'+ @Wildcard + '%'
+    or ISNULL(sc.Description,'') like '%'+ @Wildcard + '%' or ISNULL(sc.PONumber,'') like '%'+ @Wildcard + '%' or Cast(sc.StaffCalendarID as varchar(10)) like '%'+ @Wildcard + '%'
 	 or sc.StaffCalendarID IN (select StaffCalendarID from #StaffCalIDs))
  and (@EntityID is null or sc.EntityID=@EntityID)
     
  select @Count=COUNT(ts.StaffCalendarID) from #BookingList ts    
     
  --SP    
- select @Count [RowCount],ts.StaffCalendarID,ts.Company,ts.ContactName,ts.AssigneeWithImage,ts.StaffCalendarStatusID,ts.StatusName,    
+ select @Count [RowCount],ts.StaffCalendarID,ts.EntityID,ts.Company,ts.ContactName,ts.EntityContactID,ts.AssigneeWithImage,ts.StaffCalendarStatusID,ts.StatusName,    
  ts.StatusColor,ts.StaffCalendarType,ts.StaffCalendarTypeColor,ts.FromDate,ts.ToDate,ts.JobRole,ts.DepartmentContact,ts.JobName,    
  ts.Departments,ts.CompanyAddress,ts.Description,ts.TotalStaff    
  from #BookingList ts    
