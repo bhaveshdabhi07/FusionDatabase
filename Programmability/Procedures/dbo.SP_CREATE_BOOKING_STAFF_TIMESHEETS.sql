@@ -10,7 +10,7 @@ AS
 DECLARE @StatusForTimesheetCreate varchar(10) = (select top 1 SettingValue from SystemSetting where SettingName = 'TIMESHEET_CREATE_CALENDAR_STATUS')
 DECLARE @StatusesForExcludeTimesheetCreate varchar(5000) = (select top 1 SettingValue from SystemSetting where SettingName = 'STATUSES_FOR_EXCLUDE_CREATE_TIMESHEET')  
 DECLARE @ActiveID int = (select top 1 ProjectStateID from ProjectState where ProjectState = 'Active')  
-DECLARE @DevApptStatusID int = (select top 1 LookupID from Lookup where Class = 'DevApptStatus' AND Value = 'Open')  
+DECLARE @DevApptStatusID int = (select top 1 LookupID from Lookup where Class = 'DevApptStatus' AND Value = 'Posted')  
 DECLARE @ModuleStatusID int = (select top 1 LookupID from Lookup where Class = 'modulestatus' AND Value = 'Active')  
   
 DECLARE @TodayDate datetime = GETDATE()  
@@ -82,7 +82,7 @@ CREATE TABLE #BookingDatesList
  PayRate decimal(18,2),  
  ChargeRate decimal(18,2)  
 )  
-  
+
 insert into #BookingDatesList  
 select sbd.BookingDateID,sbd.StaffID,sbd.Date,sbd.StartTime,sbd.EndTime,sbd.ShiftTypeID,l.Value,sbd.Hours,sbd.Notes,  
 ISNULL(sbd.TimesheetPONumber,sc.PONumber),sbd.Payrate,sbd.ChargeRate  
@@ -90,8 +90,7 @@ from StaffBookingDate sbd
 join StaffCalendar sc on sbd.StaffCalendarID = sc.StaffCalendarID  
 left join Lookup l on sbd.ShiftTypeID = LookupID  
 where sbd.StaffCalendarID = @StaffCalendarID AND ReplaceTo IS NULL AND ReplaceReasonID IS NULL 
-AND (@StatusesForExcludeTimesheetCreate = '' OR CharIndex(',' + convert(varchar,sbd.StatusID ) +',' ,  ',' + @StatusesForExcludeTimesheetCreate + ',') <= 0)
-  
+AND (ISNULL(@StatusesForExcludeTimesheetCreate,'') = '' OR CharIndex(',' + convert(varchar,sbd.StatusID ) +',' ,  ',' + @StatusesForExcludeTimesheetCreate + ',') <= 0)
   
 Declare @StaffID int  
 Declare @Date datetime  
