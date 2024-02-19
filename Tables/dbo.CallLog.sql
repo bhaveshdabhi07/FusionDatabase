@@ -39,6 +39,8 @@
   [DateCompleted] [datetime] NULL,
   [PhoneNo] [varchar](50) NULL,
   [CallSubTypeID] [int] NULL,
+  [StaffID] [int] NULL,
+  [StaffCalendarID] [int] NULL,
   CONSTRAINT [PK_CallLog] PRIMARY KEY CLUSTERED ([CallLogID])
 )
 ON [PRIMARY]

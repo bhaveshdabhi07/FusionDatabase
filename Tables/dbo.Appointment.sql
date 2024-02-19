@@ -73,6 +73,8 @@
   [NotesDocument] [varchar](1000) NULL,
   [DetailsDocument] [varchar](1000) NULL,
   [PriorityID] [int] NULL,
+  [StaffID] [int] NULL,
+  [StaffCalendarID] [int] NULL,
   CONSTRAINT [PK_Appointments] PRIMARY KEY CLUSTERED ([AppointmentID])
 )
 ON [PRIMARY]

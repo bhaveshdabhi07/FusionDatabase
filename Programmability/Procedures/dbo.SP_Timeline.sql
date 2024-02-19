@@ -177,7 +177,7 @@ from
    AND(@MachineID Is NUll OR (tl.OriginDocID = @MachineID AND tl.OriginDoc = 'Machine'))  
    AND(@fleetID is NUll OR @fleetID=-1)  
    AND(@QuoteID is NUll OR @QuoteID = -1)  
-   AND(@StaffCalendarID is NUll OR @StaffCalendarID = -1)  
+   AND(@StaffCalendarID is NUll OR A.StaffCalendarID=@StaffCalendarID)  
   
   UNION ALL  
                             
@@ -187,7 +187,7 @@ from
     EC.EntityID,  
     E.Company,   
     CL.EntityContactID,   
-    EC.FirstName + ' ' + EC.Surname AS EntityContactIDStr,  
+    IIF(EC.EntityID is not null,EC.FirstName + ' ' + EC.Surname,ST.FirstName + ' ' + ST.Surname) AS EntityContactIDStr,  
     CASE isnull(AdvCall, 0) WHEN 0 THEN 'Call' ELSE 'Advanced Call' END AS Expr1,  
     L.Value,  
 	l1.Value AS SubSubType,
@@ -223,6 +223,8 @@ from
    ON U_6.UserID = CL.CallCreatorID  
   LEFt JOIn (select * from TimelineLink where NewDoc = 'Calllog') tl   
    on CL.CallLogID = tl.NewDocID  
+  LEFT JOIN Staff ST   
+   ON CL.StaffID = ST.StaffID   
   WHERE (@EntityId IS NULL OR EC.EntityID = @EntityId) AND  
     (@IsDeal Is NUll OR  
     ((@IsDeal = 0 AND CL.LeadID = @LeadId) OR (@IsDeal = 1 AND CL.DealID = @LeadId)))  
@@ -239,7 +241,7 @@ from
   AND (@StaffID is NUll OR (tl.OriginDocID = @StaffID AND tl.OriginDoc = 'Staff')) 
   AND(@MachineID Is NUll OR (tl.OriginDocID = @MachineID AND tl.OriginDoc = 'Machine'))  
    AND(@QuoteID Is NUll OR @QuoteID=-1) 
-   AND(@StaffCalendarID Is NUll OR @StaffCalendarID=-1) 
+   AND(@StaffCalendarID Is NUll OR CL.StaffCalendarID=@StaffCalendarID) 
                             
   UNION ALL  
                             
@@ -302,7 +304,7 @@ from
   AND (@StaffID is NUll OR @StaffID=-1)  
   AND(@MachineID Is NUll OR (tl.OriginDocID = @MachineID AND tl.OriginDoc = 'Machine'))  
   AND(@QuoteID Is NUll OR @QuoteID=-1) 
-  AND(@StaffCalendarID Is NUll OR @StaffCalendarID=-1) 
+  AND(@StaffCalendarID Is NUll OR A.StaffCalendarID= @StaffCalendarID) 
   
   UNION ALL  
                             
@@ -312,7 +314,7 @@ from
    N.EntityID,  
    E.Company,   
    ISNULL(N.EntityContactID, 0) AS EntitiyContactID,   
-   EC.FirstName + ' ' + EC.Surname AS EntityContactIDStr,   
+   iif(EC.EntityID is not null,EC.FirstName + ' ' + EC.Surname,ST.FirstName + ' ' + ST.Surname) AS EntityContactIDStr,   
    'Note' AS Expr1,   
    L_1_1.Lookup, 
    L_1_2.LinkLookup AS SubSubType,
@@ -346,6 +348,8 @@ from
    ON L_1_2.LinkLookupID = N.NoteSubTypeID 
     LEFt JOIn (select * from dbo.TimelineLink where NewDoc = 'Note') tl   
    on N.NoteID = tl.NewDocID 
+   LEFT JOIN Staff ST   
+   ON N.StaffID = ST.StaffID  
   WHERE (@EntityId IS NULL OR ISNULL(N.EntityID, 0) = @EntityId) AND (@IsDeal Is NUll OR ((@IsDeal = 0 AND N.LeadID = @LeadId) OR (@IsDeal = 1 AND N.DealID = @LeadId)))  
     AND (@TicketID Is NUll OR (N.TicketID = @TicketID OR ISNULL(N.TicketID,1) = ISNULL(@LinkedTicketID,0)))  
   AND (@ActionID is NUll OR N.ActivityID = @ActionID)  
@@ -360,7 +364,8 @@ from
   AND(@MachineID Is NUll OR (tl.OriginDocID = @MachineID AND tl.OriginDoc = 'Machine'))  
   AND(@fleetID is NUll OR @fleetID=-1)  
   AND(@QuoteID is NUll OR N.QuoteID = @QuoteID)  
-  AND(@StaffCalendarID Is NUll OR (tl.OriginDocID = @StaffCalendarID AND tl.OriginDoc = 'StaffBooking'))  
+  AND(@StaffCalendarID Is NUll OR (tl.OriginDocID = @StaffCalendarID AND tl.OriginDoc = 'StaffBooking')
+  OR N.StaffCalendarID=@StaffCalendarID)  
   
     --UNION ALL  
   

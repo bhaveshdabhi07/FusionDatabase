@@ -38,6 +38,8 @@
   [DateCompleted] [datetime] NULL,
   [DepartmentID] [int] NULL,
   [Subject] [varchar](max) NULL,
+  [StaffID] [int] NULL,
+  [StaffCalendarID] [int] NULL,
   CONSTRAINT [PK_Activity] PRIMARY KEY CLUSTERED ([ActivityID])
 )
 ON [PRIMARY]
