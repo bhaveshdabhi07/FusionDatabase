@@ -26,6 +26,9 @@ Declare @Count int=0
 Declare @DayCount int=0
 set @DayCount = DATEDIFF(day,@StartDate,@EndDate) + 1
 
+DECLARE @CancelStatus int = (select CAST(SettingValue as int) from SystemSetting where SettingName = 'CANCELLED_CALENDAR_STATUS')
+DECLARE @StaffCancelStatus int = (select CAST(SettingValue as int) from SystemSetting where SettingName = 'STATUSES_FOR_STAFF_BOOKING_CANCELLED')
+
 DECLARE @SDate datetime = @StartDate
 DECLARE @EDate datetime = @EndDate
 
@@ -63,8 +66,10 @@ CREATE TABLE #BookingList
 	BookingDays int
 )
 insert into #BookingList(StaffID,BookingDays)
-select StaffID,Count(*) from StaffBookingDate where CAST([Date] as date) >= CAST(@StartDate as date) AND CAST([Date] as date) <= CAST(@EndDate as date)
-group by StaffID
+select sbd.StaffID,Count(*) from StaffBookingDate sbd join StaffCalendar sc on sbd.StaffCalendarID = sc.StaffCalendarID
+where sbd.StatusID != @StaffCancelStatus AND sc.StaffCalendarStatusID != @CancelStatus
+AND CAST([Date] as date) >= CAST(@StartDate as date) AND CAST([Date] as date) <= CAST(@EndDate as date)
+group by sbd.StaffID
 
 
 IF OBJECT_ID(N'tempdb..#StaffIDs', 'U') IS NOT NULL BEGIN DROP TABLE #StaffIDs END

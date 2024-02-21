@@ -7,6 +7,7 @@
   [JobToken] [varchar](50) NULL,
   [TypeID] [int] NULL,
   [Reason] [nvarchar](max) NULL,
+  [ManufType] [int] NULL,
   CONSTRAINT [PK_AccMANUFACTURE_PROCESS_LOG] PRIMARY KEY CLUSTERED ([StockManufTypeLogID])
 )
 ON [PRIMARY]
