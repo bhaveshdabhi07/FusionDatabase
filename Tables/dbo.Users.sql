@@ -142,6 +142,7 @@
   [isOnboardingReviewer] [bit] NULL,
   [isStaffBookingAgent] [bit] NULL,
   [DefaultLeadSalesboardID] [int] NULL,
+  [UpdatePasswordOnLogin] [bit] NULL,
   CONSTRAINT [PK_Users] PRIMARY KEY CLUSTERED ([UserID])
 )
 ON [PRIMARY]
