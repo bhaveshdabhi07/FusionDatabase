@@ -7,11 +7,11 @@ CREATE Procedure [dbo].[SP_API_Messaging]
 @SortOrder as Nvarchar(max),    
 @RoleID AS INT,    
 @UserID AS INT,
-@StartDate DATETIME,
-@EndDate DATETIME,
-@Sent BIT,
-@ToAddress VARCHAR(100),
-@FromDocType VARCHAR(100),
+@StartDate as datetime = null,
+@EndDate as datetime = null,
+@Sent as BIT = null,
+@ToAddress as VARCHAR(100) = null,
+@FromDocType as VARCHAR(100) = null,
 @IDs as Nvarchar(max)
 AS
 --Created by   : Dylan
@@ -31,10 +31,10 @@ SELECT * into #Messaging from
 	M.IsSent,
 	'M' as Type
 FROM Messaging M
-WHERE (@Sent = 0 AND M.IsSent = 0)
-    AND ((@StartDate is null and  @EndDate is null) or (M.DateCreated BETWEEN @StartDate AND @EndDate))
+WHERE (@Sent = 0 AND ISNULL(M.IsSent,0) = 0)
+    AND ((@StartDate is null and  @EndDate is null) or (CAST(M.DateCreated as date) >= CAST(@StartDate as date) AND CAST(M.DateCreated as date) <= CAST(@EndDate as date)))
     AND (@ToAddress is null or M.SendTo LIKE '%' + @ToAddress + '%')
-    AND (@FromDocType is null or M.FromDocType = @FromDocType)
+    AND (@FromDocType is null or M.FromDocType LIKE '%' + @FromDocType + '%')
 
 UNION ALL
 
@@ -47,30 +47,32 @@ SELECT
 	'MA' as Type
 FROM Messaging_Archive MA
 WHERE @Sent = 1
-    AND ((@StartDate is null and  @EndDate is null) or (MA.LastAttemptDate BETWEEN @StartDate AND @EndDate))
+    AND ((@StartDate is null and  @EndDate is null) or (CAST(MA.LastAttemptDate as date) >= CAST(@StartDate as date) AND CAST(MA.LastAttemptDate as date) <= CAST(@EndDate as date)))
     AND (@ToAddress is null or  MA.SendTo LIKE '%' + @ToAddress + '%')
-    AND (@FromDocType is null or MA.FromDocType = @FromDocType)
+    AND (@FromDocType is null or MA.FromDocType LIKE '%' + @FromDocType + '%')
 	) ms
 
 set @Count = (select COUNT(MessagingID) from #Messaging) 
     
 select @Count [RowCount],* from #Messaging q    
-order by      
-CASE WHEN @SortBy = 0 AND @SortOrder = 'asc'    
-THEN FromDocType END ASC,    
-  CASE WHEN @SortBy = 0 AND @SortOrder = 'desc'    
-THEN FromDocType END DESC,   
+order by     
+CASE WHEN @SortBy = 0 AND @SortOrder is null    
+THEN Date END desc,
 CASE WHEN @SortBy = 1 AND @SortOrder = 'asc'    
-THEN Date END ASC,    
+THEN FromDocType END ASC,    
   CASE WHEN @SortBy = 1 AND @SortOrder = 'desc'    
-THEN Date END DESC,
+THEN FromDocType END DESC,   
 CASE WHEN @SortBy = 2 AND @SortOrder = 'asc'    
-THEN IsSent END ASC,    
+THEN Date END ASC,    
   CASE WHEN @SortBy = 2 AND @SortOrder = 'desc'    
-THEN IsSent END DESC,
+THEN Date END DESC,
 CASE WHEN @SortBy = 3 AND @SortOrder = 'asc'    
-THEN SendTo END ASC,    
+THEN IsSent END ASC,    
   CASE WHEN @SortBy = 3 AND @SortOrder = 'desc'    
+THEN IsSent END DESC,
+CASE WHEN @SortBy = 4 AND @SortOrder = 'asc'    
+THEN SendTo END ASC,    
+  CASE WHEN @SortBy = 4 AND @SortOrder = 'desc'    
 THEN SendTo END DESC
 OFFSET     @Start ROWS       -- skip 10 rows    
 FETCH NEXT @Length ROWS ONLY    

@@ -773,7 +773,7 @@ BEGIN
 	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes], [Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode])
 	SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
 	L.DivID, null as [ClientID], null as [ContactID],null as [SupplierID], null as [SupplierContactID],
-	U.StaffID as [AssigneeID],null as [CreatorUserID],  
+	U.UserID as [AssigneeID],null as [CreatorUserID],  
 	CASE WHEN ISNULL(L.Appr1,0) > 0 AND ISNULL(L.isAppr1,0) = 0 THEN Appr1.UserID
 		WHEN ISNULL(L.Appr2,0) > 0 AND ISNULL(L.isAppr1,0) = 1 AND ISNULL(L.isAppr2,0) = 0 THEN Appr2.UserID
 		WHEN ISNULL(L.Appr3,0) > 0 AND ISNULL(L.isAppr1,0) = 1 AND ISNULL(L.isAppr2,0) = 1 AND ISNULL(L.IsAppr3,0) = 0 THEN Appr3.UserID
@@ -816,7 +816,7 @@ BEGIN
 	[RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode])
 	SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
 	L.DivID, null as [ClientID], null as [ContactID],null as [SupplierID], null as [SupplierContactID],
-	U.StaffID as [AssigneeID],null as [CreatorUserID],  UM.UserID   as [ManagerUserID], null  as [ClientManagerUserID],
+	U.UserID as [AssigneeID],null as [CreatorUserID],  UM.UserID   as [ManagerUserID], null  as [ClientManagerUserID],
 	'frmLeaveRequest', L.LeaveID, 
 	CASE WHEN ISNULL(L.IsRejected,0) =1 THEN 'Rejected' ELSE CASE WHEN isnull(L.isGranted,0) = 1 THEN 'Approved' ELSE 'Pending' END END  as [Status], 
 	LT.LeaveType as [Type], convert(varchar,L.StartDate,103) + ' to ' + convert(varchar,L.EndDate,103)    as [Notes], S.[Address],

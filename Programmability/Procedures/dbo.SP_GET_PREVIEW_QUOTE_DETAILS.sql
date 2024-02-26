@@ -1,7 +1,8 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
 CREATE PROCEDURE [dbo].[SP_GET_PREVIEW_QUOTE_DETAILS]            
-(@DocID int)            
+(@DocID int,
+@Type int = null)            
 AS            
 /***************************************************************************              
 Created by        :     Bhavesh Dabhi              
@@ -11,6 +12,11 @@ Last modified     :
 Comments   :            
 ***************************************************************************/      
   
+DECLARE @QuoteApproveStatus as varchar(100) = (select SettingValue from SystemSetting where SettingName = 'QUOTE_ACCEPT_STATUS')
+DECLARE @QuoteRejectStatus as varchar(100) = (select SettingValue from SystemSetting where SettingName = 'QUOTE_REJECT_STATUS')
+DECLARE @B2BQuoteApproveStatus as varchar(100) = (select SettingValue from SystemSetting where SettingName = 'QUOTE_B2B_ACCEPT_STATUS')
+DECLARE @B2BQuoteRejectStatus as varchar(100) = (select SettingValue from SystemSetting where SettingName = 'QUOTE_B2B_REJECT_STATUS')
+
 select Top 1 
 d.DocID,            
 d.DateCompleted,            
@@ -142,10 +148,18 @@ where cesl.DocID = d.DocID AND IPAddress IS NOT NULL order by cesl.DateChanged d
 d.SignOffDate,  
 d.FullName,  
 cl.compregnum CoRegistrationNo,  
-cl.URL CoURL  
+cl.URL CoURL,
+d.IsQlinkEdit,
+pAdd.ZoneID as PhZoneID,
+pheaz.ZoneName as PhZoneName,
+poAdd.ZoneID as PostalZoneID,
+poeaz.ZoneName as PostalZoneName,
+EntityDivs = JSON_VALUE(    
+       REPLACE(    
+        (Select _ = CONVERT(varchar,ed.DivisionID) From EntityDivision ed Where ed.EntityID = d.EntityID FOR JSON PATH)    
+        ,'"},{"_":"',','),'$[0]._') 
 from COST_ESTIMATE_MASTER d            
 join Entity cl on d.EntityID = cl.EntityID    
-
 left join Users ps on cl.SalesValueID = ps.StaffID    
 left join Users lg on cl.SalesSolutionID = lg.StaffID    
 left join Users ts on cl.SalesTeleID = ts.StaffID    
@@ -170,7 +184,10 @@ left join AccTaxType ttt on ttt.IsDefault = 1
 left join (select * from Projects where ISNULL(isJob,0) = 1) p on d.DocID = p.CEDocID  
 left join (select * from Projects where ISNULL(isJob,0) = 1) pp on d.ProjectID = pp.ProjectID  
 OUTER APPLY (select top(1)* from EntityAddress where AddressType LIKE '%Physical%' and EntityID  = d.EntityID order by EntityAddressID desc )pAdd
+left join EntityAddressZone pheaz on pAdd.ZoneID = pheaz.EntityAddressZoneID
 OUTER APPLY (select top(1)* from EntityAddress where AddressType LIKE '%Postal%' and EntityID  = d.EntityID order by EntityAddressID desc)poAdd
-where d.DocID = @DocID
-
+left join EntityAddressZone poeaz on poAdd.ZoneID = poeaz.EntityAddressZoneID
+where d.DocID = @DocID AND
+(@Type IS NULL OR @Type != 0 OR (@Type = 0 AND d.DocStatus != (CASE WHEN d.QuoteType = 1 THEN @B2BQuoteApproveStatus ELSE @QuoteApproveStatus END) AND d.DocStatus != (CASE WHEN d.QuoteType = 1 THEN @B2BQuoteRejectStatus ELSE @QuoteRejectStatus END)
+AND (d.QLinkExpired = 0 OR d.QLinkExpired IS NULL)))
 GO
