@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE    FUNCTION [dbo].[FnActivityReportEmailSMS]
+CREATE FUNCTION [dbo].[FnActivityReportEmailSMS]
 (@UserID NVARCHAR(MAX), 
 @IsAdmin INT, 
 @DivID NVARCHAR(MAX),
@@ -45,7 +45,8 @@ RETURNS @ReturnTable TABLE (
 	[Location] nvarchar(max)COLLATE Latin1_General_CI_AS,
 	[EntityContactIDs] varchar(max)COLLATE Latin1_General_CI_AS null,
 	[SubTypeID] int null,
-	[LeadID] int null
+	[LeadID] int null,
+	[StaffID] int null
 )
 AS
 BEGIN
@@ -81,7 +82,8 @@ Insert into @ReturnTable
 		[Location],
 		[EntityContactIDs],
 		[SubTypeID],
-		[LeadID]
+		[LeadID],
+		[StaffID]
 	)
 select  mg.MessagingID,
 		mg.CreatedByUserID, 
@@ -98,6 +100,7 @@ select  mg.MessagingID,
 		null, 
 		null,
 		null, 
+		null,
 		null,
 		null,
 		null,
@@ -154,7 +157,8 @@ Insert into @ReturnTable
 		[Location],
 		[EntityContactIDs],
 		[SubTypeID],
-		[LeadID]
+		[LeadID],
+		[StaffID]
 	)
 select  mg.MessagingID,
 		mg.CreatedByUserID, 
@@ -172,6 +176,7 @@ select  mg.MessagingID,
 		null,
 		q.DivisionID,
 		isnull(ur.FirstName,'')+' '+isnull(ur.Surname,''),
+		null,
 		null,
 		null,
 		null,
@@ -227,7 +232,8 @@ Insert into @ReturnTable
 		[Location],
 		[EntityContactIDs],
 		[SubTypeID],
-		[LeadID]
+		[LeadID],
+		[StaffID]
 	)
 select  mg.MessagingID,
 		mg.CreatedByUserID, 
@@ -245,6 +251,7 @@ select  mg.MessagingID,
 		null,
 		ed.DivisionID, 
 		isnull(ur.FirstName,'')+' '+isnull(ur.Surname,''),
+		null,
 		null,
 		null,
 		null,
@@ -303,7 +310,8 @@ Insert into @ReturnTable
 		[Location],
 		[EntityContactIDs],
 		[SubTypeID],
-		[LeadID]
+		[LeadID],
+		[StaffID]
 	)
 select  mg.MessagingID,
 		mg.CreatedByUserID, 
@@ -321,6 +329,7 @@ select  mg.MessagingID,
 		null,
 		iv.DivisionID,
 		isnull(ur.FirstName,'')+' '+isnull(ur.Surname,''),
+		null,
 		null,
 		null,
 		null,
@@ -377,7 +386,8 @@ Insert into @ReturnTable
 		[Location],
 		[EntityContactIDs],
 		[SubTypeID],
-		[LeadID]
+		[LeadID],
+		[StaffID]
 	)
 select  mg.MessagingID,
 		mg.CreatedByUserID, 
@@ -395,6 +405,7 @@ select  mg.MessagingID,
 		null,
 		P.DivID, 
 		isnull(ur.FirstName,'')+' '+isnull(ur.Surname,''),
+		null,
 		null,
 		null,
 		null,
@@ -452,7 +463,8 @@ Insert into @ReturnTable
 		[Location],
 		[EntityContactIDs],
 		[SubTypeID],
-		[LeadID]
+		[LeadID],
+		[StaffID]
 	)
 select  mg.MessagingID,
 		mg.CreatedByUserID, 
@@ -470,6 +482,7 @@ select  mg.MessagingID,
 		null,
 		l.DivisionID,
 		isnull(ur.FirstName,'')+' '+isnull(ur.Surname,''),
+		null,
 		null,
 		null,
 		null,
@@ -525,7 +538,8 @@ Insert into @ReturnTable
 		[Location],
 		[EntityContactIDs],
 		[SubTypeID],
-		[LeadID]
+		[LeadID],
+		[StaffID]
 	)
 select  mg.MessagingID,
 		mg.CreatedByUserID, 
@@ -543,6 +557,7 @@ select  mg.MessagingID,
 		null,
 		od.DivID,
 		isnull(ur.FirstName,'')+' '+isnull(ur.Surname,''),
+		null,
 		null,
 		null,
 		null,
@@ -599,7 +614,8 @@ Insert into @ReturnTable
 		[Location],
 		[EntityContactIDs],
 		[SubTypeID],
-		[LeadID]
+		[LeadID],
+		[StaffID]
 	)
 select  mg.MessagingID,
 		mg.CreatedByUserID, 
@@ -617,6 +633,7 @@ select  mg.MessagingID,
 		null,
 		ud.DefaultdivisionID,
 		isnull(ur.FirstName,'')+' '+isnull(ur.Surname,''),
+		null,
 		null,
 		null,
 		null,
@@ -672,7 +689,8 @@ Insert into @ReturnTable
 		[Location],
 		[EntityContactIDs],
 		[SubTypeID],
-		[LeadID]
+		[LeadID],
+		[StaffID]
 	)
 select  mg.MessagingID,
 		mg.CreatedByUserID, 
@@ -690,6 +708,7 @@ select  mg.MessagingID,
 		null,
 		P.DivID, 
 		isnull(ur.FirstName,'')+' '+isnull(ur.Surname,''),
+		null,
 		null,
 		null,
 		null,
@@ -747,7 +766,8 @@ Insert into @ReturnTable
 		[Location],
 		[EntityContactIDs],
 		[SubTypeID],
-		[LeadID]
+		[LeadID],
+		[StaffID]
 	)
 select  mg.MessagingID,
 		mg.CreatedByUserID, 
@@ -765,6 +785,7 @@ select  mg.MessagingID,
 		null,
 		q.DivisionID,
 		isnull(ur.FirstName,'')+' '+isnull(ur.Surname,''),
+		null,
 		null,
 		null,
 		null,
@@ -820,7 +841,8 @@ Insert into @ReturnTable
 		[Location],
 		[EntityContactIDs],
 		[SubTypeID],
-		[LeadID]
+		[LeadID],
+		[StaffID]
 	)
 select  mg.MessagingID,
 		mg.CreatedByUserID, 
@@ -838,6 +860,7 @@ select  mg.MessagingID,
 		null,
 		ud.DefaultdivisionID,
 		isnull(ur.FirstName,'')+' '+isnull(ur.Surname,''),
+		null,
 		null,
 		null,
 		null,
@@ -894,7 +917,8 @@ Insert into @ReturnTable
 		[Location],
 		[EntityContactIDs],
 		[SubTypeID],
-		[LeadID]
+		[LeadID],
+		[StaffID]
 	)
 select  mg.MessagingID,
 		mg.CreatedByUserID, 
@@ -912,6 +936,7 @@ select  mg.MessagingID,
 		null,
 		ed.DivisionID,
 		isnull(ur.FirstName,'')+' '+isnull(ur.Surname,''),
+		null,
 		null,
 		null,
 		null,
@@ -968,7 +993,8 @@ Insert into @ReturnTable
 		[Location],
 		[EntityContactIDs],
 		[SubTypeID],
-		[LeadID]
+		[LeadID],
+		[StaffID]
 	)
 select  mg.MessagingID,
 		mg.CreatedByUserID, 
@@ -986,6 +1012,7 @@ select  mg.MessagingID,
 		null,
 		ud.DefaultdivisionID,
 		isnull(ur.FirstName,'')+' '+isnull(ur.Surname,''),
+		null,
 		null,
 		null,
 		null,
@@ -1042,7 +1069,8 @@ Insert into @ReturnTable
 		[Location],
 		[EntityContactIDs],
 		[SubTypeID],
-		[LeadID]
+		[LeadID],
+		[StaffID]
 	)
 select  mg.MessagingID,
 		mg.CreatedByUserID, 
@@ -1060,6 +1088,7 @@ select  mg.MessagingID,
 		null,
 		t.DivID,
 		isnull(ur.FirstName,'')+' '+isnull(ur.Surname,''),
+		null,
 		null,
 		null,
 		null,
@@ -1115,7 +1144,8 @@ Insert into @ReturnTable
 		[Location],
 		[EntityContactIDs],
 		[SubTypeID],
-		[LeadID]
+		[LeadID],
+		[StaffID]
 	)
 select  mg.MessagingID,
 		mg.CreatedByUserID, 
@@ -1133,6 +1163,7 @@ select  mg.MessagingID,
 		null,
 		ed.DivisionID,
 		isnull(ur.FirstName,'')+' '+isnull(ur.Surname,''),
+		null,
 		null,
 		null,
 		null,
@@ -1189,7 +1220,8 @@ Insert into @ReturnTable
 		[Location],
 		[EntityContactIDs],
 		[SubTypeID],
-		[LeadID]
+		[LeadID],
+		[StaffID]
 	)
 select  mg.MessagingID,
 		mg.CreatedByUserID, 
@@ -1207,6 +1239,7 @@ select  mg.MessagingID,
 		null,
 		ud.DefaultdivisionID,
 		isnull(ur.FirstName,'')+' '+isnull(ur.Surname,''),
+		null,
 		null,
 		null,
 		null,

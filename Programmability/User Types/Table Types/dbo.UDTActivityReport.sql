@@ -27,6 +27,7 @@
   [Location] [nvarchar](max) NULL,
   [EntityContactIDs] [varchar](max) NULL,
   [SubTypeID] [int] NULL,
-  [LeadID] [int] NULL
+  [LeadID] [int] NULL,
+  [StaffID] [int] NULL
 )
 GO

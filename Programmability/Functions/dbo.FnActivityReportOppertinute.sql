@@ -44,7 +44,8 @@ RETURNS @ReturnTable TABLE (
 	[Location] nvarchar(max)COLLATE Latin1_General_CI_AS ,
 	[EntityContactIDs] varchar(max)COLLATE Latin1_General_CI_AS  null,
 	[SubTypeID] int null,
-	[LeadID] int null
+	[LeadID] int null,
+	[StaffID] int null
 )
 AS
 BEGIN
@@ -82,7 +83,8 @@ set @UserLevelID = (select UserLevelID from Users where UserID = @UserID)
 		[Location],
 		[EntityContactIDs],
 		[SubTypeID],
-		[LeadID]
+		[LeadID],
+		[StaffID]
 	)
 	 SELECT 
             CONVERT(varchar, N.OpportunityID) + '##Oppertinute' as [key], 
@@ -114,7 +116,8 @@ set @UserLevelID = (select UserLevelID from Users where UserID = @UserID)
              '' as Location,
 			 CAST(ISNULL(oppc.ContactID, 0) as varchar) as [EntityContactIDs],
 			 null as SubTypeID,
-			 null as LeadID
+			 null as LeadID,
+			 null as StaffID
       FROM Opportunities AS N
       LEFT JOIN OpportunitiesContacts as oppc 
             on oppc.OpportunityID = N.OpportunityID

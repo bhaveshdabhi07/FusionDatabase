@@ -44,7 +44,8 @@ RETURNS @ReturnTable TABLE (
 	[Location] nvarchar(max)COLLATE Latin1_General_CI_AS,
 	[EntityContactIDs] varchar(max)COLLATE Latin1_General_CI_AS null,
 	[SubTypeID] int null,
-	[LeadID] int null
+	[LeadID] int null,
+	[StaffID] int null
 )
 AS
 ---------------------------------------------------------------------
@@ -92,7 +93,8 @@ End
 		[Location],
 		[EntityContactIDs],
 		[SubTypeID],
-		[LeadID]
+		[LeadID],
+		[StaffID]
 	)
 	 SELECT
             CONVERT(varchar, T.TaskReminderID) + '##Task', 
@@ -122,7 +124,8 @@ End
 			'' as Location,
 			 CAST(T.EntityContactID as varchar),
 			 null as SubTypeID,
-			 null as LeadID
+			 null as LeadID,
+			 null as StaffID
       FROM TaskReminder AS T 
       LEFT JOIN (SELECT EntityContactID, EntityID,FirstName +' '+Surname as ContactName FROM EntityContact) AS EC
             ON T.EntityContactID = EC.EntityContactID 
@@ -178,7 +181,8 @@ End
 			'' as Location,
 			  CAST(T.EntityContactID as varchar),
 			  A.bittypeID,
-			  null as LeadID
+			  null as LeadID,
+			  null as StaffID
       FROM Actions AS A 
       LEFT JOIN TaskReminder AS T 
             ON A.taskreminderid = T.TaskReminderID 

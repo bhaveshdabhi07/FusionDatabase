@@ -177,7 +177,7 @@ S_1.Firstname,
 S_1.Surname,
 S_1.StaffPicture,
 S_2.StaffPicture AddedByPic,
-e.Company,
+iif(A.EntityID is not null,e.Company,(isnull(S_3.Firstname,'')+' '+isnull(S_3.Surname,''))) Company,
 A.IsCompleted,
 RC.Value as ReportCategory,
 A.Location,
@@ -210,8 +210,8 @@ LEFT JOIN Lookup AS RC
       ON e.ReportCategoryID = RC.LookupID
 LEFT JOIN Appointment AS aa 
       ON A.Type = 'Appointment' AND A.ID = aa.AppointmentID
-
-WHERE (@Company IS NULL OR e.Company LIKE '%'+@Company+'%')
+LEFT JOIN Staff S_3 on A.StaffID = S_3.StaffID
+WHERE (@Company IS NULL OR (e.Company LIKE '%'+@Company+'%' or (isnull(S_3.Firstname,'')+' '+isnull(S_3.Surname,'')) LIKE '%'+@Company+'%')) 
 AND (@EntityID IS NULL OR A.EntityID = @EntityID)
 AND (@EntityContactID IS NULL OR CharIndex(',' + convert(varchar,@EntityContactID) +',' ,  ',' + A.EntityContactIDs + ',') > 0)
 AND (@AreaCountry IS NULL OR A.EntityID IN (select EntityID from EntityAddress where Region LIKE '%'+@AreaCountry+'%' OR Country LIKE '%'+@AreaCountry+'%'))
@@ -253,7 +253,7 @@ S_1.Firstname,
 S_1.Surname,
 S_1.StaffPicture,
 S_2.StaffPicture AddedByPic,
-e.Company,
+iif(A.EntityID is not null,e.Company,(isnull(S_3.Firstname,'')+' '+isnull(S_3.Surname,''))) Company,
 A.IsCompleted,
 RC.Value as ReportCategory,
 A.Location,
@@ -286,8 +286,8 @@ LEFT JOIN Lookup AS RC
       ON e.ReportCategoryID = RC.LookupID
 LEFT JOIN Appointment AS aa 
       ON A.Type = 'Appointment' AND A.ID = aa.AppointmentID
-
-WHERE (@Company IS NULL OR e.Company LIKE '%'+@Company+'%')
+LEFT JOIN Staff S_3 on A.StaffID = S_3.StaffID
+WHERE (@Company IS NULL OR (e.Company LIKE '%'+@Company+'%' or (isnull(S_3.Firstname,'')+' '+isnull(S_3.Surname,'')) LIKE '%'+@Company+'%'))
 AND (@EntityID IS NULL OR A.EntityID = @EntityID)
 AND (@EntityContactID IS NULL OR CharIndex(',' + convert(varchar,@EntityContactID) +',' ,  ',' + A.EntityContactIDs + ',') > 0)
 AND (@AreaCountry IS NULL OR A.EntityID IN (select EntityID from EntityAddress where Region LIKE '%'+@AreaCountry+'%' OR Country LIKE '%'+@AreaCountry+'%'))

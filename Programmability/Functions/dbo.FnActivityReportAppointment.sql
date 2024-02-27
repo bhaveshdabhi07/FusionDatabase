@@ -40,7 +40,8 @@ RETURNS @ReturnTable TABLE (
 	[Location] nvarchar(max)COLLATE Latin1_General_CI_AS,
 	[EntityContactIDs] varchar(max)COLLATE Latin1_General_CI_AS null,
 	[SubTypeID] int null,
-	[LeadID] int null
+	[LeadID] int null,
+	[StaffID] int null
 )
 AS
 ---------------------------------------------------------------------
@@ -91,7 +92,8 @@ End
 		[Location],
 		[EntityContactIDs],
 		[SubTypeID],
-		[LeadID]
+		[LeadID],
+		[StaffID]
 	)
 	 SELECT
             CONVERT(varchar, A.AppointmentID) + '##Appointment', 
@@ -143,7 +145,8 @@ End
                         WHERE md.apptID = A.AppointmentID
                         FOR XML PATH(''), TYPE).value('.', 'NVARCHAR(MAX)'), 1, 1, '') as EntityContactIDs,
 						A.AppointmentType,
-		CASE WHEN A.LeadID IS NULL OR A.LeadID = 0 THEN A.DealID ELSE A.LeadID END as LeadID
+		CASE WHEN A.LeadID IS NULL OR A.LeadID = 0 THEN A.DealID ELSE A.LeadID END as LeadID,
+		NULL as StaffID
       FROM Appointment AS A
       LEFT JOIN Lookup AS L 
             ON A.AppointmentType = L.LookupID

@@ -39,7 +39,8 @@ RETURNS @ReturnTable TABLE (
 	[Location] nvarchar(max)COLLATE Latin1_General_CI_AS,
 	[EntityContactIDs] varchar(max)COLLATE Latin1_General_CI_AS null,
 	[SubTypeID] int null,
-	[LeadID] int null
+	[LeadID] int null,
+	[StaffID] int null
 )
 AS
 ---------------------------------------------------------------------
@@ -87,7 +88,8 @@ End
 		[Location],
 		[EntityContactIDs],
 		[SubTypeID],
-		[LeadID]
+		[LeadID],
+		[StaffID]
 	)
 	 SELECT
             CONVERT(varchar, N.NoteID) + '##Note', 
@@ -117,7 +119,8 @@ End
 			'' as Location,
 			CAST(ISNULL(N.EntityContactID, 0) as varchar),
 			N.NoteTypeID,
-			CASE WHEN N.LeadID IS NULL OR N.LeadID = 0 THEN N.DealID ELSE N.LeadID END as LeadID
+			CASE WHEN N.LeadID IS NULL OR N.LeadID = 0 THEN N.DealID ELSE N.LeadID END as LeadID,
+			N.StaffID
       FROM Notes AS N
       LEFT JOIN (SELECT UserID, FirstName, Surname, StaffID FROM Users) AS U
             ON U.UserID = N.createbyid

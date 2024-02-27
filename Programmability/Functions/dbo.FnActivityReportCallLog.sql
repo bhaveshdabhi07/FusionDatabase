@@ -46,7 +46,8 @@ RETURNS @ReturnTable TABLE (
 	[Location] nvarchar(max)COLLATE Latin1_General_CI_AS,
 	[EntityContactIDs] varchar(max)COLLATE Latin1_General_CI_AS null,
 	[SubTypeID] int null,
-	[LeadID] int null
+	[LeadID] int null,
+	[StaffID] int null
 )
 AS
 ---------------------------------------------------------------------
@@ -93,7 +94,8 @@ End
 		[Location],
 		[EntityContactIDs],
 		[SubTypeID],
-		[LeadID]
+		[LeadID],
+		[StaffID]
 	)
 	 SELECT
             CONVERT(varchar, CL.CallLogID) + '##' + CASE isnull(AdvCall, 0) WHEN 0 THEN 'Call' ELSE 'AdvancedCall' END, 
@@ -123,7 +125,8 @@ End
 			'' as Location,
 			CAST(CL.EntityContactID as varchar),
 			CL.CallTypeID,
-			CASE WHEN CL.LeadID IS NULL OR CL.LeadID = 0 THEN CL.DealID ELSE CL.LeadID END as LeadID
+			CASE WHEN CL.LeadID IS NULL OR CL.LeadID = 0 THEN CL.DealID ELSE CL.LeadID END as LeadID,
+			CL.StaffID
       FROM CallLog AS CL
       LEFT JOIN (SELECT EntityContactID, EntityID,FirstName +' '+Surname as ContactName FROM EntityContact) AS EC 
             ON CL.EntityContactID = EC.EntityContactID
@@ -141,6 +144,8 @@ End
             on CL.LeadId = lead.LeadID AND ISNULL(lead.isDeal,0) = 0
       LEFt JOIn LeadDetails AS deal 
             on CL.DealID = deal.LeadID OR (CL.LeadID = deal.LeadID AND deal.isDeal = 1)
+		LEFT JOIN Staff S1
+            ON S1.StaffID = CL.StaffID
             
       WHERE (@IsAdmin = 1 OR (CL.DivID IN (SELECT DivisionID FROM UserDivisions WHERE CharIndex(',' + convert(varchar,UserID) +',' ,  ',' + @UserID + ',') > 0)
 	  AND ((select COUNT(*) from @ReportCategories) = 0 OR e.ReportCategoryID IN (select ReportCategory from @ReportCategories)))) AND
