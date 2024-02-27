@@ -28,7 +28,8 @@ CREATE PROCEDURE [dbo].[SP_TIMESHEET_LIST]
 @PageType nvarchar(max)=null,
 @BillPeriodStart AS DATETime,        
 @BillPeriodEnd AS DATETime,
-@Divisions AS  Varchar(8000) = null
+@Divisions AS  Varchar(8000) = null,
+@SystemID as  Varchar(8000)
 )        
 AS        
 --Re-created by : Hal Fynn        
@@ -92,7 +93,7 @@ T.NeedInvoice,
 T.TimesheetDate,        
 T.DeveloperID,        
 T.ProjectID,        
-T.ModuleID,        
+T.ModuleID,     
 T.ProjectStatus  as [ProjectStatus],        
 T.HoursDone,        
 T.ProjectTypeID,        
@@ -118,7 +119,7 @@ T.ClientActivityName as [ClientActivityName],
 T.ClientActivityItemName as [ClientActivityItemName],        
 T.Description as [Description],        
 T.ReferenceNo  as [ReferenceNo],        
-T.Status as [Status],        
+T.Status as [Status],    
 T.ProjectNum,        
 T.ProjectType as [ProjectType],        
 T.ProjectManagers as [ProjectManagers],        
@@ -155,6 +156,7 @@ AND (CHARINDEX( ','+ convert(varchar,isnull(T.DivisionID,0)) + ',' , ',' + isnul
 AND (CHARINDEX( ','+ convert(varchar,isnull(T.ClientActivityName,0)) + ',' , ',' + isnull(@Tasks,'') + ',',0)  > 0 OR  isnull(@Tasks,'') = '')        
 AND (CHARINDEX( ','+ convert(varchar,isnull(T.ClientActivityItemName,0)) + ',' , ',' + isnull(@SubTasks,'') + ',',0)  > 0 OR  isnull(@SubTasks,'') = '')      
 AND (CHARINDEX( ','+ convert(varchar,isnull(T.foruserid,0)) + ',' , ',' + isnull(@UserIDArray,'') + ',',0)  > 0 OR  isnull(@UserIDArray,'') = '') 
+AND (isnull(@SystemID,'')='' OR CAST(T.TimesheetID as varchar(50)) like  '%' +isnull(@SystemID,'')  + '%') 
 --AND ((select COUNT(*) from @TimesheetStatus) = 0 OR T.DevApptStatus IN (select StatusID from @TimesheetStatus))
 
 AND CASE WHEN @IsAdmin = 1 THEN 1 ELSE --< Admin user, so show all timesheets        
@@ -254,14 +256,22 @@ CASE WHEN @SortBy = 19 AND @SortOrder = 'ASC'
             THEN ProjectID  END ASC,        
       CASE WHEN @SortBy = 20 AND @SortOrder = 'DESC'        
             THEN ProjectID END DESC, 
-CASE WHEN @SortBy = 21 AND @SortOrder = 'ASC'        
-            THEN StartTime  END ASC,        
-      CASE WHEN @SortBy = 21 AND @SortOrder = 'DESC'        
-            THEN StartTime END DESC, 
 CASE WHEN @SortBy = 22 AND @SortOrder = 'ASC'        
-            THEN EndTime  END ASC,        
+            THEN  CapturedDate END ASC,        
       CASE WHEN @SortBy = 22 AND @SortOrder = 'DESC'        
+            THEN CapturedDate END DESC, 
+CASE WHEN @SortBy = 23 AND @SortOrder = 'ASC'        
+            THEN StartTime  END ASC,        
+      CASE WHEN @SortBy = 23 AND @SortOrder = 'DESC'        
+            THEN StartTime END DESC, 
+CASE WHEN @SortBy = 24 AND @SortOrder = 'ASC'        
+            THEN EndTime  END ASC,        
+      CASE WHEN @SortBy = 24 AND @SortOrder = 'DESC'        
             THEN EndTime END DESC, 
+CASE WHEN @SortBy = 25 AND @SortOrder = 'ASC'        
+            THEN TimesheetID  END ASC,        
+      CASE WHEN @SortBy = 25 AND @SortOrder = 'DESC'        
+            THEN TimesheetID END DESC, 
 CASE WHEN @SortBy = 0          
             THEN CapturedDate END DESC        
 OFFSET     @Start ROWS          --< No. of rows to skip        
