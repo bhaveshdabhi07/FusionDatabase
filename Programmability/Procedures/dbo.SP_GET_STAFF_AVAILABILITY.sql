@@ -31,7 +31,8 @@ FromDate datetime,
 ToDate datetime,
 ShiftTypeID	int,
 ShiftType varchar(100),
-JobRoles varchar(5000)
+JobRoles varchar(5000),
+StaffAvailabilityStatus varchar(100)
 )
 
 INSERT INTO #StaffList
@@ -49,10 +50,12 @@ STUFF((SELECT ', ' + CAST(Value AS VARCHAR(10)) [text()]
 		 join Lookup rn on jr.JobRoleID=rn.LookupID 
          WHERE StaffID = bsa.StaffID
          FOR XML PATH(''), TYPE)
-        .value('.','NVARCHAR(MAX)'),1,2,' ') JobRoles
+        .value('.','NVARCHAR(MAX)'),1,2,' ') JobRoles,
+st.Value
 From BookingStaffAvailability bsa
 join Staff s on bsa.StaffID = s.StaffID
 left join Lookup l on bsa.ShiftTypeID = l.LookupID
+left join Lookup st on bsa.StaffAvailabilityStatusID = st.LookupID
 where ISNULL(s.isActive,0) = 1 AND 
 (@BasicData IS NULL OR s.Firstname LIKE '%'+@BasicData+'%' OR s.Surname LIKE '%'+@BasicData+'%' OR s.StaffNum LIKE '%'+@BasicData+'%') 
 
@@ -79,6 +82,10 @@ CASE WHEN @SortColumn = 4 AND @SortDir = 'asc'
 THEN JobRoles END ASC,
   CASE WHEN @SortColumn = 4 AND @SortDir = 'desc'
 THEN JobRoles END DESC,
+CASE WHEN @SortColumn = 5 AND @SortDir = 'asc'
+THEN StaffAvailabilityStatus END ASC,
+  CASE WHEN @SortColumn = 5 AND @SortDir = 'desc'
+THEN StaffAvailabilityStatus END DESC,
 CASE WHEN @SortColumn = 0 AND @SortDir = ''
 THEN FromDate END DESC
 OFFSET     @Start ROWS       -- skip 10 rows
