@@ -35,7 +35,8 @@ tmtp.ClientActivityListItemID,
  mod.TMrefRequired as TMrefRequired,
  prj.BillingStatusID,
  prj.isBillable,
- tmtp.IsDefault
+ tmtp.IsDefault,
+ mod.DisableBillingStatus
  from TimesheetTemplate tmtp
 join  Projects prj
 on tmtp.ProjectID = prj.ProjectID

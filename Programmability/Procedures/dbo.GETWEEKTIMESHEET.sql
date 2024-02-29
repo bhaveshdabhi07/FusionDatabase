@@ -130,7 +130,8 @@ end)
 Else NULL end) as ModEndDate,
 TT.TMcomRequired as TMcomRequired,
 TT.TMrefRequired as TMrefRequired,
-Cast(IIF(@IsRequiredBillable = 1,1,ISNULL(TT.isBillable,0)) as bit) isBillable
+Cast(IIF(@IsRequiredBillable = 1,1,ISNULL(TT.isBillable,0)) as bit) isBillable,
+TT.DisableBillingStatus
 FROM V_TIMESHEET_TEMPLATE_LIST TT
 WHERE TT.UserID = @UserID
 AND
