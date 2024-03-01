@@ -24,7 +24,8 @@ CREATE PROCEDURE [dbo].[SP_Timeline]
 @fleetID Int = null,  
 @QuoteID Int = null,
 @StaffCalendarID Int = null,
-@Search nvarchar(max)
+@Search nvarchar(max),
+@IsPopupNote bit
 )  
 AS  
 /***************************************************************************  
@@ -365,7 +366,8 @@ from
   AND(@fleetID is NUll OR @fleetID=-1)  
   AND(@QuoteID is NUll OR N.QuoteID = @QuoteID)  
   AND(@StaffCalendarID Is NUll OR (tl.OriginDocID = @StaffCalendarID AND tl.OriginDoc = 'StaffBooking')
-  OR N.StaffCalendarID=@StaffCalendarID)  
+  OR N.StaffCalendarID=@StaffCalendarID) 
+  AND(@IsPopupNote='false' or (@IsPopupNote='true' and N.isPopup='true'))
   
     --UNION ALL  
   
