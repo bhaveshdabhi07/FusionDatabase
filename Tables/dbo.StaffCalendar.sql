@@ -22,6 +22,7 @@
   [JobRoleID] [int] NULL,
   [PONumber] [varchar](10) NULL,
   [UseCustomDates] [bit] NULL,
+  [LunchBreakHours] [float] NULL,
   CONSTRAINT [PK_StaffCalendar] PRIMARY KEY CLUSTERED ([StaffCalendarID])
 )
 ON [PRIMARY]
