@@ -7,7 +7,8 @@ CREATE PROCEDURE [dbo].[SP_Staff_Booking_Report]
 @DivisionID nvarchar(max),
 @CreatedBy nvarchar(max),
 @Status nvarchar(max),
-@ReportName varchar(500)
+@ReportName varchar(500),
+@ClientName varchar(500) = null
 )
 AS
 Select 
@@ -20,12 +21,12 @@ Select
 	ISNULL(U.FirstName,'') + ISNULL(' ' + U.Surname,'') as [Consultant],
 	ISNULL(SS.Value,'None') as [ShiftState],
 	ISNULL(SHT.Value,'None') as [ShiftType],
-	ISNULL(Convert(decimal(18,2),SB.[Hours]),0) as [Hours],
+	Convert(decimal(18,2),ISNULL(SB.[TotalHours],SB.[Hours])) as [Hours],
 	Convert(decimal(18,2),ISNULL(SB.Payrate,0)) as [Payrate],
 	Convert(decimal(18,2),ISNULL(SB.ChargeRate,0)) as [ChargeRate],
-	Convert(decimal(18,2),ISNULL(SB.Payrate,0) * ISNULL(SB.[Hours],0)) as [TotalPay],
-	Convert(decimal(18,2),ISNULL(SB.ChargeRate,0) * ISNULL(SB.[Hours],0)) as [TotalCharge],
-	Convert(decimal(18,2),(ISNULL(SB.ChargeRate,0) * ISNULL(SB.[Hours],0)) - (ISNULL(SB.Payrate,0) * ISNULL(SB.[Hours],0))) as [GM]
+	Convert(decimal(18,2),ISNULL(SB.Payrate,0) * ISNULL(SB.[TotalHours],ISNULL(SB.[Hours],0))) as [TotalPay],
+	Convert(decimal(18,2),ISNULL(SB.ChargeRate,0) * ISNULL(SB.[TotalHours],ISNULL(SB.[Hours],0))) as [TotalCharge],
+	Convert(decimal(18,2),(ISNULL(SB.ChargeRate,0) * ISNULL(SB.[TotalHours],ISNULL(SB.[Hours],0))) - (ISNULL(SB.Payrate,0) * ISNULL(SB.[Hours],0))) as [GM]
 From StaffBookingDate SB
 Left Join StaffCalendar SC
 ON SB.StaffCalendarID = SC.StaffCalendarID
@@ -49,6 +50,7 @@ ON JRD.Value = DIV.LookupID
 Left Join Lookup SHT
 ON SB.ShiftTypeID = SHT.LookupID
 Where SC.StaffCalendarID IS NOT NULL
+AND (@ClientName IS NULL OR E.Company LIKE '%'+E.Company+'%')
 AND (@CreatedBy is null OR CharIndex(',' + convert(varchar,SC.CreatedBy) +',' ,  ',' + @CreatedBy + ',') > 0)
 AND (@DivisionID is null OR CharIndex(',' + convert(varchar,S.DepartmentID) +',' ,  ',' + @DivisionID + ',') > 0)
 AND (@Status IS NULL OR CharIndex(',' + convert(varchar,SC.StaffCalendarStatusID) +',' ,  ',' + @Status + ',') > 0)
