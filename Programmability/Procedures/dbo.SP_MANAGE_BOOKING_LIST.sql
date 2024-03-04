@@ -270,7 +270,7 @@ DECLARE @BookedStatusID varchar(10) = (select SettingValue from SystemSetting wh
  END    
     
  select SL.StatusID,    
- CONVERT(decimal(18,2),0) as Value,    
+ CONVERT(decimal(18,2),ISNULL(SLCOUNT.Value, 0)) as Value,    
  SL.Status as Status,ISNULL(SLCOUNT.Count, 0) as Count,    
  REPLACE(ISNULL(SVC.Color,''),'','#333') AS Color,ISNULL(SVC.Position, 0) as Position from     
  (select LookupID as  StatusID,0 as Count, Value as Status,0 as Value from lookup where Class='BookingStatus'    
@@ -279,7 +279,7 @@ DECLARE @BookedStatusID varchar(10) = (select SettingValue from SystemSetting wh
  ON SL.StatusID = SVC.StatusID    
  lEFT JOIN     
  (Select Count(bl.StaffCalendarStatusID) as Count    
- ,bl.StatusName as Status     
+ ,SUM(bl.TotalStaff) as Value,bl.StatusName as Status     
  from #BookingList bl    
  Group by StatusName)    
   SLCOUNT    

@@ -18,6 +18,9 @@
   [IsPublicHoliday] [bit] NULL,
   [IsSaturday] [bit] NULL,
   [IsSunday] [bit] NULL,
+  [LunchBreakHours] [float] NULL,
+  [TotalHours] [float] NULL,
+  [Reference] [varchar](800) NULL,
   CONSTRAINT [PK_StaffBookingDate] PRIMARY KEY CLUSTERED ([BookingDateID])
 )
 ON [PRIMARY]
