@@ -8,7 +8,7 @@ CREATE PROCEDURE [dbo].[SP_CREATE_BOOKING_STAFF_TIMESHEETS]
 AS  
   
 DECLARE @StatusForTimesheetCreate varchar(10) = (select top 1 SettingValue from SystemSetting where SettingName = 'TIMESHEET_CREATE_CALENDAR_STATUS')
-DECLARE @StatusesForExcludeTimesheetCreate varchar(5000) = (select top 1 SettingValue from SystemSetting where SettingName = 'STATUSES_FOR_EXCLUDE_CREATE_TIMESHEET')  
+DECLARE @PostedStatusForCreatingTimesheet varchar(5000) = (select top 1 SettingValue from SystemSetting where SettingName = 'POSTED_STATUS_FOR_TIMESHEET_CREATE')  
 DECLARE @ActiveID int = (select top 1 ProjectStateID from ProjectState where ProjectState = 'Active')  
 DECLARE @DevApptStatusID int = (select top 1 LookupID from Lookup where Class = 'DevApptStatus' AND Value = 'Posted')  
 DECLARE @ModuleStatusID int = (select top 1 LookupID from Lookup where Class = 'modulestatus' AND Value = 'Active')  
@@ -84,13 +84,13 @@ CREATE TABLE #BookingDatesList
 )  
 
 insert into #BookingDatesList  
-select sbd.BookingDateID,sbd.StaffID,sbd.Date,sbd.StartTime,sbd.EndTime,sbd.ShiftTypeID,l.Value,sbd.Hours,sbd.Notes,  
-ISNULL(sbd.TimesheetPONumber,sc.PONumber),sbd.Payrate,sbd.ChargeRate  
+select sbd.BookingDateID,sbd.StaffID,sbd.Date,sbd.StartTime,sbd.EndTime,sbd.ShiftTypeID,l.Value,sbd.TotalHours,sbd.Notes,  
+sbd.Reference,sbd.Payrate,sbd.ChargeRate  
 from StaffBookingDate sbd  
 join StaffCalendar sc on sbd.StaffCalendarID = sc.StaffCalendarID  
 left join Lookup l on sbd.ShiftTypeID = LookupID  
 where sbd.StaffCalendarID = @StaffCalendarID AND ReplaceTo IS NULL AND ReplaceReasonID IS NULL 
-AND (ISNULL(@StatusesForExcludeTimesheetCreate,'') = '' OR CharIndex(',' + convert(varchar,sbd.StatusID ) +',' ,  ',' + @StatusesForExcludeTimesheetCreate + ',') <= 0)
+AND (ISNULL(@PostedStatusForCreatingTimesheet,'') != '' AND CharIndex(',' + convert(varchar,sbd.StatusID) +',' ,  ',' + @PostedStatusForCreatingTimesheet + ',') > 0)
   
 Declare @StaffID int  
 Declare @Date datetime  
@@ -123,15 +123,17 @@ BEGIN
    Declare @ModuleID int = (select ModuleID from Modules where ProjectID = @ProjectID AND ModuleName = @ModuleName)  
    IF(@ModuleID IS NULL)  
    BEGIN  
-		insert into Modules(ProjectID,ModuleName,Status,IsActive,isOpen,PayrollItemID,StockID)  
-		values(@ProjectID,@ModuleName,@ModuleStatusID,1,1,@PayrollItemID,@BillingCodeID)  
+		insert into Modules(ProjectID,ModuleName,Status,IsActive,isOpen,PayrollItemID,StockID,StartDate,EndDate)  
+		values(@ProjectID,@ModuleName,@ModuleStatusID,1,1,@PayrollItemID,@BillingCodeID,@StartDate,@EndDate)  
 		set @ModuleID=SCOPE_IDENTITY()  
    END  
    ELSE
    BEGIN
 		update Modules
 		set PayrollItemID = @PayrollItemID,
-		StockID = @BillingCodeID
+		StockID = @BillingCodeID,
+		StartDate = @StartDate,
+		EndDate = @EndDate
 		where ModuleID = @ModuleID
    END
    DECLARE @ModuleAssigneeID int = (select ModAssID from ModuleAssignees where ModuleID = @ModuleID AND StaffID = @StaffID)  
@@ -166,7 +168,7 @@ BEGIN
    set @Date = CONVERT(DATETIME, CONVERT(CHAR(8), @Date, 112) + ' ' + CONVERT(CHAR(8), @StartTime, 108))  
   
    DECLARE @TimesheetID int = (select TimesheetID from Timesheet where ProjectID = @ProjectID AND   
-   ModuleID = @ModuleID AND TimesheetDate=@Date AND HoursDone=@Hours AND DeveloperID=@ForUserID)  
+   ModuleID = @ModuleID AND TimesheetDate=@Date AND HoursDone=@Hours AND DeveloperID=@ForUserID AND DocID = @StaffCalendarID)  
    IF(@TimesheetID IS NULL)  
    BEGIN  
      exec SP_Timesheet_Save 0,@EntityID,@ProjectID,@moduleID,@Date,@Hours,@Subject,@Notes,@ForUserID,@UserID,0,@DevApptStatusID,null,null,@TimeTicks,@StaffCalendarID  

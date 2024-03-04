@@ -20,6 +20,7 @@ StaffID int,
 StaffName varchar(5000),
 StaffNum varchar(5000),
 StaffPicture varchar(5000),
+TimesheetID int,
 TimesheetDate datetime,
 HoursDone decimal(18,2),
 ProjectName varchar(100),
@@ -38,6 +39,7 @@ sf.StaffID,
 sf.Firstname + ' ' + ISNULL(sf.Surname,'') as StaffName,
 sf.StaffNum,
 sf.StaffPicture,
+tm.TimesheetID,
 tm.TimesheetDate,
 tm.HoursDone,
 isnull(prj.ProjectName,'') as ProjectName,
@@ -79,24 +81,28 @@ THEN StaffNum END ASC,
   CASE WHEN @SortColumn = 1 AND @SortDir = 'desc'
 THEN StaffNum END DESC,
 CASE WHEN @SortColumn = 2 AND @SortDir = 'asc'
-THEN TimesheetDate END ASC,
+THEN TimesheetID END ASC,
   CASE WHEN @SortColumn = 2 AND @SortDir = 'desc'
-THEN TimesheetDate END DESC,
+THEN TimesheetID END DESC,
 CASE WHEN @SortColumn = 3 AND @SortDir = 'asc'
-THEN HoursDone END ASC,
+THEN TimesheetDate END ASC,
   CASE WHEN @SortColumn = 3 AND @SortDir = 'desc'
-THEN HoursDone END DESC,
+THEN TimesheetDate END DESC,
 CASE WHEN @SortColumn = 4 AND @SortDir = 'asc'
-THEN ProjectName END ASC,
+THEN HoursDone END ASC,
   CASE WHEN @SortColumn = 4 AND @SortDir = 'desc'
-THEN ProjectName END DESC,
+THEN HoursDone END DESC,
 CASE WHEN @SortColumn = 5 AND @SortDir = 'asc'
-THEN ModuleName END ASC,
+THEN ProjectName END ASC,
   CASE WHEN @SortColumn = 5 AND @SortDir = 'desc'
-THEN ModuleName END DESC,
+THEN ProjectName END DESC,
 CASE WHEN @SortColumn = 6 AND @SortDir = 'asc'
-THEN Status END ASC,
+THEN ModuleName END ASC,
   CASE WHEN @SortColumn = 6 AND @SortDir = 'desc'
+THEN ModuleName END DESC,
+CASE WHEN @SortColumn = 7 AND @SortDir = 'asc'
+THEN Status END ASC,
+  CASE WHEN @SortColumn = 7 AND @SortDir = 'desc'
 THEN Status END DESC,
 CASE WHEN @SortColumn = 0 AND @SortDir is null
 THEN TimesheetDate END DESC
