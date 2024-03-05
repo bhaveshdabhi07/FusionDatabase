@@ -34,7 +34,8 @@ CREATE procedure [dbo].[SP_Create_Sunsynk_Job_Enquiry]
 @Country VARCHAR(100)=null,
 @DocumentFile VARCHAR(500)=null,
 @ImageFile VARCHAR(500)=null,
-@NoOfBatteries VARCHAR(100)=null)
+@NoOfBatteries VARCHAR(200)=null
+)
 AS
 /***************************************************************************
 Created by        :     Mubin Saiyed
@@ -170,7 +171,6 @@ BEGIN
 	--	INSERT INTO EntityDocument(EntityID, EntityContactID, ProjectID,Path)
 	--		VALUES (@entity_id, @entity_contact_id, @job_id, '/Uploads/EntityDocument/'+@DocumentFile)
 	--END
-
 	SELECT @job_id
 END
 GO
