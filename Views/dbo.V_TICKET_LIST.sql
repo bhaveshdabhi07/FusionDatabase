@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE       View [dbo].[V_TICKET_LIST]
+CREATE         View [dbo].[V_TICKET_LIST]
 as
 select 
 a.ticketID as TicketID ,
@@ -120,7 +120,9 @@ a.IsArchived,
 a.ReportedProblemType,
 a.ReportedProblemSubType,
 RPT.Value as ReportedProblemTypeName,
-RPST.Value as ReportedProblemSubTypeName
+RPST.Value as ReportedProblemSubTypeName,
+a.AdditionalText1,
+a.AdditionalText2
 from Tickets a
 left join TicketMachine tm
    on a.ticketID = tm.TicketID

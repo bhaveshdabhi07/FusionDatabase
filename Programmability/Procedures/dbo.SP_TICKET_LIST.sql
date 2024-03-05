@@ -228,7 +228,9 @@ Department varchar(max),
 ReportedProblemTypeName varchar(max),
 ReportedProblemSubTypeName varchar(max),
 LinkedTickets varchar(max),
-LinkedTicketAssignee varchar(500)
+LinkedTicketAssignee varchar(500),
+AdditionalText1 varchar(500),
+AdditionalText2 varchar(500)
 )  
   
 Declare @RowCount int  
@@ -453,7 +455,9 @@ where TicketID=T.ticketID
        REPLACE(    
         (Select _ = CONVERT(varchar,LT.LinkedTicketID) From LinkedTicketMapping LT Where LT.TicketID = T.ticketID FOR JSON PATH)    
         ,'"},{"_":"',','),'$[0]._'),
-	(select top 1 s.Firstname + ' ' + s.Surname + '~' + (ISNULL(s.StaffPicture,'')) from LinkedTicketMapping ltm join Tickets lt on ltm.LinkedTicketID=lt.ticketID join Users u on lt.userID=u.UserID join Staff s on u.StaffID=s.StaffID where ltm.TicketID = T.ticketID order by LinkTicketMappingID desc)
+	(select top 1 s.Firstname + ' ' + s.Surname + '~' + (ISNULL(s.StaffPicture,'')) from LinkedTicketMapping ltm join Tickets lt on ltm.LinkedTicketID=lt.ticketID join Users u on lt.userID=u.UserID join Staff s on u.StaffID=s.StaffID where ltm.TicketID = T.ticketID order by LinkTicketMappingID desc),
+	T.AdditionalText1,
+	T.AdditionalText2
 From Tickets T WITH(NOLOCK)
 Left Join (Select MAX(EntityContactID) as EntityContactID, TicketID From TicketContacts Group By TicketID) TC
 	ON T.TicketID = TC.TicketID
@@ -618,7 +622,8 @@ and (@ResolutionTypeList is null or @ResolutionTypeList = '' OR CharIndex(',' + 
 AND (@FilterTicketsDivision = 'FALSE' OR UD.UserDivisionID IS NOT NULL)
 and (ISNULL(@Text,'') = '' OR t.tSubj LIKE '%'+@Text+'%' OR Convert(varchar(20),t.ticketID) LIKE '%'+@Text+'%' OR E.Company LIKE '%'+@Text+'%' OR EC.FirstName LIKE '%'+@Text+'%' OR EC.Surname LIKE '%'+@Text+'%' OR t.tResults LIKE '%'+@Text+'%'
  OR t.Reference LIKE '%'+@Text+'%' OR TT.Value LIKE '%'+@Text+'%' OR TS.Value LIKE '%'+@Text+'%' OR T.ProbType LIKE '%'+@Text+'%' OR PST.Value LIKE '%'+@Text+'%'
-  OR t.tMessage LIKE '%'+@Text+'%' OR SEV.Value LIKE '%'+@Text+'%' OR S.Firstname LIKE '%'+@Text+'%' OR S.Surname LIKE '%'+@Text+'%' OR PR.Value LIKE '%'+@Text+'%') 
+  OR t.tMessage LIKE '%'+@Text+'%' OR SEV.Value LIKE '%'+@Text+'%' OR S.Firstname LIKE '%'+@Text+'%' OR S.Surname LIKE '%'+@Text+'%' 
+  OR t.AdditionalText1 LIKE '%'+@Text+'%' OR t.AdditionalText2 LIKE '%'+@Text+'%') 
 
 END
 
@@ -738,7 +743,9 @@ where TicketID=T.ticketID
        REPLACE(    
         (Select _ = CONVERT(varchar,LT.LinkedTicketID) From LinkedTicketMapping LT Where LT.TicketID = T.ticketID FOR JSON PATH)    
         ,'"},{"_":"',','),'$[0]._'),
-		(select top 1 s.Firstname + ' ' + s.Surname from LinkedTicketMapping ltm join Tickets lt on ltm.LinkedTicketID=lt.ticketID join Users u on lt.userID=u.UserID join Staff s on u.StaffID=s.StaffID where ltm.TicketID = T.ticketID order by LinkTicketMappingID desc)
+		(select top 1 s.Firstname + ' ' + s.Surname from LinkedTicketMapping ltm join Tickets lt on ltm.LinkedTicketID=lt.ticketID join Users u on lt.userID=u.UserID join Staff s on u.StaffID=s.StaffID where ltm.TicketID = T.ticketID order by LinkTicketMappingID desc),
+	T.AdditionalText1,
+	T.AdditionalText2
 From Tickets T WITH(NOLOCK)
 Left Join (Select MAX(EntityContactID) as EntityContactID, TicketID From TicketContacts Group By TicketID) TC
 	ON T.TicketID = TC.TicketID
@@ -904,7 +911,8 @@ and (@ResolutionTypeList is null or @ResolutionTypeList = '' OR CharIndex(',' + 
 AND (@FilterTicketsDivision = 'FALSE' OR UD.UserDivisionID IS NOT NULL)
 and (ISNULL(@Text,'') = '' OR t.tSubj LIKE '%'+@Text+'%' OR Convert(varchar(20),t.ticketID) LIKE '%'+@Text+'%' OR E.Company LIKE '%'+@Text+'%' OR EC.FirstName LIKE '%'+@Text+'%' OR EC.Surname LIKE '%'+@Text+'%' OR t.tResults LIKE '%'+@Text+'%'
  OR t.Reference LIKE '%'+@Text+'%' OR TT.Value LIKE '%'+@Text+'%' OR TS.Value LIKE '%'+@Text+'%' OR T.ProbType LIKE '%'+@Text+'%' OR PST.Value LIKE '%'+@Text+'%'
-  OR t.tMessage LIKE '%'+@Text+'%' OR SEV.Value LIKE '%'+@Text+'%' OR S.Firstname LIKE '%'+@Text+'%' OR S.Surname LIKE '%'+@Text+'%' OR PR.Value LIKE '%'+@Text+'%') 
+  OR t.tMessage LIKE '%'+@Text+'%' OR SEV.Value LIKE '%'+@Text+'%' OR S.Firstname LIKE '%'+@Text+'%' OR S.Surname LIKE '%'+@Text+'%' OR PR.Value LIKE '%'+@Text+'%'
+  OR t.AdditionalText1 LIKE '%'+@Text+'%' OR t.AdditionalText2 LIKE '%'+@Text+'%') 
 
 END
 
@@ -970,6 +978,8 @@ WHEN 48 THEN 'ReportedProblemTypeName'
 WHEN 49 THEN 'RrportedProblemSubTypeName'
 WHEN 50 THEN 'TicketWorkDaysDuration'
 WHEN 51 THEN 'LinkedTicketAssignee'
+WHEN 52 THEN 'AdditionalText1'
+WHEN 53 THEN 'AdditionalText2'
                      WHEN 0 THEN 'TicketID' END  
   
 SET @DynamicSQL = 'UPDATE #TicketList SET [RowNumber] = R FROM(SELECT TICKETID, ROW_NUMBER() OVER (ORDER BY ' + @Colname + ' ' + ISNULL(@SortOrder,'desc') + ') AS R FROM #TicketList) AS A WHERE A.TicketID = #TicketList.TicketID'  

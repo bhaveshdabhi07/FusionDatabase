@@ -58,7 +58,9 @@ DateC,
 DepartmentID,
 ISNULL(IsArchived,0) as IsArchived,
 ReportedProblemType,
-ReportedProblemSubType
+ReportedProblemSubType,
+AdditionalText1,
+AdditionalText2
 from V_TICKET_LIST where TicketID=@TicketID
 
 DECLARE @History Table(
