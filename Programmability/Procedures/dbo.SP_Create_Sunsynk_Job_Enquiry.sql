@@ -34,7 +34,7 @@ CREATE procedure [dbo].[SP_Create_Sunsynk_Job_Enquiry]
 @Country VARCHAR(100)=null,
 @DocumentFile VARCHAR(500)=null,
 @ImageFile VARCHAR(500)=null,
-@NoOfBatteries VARCHAR(200)=null
+@NoOfBatteries VARCHAR(100)=null
 )
 AS
 /***************************************************************************
