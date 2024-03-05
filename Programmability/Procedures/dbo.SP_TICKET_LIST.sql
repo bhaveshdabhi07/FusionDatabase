@@ -317,7 +317,7 @@ End
   
 if(@IsAdmin != 1 AND ISNULL(@IsClientUser,0) = 1)  
 Begin  
-	set @CompanyName = null
+	   set @CompanyName=null
        Insert into @DivEntityIDs  
        select @DefaultCustomer  
 End  
@@ -958,29 +958,28 @@ WHEN 27 THEN 'EmployeeNumber'
 WHEN 28 THEN 'LastModifiedDate'  
 WHEN 29 THEN 'ModifiedUser'  
 WHEN 30 THEN 'TicketID'  
-WHEN 31 THEN 'TicketID'  
+WHEN 31 THEN 'TicketID'   
 WHEN 32 THEN 'TicketID'  
 WHEN 33 THEN 'TicketID'  
-WHEN 34 THEN 'TicketID'  
-WHEN 35 THEN 'LinkedTickets'  
-WHEN 36 THEN 'assignUser'  
-WHEN 37 THEN 'Priority' 
+WHEN 34 THEN 'LinkedTickets'  
+WHEN 35 THEN 'assignUser'  
+WHEN 36 THEN 'Priority' 
+WHEN 37 THEN 'TicketID' 
 WHEN 38 THEN 'TicketID' 
 WHEN 39 THEN 'TicketID' 
 WHEN 40 THEN 'TicketID' 
 WHEN 41 THEN 'TicketID' 
-WHEN 42 THEN 'TicketID' 
-WHEN 43 THEN 'IsToDoAdded' 
-WHEN 44 THEN 'SubStatus' 
-WHEN 45 THEN 'SubSubStatus' 
-WHEN 46 THEN 'Department' 
-WHEN 47 THEN 'IsArchived'
-WHEN 48 THEN 'ReportedProblemTypeName'
-WHEN 49 THEN 'RrportedProblemSubTypeName'
-WHEN 50 THEN 'TicketWorkDaysDuration'
-WHEN 51 THEN 'LinkedTicketAssignee'
-WHEN 52 THEN 'AdditionalText1'
-WHEN 53 THEN 'AdditionalText2'
+WHEN 42 THEN 'IsToDoAdded' 
+WHEN 43 THEN 'SubStatus' 
+WHEN 44 THEN 'SubSubStatus' 
+WHEN 45 THEN 'Department' 
+WHEN 46 THEN 'IsArchived'
+WHEN 47 THEN 'ReportedProblemTypeName'
+WHEN 48 THEN 'RrportedProblemSubTypeName'
+WHEN 49 THEN 'TicketWorkDaysDuration'
+WHEN 50 THEN 'LinkedTicketAssignee'
+WHEN 51 THEN 'AdditionalText1'
+WHEN 52 THEN 'AdditionalText2'
                      WHEN 0 THEN 'TicketID' END  
   
 SET @DynamicSQL = 'UPDATE #TicketList SET [RowNumber] = R FROM(SELECT TICKETID, ROW_NUMBER() OVER (ORDER BY ' + @Colname + ' ' + ISNULL(@SortOrder,'desc') + ') AS R FROM #TicketList) AS A WHERE A.TicketID = #TicketList.TicketID'  
