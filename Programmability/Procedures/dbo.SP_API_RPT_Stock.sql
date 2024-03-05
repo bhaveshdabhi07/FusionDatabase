@@ -76,13 +76,13 @@ sum([Closing Value]) as [Closing Value],
 FROM
 (
 SELECT
-'0#' + convert(varchar,SCV.DocID) + '#' + SCV.DocType as [ID],
-SCV.DivisionID,
+'0#' + convert(varchar,SC.DocID) + '#' + SC.DocType as [ID],
+SC.DivisionID,
 LD.Value as [Division],
-Convert(varchar,SCV.AdjustDate,111 ) as [Date],
-SCV.DocType as [Doc. Type],
-left('00000000', 8- len((ISNULL(DM.DocNo, ISNULL(SCV.DocID,0)))) ) + convert(varchar,(ISNULL(DM.DocNo, ISNULL(SCV.DocID,0)) ))  as [Doc. No.],
-convert(varchar,(SCV.AdjustDate),111) + ' - ' + SCV.DocType + ' ' + left('00000000', 8- len((ISNULL(DM.DocNo, ISNULL(SCV.DocID,0)) ))) + convert(varchar,(ISNULL(DM.DocNo, ISNULL(SCV.DocID,0)) ))  as [Doc. Full Description],
+Convert(varchar,SC.AdjustDate,111 ) as [Date],
+SC.DocType as [Doc. Type],
+left('00000000', 8- len((ISNULL(DM.DocNo, ISNULL(SC.DocID,0)))) ) + convert(varchar,(ISNULL(DM.DocNo, ISNULL(SC.DocID,0)) ))  as [Doc. No.],
+convert(varchar,(SC.AdjustDate),111) + ' - ' + SC.DocType + ' ' + left('00000000', 8- len((ISNULL(DM.DocNo, ISNULL(SC.DocID,0)) ))) + convert(varchar,(ISNULL(DM.DocNo, ISNULL(SC.DocID,0)) ))  as [Doc. Full Description],
 isnull(GC.ReportHeading,'OTHER') as [GL Report Heading],
 isnull(convert(varchar,GC.GLCode), 'Not Set') as [GL Code],
 isnull(STK.JournalID,0) as [GLCategoryID],
@@ -109,11 +109,9 @@ CASE WHEN SCV.AdjustDate >= @DateFrom AND SCV.AdjustQty > 0 THEN isnull(CASE WHE
 CASE WHEN SCV.AdjustDate >= @DateFrom AND SCV.AdjustQty < 0 THEN - isnull(CASE WHEN SCV.AdjustQty> 0 THEN SCV.LastUnitPrice * SCV.AdjustQty ELSE   SCV.CalculatedCost END,0) ELSE 0 END as [Value Out],
 isnull(CASE WHEN SCV.AdjustQty> 0 THEN SCV.LastUnitPrice * SCV.AdjustQty ELSE - SCV.CalculatedCost END,0) as [Closing Value],
 isnull(LLB.Value, '') AS [Bin]
-FROM AccStockControlValuation SCV
-LEFT JOIN (SELECT * FROM AccStockControl ) SC
-ON SCV.StockControlID = SC.StockControlID
-LEFT JOIN AccStockControlBin AS SCB
-ON SCB.StockControlID = SC.StockControlID
+FROM AccStockControl SC
+LEFT JOIN AccStockControlValuation SCV ON SCV.StockControlID = SC.StockControlID
+LEFT JOIN AccStockControlBin AS SCB ON SCB.StockControlID = SC.StockControlID
 LEFT JOIN ( SELECT DocID, DocNo, DocType FROM DEBTOR_MASTER
 UNION ALL
 SELECT DocID, DocNo, DocType FROM CREDITOR_MASTER
@@ -121,10 +119,9 @@ UNION ALL
 SELECT DocID, DocNo, DocType FROM EXPENDITURE_MASTER
 UNION ALL
    SELECT DocID, DocNo, DocType FROM ASSEMBLY_MASTER
-) DM
-ON SCV.DocID = DM.DocID and SCV.DocType  = DM.DocType
+) DM ON SCV.DocID = DM.DocID and SCV.DocType  = DM.DocType
 LEFT JOIN (SELECT StockID, StockCode, StockDescription, JournalID, StockType, SubTypeID, SoldBy, IsSplittable, SplitType, StockValuationMethod    FROM AccStock) STK
-ON SCV.Stockid = STK.Stockid
+ON SC.Stockid = STK.Stockid
 LEFT JOIN (SELECT LookupID, Value FROM Lookup) LUOM
 ON STK.SoldBy = LUOM.LookupID
 LEFT JOIN (SELECT LookupID, Value FROM Lookup) LST
@@ -132,7 +129,7 @@ ON STK.StockType = LST.LookupID
 LEFT JOIN (SELECT LinkLookupID, Value FROM LinkLookup) LSST
 ON STK.SubTypeID = LSST.LinkLookupID
 LEFT JOIN (SELECT LinkLookupID, Value, LocationID, LinkedTo FROM LinkLookup) LLC
-ON SCV.ContainerID = LLC.LinkLookupID
+ON SC.ContainerID = LLC.LinkLookupID
 LEFT JOIN (SELECT LinkLookupID, Value, LocationID, LinkedTo FROM LinkLookup) AS LLB
 ON SCB.BinId = LLB.LinkLookupID
 LEFT JOIN (SELECT * FROM AccGLCode WHERE GLType = 'ASSET') GC
@@ -144,16 +141,16 @@ ON STK.JournalID = LGL.LookupID
 LEFT JOIN (SELECT ProjectID, ProjectName, ProjectNum FROM Projects )P
 ON SC.ProjectID = P.ProjectID
 LEFT JOIN [Lookup] LD
-ON SCV.DivisionID = LD.LookupID
+ON SC.DivisionID = LD.LookupID
 LEFT JOIN (SELECT * FROM AccStockBatch ) SB
-ON SCV.StockBatchID = SB.StockBatchID
+ON SC.StockBatchID = SB.StockBatchID
 LEFT JOIN (SELECT LookupID, upper(Value) as [Value] FROM Lookup) LLocation
   ON LLocation.LookupID = LLC.LocationID  and SCV.ContainerID = LLC.LinkLookupID
 WHERE
 SC.AdjustDate  <= @DateTo
 AND((@FilterLocationIDs='') OR Charindex( ',' + convert(varchar,isnull(LLC.LocationID,0)) +',' , ',' + @FilterLocationIDs + ','  ) > 0)
 AND(( IsNull(@GLFrom,0)=0 OR IsNull(@GLTo,0)=0) OR (GC.GLCode BETWEEN IsNull(@GLFrom,0) AND IsNull(@GLTo,0)))
-AND Charindex( ',' + convert(varchar,isnull(SCV.DivisionID,0)) +',' , ',' + @FilterDivsionIDs + ','  ) > 0 --Uncomment by Arvind
+AND Charindex( ',' + convert(varchar,isnull(SC.DivisionID,0)) +',' , ',' + @FilterDivsionIDs + ','  ) > 0 --Uncomment by Arvind
 AND LLC.LinkedTo IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserID)
 AND (Charindex( ',' + convert(varchar,isnull(SCV.ContainerID ,0)) +',' , ',' + @FilterContainerIDs  + ','  ) > 0 OR isnull(@FilterContainerIDs,'') = '' )
 AND (Charindex(@FilterReportHeading, isnull(GC.ReportHeading,'') ) > 0 OR isnull(@FilterReportHeading,'') = '' )
