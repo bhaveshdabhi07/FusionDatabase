@@ -14,7 +14,7 @@ AS
 Select 
 	DIV.Value as [Division],
 	SC.StaffCalendarID as [VacancyNo],
-	Convert(varchar,SB.[Date],111) as [Date],
+	SB.[Date] as [Date],
 	E.Company as [Client],
 	ISNULL(S.FirstName,'') + ISNULL(' ' + S.Surname,'') as [Candidate],
 	ISNULL(ST.Value,'None') as [JobFunction],
