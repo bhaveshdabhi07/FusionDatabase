@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE procedure [dbo].[SP_Create_Sunsynk_Job_Enquiry] 
+CREATE procedure [dbo].[SP_Create_Sunsynk_Job_Enquiry]
 (@DateOfEntry datetime,
 @CreatedBy VARCHAR(100)=null,
 @CustomerRef VARCHAR(100)=null,
@@ -33,7 +33,8 @@ CREATE procedure [dbo].[SP_Create_Sunsynk_Job_Enquiry]
 @Code VARCHAR(100)=null,
 @Country VARCHAR(100)=null,
 @DocumentFile VARCHAR(500)=null,
-@ImageFile VARCHAR(500)=null)
+@ImageFile VARCHAR(500)=null,
+@NoOfBatteries VARCHAR(100)=null)
 AS
 /***************************************************************************
 Created by        :     Mubin Saiyed
@@ -149,8 +150,8 @@ BEGIN
 		set @MachineID = (Select Top 1 MachineConfigID From MachineDetails Where Serialno = @SerialNo)
 		IF (ISNULL(@MachineID,0) = 0)
 		BEGIN
-			INSERT INTO MachineDetails(Installed,IsLoanUnit,Scrapped,Other1,Other4,Other2,MachineMakeID,Other3,Instalationdate,Serialno) 
-				VALUES (@Single,@Split,@ThreePhase,@NoOfPanels,@SingleLine,@NoOfStrings,@BatteryTypeID,@PanelSize,@DatePurchased,@SerialNo) 
+			INSERT INTO MachineDetails(Installed,IsLoanUnit,Scrapped,Other1,Other4,Other2,MachineMakeID,Other3,Instalationdate,Serialno,Framalink) 
+				VALUES (@Single,@Split,@ThreePhase,@NoOfPanels,@SingleLine,@NoOfStrings,@BatteryTypeID,@PanelSize,@DatePurchased,@SerialNo,@NoOfBatteries) 
 
 			SET @MachineID = SCOPE_IDENTITY()
 		END
@@ -158,7 +159,7 @@ BEGIN
 		BEGIN
 			UPDATE MachineDetails SET Installed=@Single,IsLoanUnit=@Split,Scrapped=@ThreePhase,
 			Other1=@NoOfPanels,Other4=@SingleLine,Other2=@NoOfStrings,MachineMakeID=@BatteryTypeID,
-			Other3=@PanelSize,Instalationdate=@DatePurchased,Serialno=@SerialNo where MachineConfigID=@MachineID
+			Other3=@PanelSize,Instalationdate=@DatePurchased,Serialno=@SerialNo,Framalink=@NoOfBatteries where MachineConfigID=@MachineID
 		END
 
 		INSERT INTO JobMachine(JOBID,MachineID,EntityID)
