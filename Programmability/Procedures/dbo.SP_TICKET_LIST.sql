@@ -317,6 +317,7 @@ End
   
 if(@IsAdmin != 1 AND ISNULL(@IsClientUser,0) = 1)  
 Begin  
+	set @CompanyName = null
        Insert into @DivEntityIDs  
        select @DefaultCustomer  
 End  
