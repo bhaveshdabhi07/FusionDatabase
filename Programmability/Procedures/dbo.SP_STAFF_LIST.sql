@@ -195,7 +195,9 @@ CREATE TABLE #TEMP
  JobRoleName varchar(8000),
  PreferredLanguage1Name varchar(4000),
  PreferredLanguage2Name varchar(4000),
- ForeignNationalName varchar(4000)
+ ForeignNationalName varchar(4000),
+  IBANNumber varchar(4000),
+   SwiftCode varchar(4000)
 )  
   
 CREATE TABLE #StaffView  
@@ -317,7 +319,9 @@ CREATE TABLE #StaffView
  JobRoleName varchar(8000),
  PreferredLanguage1Name varchar(4000),
  PreferredLanguage2Name varchar(4000),
- ForeignNationalName varchar(4000)
+ ForeignNationalName varchar(4000),
+ IBANNumber varchar(4000),
+ SwiftCode varchar(4000)
 )  
   
 Insert Into #TEMP  
@@ -443,7 +447,9 @@ pt.Value as PositionTypeName,
         ,'"},{"_":"',', '),'$[0]._'),
 pl1.Value PreferredLanguage1Name,
 pl2.Value PreferredLanguage2Name,
-fn.Value ForeignNationalName
+fn.Value ForeignNationalName,
+s.IBANNumber,
+s.SwiftCode
 from Staff s  
 left join Lookup l on s.position = l.LookupID  
 left join Lookup ll on s.JobDepartment = ll.LookupID  
@@ -519,7 +525,7 @@ OccCatString,OccLevelString,OccLevel,PassportNum,DateEmployed,Departmentid,DepNa
 CitizenshipString,PhysicallyDisabledString,Ethnicity,EthnicityString,Gender,GenderString,isContract,ModifiedBy,NoOfChildren,Relationship,PhysicallyDisabled,SupplierID,  
 TerminationDate,SName,SName2,SCell,sCell2,sEmail,sEmail2,BirthDate,DateCreated,DateModified,isActive,StaffPic,StaffSilo,StaffType,Appr1Picture,Appr2Picture,Appr3Picture,  
 CAppr1Picture,CAppr2Picture,CAppr3Picture,PaypointName,Accountname,BranchName,BranchCode,AccountType,PositionTypeName,JobRoleName,PreferredLanguage1Name,PreferredLanguage2Name,
-ForeignNationalName)  
+ForeignNationalName,IBANNumber,SwiftCode)  
 select StaffID, Initials,isNull(Firstname,'') as Firstname,FullName,  
 StaffNum,Active,IDNum,Tel,Cell,Email,Address1,Address2,Address3,Code,CityID,StateID,CountryID,POAddress1,isNull(Surname,'') as Surname,  
 POAddress2,POAddress3,POCode,POCityID,POStateID,POCountryID,JobDiscr,SendEmail,SendSMS,title,location,reviewername,JobDepartmentString,MaritalStatusString,  
@@ -529,7 +535,7 @@ JobDepartment,OccCat,OccCatString,OccLevelString,OccLevel,PassportNum,DateEmploy
 Citizenship,CitizenshipString, PhysicallyDisabledString,Ethnicity,EthnicityString,Gender,GenderString,isContract,ModifiedBy,NoOfChildren,Relationship,  
 PhysicallyDisabled,SupplierID,TerminationDate,SName,SName2,SCell,sCell2,sEmail,sEmail2,BirthDate,DateCreated,DateModified,isActive,StaffPic,  
 StaffSilo,StaffType,Appr1Picture,Appr2Picture,Appr3Picture,CAppr1Picture,CAppr2Picture,CAppr3Picture,PaypointName,Accountname,BranchName,BranchCode,AccountType,
-PositionTypeName,JobRoleName,PreferredLanguage1Name,PreferredLanguage2Name,ForeignNationalName
+PositionTypeName,JobRoleName,PreferredLanguage1Name,PreferredLanguage2Name,ForeignNationalName,IBANNumber,SwiftCode
 FROM #TEMP  
 where (@isActive IS NULL OR ISNULL(isActive,0) = @isActive)  
 ORDER BY StaffID DESC  
@@ -637,6 +643,8 @@ CASE ISNULL(@SortBy,0)
 	    WHEN 97 THEN 'PreferredLanguage1Name'  
 		WHEN 98 THEN 'PreferredLanguage2Name'
 		WHEN 99 THEN 'ForeignNationalName'
+		WHEN 100 THEN 'IBANNumber'
+		WHEN 101 THEN 'SwiftCode'
                      WHEN 0 THEN 'StaffID' END  
   
 SET @DynamicSQL = 'UPDATE #StaffView SET [RowNumber] = R FROM(SELECT StaffID, ROW_NUMBER() OVER (ORDER BY ' + @Colname + ' ' + ISNULL(@SortOrder,'desc') + ') AS R FROM #StaffView) AS A WHERE A.StaffID = #StaffView.StaffID'  
