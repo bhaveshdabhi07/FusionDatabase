@@ -12,7 +12,8 @@ CREATE PROCEDURE [dbo].[SP_Staff_Booking_Payroll_Report]
 )
 AS
 
-DECLARE @PayrollStaffStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'PAYROLL_STAFF_BOOKING_STATUS')
+DECLARE @PostedStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'POSTED_STATUS_FOR_TIMESHEET_CREATE')
+DECLARE @PayrollStaffStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'PAYROLL_STAFF_SHIFT_BOOKING_STATUS')
 
 Declare @JobRoleIDs Table    
 (    
@@ -53,7 +54,11 @@ where JRD.Class = 'StaffJobRoleDivisions' AND JRD.LinkedTo = SC.JobRoleID FOR JS
 	ISNULL(S.StaffNum,'') as StaffNum,
 	S.Firstname + ' ' + S.Surname as StaffName,
 	ISNULL(SHT.Value,'None') as [ShiftType],
-	Convert(decimal(18,2),ISNULL(SB.Payrate,0)) as [Payrate]
+	Convert(decimal(18,2),ISNULL(SB.Payrate,0)) as [Payrate],
+	EB.FirstName + ' ' + EB.Surname as ExportedBy,
+	SB.DateExported,
+	Convert(decimal(18,2),ISNULL(SB.TotalHours,SB.Hours)) as Hours,
+	SB.StatusID
 From StaffBookingDate SB
 Left Join StaffCalendar SC
 ON SB.StaffCalendarID = SC.StaffCalendarID
@@ -69,6 +74,8 @@ Left Join Users U
 ON SC.CreatedBy = U.UserID
 Left Join Lookup SHT
 ON SB.ShiftTypeID = SHT.LookupID
+Left Join Users EB
+ON SB.ExportedBy = EB.UserID
 Where SC.StaffCalendarID IS NOT NULL
 AND (@ClientName IS NULL OR E.Company LIKE '%'+E.Company+'%')
 AND (@CreatedBy is null OR CharIndex(',' + convert(varchar,SC.CreatedBy) +',' ,  ',' + @CreatedBy + ',') > 0)
@@ -76,5 +83,5 @@ AND (@DivisionID is null OR SC.JobRoleID IN (select JobRoleID from @JobRoleIDs))
 AND (@Status IS NULL OR CharIndex(',' + convert(varchar,SC.StaffCalendarStatusID) +',' ,  ',' + @Status + ',') > 0)
 AND ((@StartDate IS NULL AND @EndDate IS NULL) OR (CAST(SB.Date as date) >= CAST(@StartDate as date) AND CAST(SB.Date as date) <= CAST(@EndDate as date)))
 AND (@BookingIDs IS NULL OR CharIndex(',' + convert(varchar,SC.StaffCalendarID) +',' ,  ',' + @BookingIDs + ',') > 0)
-AND (SB.StatusID != @PayrollStaffStatus)
+AND (SB.StatusID = @PostedStatus OR SB.StatusID = @PayrollStaffStatus)
 GO

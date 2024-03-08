@@ -26,7 +26,8 @@ BEGIN
 
 END
 
-DECLARE @PayrollStaffStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'PAYROLL_STAFF_BOOKING_STATUS')
+DECLARE @PayrollStaffStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'PAYROLL_STAFF_SHIFT_BOOKING_STATUS')
+DECLARE @PayrollStaffBookingStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'PAYROLL_STAFF_BOOKING_STATUS')
 
 IF(ISNULL(@PayrollStaffStatus,'') != '')
 BEGIN
@@ -46,5 +47,32 @@ AND (@DivisionID is null OR SC.JobRoleID IN (select JobRoleID from @JobRoleIDs))
 AND (@Status IS NULL OR CharIndex(',' + convert(varchar,SC.StaffCalendarStatusID) +',' ,  ',' + @Status + ',') > 0)
 AND ((@StartDate IS NULL AND @EndDate IS NULL) OR (CAST(SB.Date as date) >= CAST(@StartDate as date) AND CAST(SB.Date as date) <= CAST(@EndDate as date)))
 AND (@BookingIDs IS NULL OR CharIndex(',' + convert(varchar,SC.StaffCalendarID) +',' ,  ',' + @BookingIDs + ',') > 0)
+END
+
+IF(@BookingIDs IS NOT NULL)
+BEGIN
+	DECLARE @bookingid int
+	DECLARE booking_cursor CURSOR FOR
+	SELECT StaffCalendarID from StaffCalendar where CharIndex(',' + convert(varchar,StaffCalendarID) +',' ,  ',' + @BookingIDs + ',') > 0
+	
+	OPEN booking_cursor
+	
+	FETCH NEXT FROM booking_cursor INTO @bookingid
+	
+	WHILE @@FETCH_STATUS = 0
+	BEGIN
+	    DECLARE @TotalDates int = (select COUNT(*) from StaffBookingDate where StaffCalendarID = @bookingid)
+		DECLARE @TotalPostedDates int = (select COUNT(*) from StaffBookingDate where StaffCalendarID = @bookingid AND StatusID = @PayrollStaffStatus)
+	
+		IF(@TotalDates = @TotalPostedDates)
+		BEGIN
+			update StaffCalendar
+			set StaffCalendarStatusID = @PayrollStaffBookingStatus
+			where StaffCalendarID = @bookingid
+		END
+	    FETCH NEXT FROM emp_cursor INTO @bookingid
+	END
+	CLOSE booking_cursor;
+	DEALLOCATE booking_cursor;
 END
 GO
