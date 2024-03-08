@@ -16,6 +16,7 @@
   [OrAlternative] [bit] NULL,
   [info2] [float] NULL,
   [Order] [int] NULL,
+  [Time] [time] NULL,
   CONSTRAINT [PK_Lookups] PRIMARY KEY CLUSTERED ([LookupID])
 )
 ON [PRIMARY]
