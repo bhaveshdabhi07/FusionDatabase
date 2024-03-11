@@ -17,7 +17,7 @@ DECLARE @QuoteRejectStatus as varchar(100) = (select SettingValue from SystemSet
 DECLARE @B2BQuoteApproveStatus as varchar(100) = (select SettingValue from SystemSetting where SettingName = 'QUOTE_B2B_ACCEPT_STATUS')
 DECLARE @B2BQuoteRejectStatus as varchar(100) = (select SettingValue from SystemSetting where SettingName = 'QUOTE_B2B_REJECT_STATUS')
 
-select Top 1 
+select
 d.DocID,            
 d.DateCompleted,            
 d.EndDate,            
@@ -157,13 +157,15 @@ poeaz.ZoneName as PostalZoneName,
 EntityDivs = JSON_VALUE(    
        REPLACE(    
         (Select _ = CONVERT(varchar,ed.DivisionID) From EntityDivision ed Where ed.EntityID = d.EntityID FOR JSON PATH)    
-        ,'"},{"_":"',','),'$[0]._') 
+        ,'"},{"_":"',','),'$[0]._'),
+stf.Firstname + ' ' + stf.Surname as StaffName
 from COST_ESTIMATE_MASTER d            
 join Entity cl on d.EntityID = cl.EntityID    
 left join Users ps on cl.SalesValueID = ps.StaffID    
 left join Users lg on cl.SalesSolutionID = lg.StaffID    
 left join Users ts on cl.SalesTeleID = ts.StaffID    
-LEFT join (select * from COST_ESTIMATE_DETAIL where ComponentOfLineID IS NULL) qi on d.DocID = qi.DocID            
+LEFT join (select * from COST_ESTIMATE_DETAIL where ComponentOfLineID IS NULL) qi on d.DocID = qi.DocID  
+left join Staff stf on qi.StaffID = stf.StaffID
 LEFT join AccStock stk on qi.StockID = stk.StockID            
 left join Users salrep on d.SalesRepID = salrep.UserID            
 left join Staff salrepstaff on salrep.StaffID = salrepstaff.StaffID      
@@ -183,6 +185,7 @@ left join AccTaxType tt on cl.TaxTypeID = tt.TaxTypeID
 left join AccTaxType ttt on ttt.IsDefault = 1      
 left join (select * from Projects where ISNULL(isJob,0) = 1) p on d.DocID = p.CEDocID  
 left join (select * from Projects where ISNULL(isJob,0) = 1) pp on d.ProjectID = pp.ProjectID  
+
 OUTER APPLY (select top(1)* from EntityAddress where AddressType LIKE '%Physical%' and EntityID  = d.EntityID order by EntityAddressID desc )pAdd
 left join EntityAddressZone pheaz on pAdd.ZoneID = pheaz.EntityAddressZoneID
 OUTER APPLY (select top(1)* from EntityAddress where AddressType LIKE '%Postal%' and EntityID  = d.EntityID order by EntityAddressID desc)poAdd

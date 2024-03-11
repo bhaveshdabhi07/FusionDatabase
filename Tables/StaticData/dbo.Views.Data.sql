@@ -146732,7 +146732,8 @@ FROM
                DefaultBinName as [Default Bin Name],
                A.SerialNo AS [Asset],
                convert(varchar,Cast(isnull(CED.Tax,0) as money),1) + ''%''  as [VAT%],
-               CED.Additional_Text as [comm]
+               CED.Additional_Text as [comm],
+			   CED.StaffID as Staff
     FROM Cost_Estimate_Detail  CED
     LEFT JOIN (SELECT Entityid, Company FROM Entity) E 
                               ON CED.SupplierID = E.Entityid
@@ -146901,7 +146902,8 @@ FROM
                isnull(DefaultBinName,'''') as [Default Bin Name],
                ISNULL(A.SerialNo, '''') AS [Asset],
                '''' as [VAT%],
-               CED.Additional_Text as [comm]
+               CED.Additional_Text as [comm],
+			   CED.StaffID as Staff
     FROM Cost_Estimate_Detail CED
     LEFT JOIN (SELECT LineID, Rank,GroupName FROM COST_ESTIMATE_DETAIL WHERE DocID = @DocID) CEDM
                               ON isnull(CED.ComponentOfLineID,0) = CEDM.LineID
@@ -146951,7 +146953,8 @@ FROM
                '''' as [Default Bin Name],
                '''' AS [Asset],
                '''' as [VAT%],
-               '''' as [comm]
+               '''' as [comm],
+			   '''' as Staff
     FROM Cost_Estimate_Detail DD
     LEFT JOIN (SELECT DocID , ROE FROM Cost_Estimate_Master ) DM
                               ON DD.DocID = DM.DocID 
@@ -147097,7 +147100,7 @@ SET IDENTITY_INSERT #Temp OFF
 ORDER BY [GroupRank],[Rank],[Rank2],[LineID]
 DROP TABLE #Temp
 
-SET NoCount OFF', 0, '2023-08-02 07:44:02.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
+SET NoCount OFF', 0, '2023-08-02 07:44:02.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS');
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1894, N'cv_Project_Jobs', N'', N'--cv_Project_Jobs
 
 SELECT DISTINCT {top}
