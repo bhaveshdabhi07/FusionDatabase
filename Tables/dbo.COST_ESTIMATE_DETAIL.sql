@@ -58,7 +58,6 @@
   [Additional9] [varchar](1000) NULL,
   [Additional10] [varchar](1000) NULL,
   [RevisedToLineID] [bigint] NULL,
-  [StaffID] [int] NULL,
   CONSTRAINT [PK_COST_ESTIMATE_DETAIL] PRIMARY KEY CLUSTERED ([LineID])
 )
 ON [PRIMARY]

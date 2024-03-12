@@ -146733,7 +146733,7 @@ FROM
                A.SerialNo AS [Asset],
                convert(varchar,Cast(isnull(CED.Tax,0) as money),1) + ''%''  as [VAT%],
                CED.Additional_Text as [comm],
-			   CED.StaffID as Staff
+			   CED.GuardLineID as Staff
     FROM Cost_Estimate_Detail  CED
     LEFT JOIN (SELECT Entityid, Company FROM Entity) E 
                               ON CED.SupplierID = E.Entityid
@@ -146903,7 +146903,7 @@ FROM
                ISNULL(A.SerialNo, '''') AS [Asset],
                '''' as [VAT%],
                CED.Additional_Text as [comm],
-			   CED.StaffID as Staff
+			   CED.GuardLineID as Staff
     FROM Cost_Estimate_Detail CED
     LEFT JOIN (SELECT LineID, Rank,GroupName FROM COST_ESTIMATE_DETAIL WHERE DocID = @DocID) CEDM
                               ON isnull(CED.ComponentOfLineID,0) = CEDM.LineID
