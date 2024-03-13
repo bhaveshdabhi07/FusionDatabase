@@ -25,7 +25,9 @@ CREATE PROCEDURE [dbo].[SP_Timeline]
 @QuoteID Int = null,
 @StaffCalendarID Int = null,
 @Search nvarchar(max),
-@IsPopupNote bit
+@IsPopupNote bit,
+@LeaveID Int = null,
+@ClaimID Int = null
 )  
 AS  
 /***************************************************************************  
@@ -179,7 +181,9 @@ from
    AND(@fleetID is NUll OR @fleetID=-1)  
    AND(@QuoteID is NUll OR @QuoteID = -1)  
    AND(@StaffCalendarID is NUll OR A.StaffCalendarID=@StaffCalendarID)  
-  
+   AND(@LeaveID is NUll OR @LeaveID = -1) 
+   AND(@ClaimID is NUll OR @ClaimID = -1)
+	
   UNION ALL  
                             
   SELECT    
@@ -243,6 +247,8 @@ from
   AND(@MachineID Is NUll OR (tl.OriginDocID = @MachineID AND tl.OriginDoc = 'Machine'))  
    AND(@QuoteID Is NUll OR @QuoteID=-1) 
    AND(@StaffCalendarID Is NUll OR CL.StaffCalendarID=@StaffCalendarID) 
+   AND(@LeaveID is NUll OR @LeaveID = -1) 
+   AND(@ClaimID is NUll OR @ClaimID = -1)
                             
   UNION ALL  
                             
@@ -306,7 +312,9 @@ from
   AND(@MachineID Is NUll OR (tl.OriginDocID = @MachineID AND tl.OriginDoc = 'Machine'))  
   AND(@QuoteID Is NUll OR @QuoteID=-1) 
   AND(@StaffCalendarID Is NUll OR A.StaffCalendarID= @StaffCalendarID) 
-  
+  AND(@LeaveID is NUll OR @LeaveID = -1) 
+   AND(@ClaimID is NUll OR @ClaimID = -1)
+
   UNION ALL  
                             
   SELECT          
@@ -368,7 +376,9 @@ from
   AND(@StaffCalendarID Is NUll OR (tl.OriginDocID = @StaffCalendarID AND tl.OriginDoc = 'StaffBooking')
   OR N.StaffCalendarID=@StaffCalendarID) 
   AND(@IsPopupNote='false' or (@IsPopupNote='true' and N.isPopup='true'))
-  
+  AND(@LeaveID is NUll OR @LeaveID = -1) 
+   AND(@ClaimID is NUll OR @ClaimID = -1)
+
     --UNION ALL  
   
   --SELECT CONVERT(varchar, l.DivisionID) + '##Quote' AS [key], l.CreatedBy, l.EntityID, null as EntityContactID, '' AS EntityContactIDStr, 'Quote' AS Expr1  
@@ -650,7 +660,75 @@ from
   LEFt JOIn Users ur   
    on prj.CreatedBy= ur.UserID  
   WHERE prj.StaffCalendarID = @StaffCalendarID
+
+  UNION ALL --LEAVE CREATED--  
   
+  select  
+   CONVERT(varchar, prj.LeaveID) + '##LeaveCreated' AS [key],  
+   prj.UserID as UserID,   
+   null as EntityID,  
+   '' as Company, 
+   null as EntityContactID,  
+   '' AS EntityContactIDStr,  
+   'LeaveCreated' AS Expr1,  
+   '' as Looup,
+   '' AS SubSubType,
+   ur.UserID as CreatedBy,   
+   'Created Leave('+CONVERT(varchar, prj.LeaveID)+')' AS Description,   
+   '' AS Subject,   
+   prj.Date as DateCreated,   
+   prj.Date as Expr4,    
+   '' AS Expr6,   
+   null as DivID,   
+   ur.Firstname + ' ' + ur.Surname AS  Created_By,   
+   null as AssignedTo,   
+   0 AS Perc,   
+   CONVERT(int, prj.LeaveID) AS ID,   
+   prj.Date AS StartDate,   
+   prj.Date AS EndDate,  
+   '' as LeadName,   
+   '' as DealName,  
+   '' as Location,  
+   '' as Comments  
+  from LeaveStatus_Log prj  
+  LEFt JOIn Users ur   
+   on prj.UserID= ur.UserID  
+  WHERE prj.Type='LeaveCreated' and prj.LeaveID=@LeaveID
+  
+  UNION ALL --CLAIM CREATED--  
+  
+  select  
+   CONVERT(varchar, prj.DocID) + '##ClaimCreated' AS [key],  
+   prj.UserID as UserID,   
+   null as EntityID,  
+   '' as Company, 
+   null as EntityContactID,  
+   '' AS EntityContactIDStr,  
+   'ClaimCreated' AS Expr1,  
+   '' as Looup,
+   '' AS SubSubType,
+   ur.UserID as CreatedBy,   
+   'Created Claim('+CONVERT(varchar, prj.DocID)+')' AS Description,   
+   '' AS Subject,   
+   prj.Date as DateCreated,   
+   prj.Date as Expr4,    
+   '' AS Expr6,   
+   null as DivID,   
+   ur.Firstname + ' ' + ur.Surname AS  Created_By,   
+   null as AssignedTo,   
+   0 AS Perc,   
+   CONVERT(int, prj.DocID) AS ID,   
+   prj.Date AS StartDate,   
+   prj.Date AS EndDate,  
+   '' as LeadName,   
+   '' as DealName,  
+   '' as Location,  
+   '' as Comments  
+  from ClaimStatus_Log prj  
+  LEFt JOIn Users ur   
+   on prj.UserID= ur.UserID  
+  WHERE prj.Type='ClaimCreated' and prj.DocID=@ClaimID
+
   UNION ALL --JOB STATUS LOG--  
   
   select   
@@ -1222,7 +1300,8 @@ from
    ON ed.DocStatusID = s.LookupID  
   left join Lookup dt   
    ON ed.DocTypeID = dt.LookupID  
-  WHERE (@EntityId IS NULL OR ISNULL(ed.EntityID, 0) = @EntityId) AND (@IsDeal Is NUll OR ((@IsDeal = 0 AND ed.LeadID = @LeadId) OR (@IsDeal = 1 AND ed.DealID = @LeadId)))  
+  WHERE 
+  (@EntityId IS NULL OR ISNULL(ed.EntityID, 0) = @EntityId) AND (@IsDeal Is NUll OR ((@IsDeal = 0 AND ed.LeadID = @LeadId) OR (@IsDeal = 1 AND ed.DealID = @LeadId)))  
     AND (@TicketID Is NUll OR (ed.TicketID = @TicketID OR ISNULL(ed.TicketID,1) = ISNULL(@LinkedTicketID,0)))  
   AND (@ActionID is NUll OR ed.actionid = @ActionID)  
   AND (@ProjectID Is NUll OR ed.ProjectID = @ProjectID)  
@@ -1236,6 +1315,8 @@ from
   AND(@fleetID is NUll OR @fleetID=-1)  
   AND(@QuoteID is NUll OR ed.LinkedCostEstimateDetailID = @QuoteID)  
   AND(@StaffCalendarID Is NUll OR @StaffCalendarID=-1)  
+  AND(@LeaveID is NUll OR @LeaveID = -1) 
+  AND(@ClaimID is NUll OR @ClaimID = -1)
 
   Union All
 
@@ -1361,8 +1442,10 @@ from
       (@Module = 'Staff' AND e.ModuleName = 'Staff' AND e.DocID = @StaffID) OR  
    (@Module = 'Machine' AND e.ModuleName = 'Machine' AND e.DocID = @MachineID)  OR
    (@Module = 'Quote' AND e.ModuleName = 'Quote' AND e.DocID = @QuoteID)  OR
-   ((@Module = 'StaffBooking' OR @Module = 'STAFF' OR @Module = 'DETAILS') AND e.ModuleName = 'StaffBooking' AND e.DocID = @StaffCalendarID)  
-  
+   ((@Module = 'StaffBooking' OR @Module = 'STAFF' OR @Module = 'DETAILS') 
+   AND e.ModuleName = 'StaffBooking' AND e.DocID = @StaffCalendarID) OR
+   (@Module = 'Leave' AND e.ModuleName = 'Leave' AND e.DocID = @LeaveID) OR
+   (@Module = 'Claim' AND e.ModuleName = 'Claim' AND e.DocID = @ClaimID) 
   UNION ALL  
   
   select   
@@ -1407,7 +1490,10 @@ from
     (@Module = 'Staff' AND s.Module = 'Staff' AND s.DocID = @StaffID) OR   
    (@Module = 'Machine' AND s.Module = 'Machine' AND s.DocID = @MachineID)  OR
     (@Module = 'Quote' AND s.Module = 'Quote' AND s.DocID = @QuoteID)  OR
-	((@Module = 'StaffBooking' OR @Module = 'STAFF' OR @Module = 'DETAILS') AND s.Module = 'StaffBooking' AND s.DocID = @StaffCalendarID) 
+	((@Module = 'StaffBooking' OR @Module = 'STAFF' OR @Module = 'DETAILS') 
+	AND s.Module = 'StaffBooking' AND s.DocID = @StaffCalendarID) OR
+	(@Module = 'Leave' AND s.Module = 'Leave' AND s.DocID = @LeaveID) OR
+   (@Module = 'Claim' AND s.Module = 'Claim' AND s.DocID = @ClaimID) 
   
   UNION ALL --ONBOARD STATUS LOG--  
   
@@ -1811,7 +1897,7 @@ from
    on (s.StaffID= u.StaffID)  
   left join Lookup ds   
    on (scp.Type=ds.LookupID)  
-  --WHERE scp.StaffID = @StaffID  
+  WHERE scp.StaffID = @StaffID  
   
   UNION ALL --Staff Termination Log--  
   
@@ -2098,7 +2184,81 @@ from
    on l.UserID = u.UserID  
   left join Staff s   
    on u.StaffID = s.StaffID  
-  WHERE l.DocID = @QuoteID  
+  WHERE l.DocID = @QuoteID
+  
+  UNION ALL --Leave STATUS LOG--  
+  
+  select  
+   CONVERT(varchar, l.ID) + '##StatusLog' AS [key],  
+   l.UserID,   
+   null as EntityID,  
+   '' as Company,   
+   null as EntityContactID,   
+   '' AS EntityContactIDStr,  
+      'StatusLog' AS Expr1,  
+   null as Looup,
+   '' AS SubSubType,
+   u.UserID as CreatedBy,  
+   isnull(l.Status,'-') +' => ' + l.CurrentStatus AS Description,   
+   '' AS Subject,  
+   l.Date as DateCreated,   
+   l.Date as Expr4,    
+   isnull(l.Status,'-') + ' => ' + l.CurrentStatus AS Expr6,   
+   null as DivID,   
+   U.FirstName + ' ' + U.Surname AS Created_By,   
+   l.UserID as AssignedTo,   
+   0 AS Perc,   
+   CONVERT(int, l.ID) AS ID,   
+   l.Date AS StartDate,   
+   l.Date AS EndDate,  
+   '' as LeadName,   
+   '' as DealName,  
+   '' as Location,  
+   '' as Comments  
+  from LeaveStatus_Log l  
+  Left Join Users u   
+   on l.UserID = u.UserID  
+  left join Staff s   
+   on u.StaffID = s.StaffID  
+  WHERE l.Type ='Status' and l.LeaveID = @LeaveID
+
+    UNION ALL --Claim STATUS LOG--  
+  
+  select  
+   CONVERT(varchar, l.ID) + '##StatusLog' AS [key],  
+   l.UserID,   
+   l.EntityID as EntityID,  
+   et.Company as Company,   
+   null as EntityContactID,   
+   '' AS EntityContactIDStr,  
+      'StatusLog' AS Expr1,  
+   null as Looup,
+   '' AS SubSubType,
+   u.UserID as CreatedBy,  
+   isnull(l.Status,'-') +' => ' + l.CurrentStatus AS Description,   
+   '' AS Subject,  
+   l.Date as DateCreated,   
+   l.Date as Expr4,    
+   isnull(l.Status,'-') + ' => ' + l.CurrentStatus AS Expr6,   
+   null as DivID,   
+   U.FirstName + ' ' + U.Surname AS Created_By,   
+   l.UserID as AssignedTo,   
+   0 AS Perc,   
+   CONVERT(int, l.ID) AS ID,   
+   l.Date AS StartDate,   
+   l.Date AS EndDate,  
+   '' as LeadName,   
+   '' as DealName,  
+   '' as Location,  
+   '' as Comments  
+  from ClaimStatus_Log l  
+  Left Join Entity et  
+   on l.EntityID = et.EntityID 
+  Left Join Users u   
+   on l.UserID = u.UserID  
+  left join Staff s   
+   on u.StaffID = s.StaffID  
+  WHERE l.Type ='Status' and l.DocID = @ClaimID
   
  ) AS A_1  
  LEFT JOIN Lookup LD   
