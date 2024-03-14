@@ -24,8 +24,8 @@ CREATE PROCEDURE [dbo].[SP_Timeline]
 @fleetID Int = null,  
 @QuoteID Int = null,
 @StaffCalendarID Int = null,
-@Search nvarchar(max),
-@IsPopupNote bit,
+@Search nvarchar(max) = null,
+@IsPopupNote bit = 0,
 @LeaveID Int = null,
 @ClaimID Int = null
 )  

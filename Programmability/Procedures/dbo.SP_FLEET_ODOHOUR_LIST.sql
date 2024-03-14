@@ -15,6 +15,7 @@ if @Length = -1 Set @Length = 2147483647
 
 
 Declare @VehicleTypeID int=(select Top 1 LookupID from Lookup where Class='ODODescType' and Value='Vehicle')
+Declare @FridgeTypeID int=(select Top 1 LookupID from Lookup where Class='ODODescType' and Value='Fridge')
 select odo.ODOHourID,odo.FleetID,od.ODODescTypeID,isnull(od.Description,odo.Description) as Description,
 odt.Value as DescType,
 odo.CloseReadingNum,
@@ -39,13 +40,23 @@ Declare @TotalKm int=0
 Select TOP 1 @TotalKm=sum(fls.Total) from
 (Select
 FLT.FleetID,
-FLT.ODODescriptionID,
 MAX(FLT.CloseReadingNum)-MIN(FLT.CloseReadingNum) Total
 From FleetODOAndHours FLT
-where FleetID=@FleetID
-Group by FLT.FleetID,FLT.ODODescriptionID) fls
+join ODODescription od on FLT.ODODescriptionID = od.ODODescriptionID
+where FLT.FleetID=@FleetID AND od.ODODescTypeID = @VehicleTypeID
+Group by FLT.FleetID) fls
 
-select @Count [RowCount],@Distance [Total],@TotalKm [TotalKm],*,CloseReadingNum-isnull(PreviousReading,CloseReadingNum) Distance from #FleetODOHours
+Declare @TotalFridgeHours int=0
+Select TOP 1 @TotalFridgeHours=sum(fls.Total) from
+(Select
+FLT.FleetID,
+MAX(FLT.CloseReadingNum)-MIN(FLT.CloseReadingNum) Total
+From FleetODOAndHours FLT
+join ODODescription od on FLT.ODODescriptionID = od.ODODescriptionID
+where FLT.FleetID=@FleetID AND od.ODODescTypeID = @FridgeTypeID
+Group by FLT.FleetID) fls
+
+select @Count [RowCount],@Distance [Total],@TotalKm [TotalKm],@TotalFridgeHours [TotalFridgeHours],*,CloseReadingNum-isnull(PreviousReading,CloseReadingNum) Distance from #FleetODOHours
 order by ReadingDate desc,CloseReadingNum desc
 OFFSET     @Start ROWS       -- skip 10 rows
 FETCH NEXT @Length ROWS ONLY

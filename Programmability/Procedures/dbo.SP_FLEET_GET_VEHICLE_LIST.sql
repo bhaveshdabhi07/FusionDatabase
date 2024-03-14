@@ -65,7 +65,8 @@ CREATE PROCEDURE [dbo].[SP_FLEET_GET_VEHICLE_LIST] --@RoleID = 1, @UserID =1,@St
 @AvgValExVat AS NVARCHAR(MAX) = null,
 @SoldInfo AS NVARCHAR(MAX) = null,
 @Total1 AS NVARCHAR(MAX) = null,
-@Total2 AS NVARCHAR(MAX) = null
+@Total2 AS NVARCHAR(MAX) = null,
+@TotalFridgeHours AS NVARCHAR(MAX) = null
 )  
 AS  
 /***************************************************************************  
@@ -160,6 +161,7 @@ LatestDistance int
 join Lookup st on od.ODODescStatusID=st.LookupID
     where od.ODODescTypeID=@VehicleTypeID and st.Value='Active'
 )    
+
 Insert Into #LastODOKms (FleetID,ODODescriptionID, CloseReadingNum, ReadingDate, ODODescription, PreviousReading, LatestDistance)  
 SELECT FleetID,ODODescriptionID,CloseReadingNum,ReadingDate,ODODescription,PreviousReading,CloseReadingNum-isnull(PreviousReading,CloseReadingNum) LatestDistance  
 FROM cte    
@@ -202,6 +204,29 @@ CloseReadingNum,PreviousReading, ODODescription, RN,LatestHrs)
 SELECT *,CloseReadingNum-isnull(PreviousReading,CloseReadingNum)
 FROM cte    
 WHERE rn = 1  
+
+
+IF OBJECT_ID(N'tempdb..#TotalFridgeHours', 'U') IS NOT NULL BEGIN DROP TABLE #TotalFridgeHours END  
+CREATE TABLE #TotalFridgeHours  
+(  
+ID int IDENTITY(1,1) NOT NULL,  
+FleetID int,  
+TotalFridgehours int
+)  
+    
+;WITH cte AS    
+(    
+    SELECT fh.FleetID,
+	MAX(fh.CloseReadingNum)-MIN(fh.CloseReadingNum) Total
+    FROM FleetODOAndHours fh    
+    join ODODescription od on fh.ODODescriptionID=od.ODODescriptionID  
+join Lookup st on od.ODODescStatusID=st.LookupID
+    where od.ODODescTypeID=@FridgeTypeID and st.Value='Active'
+	Group by fh.FleetID
+)    
+Insert Into #TotalFridgeHours (FleetID, TotalFridgehours)
+SELECT *
+FROM cte  
   
   
   IF OBJECT_ID(N'tempdb..#LastService', 'U') IS NOT NULL BEGIN DROP TABLE #LastService END  
@@ -366,7 +391,8 @@ TowbarTailLiftEtc varchar(200),
 AvgValExVat decimal(18,2),
 SoldInfo decimal(18,2),
 Total1 decimal(18,2),
-Total2 decimal(18,2)
+Total2 decimal(18,2),
+TotalFridgeHours int
 )  
   
 insert into #List  
@@ -434,7 +460,8 @@ bd.TowbarTailLiftEtc,
 bd.AvgValExVat,
 bd.SoldInfo,
 bd.Total1,
-bd.Total2
+bd.Total2,
+odohrs.TotalFridgehours
 from FleetDetails bd  
 left join Users u on bd.ModifiedBy = u.UserID  
 LEFT join Staff stf on u.StaffID = stf.StaffID  
@@ -450,6 +477,7 @@ left join Lookup td on bd.TrackingDeviceID = td.LookupID
 left join Lookup sr on bd.ShortRangeFuelTankID = sr.LookupID  
 left join Lookup lr on bd.LongRangeFuelTankID = lr.LookupID  
 left join #LastODOKms odokm on bd.fleetID = odokm.fleetID  
+left join #TotalFridgeHours odohrs on bd.fleetID = odohrs.fleetID 
 left join #KmNextServices ns on bd.fleetID = ns.fleetID  
 left join #LatestFleetCertificate fcert on bd.fleetID = fcert.FleetID  
 left join Lookup fcertst on fcert.FleetCertificateStatusID = fcertst.LookupID  
@@ -488,6 +516,7 @@ where
 (@SoldInfo IS NULL OR bd.SoldInfo LIKE '%'+@SoldInfo+'%') AND
 (@Total1 IS NULL OR bd.Total1 LIKE '%'+@Total1+'%') AND
 (@Total2 IS NULL OR bd.Total2 LIKE '%'+@Total2+'%') AND
+(@TotalFridgeHours IS NULL OR odohrs.TotalFridgehours LIKE '%'+@TotalFridgeHours+'%') AND
 (@ODOHoursDescription IS NULL OR bd.fleetID IN (select FleetID from @FleetIDs)) AND  
 (@ODOHoursInactiveClosingReadings IS NULL OR bd.fleetID IN (select FleetID from @FleetIDs)) AND  
 (@ODOHoursStatus IS NULL OR bd.fleetID IN (select FleetID from @FleetIDs)) AND  
@@ -625,6 +654,8 @@ CASE WHEN @SortOrder = 'asc' AND @SortBy = 60 THEN B.Total1 END,
 CASE WHEN @SortOrder = 'desc' AND @SortBy = 60 THEN B.Total1 END desc,  
 CASE WHEN @SortOrder = 'asc' AND @SortBy = 61 THEN B.Total2 END,  
 CASE WHEN @SortOrder = 'desc' AND @SortBy = 61 THEN B.Total2 END desc,  
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 62 THEN B.TotalFridgeHours END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 62 THEN B.TotalFridgeHours END desc,  
 CASE WHEN @SortOrder is null AND @SortBy = 0 THEN B.ModifiedDate END desc  
 OFFSET     @Start ROWS       -- skip 10 rows  
 FETCH NEXT @Length ROWS ONLY  
