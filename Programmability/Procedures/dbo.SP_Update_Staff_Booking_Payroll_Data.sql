@@ -28,6 +28,7 @@ END
 
 DECLARE @PayrollStaffStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'PAYROLL_STAFF_SHIFT_BOOKING_STATUS')
 DECLARE @PayrollStaffBookingStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'PAYROLL_STAFF_BOOKING_STATUS')
+DECLARE @PostedStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'POSTED_STATUS_FOR_TIMESHEET_CREATE')
 
 IF(ISNULL(@PayrollStaffStatus,'') != '')
 BEGIN
@@ -47,6 +48,7 @@ AND (@DivisionID is null OR SC.JobRoleID IN (select JobRoleID from @JobRoleIDs))
 AND (@Status IS NULL OR CharIndex(',' + convert(varchar,SC.StaffCalendarStatusID) +',' ,  ',' + @Status + ',') > 0)
 AND ((@StartDate IS NULL AND @EndDate IS NULL) OR (CAST(SB.Date as date) >= CAST(@StartDate as date) AND CAST(SB.Date as date) <= CAST(@EndDate as date)))
 AND (@BookingIDs IS NULL OR CharIndex(',' + convert(varchar,SC.StaffCalendarID) +',' ,  ',' + @BookingIDs + ',') > 0)
+AND (SB.StatusID = @PostedStatus)
 END
 
 IF(@BookingIDs IS NOT NULL)
