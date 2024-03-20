@@ -360,7 +360,9 @@ FROM
 		EAA.Province,
 		ISNULL(sb.Value,'') as Salesboard,
 LD.SalesboardID,
-ISNULL(sb.Colour,'#373b3c') as SalesboardColor
+ISNULL(sb.Colour,'#373b3c') as SalesboardColor,
+proj.ProjectID,
+proj.ProjectName
 	FROM LeadDetails AS LD
 	LEFT JOIN (Select EntityID, VATNum, Email, Switchboard, Company From Entity) EN 
 		ON LD.EntityID = EN.EntityID
@@ -397,6 +399,8 @@ ISNULL(sb.Colour,'#373b3c') as SalesboardColor
 		ON LD.SalesPresalesID = PRESALE.StaffID
 	LEFT JOIN Users AS PRESALE1 
 		ON PRESALE.StaffID = PRESALE1.StaffID
+	LEFT JOIN Projects proj
+		ON LD.LeadID = proj.LeadID
 	LEFT JOIN (Select StaffID, Firstname, Surname, StaffPicture From Staff) AS TELESALE 
 		ON LD.SalesTeleID = TELESALE.StaffID
 	LEFT JOIN (Select UserID, StaffID, FirstName, Surname From Users) AS TELESALE1 
@@ -662,7 +666,9 @@ SELECT
 	CBS.StaffPicture as CreatedByPicture,
 	ISNULL(sb.Value,'') as Salesboard,
 LD.SalesboardID,
-ISNULL(sb.Colour,'#373b3c') as SalesboardColor
+ISNULL(sb.Colour,'#373b3c') as SalesboardColor,
+proj.ProjectID,
+proj.ProjectName
 FROM LeadDetails AS LD
 LEFT OUTER JOIN Entity AS EN 
 	ON LD.EntityID = EN.EntityID
@@ -690,6 +696,8 @@ LEFT JOIN COST_ESTIMATE_MASTER AS CEM
 	ON LD.LeadID = CEM.PipelineLeadFromId
 LEFT JOIN Lookup AS typ 
 	ON LD.EntityTypeID = typ.LookupID
+LEFT JOIN Projects proj
+		ON LD.LeadID = proj.LeadID
 LEFT JOIN (Select LookupID, Class, VAlue, Colour From Lookup) sb ON LD.SalesboardID = sb.LookupID
 LEFT JOIN LinkLookup AS styp 
 	ON LD.EntitySubTypeID = styp.LinkLookupID
