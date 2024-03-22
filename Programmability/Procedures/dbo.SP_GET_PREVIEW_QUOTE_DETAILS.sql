@@ -17,7 +17,7 @@ DECLARE @QuoteRejectStatus as varchar(100) = (select SettingValue from SystemSet
 DECLARE @B2BQuoteApproveStatus as varchar(100) = (select SettingValue from SystemSetting where SettingName = 'QUOTE_B2B_ACCEPT_STATUS')
 DECLARE @B2BQuoteRejectStatus as varchar(100) = (select SettingValue from SystemSetting where SettingName = 'QUOTE_B2B_REJECT_STATUS')
 
-select Top 1 
+select 
 d.DocID,            
 d.DateCompleted,            
 d.EndDate,            
@@ -157,7 +157,8 @@ poeaz.ZoneName as PostalZoneName,
 EntityDivs = JSON_VALUE(    
        REPLACE(    
         (Select _ = CONVERT(varchar,ed.DivisionID) From EntityDivision ed Where ed.EntityID = d.EntityID FOR JSON PATH)    
-        ,'"},{"_":"',','),'$[0]._') 
+        ,'"},{"_":"',','),'$[0]._'),
+d.QLinkExpired
 from COST_ESTIMATE_MASTER d            
 join Entity cl on d.EntityID = cl.EntityID    
 left join Users ps on cl.SalesValueID = ps.StaffID    
