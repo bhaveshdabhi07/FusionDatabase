@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_GET_QUOTE_DETAILS]            
 (@DocID int)            
 AS            
@@ -86,8 +85,8 @@ qi.ReportCategoryID,
 ISNULL(qi.CostPriceEx,0) as CostPriceEx      ,  
 ISNULL(qi.PriceEx,0) as PriceEx,        
 ISNULL(qi.DiscPerc,0) as DiscPerc,              
-qi.TaxTypeID,            
-ISNULL(qi.Tax,0) as Tax,            
+ISNULL(qi.TaxTypeID,ISNULL(tt.TaxTypeID,ISNULL(ttt.TaxTypeID,null))) as TaxTypeID,            
+ISNULL(qi.Tax,ISNULL(tt.TaxPercentage,ISNULL(ttt.TaxPercentage,0))) as Tax,             
 qi.MarkupPerc,            
 qi.WastePerc,            
 qi.Comments,            
@@ -134,12 +133,12 @@ atc.CostPriceEx as TransportCost,
 (CASE WHEN usf.UserStockFavouriteID IS NOT NULL THEN 1 ELSE 0 END) as isFav,
 (qi.PriceEx * qi.Qty* ((100 - (qi.DiscPerc)) / 100)) as TotalExcl,
 (qi.PriceEx * qi.Qty * ((100 - (qi.DiscPerc)) / 100)* (qi.Tax / 100 + 1)) as TotalIncl,
-(qi.CostPriceEx * qi.Qty) as TotalCost
+(ISNULL(qi.CostPriceEx,0) * ISNULL(qi.Qty,0)) as TotalCost
 from COST_ESTIMATE_MASTER d            
 join Entity cl on d.EntityID = cl.EntityID  
 left join AccASSET ass on d.MasterAssetID = ass.AssetID
 left join AccStock assstk on ass.StockID = assstk.StockID
-LEFT join (select * from COST_ESTIMATE_DETAIL where ComponentOfLineID IS NULL) qi on d.DocID = qi.DocID  
+LEFT join COST_ESTIMATE_DETAIL qi on d.DocID = qi.DocID  
 left join Staff stf on qi.GuardLineID = stf.StaffID
 LEFT join AccStock stk on qi.StockID = stk.StockID            
 left join Users salrep on d.SalesRepID = salrep.UserID            
@@ -158,6 +157,8 @@ left join TRANSPORT_COST_DETAIL tcd on d.DocID = tcd.DocID AND qi.LineID = tcd.L
 left join AccTranportCost atc on tcd.TransportCostID = atc.TransportCostID            
 left join QuoteStationary qs on d.DocID = qs.QuoteID            
 left join Stationaries s on qs.StationaryID = s.ID   
+left join AccTaxType tt on cl.TaxTypeID = tt.TaxTypeID            
+left join AccTaxType ttt on ttt.IsDefault = 1 
 left join (select * from Projects where ISNULL(isJob,0) = 1) pp on d.ProjectID = pp.ProjectID  
 left join UserStockFavourite usf on qi.StockID = usf.StockID
 where d.DocID = @DocID
