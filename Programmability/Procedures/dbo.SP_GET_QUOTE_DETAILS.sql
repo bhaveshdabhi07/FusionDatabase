@@ -3,14 +3,14 @@ GO
 CREATE PROCEDURE [dbo].[SP_GET_QUOTE_DETAILS]            
 (@DocID int)            
 AS            
-/***************************************************************************              
-Created by        :     Bhavesh Dabhi              
-Created date      :     2024/03/15              
-Last modified by  :                  
-Last modified     :                  
-Comments   :            
-***************************************************************************/      
-  
+--/***************************************************************************              
+--Created by        :     Bhavesh Dabhi              
+--Created date      :     2024/03/15              
+--Last modified by  :     Freddy             
+--Last modified     :     2024/03/25             
+--Comments   :            
+--***************************************************************************/      
+--DECLARE @DocID int = 83388
 DECLARE @DisplayAccountNumber varchar(50)= (select SettingValue from SystemSetting where SettingName = 'DISPLAY_ACCOUNT_NUMBER_WITH_COMPANY')
 
 select
@@ -25,21 +25,21 @@ d.Tax,
 d.ClientPO,            
 d.DivisionID,              
 d.Currency,            
-d.Descr,   
+d.Descr,  
 accstat.Value as AccountStatus,
 ISNULL(accstat.Colour,'#000000') as AccountStatusColor,
 payterm.Value as PaymentTermsName,
 ISNULL(payterm.Colour,'#000000') as PaymentTermsColor,
-d.SalesRepID, 
-d.ValueAddRepID, 
-d.TeleSalesRepID, 
-d.SolutionRepID, 
+d.SalesRepID,
+d.ValueAddRepID,
+d.TeleSalesRepID,
+d.SolutionRepID,
 d.AttentionOf,              
 d.DateCreated,            
 d.CreatedBy,    
 d.DateCreated as DocDate,
 d.Memo,            
-d.TermCondition, 
+d.TermCondition,
 d.Address,
 d.City,
 d.Region as State,
@@ -48,7 +48,7 @@ d.QuoteType,
 d.PipelineLeadFromId as LinkedLeadID,
 d.MasterAssetID,
 salrep.FirstName + ' ' + salrep.Surname as SalesRepName,
-entcont.FirstName + ' ' + entcont.Surname as ContactDetails, 
+entcont.FirstName + ' ' + entcont.Surname as ContactDetails,
 cl.Company + (CASE WHEN @DisplayAccountNumber = 'TRUE' THEN ' - ' + cl.accountnum ELSE '' END) as CompanyName,            
 ISNULL(ass.SerialNo,'') + ' - ' + assstk.StockDescription as AssetName,            
 d.RevisedToDoc as RevisedOfDocID,
@@ -58,7 +58,7 @@ d.ScopeOfWork,
 d.B2BDealerClientID,            
 d.B2BDealerContactID,        
 bdc.Company as B2BDealerClient,
-bdcont.FirstName + ' ' + bdcont.Surname as B2BDealerContact, 
+bdcont.FirstName + ' ' + bdcont.Surname as B2BDealerContact,
 pp.ProjectID as JobID,
 pp.ProjectName as JobName,
 st.LookupID as StatusID,
@@ -74,7 +74,7 @@ d.QuoteSourceID,
 d.OrderTypeID,
 d.OrderTypeID2,
 d.DeliveryDate as DelDate,
-d.IsQlinkEdit,           
+d.IsQlinkEdit,          
 ISNULL(qi.LineID,0) as LineID,              
 qi.StockID,            
 qi.StockDescription,            
@@ -86,7 +86,7 @@ ISNULL(qi.CostPriceEx,0) as CostPriceEx      ,
 ISNULL(qi.PriceEx,0) as PriceEx,        
 ISNULL(qi.DiscPerc,0) as DiscPerc,              
 ISNULL(qi.TaxTypeID,ISNULL(tt.TaxTypeID,ISNULL(ttt.TaxTypeID,null))) as TaxTypeID,            
-ISNULL(qi.Tax,ISNULL(tt.TaxPercentage,ISNULL(ttt.TaxPercentage,0))) as Tax,             
+ISNULL(qi.Tax,ISNULL(tt.TaxPercentage,ISNULL(ttt.TaxPercentage,0))) as Tax,            
 qi.MarkupPerc,            
 qi.WastePerc,            
 qi.Comments,            
@@ -95,17 +95,17 @@ ISNULL(qi.SplitQty,'0')as X,
 ISNULL(qi.SplitLength,'0') as Y,            
 ISNULL(qi.Currency_ROE,0) as Currency_ROE,            
 qi.Currency_Type,            
-ISNULL(qi.ROE_Amount,0) as ROE_Amount,       
+ISNULL(qi.ROE_Amount,0) as ROE_Amount,      
 CAST(0 as float) as QtyAvailable,
 ISNULL(stk.StockImage,'/Uploads/Stock/NoimageStock.jpg') as StockImage,            
 qi.Additional_Text,            
 qi.GroupName,            
-qi.Rank, 
+qi.Rank,
 qi.RevisedToLineID,
 qi.GuardLineID as StaffID,
 ISNULL(stk.Weight,0) as StockWeight,            
 ISNULL(stk.Width,0) as StockWidth,            
-ISNULL(stk.Length,0) as StockLength, 
+ISNULL(stk.Length,0) as StockLength,
 stf.Firstname + ' ' + stf.Surname as StaffName,
 c.Value as StockContainer,
 ISNULL(asp.NoDiscountAllowed,0) as NoDiscountAllowed,
@@ -142,12 +142,12 @@ LEFT join COST_ESTIMATE_DETAIL qi on d.DocID = qi.DocID
 left join Staff stf on qi.GuardLineID = stf.StaffID
 LEFT join AccStock stk on qi.StockID = stk.StockID            
 left join Users salrep on d.SalesRepID = salrep.UserID            
-left join Staff salrepstaff on salrep.StaffID = salrepstaff.StaffID   
+left join Staff salrepstaff on salrep.StaffID = salrepstaff.StaffID  
 left join EntityContact entcont on d.AttentionOf = entcont.EntityContactID    
 LEFT join B2B_DealerClients bdc on d.B2BDealerClientID = bdc.DealerClientID
 LEFT join B2B_DealerContacts bdcont on d.B2BDealerContactID = bdcont.DealerContactID
-left join (select * from Lookup where Class = 'quotestatus')st on d.DocStatus = st.Value 
-left join Lookup accstat on cl.AccStatID = accstat.LookupID 
+left join (select * from Lookup where Class = 'quotestatus')st on d.DocStatus = st.Value
+left join Lookup accstat on cl.AccStatID = accstat.LookupID
 left join Lookup payterm on cl.PaymentTerms = payterm.LookupID            
 left join LinkLookup c on qi.ContainerID = c.LinkLookupID            
 left join AccStockPrice asp on stk.StockID = asp.StockId AND c.LinkedTo = asp.DivisionId AND qi.PriceCategoryID = asp.PriceCategoryID            
@@ -155,10 +155,10 @@ left join Rental r on qi.LineID = r.LineID
 left join Hume_QuoteReportMapping hrm on qi.LineID = hrm.QuoteLineID        
 left join TRANSPORT_COST_DETAIL tcd on d.DocID = tcd.DocID AND qi.LineID = tcd.LineID    
 left join AccTranportCost atc on tcd.TransportCostID = atc.TransportCostID            
-left join QuoteStationary qs on d.DocID = qs.QuoteID            
-left join Stationaries s on qs.StationaryID = s.ID   
+left join (Select QuoteID, MAX(StationaryID) as StationaryID, MAX(Description) as [Description] From QuoteStationary Where StationaryID IS NOT NULL Group By QuoteID) qs on d.DocID = qs.QuoteID            
+left join Stationaries s on qs.StationaryID = s.ID  
 left join AccTaxType tt on cl.TaxTypeID = tt.TaxTypeID            
-left join AccTaxType ttt on ttt.IsDefault = 1 
+left join AccTaxType ttt on ttt.IsDefault = 1
 left join (select * from Projects where ISNULL(isJob,0) = 1) pp on d.ProjectID = pp.ProjectID  
 left join UserStockFavourite usf on qi.StockID = usf.StockID
 where d.DocID = @DocID
