@@ -6,9 +6,9 @@ AS
 --/***************************************************************************              
 --Created by        :     Bhavesh Dabhi              
 --Created date      :     2024/03/15              
---Last modified by  :     Freddy             
---Last modified     :     2024/03/25             
---Comments   :            
+--Last modified by  :     Bhavesh Dabhi             
+--Last modified     :     2024/03/26             
+--Comments			:     Removed the code that added for removing the duplication of entries that added by Freddy    
 --***************************************************************************/      
 --DECLARE @DocID int = 83388
 DECLARE @DisplayAccountNumber varchar(50)= (select SettingValue from SystemSetting where SettingName = 'DISPLAY_ACCOUNT_NUMBER_WITH_COMPANY')
@@ -155,7 +155,7 @@ left join Rental r on qi.LineID = r.LineID
 left join Hume_QuoteReportMapping hrm on qi.LineID = hrm.QuoteLineID        
 left join TRANSPORT_COST_DETAIL tcd on d.DocID = tcd.DocID AND qi.LineID = tcd.LineID    
 left join AccTranportCost atc on tcd.TransportCostID = atc.TransportCostID            
-left join (Select QuoteID, MAX(StationaryID) as StationaryID, MAX(Description) as [Description] From QuoteStationary Where StationaryID IS NOT NULL Group By QuoteID) qs on d.DocID = qs.QuoteID            
+left join QuoteStationary qs on d.DocID = qs.QuoteID            
 left join Stationaries s on qs.StationaryID = s.ID  
 left join AccTaxType tt on cl.TaxTypeID = tt.TaxTypeID            
 left join AccTaxType ttt on ttt.IsDefault = 1
