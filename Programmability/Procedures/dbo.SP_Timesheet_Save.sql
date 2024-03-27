@@ -46,7 +46,9 @@ AS
 BEGIN
 	Declare @AllowZero nvarchar(10)
 	SET @AllowZero = (select Top 1 SettingValue from SystemSetting where SettingModule='Timesheet' and SettingName='TIMESHEET_ALLOW_ZERO')
-	--select Top 1 @AllowZero=SettingValue from SystemSetting where SettingModule='Timesheet' and SettingName='TIMESHEET_ALLOW_ZERO'
+	
+	Declare @Status nvarchar(100)
+	SET @Status = (select Top 1 Value from Lookup where Class='DevApptStatus' and LookupID=@StatusID)
 
 	DECLARE @Results as Table
 	(
@@ -59,13 +61,13 @@ BEGIN
 	*************************************************************************************/
 	IF isnull(@DevApptID,0) = 0
 	BEGIN
-	INSERT INTO DevAppointment (EntityID,ProjectID, ModuleID, [Date], [EndDate], IsAllDayAppt, [Notes], [GeneralDescription], CreateUserId, ForUserId, NeedInvoice, DevApptStatus, UniqueGroupID,ClientActivityListItemID,Completed)
+	INSERT INTO DevAppointment (EntityID,ProjectID, ModuleID, [Date], [EndDate], IsAllDayAppt, [Notes], [GeneralDescription], CreateUserId, ForUserId, NeedInvoice, DevApptStatus, UniqueGroupID,ClientActivityListItemID,Completed,DatePosted)
 	OUTPUT INSERTED.DevApptID INTO @Results(DevApptID)
-	SELECT @EntityID, @ProjectID, @ModuleID, @TimesheetDate, DateAdd(minute, @HoursDone * 60.00, @TimesheetDate), 0, @Comments, @ReferenceNo, @CurrentUserID, @ForUserID, @BillingStatusID, @StatusID, @UniqueGroupID,@ClientActivityListItemID, @Completed
+	SELECT @EntityID, @ProjectID, @ModuleID, @TimesheetDate, DateAdd(minute, @HoursDone * 60.00, @TimesheetDate), 0, @Comments, @ReferenceNo, @CurrentUserID, @ForUserID, @BillingStatusID, @StatusID, @UniqueGroupID,@ClientActivityListItemID, @Completed,(CASE WHEN @Status in ('Posted','Authorised') THEN getdate() ELSE NULL END)
 	WHERE ((@AllowZero <> 'TRUE' AND @HoursDone > 0) OR (@AllowZero = 'TRUE')) AND @HoursDone <= 24
 	
-	INSERT INTO Timesheet (DevApptID, TimesheetDate, DeveloperID, EntityID, ProjectID, ModuleID, ProjectStatus, HoursDone, NeedInvoice, CapturedDate, UniqueGroupID,DocID)
-	SELECT DA.DevApptID, DA.[Date], DA.ForUserId, DA.EntityID, DA.ProjectID, DA.ModuleID, DA.[Notes], @HoursDone, DA.NeedInvoice, GETDATE(),DA.UniqueGroupID,@DocID
+	INSERT INTO Timesheet (DevApptID, TimesheetDate, DeveloperID, EntityID, ProjectID, ModuleID, ProjectStatus, HoursDone, NeedInvoice, CapturedDate, UniqueGroupID,DocID,DatePosted)
+	SELECT DA.DevApptID, DA.[Date], DA.ForUserId, DA.EntityID, DA.ProjectID, DA.ModuleID, DA.[Notes], @HoursDone, DA.NeedInvoice, GETDATE(),DA.UniqueGroupID,@DocID,(CASE WHEN @Status in ('Posted','Authorised') THEN getdate() ELSE NULL END)
 	FROM DevAppointment  DA
 	WHERE DA.DevApptID in (SELECT DevApptID FROM @Results)
 
@@ -107,12 +109,11 @@ BEGIN
 	DevApptStatus = @StatusID,
 	Completed = 0, /*always not completed, because it is not authorised.*/
 	ClientActivityListItemID = @ClientActivityListItemID,
-	DatePosted = CASE WHEN DA.DatePosted is null AND DAS.Value in ('Posted','Authorised') THEN getdate() ELSE DA.DatePosted END ,
-	DateAuthorised  = CASE WHEN DA.DateAuthorised is null AND DAS.Value like 'Authorised' THEN getdate() ELSE DA.DateAuthorised END
+	DatePosted = CASE WHEN DA.DatePosted is null AND @Status in ('Posted','Authorised') THEN getdate() ELSE DA.DatePosted END ,
+	DateAuthorised  = CASE WHEN DA.DateAuthorised is null AND @Status like 'Authorised' THEN getdate() ELSE DA.DateAuthorised END
 	FROM DevAppointment DA
 	LEFT JOIN Timesheet T ON DA.DevApptID = T.DevApptID
 	LEFT JOIN TimesheetBilling TB ON T.TimesheetID = TB.TimesheetID
-	LEFT JOIN (SELECT * FROM lookup WHERE Class = 'DevApptStatus') DAS ON @StatusID = DAS.LookupID
 	WHERE DA.DevapptID = @DevApptID
 	AND TB.TimesheetBillingID is null
 
