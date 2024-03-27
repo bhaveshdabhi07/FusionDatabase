@@ -102,6 +102,7 @@
   [ExcludeMinGPB2B] [bit] NULL,
   [IsKilometerItem] [bit] NULL,
   [CreatedBy] [int] NULL,
+  [SupplierID] [bigint] NULL,
   CONSTRAINT [PK_AccStock] PRIMARY KEY CLUSTERED ([StockID])
 )
 ON [PRIMARY]

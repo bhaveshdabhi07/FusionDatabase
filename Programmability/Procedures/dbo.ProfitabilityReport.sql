@@ -296,7 +296,7 @@ CASE WHEN isnull(TTB.[TotalBillableHours],0) = 0
  END  
 FROM #TempData T  
 LEFT JOIN (   SELECT UserID, ProjectID, Rate, sum( BillableHours) as [TotalBillableHours], year(TsDate) as [TSYear], DATEPART(ww,TSDate) as [TSWeek] , RateStartDate,RateEndDate   
-                      FROM #TempData  WHERE BillingTypeID = 1  
+                      FROM #TempData  WHERE BillingTypeID = 11  
                       GROUP BY UserID, ProjectID, Rate, year(TsDate), DATEPART(ww,TSDate), RateStartDate, RateEndDate) TTB  
        ON T.USerID = TTB.UserID AND T.ProjectID = TTB.ProjectID AND T.Rate = TTB.Rate   
               AND Year(T.TSDate) = TTB.TSYear    
@@ -316,7 +316,7 @@ CASE WHEN isnull(TTB.[TotalBillableHours],0) = 0
  END  
 FROM #TempData T  
 LEFT JOIN (   SELECT UserID, ProjectID, Rate, sum( BillableHours) as [TotalBillableHours], year(TsDate) as [TSYear], DATEPART(ww,TSDate) as [TSWeek] , DAY(TSDate) as [TSDay] , RateStartDate,RateEndDate   
-                      FROM #TempData  WHERE BillingTypeID = 1  
+                      FROM #TempData  WHERE BillingTypeID = 10  
                       GROUP BY UserID, ProjectID, Rate, year(TsDate), DATEPART(ww,TSDate), DAY(TSDate), RateStartDate, RateEndDate) TTB  
        ON T.USerID = TTB.UserID AND T.ProjectID = TTB.ProjectID AND T.Rate = TTB.Rate   
               AND Year(T.TSDate) = TTB.TSYear    

@@ -85,7 +85,7 @@
   [OrderForID] [int] NULL,
   [OrderSourceID] [int] NULL,
   [OrderTypeID] [int] NULL,
-  [ContainerID] [bigint] NULL,
+  [SupplierID] [bigint] NULL,
   CONSTRAINT [PK_DEBTOR_MASTER] PRIMARY KEY CLUSTERED ([DocID])
 )
 ON [PRIMARY]
