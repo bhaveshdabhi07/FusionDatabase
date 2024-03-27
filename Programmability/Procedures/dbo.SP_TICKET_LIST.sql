@@ -107,13 +107,70 @@ AS
 --DECLARE @CreatedByList nvarchar(max) = ''
 --DECLARE @ShowArchived as BIT = 0
 --DECLARE @ProjectID AS INT = NULL
+--DECLARE @ReportedProblemSubType AS nvarchar(max)
+--DECLARE @ReportedProblemType AS nvarchar(max)
+
+--SET @Start=0
+--SET @Length=10
+--SET @UserID=1391
+--SET @RoleID=7
+--SET @IsAdmin=0
+--SET @IsClientUser=0
+--SET @IsTicketManager=1
+--SET @DefaultCustomer=NULL
+--SET @ShowCompleted=0
+--SET @ShowCancelled=0
+--SET @TicketStatusList=''
+--SET @TicketSubStatusList=''
+--SET @TicketSubSubStatusList=''
+--SET @TicketID=NULL
+--SET @TicketTypeList=''
+--SET @ResolutionTypeList=''
+--SET @FilterStatus=NULL
+--SET @DivisionList=''
+--SET @TypeList=''
+--SET @TicketSource=''
+--SET @TicketConfig=''
+--SET @TicketDepartment=''
+--SET @SubTypeList=''
+--SET @ProblemTypeListItems=''
+--SET @SerialNo=NULL
+--SET @Subject=NULL
+--SET @Make=NULL
+--SET @EmployeeList='1651'
+--SET @ModifiedByList=''
+--SET @CreatedByList=''
+--SET @NotifyUsers=''
+--SET @CompanyName=NULL
+--SET @MachineID=NULL
+--SET @DateCaptured_StartDate='2024-01-15 00:00:00'
+--SET @DateCaptured_EndDate='2024-03-15 00:00:00'
+--SET @DateCompleted_StartDate=NULL
+--SET @DateCompleted_EndDate=NULL
+--SET @DueDate_StartDate=NULL
+--SET @DueDate_EndDate=NULL
+--SET @search=NULL
+--SET @PriorityList=''
+--SET @EntityID=NULL
+--SET @PageType='TicketStatus'
+--SET @SelectedIDs=''
+--SET @ProjectID=NULL
+--SET @IncludeCompleted=0
+--SET @IncludeCancelled=0
+--SET @Text=NULL
+--SET @ShowArchived=0
+--SET @ReportedProblemType=''
+--SET @ReportedProblemSubType=''
+--SET @SortBy=0
+--SET @SortOrder=NULL
 
 ------------------------------------------------
 --created by    : 
 --created date  :
 --modified by   : dylan
---date modified : 2023/03/08
+--date modified : 2024/03/15
 --comment		: massive optimisations for memory grant planning. touch my left joins and i will actually kill you.
+--				: reduced temp table column size for another massive perfromance gain. nvarchar max will no longer be tolerated.
 ------------------------------------------------
 
 DECLARE @CompleteSettingValue varchar(10) = (Select Settingvalue From SystemSetting where SettingName = 'TICKET_COMPLETED_STATUS')
@@ -142,74 +199,74 @@ UserID int,
 LogByID int,  
 ResolutionType int,  
 DivID int,  
-Division nvarchar(max),  
+Division nvarchar(100),  
 tStatus int,
 StatusID int,  
-Subject nvarchar(max),  
-Reference nvarchar(max),  
-tResults nvarchar(max),  
+Subject nvarchar(1000),  
+Reference varchar(5000),  
+tResults varchar(5000),  
 BillingStatus int,  
 IsComplete bit,  
 IsCancelled bit,  
 TicketSourceID int,  
-TicketSourceName nvarchar(max),  
+TicketSourceName nvarchar(1000),  
 ModifiedBy int,  
-ModifiedUser nvarchar(max),  
+ModifiedUser nvarchar(100),  
 ModifiedByPicture nvarchar(max),  
 TicketDuration int, 
 TicketWorkDaysDuration int, 
-BillingStatusName nvarchar(max),  
+BillingStatusName nvarchar(100),  
 TotalHours decimal(18,2),  
 LastModifiedDate datetime,  
 DateC datetime,  
-LoggedBy nvarchar(max),  
+LoggedBy nvarchar(100),  
 LoggedByPicture nvarchar(max),  
-AssignTo nvarchar(max),  
-AssigntoNames nvarchar(max),  
+AssignTo nvarchar(100),  
+AssigntoNames nvarchar(500),  
 AssigntoNamesWithImage nvarchar(max),  
-Company nvarchar(max),  
-Contact nvarchar(max),  
-CompanyAccountNo nvarchar(max),  
-ContactEmail nvarchar(max),  
-ContactTel nvarchar(max),  
-MobileNo nvarchar(max),  
-EmployeeNumber nvarchar(max),  
-TicketType nvarchar(max),  
-TicketTypeColor nvarchar(max),  
+Company nvarchar(500),  
+Contact nvarchar(100),  
+CompanyAccountNo nvarchar(100),  
+ContactEmail nvarchar(100),  
+ContactTel nvarchar(100),  
+MobileNo nvarchar(100),  
+EmployeeNumber nvarchar(100),  
+TicketType nvarchar(100),  
+TicketTypeColor nvarchar(100),  
 TicketTypeID int,  
-CurrentStatus nvarchar(max),  
-StatusColor nvarchar(max),
-ProblemType nvarchar(max),  
-ProblemSubType nvarchar(max),  
-ProblemSubTypeName nvarchar(max),  
-ProblemTypeName nvarchar(max),  
-Client nvarchar(max),
+CurrentStatus nvarchar(100),  
+StatusColor nvarchar(100),
+ProblemType nvarchar(100),  
+ProblemSubType nvarchar(100),  
+ProblemSubTypeName nvarchar(100),  
+ProblemTypeName nvarchar(100),  
+Client nvarchar(500),
 ClientTypeID int,
-SubClient nvarchar(max),  
+SubClient nvarchar(500),  
 SubClientID int,
 DateR datetime,  
-Machine nvarchar(max),  
+Machine nvarchar(500),  
 MachineID int,  
-MachineDescription nvarchar(max),  
-MachineNumber nvarchar(max),  
-SerialNo nvarchar(max),  
-StockDescription nvarchar(max),  
+MachineDescription nvarchar(1000),  
+MachineNumber nvarchar(100),  
+SerialNo nvarchar(100),  
+StockDescription nvarchar(1000),  
 [Hours] decimal(18,2),  
-[ProblemDetails] nvarchar(max),  
-Severity nvarchar(max),  
-SeverityColor nvarchar(max),  
+[ProblemDetails] varchar(5000),  
+Severity nvarchar(100),  
+SeverityColor nvarchar(100),  
 PercentageComplete int,  
 SeverityID int,  
-AccountAddress nvarchar(max),  
+AccountAddress nvarchar(1000),  
 TicketIDLink int,  
-AssignUser nvarchar(max),  
+AssignUser nvarchar(100),  
 AssignUserImage nvarchar(max),  
-CreatedBy nvarchar(max),  
+CreatedBy nvarchar(100),  
 DateCompleted datetime,  
 IsResolutionEnable bit,  
 PriorityID int,  
-[Priority] nvarchar(max),
-PriorityColor nvarchar(max),
+[Priority] nvarchar(100),
+PriorityColor nvarchar(100),
 isTimeCaptured bit,  
 isLinkedEmails bit,
 IsReply bit,  
@@ -217,17 +274,17 @@ isNoteCaptured bit,
 isChecklistCaptured bit,
 DaysInStatus int,
 ProjectID int,
-ProjectName nvarchar(max),
+ProjectName nvarchar(100),
 IsToDoAdded bit,
 IsArchived bit,
-SubStatus nvarchar(max),
-SubStatusColor nvarchar(max),
-SubSubStatus nvarchar(max),
-SubSubStatusColor nvarchar(max),
-Department varchar(max),
-ReportedProblemTypeName varchar(max),
-ReportedProblemSubTypeName varchar(max),
-LinkedTickets varchar(max),
+SubStatus nvarchar(100),
+SubStatusColor nvarchar(100),
+SubSubStatus nvarchar(100),
+SubSubStatusColor nvarchar(100),
+Department varchar(100),
+ReportedProblemTypeName varchar(100),
+ReportedProblemSubTypeName varchar(100),
+LinkedTickets varchar(1000),
 LinkedTicketAssignee varchar(500),
 AdditionalText1 varchar(500),
 AdditionalText2 varchar(500)
