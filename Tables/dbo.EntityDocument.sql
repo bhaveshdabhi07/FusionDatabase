@@ -76,6 +76,8 @@
   [CallLogID] [int] NULL,
   [OnboardID] [int] NULL,
   [StaffCalendarID] [int] NULL,
+  [PublicID] [uniqueidentifier] NULL,
+  [StorageName] [uniqueidentifier] NULL,
   CONSTRAINT [PK_EntityDocuments] PRIMARY KEY CLUSTERED ([EntityDocumentID])
 )
 ON [PRIMARY]
