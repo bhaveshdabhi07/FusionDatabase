@@ -27,7 +27,8 @@ CREATE PROCEDURE [dbo].[SP_Timeline]
 @Search nvarchar(max) = null,
 @IsPopupNote bit = 0,
 @LeaveID Int = null,
-@ClaimID Int = null
+@ClaimID Int = null,
+@IsotopeItemID Int = null
 )  
 AS  
 /***************************************************************************  
@@ -183,6 +184,7 @@ from
    AND(@StaffCalendarID is NUll OR A.StaffCalendarID=@StaffCalendarID)  
    AND(@LeaveID is NUll OR @LeaveID = -1) 
    AND(@ClaimID is NUll OR @ClaimID = -1)
+   AND(@IsotopeItemID is NUll OR @IsotopeItemID = -1)
 	
   UNION ALL  
                             
@@ -249,6 +251,7 @@ from
    AND(@StaffCalendarID Is NUll OR CL.StaffCalendarID=@StaffCalendarID) 
    AND(@LeaveID is NUll OR @LeaveID = -1) 
    AND(@ClaimID is NUll OR @ClaimID = -1)
+     AND(@IsotopeItemID is NUll OR @IsotopeItemID = -1)
                             
   UNION ALL  
                             
@@ -314,6 +317,7 @@ from
   AND(@StaffCalendarID Is NUll OR A.StaffCalendarID= @StaffCalendarID) 
   AND(@LeaveID is NUll OR @LeaveID = -1) 
    AND(@ClaimID is NUll OR @ClaimID = -1)
+     AND(@IsotopeItemID is NUll OR @IsotopeItemID = -1)
 
   UNION ALL  
                             
@@ -378,6 +382,7 @@ from
   AND(@IsPopupNote='false' or (@IsPopupNote='true' and N.isPopup='true'))
   AND(@LeaveID is NUll OR @LeaveID = -1) 
    AND(@ClaimID is NUll OR @ClaimID = -1)
+     AND(@IsotopeItemID is NUll OR @IsotopeItemID = -1)
 
     --UNION ALL  
   
@@ -728,6 +733,76 @@ from
   LEFt JOIn Users ur   
    on prj.UserID= ur.UserID  
   WHERE prj.Type='ClaimCreated' and prj.DocID=@ClaimID
+
+  UNION ALL  
+  
+  select   
+   CONVERT(varchar, l.IsotopLogID) + '##StatusLog' AS [key],   
+   l.UserID,   
+   null as EntityID,  
+   '' as Company,   
+   null as EntityContactID,   
+   '' AS EntityContactIDStr,   
+   'StatusLog' AS Expr1,  
+   null as Looup,   
+   '' AS SubSubType,
+   u.UserID as CreatedBy,   
+   isnull(os.Value,'-') + ' => ' + isnull(ns.Value,'-') AS Description, '' AS Subject, l.Date as DateCreated, l.Date as Expr4,   
+   isnull(os.Value,'-') + ' => ' + isnull(ns.Value,'-') AS Expr6,   
+   null as DivID,   
+   U.FirstName + ' ' + U.Surname AS  Created_By,   
+   l.UserID as AssignedTo,   
+   0 AS Perc,   
+   CONVERT(int, l.IsotopLogID) AS ID,   
+   l.Date AS StartDate,   
+   l.Date AS EndDate,   
+   '' as LeadName,   
+   '' as DealName,  
+   '' as Location,  
+   '' as Comments  
+  from IsotopMovementLog l  
+  left join Lookup ns   
+   on l.LocationID = ns.LookupID  
+  left join Lookup os   
+   on l.OldLocationID = os.LookupID  
+  Left Join Users u   
+   on l.UserID = u.UserID  
+  left join Staff s   
+   on u.StaffID = s.StaffID  
+  WHERE l.LineID = @IsotopeItemID  
+
+   UNION ALL
+  
+  select   
+   CONVERT(varchar, l.DocID) + '##CreatedByLog' AS [key],  
+   l.CreatedBy,  
+   null as EntityID,  
+   '' as Company,   
+   null as EntityContactID,   
+   '' AS EntityContactIDStr,   
+   'CreatedByLog' AS Expr1,  
+   null as Looup,
+   '' AS SubSubType,
+   u.UserID as CreatedBy,   
+   (CASE WHEN u.UserID is null THEN '-' ELSE ISNULL(u.Firstname,'') + ' ' +ISNULL(u.Surname,'') END) AS Description,   
+   '' AS Subject,   
+   l.DateCreated as DateCreated,   
+   l.DateCreated as Expr4,    
+   (CASE WHEN u.UserID is null THEN '-' ELSE ISNULL(u.Firstname,'') + ' ' +ISNULL(u.Surname,'') END) AS Expr6,  
+   null as DivID,   
+   U.FirstName + ' ' + U.Surname AS  Created_By,   
+   l.CreatedBy as AssignedTo,   
+   0 AS Perc, CONVERT(int, l.DocID) AS ID,   
+   l.DateCreated AS StartDate,   
+   l.DateCreated AS EndDate,  
+   '' as LeadName,   
+   '' as DealName,  
+   '' as Location,  
+   '' as Comments  
+  from AccMANUFACTURE l  
+  Left join AccMANUFACTURE_MATERIALS aman on l.DocID = aman.DocID
+  Left Join Users u on l.CreatedBy = u.UserID 
+  WHERE aman.LineID = @IsotopeItemID 
 
   UNION ALL --JOB STATUS LOG--  
   
@@ -1317,6 +1392,7 @@ from
   AND(@StaffCalendarID Is NUll OR @StaffCalendarID=-1)  
   AND(@LeaveID is NUll OR @LeaveID = -1) 
   AND(@ClaimID is NUll OR @ClaimID = -1)
+    AND(@IsotopeItemID is NUll OR @IsotopeItemID = -1)
 
   Union All
 
