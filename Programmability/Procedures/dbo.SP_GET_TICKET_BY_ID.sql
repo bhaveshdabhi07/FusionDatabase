@@ -52,6 +52,7 @@ TicketSourceName,
          (Select _ = (convert(varchar(50),ltm.Value)) From SubLinkLookup ltm Where ltm.Class = 'TicketConfig' AND ltm.LinkedTo = @TicketID FOR JSON PATH)  
          ,'"},{"_":"',','),'$[0]._'),  
 UserID,  
+assignUser,
 (select top 1 [Path] from  EntityDocument where Name LIKE '%.eml%' and TicketID=@TicketID order by DateLinked) as EmailAttachmentPath,  
 (select top 1 [Name] from  EntityDocument where Name LIKE '%.eml%' and TicketID=@TicketID order by DateLinked) as EmailAttachmentName,  
 (CASE WHEN IsNull(isComplete,'False') = 'False' then 'False'  

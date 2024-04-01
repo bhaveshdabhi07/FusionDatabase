@@ -8,7 +8,8 @@ DECLARE @DisplayAccountNumber varchar(10) = (select SettingValue from SystemSett
       
 select        
 p.ProjectID as ID,        
-p.SupplierID,        
+p.SupplierID,   
+sup.Company as Supplier,
 p.SupplierContactID,        
 p.ProjectNum as JobNo,        
 p.JobCode,        
@@ -23,7 +24,8 @@ p.ProjectNotes as JobDesc,
 CASE WHEN CAST(ISNULL(p.IsComplete,0) as bit) = CAST(1 as bit) THEN 1 ELSE 0 END as isComplete,        
 p.ProjectTypeID as JobTypeID,        
 p.ProjectSubTypeID as JobSubTypeID,        
-CASE WHEN p.ProjectManagerID = 0 THEN NULL ELSE p.ProjectManagerID END as Manager,        
+CASE WHEN p.ProjectManagerID = 0 THEN NULL ELSE p.ProjectManagerID END as Manager,    
+man.Firstname + ' ' + man.Surname as JobManager,
 p.CompletionNotes as CompletionDesc,        
 p.DeveloperID,        
 p.CEDocID,      
@@ -52,7 +54,8 @@ CAST(p.ManufacturingTime as varchar) as ManufacturingTime,
 CONVERT(varchar,p.DateManufactured,105) as ManufacturingDate,        
 p.DateAdded,        
 p.MasterAssetID,        
-COALESCE( p.EngineerID, ''),  
+p.EngineerID, 
+en.FirstName + ' ' + en.Surname as Engineer,
 p.ClientPO as PONumber,        
 p.Vehicle,        
 p.CustomerDueDate as CustomerDDate,        
@@ -69,10 +72,14 @@ p.CreatedFromProjectID,
 p.ProjPriority as PriorityID,        
 (select TOP 1 ContainerID from ProjectContainers where ProjectID = p.ProjectID) as ProjectorContainerID,      
 p.QuoteForID,      
-p.ShippedWith as ShippedWithID,      
-p.WarrentySupplierID,      
-p.TechDroppedOff as TechnicianDroppedOffID,      
+p.ShippedWith as ShippedWithID,   
+sw.Company as ShippedWithName,
+p.WarrentySupplierID,    
+ws.Company as WarrentySupplierName,
+p.TechDroppedOff as TechnicianDroppedOffID,  
+tdo.Firstname + ' ' + tdo.Surname as TechnicianDroppedOff,
 p.TechReceived as TechnicianReceivedID,      
+tr.Firstname + ' ' + tr.Surname as TechnicianReceived,
 p.AdditionalDate1,      
 p.AdditionalDate2,      
 p.AdditionalDate3,      
@@ -93,7 +100,14 @@ left join Lookup l on e.EntityTypeID = l.LookupID
 left join LinkLookup ll on e.entitysubtypeid = ll.LinkLookupID        
 left join EntityContact ec on p.EntityContactID = ec.EntityContactID        
 left join Lookup s on p.ProjectStateID = s.LookupID        
-left join Entity ie on p.InvoiceEntityID = ie.EntityID        
+left join Entity ie on p.InvoiceEntityID = ie.EntityID  
+left join Entity sup on p.SupplierID = sup.EntityID  
 left join Users u on p.CreatedBy = u.UserID      
+left join Users en on p.EngineerID = en.UserID 
+left join Staff man on p.ProjectManagerID = man.StaffID 
+left join Entity sw on p.ShippedWith = sw.EntityID  
+left join Entity ws on p.WarrentySupplierID = ws.EntityID  
+left join Staff tdo on p.TechDroppedOff = tdo.StaffID  
+left join Staff tr on p.TechReceived = tr.StaffID  
 where p.ProjectID = @JobID
 GO
