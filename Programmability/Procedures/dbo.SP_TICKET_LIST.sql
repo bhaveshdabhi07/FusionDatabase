@@ -622,6 +622,7 @@ Where ISNULL(T.IsComplete,0) = 0
 --(@IsAdmin = 0 AND ISNULL(@IsTicketManager,0) = 1) OR  
 --(@IsAdmin = 0 AND ISNULL(@IsTechnician,0) = 0 AND ISNULL(@IsTicketManager,0) = 0 AND DIVENT.EntityID IS NOT NULL)
 --)  
+AND (@IsAdmin = 1 OR (@IsAdmin = 0 AND ISNULL(@IsClientUser,0) = 1 AND DIVENT.EntityID IS NOT NULL))
 AND (ISNULL(@search,'') = '' OR (CHARINDEX(@Search,E.Company + ' ' + CAST(T.TicketID AS VARCHAR) + ' ' + T.userID) > 0) )  
 AND EXTIC.TicketID IS NULL  
 AND ISNULL(T.IsMiTask,0) = 0  
