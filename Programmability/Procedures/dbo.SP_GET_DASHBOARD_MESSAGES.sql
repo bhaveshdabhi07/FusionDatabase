@@ -108,7 +108,7 @@ From (
 Select  
 	DATENAME(month, GETDATE()) + ' Birthdays' as Summary,  
 	'#000000' as HeaderTextColor,  
-	S.Firstname + ' ' + S.Surname as [StaffName],  
+	ISNULL(S.NickName,S.Firstname) + ' ' + S.Surname as [StaffName],  
 	S.StaffPicture,  
 	S.BirthDate,  
 	DATEDIFF(year,S.Birthdate,GetDate()) as [AgeThisYear],
@@ -242,32 +242,5 @@ join PublicHoliday p on l.LookupID = p.CountryID
 where  S.StaffID = @StaffID AND
 ((CAST(p.[Date] as date) >= CAST(@StartDate as date) AND CAST(p.[Date] as date) <= CAST(@EndDate as date))
 OR (MONTH(p.[Date]) >= MONTH(@StartDate) AND MONTH(p.[Date]) <= MONTH(@EndDate) AND ISNULL(p.thisYear,0) = 0))
-END
-
-DECLARE @DisplayNewOnboardedStaff varchar(50)
-set @DisplayNewOnboardedStaff = (select SettingValue from SystemSetting where SettingName = 'DISPLAY_NEWLY_ONBOARDED_STAFF')
-DECLARE @OnboardStaffStatus varchar(50)
-set @OnboardStaffStatus = (select SettingValue from SystemSetting where SettingName = 'NEWLY_ONBOARDED_STATUS')
-
-IF(@DisplayNewOnboardedStaff = 'TRUE')
-BEGIN
-	--Declare @SDate Datetime
-	--Declare @EDate Datetime
-	--set @SDate = CAST(GETDATE() AS DATE)
-	--set @EDate = DATEADD(DAY, -6, CAST(GETDATE() AS DATE))
-
-	select DISTINCT
-	'Newly Onboarded Staff' as Summary,
-	'#000000' as HeaderTextColor,
-	s.StaffDetailsID,
-	S.Firstname + ' ' + S.Surname as [StaffName],  
-	S.StaffPicture,
-	os.Date
-	from StaffDetails s
-	join Onboarding o on s.StaffDetailsID = o.StaffDetailID
-	join (select Date,CurrentStatus,StaffDetailID,OnboardingID from OnboardStatus_Log where StatusType = 'Onboard') os on s.StaffDetailsID = os.StaffDetailID and o.OnboardingID = os.OnboardingID
-	join (select * from Lookup where Class = 'OnboardStatus') st on os.CurrentStatus = st.Value
-	where st.LookupID = @OnboardStaffStatus
-	order by os.Date desc
 END
 GO
