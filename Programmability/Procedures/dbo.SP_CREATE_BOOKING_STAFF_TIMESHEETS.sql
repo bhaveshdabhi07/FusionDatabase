@@ -35,17 +35,21 @@ select @EntityID = sc.EntityID,
 @StartDate = sc.StartDate,  
 @EndDate = sc.EndDate,  
 @Description = sc.Description,  
-@JobRoleID = sc.JobRoleID  
+@JobRoleID = sc.JobRoleID,
+@ProjectID = sc.ProjectID
 from StaffCalendar sc join Entity e on sc.EntityID = e.EntityID where StaffCalendarID = @StaffCalendarID  
   
 set @DivisionID = (select Top 1 Value from SubLinkLookup where Class = 'StaffJobRoleDivisions' AND LinkedTo = @JobRoleID)  
   
-set @ProjectID = (select TOP 1 ProjectID from Projects where EntityID = @EntityID AND ProjectStateID = @ActiveID AND ISNULL(isJob,0) = 0 AND ProjectName = (@EntityName + CONVERT(varchar,@StartDate,112)))  
 IF(@ProjectID IS NULL)  
 BEGIN  
  insert into Projects(EntityID,EntityContactID,ProjectName,ProjectStateID,DateStart,DateEnd,ProjectNotes,isJob,CreatedBy,DateAdded,IsInActive,DivID)  
  values(@EntityID,@EntityContactID,@EntityName + CONVERT(varchar,@StartDate,112),@ActiveID,@StartDate,@EndDate,@Description,0,@UserID,GETDATE(),0,@DivisionID)  
  set @ProjectID=SCOPE_IDENTITY()  
+
+ update StaffCalendar
+ set ProjectID = @ProjectID
+ where StaffCalendarID = @StaffCalendarID
 END  
   
 --Adding Project Rates Tab Permission  
@@ -80,18 +84,19 @@ CREATE TABLE #BookingDatesList
  Notes varchar(max),  
  Subject varchar(max),  
  PayRate decimal(18,2),  
- ChargeRate decimal(18,2)  
+ ChargeRate decimal(18,2)
 )  
 
 insert into #BookingDatesList  
 select sbd.BookingDateID,sbd.StaffID,sbd.Date,sbd.StartTime,sbd.EndTime,sbd.ShiftTypeID,l.Value,sbd.TotalHours,sbd.Notes,  
-sbd.Reference,sbd.Payrate,sbd.ChargeRate  
+sbd.Reference,sbd.Payrate,sbd.ChargeRate
 from StaffBookingDate sbd  
 join StaffCalendar sc on sbd.StaffCalendarID = sc.StaffCalendarID  
 left join Lookup l on sbd.ShiftTypeID = LookupID  
 where sbd.StaffCalendarID = @StaffCalendarID AND ReplaceTo IS NULL AND ReplaceReasonID IS NULL 
 AND (ISNULL(@PostedStatusForCreatingTimesheet,'') != '' AND CharIndex(',' + convert(varchar,sbd.StatusID) +',' ,  ',' + @PostedStatusForCreatingTimesheet + ',') > 0)
   
+Declare @BookingDateID int
 Declare @StaffID int  
 Declare @Date datetime  
 Declare @StartTime time(7)  
@@ -102,14 +107,14 @@ Declare @Hours int
 Declare @Notes varchar(max)  
 Declare @Subject varchar(max)  
 Declare @PayRate decimal(18,2)  
-Declare @ChargeRate decimal(18,2)  
+Declare @ChargeRate decimal(18,2) 
   
 DECLARE db_cursor CURSOR FOR   
-SELECT StaffID,Date,StartTime,EndTime,ShiftTypeID,ShiftType,Hours,Notes,Subject,PayRate,ChargeRate  
+SELECT BookingDateID,StaffID,Date,StartTime,EndTime,ShiftTypeID,ShiftType,Hours,Notes,Subject,PayRate,ChargeRate
 FROM #BookingDatesList   
   
 OPEN db_cursor    
-FETCH NEXT FROM db_cursor INTO @StaffID,@Date,@StartTime,@EndTime,@ShiftTypeID,@ShiftType,@Hours,@Notes,@Subject,@PayRate,@ChargeRate  
+FETCH NEXT FROM db_cursor INTO @BookingDateID,@StaffID,@Date,@StartTime,@EndTime,@ShiftTypeID,@ShiftType,@Hours,@Notes,@Subject,@PayRate,@ChargeRate  
   
 WHILE @@FETCH_STATUS = 0    
 BEGIN    
@@ -125,7 +130,7 @@ BEGIN
    BEGIN  
 		insert into Modules(ProjectID,ModuleName,Status,IsActive,isOpen,PayrollItemID,StockID,StartDate,EndDate)  
 		values(@ProjectID,@ModuleName,@ModuleStatusID,1,1,@PayrollItemID,@BillingCodeID,@StartDate,@EndDate)  
-		set @ModuleID=SCOPE_IDENTITY()  
+		set @ModuleID=SCOPE_IDENTITY() 
    END  
    ELSE
    BEGIN
@@ -136,6 +141,11 @@ BEGIN
 		EndDate = @EndDate
 		where ModuleID = @ModuleID
    END
+
+   update StaffBookingDate
+   set ModuleID = @ModuleID
+   where BookingDateID = @BookingDateID
+
    DECLARE @ModuleAssigneeID int = (select ModAssID from ModuleAssignees where ModuleID = @ModuleID AND StaffID = @StaffID)  
    IF(@ModuleAssigneeID IS NULL)  
    BEGIN  
@@ -173,7 +183,7 @@ BEGIN
    BEGIN  
      exec SP_Timesheet_Save 0,@EntityID,@ProjectID,@moduleID,@Date,@Hours,@Subject,@Notes,@ForUserID,@UserID,0,@DevApptStatusID,null,null,@TimeTicks,@StaffCalendarID  
    END  
-      FETCH NEXT FROM db_cursor INTO @StaffID,@Date,@StartTime,@EndTime,@ShiftTypeID,@ShiftType,@Hours,@Notes,@Subject,@PayRate,@ChargeRate  
+   FETCH NEXT FROM db_cursor INTO @BookingDateID,@StaffID,@Date,@StartTime,@EndTime,@ShiftTypeID,@ShiftType,@Hours,@Notes,@Subject,@PayRate,@ChargeRate
 END   
   
 CLOSE db_cursor    

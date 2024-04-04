@@ -23,6 +23,7 @@
   [Reference] [varchar](800) NULL,
   [DateExported] [datetime] NULL,
   [ExportedBy] [int] NULL,
+  [ModuleID] [int] NULL,
   CONSTRAINT [PK_StaffBookingDate] PRIMARY KEY CLUSTERED ([BookingDateID])
 )
 ON [PRIMARY]
