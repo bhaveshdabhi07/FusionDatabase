@@ -68,7 +68,10 @@ DECLARE @BookedStatusID varchar(10) = (select SettingValue from SystemSetting wh
  IF (@StaffName IS NOT NULL OR @CellNo IS NOT NULL OR @IDNumber IS NOT NULL OR @StaffCode IS NOT NULL OR @Wildcard IS NOT NULL)    
  Begin    
   insert into #StaffCalIDs(StaffCalendarID)    
-  select StaffCalendarID from StaffBookingDate sbd join Staff s on sbd.StaffID = s.StaffID     
+  select StaffCalendarID from StaffBookingDate sbd 
+  join Staff s on sbd.StaffID = s.StaffID   
+  left join Lookup l on sbd.StatusID = l.LookupID
+  left join Lookup st on sbd.ShiftTypeID = st.LookupID
   where (@StaffName IS NULL OR s.Firstname LIKE '%'+@StaffName+'%' OR s.Surname LIKE '%'+@StaffName+'%')    
   AND (@CellNo IS NULL OR s.Cell LIKE '%'+@CellNo+'%' OR s.BusCell LIKE '%'+@CellNo+'%')    
   AND (@IDNumber IS NULL OR s.IDNum LIKE '%'+@IDNumber+'%')    
@@ -76,7 +79,12 @@ DECLARE @BookedStatusID varchar(10) = (select SettingValue from SystemSetting wh
   AND (@Wildcard IS NULL OR s.Firstname LIKE '%'+@Wildcard+'%' OR s.Surname LIKE '%'+@Wildcard+'%'
   OR s.Cell LIKE '%'+@Wildcard+'%' OR s.BusCell LIKE '%'+@Wildcard+'%'
    OR s.IDNum LIKE '%'+@Wildcard+'%'
-    OR s.StaffNum LIKE '%'+@Wildcard+'%')  
+    OR s.StaffNum LIKE '%'+@Wildcard+'%'
+	OR sbd.Notes LIKE '%'+@Wildcard+'%'
+	OR sbd.TimesheetPONumber LIKE '%'+@Wildcard+'%'
+	OR sbd.Reference LIKE '%'+@Wildcard+'%'
+	OR l.Value LIKE '%'+@Wildcard+'%'
+	OR st.Value LIKE '%'+@Wildcard+'%')  
  End    
 
  select EntityID into #DivisionEntityIDs from EntityDivision     
