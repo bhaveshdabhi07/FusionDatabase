@@ -21,9 +21,8 @@ CREATE procedure [dbo].[SP_Create_Sunsynk_Job_Enquiry]
 @Split bit=null,
 @ThreePhase bit=null,
 @NoOfPanels VARCHAR(100)=null,
-@SingleLine VARCHAR(100)=null,
 @NoOfStrings VARCHAR(100)=null,
-@BatteryTypeID INT=null,
+@BatteryType VARCHAR(100)=null,
 @PanelSize VARCHAR(100)=null,
 @DatePurchased datetime=null,
 @Address1 VARCHAR(100)=null,
@@ -34,7 +33,8 @@ CREATE procedure [dbo].[SP_Create_Sunsynk_Job_Enquiry]
 @Country VARCHAR(100)=null,
 @DocumentFile VARCHAR(500)=null,
 @ImageFile VARCHAR(500)=null,
-@NoOfBatteries VARCHAR(100)=null
+@NoOfBatteries VARCHAR(100)=null,
+@InstallerName VARCHAR(100)=null
 )
 AS
 /***************************************************************************
@@ -77,19 +77,19 @@ BEGIN
 	END
 	ELSE
 	BEGIN
-		UPDATE Entity SET LegalName=@CompanyName,Switchboard=@Phone,Email=@Email,DateModified=@date where EntityID=@entity_id
+		UPDATE Entity SET LegalName=@CompanyName,Switchboard=@Phone,Email=@Email,DateModified=@date,InActive=@InActive where EntityID=@entity_id
 	END
 	--Entity Contact Insert
-	DECLARE @entity_contact_id INT = (select Top 1 EntityContactID from EntityContact where FirstName=@FirstName and Surname=@Surname)
+	DECLARE @entity_contact_id INT = (select Top 1 EntityContactID from EntityContact where FirstName=@FirstName and Surname=@Surname and EntityID=@entity_id)
 	IF ISNULL(@entity_contact_id, 0) = 0 
 	BEGIN
 		INSERT INTO EntityContact(EntityID, FirstName, Surname,Cell, Email, InActive, DateAdded)
-			VALUES (@entity_id, @FirstName, @Surname, @Phone, @Email, 'true', @date)
+			VALUES (@entity_id, @FirstName, @Surname, @Phone, @Email, 'false', @date)
 		set @entity_contact_id = SCOPE_IDENTITY()
 	END
 	ELSE
 	BEGIN
-		UPDATE EntityContact SET Phone1=@Phone,Cell=@Phone,Email=@Email,DateModified=@date where EntityContactID=@entity_contact_id
+		UPDATE EntityContact SET Phone1=@Phone,Cell=@Phone,Email=@Email,DateModified=@date,InActive='false' where EntityContactID=@entity_contact_id
 	END
 
 	--Entity & Entity Contact Address Insert
@@ -138,28 +138,32 @@ BEGIN
 	END
 
 	--Job Insert
-	INSERT INTO Projects(EntityID, EntityContactID,DateAdded,ReleaseDate,Additional1,ProjectName, ProjectTypeID, ProjectSubTypeID,SalesRegionID,Additional2, ProjectNotes, isJob, DivID,ProjectStateID)
-		VALUES (@entity_id, @entity_contact_id,@DateOfEntry,@DateOfEntry,@CreatedBy,@CustomerRef, @ProductTypeID, @InvertedTypeID,@WarrantyDocumentID,@FaultCode,@FaultDescription, 1, @DivisionID,@JobStatusID)
+	INSERT INTO Projects(EntityID,DateAdded,ReleaseDate,Additional1,ProjectName, ProjectTypeID, ProjectSubTypeID,SalesRegionID,Additional2, ProjectNotes, isJob, DivID,ProjectStateID,Additional3)
+		VALUES (@entity_id,@DateOfEntry,@DateOfEntry,@CreatedBy,@CustomerRef, @ProductTypeID, @InvertedTypeID,@WarrantyDocumentID,@FaultCode,@FaultDescription, 1, @DivisionID,@JobStatusID,@InstallerName)
 	Declare @job_id INT = SCOPE_IDENTITY()
 	
+	--Job Contact Insert
+	INSERT INTO ProjContacts(EntityContactID,ProjectID,IsHold)
+		VALUES (@entity_contact_id,@job_id,0)
+
 	--Insert in Machine Details
 	IF @Single IS NOT NULL OR @Split  IS NOT NULL OR @ThreePhase IS NOT NULL OR isnull(@NoOfPanels,'')!=''
-	OR isnull(@SingleLine,'')!='' OR isnull(@NoOfStrings,'')!='' OR @BatteryTypeID IS NOT NULL
-	OR isnull(@PanelSize,'')!='' OR @DatePurchased IS NOT NULL or isnull(@SerialNo,'')!=''
+	OR isnull(@NoOfStrings,'')!='' OR isnull(@BatteryType,'')!='' OR isnull(@PanelSize,'')!='' 
+	OR @DatePurchased IS NOT NULL or isnull(@SerialNo,'')!=''
 	BEGIN
 		declare @MachineID INT = 0
 		set @MachineID = (Select Top 1 MachineConfigID From MachineDetails Where Serialno = @SerialNo)
 		IF (ISNULL(@MachineID,0) = 0)
 		BEGIN
-			INSERT INTO MachineDetails(Installed,IsLoanUnit,Scrapped,Other1,Other4,Other2,MachineMakeID,Other3,Instalationdate,Serialno,Framalink) 
-				VALUES (@Single,@Split,@ThreePhase,@NoOfPanels,@SingleLine,@NoOfStrings,@BatteryTypeID,@PanelSize,@DatePurchased,@SerialNo,@NoOfBatteries) 
+			INSERT INTO MachineDetails(EntityID,EntityContactID,Installed,IsLoanUnit,Scrapped,Other1,Other2,Other6,Other3,Instalationdate,Serialno,Framalink,CreatedDate) 
+				VALUES (@entity_id,@entity_contact_id,@Single,@Split,@ThreePhase,@NoOfPanels,@NoOfStrings,@BatteryType,@PanelSize,@DatePurchased,@SerialNo,@NoOfBatteries,GETDATE()) 
 
 			SET @MachineID = SCOPE_IDENTITY()
 		END
 		ELSE
 		BEGIN
 			UPDATE MachineDetails SET Installed=@Single,IsLoanUnit=@Split,Scrapped=@ThreePhase,
-			Other1=@NoOfPanels,Other4=@SingleLine,Other2=@NoOfStrings,MachineMakeID=@BatteryTypeID,
+			Other1=@NoOfPanels,Other2=@NoOfStrings,Other6=@BatteryType,
 			Other3=@PanelSize,Instalationdate=@DatePurchased,Serialno=@SerialNo,Framalink=@NoOfBatteries where MachineConfigID=@MachineID
 		END
 
