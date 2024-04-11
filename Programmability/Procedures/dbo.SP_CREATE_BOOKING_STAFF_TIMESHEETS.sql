@@ -88,13 +88,16 @@ CREATE TABLE #BookingDatesList
 )  
 
 insert into #BookingDatesList  
-select sbd.BookingDateID,sbd.StaffID,sbd.Date,sbd.StartTime,sbd.EndTime,sbd.ShiftTypeID,l.Value,sbd.TotalHours,sbd.Notes,  
+select sbd.BookingDateID,sbd.StaffID,sbd.Date,sbd.StartTime,sbd.EndTime,sbd.ShiftTypeID,l.Value,ISNULL(sbd.TotalHours,sbd.Hours),sbd.Notes,  
 sbd.Reference,sbd.Payrate,sbd.ChargeRate
 from StaffBookingDate sbd  
 join StaffCalendar sc on sbd.StaffCalendarID = sc.StaffCalendarID  
 left join Lookup l on sbd.ShiftTypeID = LookupID  
 where sbd.StaffCalendarID = @StaffCalendarID AND ReplaceTo IS NULL AND ReplaceReasonID IS NULL 
 AND (ISNULL(@PostedStatusForCreatingTimesheet,'') != '' AND CharIndex(',' + convert(varchar,sbd.StatusID) +',' ,  ',' + @PostedStatusForCreatingTimesheet + ',') > 0)
+
+
+select * from #BookingDatesList
   
 Declare @BookingDateID int
 Declare @StaffID int  
@@ -177,12 +180,13 @@ BEGIN
   
    set @Date = CONVERT(DATETIME, CONVERT(CHAR(8), @Date, 112) + ' ' + CONVERT(CHAR(8), @StartTime, 108))  
   
-   DECLARE @TimesheetID int = (select TimesheetID from Timesheet where ProjectID = @ProjectID AND   
-   ModuleID = @ModuleID AND TimesheetDate=@Date AND HoursDone=@Hours AND DeveloperID=@ForUserID AND DocID = @StaffCalendarID)  
-   IF(@TimesheetID IS NULL)  
-   BEGIN  
-     exec SP_Timesheet_Save 0,@EntityID,@ProjectID,@moduleID,@Date,@Hours,@Subject,@Notes,@ForUserID,@UserID,0,@DevApptStatusID,null,null,@TimeTicks,@StaffCalendarID  
-   END  
+   DECLARE @DevApptID int = ISNULL((select DevApptID from Timesheet where ProjectID = @ProjectID AND   
+   ModuleID = @ModuleID AND TimesheetDate=@Date AND DeveloperID=@ForUserID AND DocID = @StaffCalendarID),0)  
+
+   print @Hours
+   
+   exec SP_Timesheet_Save @DevApptID,@EntityID,@ProjectID,@moduleID,@Date,@Hours,@Subject,@Notes,@ForUserID,@UserID,0,@DevApptStatusID,null,null,@TimeTicks,@StaffCalendarID  
+
    FETCH NEXT FROM db_cursor INTO @BookingDateID,@StaffID,@Date,@StartTime,@EndTime,@ShiftTypeID,@ShiftType,@Hours,@Notes,@Subject,@PayRate,@ChargeRate
 END   
   
