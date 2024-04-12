@@ -120,7 +120,8 @@ from
   A_1.Location,  
   A_1.Comments,  
   A_1.Company as ClientName,  
-  A_1.EntityContactIDStr as ContactName  
+  A_1.EntityContactIDStr as ContactName,
+  A_1.ModifiedBy
  FROM              
   (  
   SELECT          
@@ -149,7 +150,8 @@ from
    '' as LeadName,  
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy
   FROM Activity A   
   LEFT JOIN Entity E   
    ON A.EntityID = E.EntityID   
@@ -214,7 +216,8 @@ from
     '' as LeadName,  
     '' as DealName,  
     '' as Location,  
-    (select top 1 Path from EntityDocument where CallLogID = CL.CallLogID AND DocTypeID = @AudioDocType) as Comments  
+    (select top 1 Path from EntityDocument where CallLogID = CL.CallLogID AND DocTypeID = @AudioDocType) as Comments,
+   '' as ModifiedBy
   FROM CallLog CL  
   LEFT JOIN (SELECT EntityContactID, EntityID,FirstName,Surname FROM EntityContact) EC   
    ON CL.EntityContactID = EC.EntityContactID   
@@ -286,7 +289,8 @@ from
      '' as LeadName,  
      '' as DealName,  
      '' as Location,  
-     '' as Comments  
+     '' as Comments  ,
+   '' as ModifiedBy
   FROM Appointment A  
   LEFT JOIN Entity E   
    ON A.EntityID = E.EntityID   
@@ -347,7 +351,8 @@ from
    '' as LeadName,  
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   U_M_B.FirstName + ' ' + U_M_B.Surname as ModifiedBy
   FROM Notes N  
   LEFT JOIN Entity E   
    ON N.EntityID = E.EntityID  
@@ -355,6 +360,8 @@ from
    ON N.EntityContactID = EC.EntityContactID  
   LEFT JOIN (SELECT UserID, FirstName, Surname FROM Users) U_3_1   
    ON U_3_1.UserID = N.createbyid  
+   LEFT JOIN (SELECT UserID, FirstName, Surname FROM Users) U_M_B   
+   ON U_M_B.UserID = N.ModifiedByID  
   LEFT OUTER JOIN (SELECT LookupID, Value AS Lookup FROM Lookup AS Lookup_1) L_1_1   
    ON L_1_1.LookupID = N.NoteTypeID 
   LEFT OUTER JOIN (SELECT LinkLookupID, Value AS LinkLookup FROM LinkLookup AS Lookup_2) L_1_2   
@@ -428,7 +435,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy 
   from LeadStatusLog l  
   left join Entity E   
    ON l.EntityID = E.EntityID  
@@ -468,7 +476,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy
   from TASK_BILLING_STATUS_LOG l  
   left join Lookup ns   
    on l.NewStatusID = ns.LookupID  
@@ -508,7 +517,8 @@ from
    '' as LeadName,  
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy
   from COST_ESTIMATE_MASTER cm  
   LEFt JOIn Users ur   
    on (cm.CreatedBy= ur.UserID)  
@@ -543,7 +553,8 @@ from
    '' as LeadName,  
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy
   from COST_ESTIMATE_MASTER cm  
   LEFt JOIn Users ur   
    on (cm.ModifiedBy= ur.UserID)  
@@ -577,7 +588,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    null as Location,  
-   ll.Value as Comments  
+   ll.Value as Comments,
+   '' as ModifiedBy
   from JobTechnicianTimesheet l  
   Left Join JobTechnicianStatus_Log TL  
    ON L.TechnicianTimesheetID = TL.JobTechnicianTimesheetID  
@@ -624,7 +636,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy
   from Projects prj  
   LEFt JOIn Users ur   
    on prj.CreatedBy= ur.UserID  
@@ -660,7 +673,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy
   from StaffCalendar prj  
   LEFt JOIn Users ur   
    on prj.CreatedBy= ur.UserID  
@@ -694,7 +708,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy
   from LeaveStatus_Log prj  
   LEFt JOIn Users ur   
    on prj.UserID= ur.UserID  
@@ -728,7 +743,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy 
   from ClaimStatus_Log prj  
   LEFt JOIn Users ur   
    on prj.UserID= ur.UserID  
@@ -759,7 +775,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy
   from IsotopMovementLog l  
   left join Lookup ns   
    on l.LocationID = ns.LookupID  
@@ -798,7 +815,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy
   from AccMANUFACTURE l  
   Left join AccMANUFACTURE_MATERIALS aman on l.DocID = aman.DocID
   Left Join Users u on l.CreatedBy = u.UserID 
@@ -832,7 +850,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    l.GeoLocation as Location,  
-   l.Comments as Comments  
+   l.Comments as Comments,
+   '' as ModifiedBy
   from JobStatus_Log l  
   join Projects p on l.JobID = p.ProjectID
   left join Entity E   
@@ -900,7 +919,8 @@ from
    '' as LeadName,  
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy
   from JobDetailLog l  
   Left Join Users u   
    on l.UserID = u.UserID  
@@ -937,7 +957,8 @@ from
    '' as LeadName,  
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy 
   from JobDetailLog l  
   Left Join Users u   
    on l.UserID = u.UserID  
@@ -973,7 +994,8 @@ from
    l.Date AS EndDate,'' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy
   from ticketStatus_log l  
   left join Entity E   
    ON l.EntityID = E.EntityID  
@@ -1013,7 +1035,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy
   from ticketStatus_log l  
   left join Entity E   
    ON l.EntityID = E.EntityID  
@@ -1053,7 +1076,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   l.Type as Comments  
+   l.Type as Comments,
+   '' as ModifiedBy
   from ticketStatus_log l  
   left join Entity E   
    ON l.EntityID = E.EntityID  
@@ -1107,7 +1131,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   l.Type as Comments  
+   l.Type as Comments,
+   '' as ModifiedBy
   from ticketStatus_log l  
   left join Entity E   
    ON l.EntityID = E.EntityID  
@@ -1165,7 +1190,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy
   from ticketStatus_log l  
   left join Entity E   
    ON l.EntityID = E.EntityID  
@@ -1204,7 +1230,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   l.Reason as Comments  
+   l.Reason as Comments,
+   '' as ModifiedBy
   from assignto_logs l  
   Left Join Users u   
    on l.ChangedBy = u.UserID  
@@ -1242,7 +1269,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   l.Reason as Comments  
+   l.Reason as Comments,
+   '' as ModifiedBy
   from assignto_logs l  
   Left Join Users u   
    on l.ChangedBy = u.UserID   
@@ -1280,7 +1308,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy
   from Tickets l  
   left join Entity E   
    ON l.EntityID = E.EntityID  
@@ -1319,7 +1348,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy
   from ActivityOutcomeLog al  
   left join lookup nw   
    on al.NewOutcomeID = nw.LookupID  
@@ -1363,7 +1393,8 @@ from
    null as LeadName,  
    null as DealName,  
    (CASE WHEN ed.Name IS NOT NULL THEN ed.Path + '/' + ed.Name ELSE null END) as Location,  
-   ed.Description as Comments  
+   ed.Description as Comments ,
+   '' as ModifiedBy
   from EntityDocument ed  
   left join Entity E   
    ON ed.EntityID = E.EntityID  
@@ -1424,7 +1455,8 @@ from
    '' as LeadName,  
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy
   from DisciplinaryDetailLog l  
   Left Join Users u   
    on l.UserID = u.UserID  
@@ -1460,7 +1492,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy
   from DevAppointment d  
   left join Entity E   
    ON d.EntityID = E.EntityID  
@@ -1500,7 +1533,8 @@ from
    null as LeadName,  
    null as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy
   from EmailSentLog e  
   left join Entity EE   
    ON e.EntityID = EE.EntityID  
@@ -1550,7 +1584,8 @@ from
    null as LeadName,  
    null as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy
   from SMSLog s  
   join Users usr   
    on usr.UserID= s.SMSUserID  
@@ -1599,7 +1634,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy
   from OnboardStatus_Log l  
   Left Join Users u  
    on l.UserID = u.UserID  
@@ -1635,7 +1671,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy
   from StaffDisciplinaryStatus_Log l  
   left join Staff s   
    on l.UserID = s.StaffID  
@@ -1677,7 +1714,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy
   from OppertunityStatusLog l  
   LEFT JOIN dbo.Opportunities  opp   
    on l.oppertunityID = opp.OpportunityID   
@@ -1721,7 +1759,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy
   from MachineStatus_Log l  
   left join Staff s   
    on l.UserID = s.StaffID  
@@ -1759,7 +1798,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   l.Reason as Comments  
+   l.Reason as Comments,
+   '' as ModifiedBy
   from StaffBookingStatus_Log l  
   left join Staff s   
    on l.UserID = s.StaffID  
@@ -1796,7 +1836,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   l.Reason as Comments  
+   l.Reason as Comments,
+   '' as ModifiedBy
   from assignto_logs l  
   Left Join Users u   
    on l.ChangedBy = u.UserID  
@@ -1855,7 +1896,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy
   from MachineDetailLog l  
   left join Staff s   
    on l.UserID = s.StaffID  
@@ -1889,7 +1931,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy
   from Register r  
   LEFt JOIn StaffDetails sd   
    on (r.ID = sd.CreatedBy)  
@@ -1927,7 +1970,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy
   from StaffDisciplinary sd  
   LEFt JOIn Users ur   
    on (ur.StaffID= sd.StaffID)  
@@ -1965,7 +2009,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy
   from StaffContinualPerformance scp  
   LEFt JOIn Staff s   
    on (s.StaffID= scp.AddedBy)  
@@ -2003,7 +2048,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy
   from Staff s  
   LEFt JOIn Users u   
    on (s.StaffID= u.StaffID)  
@@ -2038,7 +2084,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy
   from StaffDates s  
   LEFt JOIn Users u   
    on (s.AddedBy= u.UserID)  
@@ -2072,7 +2119,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy
   from CommonAuditLog s  
   LEFt JOIn Users u   
    on s.UpdatedBy= u.UserID  
@@ -2107,7 +2155,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy
   from StaffCalendar s  
   LEFt JOIn Users u   
    on s.StaffID= u.StaffID  
@@ -2143,7 +2192,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy
   from OTP_Messages sd  
   JOIN Documents d   
    on sd.TempID = d.DocumentID  
@@ -2180,7 +2230,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy
   from OnboardValidation ov  
   LEFt JOIn StaffDetails sd   
    on ov.StaffDetailID = sd.CreatedBy  
@@ -2218,7 +2269,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy
   from FleetStatus_Log l  
   Left Join Users u   
    on l.UserID = u.UserID  
@@ -2254,7 +2306,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy
   from COST_ESTIMATE_STATUS_LOG l  
   Left Join Users u   
    on l.UserID = u.UserID  
@@ -2290,7 +2343,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy
   from LeaveStatus_Log l  
   Left Join Users u   
    on l.UserID = u.UserID  
@@ -2326,7 +2380,8 @@ from
    '' as LeadName,   
    '' as DealName,  
    '' as Location,  
-   '' as Comments  
+   '' as Comments,
+   '' as ModifiedBy
   from ClaimStatus_Log l  
   Left Join Entity et  
    on l.EntityID = et.EntityID 

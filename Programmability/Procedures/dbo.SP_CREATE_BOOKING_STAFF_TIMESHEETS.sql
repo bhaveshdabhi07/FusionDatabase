@@ -80,7 +80,7 @@ CREATE TABLE #BookingDatesList
  EndTime time(7),  
  ShiftTypeID int,  
  ShiftType varchar(100),  
- Hours int,  
+ Hours float,  
  Notes varchar(max),  
  Subject varchar(max),  
  PayRate decimal(18,2),  
@@ -106,7 +106,7 @@ Declare @StartTime time(7)
 Declare @EndTime time(7)  
 Declare @ShiftTypeID int  
 Declare @ShiftType varchar(100)  
-Declare @Hours int  
+Declare @Hours float  
 Declare @Notes varchar(max)  
 Declare @Subject varchar(max)  
 Declare @PayRate decimal(18,2)  
