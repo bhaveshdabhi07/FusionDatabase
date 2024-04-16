@@ -21,7 +21,9 @@ CREATE PROCEDURE [dbo].[OnboardPipelineList]
 @Regions as Nvarchar(max),  
 @Positions as Nvarchar(max),  
 @AssignedToList as Nvarchar(max) = null,
-@ReportingToList as Nvarchar(max) = null
+@ReportingToList as Nvarchar(max) = null,
+@DateCreatedFromDate datetime = null,    
+@DateCreatedToDate datetime = null
 )  
 AS  
 /***************************************************************************  
@@ -124,7 +126,8 @@ and (@InterviewTypeIDs is null or @InterviewTypeIDs = '' OR CharIndex(',' + conv
 and (@InterviewerIDs is null or @InterviewerIDs = '' OR CharIndex(',' + convert(varchar,ob.InterviewerID) +',' ,  ',' + @InterviewerIDs + ',') > 0)  
 and (@InterviewLocationIDs is null or @InterviewLocationIDs = '' OR CharIndex(',' + convert(varchar,ob.InterviewLocationID) +',' ,  ',' + @InterviewLocationIDs + ',') > 0)  
 and (@AssignedToList is null or @AssignedToList = '' OR CharIndex(',' + convert(varchar,ob.AssignedTo) +',' ,  ',' + @AssignedToList + ',') > 0)  
-and (@Positions is null or @Positions = '' OR CharIndex(',' + convert(varchar,pl.PositionID) +',' ,  ',' + @Positions + ',') > 0)  
+and (@Positions is null or @Positions = '' OR CharIndex(',' + convert(varchar,pl.PositionID) +',' ,  ',' + @Positions + ',') > 0) 
+and ((@DateCreatedFromDate IS NULL AND @DateCreatedToDate IS NULL) OR (CAST(ob.DateCreated as date) >= CAST(@DateCreatedFromDate as date) AND CAST(ob.DateCreated as date) <= CAST(@DateCreatedToDate as date)))
 and (@InterviewNameIDs is null or @InterviewNameIDs = '' OR  
 s.StaffDetailsID in (select StaffID from PreAssessmentStatus  
 where OnboardPositionID is not null and CharIndex(',' + convert(varchar,OnboardPositionID) +',' ,  ',' + @InterviewNameIDs + ',') > 0)) 

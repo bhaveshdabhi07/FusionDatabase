@@ -38,16 +38,18 @@ CREATE PROCEDURE [dbo].[SP_STAFF_ONBOARD_LIST](
 @StaffNumber as Nvarchar(max) = null,
 @CellNo as Nvarchar(max) = null,
 @IDNumber as Nvarchar(max) = null,
-@ReportingToList as Nvarchar(max) = null  
+@ReportingToList as Nvarchar(max) = null,
+@DateCreatedFromDate datetime = null,    
+@DateCreatedToDate datetime = null
 )    
 as    
 BEGIN    
 /***************************************************************************    
 Created by        :  Mubin Saiyed       
 Created date      :        
-Last modified by  :  Mubin Saiyed    
-Last modified     :  2021/07/01    
-Comments          :  Added Customer,Project,workcode and Site Manager    
+Last modified by  :  Bhavesh Dabhi    
+Last modified     :  2024/04/16    
+Comments          :  Added Date created filter   
     
 ***************************************************************************/    
   
@@ -148,6 +150,7 @@ and (@AssignedToList is null or @AssignedToList = '' OR CharIndex(',' + convert(
   and (@InterviewBoardList is null or @InterviewBoardList = '' OR CharIndex(',' + convert(varchar,ob.InterviewBoardID ) +',' ,  ',' + @InterviewBoardList + ',') > 0)    
   and (@InterviewStatusList is null or @InterviewStatusList = '' OR CharIndex(',' + convert(varchar,ob.StatusID ) +',' ,  ',' + @InterviewStatusList + ',') > 0)    
   and (@DepartmentList is null or @DepartmentList = '' OR ojd.DepartmentName LIKE '%' + @DepartmentList+ '%')    
+  and ((@DateCreatedFromDate IS NULL AND @DateCreatedToDate IS NULL) OR (CAST(ob.DateCreated as date) >= CAST(@DateCreatedFromDate as date) AND CAST(ob.DateCreated as date) <= CAST(@DateCreatedToDate as date)))
   and (@IsAdmin = 1 OR (@IsAdmin != 1 AND @IsSSIPManager != 1 AND ob.DepartmentID IN (select DepartmentID from @DepartmentIDs))    
  OR (@IsAdmin != 1 AND @IsSSIPManager = 1 AND (s.DepartmentID IN (select DivisionID from @DivisionIDs) OR ob.DepartmentID IS NULL))) 
   and (@StaffDetailIDList is null or @StaffDetailIDList = '' OR CharIndex(',' + (convert(varchar, s.StaffDetailsID) + (CASE WHEN ob.OnboardingID IS NULL THEN '' ELSE '~' + convert(varchar, ob.OnboardingID) END)) +',' ,  ',' + @StaffDetailIDList + ',') > 
@@ -207,6 +210,7 @@ and (@AssignedToList is null or @AssignedToList = '' OR CharIndex(',' + convert(
   and (@InterviewBoardList is null or @InterviewBoardList = '' OR CharIndex(',' + convert(varchar,ob.InterviewBoardID ) +',' ,  ',' + @InterviewBoardList + ',') > 0)    
   and (@InterviewStatusList is null or @InterviewStatusList = '' OR CharIndex(',' + convert(varchar,ob.StatusID ) +',' ,  ',' + @InterviewStatusList + ',') > 0)    
   and (@DepartmentList is null or @DepartmentList = '' OR ojd.DepartmentName LIKE '%' + @DepartmentList+ '%')    
+  and ((@DateCreatedFromDate IS NULL AND @DateCreatedToDate IS NULL) OR (CAST(ob.DateCreated as date) >= CAST(@DateCreatedFromDate as date) AND CAST(ob.DateCreated as date) <= CAST(@DateCreatedToDate as date)))
   and (@IsAdmin = 1 OR (@IsAdmin != 1 AND @IsSSIPManager != 1 AND ob.DepartmentID IN (select DepartmentID from @DepartmentIDs))    
  OR (@IsAdmin != 1 AND @IsSSIPManager = 1 AND (s.DepartmentID IN (select DivisionID from @DivisionIDs) OR ob.DepartmentID IS NULL))) 
   and (@StaffDetailIDList is null or @StaffDetailIDList = '' OR CharIndex(',' + (convert(varchar, s.StaffDetailsID) + (CASE WHEN ob.OnboardingID IS NULL THEN '' ELSE '~' + convert(varchar, ob.OnboardingID) END)) +',' ,  ',' + @StaffDetailIDList + ',') > 
@@ -393,6 +397,7 @@ and (@AssignedToList is null or @AssignedToList = '' OR CharIndex(',' + convert(
   and (@InterviewBoardList is null or @InterviewBoardList = '' OR CharIndex(',' + convert(varchar,ob.InterviewBoardID ) +',' ,  ',' + @InterviewBoardList + ',') > 0)    
   and (@InterviewStatusList is null or @InterviewStatusList = '' OR CharIndex(',' + convert(varchar,ob.StatusID ) +',' ,  ',' + @InterviewStatusList + ',') > 0)    
   and (@DepartmentList is null or @DepartmentList = '' OR ojd.DepartmentName LIKE '%' + @DepartmentList+ '%')    
+  and ((@DateCreatedFromDate IS NULL AND @DateCreatedToDate IS NULL) OR (CAST(ob.DateCreated as date) >= CAST(@DateCreatedFromDate as date) AND CAST(ob.DateCreated as date) <= CAST(@DateCreatedToDate as date)))
   and (@IsAdmin = 1 OR (@IsAdmin != 1 AND @IsSSIPManager != 1 AND ob.DepartmentID IN (select DepartmentID from @DepartmentIDs))    
  OR (@IsAdmin != 1 AND @IsSSIPManager = 1 AND (s.DepartmentID IN (select DivisionID from @DivisionIDs) OR ob.DepartmentID IS NULL))) 
   and (@StaffDetailIDList is null or @StaffDetailIDList = '' OR CharIndex(',' + (convert(varchar, s.StaffDetailsID) + (CASE WHEN ob.OnboardingID IS NULL THEN '' ELSE '~' + convert(varchar, ob.OnboardingID) END)) +',' ,  ',' + @StaffDetailIDList + ',') > 
@@ -653,6 +658,7 @@ and (@AssignedToList is null or @AssignedToList = '' OR CharIndex(',' + convert(
   and (@InterviewBoardList is null or @InterviewBoardList = '' OR CharIndex(',' + convert(varchar,ob.InterviewBoardID ) +',' ,  ',' + @InterviewBoardList + ',') > 0)    
   and (@InterviewStatusList is null or @InterviewStatusList = '' OR CharIndex(',' + convert(varchar,ob.StatusID ) +',' ,  ',' + @InterviewStatusList + ',') > 0)    
   and (@DepartmentList is null or @DepartmentList = '' OR ojd.DepartmentName LIKE '%' + @DepartmentList+ '%')    
+  and ((@DateCreatedFromDate IS NULL AND @DateCreatedToDate IS NULL) OR (CAST(ob.DateCreated as date) >= CAST(@DateCreatedFromDate as date) AND CAST(ob.DateCreated as date) <= CAST(@DateCreatedToDate as date)))
   and (@IsAdmin = 1 OR (@IsAdmin != 1 AND @IsSSIPManager != 1 AND ob.DepartmentID IN (select DepartmentID from @DepartmentIDs))    
  OR (@IsAdmin != 1 AND @IsSSIPManager = 1 AND (s.DepartmentID IN (select DivisionID from @DivisionIDs) OR ob.DepartmentID IS NULL))) 
   and (@StaffDetailIDList is null or @StaffDetailIDList = '' OR CharIndex(',' + (convert(varchar, s.StaffDetailsID) + (CASE WHEN ob.OnboardingID IS NULL THEN '' ELSE '~' + convert(varchar, ob.OnboardingID) END)) +',' ,  ',' + @StaffDetailIDList + ',') > 

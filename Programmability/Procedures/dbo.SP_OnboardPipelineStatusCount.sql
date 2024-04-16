@@ -23,15 +23,17 @@ CREATE PROCEDURE [dbo].[SP_OnboardPipelineStatusCount]
 @Regions as Nvarchar(max),
 @Positions as Nvarchar(max),
 @AssignedToList as Nvarchar(max) = null,
-@ReportingToList as Nvarchar(max) = null
+@ReportingToList as Nvarchar(max) = null,
+@DateCreatedFromDate datetime = null,    
+@DateCreatedToDate datetime = null
 )
 AS
 /***************************************************************************
 Created by        :     Mubin Saiyed
 Created date      :     23/09/2020
 Last modified by  :     Bhavesh Dabhi
-Last modified     :     02/08/2021
-Comments		  :		Added filters for customer, project, workcode and project manager	
+Last modified     :     16/04/2024
+Comments		  :		Added filters for Date created
 ***************************************************************************/
 SET ARITHABORT ON
 BEGIN
@@ -113,6 +115,7 @@ Declare @StatusViewColumn Table
 	and (@InterviewLocationIDs is null or @InterviewLocationIDs = '' OR CharIndex(',' + convert(varchar,ob.InterviewLocationID) +',' ,  ',' + @InterviewLocationIDs + ',') > 0)
 	and (@AssignedToList is null or @AssignedToList = '' OR CharIndex(',' + convert(varchar,ob.AssignedTo) +',' ,  ',' + @AssignedToList + ',') > 0)
 	and (@Positions is null or @Positions = '' OR ob.StaffDetailID IN (select StaffDetailID from @StaffDetailIDs))
+	and ((@DateCreatedFromDate IS NULL AND @DateCreatedToDate IS NULL) OR (CAST(ob.DateCreated as date) >= CAST(@DateCreatedFromDate as date) AND CAST(ob.DateCreated as date) <= CAST(@DateCreatedToDate as date)))
 	and (@InterviewNameIDs is null or @InterviewNameIDs = '' OR 
 	s.StaffDetailsID in (select StaffID from PreAssessmentStatus 
 	where OnboardPositionID is not null and CharIndex(',' + convert(varchar,OnboardPositionID) +',' ,  ',' + @InterviewNameIDs + ',') > 0))

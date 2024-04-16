@@ -46,11 +46,11 @@ BEGIN
  insert into Projects(EntityID,EntityContactID,ProjectName,ProjectStateID,DateStart,DateEnd,ProjectNotes,isJob,CreatedBy,DateAdded,IsInActive,DivID)  
  values(@EntityID,@EntityContactID,@EntityName + CONVERT(varchar,@StartDate,112),@ActiveID,@StartDate,@EndDate,@Description,0,@UserID,GETDATE(),0,@DivisionID)  
  set @ProjectID=SCOPE_IDENTITY()  
+END
 
- update StaffCalendar
- set ProjectID = @ProjectID
- where StaffCalendarID = @StaffCalendarID
-END  
+update StaffCalendar
+set ProjectID = @ProjectID
+where StaffCalendarID = @StaffCalendarID
   
 --Adding Project Rates Tab Permission  
 Declare @ProjectBillingID int = (select top 1 ProjectBillingID from ProjectBilling where ProjectID = @ProjectID)  
