@@ -24,6 +24,7 @@
   [UseCustomDates] [bit] NULL,
   [LunchBreakHours] [float] NULL,
   [ProjectID] [int] NULL,
+  [InvoiceID] [bigint] NULL,
   CONSTRAINT [PK_StaffCalendar] PRIMARY KEY CLUSTERED ([StaffCalendarID])
 )
 ON [PRIMARY]
