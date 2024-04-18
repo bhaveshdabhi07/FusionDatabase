@@ -7,7 +7,7 @@ AS
 Created by		:	Hal Fynn
 Created date	:	2015/01/01 00:00
 Last modified by:	Dylan Auton
-Last modified	:	2023/06/08 12:00
+Last modified	:	2024/04/11 15:00
 
 DO NOT MAKE A SINGLE CHANGE TO THIS VIEW!!! EVER!!!!
 ***************************************************************************/
@@ -470,12 +470,12 @@ BEGIN
 	FROM #Staff S
 	CROSS JOIN (SELECT * FROM @LeaveProfile WHERE LeaveProfileID = @NextProfileID ) LP
 	WHERE S.LeaveProfileID = @CurrentProfileID 
-			AND Calday >= DateAdd(month, ceiling(S.NextProfileYears * 12.000000), DateEmployed) 
+			AND Calday >= DateAdd(month, ceiling(S.NextProfileYears * 12.000000), S.DateEmployed)
 END
 
 UPDATE #Staff 
 SET 
-	LeaveProfileEndDate = CASE WHEN isnull(NextProfileYears,0) = 0 THEN '9999/12/31' ELSE  dateAdd(yyyy,isnull(NextProfileYears,0),DateEmployed) END,
+	LeaveProfileEndDate = CASE WHEN isnull(NextProfileYears,0) = 0 THEN '9999/12/31' ELSE dateAdd(yyyy,isnull(NextProfileYears,0),DateEmployed) END,
 	LeaveProfileStartDate = isnull(LeaveProfilestartDate, DateEmployed)
 
 

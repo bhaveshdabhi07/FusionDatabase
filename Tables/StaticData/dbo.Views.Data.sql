@@ -119801,7 +119801,7 @@ SELECT * FROM (
 
 		UNION ALL
 		--Actual Cost Of Sales
-		SELECT 
+		SELECT DISTINCT
 		SC.DocID,
 		SC.LineID,
 		DM.Entityid,
@@ -120114,7 +120114,7 @@ BEGIN
 	A.SerialNo as [Asset],
 	Currency,
 	AVG(ROE) as [ROE],
-	dbo.fnFormatNumber(((SUM(isnull(T.Weight, 0)) * sum(isnull(Qty, 0))) /1000)) + '' Kg'' as Weight,
+	dbo.fnFormatNumber(SUM(isnull(T.Weight, 0) * isnull(Qty, 0)) /1000) + '' Kg'' as Weight,
 	convert(varchar,sum(isnull(Qty,0)), 1) as [Qty],
 	convert(varchar,sum(isnull(EstCost,0)), 1) as [Est. Cost],
 	convert(varchar,sum(isnull(ActualCost,0)), 1) as [Act. Cost],
@@ -120174,7 +120174,7 @@ BEGIN
 END
 
 SET NOCOUNT OFF
-SET ANSI_WARNINGS ON', 0, '2023-10-29 12:13:00.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+SET ANSI_WARNINGS ON', 0, '2024-04-17 08:38:21.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1691, N'CV_EmailReport', N'', N'WITH CTE
 AS
 (SELECT
@@ -155484,7 +155484,7 @@ LL.Value as [Container],
 LB.Value as [Bin],
 BL.Value AS [Bin Level],
 BN.Value AS [Bin Number],
-BR.Value AS [Bin Row ]
+BR.Value AS [Bin Row]
 FROM LinkLookup LL 
 LEFT JOIN Lookup L ON LL.LinkedTo = L.Lookupid 
 LEFT JOIN LinkLookup LB ON LB.LinkedTo = LL.LinkLookupID 
@@ -155492,10 +155492,10 @@ LEFT JOIN BinAdditional AS BA ON BA.linklookupid = LB.LinkLookupID
 LEFT JOIN lookup BL ON BL.Class = ''BinLevel'' AND BA.BinLevel = BL.LookupID
 LEFT JOIN lookup BN ON BN.Class = ''BinNumber'' AND BA.BinNumber = BN.LookupID
 LEFT JOIN lookup BR ON BR.Class = ''BinRow'' AND BA.BinRow = BR.LookupID
-WHERE LL.class = ''StockContainer'' 
+WHERE LL.class = ''StockContainer'' AND LL.LinkLookupID IS NOT NULL 
 ORDER BY LL.Value, L.Value ,LB.Value
 
-', 0, '2023-06-15 10:03:31.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+', 0, '2024-04-10 10:32:44.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1996, N'CV_ACCCDStockAdjust', N'', N'--CV_ACCCDStockAdjust
 DECLARE @DocID INT = {docid}
 
@@ -159687,6 +159687,36 @@ LEFT JOIN entity AS E ON E.EntityID = ED.EntityID
 WHERE E.IsSupplier = 1 AND 
 isnull(E.InActive, 0) = 0 AND 
 ED.DivisionID = {division}', 0, '2024-03-07 14:18:16.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+GO
+SET IDENTITY_INSERT dbo.Views OFF
+GO
+SET IDENTITY_INSERT dbo.Views ON
+GO
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2044, N'cv_KnowSameDivisionOfDocAndLineItem', N'', N'
+SELECT Count(CD.DivisionID) FROM COST_ESTIMATE_DETAIL AS CD 
+LEFT JOIN COST_ESTIMATE_MASTER AS CM ON CD.DocID = CM.DocID AND CD.DivisionID = CM.DivisionID WHERE CD.DocID = {docid} AND CM.DivisionID IS NULL ', 0, '2024-03-28 10:39:58.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2045, N'cv_UpdateDivisionSameAsDocument', N'', N'
+UPDATE CD SET CD.DivisionID = CM.DivisionID 
+FROM COST_ESTIMATE_DETAIL AS CD 
+LEFT JOIN COST_ESTIMATE_MASTER AS CM ON CD.DocID = CM.DocID AND CD.DivisionID = CM.DivisionID 
+WHERE CD.DocID = {docid} AND CM.DivisionID IS NULL
+', 0, '2024-03-28 11:18:53.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2046, N'cv_Resource_Container_And_Bins_Export', N'', N'
+SELECT 
+Convert(Varchar,LL.LinkLookupID) + ''#'' + Convert(Varchar,ISNULL(LB.LinkLookupID,0)) as ID, 
+LL.Value as [Container],
+LB.Value as [Bin]
+FROM LinkLookup LL 
+LEFT JOIN Lookup L ON LL.LinkedTo = L.Lookupid 
+LEFT JOIN LinkLookup LB ON LB.LinkedTo = LL.LinkLookupID 
+LEFT JOIN BinAdditional AS BA ON BA.linklookupid = LB.LinkLookupID
+LEFT JOIN lookup BL ON BL.Class = ''BinLevel'' AND BA.BinLevel = BL.LookupID
+LEFT JOIN lookup BN ON BN.Class = ''BinNumber'' AND BA.BinNumber = BN.LookupID
+LEFT JOIN lookup BR ON BR.Class = ''BinRow'' AND BA.BinRow = BR.LookupID
+WHERE LL.class = ''StockContainer'' AND LL.LinkLookupID IS NOT NULL 
+ORDER BY LL.Value, L.Value ,LB.Value
+
+', 0, '2024-04-11 12:31:09.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 GO
 SET IDENTITY_INSERT dbo.Views OFF
 GO

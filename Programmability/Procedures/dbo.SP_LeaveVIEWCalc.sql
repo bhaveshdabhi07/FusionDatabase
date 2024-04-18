@@ -3,13 +3,14 @@ GO
 CREATE PROCEDURE [dbo].[SP_LeaveVIEWCalc] (@Date Datetime, @Where VARCHAR(8000))
 AS
 /***************************************************************************
-Created by		:	dylan
-Created date	:	2022/08/22 12:00
-Last modified by:	dylan	
-Last modified	:	2023/09/21 16:00
+Created by : dylan
+Created date : 2022/08/22 12:00
+Last modified by: dylan
+Last modified : 2024/04/11 15:00
 
-reworked view into SP as it is now too long for ERP views...
+fix to leave profile sucession when more than one year is used for the gap
 ***************************************************************************/
+
 DECLARE @CalDay as datetime
 DECLARE @Counter as int
 DECLARE @CurrentID int
@@ -159,7 +160,7 @@ SELECT
 	isnull(NonStatLeaveCycleMonths,0), 
 	isnull(NonStatLeaveAccrueMonths,0),
 	isnull(NonStatLeaveAccrueTerm,0),
-	ROW_NUMBER() OVER(ORDER BY CountryID,NextProfileYears)
+	ROW_NUMBER() OVER(ORDER BY ISNULL(NextProfileID,999),CountryID,NextProfileYears)
 FROM LeaveProfileDetails
 
 --Calculate work hours and annual Leave
@@ -461,16 +462,16 @@ BEGIN
 					NextProfileID = LP.NextProfileID,
 					NextProfileYears = LP.NextProfileYears,
 					HoursWorkedPerDay = LP.HoursWorkedPerDay,
-					LeaveProfileStartDate = DateAdd(month,ceiling(LP.NextProfileYears * 12.000000) , S.DateEmployed)
+					LeaveProfileStartDate = DateAdd(month,ceiling(LP.NextProfileYears * 12.000000) , ISNULL(S.LeaveProfileStartDate,S.DateEmployed))
 	FROM #VStaff S
 	CROSS JOIN (SELECT * FROM #LeaveProfile WHERE LeaveProfileID = @NextProfileID ) LP
 	WHERE S.LeaveProfileID = @CurrentProfileID 
-			AND Calday >= DateAdd(month, ceiling(S.NextProfileYears * 12.000000), DateEmployed) 
+			AND Calday >= DateAdd(month, ceiling(S.NextProfileYears * 12.000000), ISNULL(LeaveProfileStartDate,S.DateEmployed))
 END
 
-UPDATE #VStaff 
-SET 
-LeaveProfileEndDate = CASE WHEN isnull(NextProfileYears,0) = 0 THEN '9999/12/31' ELSE  dateAdd(YEAR,isnull(NextProfileYears,0),DateEmployed) END,
+UPDATE #VStaff
+SET
+LeaveProfileEndDate = CASE WHEN isnull(NextProfileYears,0) = 0 THEN '9999/12/31' ELSE  dateAdd(yyyy,isnull(NextProfileYears,0),ISNULL(LeaveProfileStartDate,DateEmployed)) END,
 LeaveProfileStartDate = isnull(LeaveProfilestartDate, DateEmployed)
 
 

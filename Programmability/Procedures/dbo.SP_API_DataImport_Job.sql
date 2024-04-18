@@ -60,13 +60,15 @@ BEGIN
 	) 
 	SELECT 
 		'Job', 
-		('Company with account number "' + ISNULL(@accountnum, 'NULL') + '" does not exist or is invalid, or project type "' + ISNULL(@ProjectType, 'NULL') + '" is invalid. Division "' + @Division + '".'),
+		('Company with account number "' + ISNULL(@accountnum, 'NULL') + 
+		'" does not exist or is invalid, or project type "' +
+		ISNULL(@ProjectType, 'NULL') + 
+		'" is invalid. Division "' + @Division + '".'),
 		GETDATE();
 	RETURN;
 END;	
 
 BEGIN TRY
-	BEGIN TRANSACTION;
 	
 	SET @projectmanager = REPLACE(@projectmanager, ' ', '')
 	SET @CreatedBy = REPLACE(@CreatedBy, ' ', '')
@@ -291,7 +293,6 @@ BEGIN TRY
 		@ProjectNum, 
 		@DateManufactured
 
-		COMMIT TRANSACTION;
 	END TRY
 	BEGIN CATCH
 		INSERT INTO DataImportErrorLog

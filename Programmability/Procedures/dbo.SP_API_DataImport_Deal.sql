@@ -3,24 +3,31 @@ GO
 CREATE PROCEDURE [dbo].[SP_API_DataImport_Deal]
 (
 		--Required
-	@accountnum nvarchar(50),		--Entity Account Number
-	@Contact varchar(64),			--EntityContactID
+	@accountnum nvarchar(50),			--Entity Account Number
+	@Contact varchar(64),				--EntityContactID
 
 		--Important
-	@Division nvarchar(128),		--Lookup Class 'Divisions'
+	@Division nvarchar(128),			--Lookup Class 'Divisions'
 	@LeadNum varchar(250),
 	@LeadName varchar(250),
-	@SalesConsultant varchar(64),	-- staffid
+	@SalesConsultant varchar(64),		--staffid
 
 
-	@LeadFrom nvarchar(128),		--Lookup Class 'DealFrom'
-	@LeadStatus nvarchar(128),		--Lookup Class 'Dealstatus'
-	@PipelineProbability nvarchar(32),		--Lookup Class 'pipelineprobability'
+	@LeadFrom nvarchar(128),			--Lookup Class 'DealFrom'
+	@LeadStatus nvarchar(128),			--Lookup Class 'Dealstatus'
+	@PipelineProbability nvarchar(32),	--Lookup Class 'pipelineprobability'
 
 	@Description varchar(500),
 	@Converted varchar(8),			-- bit
 	@CreationDate varchar(32),
 	@ExpectedCloseDate varchar(32),
+
+	@PreSalesRep nvarchar(255),			--SalesPresalesID 
+	@LeadGenerator nvarchar(255),		--SaleLeadID 
+	@TeleSalesRep nvarchar(255),		--SalesTeleID
+
+	--@Products comma separated list of stockids
+	@SalesBoard nvarchar(4000),			--SalesBoardID Lookup
 
 	@InitialAmount money,
 	@Notes nvarchar(256)
@@ -137,6 +144,37 @@ BEGIN TRY;
 			END;
 		END
 
+
+	DECLARE @SalesPresalesID int = 
+	(
+		SELECT TOP 1
+			StaffID
+		FROM Staff
+		WHERE REPLACE(FullName, ' ', '') = REPLACE(@PreSalesRep, ' ', '')
+		OR REPLACE(Firstname + Surname, ' ', '') = REPLACE(@PreSalesRep, ' ', '')
+	)
+
+
+	DECLARE @SaleLeadID int = 
+	(
+		SELECT TOP 1
+			StaffID
+		FROM Staff
+		WHERE REPLACE(FullName, ' ', '') = REPLACE(@LeadGenerator, ' ', '')
+		OR REPLACE(Firstname + Surname, ' ', '') = REPLACE(@LeadGenerator, ' ', '')
+	)
+
+	
+	DECLARE @SalesTeleID int = 
+	(
+		SELECT TOP 1
+			StaffID
+		FROM Staff
+		WHERE REPLACE(FullName, ' ', '') = REPLACE(@TeleSalesRep, ' ', '')
+		OR REPLACE(Firstname + Surname, ' ', '') = REPLACE(@TeleSalesRep, ' ', '')
+	)
+
+
 	-- Lookup Inserts
 
 	IF NOT EXISTS
@@ -202,6 +240,28 @@ BEGIN TRY;
 			0;	
 	END;
 
+	IF NOT EXISTS
+	(
+		SELECT TOP 1 1
+		FROM Lookup
+		WHERE Class = 'SalesBoard'
+		AND [Value] = @SalesBoard
+	) 
+	AND @SalesBoard IS NOT NULL
+	BEGIN
+		INSERT INTO Lookup
+		(
+			[Value], Class, IsAllDiv, IsOnlineLookup, IsDefault
+		)
+		SELECT
+			@SalesBoard, 
+			'SalesBoard', 
+			1, 
+			1, 
+			0;	
+	END;
+
+
 	SET @SalesConsultant = REPLACE(@SalesConsultant, ' ', '')
 
 	DECLARE @SalesConsID int = 
@@ -255,6 +315,18 @@ BEGIN TRY;
 			WHEN @Converted = 1 THEN 1
 			ELSE 0
 		END;
+
+	DECLARE @SalesBoardID int = 
+	(
+		SELECT TOP 1 
+			LookupID 
+		FROM Lookup 
+		WHERE [Value] = @SalesBoard
+		AND Class = 'SalesBoard'
+	)
+
+	--Generate LeadNum
+
 
 	IF @LeadNum IS NULL
 	BEGIN

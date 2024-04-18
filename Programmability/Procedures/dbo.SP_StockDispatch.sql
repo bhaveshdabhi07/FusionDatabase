@@ -175,7 +175,7 @@ IF replace(isnull(@Error,''),char(13),'') = ''
 			END
 		ELSE
 			BEGIN
-				SELECT 1 as [Result],
+				SELECT Convert(bigint,1) as [Result],
 				'' as [Error]
 			END
 	END

@@ -6,7 +6,7 @@ CREATE PROCEDURE [dbo].[SP_API_DataImport_Customer]
 			--Required
 	@Company nvarchar(255),		
 	@LegalName nvarchar(255),	
-	@InActive varchar(8),				
+	@InActive varchar(8),			--bool. Yes, No, 1, 0, Active, Inactive, Y, N			
 	@accountnum nvarchar(50),
 
 	@EntityType nvarchar(64),		--Lookup Class 'Type'
@@ -58,66 +58,95 @@ CREATE PROCEDURE [dbo].[SP_API_DataImport_Customer]
 AS
 BEGIN
 
-IF EXISTS
-(
-	SELECT 1
-	FROM Entity
-	WHERE (AccountNum = TRY_CONVERT(varchar, @AccountNum) AND IsSupplier = 0)	
-)
-OR @Company IS NULL
-OR @AccountNum IS NULL
-OR @LegalName IS NULL
-BEGIN
-	INSERT INTO DataImportErrorLog
+	IF @AccountNum IS NULL
+	OR @Company IS NULL
+	OR @LegalName IS NULL
+	BEGIN
+		INSERT INTO DataImportErrorLog
+		(
+			ImportType, ErrorMessage, LogDate
+		) 
+		SELECT 
+			'Customer', 
+			(
+				'Company: ' + ISNULL(@Company, ' cannot be NULL.') + 
+				' LegalName: ' + ISNULL(@LegalName, ' cannot be NULL.') + 
+				' Division: ' + ISNULL(@Division, 'Will be set to the default.')
+			),
+			GETDATE();
+		RETURN;
+	END;
+	
+
+	IF EXISTS
 	(
-		ImportType, ErrorMessage, LogDate
-	) 
-	SELECT 
-		'Customer', 
-		('AccountNumber "' + ISNULL(TRY_CONVERT(varchar, @AccountNum), 'NULL') + '" already exists or is invalid. Company: ' + ISNULL(@Company, 'NULL') + ' LegalName: ' + ISNULL(@LegalName, 'NULL') ),
-		GETDATE();
-	RETURN;
-END;	
+		SELECT 1
+		FROM Entity
+		WHERE (AccountNum = CONVERT(varchar, @AccountNum) AND ISNULL(IsSupplier, 0) = 0)	
+	)
+	OR @AccountNum IS NULL
+	BEGIN
+		INSERT INTO DataImportErrorLog
+		(
+			ImportType, ErrorMessage, LogDate
+		) 
+		SELECT 
+			'Customer', 
+			(
+				'Customer account number "' + ISNULL(TRY_CONVERT(varchar, @AccountNum), 'NULL') + '" already exists.' 
+			),
+			GETDATE();
+		RETURN;
+	END;
 
 	BEGIN TRY
-		BEGIN TRANSACTION;
-
-		
-
+	
 		DECLARE @IsDefaultAddress bit = 1;
 		DECLARE @AddressType nvarchar(32) = 'Physical';
 		DECLARE @EntityID int;
+		
+		--Set DivisionID.
+		DECLARE @DivisionID int = 
+		COALESCE
+		(		
+			(
+				SELECT TOP 1 
+					LookupID
+				FROM Lookup
+				WHERE [Value] = @Division
+				AND Class = 'Divisions'
+			), 
+			(
+				SELECT TOP 1 
+					LookupID
+				FROM Lookup
+				WHERE Class = 'Divisions'
+				AND IsDefault = 1),
+			(
+				SELECT TOP 1 
+					LookupID
+				FROM Lookup
+				WHERE Class = 'Divisions'
+			)
+		);
 
-		DECLARE @DivisionID INT = 
-		ISNULL(
-				(
-					SELECT TOP 1 
-						LookupID
-					FROM Lookup
-					WHERE [Value] = @Division
-					AND Class = 'Divisions'
-				), 
-				(
-					SELECT TOP 1 
-						LookupID
-					FROM Lookup
-					WHERE Class = 'Divisions'
-				));
-
+		-- Email validation.
 		IF
 		(
-			@Email NOT LIKE '%_@_%._%' 
-			OR @Email LIKE '%[^a-zA-Z0-9@._]%'
+				@Email NOT LIKE '%_@_%._%' 
+			OR	@Email LIKE '%[^a-zA-Z0-9@._]%'
 		)
 		BEGIN
 			SET @Email = NULL;
 		END;
+
 	
-		-- Lookup Inserts
+		-- Insert lookups that don't exist.
 		
 		IF NOT EXISTS
 		(
-			SELECT 1
+			SELECT 
+				1
 			FROM Lookup
 			WHERE Class = 'Type'
 			AND [Value] = @EntityType
@@ -279,7 +308,7 @@ END;
 		END;
 		
 		-- Set LookupIDs
-		SET @EntityType = 
+		DECLARE @EntityTypeID int = 
 		(	
 			SELECT TOP 1
 				LookupID 
@@ -295,7 +324,7 @@ END;
 			WHERE Class = 'SubType'
 			AND [Value] = @EntitySubType
 		) 
-		AND @EntityType IS NOT NULL
+		AND @EntityTypeID IS NOT NULL
 		AND @EntitySubType IS NOT NULL
 		BEGIN
 			INSERT INTO LinkLookup
@@ -305,10 +334,10 @@ END;
 			SELECT
 				@EntitySubType, 
 				'SubType', 
-				@EntityType;
+				@EntityTypeID;
 		END;
 
-		SET @EntitySubType = 
+		DECLARE @EntitySubTypeID int = 
 		(	
 			SELECT TOP 1
 				LinkLookupID 
@@ -317,7 +346,7 @@ END;
 			AND [Value] = @EntitySubType
 		);
 
-		SET @EntityCategory = 
+		DECLARE @EntityCategoryID int = 
 		(	
 			SELECT TOP 1
 				LookupID 
@@ -326,7 +355,7 @@ END;
 			AND [Value] = @EntityCategory
 		);
 		
-		SET @ABCCat =
+		DECLARE @ABCCatID int =
 		(		
 			SELECT TOP 1
 				LookupID 
@@ -335,7 +364,7 @@ END;
 			AND [Value] = @ABCCat
 		);
 		
-		SET @BusCat =
+		DECLARE @BusCatID int =
 		(	
 			SELECT TOP 1
 				LookupID 
@@ -344,7 +373,7 @@ END;
 			AND [Value] = @BusCat
 		);
 		
-		SET @accounttype =
+		DECLARE @accounttypeID int =
 		(
 			SELECT TOP 1
 				LookupID 
@@ -353,7 +382,7 @@ END;
 			AND [Value] = @accounttype
 		);
 		
-		SET @Currency = 
+		DECLARE @CurrencyID int = 
 			COALESCE(
 						(SELECT TOP 1 ExchangeRateID FROM ExchangeRates WHERE CurrencyCode = @Currency),
 						(SELECT TOP 1 ExchangeRateID FROM ExchangeRates WHERE Currency = @Currency),
@@ -362,7 +391,7 @@ END;
 						(SELECT TOP 1 ExchangeRateID FROM ExchangeRates)
 					)
 		
-		SET @PaymentTerms = 
+		DECLARE @PaymentTermsID int = 
 		(	
 			SELECT TOP 1
 				LookupID 
@@ -371,7 +400,7 @@ END;
 			AND [Value] = @PaymentTerms
 		);
 		
-		SET @accountstatus = 
+		DECLARE @accountstatusID int = 
 		(	
 			SELECT TOP 1
 				LookupID 
@@ -380,7 +409,7 @@ END;
 			AND [Value] = @accountstatus
 		);
 		
-		SET @SalesRegion = 
+		DECLARE @SalesRegionID int = 
 		(
 			SELECT TOP 1
 				LookupID 
@@ -390,7 +419,7 @@ END;
 		);
 		
 		DECLARE @DecimalTaxType decimal(18, 4) = TRY_CAST(REPLACE(@TaxType, '.', '') AS decimal(18,4))
-		SET @TaxType = 
+		DECLARE @TaxTypeID int = 
 		COALESCE
 		(
 			(SELECT TOP 1 TaxTypeID FROM AccTaxType WHERE TaxTypeName = @TaxType), --15% / VAT 15%
@@ -417,13 +446,13 @@ END;
 			0,
 			@Company,
 			@LegalName,
-			@EntityType,
-			@EntitySubType,
-			@EntityCategory, 
+			@EntityTypeID,
+			@EntitySubTypeID,
+			@EntityCategoryID, 
 			ISNULL((SELECT TOP 1 StaffID FROM Staff WHERE Firstname = 'Admin'), (SELECT TOP 1 StaffID FROM Staff)) AS EntityCreatorID,
 			ISNULL((SELECT TOP 1 StaffID FROM Staff WHERE Firstname = 'Admin'), (SELECT TOP 1 StaffID FROM Staff)) AS EntityUpdaterID,
-			@ABCCat,
-			@BusCat, 
+			@ABCCatID,
+			@BusCatID, 
 			@Notes,
 			ISNULL(TRY_CONVERT(DATETIME, @DateAdded, 101), GETDATE()),
 			GETDATE(),
@@ -433,14 +462,14 @@ END;
 			@Email,
 			@VATnum,
 			@VATexemptNum,
-			@TaxType,
-			@accounttype,
+			@TaxTypeID,
+			@accounttypeID,
 			@compregnum, 
 			@accountnum,
-			@Currency,
+			@CurrencyID,
 			@CreditLimit,
-			@PaymentTerms,
-			@AccountStatus, 
+			@PaymentTermsID,
+			@accountstatusID, 
 			@VendorNumber,
 			(SELECT TOP 1 StaffID FROM Staff WHERE FullName = @SalesConsultant OR CONCAT(Firstname, ' ', Surname) = @SalesConsultant),
 			@SalesRegion;
@@ -454,22 +483,22 @@ END;
 				MAX(EntityID) 
 			FROM Entity 
 			WHERE accountnum = @accountnum 
-			AND IsSupplier = 0
+			AND ISNULL(IsSupplier, 0) = 0
 		);
 		
 		IF @Division = 'All'
 		BEGIN
 			SELECT 
 				LookupID
-			INTO #Temp
+			INTO #AllDivIDs
 			FROM Lookup
 			WHERE Class = 'divisions';
 			
-			DECLARE @CurrentLookupID INT;
+			DECLARE @CurrentLookupID int;
 			
-			WHILE (SELECT COUNT(*) FROM #Temp) > 0
+			WHILE (SELECT COUNT(*) FROM #AllDivIDs) > 0
 			BEGIN
-			    SET @CurrentLookupID = (SELECT TOP 1 LookupID FROM #Temp);
+			    SET @CurrentLookupID = (SELECT TOP 1 LookupID FROM #AllDivIDs);
 
 				IF NOT EXISTS
 					(
@@ -490,10 +519,10 @@ END;
 						@CurrentLookupID;
 				END;
 
-			    DELETE TOP(1) FROM #Temp
+			    DELETE TOP(1) FROM #AllDivIDs
 			END;
 
-			DROP TABLE #Temp;
+			DROP TABLE #AllDivIDs;
 		END
 		ELSE
 		IF NOT EXISTS
@@ -505,7 +534,6 @@ END;
 			)
 		AND @EntityID IS NOT NULL
 		AND @DivisionID IS NOT NULL
-	
 		BEGIN
 			INSERT INTO EntityDivision
 			(
@@ -515,7 +543,7 @@ END;
 				@EntityID,
 				@DivisionID;		
 		END;
-		
+		SELECT distinct AddressType from EntityAddress
 		
 		-- EntityAddress
 				
@@ -543,7 +571,12 @@ END;
 		
 		
 		SET @AddressType = 'Postal';		
-		SET @IsDefaultAddress = CASE WHEN @PhysicalAddress1 IS NULL THEN 1 ELSE 0 END;
+		SET @IsDefaultAddress = 
+		CASE 
+			WHEN @PhysicalAddress1 IS NULL 
+			THEN 1 
+			ELSE 0 
+		END;
 		
 		INSERT INTO EntityAddress(EntityID, AddressType, Address1, Address2, Address3, City, Region, Code, Country, IsDefault)
 		SELECT TOP 1
@@ -567,8 +600,6 @@ END;
 				AND EA.EntityID = @EntityID
 			);
 
-
-		COMMIT TRANSACTION;
 	END TRY
 	BEGIN CATCH
 		INSERT INTO DataImportErrorLog

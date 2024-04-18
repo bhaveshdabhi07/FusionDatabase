@@ -10,7 +10,7 @@ CREATE PROCEDURE [dbo].[SP_API_DataImport_Lead]
 	@Division nvarchar(128),			--Lookup Class 'Divisions'
 	@LeadNum varchar(250),
 	@LeadName varchar(250),
-	@SalesConsultant varchar(64),		--staffid
+	@SalesConsultant nvarchar(255),		--staffid
 
 
 	@LeadFrom nvarchar(128),			--Lookup Class 'LeadFrom'
@@ -20,6 +20,13 @@ CREATE PROCEDURE [dbo].[SP_API_DataImport_Lead]
 	@Description varchar(500),
 	@CreationDate varchar(16),
 	@ExpectedCloseDate varchar(16),
+
+	@PreSalesRep nvarchar(255),			--SalesPresalesID 
+	@LeadGenerator nvarchar(255),		--SaleLeadID 
+	@TeleSalesRep nvarchar(255),		--SalesTeleID
+
+		--@Products comma separated list of stockids
+	@SalesBoard nvarchar(4000),			--SalesBoardID Lookup
 
 	@InitialAmount money,
 	@Notes nvarchar(256)
@@ -88,6 +95,7 @@ END;
 BEGIN TRY;
 	BEGIN TRANSACTION;
 
+
 	DECLARE @EntityTypeID int =
 		(
 			SELECT TOP 1
@@ -135,6 +143,37 @@ BEGIN TRY;
 				SET @PipelineProbability = @PipelineProbability + '%'
 			END;
 		END
+
+
+	DECLARE @SalesPresalesID int = 
+	(
+		SELECT TOP 1
+			StaffID
+		FROM Staff
+		WHERE REPLACE(FullName, ' ', '') = REPLACE(@PreSalesRep, ' ', '')
+		OR REPLACE(Firstname + Surname, ' ', '') = REPLACE(@PreSalesRep, ' ', '')
+	)
+
+
+	DECLARE @SaleLeadID int = 
+	(
+		SELECT TOP 1
+			StaffID
+		FROM Staff
+		WHERE REPLACE(FullName, ' ', '') = REPLACE(@LeadGenerator, ' ', '')
+		OR REPLACE(Firstname + Surname, ' ', '') = REPLACE(@LeadGenerator, ' ', '')
+	)
+
+	
+	DECLARE @SalesTeleID int = 
+	(
+		SELECT TOP 1
+			StaffID
+		FROM Staff
+		WHERE REPLACE(FullName, ' ', '') = REPLACE(@TeleSalesRep, ' ', '')
+		OR REPLACE(Firstname + Surname, ' ', '') = REPLACE(@TeleSalesRep, ' ', '')
+	)
+
 
 	-- Lookup Inserts
 
@@ -201,6 +240,28 @@ BEGIN TRY;
 			0;	
 	END;
 
+
+IF NOT EXISTS
+	(
+		SELECT TOP 1 1
+		FROM Lookup
+		WHERE Class = 'SalesBoard'
+		AND [Value] = @SalesBoard
+	) 
+	AND @SalesBoard IS NOT NULL
+	BEGIN
+		INSERT INTO Lookup
+		(
+			[Value], Class, IsAllDiv, IsOnlineLookup, IsDefault
+		)
+		SELECT
+			@SalesBoard, 
+			'SalesBoard', 
+			1, 
+			1, 
+			0;	
+	END;
+
 	SET @SalesConsultant = REPLACE(@SalesConsultant, ' ', '')
 
 	DECLARE @SalesConsID int = 
@@ -247,6 +308,18 @@ BEGIN TRY;
 	)
 
 
+	DECLARE @SalesBoardID int = 
+	(
+		SELECT TOP 1 
+			LookupID 
+		FROM Lookup 
+		WHERE [Value] = @SalesBoard
+		AND Class = 'SalesBoard'
+	)
+
+
+	--Generate LeadNum
+
 	IF @LeadNum IS NULL
 	BEGIN
 		SET @LeadNum =  
@@ -257,16 +330,18 @@ BEGIN TRY;
 		)
 	END;
 
+
 	IF @LeadName IS NULL
 	BEGIN
 		SET @LeadName = @LeadNum
 	END;
 
+
 	INSERT INTO LeadDetails
 	(
 		EntityID, EntityContactID, LeadNum, LeadName, SalesConsID, LeadFromID, StatusID, DivisionID, [Description], /*Converted,*/ ProbabilityID, 
 		DateCreated,ExpectedCloseDate, InitialAmount, Notes, isDeal,
-		EntityTypeID, EntitySubTypeID, ABCCatID, Sales_region
+		EntityTypeID, EntitySubTypeID, ABCCatID, Sales_region, SaleLeadID, SalesPresalesID, SalesTeleID, SalesboardID
 	)
 	SELECT
 		@EntityID,
@@ -288,7 +363,12 @@ BEGIN TRY;
 		@EntityTypeID,
 		@EntitySubTypeID,
 		@ABCCatID,
-		@SalesRegionID;
+		@SalesRegionID,
+		@SaleLeadID,
+		@SalesPresalesID,
+		@SalesTeleID,
+		@SalesBoardID
+		
 
 
 		COMMIT TRANSACTION;
