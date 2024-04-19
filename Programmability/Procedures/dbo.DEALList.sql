@@ -48,7 +48,8 @@ CREATE PROCEDURE [dbo].[DEALList]
 @ProspectStage nvarchar(max)  = null,
 @Text nvarchar(max)  = null,
 @CreatedBy nvarchar(max)  = null,
-@isJoblink bit = null
+@isJoblink bit = null,
+@MachineDetails varchar(max) = null
 )
 AS
 /***************************************************************************
@@ -194,6 +195,57 @@ From @ProductLists
 CROSS APPLY 
 	STRING_SPLIT(ProductTypeIDs, ',') A
 Where ISNULL(ProductTypeIDs,'') <> ''
+
+Declare @LeadIDs Table    
+(    
+  LeadID int    
+)   
+
+if(@MachineDetails is not null and @MachineDetails != '')    
+Begin    
+	Insert into @LeadIDs    
+	select jm.LeadID from LeadMachine jm join MachineDetails md on jm.MachineID = md.MachineConfigID    
+	left join LinkLookup ll on md.MachineMakeID = ll.LinkLookupID 
+	Left Join Staff sm  
+	ON MD.StaffMemberID = sm.StaffID  
+	Left Join Staff cu  
+	ON MD.CurrentUserID = cu.StaffID  
+	Left Join Lookup ws  
+	ON MD.WarrentySupplierID = ws.LookupID  
+	Left Join Lookup LMD  
+	On MD.StatusID = LMD.LookupID  
+	Left Join AccStock AST  
+	ON MD.StockID = AST.StockID  
+	Left Join Lookup ST  
+	ON AST.StockType = ST.LookupID  
+	Left Join LinkLookup SST  
+	ON AST.SubTypeID = SST.LinkLookupID  
+	Left Join Lookup MM  
+	On MD.MachineMakeID = MM.LookupID
+	where (md.MachineDescription LIKE '%'+@MachineDetails+'%' 
+	OR ll.Value LIKE '%'+@MachineDetails+'%' 
+	OR md.Serialno LIKE '%'+@MachineDetails+'%' 
+	OR md.MachineNumber LIKE '%'+@MachineDetails+'%'
+	OR MD.Framalink LIKE '%'+@MachineDetails+'%'
+	OR AST.StockCode LIKE '%'+@MachineDetails+'%'
+	OR AST.StockDescription LIKE '%'+@MachineDetails+'%'
+	OR ST.Value LIKE '%'+@MachineDetails+'%'
+	OR SST.Value LIKE '%'+@MachineDetails+'%'
+	OR MM.Value LIKE '%'+@MachineDetails+'%'
+	OR LMD.Value LIKE '%'+@MachineDetails+'%'
+	OR ws.Value LIKE '%'+@MachineDetails+'%'
+	OR cu.Firstname LIKE '%'+@MachineDetails+'%'
+	OR cu.Surname LIKE '%'+@MachineDetails+'%'
+	OR sm.Firstname LIKE '%'+@MachineDetails+'%'
+	OR sm.Surname LIKE '%'+@MachineDetails+'%'
+	OR MD.Licenceno LIKE '%'+@MachineDetails+'%' 
+	OR MD.CDNo LIKE '%'+@MachineDetails+'%' 
+	OR MD.Notes LIKE '%'+@MachineDetails+'%'  
+	OR MD.IPAddress LIKE '%'+@MachineDetails+'%' 
+	OR MD.InterfaceScale LIKE '%'+@MachineDetails+'%' 
+	OR MD.Options LIKE '%'+@MachineDetails+'%'
+	)    
+End   
 
 Update P
 Set Products = L.List,
@@ -484,6 +536,7 @@ AND (@LeadGeneratorParam = '0' OR CharIndex(',' + convert(varchar,LD.SaleLeadID 
 AND (@TextParam IS NULL OR LD.LeadName like '%'+ @TextParam + '%' OR CAST(LD.LeadID as varchar(50)) like '%'+ @TextParam + '%'
  OR EN.Company like '%' + @TextParam + '%' OR EC.Cell like '%' + @TextParam + '%' OR EC.Phone1 like '%' + @TextParam + '%' OR (EC.FirstName +' '+EC.Surname) like '%' + @TextParam + '%' OR EC.Email like '%' + @TextParam + '%'
  OR L.Value LIKE '%'+@TextParam+'%' OR LF.Value LIKE '%'+@TextParam+'%' OR PS.Value LIKE '%'+@TextParam+'%' )
+ AND (ISNULL(@MachineDetails,'') = '' OR LD.LeadID IN (select LeadID from @LeadIDs))
 --AND ((@TimelineStatusParam ='0' AND @TimelineDateFromParam IS NULL AND @TimelineDateToParam IS NULL) OR
 --(@TimelineStatusParam !='0' AND @TimelineDateFromParam IS NULL AND @TimelineDateToParam IS NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatusParam+',')>0)) OR
 --(@TimelineStatusParam ='0' AND @TimelineDateFromParam IS NOT NULL AND @TimelineDateToParam IS NOT NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CAST(lst.Date as DATE) >= CAST(@TimelineDateFromParam as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateToParam as DATE))) OR
@@ -824,6 +877,7 @@ AND (@LeadGeneratorParam = '0' OR CharIndex(',' + convert(varchar,LD.SaleLeadID 
 AND (@TextParam IS NULL OR LD.LeadName like '%'+ @TextParam + '%' OR CAST(LD.LeadID as varchar(50)) like '%'+ @TextParam + '%'
  OR EN.Company like '%' + @TextParam + '%' OR EC.Cell like '%' + @TextParam + '%' OR EC.Phone1 like '%' + @TextParam + '%' OR (EC.FirstName +' '+EC.Surname) like '%' + @TextParam + '%' OR EC.Email like '%' + @TextParam + '%'
  OR L.Value LIKE '%'+@TextParam+'%' OR LF.Value LIKE '%'+@TextParam+'%' OR PS.Value LIKE '%'+@TextParam+'%' )
+  AND (ISNULL(@MachineDetails,'') = '' OR LD.LeadID IN (select LeadID from @LeadIDs))
 --AND ((@TimelineStatusParam ='0' AND @TimelineDateFromParam IS NULL AND @TimelineDateToParam IS NULL) OR
 --(@TimelineStatusParam !='0' AND @TimelineDateFromParam IS NULL AND @TimelineDateToParam IS NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatusParam+',')>0)) OR
 --(@TimelineStatusParam ='0' AND @TimelineDateFromParam IS NOT NULL AND @TimelineDateToParam IS NOT NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CAST(lst.Date as DATE) >= CAST(@TimelineDateFromParam as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateToParam as DATE))) OR

@@ -36,7 +36,8 @@ CREATE PROCEDURE [dbo].[DEALPipelineList]
 @SalesboardID int = null,
 @TimelineStatus nvarchar(max) = null,
 @TimelineDateFrom datetime = null,
-@TimelineDateTo datetime = null
+@TimelineDateTo datetime = null,
+@MachineDetails nvarchar(max) = null
 )
 AS
 /***************************************************************************
@@ -62,6 +63,58 @@ DECLARE @WonStatus INT
 DECLARE @LostStatus INT
 set @WonStatus = (select LookupID from Lookup where Class = 'dealstatus' AND Value = 'WON' AND ((@SalesboardID IS NULL AND LookupID NOT IN (select DISTINCT StatusID from SalesBoardStatusLink where [Type] IS NULL)) OR (@SalesboardID IS NOT NULL AND LookupID IN (select DISTINCT StatusID from SalesBoardStatusLink where [Type] IS NULL AND SalesboardID = @SalesboardID))))
 set @LostStatus = (select LookupID from Lookup where Class = 'dealstatus' AND Value = 'LOST' AND ((@SalesboardID IS NULL AND LookupID NOT IN (select DISTINCT StatusID from SalesBoardStatusLink where [Type] IS NULL)) OR (@SalesboardID IS NOT NULL AND LookupID IN (select DISTINCT StatusID from SalesBoardStatusLink where [Type] IS NULL AND SalesboardID = @SalesboardID))))
+
+
+Declare @DealIDs Table    
+(    
+  DealID int    
+)   
+
+if(@MachineDetails is not null and @MachineDetails != '')    
+Begin    
+	Insert into @DealIDs    
+	select jm.LeadID from LeadMachine jm join MachineDetails md on jm.MachineID = md.MachineConfigID    
+	left join LinkLookup ll on md.MachineMakeID = ll.LinkLookupID 
+	Left Join Staff sm  
+	ON MD.StaffMemberID = sm.StaffID  
+	Left Join Staff cu  
+	ON MD.CurrentUserID = cu.StaffID  
+	Left Join Lookup ws  
+	ON MD.WarrentySupplierID = ws.LookupID  
+	Left Join Lookup LMD  
+	On MD.StatusID = LMD.LookupID  
+	Left Join AccStock AST  
+	ON MD.StockID = AST.StockID  
+	Left Join Lookup ST  
+	ON AST.StockType = ST.LookupID  
+	Left Join LinkLookup SST  
+	ON AST.SubTypeID = SST.LinkLookupID  
+	Left Join Lookup MM  
+	On MD.MachineMakeID = MM.LookupID
+	where (md.MachineDescription LIKE '%'+@MachineDetails+'%' 
+	OR ll.Value LIKE '%'+@MachineDetails+'%' 
+	OR md.Serialno LIKE '%'+@MachineDetails+'%' 
+	OR md.MachineNumber LIKE '%'+@MachineDetails+'%'
+	OR MD.Framalink LIKE '%'+@MachineDetails+'%'
+	OR AST.StockCode LIKE '%'+@MachineDetails+'%'
+	OR AST.StockDescription LIKE '%'+@MachineDetails+'%'
+	OR ST.Value LIKE '%'+@MachineDetails+'%'
+	OR SST.Value LIKE '%'+@MachineDetails+'%'
+	OR MM.Value LIKE '%'+@MachineDetails+'%'
+	OR LMD.Value LIKE '%'+@MachineDetails+'%'
+	OR ws.Value LIKE '%'+@MachineDetails+'%'
+	OR cu.Firstname LIKE '%'+@MachineDetails+'%'
+	OR cu.Surname LIKE '%'+@MachineDetails+'%'
+	OR sm.Firstname LIKE '%'+@MachineDetails+'%'
+	OR sm.Surname LIKE '%'+@MachineDetails+'%'
+	OR MD.Licenceno LIKE '%'+@MachineDetails+'%' 
+	OR MD.CDNo LIKE '%'+@MachineDetails+'%' 
+	OR MD.Notes LIKE '%'+@MachineDetails+'%'  
+	OR MD.IPAddress LIKE '%'+@MachineDetails+'%' 
+	OR MD.InterfaceScale LIKE '%'+@MachineDetails+'%' 
+	OR MD.Options LIKE '%'+@MachineDetails+'%'
+	)    
+End 
 
 select outtbl.* into #tmptbl
 from (
@@ -166,7 +219,7 @@ AND (@IndustryList  IS NULL OR CharIndex(','+convert(varchar,EC.IndustryID)+',',
 AND (@TypeList IS NULL OR charIndex(','+convert(varchar,LD.EntityTypeID)+',',','+ @TypeList+',')>0)
 AND (@SubTypeList IS NULL OR charIndex(','+convert(varchar,LD.EntitySubTypeID)+',',','+@SubTypeList+',')>0)
 AND (@ABCList IS NULL OR CharIndex(','+ convert(varchar,LD.ABCcatid)+',',','+@ABCList+',')>0)
-
+AND (ISNULL(@MachineDetails,'') = '' OR LD.LeadID IN (select DealID from @DealIDs))
 
 AND ((@TimelineStatus IS NULL AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL) OR
 (@TimelineStatus IS NOT NULL AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatus+',')>0)) OR

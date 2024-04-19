@@ -46,7 +46,8 @@ CREATE PROCEDURE [dbo].[LEADList]
 @RejectReasonIDs nvarchar(max)=null,
 @CreatedBy nvarchar(max) = '0',
 @JobTitle varchar(max) = '0',
-@SalesboardID int = null
+@SalesboardID int = null,
+@MachineDetails varchar(max) = null
 )
 AS
 /***************************************************************************
@@ -184,6 +185,57 @@ From @ProductLists
 CROSS APPLY 
 	STRING_SPLIT(ProductTypeIDs, ',') A
 Where ISNULL(ProductTypeIDs,'') <> ''
+
+Declare @DealIDs Table    
+(    
+  DealID int    
+)   
+
+if(@MachineDetails is not null and @MachineDetails != '')    
+Begin    
+	Insert into @DealIDs    
+	select jm.LeadID from LeadMachine jm join MachineDetails md on jm.MachineID = md.MachineConfigID    
+	left join LinkLookup ll on md.MachineMakeID = ll.LinkLookupID 
+	Left Join Staff sm  
+	ON MD.StaffMemberID = sm.StaffID  
+	Left Join Staff cu  
+	ON MD.CurrentUserID = cu.StaffID  
+	Left Join Lookup ws  
+	ON MD.WarrentySupplierID = ws.LookupID  
+	Left Join Lookup LMD  
+	On MD.StatusID = LMD.LookupID  
+	Left Join AccStock AST  
+	ON MD.StockID = AST.StockID  
+	Left Join Lookup ST  
+	ON AST.StockType = ST.LookupID  
+	Left Join LinkLookup SST  
+	ON AST.SubTypeID = SST.LinkLookupID  
+	Left Join Lookup MM  
+	On MD.MachineMakeID = MM.LookupID
+	where (md.MachineDescription LIKE '%'+@MachineDetails+'%' 
+	OR ll.Value LIKE '%'+@MachineDetails+'%' 
+	OR md.Serialno LIKE '%'+@MachineDetails+'%' 
+	OR md.MachineNumber LIKE '%'+@MachineDetails+'%'
+	OR MD.Framalink LIKE '%'+@MachineDetails+'%'
+	OR AST.StockCode LIKE '%'+@MachineDetails+'%'
+	OR AST.StockDescription LIKE '%'+@MachineDetails+'%'
+	OR ST.Value LIKE '%'+@MachineDetails+'%'
+	OR SST.Value LIKE '%'+@MachineDetails+'%'
+	OR MM.Value LIKE '%'+@MachineDetails+'%'
+	OR LMD.Value LIKE '%'+@MachineDetails+'%'
+	OR ws.Value LIKE '%'+@MachineDetails+'%'
+	OR cu.Firstname LIKE '%'+@MachineDetails+'%'
+	OR cu.Surname LIKE '%'+@MachineDetails+'%'
+	OR sm.Firstname LIKE '%'+@MachineDetails+'%'
+	OR sm.Surname LIKE '%'+@MachineDetails+'%'
+	OR MD.Licenceno LIKE '%'+@MachineDetails+'%' 
+	OR MD.CDNo LIKE '%'+@MachineDetails+'%' 
+	OR MD.Notes LIKE '%'+@MachineDetails+'%'  
+	OR MD.IPAddress LIKE '%'+@MachineDetails+'%' 
+	OR MD.InterfaceScale LIKE '%'+@MachineDetails+'%' 
+	OR MD.Options LIKE '%'+@MachineDetails+'%'
+	)    
+End 
 
 Update P
 Set Products = L.List,
@@ -485,6 +537,7 @@ proj.ProjectName
 	AND (@LeadGenerator = '0' OR CharIndex(',' + convert(varchar,LD.SaleLeadID ) +',' ,  ',' + @LeadGenerator + ',') > 0)
 	AND (@LeadIDs IS NULL OR CharIndex(',' + convert(varchar,LD.LeadID ) +',' ,  ',' + @LeadIDs + ',') > 0)
 	AND (@RejectReasonIDs = '0' OR CharIndex(',' + convert(varchar,LD.RejectReasonID ) +',' ,  ',' + @RejectReasonIDs + ',') > 0)
+	AND (ISNULL(@MachineDetails,'') = '' OR LD.LeadID IN (select DealID from @DealIDs))
 	--AND (
 	--(@TimelineStatus ='0' AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL) OR
 	--(@TimelineStatus !='0' AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatus+',')>0)) OR
@@ -787,6 +840,7 @@ AND (@TeleSalesRep = '0' OR CharIndex(',' + convert(varchar,LD.SalesTeleID ) +',
 AND (@LeadGenerator = '0' OR CharIndex(',' + convert(varchar,LD.SaleLeadID ) +',' ,  ',' + @LeadGenerator + ',') > 0)
 AND (@LeadIDs IS NULL OR CharIndex(',' + convert(varchar,LD.LeadID ) +',' ,  ',' + @LeadIDs + ',') > 0)
 AND (@RejectReasonIDs = '0' OR CharIndex(',' + convert(varchar,LD.RejectReasonID ) +',' ,  ',' + @RejectReasonIDs + ',') > 0)
+AND (ISNULL(@MachineDetails,'') = '' OR LD.LeadID IN (select DealID from @DealIDs))
 --AND ((@TimelineStatus ='0' AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL) OR
 --(@TimelineStatus !='0' AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatus+',')>0)) OR
 --(@TimelineStatus ='0' AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CAST(lst.Date as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateTo as DATE))) OR
