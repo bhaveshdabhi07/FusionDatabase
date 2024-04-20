@@ -10,7 +10,8 @@ CREATE PROCEDURE [dbo].[SP_GET_AVAILABLE_BOOKING_STAFF]
 @StartDate as datetime = null,
 @EndDate as datetime = null,
 @EntityID as int,
-@IsPrefefferedStaff as bit
+@IsPrefefferedStaff as bit,
+@StaffCalendarID as int
 )
 AS
 BEGIN
@@ -24,7 +25,15 @@ if @Length = -1 Set @Length = 9223372036854775807
 
 Declare @Count int=0
 Declare @DayCount int=0
-set @DayCount = DATEDIFF(day,@StartDate,@EndDate) + 1
+Declare @UseCustomDates bit=(select top 1 Isnull(UseCustomDates,'false') from StaffCalendar where StaffCalendarID=@StaffCalendarID)
+IF(@UseCustomDates = 'false')
+	BEGIN
+		set @DayCount = DATEDIFF(day,@StartDate,@EndDate) + 1
+	END
+ELSE
+	BEGIN
+		set @DayCount = (select  COUNT(BookingCustomDateMappingID) from StaffBookingCustomDates where StaffCalendarID=@StaffCalendarID)
+	END
 
 DECLARE @CancelStatus int = (select CAST(SettingValue as int) from SystemSetting where SettingName = 'CANCELLED_CALENDAR_STATUS')
 DECLARE @StaffCancelStatus int = (select CAST(SettingValue as int) from SystemSetting where SettingName = 'STATUSES_FOR_STAFF_BOOKING_CANCELLED')
@@ -42,8 +51,21 @@ CREATE TABLE #AvailDateList
 
 WHILE @SDate <= @EDate
 begin
-	insert into #AvailDateList(StaffID,Date)
-	select StaffID,@SDate from BookingStaffAvailability where CAST(@SDate as date) >= CAST(FromDate as date) AND CAST(@SDate as date) <= CAST(ToDate as date)
+	IF(@UseCustomDates = 'false')
+		BEGIN
+			insert into #AvailDateList(StaffID,Date)
+			select StaffID,@SDate from BookingStaffAvailability 
+			where CAST(@SDate as date) >= CAST(FromDate as date) AND CAST(@SDate as date) <= CAST(ToDate as date)
+		END
+	ELSE
+		BEGIN
+			Declare @DateCount int=(select COUNT(BookingCustomDateMappingID) from StaffBookingCustomDates 
+								where StaffCalendarID=@StaffCalendarID and Date=@SDate)
+			IF @DateCount > 0
+				insert into #AvailDateList(StaffID,Date)
+				select StaffID,@SDate from BookingStaffAvailability 
+				where CAST(@SDate as date) >= CAST(FromDate as date) AND CAST(@SDate as date) <= CAST(ToDate as date) 
+		END
 	SET @SDate = Dateadd(Day,1, @SDate);
 end;
 
@@ -57,7 +79,6 @@ CREATE TABLE #StaffAvailList
 insert into #StaffAvailList(StaffID,AvailCount)
 select StaffID,Count(*) from #AvailDateList group by StaffID
 
-
 IF OBJECT_ID(N'tempdb..#BookingList', 'U') IS NOT NULL BEGIN DROP TABLE #BookingList END
 CREATE TABLE #BookingList 
 (
@@ -66,11 +87,11 @@ CREATE TABLE #BookingList
 	BookingDays int
 )
 insert into #BookingList(StaffID,BookingDays)
-select sbd.StaffID,Count(*) from StaffBookingDate sbd join StaffCalendar sc on sbd.StaffCalendarID = sc.StaffCalendarID
-where sbd.StatusID != @StaffCancelStatus AND sc.StaffCalendarStatusID != @CancelStatus
+select sbd.StaffID,Count(*) from StaffBookingDate sbd 
+join StaffCalendar sc on sbd.StaffCalendarID = sc.StaffCalendarID
+where isnull(sbd.StatusID,0)  != @StaffCancelStatus AND sc.StaffCalendarStatusID != @CancelStatus
 AND CAST([Date] as date) >= CAST(@StartDate as date) AND CAST([Date] as date) <= CAST(@EndDate as date)
 group by sbd.StaffID
-
 
 IF OBJECT_ID(N'tempdb..#StaffIDs', 'U') IS NOT NULL BEGIN DROP TABLE #StaffIDs END
 CREATE TABLE #StaffIDs 
@@ -114,8 +135,8 @@ ON sjm.JobRoleID = l.LookupID
          FOR XML PATH(''), TYPE) 
         .value('.','NVARCHAR(MAX)'),1,2,' ') as JobRoles,
 (CASE WHEN al.StaffID IS NOT NULL AND (al.AvailCount - ISNULL(bl.BookingDays,0)) >= @DayCount THEN 'Available'
-WHEN al.StaffID IS NOT NULL AND (al.AvailCount - ISNULL(bl.BookingDays,0)) != 0 AND (al.AvailCount - ISNULL(bl.BookingDays,0)) < @DayCount THEN 'Partially Available'
-WHEN al.StaffID IS NOT NULL AND bl.StaffID IS NOT NULL AND (al.AvailCount - bl.BookingDays) = 0 THEN 'Not Available'
+WHEN al.StaffID IS NOT NULL AND (al.AvailCount - ISNULL(bl.BookingDays,0)) != 0 AND (al.AvailCount - ISNULL(bl.BookingDays,0)) < @DayCount THEN 'Partially Booked'
+WHEN al.StaffID IS NOT NULL AND bl.StaffID IS NOT NULL AND (al.AvailCount - bl.BookingDays) = 0 THEN 'Booked'
 WHEN al.StaffID IS NOT NULL AND bl.StaffID IS NULL THEN 'Available'
 WHEN al.StaffID IS NULL AND bl.StaffID IS NOT NULL AND bl.BookingDays >= @DayCount THEN 'Not Available'
 WHEN al.StaffID IS NULL AND bl.StaffID IS NOT NULL AND bl.BookingDays < @DayCount THEN 'Partially Available'
