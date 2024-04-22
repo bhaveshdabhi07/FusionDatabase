@@ -181,8 +181,8 @@ END as [Notes],
 
 --(cast(isnull(Dr,0) as money)) as [MTD Dr],
 --(cast(isnull(Cr,0) as money)) as [MTD Cr],
-(cast(CASE WHEN Year(G.DateCompleted) = Year(@DateTo) AND Month(G.DateCompleted) BETWEEN month(@DateFrom) AND month(@DateTo )  THEN isnull(Dr,0) ELSE 0 END as money)) as [MTD Dr],
-(cast(CASE WHEN Year(G.DateCompleted) = Year(@DateTo) AND Month(G.DateCompleted) BETWEEN month(@DateFrom) AND month(@DateTo ) THEN isnull(CR,0) ELSE 0 END as money)) as [MTD Cr],
+(cast(CASE WHEN Year(G.DateCompleted) = Year(@DateTo) AND Month(G.DateCompleted) = MONTH(@DateTo) THEN isnull(Dr,0) ELSE 0 END as money)) as [MTD Dr],
+(cast(CASE WHEN Year(G.DateCompleted) = Year(@DateTo) AND Month(G.DateCompleted) = MONTH(@DateTo) THEN isnull(CR,0) ELSE 0 END as money)) as [MTD Cr],
 
 (cast(CASE WHEN G.DateCompleted BETWEEN @FinYearStartDate AND @DateTo  THEN isnull(Dr,0) ELSE 0 END as money)) as [YTD Dr],
 (cast(CASE WHEN G.DateCompleted BETWEEN @FinYearStartDate AND @DateTo  THEN isnull(CR,0) ELSE 0 END as money)) as [YTD Cr],
