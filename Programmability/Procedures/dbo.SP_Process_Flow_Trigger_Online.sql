@@ -12,9 +12,9 @@ AS
 
 --Created by		:      Bhavesh Dabhi
 --Created date      :      2021/06/24 13:10
---Modified by		:      Dylan
---Last modified     :      2024/01/17
---Comment			:	   added API type
+--Modified by		:      Bhavesh Dabhi
+--Last modified     :      2024/04/30
+--Comment			:	   Changed AssigneeID from StaffID to UserID in Staff Booking process flow
 
 /*
 --SP Test Params
@@ -539,7 +539,7 @@ BEGIN
 	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes], [Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode])
 	SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
 	null, SC.EntityID, SC.EntityContactID, null as [SupplierID], null as [SupplierContactID],
-	UJT.UserID  as [AssigneeID],SC.CreatedBy, null  as [ManagerUserID],  USR.UserID as [ClientManagerUserID],
+	JT.StaffID  as [AssigneeID],SC.CreatedBy, null  as [ManagerUserID],  USR.UserID as [ClientManagerUserID],
 	'frmStaffDetails', SC.StaffCalendarID  , LS.Value as [Status], LT.Value as [Type], SC.Description, A.[Address],
 	0 as [RequiresDelivery], A.[DeliveryAddress], A.City, A.Region, A.Country, A.Code
 	FROM StaffCalendar SC 
@@ -549,8 +549,6 @@ BEGIN
 		ON E.SalesConsID = USR.StaffID 
 	LEFT JOIN (SELECT * FROM StaffCalendarAssignee ) JT
 		ON sc.StaffCalendarID = JT.StaffCalendarID 
-	LEFT JOIN (SELECT StaffID, UserID FROM Users) UJT
-		ON JT.StaffID = UJT.StaffID
 	LEFT JOIN Lookup LS
 		ON SC.StaffCalendarStatusID  = LS.LookupID 
 	LEFT JOIN Lookup LT
@@ -569,7 +567,7 @@ BEGIN
 	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes], [Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode])
 	SELECT DISTINCT @TriggerArea, sbd.StaffCalendarID, @TriggerField, @TriggerValue, @TriggerUserID,
 	null, SC.EntityID, SC.EntityContactID, null as [SupplierID], null as [SupplierContactID],
-	UJT.UserID  as [AssigneeID],SC.CreatedBy, null  as [ManagerUserID],  USR.UserID as [ClientManagerUserID],
+	JT.StaffID  as [AssigneeID],SC.CreatedBy, null  as [ManagerUserID],  USR.UserID as [ClientManagerUserID],
 	'frmStaffDetails', sbd.BookingDateID  , LS.Value as [Status], null as [Type], sbd.Notes, A.[Address],
 	0 as [RequiresDelivery], A.[DeliveryAddress], A.City, A.Region, A.Country, A.Code
 	FROM StaffBookingDate sbd
@@ -580,8 +578,6 @@ BEGIN
 		ON E.SalesConsID = USR.StaffID 
 	LEFT JOIN (SELECT * FROM StaffCalendarAssignee ) JT
 		ON sc.StaffCalendarID = JT.StaffCalendarID 
-	LEFT JOIN (SELECT StaffID, UserID FROM Users) UJT
-		ON JT.StaffID = UJT.StaffID
 	LEFT JOIN Lookup LS
 		ON sbd.StatusID  = LS.LookupID 
 	LEFT JOIN (SELECT EntityID, MAx(EntityAddressID) as [EntityAddressID] FROM EntityAddress where AddressType like '%Phys%' or AddressType like '%deliver%' OR AddressType like '%street%' Group By EntityID ) EA
