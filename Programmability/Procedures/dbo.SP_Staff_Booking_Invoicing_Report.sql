@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_Staff_Booking_Invoicing_Report]
 (
 @StartDate datetime,
@@ -59,7 +58,7 @@ where JRD.Class = 'StaffJobRoleDivisions' AND JRD.LinkedTo = SC.JobRoleID FOR JS
 	ISNULL(SHT.Value,'None') as [ShiftType],
 	Convert(decimal(18,2),ISNULL(SB.Payrate,0)) as [Payrate],
 	Convert(decimal(18,2),ISNULL(SB.ChargeRate,0)) as [ChargeRate],
-	Convert(decimal(18,2),ISNULL(SB.TotalHours,SB.Hours)) as Hours,
+	Convert(decimal(18,2),ISNULL(SB.TotalHours,ISNULL(SB.Hours,0))) as Hours,
 	SB.StatusID,
 	(CASE WHEN ISNULL(SHT.info,'') != '' THEN CAST(SHT.info as bigint) ELSE null END) as StockID
 From StaffBookingDate SB
@@ -80,7 +79,7 @@ ON SB.ShiftTypeID = SHT.LookupID
 Left Join Users EB
 ON SB.ExportedBy = EB.UserID
 Where SC.StaffCalendarID IS NOT NULL
-AND (@ClientName IS NULL OR E.Company LIKE '%'+E.Company+'%')
+AND (@ClientName IS NULL OR E.Company LIKE '%'+@ClientName+'%')
 AND (@CreatedBy is null OR CharIndex(',' + convert(varchar,SC.CreatedBy) +',' ,  ',' + @CreatedBy + ',') > 0)
 AND (@DivisionID is null OR SC.JobRoleID IN (select JobRoleID from @JobRoleIDs))
 AND (@Status IS NULL OR CharIndex(',' + convert(varchar,SC.StaffCalendarStatusID) +',' ,  ',' + @Status + ',') > 0)
