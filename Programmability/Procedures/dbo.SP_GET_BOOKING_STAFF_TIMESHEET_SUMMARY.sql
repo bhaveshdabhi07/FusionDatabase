@@ -111,7 +111,7 @@ FETCH NEXT @Length ROWS ONLY
 
 select COUNT(*) from #TimesheetSummary
 
-select DISTINCT COUNT(StaffID) from #TimesheetSummary
+select COUNT(DISTINCT StaffID) from #TimesheetSummary
 
 select SUM(HoursDone) from #TimesheetSummary
 GO
