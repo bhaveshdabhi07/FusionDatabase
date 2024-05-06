@@ -28,7 +28,8 @@ Select
 	Convert(decimal(18,2),ISNULL(SB.ChargeRate,0) * ISNULL(SB.[TotalHours],ISNULL(SB.[Hours],0))) as [TotalCharge],
 	Convert(decimal(18,2),(ISNULL(SB.ChargeRate,0) * ISNULL(SB.[TotalHours],ISNULL(SB.[Hours],0))) - (ISNULL(SB.Payrate,0) * ISNULL(SB.[TotalHours],
 	ISNULL(SB.[Hours],0)))) as [GM],
-	ISNULL(SHS.Value,'') as [ShiftStatus]
+	ISNULL(SHS.Value,'') as [ShiftStatus],
+	ISNULL(SCS.Value,'') as [ShiftCalendarStatus]
 From StaffBookingDate SB
 Left Join StaffCalendar SC
 ON SB.StaffCalendarID = SC.StaffCalendarID
@@ -53,6 +54,8 @@ Left Join Lookup SHT
 ON SB.ShiftTypeID = SHT.LookupID
 Left Join Lookup SHS
 ON SB.StatusID = SHS.LookupID
+Left Join Lookup SCS
+ON SC.StaffCalendarStatusID = SCS.LookupID
 Where SC.StaffCalendarID IS NOT NULL
 AND (@ClientName IS NULL OR E.Company LIKE '%'+E.Company+'%')
 AND (@CreatedBy is null OR CharIndex(',' + convert(varchar,SC.CreatedBy) +',' ,  ',' + @CreatedBy + ',') > 0)
