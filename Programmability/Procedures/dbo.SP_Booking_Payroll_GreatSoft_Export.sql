@@ -8,9 +8,24 @@ CREATE PROCEDURE [dbo].[SP_Booking_Payroll_GreatSoft_Export]
 	@CreatedBy nvarchar(max) = null,
 	@Status nvarchar(max) = null,
 	@ClientName varchar(500) = null,
-	@BookingIDs nvarchar(max) = null
+	@BookingIDs nvarchar(max) = null,
+	@Assignee nvarchar(max) = null,
+@TimesheetCreatedStartDate datetime = null,
+@TimesheetCreatedEndDate datetime = null
 )
 AS
+
+Declare @StaffCalendarIDs Table    
+(    
+  StaffCalendarID int    
+)  
+
+IF(@Assignee IS NOT NULL)
+BEGIN
+	insert into @StaffCalendarIDs
+	select StaffCalendarID from StaffCalendarAssignee
+	where CharIndex(',' + CAST(StaffID as varchar) +',' ,  ',' + @Assignee + ',') > 0
+END
 
 Declare @JobRoleIDs Table    
 (    
@@ -75,6 +90,8 @@ From (
 	AND (@DivisionID is null OR SC.JobRoleID IN (select JobRoleID from @JobRoleIDs))
 	AND (@Status IS NULL OR CharIndex(',' + convert(varchar,SC.StaffCalendarStatusID) +',' ,  ',' + @Status + ',') > 0)
 	AND (@BookingIDs IS NULL OR CharIndex(',' + convert(varchar,SC.StaffCalendarID) +',' ,  ',' + @BookingIDs + ',') > 0)
+	AND (@Assignee IS NULL OR SC.StaffCalendarID IN (select StaffCalendarID from @StaffCalendarIDs))
+	AND ((@TimesheetCreatedStartDate IS NULL AND @TimesheetCreatedEndDate IS NULL) OR (CAST(T.CapturedDate as date) >= CAST(@TimesheetCreatedStartDate as date) AND CAST(T.CapturedDate as date) <= CAST(@TimesheetCreatedEndDate as date)))
 	AND SBD.StatusID = @PostedStatus
 	Group By S.StaffNum,AP.ItemCode, RA.RateAmount) A
 Group By A.StaffNum,	A.[EDCode]

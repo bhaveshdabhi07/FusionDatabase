@@ -7,9 +7,25 @@ CREATE PROCEDURE [dbo].[SP_Booking_TS_Report]
  @DivisionID nvarchar(max) = null,  
  @CreatedBy nvarchar(max) = null,  
  @Status nvarchar(max) = null,  
- @ClientName varchar(500) = null  
+ @ClientName varchar(500) = null,
+ @Assignee nvarchar(max) = null,
+@TimesheetCreatedStartDate datetime = null,
+@TimesheetCreatedEndDate datetime = null
 )  
-AS  
+AS
+
+
+Declare @StaffCalendarIDs Table    
+(    
+  StaffCalendarID int    
+)  
+
+IF(@Assignee IS NOT NULL)
+BEGIN
+	insert into @StaffCalendarIDs
+	select StaffCalendarID from StaffCalendarAssignee
+	where CharIndex(',' + CAST(StaffID as varchar) +',' ,  ',' + @Assignee + ',') > 0
+END
   
 Declare @JobRoleIDs Table      
 (      
@@ -38,7 +54,11 @@ Select
   ST.Value as ShiftType,  
   ISNULL((SBD.ChargeRate * T.HoursDone),0) as TotalCharge,  
   ISNULL((Convert(decimal(18,2),RA.RateAmount) * T.HoursDone),0) as TotalPay,  
-  ISNULL((SBD.ChargeRate * T.HoursDone) - (Convert(decimal(18,2),RA.RateAmount) * T.HoursDone),0) as Gross  
+  ISNULL((SBD.ChargeRate * T.HoursDone) - (Convert(decimal(18,2),RA.RateAmount) * T.HoursDone),0) as Gross,
+  JSON_VALUE(  
+       REPLACE(  
+        (Select _ = ISNULL(U.FirstName + ' ' + U.Surname,'') From StaffCalendarAssignee SCA Left Join Users U ON SCA.StaffID = U.UserID Where SCA.StaffCalendarID = SC.StaffCalendarID FOR JSON PATH)  
+        ,'"},{"_":"',', '),'$[0]._') as Assignee
  From StaffBookingDate SBD  
  JOIN StaffCalendar SC  
  ON SBD.StaffCalendarID = SC.StaffCalendarID  
@@ -74,4 +94,6 @@ Select
  AND (@CreatedBy is null OR CharIndex(',' + convert(varchar,SC.CreatedBy) +',' ,  ',' + @CreatedBy + ',') > 0)  
  AND (@DivisionID is null OR SC.JobRoleID IN (select JobRoleID from @JobRoleIDs))  
  AND (@Status IS NULL OR CharIndex(',' + convert(varchar,SC.StaffCalendarStatusID) +',' ,  ',' + @Status + ',') > 0)
+ AND (@Assignee IS NULL OR SC.StaffCalendarID IN (select StaffCalendarID from @StaffCalendarIDs))
+AND ((@TimesheetCreatedStartDate IS NULL AND @TimesheetCreatedEndDate IS NULL) OR (CAST(T.CapturedDate as date) >= CAST(@TimesheetCreatedStartDate as date) AND CAST(T.CapturedDate as date) <= CAST(@TimesheetCreatedEndDate as date)))
 GO
