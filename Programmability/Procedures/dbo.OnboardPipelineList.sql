@@ -39,6 +39,12 @@ Comments		  :     Added filter for division, Timeline interview status, and time
 ***************************************************************************/  
 SET ARITHABORT ON  
 BEGIN  
+
+IF(@TimelineInterviewDateFrom IS NOT NULL AND @TimelineInterviewDateTo IS NOT NULL)
+BEGIN
+	SET @TimelineInterviewDateFrom = CONVERT(DATETIME, CONVERT(CHAR(8), @TimelineInterviewDateFrom, 112) + ' 00:00:00')
+	SET @TimelineInterviewDateTo = CONVERT(DATETIME, CONVERT(CHAR(8), @TimelineInterviewDateTo, 112) + ' 23:59:59')
+END
   
 DECLARE @PositionList TABLE  
 (  
@@ -137,14 +143,11 @@ and ((@DateCreatedFromDate IS NULL AND @DateCreatedToDate IS NULL) OR (CAST(ob.D
 and (@DivisionList is null or @DivisionList = '' OR CharIndex(',' + convert(varchar,s.DepartmentID) +',' ,  ',' + @DivisionList + ',') > 0)
 	AND ((@TimelineInterviewStatusList ='' AND @TimelineInterviewDateFrom IS NULL AND @TimelineInterviewDateTo IS NULL) OR    
 (@TimelineInterviewStatusList !='' AND @TimelineInterviewDateFrom IS NULL AND @TimelineInterviewDateTo IS NULL AND CHARINDEX(','+ convert(varchar
-  
 ,sl.StatusID)+',',','+@TimelineInterviewStatusList+',')>0) OR    
-(@TimelineInterviewStatusList ='' AND @TimelineInterviewDateFrom IS NOT NULL AND @TimelineInterviewDateTo IS NOT NULL AND CAST(sl.Date as DATE) 
-  
->= CAST(@TimelineInterviewDateFrom as DATE) AND CAST(sl.Date as DATE) <= CAST(@TimelineInterviewDateTo as DATE)) OR    
-(@TimelineInterviewStatusList !='' AND @TimelineInterviewDateFrom IS NOT NULL AND @TimelineInterviewDateTo IS NOT NULL AND CAST(sl.Date as DATE)
-  
- >= CAST(@TimelineInterviewDateFrom as DATE) AND CAST(sl.Date as DATE) <= CAST(@TimelineInterviewDateTo as DATE) AND  CHARINDEX(','+ convert(varchar,sl.StatusID)+',',','+@TimelineInterviewStatusList+',')>0)) 
+(@TimelineInterviewStatusList ='' AND @TimelineInterviewDateFrom IS NOT NULL AND @TimelineInterviewDateTo IS NOT NULL AND sl.Date 
+>= @TimelineInterviewDateFrom AND sl.Date <= @TimelineInterviewDateTo) OR    
+(@TimelineInterviewStatusList !='' AND @TimelineInterviewDateFrom IS NOT NULL AND @TimelineInterviewDateTo IS NOT NULL AND sl.Date
+ >= @TimelineInterviewDateFrom AND sl.Date <= @TimelineInterviewDateTo AND  CHARINDEX(','+ convert(varchar,sl.StatusID)+',',','+@TimelineInterviewStatusList+',')>0)) 
 and (@InterviewNameIDs is null or @InterviewNameIDs = '' OR  
 s.StaffDetailsID in (select StaffID from PreAssessmentStatus  
 where OnboardPositionID is not null and CharIndex(',' + convert(varchar,OnboardPositionID) +',' ,  ',' + @InterviewNameIDs + ',') > 0)) 
