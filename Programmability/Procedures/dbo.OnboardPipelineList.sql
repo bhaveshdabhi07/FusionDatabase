@@ -24,7 +24,7 @@ CREATE PROCEDURE [dbo].[OnboardPipelineList]
 @ReportingToList as varchar(8000) = null, 
 @DateCreatedFromDate datetime = null,    
 @DateCreatedToDate datetime = null,
-@DivisionList as Nvarchar(max) = null,
+@DivisionList as varchar(8000) = null,
 @TimelineInterviewStatusList as varchar(8000) = null, 
 @TimelineInterviewDateFrom datetime = null,    
 @TimelineInterviewDateTo datetime = null
