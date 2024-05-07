@@ -55,6 +55,8 @@ where JRD.Class = 'StaffJobRoleDivisions' AND JRD.LinkedTo = SC.JobRoleID FOR JS
 	SB.StaffID,
 	ISNULL(S.StaffNum,'') as StaffNum,
 	S.Firstname + ' ' + S.Surname as StaffName,
+	(select TOP 1 CAST(JRD.Value as int) From SubLinkLookup JRD
+where JRD.Class = 'StaffJobRoleDivisions' AND JRD.LinkedTo = SC.JobRoleID) as DivisionID,
 	ISNULL(SHT.Value,'None') as [ShiftType],
 	Convert(decimal(18,2),ISNULL(SB.Payrate,0)) as [Payrate],
 	Convert(decimal(18,2),ISNULL(SB.ChargeRate,0)) as [ChargeRate],
