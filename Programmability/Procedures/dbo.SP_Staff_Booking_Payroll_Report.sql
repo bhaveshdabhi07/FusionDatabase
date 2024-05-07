@@ -18,66 +18,30 @@ AS
 DECLARE @PostedStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'POSTED_STATUS_FOR_TIMESHEET_CREATE')
 DECLARE @PayrollStaffStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'PAYROLL_STAFF_SHIFT_BOOKING_STATUS')
 
-Declare @JobRoleIDs Table    
-(    
-  JobRoleID int    
-)  
-
-IF(@DivisionID IS NOT NULL)
-BEGIN
-	insert into @JobRoleIDs
-	select JRD.LinkedTo from SubLinkLookup JRD
-	where JRD.Class = 'StaffJobRoleDivisions' AND CharIndex(',' + JRD.Value +',' ,  ',' + @DivisionID + ',') > 0
-
-END
-
-Declare @StaffCalendarIDs Table    
-(    
-  StaffCalendarID int    
-)  
-
-IF(@Assignee IS NOT NULL)
-BEGIN
-	insert into @StaffCalendarIDs
-	select StaffCalendarID from StaffCalendarAssignee
-	where CharIndex(',' + CAST(StaffID as varchar) +',' ,  ',' + @Assignee + ',') > 0
-END
-
 Select 
 	SC.StaffCalendarID as [BookingID],
-		[Division] = JSON_VALUE(  
-       REPLACE(  
-        (Select _ = ISNULL(DIV.Value,'') From SubLinkLookup JRD
-Left Join Lookup DIV 
-ON JRD.Value = DIV.LookupID
-where JRD.Class = 'StaffJobRoleDivisions' AND JRD.LinkedTo = SC.JobRoleID FOR JSON PATH)  
-        ,'"},{"_":"',', '),'$[0]._'),
+	jrdiv.Divisions as Division,
 	E.Company as [Client],
-	 [Department] = JSON_VALUE(  
-       REPLACE(  
-        (Select _ = ISNULL(l.Value,'') From BookingDepartmentMapping BDM Left Join Lookup l ON BDM.DepartmentID = l.LookupID Where BDM.StaffCalendarID = SC.StaffCalendarID FOR JSON PATH)  
-        ,'"},{"_":"',', '),'$[0]._'),
+	 tmp.List_Output as Department,
 	ISNULL(ST.Value,'None') as [JobRole],
 	SC.StartDate,
 	SC.EndDate,
 	ISNULL(SS.Value,'None') as Status,
 	Convert(decimal(18,2),ISNULL(SB.Payrate,0) * ISNULL(SB.[TotalHours],ISNULL(SB.[Hours],0))) as [TotalPay],
-	(select COUNT(*) from StaffBookingMapping where StaffCalendarID = SC.StaffCalendarID) as TotalStaff,
+	SBM.TotalStaff,
 	SB.Date,
 	SB.StartTime,
 	SB.EndTime,
 	ISNULL(S.StaffNum,'') as StaffNum,
 	S.Firstname + ' ' + S.Surname as StaffName,
+	MAX(JRD.Value) as DivisionID,
 	ISNULL(SHT.Value,'None') as [ShiftType],
 	Convert(decimal(18,2),ISNULL(SB.Payrate,0)) as [Payrate],
 	EB.FirstName + ' ' + EB.Surname as ExportedBy,
 	SB.DateExported,
 	Convert(decimal(18,2),ISNULL(SB.TotalHours,SB.Hours)) as Hours,
 	SB.StatusID,
-	  JSON_VALUE(  
-       REPLACE(  
-        (Select _ = ISNULL(U.FirstName + ' ' + U.Surname,'') From StaffCalendarAssignee SCA Left Join Users U ON SCA.StaffID = U.UserID Where SCA.StaffCalendarID = SC.StaffCalendarID FOR JSON PATH)  
-        ,'"},{"_":"',', '),'$[0]._') as Assignee
+	sca.Assignee
 From StaffBookingDate SB
 Left Join StaffCalendar SC
 ON SB.StaffCalendarID = SC.StaffCalendarID
@@ -100,14 +64,80 @@ ON SB.ExportedBy = EB.UserID
 Left JOIN Timesheet T  
  ON T.TimesheetDate = CONVERT(DATETIME, CONVERT(CHAR(8), SB.Date, 112) + ' ' + CONVERT(CHAR(8), SB.StartTime, 108)) AND T.DeveloperID = SU.UserID   
  AND T.DocID = SC.StaffCalendarID AND T.ModuleID = SB.ModuleID AND T.ProjectID = SC.ProjectID AND T.EntityID = E.EntityID 
+Left Join (Select * From SubLinkLookup where Class = 'StaffJobRoleDivisions') JRD 
+on JRD.LinkedTo = SC.JobRoleID
+left join (Select StaffCalendarID, COUNT(*) as TotalStaff From StaffBookingMapping Group By StaffCalendarID) SBM 
+on SBM.StaffCalendarID = SC.StaffCalendarID
+LEFT OUTER JOIN 
+(
+SELECT  LinkedTo
+       ,STUFF((SELECT ', ' + CAST(DIV.Value AS VARCHAR(10)) [text()]
+         FROM SubLinkLookup JRD
+			Left Join Lookup DIV 
+			ON JRD.Value = DIV.LookupID
+			where JRD.Class = 'StaffJobRoleDivisions' AND JRD.LinkedTo = t.LinkedTo
+         FOR XML PATH(''), TYPE)
+        .value('.','NVARCHAR(MAX)'),1,2,' ') Divisions
+FROM SubLinkLookup t
+GROUP BY LinkedTo) jrdiv ON jrdiv.LinkedTo = SC.JobRoleID 
+
+LEFT OUTER JOIN 
+(
+SELECT  StaffCalendarID
+       ,STUFF((SELECT ', ' + CAST(l.Value AS VARCHAR(10)) [text()]
+         FROM BookingDepartmentMapping BDM Left Join Lookup l ON BDM.DepartmentID = l.LookupID
+		 where BDM.StaffCalendarID = t.StaffCalendarID
+         FOR XML PATH(''), TYPE)
+        .value('.','NVARCHAR(MAX)'),1,2,' ') List_Output
+FROM BookingDepartmentMapping t
+GROUP BY StaffCalendarID) tmp ON tmp.StaffCalendarID = SC.StaffCalendarID 
+LEFT JOIN StaffCalendarAssignee SCAA on SCAA.StaffCalendarID = SC.StaffCalendarID
+LEFT OUTER JOIN 
+(
+SELECT  StaffCalendarID
+       ,STUFF((SELECT ', ' + ISNULL(U.FirstName + ' ' + U.Surname,'') [text()]
+         FROM StaffCalendarAssignee SCA Left Join Users U ON SCA.StaffID = U.UserID AND SCA.StaffCalendarID = t.StaffCalendarID
+         FOR XML PATH(''), TYPE)
+        .value('.','NVARCHAR(MAX)'),1,2,' ') Assignee
+FROM StaffCalendarAssignee t
+GROUP BY StaffCalendarID) sca ON sca.StaffCalendarID = SC.StaffCalendarID 
 Where SC.StaffCalendarID IS NOT NULL
 AND (@ClientName IS NULL OR E.Company LIKE '%'+E.Company+'%')
 AND (@CreatedBy is null OR CharIndex(',' + convert(varchar,SC.CreatedBy) +',' ,  ',' + @CreatedBy + ',') > 0)
-AND (@DivisionID is null OR SC.JobRoleID IN (select JobRoleID from @JobRoleIDs))
+AND (@DivisionID is null OR CharIndex(',' + convert(varchar,JRD.Value) +',' ,  ',' + @DivisionID + ',') > 0)
 AND (@Status IS NULL OR CharIndex(',' + convert(varchar,SC.StaffCalendarStatusID) +',' ,  ',' + @Status + ',') > 0)
 AND ((@StartDate IS NULL AND @EndDate IS NULL) OR (CAST(SB.Date as date) >= CAST(@StartDate as date) AND CAST(SB.Date as date) <= CAST(@EndDate as date)))
 AND (@BookingIDs IS NULL OR CharIndex(',' + convert(varchar,SC.StaffCalendarID) +',' ,  ',' + @BookingIDs + ',') > 0)
-AND (@Assignee IS NULL OR SC.StaffCalendarID IN (select StaffCalendarID from @StaffCalendarIDs))
+AND (@Assignee IS NULL OR CharIndex(',' + CAST(SCAA.StaffID as varchar) +',' ,  ',' + @Assignee + ',') > 0)
 AND ((@TimesheetCreatedStartDate IS NULL AND @TimesheetCreatedEndDate IS NULL) OR (CAST(T.CapturedDate as date) >= CAST(@TimesheetCreatedStartDate as date) AND CAST(T.CapturedDate as date) <= CAST(@TimesheetCreatedEndDate as date)))
 AND (SB.StatusID = @PostedStatus OR SB.StatusID = @PayrollStaffStatus)
+group by 
+SC.StaffCalendarID,
+	SB.BookingDateID,
+	jrdiv.Divisions,
+	E.Company,
+	SC.EntityID,
+	tmp.List_Output,
+	SC.StartDate,
+	SC.EndDate,
+	ISNULL(SS.Value,'None'),
+	ISNULL(ST.Value,'None'),
+	SB.ChargeRate,
+	SB.[TotalHours],
+	SB.[Hours],
+	SBM.TotalStaff,
+	SB.Date,
+	SB.StartTime,
+	SB.EndTime,
+	SB.StaffID,
+	S.StaffNum,
+	S.Firstname,
+	S.Surname,
+	ISNULL(SHT.Value,'None'),
+	SB.Payrate,
+	SB.StatusID,
+	sca.Assignee,
+	EB.FirstName,
+	EB.Surname,
+	SB.DateExported
 GO

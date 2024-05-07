@@ -15,26 +15,14 @@ CREATE PROCEDURE [dbo].[SP_Staff_Booking_Report]
 )
 AS
 
-Declare @StaffCalendarIDs Table    
-(    
-  StaffCalendarID int    
-)  
-
-IF(@Assignee IS NOT NULL)
-BEGIN
-	insert into @StaffCalendarIDs
-	select StaffCalendarID from StaffCalendarAssignee
-	where CharIndex(',' + CAST(StaffID as varchar) +',' ,  ',' + @Assignee + ',') > 0
-END
-
 Select 
 	DIV.Value as [Division],
 	SC.StaffCalendarID as [VacancyNo],
 	SB.[Date] as [Date],
 	E.Company as [Client],
-	ISNULL(S.FirstName,'') + ISNULL(' ' + S.Surname,'') as [Candidate],
+	ISNULL(S.FirstName,'') + ' ' + ISNULL(S.Surname,'') as [Candidate],
 	ISNULL(ST.Value,'None') as [JobFunction],
-	ISNULL(U.FirstName,'') + ISNULL(' ' + U.Surname,'') as [Consultant],
+	ISNULL(U.FirstName,'') + ' ' +  ISNULL(U.Surname,'') as [Consultant],
 	ISNULL(SS.Value,'None') as [ShiftState],
 	ISNULL(SHT.Value,'None') as [ShiftType],
 	Convert(decimal(18,2),ISNULL(SB.[TotalHours],SB.[Hours])) as [Hours],
@@ -43,17 +31,14 @@ Select
 	Convert(decimal(18,2),ISNULL(SB.Payrate,0) * ISNULL(SB.[TotalHours],ISNULL(SB.[Hours],0))) as [TotalPay],
 	Convert(decimal(18,2),ISNULL(SB.ChargeRate,0) * ISNULL(SB.[TotalHours],ISNULL(SB.[Hours],0))) as [TotalCharge],
 	Convert(decimal(18,2),(ISNULL(SB.ChargeRate,0) * ISNULL(SB.[TotalHours],ISNULL(SB.[Hours],0))) - (ISNULL(SB.Payrate,0) * ISNULL(SB.[TotalHours],ISNULL(SB.[Hours],0)))) as [GM],
-	  JSON_VALUE(  
-       REPLACE(  
-        (Select _ = ISNULL(U.FirstName + ' ' + U.Surname,'') From StaffCalendarAssignee SCA Left Join Users U ON SCA.StaffID = U.UserID Where SCA.StaffCalendarID = SC.StaffCalendarID FOR JSON PATH)  
-        ,'"},{"_":"',', '),'$[0]._') as Assignee
+	 sca.Assignee
 From StaffBookingDate SB
 Left Join StaffCalendar SC
 ON SB.StaffCalendarID = SC.StaffCalendarID
 Left Join Staff S
 ON SB.StaffID = S.StaffID
 Left Join Users SU
-ON SU.StaffID = SU.StaffID
+ON S.StaffID = SU.StaffID
 Left Join Entity E
 ON SC.EntityID = E.EntityID
 Left Join Lookup ST
@@ -73,13 +58,40 @@ Left Join Lookup SHT
 ON SB.ShiftTypeID = SHT.LookupID
 Left JOIN Timesheet T  
  ON T.TimesheetDate = CONVERT(DATETIME, CONVERT(CHAR(8), SB.Date, 112) + ' ' + CONVERT(CHAR(8), SB.StartTime, 108)) AND T.DeveloperID = SU.UserID   
- AND T.DocID = SC.StaffCalendarID AND T.ModuleID = SB.ModuleID AND T.ProjectID = SC.ProjectID AND T.EntityID = E.EntityID 
+ AND T.DocID = SC.StaffCalendarID AND T.ModuleID = SB.ModuleID AND T.ProjectID = SC.ProjectID AND T.EntityID = E.EntityID
+ LEFT JOIN StaffCalendarAssignee SCAA on SCAA.StaffCalendarID = SC.StaffCalendarID
+LEFT OUTER JOIN 
+(
+SELECT  StaffCalendarID
+       ,STUFF((SELECT ', ' + ISNULL(U.FirstName + ' ' + U.Surname,'') [text()]
+         FROM StaffCalendarAssignee SCA Left Join Users U ON SCA.StaffID = U.UserID AND SCA.StaffCalendarID = t.StaffCalendarID
+         FOR XML PATH(''), TYPE)
+        .value('.','NVARCHAR(MAX)'),1,2,' ') Assignee
+FROM StaffCalendarAssignee t
+GROUP BY StaffCalendarID) sca ON sca.StaffCalendarID = SC.StaffCalendarID 
 Where SC.StaffCalendarID IS NOT NULL
 AND (@ClientName IS NULL OR E.Company LIKE '%'+E.Company+'%')
 AND (@CreatedBy is null OR CharIndex(',' + convert(varchar,SC.CreatedBy) +',' ,  ',' + @CreatedBy + ',') > 0)
 AND (@DivisionID is null OR CharIndex(',' + convert(varchar,S.DepartmentID) +',' ,  ',' + @DivisionID + ',') > 0)
 AND (@Status IS NULL OR CharIndex(',' + convert(varchar,SC.StaffCalendarStatusID) +',' ,  ',' + @Status + ',') > 0)
-AND (@Assignee IS NULL OR SC.StaffCalendarID IN (select StaffCalendarID from @StaffCalendarIDs))
+AND (@Assignee IS NULL OR CharIndex(',' + CAST(SCAA.StaffID as varchar) +',' ,  ',' + @Assignee + ',') > 0)
 AND ((@StartDate IS NULL AND @EndDate IS NULL) OR (CAST(SB.Date as date) >= CAST(@StartDate as date) AND CAST(SB.Date as date) <= CAST(@EndDate as date)))
 AND ((@TimesheetCreatedStartDate IS NULL AND @TimesheetCreatedEndDate IS NULL) OR (CAST(T.CapturedDate as date) >= CAST(@TimesheetCreatedStartDate as date) AND CAST(T.CapturedDate as date) <= CAST(@TimesheetCreatedEndDate as date)))
+group by 
+DIV.Value,
+SC.StaffCalendarID,
+SB.[Date],
+E.Company,
+S.FirstName, 
+S.Surname,
+ST.Value,
+U.FirstName,
+U.Surname,
+SS.Value,
+SHT.Value,
+SB.[TotalHours],
+SB.Payrate,
+SB.ChargeRate,
+SB.[Hours],
+ sca.Assignee
 GO

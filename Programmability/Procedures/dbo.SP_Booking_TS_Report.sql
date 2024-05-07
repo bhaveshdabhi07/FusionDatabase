@@ -15,31 +15,6 @@ CREATE PROCEDURE [dbo].[SP_Booking_TS_Report]
 AS
 
 
-Declare @StaffCalendarIDs Table    
-(    
-  StaffCalendarID int    
-)  
-
-IF(@Assignee IS NOT NULL)
-BEGIN
-	insert into @StaffCalendarIDs
-	select StaffCalendarID from StaffCalendarAssignee
-	where CharIndex(',' + CAST(StaffID as varchar) +',' ,  ',' + @Assignee + ',') > 0
-END
-  
-Declare @JobRoleIDs Table      
-(      
-  JobRoleID int      
-)    
-  
-IF(@DivisionID IS NOT NULL)  
-BEGIN  
- insert into @JobRoleIDs  
- select JRD.LinkedTo from SubLinkLookup JRD  
- where JRD.Class = 'StaffJobRoleDivisions' AND CharIndex(',' + JRD.Value +',' ,  ',' + @DivisionID + ',') > 0  
-  
-END  
-  
 Select  
   AP.ItemCode as PayrollCode,  
   T.TimesheetID,  
@@ -55,10 +30,7 @@ Select
   ISNULL((SBD.ChargeRate * T.HoursDone),0) as TotalCharge,  
   ISNULL((Convert(decimal(18,2),RA.RateAmount) * T.HoursDone),0) as TotalPay,  
   ISNULL((SBD.ChargeRate * T.HoursDone) - (Convert(decimal(18,2),RA.RateAmount) * T.HoursDone),0) as Gross,
-  JSON_VALUE(  
-       REPLACE(  
-        (Select _ = ISNULL(U.FirstName + ' ' + U.Surname,'') From StaffCalendarAssignee SCA Left Join Users U ON SCA.StaffID = U.UserID Where SCA.StaffCalendarID = SC.StaffCalendarID FOR JSON PATH)  
-        ,'"},{"_":"',', '),'$[0]._') as Assignee
+  sca.Assignee
  From StaffBookingDate SBD  
  JOIN StaffCalendar SC  
  ON SBD.StaffCalendarID = SC.StaffCalendarID  
@@ -88,12 +60,41 @@ Select
  AND T.ProjectID = RA.ProjectID  
  AND U.StaffID = RA.ConsultantID  
  AND CAST(T.TimesheetDate as date) >= CAST(RA.ValidFrom as date) AND CAST(T.TimesheetDate as date)  <= CAST(RA.ValidTo as date)  
+ Left Join (Select * From SubLinkLookup where Class = 'StaffJobRoleDivisions') JRD 
+on JRD.LinkedTo = SC.JobRoleID
+LEFT JOIN StaffCalendarAssignee SCAA on SCAA.StaffCalendarID = SC.StaffCalendarID
+LEFT OUTER JOIN 
+(
+SELECT  StaffCalendarID
+       ,STUFF((SELECT ', ' + ISNULL(U.FirstName + ' ' + U.Surname,'') [text()]
+         FROM StaffCalendarAssignee SCA Left Join Users U ON SCA.StaffID = U.UserID AND SCA.StaffCalendarID = t.StaffCalendarID
+         FOR XML PATH(''), TYPE)
+        .value('.','NVARCHAR(MAX)'),1,2,' ') Assignee
+FROM StaffCalendarAssignee t
+GROUP BY StaffCalendarID) sca ON sca.StaffCalendarID = SC.StaffCalendarID 
+
  Where ((@StartDate IS NULL AND @EndDate IS NULL) OR (CAST(T.TimesheetDate as date) >= CAST(@StartDate as date) AND CAST(T.TimesheetDate as date) <= CAST(@EndDate as date)))  
  AND S.StaffNum IS NOT NULL  
  AND (@ClientName IS NULL OR E.Company LIKE '%'+E.Company+'%')  
  AND (@CreatedBy is null OR CharIndex(',' + convert(varchar,SC.CreatedBy) +',' ,  ',' + @CreatedBy + ',') > 0)  
- AND (@DivisionID is null OR SC.JobRoleID IN (select JobRoleID from @JobRoleIDs))  
+ AND (@DivisionID is null OR CharIndex(',' + convert(varchar,JRD.Value) +',' ,  ',' + @DivisionID + ',') > 0)  
  AND (@Status IS NULL OR CharIndex(',' + convert(varchar,SC.StaffCalendarStatusID) +',' ,  ',' + @Status + ',') > 0)
- AND (@Assignee IS NULL OR SC.StaffCalendarID IN (select StaffCalendarID from @StaffCalendarIDs))
+ AND (@Assignee IS NULL OR CharIndex(',' + CAST(SCAA.StaffID as varchar) +',' ,  ',' + @Assignee + ',') > 0)
 AND ((@TimesheetCreatedStartDate IS NULL AND @TimesheetCreatedEndDate IS NULL) OR (CAST(T.CapturedDate as date) >= CAST(@TimesheetCreatedStartDate as date) AND CAST(T.CapturedDate as date) <= CAST(@TimesheetCreatedEndDate as date)))
+group by 
+ AP.ItemCode,  
+  T.TimesheetID,  
+  T.TimesheetDate,  
+  S.Firstname,
+  S.Surname,  
+  jr.Value ,  
+  cb.FirstName,
+  cb.Surname,  
+  E.Company,  
+  SBD.ChargeRate,  
+  RA.RateAmount,  
+  T.HoursDone,  
+  ST.Value,  
+  SBD.ChargeRate,  
+  sca.Assignee
 GO
