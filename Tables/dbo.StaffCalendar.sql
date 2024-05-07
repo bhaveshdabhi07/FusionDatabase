@@ -20,7 +20,7 @@
   [StartTime] [time] NULL,
   [EndTime] [time] NULL,
   [JobRoleID] [int] NULL,
-  [PONumber] [varchar](10) NULL,
+  [PONumber] [varchar](50) NULL,
   [UseCustomDates] [bit] NULL,
   [LunchBreakHours] [float] NULL,
   [ProjectID] [int] NULL,

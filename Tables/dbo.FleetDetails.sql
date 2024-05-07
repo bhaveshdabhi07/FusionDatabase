@@ -107,6 +107,8 @@
   [SoldInfo] [decimal](18, 2) NULL,
   [Total1] [decimal](18, 2) NULL,
   [Total2] [decimal](18, 2) NULL,
+  [CreatedBy] [int] NULL,
+  [CreatedDate] [datetime] NULL,
   CONSTRAINT [PK_FleetDetails] PRIMARY KEY CLUSTERED ([fleetID])
 )
 ON [PRIMARY]

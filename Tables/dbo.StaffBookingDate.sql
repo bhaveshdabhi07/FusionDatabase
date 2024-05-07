@@ -24,6 +24,7 @@
   [DateExported] [datetime] NULL,
   [ExportedBy] [int] NULL,
   [ModuleID] [int] NULL,
+  [InvoiceID] [bigint] NULL,
   CONSTRAINT [PK_StaffBookingDate] PRIMARY KEY CLUSTERED ([BookingDateID])
 )
 ON [PRIMARY]

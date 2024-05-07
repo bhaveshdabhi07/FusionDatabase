@@ -38,7 +38,8 @@ Begin
  Contact nvarchar(100),
  Fieldname nvarchar(200),
  GroupName nvarchar(200),
- SubGroupName nvarchar(200))
+ SubGroupName nvarchar(200),
+ StaffName nvarchar(200))
 
 DECLARE @FieldName varchar(200)
 DECLARE @Value varchar(200)
@@ -198,6 +199,50 @@ OPEN udfFields
 				 and cfv.CapturedType = @FormID and (cfv.Value is not null AND cfv.Value != ''))
 			END
 		END
+		ELSE IF(@FormID = 9 OR @FormID = 18 OR @FormID = 19 OR @FormID = 22)
+		BEGIN
+			IF(@ControlType = 'DateTimePicker')
+			BEGIN
+				insert @temp(CustomFieldValueID,EntityID,EntityContactID,CustomFieldID,Value,Company,Contact,Fieldname,GroupName,SubGroupName,StaffName)
+				(select cfv.CustomFieldValueID,s.StaffID,null,cfv.CustomFieldID,cfv.Value,
+				null,null,cf.Fieldname,l.Value as GroupName,ll.Value as SubGroupName,s.Firstname + ' ' + s.Surname from CustomFieldValues cfv
+				join CustomFields cf on cf.CustomFieldID = cfv.CustomFieldID
+				left join Staff s on s.StaffID = cfv.EntityID
+				left join Lookup l on cf.GroupID = l.LookupID
+				left join LinkLookup ll on cf.SubGroupID = ll.LinkLookupID 
+				where cf.Fieldname = @FieldName and
+				cf.ControlType = @ControlType and
+				([dbo].CompareDate(cfv.Value ,@Value , '>=') = 1 OR @Value is NULL) and 
+				(([dbo].CompareDate(cfv.Value ,@Value2 , '<=') = 1 OR @Value2 is NULL)) 
+				and (@GroupIdArray IS NULL OR  CharIndex(',' + convert(varchar, cf.GroupID) +',' ,  ',' + @GroupIdArray + ',') > 0)
+				--and (cfv.EntityID = @Company OR @Company IS NULL) 
+				and (@Company IS NULL OR  CharIndex(',' + convert(varchar, cfv.EntityID) +',' ,  ',' + @Company + ',') > 0)
+				and (@CompanyName IS NULL OR (s.Firstname + ' ' + s.Surname) LIKE '%'+@CompanyName+'%')
+				and (@SearchAll IS NULL OR (s.Firstname + ' ' + s.Surname) LIKE '%'+@SearchAll+'%' OR l.Value LIKE '%'+@SearchAll+'%' OR ll.Value LIKE '%'+@SearchAll+'%'
+				 OR cf.Fieldname LIKE '%'+@SearchAll+'%' OR cfv.Value LIKE '%'+@SearchAll+'%')
+				and (@FieldValue IS NULL OR cfv.Value LIKE '%'+@FieldValue+'%')
+				and cfv.CapturedType = @FormID and (cfv.Value is not null AND cfv.Value != ''))
+			END
+			ELSE
+			BEGIN
+				insert @temp(CustomFieldValueID,EntityID,EntityContactID,CustomFieldID,Value,Company,Contact,Fieldname,GroupName,SubGroupName,StaffName)
+				(select cfv.CustomFieldValueID,s.StaffID,null,cfv.CustomFieldID,cfv.Value,
+				null,null,cf.Fieldname,l.Value as GroupName,ll.Value as SubGroupName,s.Firstname + ' ' + s.Surname from CustomFieldValues cfv
+				join CustomFields cf on cf.CustomFieldID = cfv.CustomFieldID
+				left join Staff s on s.StaffID = cfv.EntityID
+				left join Lookup l on cf.GroupID = l.LookupID
+				left join LinkLookup ll on cf.SubGroupID = ll.LinkLookupID 
+				where cf.Fieldname = @FieldName and cfv.Value like '%'+@Value+'%' and cf.ControlType = @ControlType 
+				and (@GroupIdArray IS NULL OR  CharIndex(',' + convert(varchar, cf.GroupID) +',' ,  ',' + @GroupIdArray + ',') > 0)
+				--and (cfv.EntityID = @Company OR @Company IS NULL)
+				and (@Company IS NULL OR  CharIndex(',' + convert(varchar, cfv.EntityID) +',' ,  ',' + @Company + ',') > 0)
+				and (@CompanyName IS NULL OR (s.Firstname + ' ' + s.Surname) LIKE '%'+@CompanyName+'%')
+				and (@SearchAll IS NULL OR (s.Firstname + ' ' + s.Surname) LIKE '%'+@SearchAll+'%' OR l.Value LIKE '%'+@SearchAll+'%' OR ll.Value LIKE '%'+@SearchAll+'%'
+				 OR cf.Fieldname LIKE '%'+@SearchAll+'%' OR cfv.Value LIKE '%'+@SearchAll+'%')
+				and (@FieldValue IS NULL OR cfv.Value LIKE '%'+@FieldValue+'%')
+				 and cfv.CapturedType = @FormID and (cfv.Value is not null AND cfv.Value != ''))
+			END
+		END
 		ELSE
 		BEGIN
 			IF(@ControlType = 'DateTimePicker')
@@ -304,6 +349,24 @@ OPEN udfFields
 				and (@FieldValue IS NULL OR cfv.Value LIKE '%'+@FieldValue+'%')
 		 and cfv.CapturedType = @FormID and (cfv.Value is not null AND cfv.Value != ''))
 	END
+	ELSE IF(@FormID = 9 OR @FormID = 18 OR @FormID = 19 OR @FormID = 22)
+	BEGIN
+		insert @temp(CustomFieldValueID,EntityID,EntityContactID,CustomFieldID,Value,Company,Contact,Fieldname,GroupName,SubGroupName,StaffName)
+		(select cfv.CustomFieldValueID,s.StaffID,cfv.EntityID as EntityContactID,cfv.CustomFieldID,cfv.Value,
+		null,null,cf.Fieldname,l.Value as GroupName,ll.Value as SubGroupName,(s.Firstname + ' ' + s.Surname) from CustomFieldValues cfv
+		join CustomFields cf on cf.CustomFieldID = cfv.CustomFieldID
+		left join Staff s on s.StaffID = cfv.EntityID
+		left join Lookup l on cf.GroupID = l.LookupID
+		left join LinkLookup ll on cf.SubGroupID = ll.LinkLookupID 
+		where (@GroupIdArray IS NULL OR  CharIndex(',' + convert(varchar, cf.GroupID) +',' ,  ',' + @GroupIdArray + ',') > 0)
+		--and (cfv.EntityID = @Company OR @Company IS NULL)
+		and (@Company IS NULL OR  CharIndex(',' + convert(varchar, cfv.EntityID) +',' ,  ',' + @Company + ',') > 0)
+		and (@CompanyName IS NULL OR (s.Firstname + ' ' + s.Surname) LIKE '%'+@CompanyName+'%')
+		and (@SearchAll IS NULL OR (s.Firstname + ' ' + s.Surname) LIKE '%'+@SearchAll+'%' OR l.Value LIKE '%'+@SearchAll+'%' OR ll.Value LIKE '%'+@SearchAll+'%'
+				 OR cf.Fieldname LIKE '%'+@SearchAll+'%' OR cfv.Value LIKE '%'+@SearchAll+'%')
+				and (@FieldValue IS NULL OR cfv.Value LIKE '%'+@FieldValue+'%')
+		 and cfv.CapturedType = @FormID and (cfv.Value is not null AND cfv.Value != ''))
+	END
 	ELSE
 	BEGIN
 		insert @temp(CustomFieldValueID,EntityID,EntityContactID,CustomFieldID,Value,Company,Contact,Fieldname,GroupName,SubGroupName)
@@ -342,7 +405,9 @@ OPEN udfFields
 										CASE WHEN @SortDir = 'asc' AND @SortColumn = 5 THEN B.Fieldname END,
 										CASE WHEN @SortDir = 'desc' AND @SortColumn = 5 THEN B.Fieldname END desc,
 										CASE WHEN @SortDir = 'asc' AND @SortColumn = 6 THEN B.Value END,
-										CASE WHEN @SortDir = 'desc' AND @SortColumn = 6 THEN B.Value END desc
+										CASE WHEN @SortDir = 'desc' AND @SortColumn = 6 THEN B.Value END desc,
+										CASE WHEN @SortDir = 'asc' AND @SortColumn = 7 THEN B.StaffName END,
+										CASE WHEN @SortDir = 'desc' AND @SortColumn = 7 THEN B.StaffName END desc
 									  ) AS 'RowNumber',  * 
 		FROM(
 			select * from @temp where (@Ids IS NULL OR  CharIndex(',' + convert(varchar, CustomFieldValueID) +',' ,  ',' + @Ids + ',') > 0)
