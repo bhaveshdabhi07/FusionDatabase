@@ -5,36 +5,46 @@ CREATE PROCEDURE [dbo].[OnboardPipelineList]
 @start BIGINT = null,  
 @end BIGINT = null,  
 @Order Int = null,  
-@Column varchar(max) = null,  
-@Name as Nvarchar(max),  
-@StatusID  as Nvarchar(max),  
-@CustomerName as Nvarchar(max),  
-@ProjectName as Nvarchar(max),  
-@Workcode as Nvarchar(max),  
-@ProjectManager as Nvarchar(max),  
-@InterviewTypeIDs as Nvarchar(max),  
-@InterviewerIDs as Nvarchar(max),  
-@InterviewNameIDs as Nvarchar(max),  
-@InterviewLocationIDs as Nvarchar(max),  
-@PassportNumber as Nvarchar(max),  
-@RefNo as Nvarchar(max),  
-@Regions as Nvarchar(max),  
-@Positions as Nvarchar(max),  
-@AssignedToList as Nvarchar(max) = null,
-@ReportingToList as Nvarchar(max) = null,
+@Column varchar(8000) = null,  
+@Name as varchar(8000) = null, 
+@StatusID  as varchar(8000) = null, 
+@CustomerName as varchar(8000) = null, 
+@ProjectName as varchar(8000) = null, 
+@Workcode as varchar(8000) = null, 
+@ProjectManager as varchar(8000) = null, 
+@InterviewTypeIDs as varchar(8000) = null,  
+@InterviewerIDs as varchar(8000) = null, 
+@InterviewNameIDs as varchar(8000) = null, 
+@InterviewLocationIDs as varchar(8000) = null,  
+@PassportNumber as varchar(8000) = null,   
+@RefNo as varchar(8000) = null, 
+@Regions as varchar(8000) = null, 
+@Positions as varchar(8000) = null, 
+@AssignedToList as varchar(8000) = null, 
+@ReportingToList as varchar(8000) = null, 
 @DateCreatedFromDate datetime = null,    
-@DateCreatedToDate datetime = null
+@DateCreatedToDate datetime = null,
+@DivisionList as varchar(8000) = null,
+@TimelineInterviewStatusList as varchar(8000) = null, 
+@TimelineInterviewDateFrom datetime = null,    
+@TimelineInterviewDateTo datetime = null
 )  
 AS  
 /***************************************************************************  
 Created by        :     Mubin Saiyed  
 Created date      :     25/09/2020  
-Last modified by  :     Mubin Saiyed  
-Last modified     :     12/12/2023  
-Comments   :   
+Last modified by  :     Bhavesh Dabhi
+Last modified     :     07/05/2024  
+Comments		  :     Added filter for division, Timeline interview status, and timeline interview status date
 ***************************************************************************/  
 SET ARITHABORT ON  
 BEGIN  
+
+IF(@TimelineInterviewDateFrom IS NOT NULL AND @TimelineInterviewDateTo IS NOT NULL)
+BEGIN
+	SET @TimelineInterviewDateFrom = CONVERT(DATETIME, CONVERT(CHAR(8), @TimelineInterviewDateFrom, 112) + ' 00:00:00')
+	SET @TimelineInterviewDateTo = CONVERT(DATETIME, CONVERT(CHAR(8), @TimelineInterviewDateTo, 112) + ' 23:59:59')
+END
   
 DECLARE @PositionList TABLE  
 (  
@@ -108,7 +118,9 @@ left join Entity e on ojd.EntityID = e.EntityID
 left join (select * from StaffOnboardAddress where AddressType = 'Physical Address') sopa  
 on s.StaffDetailsID=sopa.StaffDetailID  
 left join (select * from StaffOnboardAddress where AddressType = 'Postal Address') sopoa  
-on s.StaffDetailsID=sopoa.StaffDetailID  
+on s.StaffDetailsID=sopoa.StaffDetailID
+left join (select * from OnboardStatus_Log where StatusType = 'Onboard')  sl
+on s.StaffDetailsID = sl.StaffDetailID
 where 
 --ob.StatusID=@StatusID  
 (@StatusID is null or @StatusID = '' OR CharIndex(',' + convert(varchar,ob.StatusID) +',' ,  ',' + @StatusID + ',') > 0)    
@@ -128,10 +140,27 @@ and (@InterviewLocationIDs is null or @InterviewLocationIDs = '' OR CharIndex(',
 and (@AssignedToList is null or @AssignedToList = '' OR CharIndex(',' + convert(varchar,ob.AssignedTo) +',' ,  ',' + @AssignedToList + ',') > 0)  
 and (@Positions is null or @Positions = '' OR CharIndex(',' + convert(varchar,pl.PositionID) +',' ,  ',' + @Positions + ',') > 0) 
 and ((@DateCreatedFromDate IS NULL AND @DateCreatedToDate IS NULL) OR (CAST(ob.DateCreated as date) >= CAST(@DateCreatedFromDate as date) AND CAST(ob.DateCreated as date) <= CAST(@DateCreatedToDate as date)))
+and (@DivisionList is null or @DivisionList = '' OR CharIndex(',' + convert(varchar,s.DepartmentID) +',' ,  ',' + @DivisionList + ',') > 0)
+	AND ((@TimelineInterviewStatusList ='' AND @TimelineInterviewDateFrom IS NULL AND @TimelineInterviewDateTo IS NULL) OR    
+(@TimelineInterviewStatusList !='' AND @TimelineInterviewDateFrom IS NULL AND @TimelineInterviewDateTo IS NULL AND CHARINDEX(','+ convert(varchar
+,sl.StatusID)+',',','+@TimelineInterviewStatusList+',')>0) OR    
+(@TimelineInterviewStatusList ='' AND @TimelineInterviewDateFrom IS NOT NULL AND @TimelineInterviewDateTo IS NOT NULL AND sl.Date 
+>= @TimelineInterviewDateFrom AND sl.Date <= @TimelineInterviewDateTo) OR    
+(@TimelineInterviewStatusList !='' AND @TimelineInterviewDateFrom IS NOT NULL AND @TimelineInterviewDateTo IS NOT NULL AND sl.Date
+ >= @TimelineInterviewDateFrom AND sl.Date <= @TimelineInterviewDateTo AND  CHARINDEX(','+ convert(varchar,sl.StatusID)+',',','+@TimelineInterviewStatusList+',')>0)) 
 and (@InterviewNameIDs is null or @InterviewNameIDs = '' OR  
 s.StaffDetailsID in (select StaffID from PreAssessmentStatus  
 where OnboardPositionID is not null and CharIndex(',' + convert(varchar,OnboardPositionID) +',' ,  ',' + @InterviewNameIDs + ',') > 0)) 
 and (@ReportingToList is null or @ReportingToList = '' OR CharIndex(',' + convert(varchar,ob.ReportingTo) +',' ,  ',' + @ReportingToList + ',') > 0)
+
+group by s.StaffDetailsID,st.Value,ob.StatusID,isnull(s.Firstname,''),isnull(s.Surname,''),inttyp.Value,ob.OnboardNextDate,s.EmailAddress,  
+s.TelNumber1,s.StaffPicture,ojd.DepartmentName,pl.InterviewName,isnull(usr.Firstname,''),isnull(usr.Surname,''),  
+istf.StaffPicture,ojd.ProjectID,ojd.ModuleID,ojd.EntityID,ojd.SiteManagerID,  
+p.ProjectName, m.ModuleName,manager.Firstname+ ' ' + manager.Surname,e.Company,ob.OnboardingID,  
+ob.AssignedTo,assstf.StaffPicture,ass.FirstName , ass.Surname,
+ob.ReportingTo,rpt.StaffPicture,rpt.FirstName , rpt.Surname,
+ob.InterviewBoardID,
+div.Value
 )X  
 ) outtbl  
   
