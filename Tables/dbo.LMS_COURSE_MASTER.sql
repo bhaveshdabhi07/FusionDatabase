@@ -17,6 +17,10 @@
   [CourseTypeID] [int] NULL,
   [Notes] [nvarchar](max) NULL,
   [VenueID] [int] NULL,
+  [CreatedBy] [int] NULL,
+  [CreatedDate] [datetime] NULL,
+  [ModifiedBy] [int] NULL,
+  [ModifiedDate] [datetime] NULL,
   CONSTRAINT [PK_EMS_COURSE_MASTER] PRIMARY KEY CLUSTERED ([CourseID])
 )
 ON [PRIMARY]

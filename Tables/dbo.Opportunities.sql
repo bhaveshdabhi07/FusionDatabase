@@ -23,6 +23,8 @@
   [CreatedDate] [datetime] NULL,
   [CreatedBy] [int] NULL,
   [Email] [nvarchar](500) NULL,
+  [ModifiedBy] [int] NULL,
+  [ModifiedDate] [datetime] NULL,
   CONSTRAINT [PK_Opportunities] PRIMARY KEY CLUSTERED ([OpportunityID])
 )
 ON [PRIMARY]
