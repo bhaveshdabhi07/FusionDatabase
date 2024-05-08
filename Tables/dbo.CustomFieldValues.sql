@@ -25,10 +25,6 @@
   [CapturedType] [int] NULL,
   [Signature] [image] NULL,
   [ImagePath] [varchar](max) NULL,
-  [CreatedBy] [int] NULL,
-  [CreatedDate] [datetime] NULL,
-  [ModifiedBy] [int] NULL,
-  [ModifiedDate] [datetime] NULL,
   CONSTRAINT [PK_CustomFieldValues] PRIMARY KEY CLUSTERED ([CustomFieldValueID])
 )
 ON [PRIMARY]
