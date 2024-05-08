@@ -30,9 +30,9 @@ Select
 	Convert(decimal(18,2),ISNULL(SB.ChargeRate,0)) as [ChargeRate],
 	Convert(decimal(18,2),ISNULL(SB.Payrate,0) * ISNULL(SB.[TotalHours],ISNULL(SB.[Hours],0))) as [TotalPay],
 	Convert(decimal(18,2),ISNULL(SB.ChargeRate,0) * ISNULL(SB.[TotalHours],ISNULL(SB.[Hours],0))) as [TotalCharge],
-	Convert(decimal(18,2),(ISNULL(SB.ChargeRate,0) * ISNULL(SB.[TotalHours],ISNULL(SB.[Hours],0))) - (ISNULL(SB.Payrate,0) * ISNULL(SB.[TotalHours],ISNULL(SB.[Hours],0)))) as [GM],
-	 sca.Assignee,
-	 ISNULL(SHS.Value,'') as [ShiftStatus],
+	Convert(decimal(18,2),(ISNULL(SB.ChargeRate,0) * ISNULL(SB.[TotalHours],ISNULL(SB.[Hours],0))) - (ISNULL(SB.Payrate,0) * ISNULL(SB.[TotalHours],
+	ISNULL(SB.[Hours],0)))) as [GM],
+	ISNULL(SHS.Value,'') as [ShiftStatus],
 	ISNULL(SCS.Value,'') as [ShiftCalendarStatus]
 From StaffBookingDate SB
 Left Join StaffCalendar SC
@@ -62,10 +62,6 @@ Left JOIN Timesheet T
  ON T.TimesheetDate = CONVERT(DATETIME, CONVERT(CHAR(8), SB.Date, 112) + ' ' + CONVERT(CHAR(8), SB.StartTime, 108)) AND T.DeveloperID = SU.UserID   
  AND T.DocID = SC.StaffCalendarID AND T.ModuleID = SB.ModuleID AND T.ProjectID = SC.ProjectID AND T.EntityID = E.EntityID
  LEFT JOIN StaffCalendarAssignee SCAA on SCAA.StaffCalendarID = SC.StaffCalendarID
- Left Join Lookup SHS
-ON SB.StatusID = SHS.LookupID
-Left Join Lookup SCS
-ON SC.StaffCalendarStatusID = SCS.LookupID
 LEFT OUTER JOIN 
 (
 SELECT  StaffCalendarID
@@ -75,6 +71,10 @@ SELECT  StaffCalendarID
         .value('.','NVARCHAR(MAX)'),1,2,' ') Assignee
 FROM StaffCalendarAssignee t
 GROUP BY StaffCalendarID) sca ON sca.StaffCalendarID = SC.StaffCalendarID 
+Left Join Lookup SHS
+ON SB.StatusID = SHS.LookupID
+Left Join Lookup SCS
+ON SC.StaffCalendarStatusID = SCS.LookupID
 Where SC.StaffCalendarID IS NOT NULL
 AND (@ClientName IS NULL OR E.Company LIKE '%'+E.Company+'%')
 AND (@CreatedBy is null OR CharIndex(',' + convert(varchar,SC.CreatedBy) +',' ,  ',' + @CreatedBy + ',') > 0)
@@ -99,7 +99,5 @@ SB.[TotalHours],
 SB.Payrate,
 SB.ChargeRate,
 SB.[Hours],
-sca.Assignee,
-SHS.Value,
-SCS.Value
+ sca.Assignee
 GO
