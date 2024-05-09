@@ -14,7 +14,13 @@ CREATE PROCEDURE [dbo].[SP_Staff_Booking_Payroll_Report]
 @TimesheetCreatedEndDate datetime = null
 )
 AS
-
+--------------------------------------------  
+--Created By		:   
+--Created Date		:  
+--Modified by		:  Bhavesh Dabhi  
+--Modified Date		:  09/05/2024  
+--Comments			:  Changed Job Role division link from Sublink lookpup to Lookup Division table
+--------------------------------------------  
 DECLARE @PostedStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'POSTED_STATUS_FOR_TIMESHEET_CREATE')
 DECLARE @PayrollStaffStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'PAYROLL_STAFF_SHIFT_BOOKING_STATUS')
 
@@ -34,7 +40,7 @@ Select
 	SB.EndTime,
 	ISNULL(S.StaffNum,'') as StaffNum,
 	S.Firstname + ' ' + S.Surname as StaffName,
-	MAX(JRD.Value) as DivisionID,
+	MAX(JRD.DivisionID) as DivisionID,
 	ISNULL(SHT.Value,'None') as [ShiftType],
 	Convert(decimal(18,2),ISNULL(SB.Payrate,0)) as [Payrate],
 	EB.FirstName + ' ' + EB.Surname as ExportedBy,
@@ -64,22 +70,22 @@ ON SB.ExportedBy = EB.UserID
 Left JOIN Timesheet T  
  ON T.TimesheetDate = CONVERT(DATETIME, CONVERT(CHAR(8), SB.Date, 112) + ' ' + CONVERT(CHAR(8), SB.StartTime, 108)) AND T.DeveloperID = SU.UserID   
  AND T.DocID = SC.StaffCalendarID AND T.ModuleID = SB.ModuleID AND T.ProjectID = SC.ProjectID AND T.EntityID = E.EntityID 
-Left Join (Select * From SubLinkLookup where Class = 'StaffJobRoleDivisions') JRD 
-on JRD.LinkedTo = SC.JobRoleID
+Left Join LookupDivision JRD 
+on JRD.LookupID = SC.JobRoleID
 left join (Select StaffCalendarID, COUNT(*) as TotalStaff From StaffBookingMapping Group By StaffCalendarID) SBM 
 on SBM.StaffCalendarID = SC.StaffCalendarID
 LEFT OUTER JOIN 
 (
-SELECT  LinkedTo
+SELECT  LookupID
        ,STUFF((SELECT ', ' + CAST(DIV.Value AS VARCHAR(10)) [text()]
-         FROM SubLinkLookup JRD
+         FROM LookupDivision JRD
 			Left Join Lookup DIV 
-			ON JRD.Value = DIV.LookupID
-			where JRD.Class = 'StaffJobRoleDivisions' AND JRD.LinkedTo = t.LinkedTo
+			ON JRD.DivisionID = DIV.LookupID
+			where JRD.LookupID = t.LookupID
          FOR XML PATH(''), TYPE)
         .value('.','NVARCHAR(MAX)'),1,2,' ') Divisions
-FROM SubLinkLookup t
-GROUP BY LinkedTo) jrdiv ON jrdiv.LinkedTo = SC.JobRoleID 
+FROM LookupDivision t
+GROUP BY LookupID) jrdiv ON jrdiv.LookupID = SC.JobRoleID 
 
 LEFT OUTER JOIN 
 (
@@ -104,7 +110,7 @@ GROUP BY StaffCalendarID) sca ON sca.StaffCalendarID = SC.StaffCalendarID
 Where SC.StaffCalendarID IS NOT NULL
 AND (@ClientName IS NULL OR E.Company LIKE '%'+E.Company+'%')
 AND (@CreatedBy is null OR CharIndex(',' + convert(varchar,SC.CreatedBy) +',' ,  ',' + @CreatedBy + ',') > 0)
-AND (@DivisionID is null OR CharIndex(',' + convert(varchar,JRD.Value) +',' ,  ',' + @DivisionID + ',') > 0)
+AND (@DivisionID is null OR CharIndex(',' + convert(varchar,JRD.DivisionID) +',' ,  ',' + @DivisionID + ',') > 0)
 AND (@Status IS NULL OR CharIndex(',' + convert(varchar,SC.StaffCalendarStatusID) +',' ,  ',' + @Status + ',') > 0)
 AND ((@StartDate IS NULL AND @EndDate IS NULL) OR (CAST(SB.Date as date) >= CAST(@StartDate as date) AND CAST(SB.Date as date) <= CAST(@EndDate as date)))
 AND (@BookingIDs IS NULL OR CharIndex(',' + convert(varchar,SC.StaffCalendarID) +',' ,  ',' + @BookingIDs + ',') > 0)
