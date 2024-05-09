@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE PROCEDURE [dbo].[SP_Booking_TS_Report]  
+CREATE PROCEDURE [dbo].[SP_Booking_TS_Report]
 (  
  @StartDate datetime = null,  
  @EndDate datetime = null,  
@@ -19,7 +19,8 @@ Select
   AP.ItemCode as PayrollCode,  
   T.TimesheetID,  
   T.TimesheetDate,  
-  S.Firstname + ' ' + S.Surname as StaffName,  
+  S.Firstname + ' ' + S.Surname as StaffName,
+  JRD.Value as Division,
   jr.Value as JobRole,  
   cb.FirstName + ' ' + cb.Surname as Consultant,  
   E.Company,  
@@ -87,6 +88,7 @@ group by
   T.TimesheetDate,  
   S.Firstname,
   S.Surname,  
+  JRD.Value,
   jr.Value ,  
   cb.FirstName,
   cb.Surname,  
