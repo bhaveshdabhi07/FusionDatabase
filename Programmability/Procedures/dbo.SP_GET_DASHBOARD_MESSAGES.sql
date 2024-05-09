@@ -13,9 +13,9 @@ as
 /***************************************************************************
 Created by        :     Bhavesh Dabhi
 Created date      :     2020/12/15
-Last modified by  :   Dylan auton
-Last modified     :    2002/06/23
-Comments		  : reordered birthdays
+Last modified by  :		Bhavesh Dabhi
+Last modified     :		2024/05/09
+Comments		  :		Added Staff Work Anniversary
 ***************************************************************************/
 
 Declare @NoticeTypeID int
@@ -244,6 +244,8 @@ where  S.StaffID = @StaffID AND
 OR (MONTH(p.[Date]) >= MONTH(@StartDate) AND MONTH(p.[Date]) <= MONTH(@EndDate) AND ISNULL(p.thisYear,0) = 0))
 END
 
+IF(@IsClient = 0)
+BEGIN
 DECLARE @DisplayNewOnboardedStaff varchar(50)
 set @DisplayNewOnboardedStaff = (select SettingValue from SystemSetting where SettingName = 'DISPLAY_NEWLY_ONBOARDED_STAFF')
 DECLARE @OnboardStaffStatus varchar(50)
@@ -269,5 +271,35 @@ BEGIN
 	join (select * from Lookup where Class = 'OnboardStatus') st on os.CurrentStatus = st.Value
 	where st.LookupID = @OnboardStaffStatus
 	order by os.Date desc
+END
+END
+
+IF(@IsClient = 0)
+BEGIN
+DECLARE @EnableWorkAnniversary varchar(50)
+set @EnableWorkAnniversary = (select SettingValue from SystemSetting where SettingName = 'ENABLE_STAFF_WORK_ANNIVERSARY')
+Select
+A.Summary,
+A.HeaderTextColor,
+A.StaffName,
+A.[Day],
+A.[Month],
+A.[Year]
+From (
+select
+DATENAME(month, GETDATE()) + ' Work Anniversary' as Summary,
+'#000000' as HeaderTextColor,
+S.Firstname + ' ' + S.Surname as [StaffName],
+S.StaffPicture StaffPicture,
+S.DateEmployed as BirthDate,
+DATEDIFF(year,S.DateEmployed,GetDate()) as [AgeThisYear],
+DAY(S.DateEmployed) as [Day],
+DATENAME(month, GETDATE()) as [Month],
+DATENAME(year, GETDATE()) as [Year],
+'Anniversary' Type
+from Staff S
+where @EnableWorkAnniversary='TRUE'
+and (S.DateEmployed IS NOT NULL AND MONTH(S.DateEmployed) = MONTH(GETDATE()))) A
+order by DAY(A.BirthDate),MONTH(A.BirthDate)
 END
 GO
