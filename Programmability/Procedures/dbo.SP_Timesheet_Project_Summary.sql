@@ -2,8 +2,7 @@
 GO
 CREATE PROCEDURE [dbo].[SP_Timesheet_Project_Summary] 
 (
-@UserID INT,
-@IsActiveCheck bit
+@UserID INT
 ) AS
 --Created by : Bhavesh Dabhi
 --Created date : 2020/04/01 09:30
@@ -35,12 +34,6 @@ JOIN (select T.ProjectID,d.ForUserId,HoursDone from Timesheet t
 join DevAppointment d
 on t.DevApptID=d.DevApptID) TM on P.ProjectID = TM.ProjectID
 WHERE TM.ForUserId = @UserID
-AND
-(
-	(@IsActiveCheck = 1 AND (P.IsInActive !=1 or P.IsInActive is null) )
-	OR
-	(@IsActiveCheck = 0)
-)
 group by P.ProjectID,ProjectName) d 
 order by ProjectName
 GO

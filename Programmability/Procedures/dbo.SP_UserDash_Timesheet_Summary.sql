@@ -3,8 +3,8 @@ GO
 CREATE PROCEDURE [dbo].[SP_UserDash_Timesheet_Summary]
 (
 @UserID int,
-@StartDate datetime,
-@EndDate datetime
+@StartDate datetime = null,
+@EndDate datetime = null
 )
 AS
 DECLARE @CurrentDate as date 
@@ -13,6 +13,16 @@ DECLARE @Calendar TABLE
 Calday datetime,
 WorkDay int
 )
+
+IF(@StartDate IS NULL)
+BEGIN
+	set @StartDate = (select DATEADD(mm, DATEDIFF(m,0,GETDATE()),0))
+END
+
+IF(@EndDate IS NULL)
+BEGIN
+	set @EndDate = GETDATE()
+END
 
 SET @CurrentDate = @StartDate
 WHILE @CurrentDate <= @EndDate
