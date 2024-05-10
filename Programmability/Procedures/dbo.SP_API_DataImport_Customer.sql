@@ -6,35 +6,36 @@ CREATE PROCEDURE [dbo].[SP_API_DataImport_Customer]
 			--Required
 	@Company nvarchar(255),		
 	@LegalName nvarchar(255),	
-	@InActive varchar(8),			--bool. Yes, No, 1, 0, Active, Inactive, Y, N			
+	@InActive varchar(8),					--bool. Yes, No, 1, 0, Active, Inactive, Y, N, True, False	
 	@accountnum nvarchar(50),
 
-	@EntityType nvarchar(64),		--Lookup Class 'Type'
-	@EntityCategory nvarchar(64),	--Lookup Class 'Category'
-	@BusCat nvarchar(64),			--Lookup Class 'BusCat'
-	@ABCCat nvarchar(64),			--Lookup Class 'abc'
-	@EntitySubType varchar(64),		--LinkLookup Class 'SubType'
+	@EntityType nvarchar(64),				--Lookup Class 'Type'
+	@EntityCategory nvarchar(64),			--Lookup Class 'Category'
+	@BusCat nvarchar(64),					--Lookup Class 'BusCat'
+	@ABCCat nvarchar(64),					--Lookup Class 'abc'
+	@EntitySubType varchar(64),				--LinkLookup Class 'SubType'
 	@Switchboard nvarchar(255),
 	@Fax nvarchar(255),
 	@URL nvarchar(255),
 	@Email varchar(100),
-	@TaxType varchar(32),			--AccTaxType TaxtypeName
+	@TaxType varchar(32),					--AccTaxType TaxtypeName
 	@VATnum nvarchar(50),
 	@VATexemptNum nvarchar(50),
 	@compregnum nvarchar(50),
 	@VendorNumber nvarchar(50),
-	@accounttype nvarchar (64),		--Lookup Class 'AccountType'
-	@PaymentTerms nvarchar(64),		--Lookup Class 'PaymentTerms'
-	@AccountStatus nvarchar(64),	--Lookup Class 'AccStat'
-	@Currency nvarchar(64),			--ExchangeRates Table
+	@accounttype nvarchar (64),				--Lookup Class 'AccountType'
+	@PaymentTerms nvarchar(64),				--Lookup Class 'PaymentTerms'
+	@AccountStatus nvarchar(64),			--Lookup Class 'AccStat'
+	@Currency nvarchar(64),					--ExchangeRates Table.
+	@DefaultPriceCategory varchar(64),		--PriceListID - PriceCategory Lookup
 	@CreditLimit money,	
-	@SalesConsultant varchar(64),	--Staff FirstName + ' ' + LastName / FullName
-	@SalesRegion nvarchar(64),		--Lookup Class 'salesregions'
+	@SalesConsultant varchar(64),			--Staff FirstName + ' ' + LastName / FullName
+	@SalesRegion nvarchar(64),				--Lookup Class 'salesregions'
 	@DateAdded nvarchar(32),
 	@Notes nvarchar(256),
 
 	-- Entity Division
-	@Division nvarchar(128),		--Lookup Class 'Divisions'
+	@Division nvarchar(128),				--Lookup Class 'Divisions'
 	
 	--EntityAddress
 		-- Physical Address
@@ -306,6 +307,50 @@ BEGIN
 				1, 
 				0;	
 		END;
+
+		IF NOT EXISTS
+		(
+			SELECT 1
+			FROM Lookup
+			WHERE Class = 'SalesRegions'
+			AND [Value] = @SalesRegion
+		) 
+		AND @SalesRegion IS NOT NULL
+		BEGIN
+			INSERT INTO Lookup
+			(
+				[Value], Class, IsAllDiv, IsOnlineLookup, IsDefault
+			)
+			SELECT
+				@SalesRegion, 
+				'SalesRegions', 
+				1, 
+				1, 
+				0;	
+		END;
+
+
+		IF NOT EXISTS
+		(
+			SELECT 1
+			FROM Lookup
+			WHERE Class = 'PriceCategory'
+			AND [Value] = @DefaultPriceCategory
+		) 
+		AND @DefaultPriceCategory IS NOT NULL
+		BEGIN
+			INSERT INTO Lookup
+			(
+				[Value], Class, IsAllDiv, IsOnlineLookup, IsDefault
+			)
+			SELECT
+				@DefaultPriceCategory, 
+				'PriceCategory', 
+				1, 
+				1, 
+				0;	
+		END;
+
 		
 		-- Set LookupIDs
 		DECLARE @EntityTypeID int = 
@@ -381,6 +426,15 @@ BEGIN
 			WHERE Class = 'AccountType' 
 			AND [Value] = @accounttype
 		);
+
+		DECLARE @DefaultPriceCategoryID int = 
+		(	
+			SELECT TOP 1
+				LookupID 
+			FROM Lookup 
+			WHERE Class = 'PriceCategory' 
+			AND [Value] = @DefaultPriceCategory
+		);
 		
 		DECLARE @CurrencyID int = 
 			COALESCE(
@@ -417,8 +471,27 @@ BEGIN
 			WHERE Class = 'SalesRegions' 
 			AND [Value] = @SalesRegion
 		);
-		
+				
+
+		SET @TaxType =
+		CASE 
+			WHEN
+				@TaxType LIKE '%Exempt%'
+			THEN 
+				(SELECT TOP 1 TaxtypeID FROM AccTaxType WHERE TaxTypeName LIKE '%Exempt%')	
+			WHEN 
+				@TaxType LIKE '%Zero%'
+			THEN 
+				(SELECT TOP 1 TaxtypeID FROM AccTaxType WHERE TaxTypeName LIKE '%Zero%')
+		END
+
+		IF @TaxType LIKE '%Exempt%'
+		BEGIN
+			SET @VATexemptNum = @VATnum
+		END
+
 		DECLARE @DecimalTaxType decimal(18, 4) = TRY_CAST(REPLACE(@TaxType, '.', '') AS decimal(18,4))
+
 		DECLARE @TaxTypeID int = 
 		COALESCE
 		(
@@ -431,16 +504,34 @@ BEGIN
 		CASE 
 			WHEN @Inactive = 'Yes' THEN 1
 			WHEN @Inactive = 'No' THEN 0
+			WHEN @InActive = 'True' THEN 1
+			WHEN @InActive = 'False' THEN 0
 			WHEN @Inactive = 'Y' THEN 1
 			WHEN @Inactive = 'N' THEN 0
 			WHEN @Inactive = 1 THEN 1
 			ELSE 0
 		END;
-		
+
+		SET @SalesConsultant = REPLACE((TRY_CONVERT(varchar, @SalesConsultant)), ' ', '')
+
+		DECLARE @SalesConsultantID int =
+		(
+			SELECT TOP 1 
+				StaffID 
+			FROM Staff 
+			WHERE REPLACE(FullName, ' ', '') = @SalesConsultant 
+			OR REPLACE(CONCAT(Firstname, Surname), ' ', '') = @SalesConsultant
+			OR REPLACE(Firstname, ' ', '') = @SalesConsultant
+		)
+
 		-- Entity
 			
 		INSERT INTO Entity
-		(InActive, IsSupplier, Company, LegalName, EntityTypeID, entitysubtypeid, EntityCategoryID, EntityCreatorID, EntityUpdaterID, ABCCatID, BusCatID, Notes, DateAdded, DateModified, Switchboard, Fax, [URL], Email, VATnum, VATexemptNum, TaxTypeID, accounttypeid, compregnum, accountnum, Currency, CreditLimit, PaymentTerms, AccStatID,	VendorNumber, SalesConsID, SalesRegionID)
+		(
+			InActive, IsSupplier, Company, LegalName, EntityTypeID, entitysubtypeid, EntityCategoryID, EntityCreatorID, EntityUpdaterID, ABCCatID, BusCatID, Notes, 
+			DateAdded, DateModified, Switchboard, Fax, [URL], Email, VATnum, VATexemptNum, TaxTypeID, accounttypeid, compregnum, accountnum, Currency, CreditLimit, 
+			PriceListID, PaymentTerms, AccStatID, VendorNumber, SalesConsID, SalesRegionID
+		)
 		SELECT TOP 1
 			@InActive,
 			0,
@@ -468,10 +559,11 @@ BEGIN
 			@accountnum,
 			@CurrencyID,
 			@CreditLimit,
+			@DefaultPriceCategoryID,
 			@PaymentTermsID,
 			@accountstatusID, 
 			@VendorNumber,
-			(SELECT TOP 1 StaffID FROM Staff WHERE FullName = @SalesConsultant OR CONCAT(Firstname, ' ', Surname) = @SalesConsultant),
+			@SalesConsultantID,
 			@SalesRegion;
 		
 		
