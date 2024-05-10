@@ -2,19 +2,19 @@
 GO
 CREATE PROCEDURE [dbo].[SP_GetAppStockTransfers]
 (
- @Search varchar(max) = NULL,
- @UserID int = NULL,
- @FromContainer varchar(max) = NULL,
- @ToContainer varchar(max) = NULL,
- @Status varchar(max) = NULL,
- @DocID bigint = NULL,
- @DocNo bigint = NULL
+@Search varchar(max) = NULL,
+@UserID int = NULL,
+@FromContainer varchar(max) = NULL,
+@ToContainer varchar(max) = NULL,
+@Status varchar(max) = NULL,
+@DocID bigint = NULL,
+@DocNo bigint = NULL
 )
 AS
 
 ------------------------------------------
---Created By		:	Freddy Schlechter
---Created Date		:	2021/11/09
+--Created By : Freddy Schlechter
+--Created Date : 2021/11/09
 
 ------------------------------------------
 
@@ -26,29 +26,29 @@ AS
 --DECLARE @DocID bigint = 0
 --DECLARE @DocNo bigint = 0
 
-Select 
-	EM.DocID,
-	EM.DocNo,
-	ISNULL(U.FirstName,'') + ' ' + ISNULL(U.Surname,'') as [CreatedBy],
-	EM.CreatedBy as [CreatedByID],
-	EM.DateCreated,
-	EM.DateCompleted,
-	EM.DocType,
-	EM.DocStatus,
-	EM.ClientPO,
-	EM.Memo,
-	EM.ClientID,
-	E.Company,
-	EM.StockID,
-	AST.StockCode,
-	AST.StockDescription,
-	Convert(float,EM.Qty) as [QTY],
-	EM.FromContainerID,
-	FrmC.Value as [FromContainer],
-	EM.ToContainerID,
-	ToC.Value as [ToContainer],
-	EM.DivisionID,
-	Div.Value as [Division]
+Select
+EM.DocID,
+EM.DocNo,
+ISNULL(U.FirstName,'') + ' ' + ISNULL(U.Surname,'') as [CreatedBy],
+EM.CreatedBy as [CreatedByID],
+EM.DateCreated,
+EM.DateCompleted,
+EM.DocType,
+EM.DocStatus,
+EM.ClientPO,
+EM.Memo,
+EM.ClientID,
+E.Company,
+EM.StockID,
+AST.StockCode,
+AST.StockDescription,
+Convert(float,EM.Qty) as [QTY],
+EM.FromContainerID,
+FrmC.Value as [FromContainer],
+EM.ToContainerID,
+ToC.Value as [ToContainer],
+EM.DivisionID,
+Div.Value as [Division]
 
 From EXPENDITURE_MASTER EM
 Left Join LinkLookup FrmC
@@ -71,4 +71,5 @@ AND (ISNULL(@ToContainer,'') = '' OR @ToContainer LIKE '%' + ToC.Value + '%')
 AND (ISNULL(@Status,'') = '' OR @Status = EM.DocStatus)
 AND (ISNULL(@DocID,0) = 0 OR @DocID = EM.DocID)
 AND (ISNULL(@DocNo,0) = 0 OR @DocNo = EM.DocNo)
+AND EM.DocStatus <> 'Completed'
 GO

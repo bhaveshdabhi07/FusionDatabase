@@ -8870,7 +8870,8 @@ SELECT
     CONVERT(VARCHAR,sum(isnull([120days],0)),1) as [120+ Days], 
     CONVERT(VARCHAR,Sum(isnull([Current],0)) + sum(isnull([30days],0)) + Sum(isnull([60days],0)) + sum(isnull([90days],0)) + sum(isnull([120days],0)),1) as [Outstanding Balance],
     convert(varchar,cast(sum(isnull([Settlement],0)) as money),1) as [Est. Discount],
-    Currency + '' '' + CONVERT(VARCHAR,Sum(isnull([BalanceForeign],0)),1)  as [Outstanding Foreign Balance]
+    Currency + '' '' + CONVERT(VARCHAR,Sum(isnull([BalanceForeign],0)),1)  as [Outstanding Foreign Balance],
+	CONVERT(VARCHAR,Sum(isnull([LocalReceivable],0)),1)  as [Total Local Receivable]
 FROM (
 		SELECT Entityid, DivisionID, Currency,
 		CASE WHEN @UsePeriodic = 1 THEN
@@ -8901,11 +8902,13 @@ FROM (
 		CASE WHEN DateCompleted > dateadd(d,- isnull(SettlementDiscDays,0) ,@Date) then 
 		    - cast(Totalincl AS decimal(18,2)) * (isnull(SettlementDiscPerc,0) /100)
 		END as [Settlement],		
-		CAST(DBO.fnFormatNumber(Totalincl / ROE) AS MONEY)  as [BalanceForeign]
+		CAST(DBO.fnFormatNumber(Totalincl / ROE) AS MONEY)  as [BalanceForeign],
+		CAST(DBO.fnFormatNumber(LocalReceivable) AS MONEY) as [LocalReceivable]
 		FROM (
 			--Invoices
 			SELECT DM.DocID, DM.DocType, isnull(DM.Entityid,0) As [EntityID] , 
 			TotalIncl * isnull(DM.ROE,1) as [TotalIncl], 
+			TotalIncl as [LocalReceivable], 
 			DateCompleted,DivisionID,ROE,Currency
 			FROM CREDITOR_MASTER DM
 			LEFT JOIN (SELECT DocID,  Sum(PriceEx * Qty * ((100 - isnull(Discperc,0))/100) * (1+ isnull(HandlingFeePerc,0) /100 ) * (isnull(Tax,0) /100 + 1))  as [TotalIncl] FROM CREDITOR_DETAIL WHERE isnull(ComponentOfLineID,0) = 0 Group by docid) DD
@@ -8926,6 +8929,7 @@ FROM (
 			SELECT LAM.DocID, CASE WHEN isnull(LAM.IsInterAccountTransfer,0) = 1 THEN ''Inter-Account Transfer'' WHEN isnull(LAM.IsInterLedgerTransfer,0) = 1 THEN ''Inter-Ledger Transfer'' END as [Doc. Type],
 			isnull(LAD.EntityID,0),
 			(isnull(Credit,0) - isnull(Debit,0))  as [TotalIncl],
+			0 as [LocalReceivable],
 			isnull(DM.DateCompleted,LAD.AdjustDate), LAD.DivisionID,isnull(LAM.ROE,1) as [ROE], 
 			isnull(LAM.Currency,'''') as [Currency]
 			FROM LEDGER_ADJUST_MASTER LAM
@@ -8945,6 +8949,7 @@ FROM (
 			--Allocated Credit Notes
 			SELECT DM.DocID, DM.DocType, isnull(DM.Entityid,0) As [EntityID] , 
 			(-1) *  (TotalIncl * isnull(DM.ROE,1)) as [TotalIncl], 
+			(-1) *  (TotalIncl) as [LocalReceivable], 
 			Case WHEN PrevCompleted is null then DM.DateCompleted Else PrevCompleted END as [DateCompleted],DivisionID,
 			DM.ROE,DM.Currency
 			FROM CREDITOR_MASTER DM
@@ -8967,6 +8972,7 @@ FROM (
 			--Un-Allocated Credit Notes
 			SELECT  DM.DocID, DM.DocType, isnull(DM.Entityid,0) As [EntityID] , 
 			CASE WHEN DMi.DocID = DM.DocID THEN  1 ELSE -1 END *   isnull(Allocated,0) * isnull(DM.ROE,1) as [TotalIncl],
+			CASE WHEN DMi.DocID = DM.DocID THEN  1 ELSE -1 END *   isnull(Allocated,0) as [LocalReceivable],
 			DMI.DateCompleted as [DateCompleted],
 			DivisionID,
 			DM.ROE,DM.Currency
@@ -8997,6 +9003,7 @@ FROM (
 			--Payments
 			SELECT DM.PaymentDocID, ''Supplier Payment'', isnull(DM.Entityid,0) As [EntityID] , 
 			(-1) * (isnull(PaymentPortion,0) + isnull(SettlementDiscount,0)) * isnull(DM3.ROE,1)  as [TotalIncl], 
+			(-1) * (isnull(PaymentPortion,0) + isnull(SettlementDiscount,0)) as [LocalReceivable], 
 			Case WHEN PrevCompleted is null then DM3.DateCompleted Else PrevCompleted END as [DateCompleted], DM3.DivisionID,
 			DM3.ROE,DM3.Currency
 			FROM CREDITOR_PAYMENT DM
@@ -9022,6 +9029,10 @@ FROM (
 			ELSE	
 				CASE WHEN isnull(1 * Amt120,0) > isnull(Paid,0) AND isnull(Paid,0) > 0 THEN isnull(Paid,0) END
 			END * OB.ROE as [TotalIncl],
+			-CASE when isnull(1 * Amt120,0) <= isnull(Paid,0) THEN  isnull(1 * Amt120,0) 
+			ELSE	
+				CASE WHEN isnull(1 * Amt120,0) > isnull(Paid,0) AND isnull(Paid,0) > 0 THEN isnull(Paid,0) END
+			END as [LocalReceivable],
 			dateadd(d,-120,datecreated) as [DateCompleted], OB.DivisionID , OB.ROE, OB.Currency
 			FROM AccOPENINGBALANCE OB
 			LEFT JOIN (SELECT EntityID, SUM(PaymentPortion) as [Paid],OBPeriodAllocation, DivisionID FROM CREDITOR_PAYMENT DPi
@@ -9042,6 +9053,9 @@ FROM (
 			-CASE when isnull(1 * Amt120,0) + isnull(1 * Amt90,0) <= isnull(Paid,0) THEN  isnull(1 * Amt90,0) 
 			ELSE CASE WHEN isnull(1 * Amt120,0) + isnull(1 * Amt90,0)  > isnull(Paid,0) AND isnull(Paid,0) > isnull(1 * Amt120,0) THEN isnull(Paid,0) - isnull(1 * Amt120,0) END
 			END * OB.ROE as [TotalIncl],
+			-CASE when isnull(1 * Amt120,0) + isnull(1 * Amt90,0) <= isnull(Paid,0) THEN  isnull(1 * Amt90,0) 
+			ELSE CASE WHEN isnull(1 * Amt120,0) + isnull(1 * Amt90,0)  > isnull(Paid,0) AND isnull(Paid,0) > isnull(1 * Amt120,0) THEN isnull(Paid,0) - isnull(1 * Amt120,0) END
+			END as [LocalReceivable],
 			dateadd(d,-90,datecreated) as [DateCompleted], OB.DivisionID , OB.ROE, OB.Currency
 			FROM AccOPENINGBALANCE OB
 			LEFT JOIN (SELECT EntityID, SUM(PaymentPortion) as [Paid],OBPeriodAllocation, DivisionID FROM CREDITOR_PAYMENT DPi
@@ -9062,6 +9076,9 @@ FROM (
 			-CASE when isnull(1 * Amt120,0) + isnull(1 * Amt90,0) + isnull(1 * Amt60,0) <= isnull(Paid,0) THEN  isnull(1 * Amt60,0) 
 			ELSE CASE WHEN isnull(1 * Amt120,0) + isnull(1 * Amt90,0) + isnull(1 * Amt60,0) > isnull(Paid,0) AND isnull(Paid,0) > isnull(1 * Amt120,0) + isnull(1 * Amt90,0) THEN isnull(Paid,0) - isnull(1 * Amt120,0)  - isnull(1 * Amt90,0) END
 			END * OB.ROE as [TotalIncl],
+			-CASE when isnull(1 * Amt120,0) + isnull(1 * Amt90,0) + isnull(1 * Amt60,0) <= isnull(Paid,0) THEN  isnull(1 * Amt60,0) 
+			ELSE CASE WHEN isnull(1 * Amt120,0) + isnull(1 * Amt90,0) + isnull(1 * Amt60,0) > isnull(Paid,0) AND isnull(Paid,0) > isnull(1 * Amt120,0) + isnull(1 * Amt90,0) THEN isnull(Paid,0) - isnull(1 * Amt120,0)  - isnull(1 * Amt90,0) END
+			END as [LocalReceivable],
 			dateadd(d,-60,datecreated) as [DateCompleted], OB.DivisionID , OB.ROE, OB.Currency
 			FROM AccOPENINGBALANCE OB
 			LEFT JOIN (SELECT EntityID, SUM(PaymentPortion) as [Paid],OBPeriodAllocation, DivisionID FROM CREDITOR_PAYMENT DPi
@@ -9082,6 +9099,9 @@ FROM (
 			-CASE when isnull(1 * Amt120,0) + isnull(1 * Amt90,0) + isnull(1 * Amt60,0) + isnull(1 * Amt30,0) <= isnull(Paid,0) THEN  isnull(1 * Amt30,0) 
 			ELSE CASE WHEN isnull(1 * Amt120,0) + isnull(1 * Amt90,0) + isnull(1 * Amt60,0) + isnull(1 * Amt30,0) > isnull(Paid,0) AND isnull(Paid,0) > isnull(1 * Amt120,0) + isnull(1 * Amt90,0) + isnull(1 * Amt60,0) THEN isnull(Paid,0) - isnull(1 * Amt120,0)  - isnull(1 * Amt90,0) - isnull(1 * Amt60,0) END
 			END * OB.ROE as [TotalIncl],
+			-CASE when isnull(1 * Amt120,0) + isnull(1 * Amt90,0) + isnull(1 * Amt60,0) + isnull(1 * Amt30,0) <= isnull(Paid,0) THEN  isnull(1 * Amt30,0) 
+			ELSE CASE WHEN isnull(1 * Amt120,0) + isnull(1 * Amt90,0) + isnull(1 * Amt60,0) + isnull(1 * Amt30,0) > isnull(Paid,0) AND isnull(Paid,0) > isnull(1 * Amt120,0) + isnull(1 * Amt90,0) + isnull(1 * Amt60,0) THEN isnull(Paid,0) - isnull(1 * Amt120,0)  - isnull(1 * Amt90,0) - isnull(1 * Amt60,0) END
+			END as [LocalReceivable],
 			dateadd(d,-30,datecreated) as [DateCompleted], OB.DivisionID , OB.ROE, OB.Currency
 			FROM AccOPENINGBALANCE OB
 			LEFT JOIN (SELECT EntityID, SUM(PaymentPortion) as [Paid],OBPeriodAllocation, DivisionID FROM CREDITOR_PAYMENT DPi
@@ -9102,6 +9122,9 @@ FROM (
 			-CASE when isnull(1 * Amt120,0) + isnull(1 * Amt90,0) + isnull(1 * Amt60,0) + isnull(1 * Amt30,0) + isnull(1 * AmtCurrent,0) <= isnull(Paid,0) THEN  isnull(Paid,0) - isnull(1 * Amt120,0)  - isnull(1 * Amt90,0) - isnull(1 * Amt60,0) - isnull(1 * Amt30,0)
 			ELSE CASE WHEN isnull(1 * Amt120,0) + isnull(1 * Amt90,0) + isnull(1 * Amt60,0) + isnull(1 * Amt30,0) + isnull(1 * AmtCurrent,0) > isnull(Paid,0) AND isnull(Paid,0) > isnull(1 * Amt120,0) + isnull(1 * Amt90,0) + isnull(1 * Amt60,0)  + isnull(1 * Amt30,0) THEN isnull(Paid,0) - isnull(1 * Amt120,0)  - isnull(1 * Amt90,0) - isnull(1 * Amt60,0) - isnull(1 * Amt30,0) END
 			END * OB.ROE as [TotalIncl],
+			-CASE when isnull(1 * Amt120,0) + isnull(1 * Amt90,0) + isnull(1 * Amt60,0) + isnull(1 * Amt30,0) + isnull(1 * AmtCurrent,0) <= isnull(Paid,0) THEN  isnull(Paid,0) - isnull(1 * Amt120,0)  - isnull(1 * Amt90,0) - isnull(1 * Amt60,0) - isnull(1 * Amt30,0)
+			ELSE CASE WHEN isnull(1 * Amt120,0) + isnull(1 * Amt90,0) + isnull(1 * Amt60,0) + isnull(1 * Amt30,0) + isnull(1 * AmtCurrent,0) > isnull(Paid,0) AND isnull(Paid,0) > isnull(1 * Amt120,0) + isnull(1 * Amt90,0) + isnull(1 * Amt60,0)  + isnull(1 * Amt30,0) THEN isnull(Paid,0) - isnull(1 * Amt120,0)  - isnull(1 * Amt90,0) - isnull(1 * Amt60,0) - isnull(1 * Amt30,0) END
+			END as [LocalReceivable],
 			dateadd(d,-0,datecreated) as [DateCompleted], OB.DivisionID , OB.ROE, OB.Currency
 			FROM AccOPENINGBALANCE OB
 			LEFT JOIN (SELECT EntityID, SUM(PaymentPortion) as [Paid],OBPeriodAllocation, DivisionID FROM CREDITOR_PAYMENT DPi
@@ -9120,6 +9143,7 @@ FROM (
 			SELECT  PaymentDocID, ''Opening Balance'',
 			isnull(OB.EntityID,0) as [ID],
 			- isnull(Paid,0) * OB.ROE as [TotalIncl],
+			- isnull(Paid,0) as [LocalReceivable],
 			dateadd(d,-0,datecreated) as [DateCompleted], OB.DivisionID , OB.ROE, OB.Currency
 			FROM AccOPENINGBALANCE OB
 			LEFT JOIN (SELECT EntityID, SUM(PaymentPortion) as [Paid], DPi.PaymentDocID,OBPeriodAllocation, DivisionID FROM CREDITOR_PAYMENT DPi
@@ -9137,6 +9161,7 @@ FROM (
 			--OB Settlement discounts
 			SELECT DM.PaymentDocID, ''OB Settlement Discount'', isnull(DM.Entityid,0) As [EntityID] , 
 			(-1) * isnull(SettlementDiscount,0) * DM3.ROE   as [TotalIncl], 
+			(-1) * isnull(SettlementDiscount,0) AS [LocalReceivable], 
 			DM3.DateCompleted, DM3.DivisionID,
 			DM3.ROE,DM3.Currency
 			FROM CREDITOR_PAYMENT DM
@@ -9160,6 +9185,11 @@ FROM (
 					WHEN IsDiscount = 0 THEN -isnull(Paid,0)
 					ELSE -isnull(Discount,0)  
 				END as [TotalIncl],
+				CASE WHEN ISNULL(OB.ROE, 1) = 1 THEN 
+					CASE WHEN IsDiscount = 0 THEN -isnull(Paid,0)
+						ELSE -isnull(Discount,0)  
+					END
+				ELSE 0 End AS [LocalReceivable],
 				CASE OBPeriodAllocation
 					WHEN ''0'' THEN OB.DateCreated
 					WHEN ''30'' THEN dateadd(MONTH,-1,OB.datecreated)
@@ -9191,6 +9221,7 @@ FROM (
 			SELECT  OB.EntityID, ''Opening Balance'',
 			isnull(DM.EntityID,0) as [ID],
 			(-1) * OB.TotalIncl * DM.ROE,
+			(-1) * OB.TotalIncl [LocalReceivable],
 			OB.[DateCompleted],DM.DivisionID as [DivisionID],
 				DM.ROE as [ROE],DM.Currency
 			FROM AccOpeningBalance DM
@@ -9247,7 +9278,7 @@ Group By E.Entityid, Account, Company,Currency, E.Switchboard,E.Email,AccEC.AccC
 {having}
 
 ORDER BY Company
-', 0, '2023-03-22 13:47:54.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+', 0, '2024-04-18 14:47:24.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (249, N'cv_Acc_Debtors_Control_Drill', N'', N'--cv_Acc_Debtors_Control_Drill
 DECLARE @Date as datetime
 DECLARE @Currency as varchar(100)
@@ -22268,7 +22299,7 @@ ORDER BY crmSetupID ', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (442, N'cv_Acc_Projects_All', N'', N'SELECT ProjectID, isnull(Projectnum,convert(varchar,ProjectID)) + '' - '' + ISNULL(ProjectName,'''') FROM Projects
 WHERE (isnull(isComplete,0) = 0  OR Projectid = {projectid})
 Order By ProjectID Desc', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (443, N'cv_Acc_Document_Tracking', N'', N'  --cv_Acc_Document_Tracking
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (443, N'cv_Acc_Document_Tracking', N'', N'--cv_Acc_Document_Tracking
 SET NoCount on
 
 DECLARE @Table Table  
@@ -22432,9 +22463,7 @@ BEGIN
 				(isnull(A.PreviousDocID,0) = B.DocID AND A.[Source] = B.[Source])
 				OR 
 				(isnull(A.CEDocID,0) = isnull(B.CEDocID,0) AND isnull(B.CEDocID,0) > 0) 
-				OR
-(isnull(A.CEDocID,0) = isnull(B.DocID,0) ) 
-OR 
+				OR 
 				(isnull(A.ProjectID,0) = isnull(B.ProjectID,-1) AND B.DocID =  @DOCID /*Only want the first entires job, not all subsequent ones*/ )
 				OR 
 				(isnull(A.TicketID ,0) = isnull(B.TicketID,-1) )
@@ -22451,15 +22480,10 @@ OR
     SET @Counter = (SELECT Count(DocID) FROM @Table)
 END
 
-
-
 SELECT distinct convert(varchar,DocID) + ''##'' + DocType,DocType as [Doc. Type], left(''00000000'', 8- len(DocNo)) + convert(varchar,DocNo) as [Doc. No.],  convert(varchar,CreateDate,111) as [Date Created],convert(varchar,completeDate,111) as [Date Completed],DocStatus as [Status],ClientPO as [Reference]  FROM @Table 
 ORDER BY [Date Created] Desc
 
-
-
-
-Set NoCount Off', 0, '2023-11-19 17:21:10.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+Set NoCount Off', 0, '2024-04-30 10:24:33.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (444, N'cv_Acc_Manufacture_Output_Detail', N'', N'DECLARE @DocID as integer
 DECLARE @StockID as integer
 DECLARE @SellQty as float
@@ -28334,7 +28358,7 @@ SELECT
     CONVERT(VARCHAR,sum(isnull([90days],0)),1) as [90 Days], 
     CONVERT(VARCHAR,sum(isnull([120days],0)),1) as [120+ Days], 
     CONVERT(VARCHAR,Sum(isnull([Current],0)) + sum(isnull([30days],0)) + Sum(isnull([60days],0)) + sum(isnull([90days],0)) + sum(isnull([120days],0)),1) as [Outstanding Balance],
-	SUM([Foreign Currency]) AS [Foreign Currency]
+	SUM([LocalReceivable]) AS [Total Local Receivable]
 FROM ( SELECT * FROM (
 		SELECT 
 		Entityid, 
@@ -28364,13 +28388,13 @@ FROM ( SELECT * FROM (
 			Case When DateDiff(Month,DateCompleted,@Date) >=4  then CAST(DBO.fnFormatNumber(Totalincl) AS MONEY) End 
 		ELSE
 			Case When DateCompleted < dateadd(d,-120,@Date) then CAST(DBO.fnFormatNumber(Totalincl) AS MONEY)  End 
-		END as [120Days] 	,
-		ForeignCurrency AS [Foreign Currency]
+		END as [120Days],
+		[LocalReceivable]
 		FROM (
 			--Invoices
 			SELECT DM.DocID, DM.DocType, isnull(DM.Entityid,0) As [EntityID] , 
 			TotalIncl / isnull(DM.ROE,1) as [TotalIncl], 
-			CASE WHEN isnull(DM.ROE,1) <> 1 THEN TotalIncl / isnull(DM.ROE,1) ELSE 0 END AS [ForeignCurrency],
+			CASE WHEN isnull(DM.ROE,1) = 1 THEN TotalIncl ELSE 0 END AS [LocalReceivable],
 			DateCompleted,DivisionID,ROE,Currency
 			FROM DEBTOR_MASTER DM
 			LEFT JOIN (SELECT DocID,  Sum(PriceEx * Qty * ((100 - isnull(Discperc,0))/100) * (1+ isnull(HandlingFeePerc,0) /100 ) * (isnull(Tax,0) /100 + 1))  as [TotalIncl] FROM DEBTOR_DETAIL WHERE isnull(ComponentOfLineID,0) = 0 Group by docid) DD
@@ -28391,7 +28415,7 @@ FROM ( SELECT * FROM (
 			SELECT LAM.DocID, CASE WHEN isnull(LAM.IsInterAccountTransfer,0) = 1 THEN ''Inter-Account Transfer'' WHEN isnull(LAM.IsInterLedgerTransfer,0) = 1 THEN ''Inter-Ledger Transfer'' END as [Doc. Type],
 			isnull(LAD.EntityID,0),
 			(isnull(Debit,0) - isnull(Credit,0)) / isnull(LAM.ROE,1),	
-			CASE WHEN isnull(LAM.ROE,1) <> 1 THEN (isnull(Debit,0) - isnull(Credit,0)) / isnull(LAM.ROE,1)ELSE 0 END AS [ForeignCurrency],
+			CASE WHEN isnull(LAM.ROE,1) = 1 THEN (isnull(Debit,0) - isnull(Credit,0)) / isnull(LAM.ROE,1)ELSE 0 END AS [LocalReceivable],
 			CASE isnull(LAD.OBPeriodAllocation,''0'')
 					WHEN '''' THEN isnull(DM.DateCompleted,LAD.AdjustDate)
 					WHEN ''0'' THEN isnull(DM.DateCompleted,LAD.AdjustDate)
@@ -28419,7 +28443,7 @@ FROM ( SELECT * FROM (
 			--Allocated Credit Notes
 			SELECT DM.DocID, DM.DocType, isnull(DM.Entityid,0) As [EntityID] , 
 			(-1) *  (TotalIncl / isnull(DM.ROE,1)) as [TotalIncl], 
-			CASE WHEN isnull(DM.ROE,1) <> 1 THEN (-1) *  (TotalIncl / isnull(DM.ROE,1)) ELSE 0 END AS [ForeignCurrency], 
+			CASE WHEN isnull(DM.ROE,1) = 1 THEN (-1) *  (TotalIncl / isnull(DM.ROE,1)) ELSE 0 END AS [LocalReceivable], 
 			Case WHEN PrevCompleted is null then DM.DateCompleted Else PrevCompleted END as [DateCompleted],DivisionID,
 			DM.ROE,DM.Currency
 			FROM DEBTOR_MASTER DM
@@ -28442,7 +28466,7 @@ FROM ( SELECT * FROM (
 			--Un-Allocated Credit Notes
 			SELECT  DM.DocID, DM.DocType, isnull(DM.Entityid,0) As [EntityID] , 
 			CASE WHEN DMi.DocID = DM.DocID THEN  1 ELSE -1 END *   isnull(Allocated,0) / isnull(DM.ROE,1) as [TotalIncl],
-			CASE WHEN isnull(DM.ROE,1) <> 1 THEN CASE WHEN DMi.DocID = DM.DocID THEN  1 ELSE -1 END *   isnull(Allocated,0) / isnull(DM.ROE,1) ELSE 0 END AS [ForeignCurrency],
+			CASE WHEN isnull(DM.ROE,1) = 1 THEN CASE WHEN DMi.DocID = DM.DocID THEN  1 ELSE -1 END *   isnull(Allocated,0) / isnull(DM.ROE,1) ELSE 0 END AS [LocalReceivable],
 			DMI.DateCompleted as [DateCompleted],
 			DivisionID,
 			DM.ROE,DM.Currency
@@ -28473,7 +28497,7 @@ FROM ( SELECT * FROM (
 			--Payments
 			SELECT DM.PaymentDocID, ''Payment Receipt'', isnull(DM.Entityid,0) As [EntityID] , 
 			(-1) * (isnull(PaymentPortion,0) + isnull(SettlementDiscount,0) /*/ isnull(DM3.ROE,1)*/ ) as [TotalIncl], 
-			CASE WHEN isnull(DM3.ROE,1) <> 1 THEN (-1) * (isnull(PaymentPortion,0) + isnull(SettlementDiscount,0) / isnull(DM3.ROE,1)) ELSE 0 END AS [ForeignCurrency],
+			CASE WHEN isnull(DM3.ROE,1) = 1 THEN (-1) * (isnull(PaymentPortion,0) + isnull(SettlementDiscount,0) / isnull(DM3.ROE,1)) ELSE 0 END AS [LocalReceivable],
 			Case WHEN PrevCompleted is null then DM3.DateCompleted Else PrevCompleted END as [DateCompleted], DM3.DivisionID,
 			DM3.ROE,DM3.Currency
 			FROM DEBTOR_PAYMENT DM
@@ -28499,13 +28523,13 @@ FROM ( SELECT * FROM (
 			ELSE	
 				CASE WHEN isnull(-1 * Amt120,0) > isnull(Paid,0) AND isnull(Paid,0) > 0 THEN isnull(Paid,0) END
 			END as [TotalIncl],
-			CASE WHEN isnull(OB.ROE,1) <> 1 THEN	
+			CASE WHEN isnull(OB.ROE,1) = 1 THEN	
 				-CASE when isnull(-1 * Amt120,0) <= isnull(Paid,0) THEN  isnull(-1 * Amt120,0) 
 				ELSE	
 					CASE WHEN isnull(-1 * Amt120,0) > isnull(Paid,0) AND isnull(Paid,0) > 0 THEN isnull(Paid,0) END
 				END 
 			ELSE 0 
-			END  as [ForeignCurrency],	
+			END  as [LocalReceivable],	
 			dateadd(d,-120,datecreated) as [DateCompleted], OB.DivisionID , OB.ROE, OB.Currency
 			FROM AccOPENINGBALANCE OB
 			LEFT JOIN (SELECT EntityID, SUM(PaymentPortion) as [Paid],OBPeriodAllocation, DivisionID FROM DEBTOR_PAYMENT DPi
@@ -28526,12 +28550,12 @@ FROM ( SELECT * FROM (
 			-CASE when isnull(-1 * Amt120,0) + isnull(-1 * Amt90,0) <= isnull(Paid,0) THEN  isnull(-1 * Amt90,0) 
 			ELSE CASE WHEN isnull(-1 * Amt120,0) + isnull(-1 * Amt90,0)  > isnull(Paid,0) AND isnull(Paid,0) > isnull(-1 * Amt120,0) THEN isnull(Paid,0) - isnull(-1 * Amt120,0) END
 			END as [TotalIncl],
-			CASE WHEN isnull(OB.ROE,1) <> 1 THEN		
+			CASE WHEN isnull(OB.ROE,1) = 1 THEN		
 				-CASE when isnull(-1 * Amt120,0) + isnull(-1 * Amt90,0) <= isnull(Paid,0) THEN  isnull(-1 * Amt90,0) 
 				ELSE CASE WHEN isnull(-1 * Amt120,0) + isnull(-1 * Amt90,0)  > isnull(Paid,0) AND isnull(Paid,0) > isnull(-1 * Amt120,0) THEN isnull(Paid,0) - isnull(-1 * Amt120,0) END
 				END
 			ELSE 0
-			END as [ForeignCurrency],	
+			END as [LocalReceivable],	
 			dateadd(d,-90,datecreated) as [DateCompleted], OB.DivisionID , OB.ROE, OB.Currency
 			FROM AccOPENINGBALANCE OB
 			LEFT JOIN (SELECT EntityID, SUM(PaymentPortion) as [Paid],OBPeriodAllocation, DivisionID FROM DEBTOR_PAYMENT DPi
@@ -28552,12 +28576,12 @@ FROM ( SELECT * FROM (
 			-CASE when isnull(-1 * Amt120,0) + isnull(-1 * Amt90,0) + isnull(-1 * Amt60,0) <= isnull(Paid,0) THEN  isnull(-1 * Amt60,0) 
 			ELSE CASE WHEN isnull(-1 * Amt120,0) + isnull(-1 * Amt90,0) + isnull(-1 * Amt60,0) > isnull(Paid,0) AND isnull(Paid,0) > isnull(-1 * Amt120,0) + isnull(-1 * Amt90,0) THEN isnull(Paid,0) - isnull(-1 * Amt120,0)  - isnull(-1 * Amt90,0) END
 			END as [TotalIncl],
-			CASE WHEN isnull(OB.ROE,1) <> 1 THEN
+			CASE WHEN isnull(OB.ROE,1) = 1 THEN
 				-CASE when isnull(-1 * Amt120,0) + isnull(-1 * Amt90,0) + isnull(-1 * Amt60,0) <= isnull(Paid,0) THEN  isnull(-1 * Amt60,0) 
 				ELSE CASE WHEN isnull(-1 * Amt120,0) + isnull(-1 * Amt90,0) + isnull(-1 * Amt60,0) > isnull(Paid,0) AND isnull(Paid,0) > isnull(-1 * Amt120,0) + isnull(-1 * Amt90,0) THEN isnull(Paid,0) - isnull(-1 * Amt120,0)  - isnull(-1 * Amt90,0) END
 				END
 			ELSE 0
-			END  as [ForeignCurrency],
+			END  as [LocalReceivable],
 			dateadd(d,-60,datecreated) as [DateCompleted], OB.DivisionID , OB.ROE, OB.Currency
 			FROM AccOPENINGBALANCE OB
 			LEFT JOIN (SELECT EntityID, SUM(PaymentPortion) as [Paid],OBPeriodAllocation,DivisionID FROM DEBTOR_PAYMENT DPi
@@ -28578,12 +28602,12 @@ FROM ( SELECT * FROM (
 			-CASE when isnull(-1 * Amt120,0) + isnull(-1 * Amt90,0) + isnull(-1 * Amt60,0) + isnull(-1 * Amt30,0) <= isnull(Paid,0) THEN  isnull(-1 * Amt30,0) 
 			ELSE CASE WHEN isnull(-1 * Amt120,0) + isnull(-1 * Amt90,0) + isnull(-1 * Amt60,0) + isnull(-1 * Amt30,0) > isnull(Paid,0) AND isnull(Paid,0) > isnull(-1 * Amt120,0) + isnull(-1 * Amt90,0) + isnull(-1 * Amt60,0) THEN isnull(Paid,0) - isnull(-1 * Amt120,0)  - isnull(-1 * Amt90,0) - isnull(-1 * Amt60,0) END
 			END as [TotalIncl],
-			CASE WHEN isnull(OB.ROE,1) <> 1 THEN
+			CASE WHEN isnull(OB.ROE,1) = 1 THEN
 				-CASE when isnull(-1 * Amt120,0) + isnull(-1 * Amt90,0) + isnull(-1 * Amt60,0) + isnull(-1 * Amt30,0) <= isnull(Paid,0) THEN  isnull(-1 * Amt30,0) 
 				ELSE CASE WHEN isnull(-1 * Amt120,0) + isnull(-1 * Amt90,0) + isnull(-1 * Amt60,0) + isnull(-1 * Amt30,0) > isnull(Paid,0) AND isnull(Paid,0) > isnull(-1 * Amt120,0) + isnull(-1 * Amt90,0) + isnull(-1 * Amt60,0) THEN isnull(Paid,0) - isnull(-1 * Amt120,0)  - isnull(-1 * Amt90,0) - isnull(-1 * Amt60,0) END
 				END
 			ELSE 0 
-			END as [ForeignCurrency],
+			END as [LocalReceivable],
 			dateadd(d,-30,datecreated) as [DateCompleted], OB.DivisionID , OB.ROE, OB.Currency
 			FROM AccOPENINGBALANCE OB
 			LEFT JOIN (SELECT EntityID, SUM(PaymentPortion) as [Paid],OBPeriodAllocation,DivisionID FROM DEBTOR_PAYMENT DPi
@@ -28604,12 +28628,12 @@ FROM ( SELECT * FROM (
 			-CASE when isnull(-1 * Amt120,0) + isnull(-1 * Amt90,0) + isnull(-1 * Amt60,0) + isnull(-1 * Amt30,0) + isnull(-1 * AmtCurrent,0) <= isnull(Paid,0) THEN  isnull(Paid,0) - isnull(-1 * Amt120,0)  - isnull(-1 * Amt90,0) - isnull(-1 * Amt60,0) - isnull(-1 * Amt30,0)
 			ELSE CASE WHEN isnull(-1 * Amt120,0) + isnull(-1 * Amt90,0) + isnull(-1 * Amt60,0) + isnull(-1 * Amt30,0) + isnull(-1 * AmtCurrent,0) > isnull(Paid,0) AND isnull(Paid,0) > isnull(-1 * Amt120,0) + isnull(-1 * Amt90,0) + isnull(-1 * Amt60,0)  + isnull(-1 * Amt30,0) THEN isnull(Paid,0) - isnull(-1 * Amt120,0)  - isnull(-1 * Amt90,0) - isnull(-1 * Amt60,0) - isnull(-1 * Amt30,0) END
 			END as [TotalIncl],
-			CASE WHEN isnull(OB.ROE,1) <> 1 THEN
+			CASE WHEN isnull(OB.ROE,1) = 1 THEN
 				-CASE when isnull(-1 * Amt120,0) + isnull(-1 * Amt90,0) + isnull(-1 * Amt60,0) + isnull(-1 * Amt30,0) + isnull(-1 * AmtCurrent,0) <= isnull(Paid,0) THEN  isnull(Paid,0) - isnull(-1 * Amt120,0)  - isnull(-1 * Amt90,0) - isnull(-1 * Amt60,0) - isnull(-1 * Amt30,0)
 				ELSE CASE WHEN isnull(-1 * Amt120,0) + isnull(-1 * Amt90,0) + isnull(-1 * Amt60,0) + isnull(-1 * Amt30,0) + isnull(-1 * AmtCurrent,0) > isnull(Paid,0) AND isnull(Paid,0) > isnull(-1 * Amt120,0) + isnull(-1 * Amt90,0) + isnull(-1 * Amt60,0)  + isnull(-1 * Amt30,0) THEN isnull(Paid,0) - isnull(-1 * Amt120,0)  - isnull(-1 * Amt90,0) - isnull(-1 * Amt60,0) - isnull(-1 * Amt30,0) END
 				END
 			ELSE 0
-			END AS [ForeignCurrency],
+			END AS [LocalReceivable],
 			dateadd(d,-0,datecreated) as [DateCompleted], OB.DivisionID , OB.ROE, OB.Currency
 			FROM AccOPENINGBALANCE OB
 			LEFT JOIN (SELECT EntityID, SUM(PaymentPortion) as [Paid],OBPeriodAllocation,DivisionID FROM DEBTOR_PAYMENT DPi
@@ -28628,7 +28652,7 @@ FROM ( SELECT * FROM (
 			SELECT  PaymentDocID, ''Opening Balance'',
 			isnull(OB.EntityID,0) as [ID],
 			- isnull(Paid,0) as [TotalIncl],
-			CASE WHEN isnull(OB.ROE,1) <> 1 THEN - isnull(Paid,0) ELSE 0 END as [ForeignCurrency],
+			CASE WHEN isnull(OB.ROE,1) = 1 THEN - isnull(Paid,0) ELSE 0 END as [LocalReceivable],
 			dateadd(d,-0,datecreated) as [DateCompleted], OB.DivisionID , OB.ROE, OB.Currency
 			FROM AccOPENINGBALANCE OB
 			LEFT JOIN (SELECT EntityID, SUM(PaymentPortion) as [Paid], DPi.PaymentDocID,OBPeriodAllocation,DivisionID FROM DEBTOR_PAYMENT DPi
@@ -28646,7 +28670,7 @@ FROM ( SELECT * FROM (
 			--OB Settlement discounts
 			SELECT DM.PaymentDocID, ''OB Settlement Discount'', isnull(DM.Entityid,0) As [EntityID] , 
 			(-1) * isnull(SettlementDiscount,0)  as [TotalIncl], 
-			CASE WHEN isnull(DM3.ROE, 1) <> 1 THEN (-1) * isnull(SettlementDiscount,0) ELSE 0 END AS [ForeignCurrency], 
+			CASE WHEN isnull(DM3.ROE, 1) = 1 THEN (-1) * isnull(SettlementDiscount,0) ELSE 0 END AS [LocalReceivable], 
 			DM3.DateCompleted, DM3.DivisionID,
 			DM3.ROE,DM3.Currency
 			FROM DEBTOR_PAYMENT DM
@@ -28670,13 +28694,13 @@ FROM ( SELECT * FROM (
 					WHEN IsDiscount = 0 THEN -isnull(Paid,0)
 					ELSE -isnull(Discount,0)  
 				END as [TotalIncl],
-				CASE WHEN isnull(OB.ROE, 1) > 1 THEN
+				CASE WHEN isnull(OB.ROE, 1) = 1 THEN
 				   	CASE 
 						WHEN IsDiscount = 0 THEN -isnull(Paid,0)
 						ELSE -isnull(Discount,0)  
 					END 
 				ELSE 0
-				END	AS [ForeignCurrency],
+				END	AS [LocalReceivable],
 				CASE OBPeriodAllocation
 					WHEN ''0'' THEN OB.DateCreated
 					WHEN ''30'' THEN dateadd(MONTH,-1,OB.datecreated)
@@ -28708,7 +28732,7 @@ FROM ( SELECT * FROM (
 			SELECT  OB.EntityID, ''Opening Balance'',
 			isnull(DM.EntityID,0) as [ID],
 			OB.TotalIncl,
-			0 AS [ForeignCurrency],
+			OB.TotalIncl AS [LocalReceivable],
 			OB.[DateCompleted],DM.DivisionID as [DivisionID],
 				1 as [ROE],DM.Currency
 			FROM AccOpeningBalance DM
@@ -28780,7 +28804,7 @@ Group By E.Entityid, DivisionId, Account, Company,Currency, E.Switchboard,E.Emai
  EA.[Postal Address], EA.City, EA.Region, EA.Country, EA.Code, Ssolrep.SalesRep, E.CreditLimit, LEC.Value, pt.Value,
  LPDP.DateCompleted,LPDPDD.LastPaid,N.Notes, AvgD.[Avg. Days To Pay]
 {having}
-ORDER BY Company', 0, '2024-03-26 13:27:14.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
+ORDER BY Company', 0, '2024-04-18 13:21:45.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (534, N'cv_Acc_Check_Stock_Delete', N'', N'DECLARE @StockID  int
 SET @StockID = {stockid}
 SELECT DM.DocNo, DM.DocType,StockID FROM DEBTOR_MASTER DM 
@@ -122235,13 +122259,14 @@ SELECT * into #TempPMT FROM (
     ELSE
                              isnull(DP2.PaymentPortion,0) + isnull(ILT2.[Total Trans Alloc],0)
               END as [Allocation],
-            isnull(DP2.SettlementDiscount,0) as [Discount Amt.]
-
+            isnull(DP2.SettlementDiscount,0) as [Discount Amt.],
+    isnull([Total Local Invoiced],0) - isnull([Total Local Credited] ,0) - isnull([Total Received],0) - isnull([Total Trans] ,0) as [Total Local Receivable]
               
     FROM DEBTOR_Master DM 
               LEFT JOIN (SELECT ISNULL(EntityID,0) as EntityID, AlternatecompanyID FROM Entity) E
                              ON DM.EntityID = E.Entityid 
-    LEFT JOIN (SELECT  sum((PriceEx * qty * ((100 - isnull(discperc,0))/100) * (1+ isnull(HandlingFeePerc,0) /100) * (isnull(Tax,0) /100 + 1)) / isnull(roe,1)) as [Total Invoiced], ISNULL(DD.DocID,0) as DocID FROM DEBTOR_DETAIL DD LEFT JOIN (SELECT DocID, ROE FROM DEBTOR_MASTER) DM ON DD.DocID = DM.DocID  WHERE isnull(ComponentOfLineID,0) = 0   group by DD.DocID ) DD
+    LEFT JOIN (SELECT  sum((PriceEx * qty * ((100 - isnull(discperc,0))/100) * (1+ isnull(HandlingFeePerc,0) /100) * (isnull(Tax,0) /100 + 1)) / isnull(roe,1)) as [Total Invoiced],
+sum((PriceEx * qty * ((100 - isnull(discperc,0))/100) * (1+ isnull(HandlingFeePerc,0) /100) * (isnull(Tax,0) /100 + 1))) as [Total Local Invoiced], ISNULL(DD.DocID,0) as DocID FROM DEBTOR_DETAIL DD LEFT JOIN (SELECT DocID, ROE FROM DEBTOR_MASTER) DM ON DD.DocID = DM.DocID  WHERE isnull(ComponentOfLineID,0) = 0   group by DD.DocID ) DD
                              ON DM.DocID= DD.DocID
     LEFT JOIN (SELECT Sum(isnull(PaymentPortion,0) + isnull(SettlementDiscount,0)) as [Total Received], ISNULL(InvoiceDocID,0) as InvoiceDocID from DEBTOR_Payment where PaymentDocID <> @PayDocID Group By InvoiceDocID) DP
                              ON DM.DocID = DP.InvoiceDocID
@@ -122251,7 +122276,7 @@ SELECT * into #TempPMT FROM (
                              ON (DM.EntityID = ILT2.EntityID  OR E.AlternateCompanyID = ILT2.EntityID ) AND DM.DocID = ILT2.InvoiceDocID
     LEFT JOIN (SELECT PaymentPortion, SettlementDiscount, ISNULL(PaymentDocID,0) as PaymentDocID, ISNULL(InvoiceDocID,0) as InvoiceDocID FROM DEBTOR_PAYMENT) DP2
                              ON DM.DocID = DP2.InvoiceDocID AND DP2.PaymentDocID = @PayDocID
-    LEFT JOIN (SELECT   ISNULL(PreviousDocID,0) as PreviousDocID, sum(isnull([Total Credited],0) / isnull(roe,1)) as [Total Credited]  FROM DEBTOR_MASTER DM
+    LEFT JOIN (SELECT   ISNULL(PreviousDocID,0) as PreviousDocID, sum(isnull([Total Credited],0) / isnull(roe,1)) as [Total Credited] , sum(isnull([Total Credited],0)) as [Total Local Credited] FROM DEBTOR_MASTER DM
             LEFT JOIN (SELECT  sum(PriceEx * qty * ((100 - isnull(discperc,0))/100) * (1+ isnull(HandlingFeePerc,0) /100) * (isnull(Tax,0) /100 + 1)) as [Total Credited], DocID FROM DEBTOR_DETAIL WHERE isnull(ComponentOfLineID,0) = 0 group by DocID ) DD
                                                           ON DM.DocID = dd.DocID
             WHERE DM.Doctype = ''Credit Note''  AND DocStatus = ''Completed''
@@ -122283,7 +122308,8 @@ SELECT * into #TempPMT FROM (
               isnull( [Total Invoiced],0)  / isnull(DM.roe,1) as  [Total Received],
     isnull(DP.PaymentPortion,0) - isnull([ToPaymentPortion],0) as [Balance] ,
     isnull(DP2.PaymentPortion,0) as [Allocation],
-              0 as [Discount Amt.]
+              0 as [Discount Amt.],
+    isnull(DP.PaymentPortion,0) - isnull([ToPaymentPortion],0) as [Total Local Receivable]
               FROM DEBTOR_PAYMENT DP
               LEFT JOIN (SELECT DocID,DocNo,DateCompleted,ROE,Currency,Entityid,DocType,DocStatus,DivisionID FROM DEBTOR_MASTER) DM
                              ON DP.PaymentDocID = DM.DocID
@@ -122323,7 +122349,8 @@ SELECT * into #TempPMT FROM (
                              (isnull(amtCurrent,0) +isnull(amt30,0) +isnull(amt60,0) +isnull(amt90,0) + isnull(amt120,0)) * [Multiplier] - isnull([Total Received],0) - isnull([Total Trans] ,0)
     ELSE 
                              isnull(DP2.PaymentPortion,0) + isnull([Total Trans Alloc] ,0) END as [Allocation],
-                          isnull(DP2.SettlementDiscount,0) as [Discount Amt.]
+                          isnull(DP2.SettlementDiscount,0) as [Discount Amt.],
+    (isnull(amtCurrent,0) +isnull(amt30,0) +isnull(amt60,0) +isnull(amt90,0) + isnull(amt120,0)) * [Multiplier] - isnull([Total Received],0) - isnull([Total Trans] ,0) as [Total Local Receivable]
               FROM AccOPENINGBALANCE OB
     LEFT JOIN (SELECT sum(PaymentPortion) as [Total Received], InvoiceDocID,Entityid,DivisionID from DEBTOR_Payment DPi
          LEFT JOIN (SELECT docid, DivisionID from DEBTOR_MASTER) DMi
@@ -122356,7 +122383,8 @@ Select
 	dbo.fnFormatNumber([Total Received]) as [Total Received],
 	dbo.fnFormatNumber(Balance) as Balance,
 	dbo.fnFormatNumber(Allocation) as Allocation,
-	dbo.fnFormatNumber([Discount Amt.]) as [Discount Amt.]
+	dbo.fnFormatNumber([Discount Amt.]) as [Discount Amt.],
+	dbo.fnFormatNumber([Total Local Receivable]) as [Total Local Receivable]
 From #TempPMT
 ORDER BY DocID Asc
 
@@ -122365,7 +122393,7 @@ Drop TABLE #TempPMT
 
 SET ANSI_WARNINGS ON
 SET NOCOUNT OFF
-', 0, '2024-02-01 21:17:27.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
+', 0, '2024-04-24 12:53:19.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1703, N'CV_ProjectBillingForcastDetailedMONTH', N'', N'--CV_ProjectBillingForcastDetailedMONTH
 
 
@@ -155352,6 +155380,8 @@ SELECT 3, ''FOOTER''
 ', 0, '2023-06-08 11:10:07.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1992, N'CV_ACCDDStockAdjust', N'', N'--CV_ACCDDStockAdjust
 DECLARE @DocID INT = {docid}
+DECLARE @sExcludeComponents VARCHAR = ''{excludecomponents}''
+DECLARE @bExcludeComponents BIT = CASE WHEN @sExcludeComponents LIKE ''1''THEN 1 ELSE 0 END
 
 SELECT 
    DD.LineID,
@@ -155384,7 +155414,12 @@ LEFT JOIN AccStockUOM UOMin
 Where STK.IsTangible = 1 
     and isnull(STK.RequiresScanning,0) =0  
     AND DD.Qty <> 0 
-    AND DocID = @DocID', 0, '2023-07-11 11:13:50.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
+    AND DocID = @DocID
+	AND (
+			(@bExcludeComponents = 1 AND ISNULL(DD.ComponentOfLineID,0) = 0)
+			OR
+			(@bExcludeComponents = 0)
+		)', 0, '2024-05-08 13:36:07.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1993, N'cv_Acc_Auto_Bin_Packing', N'', N'
 
 SET NoCount ON 
