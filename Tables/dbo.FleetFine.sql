@@ -9,11 +9,10 @@
   [FineStatusID] [int] NULL,
   [IsPaidFull] [bit] NULL,
   [LiablePersonID] [int] NULL,
-  [DriverName] [nvarchar](100) NULL,
-  [DriverStaffNum] [nvarchar](100) NULL,
   [isDriverAODSigned] [bit] NULL,
   [isDriverAODPaidFull] [bit] NULL,
   [FineDetails] [nvarchar](max) NULL,
+  [DriverID] [int] NULL,
   CONSTRAINT [PK_FleetFine] PRIMARY KEY CLUSTERED ([FleetFineID])
 )
 ON [PRIMARY]

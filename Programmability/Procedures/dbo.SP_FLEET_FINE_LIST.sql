@@ -11,9 +11,11 @@ CREATE Procedure [dbo].[SP_FLEET_FINE_LIST]
 as
 Begin
 		select ff.FleetFineID,ff.FleetID,ff.FineDate,ff.FineTypeID,ft.Value FineTypeName,ff.FineStatusID,
-		fs.Value FineStatusName,isnull(fs.Colour,'#000000') FineStatusColor,ff.DriverName
+		fs.Value FineStatusName,isnull(fs.Colour,'#000000') FineStatusColor,
+		CONCAT(stf.Firstname,' ',stf.Surname) DriverName
 	into #FleetFines
 	from FleetFine ff
+	left join Staff stf on ff.DriverID=stf.StaffID
 	left join Lookup ft on ff.FineTypeID=ft.LookupID
 	left join Lookup fs on ff.FineStatusID=fs.LookupID
 	left join Lookup lp on ff.LiablePersonID=lp.LookupID
