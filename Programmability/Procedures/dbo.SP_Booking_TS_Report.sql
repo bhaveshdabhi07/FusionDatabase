@@ -20,7 +20,7 @@ Select
   T.TimesheetID,  
   T.TimesheetDate,  
   S.Firstname + ' ' + S.Surname as StaffName,
-  JRD.Value as Division,
+  DV.Value as Division,
   jr.Value as JobRole,  
   cb.FirstName + ' ' + cb.Surname as Consultant,  
   E.Company,  
@@ -49,7 +49,7 @@ Select
  ON SC.JobRoleID = jr.LookupID  
  Join Modules M  
  ON M.ProjectID = P.ProjectID AND M.ModuleName = jr.Value + ' - ' + ST.Value  
- JOIN Timesheet T  
+ JOIN Timesheet T
  ON T.TimesheetDate = CONVERT(DATETIME, CONVERT(CHAR(8), SBD.Date, 112) + ' ' + CONVERT(CHAR(8), SBD.StartTime, 108)) AND T.DeveloperID = U.UserID   
  AND T.DocID = SC.StaffCalendarID AND T.ModuleID = M.ModuleID AND T.ProjectID = P.ProjectID AND T.EntityID = E.EntityID  
  left join Users cb  
@@ -63,6 +63,7 @@ Select
  AND CAST(T.TimesheetDate as date) >= CAST(RA.ValidFrom as date) AND CAST(T.TimesheetDate as date)  <= CAST(RA.ValidTo as date)  
  Left Join (Select * From SubLinkLookup where Class = 'StaffJobRoleDivisions') JRD 
 on JRD.LinkedTo = SC.JobRoleID
+LEFT JOIN Lookup DV on JRD.Value=DV.LookupID
 LEFT JOIN StaffCalendarAssignee SCAA on SCAA.StaffCalendarID = SC.StaffCalendarID
 LEFT OUTER JOIN 
 (
@@ -88,7 +89,7 @@ group by
   T.TimesheetDate,  
   S.Firstname,
   S.Surname,  
-  JRD.Value,
+  DV.Value,
   jr.Value ,  
   cb.FirstName,
   cb.Surname,  
