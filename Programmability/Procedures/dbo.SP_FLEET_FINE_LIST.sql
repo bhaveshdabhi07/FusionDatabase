@@ -15,7 +15,7 @@ Begin
 		CONCAT(stf.Firstname,' ',stf.Surname) DriverName
 	into #FleetFines
 	from FleetFine ff
-	left join Staff stf on ff.DriverID=stf.StaffID
+	left join Staff stf on ff.DriverStaffID=stf.StaffID
 	left join Lookup ft on ff.FineTypeID=ft.LookupID
 	left join Lookup fs on ff.FineStatusID=fs.LookupID
 	left join Lookup lp on ff.LiablePersonID=lp.LookupID
