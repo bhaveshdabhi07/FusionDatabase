@@ -48,8 +48,8 @@ BEGIN
 Created by        :  Mubin Saiyed       
 Created date      :        
 Last modified by  :  Bhavesh Dabhi    
-Last modified     :  2024/04/16    
-Comments          :  Added Date created filter   
+Last modified     :  2024/05/13    
+Comments          :  Not display converted staff on page load.  
     
 ***************************************************************************/    
   
@@ -137,9 +137,9 @@ select @TotalCount=COUNT(s.StaffDetailsID)
     and (@CellNo IS NULL OR s.TelNumber1 like '%'+ @CellNo + '%' OR s.TelNumber2 like '%'+ @CellNo + '%' OR s.TelNumber3 like '%'+ @CellNo + '%')
   and (@IDNumber IS NULL OR s.IDNumber like '%'+ @IDNumber + '%')
   and (@RefNo IS NULL OR Cast(s.StaffDetailsID as nvarchar(max)) like '%'+ @RefNo + '%')    
-    AND ((@ShowConverted = 1 AND ob.IsConverted = 1) OR @ShowConverted = 0)    
+    AND ((@ShowConverted = 1 AND ob.IsConverted = 1) OR (@ShowConverted = 0 AND ob.IsConverted IS NULL))    
   AND ((@ShowRejected = 1 AND ob.IsConverted = 0) OR @ShowRejected = 0)    
-     AND ((@ShowArchived = 1 AND ob.IsArchived = 1) OR (@ShowArchived = 0 AND ISNULL(ob.IsArchived,0) = 0))    
+     AND ((@ShowArchived = 1 AND ob.IsArchived = 1) OR (@ShowArchived = 0 AND ISNULL(ob.IsArchived,0) = 0)) 
   and (@PassportNo IS NULL OR s.PassportNo like '%'+ @PassportNo + '%' OR s.IDNumber like '%'+ @PassportNo + '%')    
   and (@RaceList is null or @RaceList = '' OR CharIndex(',' + convert(varchar,s.RaceID ) +',' ,  ',' + @RaceList + ',') > 0)     
   and (@HowHereAboutUs is null or @HowHereAboutUs = '' OR CharIndex(',' + convert(varchar,r.HowDidYouHereAboutUs ) +',' ,  ',' + @HowHereAboutUs + ',') > 0)    
@@ -197,9 +197,9 @@ select @Count=COUNT(s.StaffDetailsID)
     and (@CellNo IS NULL OR s.TelNumber1 like '%'+ @CellNo + '%' OR s.TelNumber2 like '%'+ @CellNo + '%' OR s.TelNumber3 like '%'+ @CellNo + '%')
   and (@IDNumber IS NULL OR s.IDNumber like '%'+ @IDNumber + '%')
   and (@RefNo IS NULL OR Cast(s.StaffDetailsID as nvarchar(max)) like '%'+ @RefNo + '%')    
-    AND ((@ShowConverted = 1 AND ob.IsConverted = 1) OR @ShowConverted = 0)    
+    AND ((@ShowConverted = 1 AND ob.IsConverted = 1) OR (@ShowConverted = 0 AND ob.IsConverted IS NULL))    
   AND ((@ShowRejected = 1 AND ob.IsConverted = 0) OR @ShowRejected = 0)    
-     AND ((@ShowArchived = 1 AND ob.IsArchived = 1) OR (@ShowArchived = 0 AND ISNULL(ob.IsArchived,0) = 0))    
+     AND ((@ShowArchived = 1 AND ob.IsArchived = 1) OR (@ShowArchived = 0 AND ISNULL(ob.IsArchived,0) = 0))   
   and (@PassportNo IS NULL OR s.PassportNo like '%'+ @PassportNo + '%' OR s.IDNumber like '%'+ @PassportNo + '%')    
   and (@RaceList is null or @RaceList = '' OR CharIndex(',' + convert(varchar,s.RaceID ) +',' ,  ',' + @RaceList + ',') > 0)     
   and (@HowHereAboutUs is null or @HowHereAboutUs = '' OR CharIndex(',' + convert(varchar,r.HowDidYouHereAboutUs ) +',' ,  ',' + @HowHereAboutUs + ',') > 0)    
@@ -384,7 +384,7 @@ s.WorkPermitNo,
     and (@CellNo IS NULL OR s.TelNumber1 like '%'+ @CellNo + '%' OR s.TelNumber2 like '%'+ @CellNo + '%' OR s.TelNumber3 like '%'+ @CellNo + '%')
   and (@IDNumber IS NULL OR s.IDNumber like '%'+ @IDNumber + '%')
   and (@RefNo IS NULL OR Cast(s.StaffDetailsID as nvarchar(max)) like '%'+ @RefNo + '%')    
-    AND ((@ShowConverted = 1 AND ob.IsConverted = 1) OR @ShowConverted = 0)    
+    AND ((@ShowConverted = 1 AND ob.IsConverted = 1) OR (@ShowConverted = 0 AND ob.IsConverted IS NULL))    
   AND ((@ShowRejected = 1 AND ob.IsConverted = 0) OR @ShowRejected = 0)    
      AND ((@ShowArchived = 1 AND ob.IsArchived = 1) OR (@ShowArchived = 0 AND ISNULL(ob.IsArchived,0) = 0))    
   and (@PassportNo IS NULL OR s.PassportNo like '%'+ @PassportNo + '%' OR s.IDNumber like '%'+ @PassportNo + '%')    
@@ -645,7 +645,7 @@ left join Onboarding ob
     and (@CellNo IS NULL OR s.TelNumber1 like '%'+ @CellNo + '%' OR s.TelNumber2 like '%'+ @CellNo + '%' OR s.TelNumber3 like '%'+ @CellNo + '%')
   and (@IDNumber IS NULL OR s.IDNumber like '%'+ @IDNumber + '%')
   and (@RefNo IS NULL OR Cast(s.StaffDetailsID as nvarchar(max)) like '%'+ @RefNo + '%')    
-    AND ((@ShowConverted = 1 AND ob.IsConverted = 1) OR @ShowConverted = 0)    
+    AND ((@ShowConverted = 1 AND ob.IsConverted = 1) OR (@ShowConverted = 0 AND ob.IsConverted IS NULL))    
   AND ((@ShowRejected = 1 AND ob.IsConverted = 0) OR @ShowRejected = 0)    
      AND ((@ShowArchived = 1 AND ob.IsArchived = 1) OR (@ShowArchived = 0 AND ISNULL(ob.IsArchived,0) = 0))    
   and (@PassportNo IS NULL OR s.PassportNo like '%'+ @PassportNo + '%' OR s.IDNumber like '%'+ @PassportNo + '%')    
