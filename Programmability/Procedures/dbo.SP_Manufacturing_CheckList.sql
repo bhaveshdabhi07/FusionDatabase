@@ -1,7 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
 CREATE Procedure [dbo].[SP_Manufacturing_CheckList] (@StockManufTypeID int)
 AS
 
@@ -27,7 +25,8 @@ LEFT JOIN (SELECT StockControlID, DocID,LineID, StockID, StockBatchID, SerialNum
 LEFT JOIN (SELECT * FROM AccStockBatch ) SB
 	ON SC.StockBatchID = SB.StockBatchID 
 LEFT JOIN (SELECT * FROM AccStockChecklist ) QCMR
-	ON QC.ManufQCID = QCMR.ManufQCID AND SC.StockControlID = QCMR.StockControlID
+	ON QC.ManufQCID = QCMR.ManufQCID 
 WHERE  MP.StockManufTypeID = @StockManufTypeID 
-ORDER BY   SC.StockControlID Desc,QC.ManufQCID, SB.BatchNumber, SC.SerialNumber
+ORDER BY   SC.StockControlID Desc,QC.ManufQCID, SB.BatchNumber, SC.SerialNumber 
+
 GO
