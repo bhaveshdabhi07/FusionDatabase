@@ -26,6 +26,7 @@ Select
   T.TimesheetID,  
   T.TimesheetDate,  
   S.Firstname + ' ' + S.Surname as StaffName,  
+  div.Value as Division,
   jr.Value as JobRole,  
   cb.FirstName + ' ' + cb.Surname as Consultant,  
   E.Company,  
@@ -72,6 +73,7 @@ ON SBD.ExportedBy = EB.UserID
  AND CAST(T.TimesheetDate as date) >= CAST(RA.ValidFrom as date) AND CAST(T.TimesheetDate as date)  <= CAST(RA.ValidTo as date)  
  Left Join LookupDivision JRD 
 on JRD.LookupID = SC.JobRoleID
+left join lookup div on JRD.DivisionID = div.LookupID
 LEFT JOIN StaffCalendarAssignee SCAA on SCAA.StaffCalendarID = SC.StaffCalendarID
 LEFT OUTER JOIN 
 (
@@ -97,6 +99,7 @@ group by
   T.TimesheetDate,  
   S.Firstname,
   S.Surname,  
+  div.Value,
   jr.Value ,  
   cb.FirstName,
   cb.Surname,  
