@@ -12,6 +12,14 @@ CREATE PROCEDURE [dbo].[SP_GET_BOOKING_STAFF_TIMESHEET_SUMMARY]
 )
 AS
 
+--Created by : BHAVESH DABHI
+--Created date : 2024/05/06
+--Modified by : BHAVESH DABHI
+--Last modified : 2024/05/15
+--Comments    : Added Shift Status and Shift Status color
+
+if @Length = -1 Set @Length = 2147483647
+
 IF OBJECT_ID(N'tempdb..#TimesheetSummary', 'U') IS NOT NULL BEGIN DROP TABLE #TimesheetSummary END
 CREATE TABLE #TimesheetSummary
 (
@@ -30,7 +38,9 @@ AccountNum varchar(100),
 Description varchar(max),
 ReferenceNo varchar(100),
 Status varchar(100),
-StatusColor varchar(100)
+StatusColor varchar(100),
+ShiftStatus varchar(100),
+ShiftStatusColor varchar(100)
 )
 
 INSERT INTO #TimesheetSummary
@@ -49,8 +59,9 @@ ent.AccountNum,
 dev.Notes as Description,
 dev.GeneralDescription as ReferenceNo,
 lkp.Value as Status,
-ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = dev.DevApptStatus AND isListStatus = 1 AND ClassType = 'DevApptStatus'),
-			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleID AND StatusID = dev.DevApptStatus AND isListStatus = 1 AND ClassType = 'DevApptStatus'),'#000000')) as StatusColor
+ISNULL(svc.StatusColor,'#000000') as StatusColor,
+sst.Value as ShiftStatus,
+ISNULL(sst.Colour,'#000000') as ShiftStatusColor
 from Timesheet tm
 join DevAppointment dev
 on tm.DevApptID = dev.DevApptID
@@ -66,8 +77,15 @@ join Modules mod
 on tm.ModuleID = mod.ModuleID
 join Lookup lkp
 on dev.DevApptStatus = lkp.LookupID
+join StaffCalendar SC ON tm.DocID = SC.StaffCalendarID
+join StaffBookingDate SBD on SBD.StaffCalendarID = SC.StaffCalendarID AND tm.TimesheetDate = CONVERT(DATETIME, CONVERT(CHAR(8), SBD.Date, 112) + ' ' + CONVERT(CHAR(8), SBD.StartTime, 108))
+AND sf.StaffID = SBD.StaffID AND tm.ModuleID = SBD.ModuleID AND tm.ProjectID = SC.ProjectID AND tm.EntityID = SC.EntityID
+left join Lookup sst on SBD.StatusID = sst.LookupID
+left join (select * from StatusViewColumn where ClassType = 'DevApptStatus' and isListStatus = 1) svc
+on svc.StatusID = dev.DevApptStatus
 where lkp.Class='devapptstatus' and sf.isActive='true' and tm.HoursDone is not null
 AND tm.DocID = @StaffCalendarID
+AND (svc.StatusViewColumnID IS NULL OR svc.UserID = @UserID OR svc.RoleID = @RoleID)
 
 
 select * from #TimesheetSummary q
@@ -104,6 +122,10 @@ CASE WHEN @SortColumn = 7 AND @SortDir = 'asc'
 THEN Status END ASC,
   CASE WHEN @SortColumn = 7 AND @SortDir = 'desc'
 THEN Status END DESC,
+CASE WHEN @SortColumn = 8 AND @SortDir = 'asc'
+THEN ShiftStatus END ASC,
+  CASE WHEN @SortColumn = 8 AND @SortDir = 'desc'
+THEN ShiftStatus END DESC,
 CASE WHEN @SortColumn = 0 AND @SortDir is null
 THEN TimesheetDate END DESC
 OFFSET     @Start ROWS       -- skip 10 rows
