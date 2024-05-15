@@ -14,7 +14,13 @@ CREATE PROCEDURE [dbo].[SP_Staff_Booking_Report]
 @TimesheetCreatedEndDate datetime = null
 )
 AS
-
+--------------------------------------------  
+--Created By		:   
+--Created Date		:  
+--Modified by		:  Bhavesh Dabhi  
+--Modified Date		:  09/05/2024  
+--Comments			:  Changed Job Role division link from Sublink lookpup to Lookup Division table
+--------------------------------------------  
 Select 
 	DIV.Value as [Division],
 	SC.StaffCalendarID as [VacancyNo],
@@ -49,11 +55,10 @@ Left Join Users U
 ON SC.CreatedBy = U.UserID
 Left Join Lookup BST
 ON SC.StaffCalendarStatusID = BST.LookupID
-Left Join SubLinkLookup JRD
-ON SC.JobRoleID = JRD.LinkedTo
-AND JRD.Class = 'StaffJobRoleDivisions'
+Left Join LookupDivision JRD
+ON SC.JobRoleID = JRD.LookupID
 Left Join Lookup DIV 
-ON JRD.Value = DIV.LookupID
+ON JRD.DivisionID = DIV.LookupID
 Left Join Lookup SHT
 ON SB.ShiftTypeID = SHT.LookupID
 Left JOIN Timesheet T  

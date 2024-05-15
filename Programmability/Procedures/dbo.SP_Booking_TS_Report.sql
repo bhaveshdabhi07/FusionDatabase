@@ -13,7 +13,13 @@ CREATE PROCEDURE [dbo].[SP_Booking_TS_Report]
 @TimesheetCreatedEndDate datetime = null
 )  
 AS
-
+--------------------------------------------  
+--Created By		:   
+--Created Date		:  
+--Modified by		:  Bhavesh Dabhi  
+--Modified Date		:  09/05/2024  
+--Comments			:  Changed Job Role division link from Sublink lookpup to Lookup Division table
+--------------------------------------------  
 
 Select  
   AP.ItemCode as PayrollCode,  
@@ -61,9 +67,8 @@ Select
  AND T.ProjectID = RA.ProjectID  
  AND U.StaffID = RA.ConsultantID  
  AND CAST(T.TimesheetDate as date) >= CAST(RA.ValidFrom as date) AND CAST(T.TimesheetDate as date)  <= CAST(RA.ValidTo as date)  
- Left Join (Select * From SubLinkLookup where Class = 'StaffJobRoleDivisions') JRD 
-on JRD.LinkedTo = SC.JobRoleID
-LEFT JOIN Lookup DV on JRD.Value=DV.LookupID
+ Left Join LookupDivision JRD 
+on JRD.LookupID = SC.JobRoleID
 LEFT JOIN StaffCalendarAssignee SCAA on SCAA.StaffCalendarID = SC.StaffCalendarID
 LEFT OUTER JOIN 
 (
@@ -79,7 +84,7 @@ GROUP BY StaffCalendarID) sca ON sca.StaffCalendarID = SC.StaffCalendarID
  AND S.StaffNum IS NOT NULL  
  AND (@ClientName IS NULL OR E.Company LIKE '%'+E.Company+'%')  
  AND (@CreatedBy is null OR CharIndex(',' + convert(varchar,SC.CreatedBy) +',' ,  ',' + @CreatedBy + ',') > 0)  
- AND (@DivisionID is null OR CharIndex(',' + convert(varchar,JRD.Value) +',' ,  ',' + @DivisionID + ',') > 0)  
+ AND (@DivisionID is null OR CharIndex(',' + convert(varchar,JRD.DivisionID) +',' ,  ',' + @DivisionID + ',') > 0)  
  AND (@Status IS NULL OR CharIndex(',' + convert(varchar,SC.StaffCalendarStatusID) +',' ,  ',' + @Status + ',') > 0)
  AND (@Assignee IS NULL OR CharIndex(',' + CAST(SCAA.StaffID as varchar) +',' ,  ',' + @Assignee + ',') > 0)
 AND ((@TimesheetCreatedStartDate IS NULL AND @TimesheetCreatedEndDate IS NULL) OR (CAST(T.CapturedDate as date) >= CAST(@TimesheetCreatedStartDate as date) AND CAST(T.CapturedDate as date) <= CAST(@TimesheetCreatedEndDate as date)))
