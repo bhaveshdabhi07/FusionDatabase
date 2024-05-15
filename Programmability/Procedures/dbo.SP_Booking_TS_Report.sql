@@ -38,7 +38,7 @@ Select
   ISNULL((Convert(decimal(18,2),RA.RateAmount) * T.HoursDone),0) as TotalPay,  
   ISNULL((SBD.ChargeRate * T.HoursDone) - (Convert(decimal(18,2),RA.RateAmount) * T.HoursDone),0) as Gross,
   sca.Assignee,
-  EB.FirstName + ' ' + EB.Surname as ExportedBy,
+  ISNULL(EB.FirstName,'') + ' ' + ISNULL(EB.Surname,'') as ExportedBy,
   SBD.DateExported
  From StaffBookingDate SBD  
  JOIN StaffCalendar SC  

@@ -45,7 +45,7 @@ Select
 	Convert(decimal(18,2),ISNULL(SB.ChargeRate,0)) as [ChargeRate],
 	Convert(decimal(18,2),ISNULL(SB.TotalHours,ISNULL(SB.Hours,0))) as Hours,
 	SB.StatusID,
-	(CASE WHEN ISNULL(SHT.info,'') != '' THEN CAST(SHT.info as bigint) ELSE null END) as StockID,
+	(CASE WHEN isNumeric(ISNULL(SHT.info,0)) != 0 THEN CAST(SHT.info as bigint) ELSE null END) as StockID,
 	SB.Reference,
 	SC.PONumber
 From StaffBookingDate SB
