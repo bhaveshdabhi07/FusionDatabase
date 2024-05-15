@@ -25,11 +25,11 @@ md.ModuleName,
 cla.GeneralDescription
 into #TaskList
 from ClientActivityList cla
-join ClientActivityListItem clitm
+left join ClientActivityListItem clitm
 on clitm.ClientActivityListID=cla.ClientActivityListID
-join Modules md 
+left join Modules md 
 on clitm.ModuleID=md.ModuleID
-where md.ProjectID=@ProjectID
+where md.ProjectID=@ProjectID or cla.ProjectID=@ProjectID
 
 
 select 
