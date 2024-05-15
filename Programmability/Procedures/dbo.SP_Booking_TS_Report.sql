@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE PROCEDURE [dbo].[SP_Booking_TS_Report]
+CREATE PROCEDURE [dbo].[SP_Booking_TS_Report]  
 (  
  @StartDate datetime = null,  
  @EndDate datetime = null,  
@@ -17,16 +17,16 @@ AS
 --Created By		:   
 --Created Date		:  
 --Modified by		:  Bhavesh Dabhi  
---Modified Date		:  09/05/2024  
---Comments			:  Changed Job Role division link from Sublink lookpup to Lookup Division table
+--Modified Date		:  14/05/2024  
+--Comments			:  Added Exported By and Date Exported for Payroll data
 --------------------------------------------  
 
 Select  
   AP.ItemCode as PayrollCode,  
   T.TimesheetID,  
   T.TimesheetDate,  
-  S.Firstname + ' ' + S.Surname as StaffName,
-  DV.Value as Division,
+  S.Firstname + ' ' + S.Surname as StaffName,  
+  div.Value as Division,
   jr.Value as JobRole,  
   cb.FirstName + ' ' + cb.Surname as Consultant,  
   E.Company,  
@@ -37,7 +37,9 @@ Select
   ISNULL((SBD.ChargeRate * T.HoursDone),0) as TotalCharge,  
   ISNULL((Convert(decimal(18,2),RA.RateAmount) * T.HoursDone),0) as TotalPay,  
   ISNULL((SBD.ChargeRate * T.HoursDone) - (Convert(decimal(18,2),RA.RateAmount) * T.HoursDone),0) as Gross,
-  sca.Assignee
+  sca.Assignee,
+  ISNULL(EB.FirstName,'') + ' ' + ISNULL(EB.Surname,'') as ExportedBy,
+  SBD.DateExported
  From StaffBookingDate SBD  
  JOIN StaffCalendar SC  
  ON SBD.StaffCalendarID = SC.StaffCalendarID  
@@ -52,10 +54,12 @@ Select
  Join Lookup ST  
  ON SC.ShiftTypeID = ST.LookupID  
  join Lookup jr  
- ON SC.JobRoleID = jr.LookupID  
+ ON SC.JobRoleID = jr.LookupID 
+ Left Join Users EB
+ON SBD.ExportedBy = EB.UserID
  Join Modules M  
  ON M.ProjectID = P.ProjectID AND M.ModuleName = jr.Value + ' - ' + ST.Value  
- JOIN Timesheet T
+ JOIN Timesheet T  
  ON T.TimesheetDate = CONVERT(DATETIME, CONVERT(CHAR(8), SBD.Date, 112) + ' ' + CONVERT(CHAR(8), SBD.StartTime, 108)) AND T.DeveloperID = U.UserID   
  AND T.DocID = SC.StaffCalendarID AND T.ModuleID = M.ModuleID AND T.ProjectID = P.ProjectID AND T.EntityID = E.EntityID  
  left join Users cb  
@@ -69,6 +73,7 @@ Select
  AND CAST(T.TimesheetDate as date) >= CAST(RA.ValidFrom as date) AND CAST(T.TimesheetDate as date)  <= CAST(RA.ValidTo as date)  
  Left Join LookupDivision JRD 
 on JRD.LookupID = SC.JobRoleID
+left join lookup div on JRD.DivisionID = div.LookupID
 LEFT JOIN StaffCalendarAssignee SCAA on SCAA.StaffCalendarID = SC.StaffCalendarID
 LEFT OUTER JOIN 
 (
@@ -94,7 +99,7 @@ group by
   T.TimesheetDate,  
   S.Firstname,
   S.Surname,  
-  DV.Value,
+  div.Value,
   jr.Value ,  
   cb.FirstName,
   cb.Surname,  
@@ -104,5 +109,9 @@ group by
   T.HoursDone,  
   ST.Value,  
   SBD.ChargeRate,  
-  sca.Assignee
+  sca.Assignee,
+  SBD.ExportedBy,
+  SBD.DateExported,
+  EB.FirstName,
+  EB.Surname
 GO
