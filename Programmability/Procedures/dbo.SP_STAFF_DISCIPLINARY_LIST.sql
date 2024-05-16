@@ -66,7 +66,7 @@ if @SortBy IS NULL Set @SortBy = 0
 	(select TOP 1 Date from StaffDisciplinaryStatus_Log where StaffDisciplinaryID = sd.StaffDisciplinaryID order by Date desc) as DateChange
 	from StaffDisciplinary sd
 	left join Staff st on sd.StaffID=st.StaffID
-	left join lookup dv on st.Departmentid= dv.LookupID
+	left join lookup dv on sd.DivID= dv.LookupID
 	left join lookup bu on st.JobDepartment= bu.LookupID
 	left join Staff cb on  sd.CreatedBy=cb.StaffID
 	left join Staff mb on  sd.ModifiedBy=mb.StaffID
