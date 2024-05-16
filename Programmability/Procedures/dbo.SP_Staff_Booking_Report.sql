@@ -18,8 +18,8 @@ AS
 --Created By		:   
 --Created Date		:  
 --Modified by		:  Bhavesh Dabhi  
---Modified Date		:  09/05/2024  
---Comments			:  Changed Job Role division link from Sublink lookpup to Lookup Division table
+--Modified Date		:  16/05/2024  
+--Comments			:  Resolved Assignee comma issue
 --------------------------------------------  
 Select 
 	DIV.Value as [Division],
@@ -31,13 +31,14 @@ Select
 	ISNULL(U.FirstName,'') + ' ' +  ISNULL(U.Surname,'') as [Consultant],
 	ISNULL(SS.Value,'None') as [ShiftState],
 	ISNULL(SHT.Value,'None') as [ShiftType],
-	Convert(decimal(18,2),ISNULL(SB.[TotalHours],SB.[Hours])) as [Hours],
+	Convert(decimal(18,2),ISNULL(SB.[TotalHours],ISNULL(SB.[Hours],0))) as [Hours],
 	Convert(decimal(18,2),ISNULL(SB.Payrate,0)) as [Payrate],
 	Convert(decimal(18,2),ISNULL(SB.ChargeRate,0)) as [ChargeRate],
 	Convert(decimal(18,2),ISNULL(SB.Payrate,0) * ISNULL(SB.[TotalHours],ISNULL(SB.[Hours],0))) as [TotalPay],
 	Convert(decimal(18,2),ISNULL(SB.ChargeRate,0) * ISNULL(SB.[TotalHours],ISNULL(SB.[Hours],0))) as [TotalCharge],
 	Convert(decimal(18,2),(ISNULL(SB.ChargeRate,0) * ISNULL(SB.[TotalHours],ISNULL(SB.[Hours],0))) - (ISNULL(SB.Payrate,0) * ISNULL(SB.[TotalHours],ISNULL(SB.[Hours],0)))) as [GM],
-	 sca.Assignee
+	 sca.Assignee,
+	 BST.Value as ShiftCalendarStatus
 From StaffBookingDate SB
 Left Join StaffCalendar SC
 ON SB.StaffCalendarID = SC.StaffCalendarID
@@ -65,15 +66,17 @@ Left JOIN Timesheet T
  ON T.TimesheetDate = CONVERT(DATETIME, CONVERT(CHAR(8), SB.Date, 112) + ' ' + CONVERT(CHAR(8), SB.StartTime, 108)) AND T.DeveloperID = SU.UserID   
  AND T.DocID = SC.StaffCalendarID AND T.ModuleID = SB.ModuleID AND T.ProjectID = SC.ProjectID AND T.EntityID = E.EntityID
  LEFT JOIN StaffCalendarAssignee SCAA on SCAA.StaffCalendarID = SC.StaffCalendarID
-LEFT OUTER JOIN 
+LEFT OUTER JOIN
 (
 SELECT  StaffCalendarID
-       ,STUFF((SELECT ', ' + ISNULL(U.FirstName + ' ' + U.Surname,'') [text()]
-         FROM StaffCalendarAssignee SCA Left Join Users U ON SCA.StaffID = U.UserID AND SCA.StaffCalendarID = t.StaffCalendarID
+       ,STUFF((SELECT ', ' + CAST(ISNULL(UU.FirstName + ' ' + UU.Surname,'') AS VARCHAR(10)) [text()]
+         FROM StaffCalendarAssignee SCAA
+Left Join Users UU ON SCAA.StaffID = UU.UserID
+         WHERE StaffCalendarID = t.StaffCalendarID
          FOR XML PATH(''), TYPE)
         .value('.','NVARCHAR(MAX)'),1,2,' ') Assignee
 FROM StaffCalendarAssignee t
-GROUP BY StaffCalendarID) sca ON sca.StaffCalendarID = SC.StaffCalendarID 
+GROUP BY StaffCalendarID) sca ON sca.StaffCalendarID = SC.StaffCalendarID
 Where SC.StaffCalendarID IS NOT NULL
 AND (@ClientName IS NULL OR E.Company LIKE '%'+E.Company+'%')
 AND (@CreatedBy is null OR CharIndex(',' + convert(varchar,SC.CreatedBy) +',' ,  ',' + @CreatedBy + ',') > 0)
@@ -98,5 +101,6 @@ SB.[TotalHours],
 SB.Payrate,
 SB.ChargeRate,
 SB.[Hours],
- sca.Assignee
+ sca.Assignee,
+ BST.Value
 GO
