@@ -17,8 +17,8 @@ AS
 --Created By		:   
 --Created Date		:  
 --Modified by		:  Bhavesh Dabhi  
---Modified Date		:  14/05/2024  
---Comments			:  Added Exported By and Date Exported for Payroll data
+--Modified Date		:  16/05/2024  
+--Comments			:  Resolved Assignee comma issue
 --------------------------------------------  
 
 Select  
@@ -75,15 +75,17 @@ ON SBD.ExportedBy = EB.UserID
 on JRD.LookupID = SC.JobRoleID
 left join lookup div on JRD.DivisionID = div.LookupID
 LEFT JOIN StaffCalendarAssignee SCAA on SCAA.StaffCalendarID = SC.StaffCalendarID
-LEFT OUTER JOIN 
+LEFT OUTER JOIN
 (
 SELECT  StaffCalendarID
-       ,STUFF((SELECT ', ' + ISNULL(U.FirstName + ' ' + U.Surname,'') [text()]
-         FROM StaffCalendarAssignee SCA Left Join Users U ON SCA.StaffID = U.UserID AND SCA.StaffCalendarID = t.StaffCalendarID
+       ,STUFF((SELECT ', ' + CAST(ISNULL(UU.FirstName + ' ' + UU.Surname,'') AS VARCHAR(10)) [text()]
+         FROM StaffCalendarAssignee SCAA
+Left Join Users UU ON SCAA.StaffID = UU.UserID
+         WHERE StaffCalendarID = t.StaffCalendarID
          FOR XML PATH(''), TYPE)
         .value('.','NVARCHAR(MAX)'),1,2,' ') Assignee
 FROM StaffCalendarAssignee t
-GROUP BY StaffCalendarID) sca ON sca.StaffCalendarID = SC.StaffCalendarID 
+GROUP BY StaffCalendarID) sca ON sca.StaffCalendarID = SC.StaffCalendarID
 
  Where ((@StartDate IS NULL AND @EndDate IS NULL) OR (CAST(T.TimesheetDate as date) >= CAST(@StartDate as date) AND CAST(T.TimesheetDate as date) <= CAST(@EndDate as date)))  
  AND S.StaffNum IS NOT NULL  

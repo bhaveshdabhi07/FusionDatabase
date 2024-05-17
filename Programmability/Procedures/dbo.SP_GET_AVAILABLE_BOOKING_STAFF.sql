@@ -15,11 +15,11 @@ CREATE PROCEDURE [dbo].[SP_GET_AVAILABLE_BOOKING_STAFF]
 )
 AS
 BEGIN
---Created by : BHAVESH DABHI
---Created date : 2023/10/02	
---Modified by : 	
---Last modified : 
---Comments    : 
+--Created by :		BHAVESH DABHI
+--Created date :	2023/10/02	
+--Modified by : 	Bhavesh Dabhi
+--Last modified :	2024/05/16
+--Comments    :		Added not available condition
 
 if @Length = -1 Set @Length = 9223372036854775807 
 
@@ -35,6 +35,9 @@ ELSE
 		set @DayCount = (select  COUNT(BookingCustomDateMappingID) from StaffBookingCustomDates where StaffCalendarID=@StaffCalendarID)
 	END
 
+DECLARE @AvailableStatusID int = (select LookupID from Lookup where Value = 'Available' AND Class = 'StaffAvailabilityStatus')
+DECLARE @NotAvailableStatusID int = (select LookupID from Lookup where Value = 'Not Available' AND Class = 'StaffAvailabilityStatus')
+
 DECLARE @CancelStatus int = (select CAST(SettingValue as int) from SystemSetting where SettingName = 'CANCELLED_CALENDAR_STATUS')
 DECLARE @StaffCancelStatus int = (select CAST(SettingValue as int) from SystemSetting where SettingName = 'STATUSES_FOR_STAFF_BOOKING_CANCELLED')
 
@@ -49,22 +52,44 @@ CREATE TABLE #AvailDateList
 	Date datetime
 )
 
+IF OBJECT_ID(N'tempdb..#NotAvailDateList', 'U') IS NOT NULL BEGIN DROP TABLE #NotAvailDateList END
+CREATE TABLE #NotAvailDateList 
+(
+	ID int Identity(1,1),
+	StaffID int,
+	Date datetime
+)
+
 WHILE @SDate <= @EDate
 begin
 	IF(@UseCustomDates = 'false')
 		BEGIN
 			insert into #AvailDateList(StaffID,Date)
-			select StaffID,@SDate from BookingStaffAvailability 
+			select StaffID,@SDate from BookingStaffAvailability
 			where CAST(@SDate as date) >= CAST(FromDate as date) AND CAST(@SDate as date) <= CAST(ToDate as date)
+			AND StaffAvailabilityStatusID = @AvailableStatusID
+
+			insert into #NotAvailDateList(StaffID,Date)
+			select StaffID,@SDate from BookingStaffAvailability
+			where CAST(@SDate as date) >= CAST(FromDate as date) AND CAST(@SDate as date) <= CAST(ToDate as date)
+			AND StaffAvailabilityStatusID = @NotAvailableStatusID
 		END
 	ELSE
 		BEGIN
 			Declare @DateCount int=(select COUNT(BookingCustomDateMappingID) from StaffBookingCustomDates 
 								where StaffCalendarID=@StaffCalendarID and Date=@SDate)
 			IF @DateCount > 0
+			BEGIN
 				insert into #AvailDateList(StaffID,Date)
 				select StaffID,@SDate from BookingStaffAvailability 
 				where CAST(@SDate as date) >= CAST(FromDate as date) AND CAST(@SDate as date) <= CAST(ToDate as date) 
+				AND StaffAvailabilityStatusID = @AvailableStatusID
+
+				insert into #NotAvailDateList(StaffID,Date)
+				select StaffID,@SDate from BookingStaffAvailability 
+				where CAST(@SDate as date) >= CAST(FromDate as date) AND CAST(@SDate as date) <= CAST(ToDate as date) 
+				AND StaffAvailabilityStatusID = @NotAvailableStatusID
+			END
 		END
 	SET @SDate = Dateadd(Day,1, @SDate);
 end;
@@ -78,6 +103,16 @@ CREATE TABLE #StaffAvailList
 )
 insert into #StaffAvailList(StaffID,AvailCount)
 select StaffID,Count(*) from #AvailDateList group by StaffID
+
+IF OBJECT_ID(N'tempdb..#StaffNotAvailList', 'U') IS NOT NULL BEGIN DROP TABLE #StaffNotAvailList END
+CREATE TABLE #StaffNotAvailList 
+(
+	ID int Identity(1,1),
+	StaffID int,
+	NotAvailCount int
+)
+insert into #StaffNotAvailList(StaffID,NotAvailCount)
+select StaffID,Count(*) from #NotAvailDateList group by StaffID
 
 IF OBJECT_ID(N'tempdb..#BookingList', 'U') IS NOT NULL BEGIN DROP TABLE #BookingList END
 CREATE TABLE #BookingList 
@@ -138,7 +173,8 @@ ON sjm.JobRoleID = l.LookupID
 WHEN al.StaffID IS NOT NULL AND (al.AvailCount - ISNULL(bl.BookingDays,0)) != 0 AND (al.AvailCount - ISNULL(bl.BookingDays,0)) < @DayCount THEN 'Partially Booked'
 WHEN al.StaffID IS NOT NULL AND bl.StaffID IS NOT NULL AND (al.AvailCount - bl.BookingDays) = 0 THEN 'Booked'
 WHEN al.StaffID IS NOT NULL AND bl.StaffID IS NULL THEN 'Available'
-WHEN al.StaffID IS NULL AND bl.StaffID IS NOT NULL AND bl.BookingDays >= @DayCount THEN 'Not Available'
+WHEN al.StaffID IS NULL AND bl.StaffID IS NULL AND nal.StaffID IS NOT NULL THEN 'Not Available'
+WHEN al.StaffID IS NULL AND bl.StaffID IS NOT NULL AND bl.BookingDays >= @DayCount THEN 'Booked'
 WHEN al.StaffID IS NULL AND bl.StaffID IS NOT NULL AND bl.BookingDays < @DayCount THEN 'Partially Available'
 ELSE 'No Availability Captured' END) as Status,
 (select TOP 1 Address3 from StaffAddress where StaffID = s.StaffID AND (AddressType = 'Physical Address' OR AddressType = 'Postal Address')) as Suburb,
@@ -147,6 +183,7 @@ s.Email
 From Staff s
 left join #BookingList bl on s.StaffID = bl.StaffID
 left join #StaffAvailList al on s.StaffID = al.StaffID
+left join #StaffNotAvailList nal on s.StaffID = nal.StaffID
 left join #PrefferedStaffIDs ps on s.StaffID = ps.StaffID
 where ISNULL(s.isActive,0) = 1 AND (s.StaffID NOT IN (select StaffID from #NotBookStaffIDs)) AND
 (@BasicData IS NULL OR s.Firstname LIKE '%'+@BasicData+'%' OR s.Surname LIKE '%'+@BasicData+'%' OR s.StaffNum LIKE '%'+@BasicData+'%') AND

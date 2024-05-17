@@ -18,8 +18,8 @@ AS
 --Created By		:   
 --Created Date		:  
 --Modified by		:  Bhavesh Dabhi  
---Modified Date		:  09/05/2024  
---Comments			:  Changed Job Role division link from Sublink lookpup to Lookup Division table
+--Modified Date		:  16/05/2024  
+--Comments			:  Resolved Assignee comma issue
 --------------------------------------------  
 DECLARE @PostedStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'POSTED_STATUS_FOR_TIMESHEET_CREATE')
 DECLARE @PayrollStaffStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'PAYROLL_STAFF_SHIFT_BOOKING_STATUS')
@@ -98,15 +98,17 @@ SELECT  StaffCalendarID
 FROM BookingDepartmentMapping t
 GROUP BY StaffCalendarID) tmp ON tmp.StaffCalendarID = SC.StaffCalendarID 
 LEFT JOIN StaffCalendarAssignee SCAA on SCAA.StaffCalendarID = SC.StaffCalendarID
-LEFT OUTER JOIN 
+LEFT OUTER JOIN
 (
 SELECT  StaffCalendarID
-       ,STUFF((SELECT ', ' + ISNULL(U.FirstName + ' ' + U.Surname,'') [text()]
-         FROM StaffCalendarAssignee SCA Left Join Users U ON SCA.StaffID = U.UserID AND SCA.StaffCalendarID = t.StaffCalendarID
+       ,STUFF((SELECT ', ' + CAST(ISNULL(UU.FirstName + ' ' + UU.Surname,'') AS VARCHAR(10)) [text()]
+         FROM StaffCalendarAssignee SCAA
+Left Join Users UU ON SCAA.StaffID = UU.UserID
+         WHERE StaffCalendarID = t.StaffCalendarID
          FOR XML PATH(''), TYPE)
         .value('.','NVARCHAR(MAX)'),1,2,' ') Assignee
 FROM StaffCalendarAssignee t
-GROUP BY StaffCalendarID) sca ON sca.StaffCalendarID = SC.StaffCalendarID 
+GROUP BY StaffCalendarID) sca ON sca.StaffCalendarID = SC.StaffCalendarID
 Where SC.StaffCalendarID IS NOT NULL
 AND (@ClientName IS NULL OR E.Company LIKE '%'+E.Company+'%')
 AND (@CreatedBy is null OR CharIndex(',' + convert(varchar,SC.CreatedBy) +',' ,  ',' + @CreatedBy + ',') > 0)
