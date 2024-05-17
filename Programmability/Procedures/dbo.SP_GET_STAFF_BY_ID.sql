@@ -8,9 +8,9 @@ AS
 /***************************************************************************
 Created by        :    Bhavesh Dabhi
 Created date      :    20/03/2024
-Last modified by  :    
-Last modified     :     
-Comments		  : 
+Last modified by  :    Bhavesh Dabhi
+Last modified     :    17/05/2024
+Comments		  :		Added Visa Type 
 ***************************************************************************/
 select 
 s.StaffID,
@@ -146,7 +146,8 @@ s.PDPExpiryDate,
 s.CriminalRecord,
 s.DoNotShowBDMsgBoard,
 s.PrefferedLanguage1 as PreferredLanguage1,
-s.PrefferedLanguage2 as PreferredLanguage2
+s.PrefferedLanguage2 as PreferredLanguage2,
+s.VisaTypeID
 from Staff s
 left join PerformanceMgmtKPA kpa on s.StaffID = kpa.StaffID
 left join Users u on s.StaffID = u.StaffID
