@@ -450,6 +450,7 @@ from
    and ( @EntityId IS NULL OR ISNULL(l.EntityID, 0) = @EntityId)  
    AND (@IsDeal Is NUll OR  
  ((@IsDeal = 0 AND l.LeadID = @LeadId) OR (@IsDeal = 1 AND l.LeadID = @LeadId))) 
+ AND ISNULL(@TicketID,0) = 0
   
   UNION ALL  
   
