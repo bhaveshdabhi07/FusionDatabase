@@ -142,8 +142,7 @@
   [PurchasePriceCode] [int] NULL,
   [LicenseRegValue] [money] NULL,
   [FacilitationFeeValue] [money] NULL,
-  [Filedata] [varbinary](1) NULL,
-  [TestCol] [varchar](100) NULL
+  [Filedata] [varbinary](1) NULL
 )
 ON [PRIMARY]
 GO
