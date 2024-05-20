@@ -33,6 +33,7 @@
   [SkillGroup] [int] NULL,
   [DisableBillingStatus] [bit] NULL,
   [PayrollItemID] [int] NULL,
+  [BillingStatusID] [int] NULL,
   CONSTRAINT [PK_Modules] PRIMARY KEY CLUSTERED ([ModuleID])
 )
 ON [PRIMARY]
