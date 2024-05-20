@@ -6,6 +6,13 @@ CREATE Procedure [dbo].[SP_Convert_StaffDetail_Staff]
 @StaffIDs varchar(max)
 )
 as
+/***************************************************************************
+Created by        :     
+Created date      :     
+Last modified by  :     Bhavesh Dabhi 
+Last modified     :     2024/05/17
+Comments		  :		Added VisaTypeID to convert from staffdetails to staff
+***************************************************************************/
 Begin
 Declare @StaffID int
 Declare @OnboardID int
@@ -47,7 +54,7 @@ begin try
 		AccountTypeID,BranchName,BranchCode,SwiftCode,IBANNumber,Ethnicity,TrailerExpId,HazchemExpId,OtherTraining,PDPTypeID,
 		PDPExpiryDate,Tel,BusCell,Ext,BusinessEmail,BusinessEmail2,TaxRefNo,Maidenname,StaffDetailID,isActive,BirthDate,StaffNum,Departmentid,JobDepartment,WorkPermitExpiryDate,
 		StaffTypeID,position,OccCat,OccLevel,HRLocation,PaypointID,PositionTypeId,LeaveProfileID,UseLeaveStartDate,LeaveStartDate,CycleStart,
-		LeaveOBDate,ispermanent,IsContractor, isContract,isOther,EmploymentTypeID,DateEmployed)
+		LeaveOBDate,ispermanent,IsContractor, isContract,isOther,EmploymentTypeID,DateEmployed,VisaTypeID)
 		select s.Intials,s.Firstname,s.Surname,isnull(s.Firstname,'')+' '+ISNULL(s.Surname,''),s.TitleID,s.GenderID,s.IDNumber,s.NickName,s.Profile,
 		s.PassportNo,s.WorkPermitNo,s.IssuedCountryID,s.ExpiryDate,s.CitizenshipID,s.TelNumber1,s.EmailAddress,s.Disability,
 		s.NatureOfDisablility,s.MaritialStatusId,s.SpouseRelativeFirstName,s.SpouseRelativeSurname,s.SpouseRelativeTelNo1,
@@ -56,7 +63,7 @@ begin try
 		od.PDPExpiryDate,s.TelNumber2,s.TelNumber3,s.TelNumber4,BusinessEmail,BusinessEmail2,SARSTaxNo,Maidenname,@StaffDetailID,(CASE WHEN @StaffDefaultStatus = 'Active' THEN CAST(1 as bit) ELSE CAST(0 as bit) END),s.BirthDate,
 		s.StaffNum,s.DepartmentID,s.JobDepartment,s.WorkPermitExpiryDate,s.StaffTypeID,s.position,s.OccCat,s.OccLevel,
 		s.location,s.PaypointID,s.PositionTypeId,s.LeaveProfileID,s.UseLeaveStartDate,s.LeaveStartDate,s.CycleStart,s.LeaveOBDate,s.ispermanent,
-		s.IsContractor, s.isContract,s.isOther,s.EmploymentTypeID,o.StartDate
+		s.IsContractor, s.isContract,s.isOther,s.EmploymentTypeID,o.StartDate,s.VisaTypeID
 		from StaffDetails s
 		left join StaffBankDetails sb on s.StaffDetailsID=sb.StaffDetailID
 		left join OtherDetails od on s.StaffDetailsID=od.StaffDetailId
@@ -136,6 +143,7 @@ begin try
 		DECLARE @UseLeaveStartDate as bit
 		DECLARE @EmploymentTypeID as int
 		DECLARE @DateEmployed as datetime
+		DECLARE @VisaTypeID as int
 
 		select @Initials=s.Intials,@Firstname = s.Firstname,@Surname = s.Surname,@FullName = isnull(s.Firstname,'')+' '+ISNULL(s.Surname,''),
 		@title = s.TitleID,@Gender = s.GenderID,@IDNum = s.IDNumber,@StaffNum = s.StaffNum,
@@ -154,7 +162,8 @@ begin try
 		@StaffTypeID = s.StaffTypeID,@position = s.position,@OccCat = s.OccCat,@OccLevel = s.OccLevel,@location = s.location,
 		@PaypointID = s.PaypointID,@PositionTypeId = s.PositionTypeId,@LeaveProfileID = s.LeaveProfileID,@LeaveStartDate = s.LeaveStartDate,
 		@CycleStart = s.CycleStart,@LeaveOBDate = s.LeaveOBDate,@ispermanent = s.ispermanent,@isContract = s.isContract,
-		@isOther = s.isOther,@UseLeaveStartDate = s.UseLeaveStartDate,@EmploymentTypeID=s.EmploymentTypeID,@DateEmployed = o.StartDate
+		@isOther = s.isOther,@UseLeaveStartDate = s.UseLeaveStartDate,@EmploymentTypeID=s.EmploymentTypeID,@DateEmployed = o.StartDate,
+		@VisaTypeID = s.VisaTypeID
 		from StaffDetails s
 		left join StaffBankDetails sb on s.StaffDetailsID=sb.StaffDetailID
 		left join OtherDetails od on s.StaffDetailsID=od.StaffDetailId
@@ -176,7 +185,7 @@ begin try
 		NickName = @NickName,Profile = @Profile, WorkPermitExpiryDate=@WorkPermitExpiryDate,StaffTypeID = @StaffTypeID,position = @position,
 		OccCat = @OccCat,OccLevel = @OccLevel,HRLocation= @location,PaypointID = @PaypointID,PositionTypeId = @PositionTypeId,LeaveProfileID = @LeaveProfileID,
 		LeaveStartDate = @LeaveStartDate,CycleStart = @CycleStart,LeaveOBDate = @LeaveOBDate,ispermanent = @ispermanent,isContract = @isContract,
-		isOther = @isOther,UseLeaveStartDate = @UseLeaveStartDate,EmploymentTypeID=@EmploymentTypeID,DateEmployed = @DateEmployed
+		isOther = @isOther,UseLeaveStartDate = @UseLeaveStartDate,EmploymentTypeID=@EmploymentTypeID,DateEmployed = @DateEmployed,VisaTypeID = @VisaTypeID
 		where CharIndex(',' + convert(varchar,StaffID) +',' ,  ',' + @StaffIDs + ',') > 0
 	END
 

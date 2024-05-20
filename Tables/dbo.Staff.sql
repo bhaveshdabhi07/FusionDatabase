@@ -278,6 +278,7 @@
   [OverridePayroll] [bit] NULL,
   [PrefferedLanguage1] [int] NULL,
   [PrefferedLanguage2] [int] NULL,
+  [VisaTypeID] [int] NULL,
   CONSTRAINT [PK_Staff] PRIMARY KEY CLUSTERED ([StaffID])
 )
 ON [PRIMARY]
