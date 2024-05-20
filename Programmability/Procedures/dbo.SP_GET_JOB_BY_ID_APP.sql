@@ -1,10 +1,16 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_GET_JOB_BY_ID_APP]  
 @JobID as int,
 @UserID as int
 AS  
+/***************************************************************************
+Created by			:    
+Created date		:    
+Last modified by	: Bhavesh Dabhi
+Last modified		: 2024/05/17
+Comments			: Added New Fields for Api
+***************************************************************************/
 
 DECLARE @DisplayAccountNumber varchar(10) = (select SettingValue from SystemSetting where SettingName = 'DISPLAY_ACCOUNT_NUMBER_WITH_COMPANY')
 Declare @EnableJobTypeConfig varchar(50)    
@@ -101,6 +107,7 @@ p.AdditionalDate1,
 p.AdditionalDate2,
 p.AdditionalDate3,
 p.SalesRegionID,
+sr.Value as SalesRegion,
 p.Additional1,
 p.Additional2,
 u.FirstName + ' ' + u.Surname as CreatedBy,
@@ -208,7 +215,17 @@ ISNULL(jt.Colour,'#000000') as JobTypeColor,
  Additional3IDs = JSON_VALUE(    
          REPLACE(    
           (Select _ = ISNULL(ad.Value,'') From SubLinkLookup ad Where ad.Class = 'JobAdditional3' AND ad.LinkedTo = P.ProjectID FOR JSON PATH)    
-          ,'"},{"_":"',', '),'$[0]._') 
+          ,'"},{"_":"',', '),'$[0]._'),
+	e.AlternateCompanyID as HoldingCompanyID,
+ (select top 1 ISNULL(Address1,'')+' '+ISNULL(Address2,'')+' '+ISNULL(Address3,'')+' '+ISNULL(City,'')    
+  +' '+ISNULL(Region,'')+' ' +ISNULL(Code,'')+' '+ISNULL(Country,'')+' '+ISNULL(Address4,'')    
+  from JobAddress ja    
+  where ja.ProjectID=P.ProjectID AND    
+  AddressType ='Delivery') as [DeliveryAddress],   
+   (select top 1 JobAddressID    
+  from JobAddress ja    
+  where ja.ProjectID=P.ProjectID AND    
+  AddressType ='Delivery') as [DeliveryAddressID]
 from Projects p   
 left join Entity e on p.EntityID = e.EntityID  
 left join Entity hc on e.AlternateCompanyID = hc.EntityID  
@@ -217,6 +234,7 @@ left join LinkLookup ll on e.entitysubtypeid = ll.LinkLookupID
 left join EntityContact ec on p.EntityContactID = ec.EntityContactID  
 left join Lookup s on p.ProjectStateID = s.LookupID  
 left join Lookup jt on p.ProjectTypeID = jt.LookupID  
+left join Lookup sr on p.SalesRegionID = sr.LookupID 
 Left Join LinkLookup JSTYPE ON P.ProjectSubTypeID = JSTYPE.LinkLookupID  
 left join Entity ie on p.InvoiceEntityID = ie.EntityID  
 left join Users u on p.CreatedBy = u.UserID

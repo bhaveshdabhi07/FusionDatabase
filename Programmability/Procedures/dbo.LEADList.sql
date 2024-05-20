@@ -53,9 +53,9 @@ AS
 /***************************************************************************
 Created by			:    
 Created date		:    
-Last modified by	: dylan
-Last modified		: 2023/08/02
-Comments			: removed garbage filters and subquearies
+Last modified by	: Bhavesh Dabhi
+Last modified		: 2024/05/17
+Comments			: Added Division Name in the list
 ***************************************************************************/
 --Test Params
 --DECLARE @Start BIGINT = 0
@@ -352,6 +352,7 @@ FROM
 		JD.Value AS JobTileName,
 		EC.Email AS Email,
 		LD.DivisionID AS DivisionID,
+		Div.Value as Division,
 		EC.IndustryID AS IndustryID,
 		IND.Value AS IndustryName,
 		EC.Cell AS Cell,
@@ -438,6 +439,8 @@ proj.ProjectName
 		ON LD.Sales_Region = REG.LookupID
 	LEFT JOIN (Select LookupID, Class, VAlue From Lookup) AS JD 
 		ON EC.JobTitle = JD.LookupID
+	LEFT JOIN (Select LookupID, Class, VAlue From Lookup) AS Div 
+		ON LD.DivisionID = Div.LookupID
 	LEFT JOIN (Select LookupID, Class, VAlue, Colour From Lookup) sb ON LD.SalesboardID = sb.LookupID
 	LEFT JOIN COST_ESTIMATE_MASTER AS CEM 
 		ON LD.LeadID = CEM.PipelineLeadFromId
