@@ -1,5 +1,8 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
+
+
+
 CREATE PROCEDURE [dbo].[SP_JOB_LIST_APP](
 @Start AS INT,
 @Length AS INT,
@@ -230,19 +233,8 @@ SELECT
        V.VehicleName,
        ISNULL(V.Vehicle,0),
        ISNULL(V.InvoiceEntityID,0),
-       V.InvoiceEntity,
-	   P.QuoteForID,
-	   P.InvoiceEntityID,
-	   P.SalesRegionID,
-	   L.Value as [SalesRegionName]
+       V.InvoiceEntity
 from V_JOB_LIST V
-/************************************
-I did this against my will
-*************************************/
-Left Join Projects P
-ON V.JobID = P.ProjectID
-Left Join Lookup L
-On P.SalesRegionID = L.LookupID
 
 where
 
