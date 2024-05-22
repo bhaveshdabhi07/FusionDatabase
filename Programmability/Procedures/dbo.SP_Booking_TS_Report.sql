@@ -58,7 +58,7 @@ Select
  Left Join Users EB
 ON SBD.ExportedBy = EB.UserID
  Join Modules M  
- ON M.ProjectID = P.ProjectID AND M.ModuleName = jr.Value + ' - ' + ST.Value  
+ ON M.ProjectID = P.ProjectID
  JOIN Timesheet T  
  ON T.TimesheetDate = CONVERT(DATETIME, CONVERT(CHAR(8), SBD.Date, 112) + ' ' + CONVERT(CHAR(8), SBD.StartTime, 108)) AND T.DeveloperID = U.UserID   
  AND T.DocID = SC.StaffCalendarID AND T.ModuleID = M.ModuleID AND T.ProjectID = P.ProjectID AND T.EntityID = E.EntityID  
@@ -94,7 +94,7 @@ GROUP BY StaffCalendarID) sca ON sca.StaffCalendarID = SC.StaffCalendarID
  AND (@DivisionID is null OR CharIndex(',' + convert(varchar,JRD.DivisionID) +',' ,  ',' + @DivisionID + ',') > 0)  
  AND (@Status IS NULL OR CharIndex(',' + convert(varchar,SC.StaffCalendarStatusID) +',' ,  ',' + @Status + ',') > 0)
  AND (@Assignee IS NULL OR CharIndex(',' + CAST(SCAA.StaffID as varchar) +',' ,  ',' + @Assignee + ',') > 0)
-AND ((@TimesheetCreatedStartDate IS NULL AND @TimesheetCreatedEndDate IS NULL) OR (CAST(T.CapturedDate as date) >= CAST(@TimesheetCreatedStartDate as date) AND CAST(T.CapturedDate as date) <= CAST(@TimesheetCreatedEndDate as date)))
+AND ((@TimesheetCreatedStartDate IS NULL AND @TimesheetCreatedEndDate IS NULL) OR (CAST(T.TimesheetDate as date) >= CAST(@TimesheetCreatedStartDate as date) AND CAST(T.TimesheetDate as date) <= CAST(@TimesheetCreatedEndDate as date)))
 group by 
  AP.ItemCode,  
   T.TimesheetID,  
