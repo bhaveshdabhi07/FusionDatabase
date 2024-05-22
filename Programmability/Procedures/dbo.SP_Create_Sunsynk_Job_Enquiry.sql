@@ -164,7 +164,9 @@ BEGIN
 		BEGIN
 			UPDATE MachineDetails SET Installed=@Single,IsLoanUnit=@Split,Scrapped=@ThreePhase,
 			Other1=@NoOfPanels,Other2=@NoOfStrings,Other6=@BatteryType,
-			Other3=@PanelSize,Instalationdate=@DatePurchased,Serialno=@SerialNo,Framalink=@NoOfBatteries where MachineConfigID=@MachineID
+			Other3=@PanelSize,Instalationdate=@DatePurchased,Serialno=@SerialNo,Framalink=@NoOfBatteries,
+			EntityID=@entity_id,EntityContactID=@entity_contact_id
+			where MachineConfigID=@MachineID
 		END
 
 		INSERT INTO JobMachine(JOBID,MachineID,EntityID)
