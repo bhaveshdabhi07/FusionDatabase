@@ -11,6 +11,7 @@
   [SubTypeID] [int] NULL,
   [StatusID] [int] NULL,
   [Order] [int] NULL,
+  [IsForceComment] [bit] NULL,
   CONSTRAINT [PK_JobCheckListTemplate] PRIMARY KEY CLUSTERED ([JobCheckListTemplateId])
 )
 ON [PRIMARY]
