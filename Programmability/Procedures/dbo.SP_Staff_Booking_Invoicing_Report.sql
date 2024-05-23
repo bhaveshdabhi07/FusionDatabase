@@ -15,7 +15,7 @@ AS
 --Created By		:   
 --Created Date		:  
 --Modified by		:  Bhavesh Dabhi  
---Modified Date		:  09/05/2024  
+--Modified Date		:  22/05/2024  
 --Comments			:  Added Account Number, TimesheetID,Total Doc and Email in the list
 --------------------------------------------  
 DECLARE @PayrollStaffStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'PAYROLL_STAFF_SHIFT_BOOKING_STATUS')
