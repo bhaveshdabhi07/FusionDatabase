@@ -89,7 +89,8 @@ REPLACE(
 GroupNames = JSON_VALUE(
 REPLACE(
 (Select _ = CONVERT(varchar,L.Value) From EntityContactGroup JT Left Join Lookup L ON JT.GroupID = L.LookupID Where JT.EntityContactID = EC.EntityContactID FOR JSON PATH)
-,'"},{"_":"',', '),'$[0]._')
+,'"},{"_":"',', '),'$[0]._'),
+GPS.GPS as GPSLocation
 From Entity E
 Left Join EntityContact EC
 ON E.EntityID = EC.EntityId
@@ -99,6 +100,8 @@ Left Join Lookup LJ
 ON EC.JobTitle = LJ.LookupID
 Left Join (SElect MIN(EntityID) as [EntityID],MIN(AddressType) as [Address Type],MIN(Address1) as [Address1], MIN(Address2) as [Address2], MIN(City) as [City], MIN(Region) as [Region],MIN(Country) as [Country], MIN(Address4) as [Directions], MIN(Address5) as [GPS], MIN(ZoneID) as ZoneID From EntityAddress Where AddressType LIKE '%Physical%' Group By EntityID) EA
 ON E.EntityID = EA.EntityID
+Left Join (SElect MIN(EntityID) as [EntityID],MIN(AddressType) as [Address Type], MIN(Address5) as [GPS] From EntityAddress Where AddressType LIKE '%GPS%' Group By EntityID) GPS
+ON E.EntityID = GPS.EntityID
 Left Join EntityAddressZone Z
 ON EA.ZoneID = Z.EntityAddressZoneID
 Left Join (Select MAX(EntityContactID) as [EntityContactID], MAX(CallDate) as [Last Contact] From CallLog Group By EntityContactID) CL
@@ -192,7 +195,8 @@ REPLACE(
 GroupNames = JSON_VALUE(
 REPLACE(
 (Select _ = CONVERT(varchar,L.Value) From EntityContactGroup JT Left Join Lookup L ON JT.GroupID = L.LookupID Where JT.EntityContactID = EC.EntityContactID FOR JSON PATH)
-,'"},{"_":"',', '),'$[0]._')
+,'"},{"_":"',', '),'$[0]._'),
+GPS.GPS as GPSLocation
 From Entity E
 Left Join EntityContact EC
 ON E.EntityID = EC.EntityId
@@ -202,6 +206,8 @@ Left Join Lookup LJ
 ON EC.JobTitle = LJ.LookupID
 Left Join (SElect MIN(EntityID) as [EntityID],MIN(AddressType) as [Address Type],MIN(Address1) as [Address1], MIN(Address2) as [Address2], MIN(City) as [City], MIN(Region) as [Region],MIN(Country) as [Country], MIN(Address4) as [Directions], MIN(Address5) as [GPS], MIN(ZoneID) as ZoneID From EntityAddress Where AddressType LIKE '%Physical%' Group By EntityID) EA
 ON E.EntityID = EA.EntityID
+Left Join (SElect MIN(EntityID) as [EntityID],MIN(AddressType) as [Address Type], MIN(Address5) as [GPS] From EntityAddress Where AddressType LIKE '%GPS%' Group By EntityID) GPS
+ON E.EntityID = GPS.EntityID
 Left Join EntityAddressZone Z
 ON EA.ZoneID = Z.EntityAddressZoneID
 Left Join (Select MAX(EntityContactID) as [EntityContactID], MAX(CallDate) as [Last Contact] From CallLog Group By EntityContactID) CL

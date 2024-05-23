@@ -17,8 +17,8 @@ AS
 /***************************************************************************
 Created by			:     Johan Beukes
 Created date		:     2019/02/15
-Last modified by	:     Ansari Saud
-Last modified date  :     18/02/2019
+Last modified by	:     Werner Feyerabend
+Last modified date  :     23/05/2024
 
 ***************************************************************************/
 
@@ -68,5 +68,6 @@ Last modified date  :     18/02/2019
 	AND  (DM.DateCompleted is null or (@DateRequestedFrom is null and  @DateRequestedTo is null) or DM.DateCompleted between @DateRequestedFrom AND @DateRequestedTo )  
 	AND  (DM.DivisionID in (SELECT DivisionID FROM UserDivisions WHERE UserID = @CurrentUserID ) OR LCT.LinkedTo in (SELECT DivisionID FROM UserDivisions WHERE UserID = @CurrentUserID ))  
 	AND  (DM.DocType like 'Stock Transfer')  
+	AND DM.DocStatus <> 'Completed'
 	ORDER BY DM.DocID Desc
 GO

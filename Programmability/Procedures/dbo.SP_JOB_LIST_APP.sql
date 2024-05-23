@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE PROCEDURE [dbo].[SP_JOB_LIST_APP](
 @Start AS INT,
 @Length AS INT,
@@ -39,9 +36,9 @@ AS
 /***************************************************************************
 Created by        :     Dylan Auton
 Created date      :     2020/05/06
-Last modified by  :     Dylan Auton
-Last modified     :     2020/05/06
-Comments		  :		
+Last modified by  :     Freddy Schlechter
+Last modified     :     2024/05/21
+Comments		  :		I did some bad things
 ***************************************************************************/
 
 DECLARE @PROJECT_DISPLAY varchar(500)
@@ -233,8 +230,19 @@ SELECT
        V.VehicleName,
        ISNULL(V.Vehicle,0),
        ISNULL(V.InvoiceEntityID,0),
-       V.InvoiceEntity
+       V.InvoiceEntity,
+	   P.QuoteForID,
+	   P.InvoiceEntityID,
+	   P.SalesRegionID,
+	   L.Value as [SalesRegion]
 from V_JOB_LIST V
+/************************************
+I did this against my will
+*************************************/
+Left Join Projects P
+ON V.JobID = P.ProjectID
+Left Join Lookup L
+On P.SalesRegionID = L.LookupID
 
 where
 
