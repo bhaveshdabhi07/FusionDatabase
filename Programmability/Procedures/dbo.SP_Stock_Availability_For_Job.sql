@@ -17,9 +17,9 @@ AS
 
 --Created by    : Hal Fynn
 --Created date  : 2017/10/07 19:15
---Modified by : Bhavesh Dabhi
---Last modified : 2021/04/28 15:13
---Comments		: Added Pagination parameters
+--Modified by   : dylan auton
+--Last modified : 2024/05/23 15:13
+--Comments		: unfucked proc, decused to the the containerID that actually exists
 
 /*
 DECLARE @Date as datetime
@@ -72,7 +72,7 @@ SplitHeight float
 
 --Get Sales Order quantities
 INSERT INTO #StockCount (Docid, DocType, StockID,ContainerID,QtyOnSalesOrder,ProjectID,StockBatchID, SplitQty,SplitLength, SplitWidth, SplitHeight )
-SELECT DM.DocID, DM.DocType, StockID, DM.ContainerID, Qty, isnull(DD.ProjectID,DM.ProjectID), DD.StockBatchID, SplitQty,SplitLength, SplitWidth, SplitHeight
+SELECT DM.DocID, DM.DocType, StockID, DD.ContainerID, Qty, isnull(DD.ProjectID,DM.ProjectID), DD.StockBatchID, SplitQty,SplitLength, SplitWidth, SplitHeight
 FROM DEBTOR_MASTER DM
 LEFT JOIN DEBTOR_DETAIL DD ON DM.DocID = DD.DocID
 WHERE DM.DocType = 'Sales Order'
@@ -82,7 +82,7 @@ AND isnull(DM.Archived,0) = 0
 
 --Get Dispatch Note quantities (Only want linked dispatch notes, not ad-hoc ones, since this is used to determine oustanding sales order quantities)
 INSERT INTO #StockCount (DocID, DocType,StockID,ContainerID,QtyOnDispatchNote,ProjectID,StockBatchID, SplitQty,SplitLength, SplitWidth, SplitHeight)
-SELECT DM.DocID, DM.DocType, StockID, DM.ContainerID, Qty, isnull(DD.ProjectID,DM.ProjectID), DD.StockBatchID, SplitQty,SplitLength, SplitWidth, SplitHeight  
+SELECT DM.DocID, DM.DocType, StockID, DD.ContainerID, Qty, isnull(DD.ProjectID,DM.ProjectID), DD.StockBatchID, SplitQty,SplitLength, SplitWidth, SplitHeight  
 FROM DEBTOR_MASTER DM
 LEFT JOIN DEBTOR_DETAIL DD ON DM.DocID = DD.DocID
 LEFT JOIN (SELECT DocID,DocType, PreviousDocID FROM DEBTOR_MASTER ) DMP1
@@ -241,7 +241,7 @@ END
 IF isnull(@DocID,0) <> 0 AND isnull(@DocType,'') in ('Sales Order', 'Invoice', 'Credit Note', 'Dispatch Note')
 BEGIN
 INSERT INTO #StockCount (StockID,ContainerID,QtyRequiredOnThisDoc,ProjectID,StockBatchID, SplitQty,SplitLength, SplitWidth, SplitHeight, LineID, PriceCategoryID )
-SELECT StockID, DM.ContainerID, Qty, isnull(DD.ProjectID,DM.ProjectID), DD.StockBatchID, SplitQty,SplitLength, SplitWidth, SplitHeight, DD.LineID, DD.PriceCategoryID  
+SELECT StockID, DD.ContainerID, Qty, isnull(DD.ProjectID,DM.ProjectID), DD.StockBatchID, SplitQty,SplitLength, SplitWidth, SplitHeight, DD.LineID, DD.PriceCategoryID  
 FROM DEBTOR_MASTER DM
 LEFT JOIN DEBTOR_DETAIL DD ON isnull(DM.DocID,0) = isnull(DD.DocID,0)
 WHERE DM.DocID = @DocID  AND ISNULL(DD.ComponentOfLineID,0) = 0
