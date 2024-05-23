@@ -5,7 +5,7 @@
   [DateCompleted] [datetime] NULL,
   [EntityID] [int] NULL,
   [DocType] [varchar](100) NULL,
-  [DocStatus] [varchar](20) NULL,
+  [DocStatus] [varchar](50) NULL,
   [Memo] [varchar](255) NULL,
   [PreviousDocID] [bigint] NULL,
   [SalesRepID] [int] NULL,
