@@ -15,8 +15,8 @@ AS
 --Created By		:   
 --Created Date		:  
 --Modified by		:  Bhavesh Dabhi  
---Modified Date		:  09/05/2024  
---Comments			:  Changed Job Role division link from Sublink lookpup to Lookup Division table
+--Modified Date		:  22/05/2024  
+--Comments			:  Added Account Number, TimesheetID,Total Doc and Email in the list
 --------------------------------------------  
 DECLARE @PayrollStaffStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'PAYROLL_STAFF_SHIFT_BOOKING_STATUS')
 
@@ -47,14 +47,22 @@ Select
 	SB.StatusID,
 	(CASE WHEN isNumeric(ISNULL(SHT.info,0)) != 0 THEN CAST(SHT.info as bigint) ELSE null END) as StockID,
 	SB.Reference,
-	SC.PONumber
+	SC.PONumber,
+	E.accountnum as AccountNo,
+	T.TimesheetID,
+	ISNULL(ED.TotalDoc,0) as TotalDoc,
+	EC.Email
 From StaffBookingDate SB
 Left Join StaffCalendar SC
 ON SB.StaffCalendarID = SC.StaffCalendarID
 LEFT JOIN Staff S
 ON SB.StaffID = S.StaffID
+LEFT JOIN Users devUser
+ON SB.StaffID = devUser.StaffID
 Left Join Entity E
 ON SC.EntityID = E.EntityID
+Left Join EntityContact EC
+ON SC.EntityContactID = EC.EntityContactID
 Left Join Lookup ST
 ON SC.JobRoleID = ST.LookupID
 Left Join Lookup SS
@@ -67,8 +75,13 @@ Left Join Users EB
 ON SB.ExportedBy = EB.UserID
 Left Join LookupDivision JRD 
 on JRD.LookupID = SC.JobRoleID
+Left JOIN Timesheet T  
+ ON T.TimesheetDate = CONVERT(DATETIME, CONVERT(CHAR(8), SB.Date, 112) + ' ' + CONVERT(CHAR(8), SB.StartTime, 108)) AND T.DeveloperID = devUser.UserID   
+ AND T.DocID = SC.StaffCalendarID AND T.ModuleID = SB.ModuleID AND T.ProjectID = SC.ProjectID AND T.EntityID = E.EntityID
 left join (Select StaffCalendarID, COUNT(*) as TotalStaff From StaffBookingMapping Group By StaffCalendarID) SBM 
 on SBM.StaffCalendarID = SC.StaffCalendarID
+left join (Select StaffCalendarID, COUNT(*) as TotalDoc From EntityDocument Group By StaffCalendarID) ED 
+on ED.StaffCalendarID = SC.StaffCalendarID
 LEFT OUTER JOIN 
 (
 SELECT  LookupID
@@ -128,5 +141,9 @@ SC.StaffCalendarID,
 	SB.StatusID,
 	SHT.info,
 	SB.Reference,
-	SC.PONumber
+	SC.PONumber,
+	E.accountnum,
+	T.TimesheetID,
+	ED.TotalDoc,
+	EC.Email
 GO
