@@ -79061,7 +79061,11 @@ LEFT JOIN Users U ON U.UserID = LVMT.UserID
 LEFT JOIN Staff S ON S.StaffID = U.StaffID
 {where}
 ', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1328, N'cv_Contract_Rental_Availability_All', N'', N'SELECT 
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1328, N'cv_Contract_Rental_Availability_All', N'', N'
+SELECT 
+R.DocType, 
+ETA.ContainerID,
+CD.DocID,
 CD.StockID, 
 CD.StockCode, 
 CD.StockDescription, 
@@ -79093,8 +79097,8 @@ LEFT JOIN (SELECT CD.ContainerID, CD.StockID, CONVERT(VARCHAR,MIN(R.EndDate),103
 LEFT JOIN (SELECT ProjectID, ProjectNum AS [Returning Contract] FROM PRojects where projectID <> {projectid}) PETA
 	ON ETA.[Returning Contract ID] = PETA.ProjectID
 WHERE CD.DocID =  {projectid}  AND CD.StockID IN ({stockIDs})  AND ISNULL(CD.RentalLineID,0) > 0 AND ISNULL(CD.[IsDelivery],0) = 0
-GROUP BY  CD.StockID, CD.StockCode, CD.StockDescription, LL.Value, ETA.[Next Return], PETA.[Returning Contract]  
-HAVING SUM(ISNULL(SC.Qty,0) * ISNULL(SC.Ratio,0)) <0', 0, '2019-01-24 11:16:11.000', NULL, 0, 1, 'HAL_LAPTOP', 'HalF')
+GROUP BY R.DocType, ETA.ContainerID, CD.DocID, CD.StockID, CD.StockCode, CD.StockDescription, LL.Value, ETA.[Next Return], PETA.[Returning Contract]  
+HAVING SUM(ISNULL(SC.Qty,0) * ISNULL(SC.Ratio,0)) <0', 0, '2024-05-15 12:09:09.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1329, N'qf_ListViewTemplatesPrevious', N'', N'SELECT
   LVMT.ListViewMappingPreviousID
 FROM ListViewMappingPrevious LVMT
@@ -113390,7 +113394,7 @@ FROM	(
 	LEFT JOIN (SELECT DocID,PreviousDocID,ProjectID FROM DEBTOR_MASTER) DM
 		ON DD.DocID = DM.DocID
 	LEFT JOIN (SELECT distinct  sum(isnull(Qty,0)) as [Qty],DocID, StockID, ContainerID, isnull(PriceEx,0) as [PriceEx], Comments FROM DEBTOR_DETAIL group by DocID, StockID, ContainerID, PriceEx, Comments) DDOrigin
-		ON isnull(DM.PreviousDocID,-1) = DDOrigin.DocID AND DD.StockID = DDOrigin.StockID AND DD.ContainerID = DDOrigin.ContainerID AND isnull(DD.PriceEx ,0)= isnull(DDOrigin.PriceEx,0) AND isnull(DD.Comments,'''') = isnull(DDOrigin.Comments,'''') --AND DD.Rank = DDOrigin.Rank
+		ON isnull(DM.PreviousDocID,-1) = DDOrigin.DocID AND DD.StockID = DDOrigin.StockID AND DD.ContainerID = DDOrigin.ContainerID AND isnull(DD.PriceEx ,0)= isnull(DDOrigin.PriceEx,0) AND DD.Comments = DDOrigin.Comments --AND DD.Rank = DDOrigin.Rank
 	LEFT JOIN (SELECT sum(DD.Qty) as [QtyDispatched], DM.PreviousDocid, DD.StockID, DD.ContainerID, isnull(DD.PriceEx,0) as [PriceEx]
 			   FROM DEBTOR_MASTER DM
 			   LEFT JOIN DEBTOR_DETAIL DD
@@ -113459,7 +113463,7 @@ LEFT JOIN AccStockBatch AS b ON b.StockBatchID = DD.StockBatchID
 	where isnull(DD.ComponentOfLineID,0)  > 0
 	AND DD.DocID =  @DocID
 	) A
-ORDER BY  Rank,Rank2', 0, '2023-12-14 13:47:44.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+ORDER BY  Rank,Rank2', 0, '2024-05-16 10:39:39.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1636, N'CV_Managed_picking_Slip_Consolidated', N'', N'--CV_Managed_picking_Slip_Consolidated
 {select} 
 (
@@ -122386,14 +122390,14 @@ Select
 	dbo.fnFormatNumber([Discount Amt.]) as [Discount Amt.],
 	dbo.fnFormatNumber([Total Local Receivable]) as [Total Local Receivable]
 From #TempPMT
-ORDER BY DocID Asc
+ORDER BY Convert(datetime,[Date]), [Invoice No.] Asc
 
 Drop TABLE #TempPMT
 
 
 SET ANSI_WARNINGS ON
 SET NOCOUNT OFF
-', 0, '2024-04-24 12:53:19.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+', 0, '2024-05-13 15:16:33.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1703, N'CV_ProjectBillingForcastDetailedMONTH', N'', N'--CV_ProjectBillingForcastDetailedMONTH
 
 
@@ -155239,8 +155243,18 @@ SELECT l2.Class, l2.Value, l2.Isdefault from Lookup AS l1 RIGHT JOIN
 	SELECT ''DocStatus'', ''Open'', 1
 	UNION ALL 
 	SELECT ''DocStatus'', ''Canceled'', 0
+
+	UNION ALL 
+	SELECT ''AccStat'', ''Active'' , 1
+	UNION ALL 
+	SELECT ''AccStat'', ''On-Hold'', 0
+	UNION ALL 
+	SELECT ''AccStat'', ''Cancelled'', 0
+	UNION ALL 
+	SELECT ''AccStat'', ''Contract Complete'' , 0
+
 ) AS l2 ON l1.Class = l2.Class AND l1.Value = l2.Value
-WHERE l1.LookupID IS NULL ', 0, '2023-04-06 11:22:20.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
+WHERE l1.LookupID IS NULL ', 0, '2024-05-16 11:58:51.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1980, N'cv_bankImportdivision', N'', N'SELECT 0 as lookupid, ''None'' as [value]
 UNION ALL
 SELECT lookupid, [value] from lookup where class like ''divisions'' AND 
@@ -159752,6 +159766,31 @@ WHERE LL.class = ''StockContainer'' AND LL.LinkLookupID IS NOT NULL
 ORDER BY LL.Value, L.Value ,LB.Value
 
 ', 0, '2024-04-11 12:31:09.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+GO
+SET IDENTITY_INSERT dbo.Views OFF
+GO
+SET IDENTITY_INSERT dbo.Views ON
+GO
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2047, N'cv_CheckStockAvailable', N'', N'--cv_CheckStockAvailable
+SELECT 
+R.DocType, 
+CD.ContainerID,
+CD.DocID,
+CD.StockID, 
+CD.[Qty]
+FROM CONTRACT_DETAIL CD
+LEFT JOIN (SELECT * FROM Rental WHERE DocType = ''Contract'') R ON CD.LineID = R.LineID
+WHERE CD.DocID = {projectid}
+', 0, '2024-05-15 12:45:30.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2048, N'CV_DisableCustomeControl', N'', N'
+--CV_DisableCustomeControl
+SELECT CCB.UserLevelID 
+FROM CustomCTRL AS CC 
+INNER JOIN CustomCtrlBlocked AS CCB 
+ON CC.CustomCtrlID = CCB.CustomCTRLID
+WHERE CC.CtrlFormName = ''{frmname}'' AND CC.CtrlName = ''{ctrlname}''
+AND CCB.UserLevelID = (SELECT UserLevelID FROM Users WHERE UserID = {userid})
+', 0, '2024-05-22 11:09:47.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 GO
 SET IDENTITY_INSERT dbo.Views OFF
 GO

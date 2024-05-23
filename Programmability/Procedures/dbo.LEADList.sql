@@ -50,12 +50,14 @@ CREATE PROCEDURE [dbo].[LEADList]
 @MachineDetails varchar(max) = null
 )
 AS
+
+
 /***************************************************************************
 Created by			:    
 Created date		:    
-Last modified by	: Bhavesh Dabhi
-Last modified		: 2024/05/17
-Comments			: Added Division Name in the list
+Last modified by	: dylan
+Last modified		: 2024/05/22
+Comments			: added division name column and made comma seperated lists for products work (against my will)
 ***************************************************************************/
 --Test Params
 --DECLARE @Start BIGINT = 0
@@ -99,7 +101,8 @@ Comments			: Added Division Name in the list
 --DECLARE @CreatedBy nvarchar(max) = N'0'
 --DECLARE @JobTitle varchar(max) = N'0'
 --DECLARE @LeadIDs nvarchar(max)=null
-
+--DECLARE @SalesboardID int = null
+--DECLARE @MachineDetails varchar(max) = null
 
 if @Start IS NULL Set @Start = 0
 if (@Length IS NULL OR @Length = -1) Set @Length = 2147483647
@@ -237,14 +240,20 @@ Begin
 	)    
 End 
 
+--this is possibly the most cursed TSQL i have yet encountered on this godforsaken plane
 Update P
-Set Products = L.List,
-ProductTypes = A.List
+Set 
+	Products = (SELECT STUFF(( SELECT ',' + AST.STockDescription
+                FROM @Products AP LEFT JOIN AccStock AST ON AP.ProductID = AST.StockID 
+				WHERE AP.LeadID = P.leadID
+				FOR
+                XML PATH('')), 1, 1, '')),
+	ProductTypes = (SELECT STUFF(( SELECT ',' + A.Value
+                FROM @ProductTypes AP LEFT JOIN Lookup A ON AP.ProductTypeID = A.LookupID
+				WHERE AP.LeadID = P.leadID
+				FOR
+                XML PATH('')), 1, 1, ''))
 From @ProductLists P
-Left Join (Select LeadID, COALESCE(AST.STockDescription+',', '') as List From @Products P Left Join AccStock AST ON P.ProductID = AST.StockID) L
-ON P.LeadID = L.LeadID
-Left Join (Select LeadID, COALESCE(A.Value+',', '') as List From @ProductTypes P Left Join Lookup A ON P.ProductTypeID = A.LookupID) A
-ON P.LeadID = A.LeadID
 /*********************************************/
 
 IF @IsAdmin = 1
@@ -352,7 +361,7 @@ FROM
 		JD.Value AS JobTileName,
 		EC.Email AS Email,
 		LD.DivisionID AS DivisionID,
-		Div.Value as Division,
+		LLD.value AS Division,
 		EC.IndustryID AS IndustryID,
 		IND.Value AS IndustryName,
 		EC.Cell AS Cell,
@@ -431,6 +440,8 @@ proj.ProjectName
 		ON LD.StatusID = L.LookupID
 	LEFT JOIN (Select LookupID, Class, VAlue, Colour From Lookup) AS Probability 
 		ON LD.ProbabilityID = Probability.LookupID
+	LEFT JOIN (Select LookupID, Class, VAlue From Lookup) AS LLD 
+		ON LD.DivisionID = LLD.LookupID
 	LEFT JOIN (Select LookupID, Class, VAlue From Lookup) AS LF 
 		ON LD.LeadFromID = LF.LookupID
 	LEFT JOIN (Select LookupID, Class, VAlue From Lookup) AS IND 
@@ -439,8 +450,6 @@ proj.ProjectName
 		ON LD.Sales_Region = REG.LookupID
 	LEFT JOIN (Select LookupID, Class, VAlue From Lookup) AS JD 
 		ON EC.JobTitle = JD.LookupID
-	LEFT JOIN (Select LookupID, Class, VAlue From Lookup) AS Div 
-		ON LD.DivisionID = Div.LookupID
 	LEFT JOIN (Select LookupID, Class, VAlue, Colour From Lookup) sb ON LD.SalesboardID = sb.LookupID
 	LEFT JOIN COST_ESTIMATE_MASTER AS CEM 
 		ON LD.LeadID = CEM.PipelineLeadFromId
@@ -668,6 +677,7 @@ SELECT
 	JD.Value AS JobTileName,
 	EC.Email AS Email,
 	LD.DivisionID AS DivisionID,
+	LLD.Value AS Division,
 	EC.IndustryID AS IndustryID,
 	IND.Value AS IndustryName,
 	EC.Cell AS Cell,
@@ -736,6 +746,8 @@ LEFT JOIN Users AS SALREP1
 	ON SALREP.StaffID = SALREP1.StaffID
 LEFT JOIN EntityContact AS EC 
 	ON LD.EntityContactID = EC.EntityContactID
+LEFT JOIN (Select LookupID, Class, VAlue From Lookup) AS LLD 
+	ON LD.DivisionID = LLD.LookupID
 LEFT JOIN Lookup AS L 
 	ON LD.StatusID = L.LookupID
 LEFT JOIN Lookup AS Probability 

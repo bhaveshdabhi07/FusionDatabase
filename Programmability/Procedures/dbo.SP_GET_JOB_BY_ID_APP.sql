@@ -4,13 +4,6 @@ CREATE PROCEDURE [dbo].[SP_GET_JOB_BY_ID_APP]
 @JobID as int,
 @UserID as int
 AS  
-/***************************************************************************
-Created by			:    
-Created date		:    
-Last modified by	: Bhavesh Dabhi
-Last modified		: 2024/05/17
-Comments			: Added New Fields for Api
-***************************************************************************/
 
 DECLARE @DisplayAccountNumber varchar(10) = (select SettingValue from SystemSetting where SettingName = 'DISPLAY_ACCOUNT_NUMBER_WITH_COMPANY')
 Declare @EnableJobTypeConfig varchar(50)    
@@ -60,6 +53,7 @@ p.ProjectNotes as JobDesc,
 CASE WHEN CAST(ISNULL(p.IsComplete,0) as bit) = CAST(1 as bit) THEN CAST(1 as bit) ELSE CAST(0 as bit) END as isComplete,  
 p.ProjectTypeID as JobTypeID,  
 p.ProjectSubTypeID as JobSubTypeID,  
+JSTYPE.Value as [JobSubType],
 p.CompletionNotes as JobCompletionNotes,  
 p.DeveloperID,  
 p.CEDocID,
@@ -107,7 +101,7 @@ p.AdditionalDate1,
 p.AdditionalDate2,
 p.AdditionalDate3,
 p.SalesRegionID,
-sr.Value as SalesRegion,
+SR.Value as [SalesRegion],
 p.Additional1,
 p.Additional2,
 u.FirstName + ' ' + u.Surname as CreatedBy,
@@ -216,8 +210,11 @@ ISNULL(jt.Colour,'#000000') as JobTypeColor,
          REPLACE(    
           (Select _ = ISNULL(ad.Value,'') From SubLinkLookup ad Where ad.Class = 'JobAdditional3' AND ad.LinkedTo = P.ProjectID FOR JSON PATH)    
           ,'"},{"_":"',', '),'$[0]._'),
-	e.AlternateCompanyID as HoldingCompanyID,
- (select top 1 ISNULL(Address1,'')+' '+ISNULL(Address2,'')+' '+ISNULL(Address3,'')+' '+ISNULL(City,'')    
+Additional3Values = JSON_VALUE(    
+         REPLACE(    
+          (Select _ = ISNULL(L.Value,'') From SubLinkLookup ad Left Join Lookup L ON ad.Value = L.LookupID Where ad.Class = 'JobAdditional3' AND ad.LinkedTo = P.ProjectID FOR JSON PATH)    
+          ,'"},{"_":"',', '),'$[0]._'),
+		  (select top 1 ISNULL(Address1,'')+' '+ISNULL(Address2,'')+' '+ISNULL(Address3,'')+' '+ISNULL(City,'')    
   +' '+ISNULL(Region,'')+' ' +ISNULL(Code,'')+' '+ISNULL(Country,'')+' '+ISNULL(Address4,'')    
   from JobAddress ja    
   where ja.ProjectID=P.ProjectID AND    
@@ -234,7 +231,6 @@ left join LinkLookup ll on e.entitysubtypeid = ll.LinkLookupID
 left join EntityContact ec on p.EntityContactID = ec.EntityContactID  
 left join Lookup s on p.ProjectStateID = s.LookupID  
 left join Lookup jt on p.ProjectTypeID = jt.LookupID  
-left join Lookup sr on p.SalesRegionID = sr.LookupID 
 Left Join LinkLookup JSTYPE ON P.ProjectSubTypeID = JSTYPE.LinkLookupID  
 left join Entity ie on p.InvoiceEntityID = ie.EntityID  
 left join Users u on p.CreatedBy = u.UserID
@@ -277,5 +273,7 @@ Left Join Staff JENGS
  ON JENG.StaffID = JENGS.StaffID  
  Left Join Lookup PRIO    
  ON P.ProjPriority = PRIO.LookupID   
+ Left Join Lookup SR
+ ON P.SalesRegionID = SR.LookupID
 where p.ProjectID = @JobID
 GO
