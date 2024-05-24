@@ -81,11 +81,11 @@ join StaffCalendar SC ON tm.DocID = SC.StaffCalendarID
 join StaffBookingDate SBD on SBD.StaffCalendarID = SC.StaffCalendarID AND tm.TimesheetDate = CONVERT(DATETIME, CONVERT(CHAR(8), SBD.Date, 112) + ' ' + CONVERT(CHAR(8), SBD.StartTime, 108))
 AND sf.StaffID = SBD.StaffID AND tm.ModuleID = SBD.ModuleID AND tm.ProjectID = SC.ProjectID AND tm.EntityID = SC.EntityID
 left join Lookup sst on SBD.StatusID = sst.LookupID
-left join (select * from StatusViewColumn where ClassType = 'DevApptStatus' and isListStatus = 1) svc
+left join (select * from StatusViewColumn where ClassType = 'DevApptStatus' and isListStatus = 1
+ and (UserID = @UserID OR RoleID = @RoleID)) svc
 on svc.StatusID = dev.DevApptStatus
 where lkp.Class='devapptstatus' and sf.isActive='true' and tm.HoursDone is not null
 AND tm.DocID = @StaffCalendarID
-AND (svc.StatusViewColumnID IS NULL OR svc.UserID = @UserID OR svc.RoleID = @RoleID)
 
 
 select * from #TimesheetSummary q

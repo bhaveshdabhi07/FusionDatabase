@@ -94,7 +94,7 @@ GROUP BY StaffCalendarID) sca ON sca.StaffCalendarID = SC.StaffCalendarID
  AND (@DivisionID is null OR CharIndex(',' + convert(varchar,JRD.DivisionID) +',' ,  ',' + @DivisionID + ',') > 0)  
  AND (@Status IS NULL OR CharIndex(',' + convert(varchar,SC.StaffCalendarStatusID) +',' ,  ',' + @Status + ',') > 0)
  AND (@Assignee IS NULL OR CharIndex(',' + CAST(SCAA.StaffID as varchar) +',' ,  ',' + @Assignee + ',') > 0)
-AND ((@TimesheetCreatedStartDate IS NULL AND @TimesheetCreatedEndDate IS NULL) OR (CAST(T.TimesheetDate as date) >= CAST(@TimesheetCreatedStartDate as date) AND CAST(T.TimesheetDate as date) <= CAST(@TimesheetCreatedEndDate as date)))
+AND ((@TimesheetCreatedStartDate IS NULL AND @TimesheetCreatedEndDate IS NULL) OR (CAST(T.CapturedDate as date) >= CAST(@TimesheetCreatedStartDate as date) AND CAST(T.CapturedDate as date) <= CAST(@TimesheetCreatedEndDate as date)))
 group by 
  AP.ItemCode,  
   T.TimesheetID,  

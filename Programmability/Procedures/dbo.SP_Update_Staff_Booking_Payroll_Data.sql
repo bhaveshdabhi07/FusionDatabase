@@ -45,6 +45,9 @@ DECLARE @PayrollStaffStatus int = (select Convert(int,SettingValue) from SystemS
 DECLARE @PayrollStaffBookingStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'PAYROLL_STAFF_BOOKING_STATUS')
 DECLARE @PostedStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'POSTED_STATUS_FOR_TIMESHEET_CREATE')
 
+
+select @PayrollStaffStatus
+
 IF(ISNULL(@PayrollStaffStatus,'') != '')
 BEGIN
 update SB
@@ -74,7 +77,7 @@ AND (@Assignee IS NULL OR SC.StaffCalendarID IN (select StaffCalendarID from @St
 AND ((@TimesheetCreatedStartDate IS NULL AND @TimesheetCreatedEndDate IS NULL) OR (CAST(T.CapturedDate as date) >= CAST(@TimesheetCreatedStartDate as date) AND CAST(T.CapturedDate as date) <= CAST(@TimesheetCreatedEndDate as date)))
 AND (SB.StatusID = @PostedStatus)
 END
-
+SELECT StaffCalendarID from StaffCalendar where CharIndex(',' + convert(varchar,StaffCalendarID) +',' ,  ',' + @BookingIDs + ',') > 0
 IF(@BookingIDs IS NOT NULL)
 BEGIN
 	DECLARE @bookingid int
@@ -96,7 +99,7 @@ BEGIN
 			set StaffCalendarStatusID = @PayrollStaffBookingStatus
 			where StaffCalendarID = @bookingid
 		END
-	    FETCH NEXT FROM emp_cursor INTO @bookingid
+	    FETCH NEXT FROM booking_cursor INTO @bookingid
 	END
 	CLOSE booking_cursor;
 	DEALLOCATE booking_cursor;
