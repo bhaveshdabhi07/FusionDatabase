@@ -287,7 +287,9 @@ ReportedProblemSubTypeName varchar(100),
 LinkedTickets varchar(1000),
 LinkedTicketAssignee varchar(500),
 AdditionalText1 varchar(500),
-AdditionalText2 varchar(500)
+AdditionalText2 varchar(500),
+ResolutionTypeText varchar(100),
+[Description] varchar(500),
 )  
   
 Declare @RowCount int  
@@ -515,7 +517,9 @@ where TicketID=T.ticketID
         ,'"},{"_":"',','),'$[0]._'),
 	(select top 1 s.Firstname + ' ' + s.Surname + '~' + (ISNULL(s.StaffPicture,'')) from LinkedTicketMapping ltm join Tickets lt on ltm.LinkedTicketID=lt.ticketID join Users u on lt.userID=u.UserID join Staff s on u.StaffID=s.StaffID where ltm.TicketID = T.ticketID order by LinkTicketMappingID desc),
 	T.AdditionalText1,
-	T.AdditionalText2
+	T.AdditionalText2,
+	(CASE WHEN T.ResolutionType IS NOT NULL THEN (select Value from Lookup where Class='ResolutionType' and LookupID=T.ResolutionType) ELSE '' END) as ResolutionTypeText,
+	 ISNULL(T.tResults,'') as Description
 From Tickets T WITH(NOLOCK)
 Left Join (Select MAX(EntityContactID) as EntityContactID, TicketID From TicketContacts Group By TicketID) TC
 	ON T.TicketID = TC.TicketID
@@ -804,7 +808,9 @@ where TicketID=T.ticketID
         ,'"},{"_":"',','),'$[0]._'),
 		(select top 1 s.Firstname + ' ' + s.Surname from LinkedTicketMapping ltm join Tickets lt on ltm.LinkedTicketID=lt.ticketID join Users u on lt.userID=u.UserID join Staff s on u.StaffID=s.StaffID where ltm.TicketID = T.ticketID order by LinkTicketMappingID desc),
 	T.AdditionalText1,
-	T.AdditionalText2
+	T.AdditionalText2,
+	(CASE WHEN T.ResolutionType IS NOT NULL THEN (select Value from Lookup where Class='ResolutionType' and LookupID=T.ResolutionType) ELSE '' END) as ResolutionTypeText,
+	 ISNULL(T.tResults,'') as Description
 From Tickets T WITH(NOLOCK)
 Left Join (Select MAX(EntityContactID) as EntityContactID, TicketID From TicketContacts Group By TicketID) TC
 	ON T.TicketID = TC.TicketID
