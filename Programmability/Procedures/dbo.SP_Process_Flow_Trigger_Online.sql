@@ -450,7 +450,7 @@ BEGIN
 	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes], [Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode])
 	SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
 	LD.DivisionID, LD.EntityID, LD.EntityContactID, null as [SupplierID], null as [SupplierContactID],
-	LD.SalesConsID as [AssigneeID],(select TOP 1 UserID from LeadStatusLog where LeadID = LD.LeadID order by Date), null  as [ManagerUserID], U.UserID as [ClientManagerUserID],
+	UU.UserID as [AssigneeID],(select TOP 1 UserID from LeadStatusLog where LeadID = LD.LeadID order by Date), null  as [ManagerUserID], U.UserID as [ClientManagerUserID],
 	'frmLeadDetails', LD.LeadID , LS.Value as [Status], LT.Value as [Type], LD.[Description] , A.[Address] ,
 	0 as [RequiresDelivery], A.[DeliveryAddress], A.City, A.Region, A.Country, A.Code
 	FROM LeadDetails LD
@@ -462,6 +462,8 @@ BEGIN
 		ON LD.EntityID = E.EntityID 
 	LEFT JOIN (SELECT UserID, StaffID FROM Users) U
 		ON E.SalesConsID = U.StaffID 
+		LEFT JOIN (SELECT UserID, StaffID FROM Users) UU
+		ON LD.SalesConsID = UU.StaffID 
 	LEFT JOIN (SELECT EntityID, MAx(EntityAddressID) as [EntityAddressID] FROM EntityAddress where AddressType like '%Phys%' or AddressType like '%deliver%' OR AddressType like '%street%' Group By EntityID ) EA
 		ON LD.EntityID = EA.EntityID 
 	LEFT JOIN (SELECT EntityAddressID,[EntityID], (isnull(Address1,'') + isnull(' ' + Address2,'') + isnull(' ' + Address3,'') + isnull(', ' + City,'') + isnull(', ' + Region,'')) as [Address] ,
