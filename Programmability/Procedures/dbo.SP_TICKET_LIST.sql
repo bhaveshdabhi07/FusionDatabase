@@ -167,10 +167,10 @@ AS
 ------------------------------------------------
 --created by    : 
 --created date  :
---modified by   : dylan
---date modified : 2024/03/15
---comment		: massive optimisations for memory grant planning. touch my left joins and i will actually kill you.
---				: reduced temp table column size for another massive perfromance gain. nvarchar max will no longer be tolerated.
+--modified by   : hashir
+--date modified : 2024/05/27
+--comment		: Implemented Resolution type and Description into the Ticket Manager.
+--				:
 ------------------------------------------------
 
 DECLARE @CompleteSettingValue varchar(10) = (Select Settingvalue From SystemSetting where SettingName = 'TICKET_COMPLETED_STATUS')
@@ -287,7 +287,9 @@ ReportedProblemSubTypeName varchar(100),
 LinkedTickets varchar(1000),
 LinkedTicketAssignee varchar(500),
 AdditionalText1 varchar(500),
-AdditionalText2 varchar(500)
+AdditionalText2 varchar(500),
+ResolutionTypeText varchar(100),
+[Description] varchar(500),
 )  
   
 Declare @RowCount int  
@@ -515,7 +517,9 @@ where TicketID=T.ticketID
         ,'"},{"_":"',','),'$[0]._'),
 	(select top 1 s.Firstname + ' ' + s.Surname + '~' + (ISNULL(s.StaffPicture,'')) from LinkedTicketMapping ltm join Tickets lt on ltm.LinkedTicketID=lt.ticketID join Users u on lt.userID=u.UserID join Staff s on u.StaffID=s.StaffID where ltm.TicketID = T.ticketID order by LinkTicketMappingID desc),
 	T.AdditionalText1,
-	T.AdditionalText2
+	T.AdditionalText2,
+	ISNULL(LRT.Value,'') as ResolutionTypeText,
+	 ISNULL(T.tResults,'') as Description
 From Tickets T WITH(NOLOCK)
 Left Join (Select MAX(EntityContactID) as EntityContactID, TicketID From TicketContacts Group By TicketID) TC
 	ON T.TicketID = TC.TicketID
@@ -531,6 +535,11 @@ Left Join Lookup DIV
 left join Lookup ticksour
 	on T.TicketSourceID = ticksour.LookupID 
 	AND ticksour.Class = 'TicketSource'
+
+left join Lookup LRT
+	on T.ResolutionType = LRT.LookupID 
+	AND LRT.Class = 'ResolutionType'
+
 left join Lookup dep
 	on T.DepartmentID = dep.LookupID 
 	AND dep.Class = 'jobdepartment'
@@ -804,7 +813,9 @@ where TicketID=T.ticketID
         ,'"},{"_":"',','),'$[0]._'),
 		(select top 1 s.Firstname + ' ' + s.Surname from LinkedTicketMapping ltm join Tickets lt on ltm.LinkedTicketID=lt.ticketID join Users u on lt.userID=u.UserID join Staff s on u.StaffID=s.StaffID where ltm.TicketID = T.ticketID order by LinkTicketMappingID desc),
 	T.AdditionalText1,
-	T.AdditionalText2
+	T.AdditionalText2,
+	ISNULL(LRT.Value,'') as ResolutionTypeText,
+	 ISNULL(T.tResults,'') as Description
 From Tickets T WITH(NOLOCK)
 Left Join (Select MAX(EntityContactID) as EntityContactID, TicketID From TicketContacts Group By TicketID) TC
 	ON T.TicketID = TC.TicketID
@@ -820,6 +831,11 @@ Left Join Lookup DIV
 left join Lookup ticksour
 	on T.TicketSourceID = ticksour.LookupID 
 	AND ticksour.Class = 'TicketSource'
+
+left join Lookup LRT
+	on T.ResolutionType = LRT.LookupID 
+	AND LRT.Class = 'ResolutionType'
+
 left join Lookup dep
 	on T.DepartmentID = dep.LookupID 
 	AND dep.Class = 'jobdepartment'
