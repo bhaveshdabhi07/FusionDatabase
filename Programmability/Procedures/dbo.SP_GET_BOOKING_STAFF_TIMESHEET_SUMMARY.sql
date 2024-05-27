@@ -14,9 +14,9 @@ AS
 
 --Created by : BHAVESH DABHI
 --Created date : 2024/05/06
---Modified by : BHAVESH DABHI
---Last modified : 2024/05/15
---Comments    : Added Shift Status and Shift Status color
+--Modified by : Mubin Saiyed
+--Last modified : 2024/05/24
+--Comments    : Solved timesheet duplicate display issue
 
 if @Length = -1 Set @Length = 2147483647
 
@@ -81,9 +81,8 @@ join StaffCalendar SC ON tm.DocID = SC.StaffCalendarID
 join StaffBookingDate SBD on SBD.StaffCalendarID = SC.StaffCalendarID AND tm.TimesheetDate = CONVERT(DATETIME, CONVERT(CHAR(8), SBD.Date, 112) + ' ' + CONVERT(CHAR(8), SBD.StartTime, 108))
 AND sf.StaffID = SBD.StaffID AND tm.ModuleID = SBD.ModuleID AND tm.ProjectID = SC.ProjectID AND tm.EntityID = SC.EntityID
 left join Lookup sst on SBD.StatusID = sst.LookupID
-left join (select * from StatusViewColumn where ClassType = 'DevApptStatus' and isListStatus = 1
- and (UserID = @UserID OR RoleID = @RoleID)) svc
-on svc.StatusID = dev.DevApptStatus
+left join (select * from StatusViewColumn where ClassType = 'DevApptStatus' and isListStatus = 1) svc
+on svc.StatusID = dev.DevApptStatus and (svc.UserID = @UserID OR svc.RoleID = @RoleID)
 where lkp.Class='devapptstatus' and sf.isActive='true' and tm.HoursDone is not null
 AND tm.DocID = @StaffCalendarID
 

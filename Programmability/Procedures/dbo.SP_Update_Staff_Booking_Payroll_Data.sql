@@ -15,7 +15,13 @@ CREATE PROCEDURE [dbo].[SP_Update_Staff_Booking_Payroll_Data]
 @TimesheetCreatedEndDate datetime = null
 )
 AS
-
+/***************************************************************************  
+Created by        :      
+Created date      :      
+Last modified by  :     Mubin Saiyed  
+Last modified     :     2024/05/24  
+Comments    :     solved payroll status update issue  
+***************************************************************************/
 Declare @JobRoleIDs Table    
 (    
   JobRoleID int    
@@ -44,9 +50,6 @@ END
 DECLARE @PayrollStaffStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'PAYROLL_STAFF_SHIFT_BOOKING_STATUS')
 DECLARE @PayrollStaffBookingStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'PAYROLL_STAFF_BOOKING_STATUS')
 DECLARE @PostedStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'POSTED_STATUS_FOR_TIMESHEET_CREATE')
-
-
-select @PayrollStaffStatus
 
 IF(ISNULL(@PayrollStaffStatus,'') != '')
 BEGIN
@@ -77,7 +80,6 @@ AND (@Assignee IS NULL OR SC.StaffCalendarID IN (select StaffCalendarID from @St
 AND ((@TimesheetCreatedStartDate IS NULL AND @TimesheetCreatedEndDate IS NULL) OR (CAST(T.CapturedDate as date) >= CAST(@TimesheetCreatedStartDate as date) AND CAST(T.CapturedDate as date) <= CAST(@TimesheetCreatedEndDate as date)))
 AND (SB.StatusID = @PostedStatus)
 END
-SELECT StaffCalendarID from StaffCalendar where CharIndex(',' + convert(varchar,StaffCalendarID) +',' ,  ',' + @BookingIDs + ',') > 0
 IF(@BookingIDs IS NOT NULL)
 BEGIN
 	DECLARE @bookingid int

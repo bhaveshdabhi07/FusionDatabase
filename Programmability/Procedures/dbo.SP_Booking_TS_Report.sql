@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE PROCEDURE [dbo].[SP_Booking_TS_Report]  
+CREATE PROCEDURE [dbo].[SP_Booking_TS_Report]
 (  
  @StartDate datetime = null,  
  @EndDate datetime = null,  
@@ -16,9 +16,9 @@ AS
 --------------------------------------------  
 --Created By		:   
 --Created Date		:  
---Modified by		:  Bhavesh Dabhi  
---Modified Date		:  16/05/2024  
---Comments			:  Resolved Assignee comma issue
+--Modified by		:  Mubin Saiyed  
+--Modified Date		:  24/05/2024  
+--Comments			:  change timesheet capture date fitler work on capture date
 --------------------------------------------  
 
 Select  

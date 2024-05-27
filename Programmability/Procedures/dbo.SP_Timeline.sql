@@ -34,9 +34,9 @@ AS
 /***************************************************************************  
 Created by        :      
 Created date      :      
-Last modified by  :     dylan auton  
-Last modified     :     2022/11/14  
-Comments    :     made SP readable  
+Last modified by  :     mubin saiyed  
+Last modified     :     2024/05/24  
+Comments    :     solved non admin username not showing issue  
 ***************************************************************************/  
 --DECLARE @IsDeal bit=NULL  
 --DECLARE @LeadId int=NULL  
