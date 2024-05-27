@@ -38,7 +38,7 @@ Select
 	SB.EndTime,
 	SB.StaffID,
 	ISNULL(S.StaffNum,'') as StaffNum,
-	S.Firstname + ' ' + S.Surname as StaffName,
+	ISNULL(S.Firstname,'') + ' ' + ISNULL(S.Surname,'') as StaffName,
 	MAX(JRD.DivisionID) as DivisionID,
 	ISNULL(SHT.Value,'None') as [ShiftType],
 	Convert(decimal(18,2),ISNULL(SB.Payrate,0)) as [Payrate],
