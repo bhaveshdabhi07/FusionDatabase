@@ -34,9 +34,9 @@ AS
 /***************************************************************************  
 Created by        :      
 Created date      :      
-Last modified by  :     dylan auton  
-Last modified     :     2022/11/14  
-Comments    :     made SP readable  
+Last modified by  :     mubin saiyed  
+Last modified     :     2024/05/24  
+Comments    :     solved non admin username not showing issue  
 ***************************************************************************/  
 --DECLARE @IsDeal bit=NULL  
 --DECLARE @LeadId int=NULL  
@@ -1775,7 +1775,7 @@ from
   
   select   
    CONVERT(varchar, l.StaffCalendarID) + '##StatusLog' AS [key],   
-   l.UserID,   
+   u.UserID,   
    null as EntityID,  
    '' as Company,   
    null as EntityContactID,   
@@ -1783,7 +1783,7 @@ from
    'StatusLog' AS Expr1,  
    null as Looup,
    '' AS SubSubType,
-   s.StaffID as CreatedBy,   
+   u.UserID as CreatedBy,   
    isnull(lkp2.Value,'-') + ' => ' + lkp1.Value AS Description,   
    '' AS Subject,   
    l.[Date] as DateCreated,   
@@ -1791,7 +1791,7 @@ from
    isnull(lkp2.Value,'-') + ' => ' + lkp1.Value AS Expr6,   
    null as DivID,   
    s.Firstname + ' ' + s.Surname AS  Created_By,   
-   l.UserID as AssignedTo,   
+   u.UserID as AssignedTo,   
    0 AS Perc,   
    CONVERT(int, l.StaffCalendarID) AS ID,   
    l.[Date] AS StartDate,   
@@ -1802,8 +1802,10 @@ from
    l.Reason as Comments,
    '' as ModifiedBy
   from StaffBookingStatus_Log l  
+    left join Users u  
+   on l.UserID = u.UserID  
   left join Staff s   
-   on l.UserID = s.StaffID  
+   on u.StaffID = s.StaffID  
   left join lookup lkp1   
    on l.NewStatusID=lkp1.LookupID  
   left join lookup lkp2   

@@ -15,7 +15,13 @@ CREATE PROCEDURE [dbo].[SP_Update_Staff_Booking_Payroll_Data]
 @TimesheetCreatedEndDate datetime = null
 )
 AS
-
+/***************************************************************************  
+Created by        :      
+Created date      :      
+Last modified by  :     Mubin Saiyed  
+Last modified     :     2024/05/24  
+Comments    :     solved payroll status update issue  
+***************************************************************************/
 Declare @JobRoleIDs Table    
 (    
   JobRoleID int    
@@ -74,7 +80,6 @@ AND (@Assignee IS NULL OR SC.StaffCalendarID IN (select StaffCalendarID from @St
 AND ((@TimesheetCreatedStartDate IS NULL AND @TimesheetCreatedEndDate IS NULL) OR (CAST(T.CapturedDate as date) >= CAST(@TimesheetCreatedStartDate as date) AND CAST(T.CapturedDate as date) <= CAST(@TimesheetCreatedEndDate as date)))
 AND (SB.StatusID = @PostedStatus)
 END
-
 IF(@BookingIDs IS NOT NULL)
 BEGIN
 	DECLARE @bookingid int
@@ -96,7 +101,7 @@ BEGIN
 			set StaffCalendarStatusID = @PayrollStaffBookingStatus
 			where StaffCalendarID = @bookingid
 		END
-	    FETCH NEXT FROM emp_cursor INTO @bookingid
+	    FETCH NEXT FROM booking_cursor INTO @bookingid
 	END
 	CLOSE booking_cursor;
 	DEALLOCATE booking_cursor;
