@@ -78,6 +78,7 @@
   [StaffCalendarID] [int] NULL,
   [PublicID] [uniqueidentifier] NULL,
   [StorageName] [uniqueidentifier] NULL,
+  [StaffBookingDateID] [int] NULL,
   CONSTRAINT [PK_EntityDocuments] PRIMARY KEY CLUSTERED ([EntityDocumentID])
 )
 ON [PRIMARY]
