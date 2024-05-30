@@ -15,8 +15,8 @@ AS
 --Created By		:   
 --Created Date		:  
 --Modified by		:  Bhavesh Dabhi  
---Modified Date		:  22/05/2024  
---Comments			:  Added Account Number, TimesheetID,Total Doc and Email in the list
+--Modified Date		:  28/05/2024  
+--Comments			:  Added null handling for staff name
 --------------------------------------------  
 DECLARE @PayrollStaffStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'PAYROLL_STAFF_SHIFT_BOOKING_STATUS')
 
@@ -38,7 +38,7 @@ Select
 	SB.EndTime,
 	SB.StaffID,
 	ISNULL(S.StaffNum,'') as StaffNum,
-	S.Firstname + ' ' + S.Surname as StaffName,
+	ISNULL(S.Firstname,'') + ISNULL(' ' + S.Surname,'') as StaffName,
 	MAX(JRD.DivisionID) as DivisionID,
 	ISNULL(SHT.Value,'None') as [ShiftType],
 	Convert(decimal(18,2),ISNULL(SB.Payrate,0)) as [Payrate],
