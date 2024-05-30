@@ -337,21 +337,21 @@ s.IDNum,
 s.Tel,  
 s.Cell,  
 s.Email,  
-s.Address1,  
-s.Address2,  
-s.Address3,  
-s.Code,  
-s.CityID,  
-s.StateID,  
-s.CountryID,  
-s.POAddress1,  
+spha.Address1,  
+spha.Address2,  
+spha.Address3,  
+spha.Code,  
+spha.City CityID,  
+spha.Region StateID,  
+spha.Country CountryID,  
+spa.Address1 POAddress1,  
 s.Surname,  
-s.POAddress2,  
-s.POAddress3,  
-s.POCode,  
-s.POCityID,  
-s.POStateID,  
-s.POCountryID,  
+spa.Address2 POAddress2,  
+spa.Address3 POAddress3,  
+spa.Code POCode,  
+spa.City POCityID,  
+spa.State POStateID,  
+spa.Country POCountryID,  
 s.JobDiscr,  
 s.SendEmail,  
 s.SendSMS,  
@@ -469,11 +469,11 @@ left join Lookup pt on s.PositionTypeId = pt.LookupID
 left join Lookup pl1 on s.PrefferedLanguage1 = pl1.LookupID  
 left join Lookup pl2 on s.PrefferedLanguage2 = pl2.LookupID  
 left join Lookup fn on s.ForeignNationalID = fn.LookupID
-left join (select TOP 1 * from StaffAddress where AddressType = 'Physical Address')spha on s.StaffID = spha.StaffID  
-left join (select TOP 1 * from StaffAddress where AddressType = 'Postal Address') spa on s.StaffID = spa.StaffID  
-left join (select TOP 1 * from StaffAddress where AddressType = 'Next Of Kin Address1') sk1 on s.StaffID = sk1.StaffID  
-left join (select TOP 1 * from StaffAddress where AddressType = 'Next Of Kin Address2') sk2 on s.StaffID = sk2.StaffID  
-left join (select TOP 1 * from staffMedical_ApprovalPending) sma on s.StaffID = sma.StaffID  
+left join (select * from StaffAddress where AddressType = 'Physical Address')spha on s.StaffID = spha.StaffID  
+left join (select * from StaffAddress where AddressType = 'Postal Address') spa on s.StaffID = spa.StaffID  
+left join (select * from StaffAddress where AddressType = 'Next Of Kin Address1') sk1 on s.StaffID = sk1.StaffID  
+left join (select * from StaffAddress where AddressType = 'Next Of Kin Address2') sk2 on s.StaffID = sk2.StaffID  
+left join (select * from staffMedical_ApprovalPending) sma on s.StaffID = sma.StaffID  
 left join Lookup mat on s.MaritalStatus = mat.LookupID  
 left join (select StaffID,Firstname,Surname,StaffPicture from Staff) appr1 on s.Appr1 = appr1.StaffID  
 left join (select StaffID,Firstname,Surname,StaffPicture from Staff) appr2 on s.Appr2 = appr2.StaffID  
