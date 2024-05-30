@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE VIEW [dbo].[V_MOD_MODAS]
+CREATE   VIEW [dbo].[V_MOD_MODAS]
 as
 select m.ModuleID,
 m.ProjectID,
@@ -14,7 +14,8 @@ ma.EndDate as MAEndDate,
 ma.StaffID as MAStaffID,
 m.TMComRequired,
 m.TMrefRequired,
-m.DisableBillingStatus
+m.DisableBillingStatus,
+m.BillingStatusID
 from Modules m
 join ModuleAssignees ma
 on m.ModuleID = ma.ModuleID

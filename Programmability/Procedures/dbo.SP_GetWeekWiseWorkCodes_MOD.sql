@@ -73,7 +73,8 @@ SELECT Distinct  Top(@TotalCount) moda.ModuleID as ID, moda.ProjectID as Foreign
 ) as Name,
 moda.TMComRequired,
 moda.TMrefRequired,
-moda.DisableBillingStatus
+moda.DisableBillingStatus,
+moda.BillingStatusID
 FROM V_MOD_MODAS moda
 WHERE 
 ((@IsAll=0 and moda.ProjectID=@ProjectID) or   @IsAll=1)
