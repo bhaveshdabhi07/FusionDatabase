@@ -350,7 +350,7 @@ spa.Address2 POAddress2,
 spa.Address3 POAddress3,  
 spa.Code POCode,  
 spa.City POCityID,  
-spa.State POStateID,  
+spa.Region POStateID,  
 spa.Country POCountryID,  
 s.JobDiscr,  
 s.SendEmail,  
@@ -469,10 +469,8 @@ left join Lookup pt on s.PositionTypeId = pt.LookupID
 left join Lookup pl1 on s.PrefferedLanguage1 = pl1.LookupID  
 left join Lookup pl2 on s.PrefferedLanguage2 = pl2.LookupID  
 left join Lookup fn on s.ForeignNationalID = fn.LookupID
-left join (select * from StaffAddress where AddressType = 'Physical Address')spha on s.StaffID = spha.StaffID  
-left join (select * from StaffAddress where AddressType = 'Postal Address') spa on s.StaffID = spa.StaffID  
-left join (select * from StaffAddress where AddressType = 'Next Of Kin Address1') sk1 on s.StaffID = sk1.StaffID  
-left join (select * from StaffAddress where AddressType = 'Next Of Kin Address2') sk2 on s.StaffID = sk2.StaffID  
+left join (select StaffID, Address1, Address2, Address3, Code, City, Region, Country from StaffAddress where AddressType = 'Physical Address')spha on s.StaffID = spha.StaffID  
+left join (select StaffID, Address1, Address2, Address3, Code, City, Region, Country from StaffAddress where AddressType = 'Postal Address') spa on s.StaffID = spa.StaffID  
 left join (select * from staffMedical_ApprovalPending) sma on s.StaffID = sma.StaffID  
 left join Lookup mat on s.MaritalStatus = mat.LookupID  
 left join (select StaffID,Firstname,Surname,StaffPicture from Staff) appr1 on s.Appr1 = appr1.StaffID  
