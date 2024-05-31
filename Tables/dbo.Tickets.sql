@@ -85,6 +85,8 @@
   [ReportedProblemSubType] [int] NULL,
   [AdditionalText1] [varchar](500) NULL,
   [AdditionalText2] [varchar](500) NULL,
+  [ResolutionMethodID] [int] NULL,
+  [TicketDescription] [varchar](8000) NULL,
   CONSTRAINT [PK_Tickets] PRIMARY KEY CLUSTERED ([ticketID])
 )
 ON [PRIMARY]
