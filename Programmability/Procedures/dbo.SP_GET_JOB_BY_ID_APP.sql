@@ -5,6 +5,12 @@ CREATE PROCEDURE [dbo].[SP_GET_JOB_BY_ID_APP]
 @UserID as int
 AS  
 
+--Created by : 
+--Created date : 
+--Modified by : Bhavesh Dabhi
+--Last modified : 2024/05/31
+--Comments    : Changed the column name from DivID as DivisionID 
+
 DECLARE @DisplayAccountNumber varchar(10) = (select SettingValue from SystemSetting where SettingName = 'DISPLAY_ACCOUNT_NUMBER_WITH_COMPANY')
 Declare @EnableJobTypeConfig varchar(50)    
 set @EnableJobTypeConfig = (select SettingValue from SystemSetting where SettingName = 'LOAD_JOBS_BASED_ON_JOB_TYPES') 
@@ -88,7 +94,7 @@ p.SignOffComments,
 p.SignOffDate,  
 p.InvoiceEntityID,  
 ie.Company as InvoiceEntity,  
-p.DivID,  
+p.DivID as DivisionID,  
 p.CreatedFromProjectID,  
 p.ProjPriority as PriorityID,  
 (select TOP 1 ContainerID from ProjectContainers where ProjectID = p.ProjectID) as ProjectorContainerID,
@@ -112,8 +118,7 @@ ISNULL(jt.Colour,'#000000') as JobTypeColor,
 '#000000' as [JobSubTypeColor],  
  typ.Value as ClientType,    
  styp.Value as ClientSubType,  
- DIV.Value as [Division],    
- P.DivID, 
+ DIV.Value as [Division],  
   ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = P.ProjectStateID AND isListStatus = 1 AND ClassType = 'ProjectState' and ((@EnableJobTypeConfig = 'TRUE' AND CharIndex(',' + convert(varchar,LinkTo) +',' ,
  ',' + CAST(p.ProjectTypeID as varchar(50)) + ',') > 0) OR (@EnableJobTypeConfig = 'FALSE' AND LinkTo IS NULL)) ),    
    ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleID AND StatusID = P.ProjectStateID AND isListStatus = 1 AND ClassType = 'ProjectState' and ((@EnableJobTypeConfig = 'TRUE' AND CharIndex(',' + convert(varchar,LinkTo) +',' 
