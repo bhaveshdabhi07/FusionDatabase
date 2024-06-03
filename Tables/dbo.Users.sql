@@ -144,7 +144,6 @@
   [DefaultLeadSalesboardID] [int] NULL,
   [UpdatePasswordOnLogin] [bit] NULL,
   [IgnoreOTPOnLogin] [bit] NULL,
-  [IsNotSystemUser] [bit] NULL,
   CONSTRAINT [PK_Users] PRIMARY KEY CLUSTERED ([UserID])
 )
 ON [PRIMARY]
