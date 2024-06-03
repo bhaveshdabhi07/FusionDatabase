@@ -147,7 +147,10 @@ s.CriminalRecord,
 s.DoNotShowBDMsgBoard,
 s.PrefferedLanguage1 as PreferredLanguage1,
 s.PrefferedLanguage2 as PreferredLanguage2,
-s.VisaTypeID
+s.VisaTypeID,
+s.CosttoCompany,
+s.PayRate,
+s.BillingRate
 from Staff s
 left join PerformanceMgmtKPA kpa on s.StaffID = kpa.StaffID
 left join Users u on s.StaffID = u.StaffID
