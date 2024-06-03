@@ -8,15 +8,16 @@ CREATE PROCEDURE [dbo].[SP_Staff_Booking_Invoicing_Report]
 @CreatedBy nvarchar(max) = null,
 @Status nvarchar(max) = null,
 @ClientName varchar(500) = null,
-@BookingIDs nvarchar(max) = null
+@BookingIDs nvarchar(max) = null,
+@JobRoles nvarchar(max) = null
 )
 AS
 --------------------------------------------  
 --Created By		:   
 --Created Date		:  
 --Modified by		:  Bhavesh Dabhi  
---Modified Date		:  28/05/2024  
---Comments			:  Added null handling for staff name
+--Modified Date		:  30/05/2024  
+--Comments			:  Added Job Roles Filter
 --------------------------------------------  
 DECLARE @PayrollStaffStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'PAYROLL_STAFF_SHIFT_BOOKING_STATUS')
 
@@ -113,6 +114,7 @@ AND (@DivisionID is null OR CharIndex(',' + convert(varchar,JRD.DivisionID) +','
 AND (@Status IS NULL OR CharIndex(',' + convert(varchar,SC.StaffCalendarStatusID) +',' ,  ',' + @Status + ',') > 0)
 AND ((@StartDate IS NULL AND @EndDate IS NULL) OR (CAST(SB.Date as date) >= CAST(@StartDate as date) AND CAST(SB.Date as date) <= CAST(@EndDate as date)))
 AND (@BookingIDs IS NULL OR CharIndex(',' + convert(varchar,SC.StaffCalendarID) +',' ,  ',' + @BookingIDs + ',') > 0)
+AND (@JobRoles is null OR CharIndex(',' + convert(varchar,SC.JobRoleID) +',' ,  ',' + @JobRoles + ',') > 0)
 AND (SB.StatusID = @PayrollStaffStatus)
 group by 
 SC.StaffCalendarID,
