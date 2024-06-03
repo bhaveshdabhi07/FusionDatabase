@@ -135,6 +135,7 @@
   [PassportNo] [varchar](100) NULL,
   [AlternateNo] [varchar](100) NULL,
   [IsHighPriority] [bit] NULL,
+  [IsSendAccountTo] [bit] NULL,
   CONSTRAINT [PK_EntityContact] PRIMARY KEY CLUSTERED ([EntityContactID])
 )
 ON [PRIMARY]

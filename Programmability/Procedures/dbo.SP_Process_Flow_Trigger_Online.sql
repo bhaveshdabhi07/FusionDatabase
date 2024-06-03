@@ -12,9 +12,9 @@ AS
 
 --Created by		:      Bhavesh Dabhi
 --Created date      :      2021/06/24 13:10
---Modified by		:      Hashir
---Last modified     :      2024/05/27
---Comment			:	   Changed AssigneeID from StaffID to UserID in Deal process flow
+--Modified by		:      Bhavesh Dabhi
+--Last modified     :      2024/06/03
+--Comment			:	   Added Staff and Manager ID for the fleet fine status
 
 /*
 --SP Test Params
@@ -1323,7 +1323,7 @@ BEGIN
 END
 
 --REQUISITION
-IF lower(@TriggerArea) = 'fleet'  
+IF lower(@TriggerArea) = 'fleet'  and LOWER(@TriggerField) != 'finestatus'  
 BEGIN
 	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes])
 	SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
@@ -1338,6 +1338,31 @@ BEGIN
 	LEFT JOIN Lookup LT
 		ON LT.LookupID = M.ServiceInterval 
 	WHERE M.fleetID = @TriggerID 
+END
+
+IF lower(@TriggerArea) = 'fleet'  and LOWER(@TriggerField) = 'finestatus'  
+BEGIN
+	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes])
+	SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
+	M.DivisionID, null  as [ClientID], null as [ContactID], M.ServicePartnerID as [SupplierID], S.InvoiceTo  as [SupplierContactID],
+	U.UserID as [AssigneeID],null as CreatedBy,  UM.UserID  as [ManagerUserID], null   as [ClientManagerUserID],
+	'frmFleet',null DocNo , LS.Value as [Status], LT.Value as [Type], null   as [Notes]
+	FROM FleetFine FF
+	JOIN FleetDetails M
+		ON FF.FleetID = M.fleetID
+	LEFT JOIN (SELECT EntityID, InvoiceTo  FROM Entity ) S
+		ON M.ServicePartnerID = S.EntityID 
+	LEFT JOIN Lookup LS
+		ON LS.LookupID = M.StatusID
+	LEFT JOIN Lookup LT
+		ON LT.LookupID = M.ServiceInterval 
+	LEFT JOIN Staff Stf
+		ON FF.DriverStaffID = Stf.StaffID 
+	LEFT JOIN (SELECT StaffID, UserID FROM Users) UM
+		ON Stf.Appr1 = UM.StaffID OR Stf.Appr2 = UM.StaffID OR Stf.Appr3 = UM.StaffID 
+	LEFT JOIN Users U
+		ON STF.StaffID = U.StaffID 
+	WHERE FF.FleetFineID = @TriggerID 
 END
 
 
