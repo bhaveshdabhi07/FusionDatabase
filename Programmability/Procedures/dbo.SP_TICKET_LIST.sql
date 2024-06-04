@@ -53,7 +53,8 @@ CREATE PROCEDURE [dbo].[SP_TICKET_LIST](
 @CreatedByList nvarchar(max) = null,
 @ShowArchived as BIT = 0,
 @ReportedProblemType nvarchar(max) = null,
-@ReportedProblemSubType nvarchar(max) = null
+@ReportedProblemSubType nvarchar(max) = null,
+@ResolutionMethodList nvarchar(max) = NULL 
 )  
 AS 
 --DECLARE @Start int =0  
@@ -167,9 +168,9 @@ AS
 ------------------------------------------------
 --created by    : 
 --created date  :
---modified by   : hashir
---date modified : 2024/05/27
---comment		: Implemented Resolution type and Description into the Ticket Manager.
+--modified by   : Mubin
+--date modified : 2024/05/30
+--comment		: Added Resolution Method and Ticket Description
 --				:
 ------------------------------------------------
 
@@ -290,6 +291,8 @@ AdditionalText1 varchar(500),
 AdditionalText2 varchar(500),
 ResolutionTypeText varchar(100),
 [Description] varchar(500),
+ResolutionMethodText varchar(100),
+TicketDescription varchar(5000)
 )  
   
 Declare @RowCount int  
@@ -519,7 +522,9 @@ where TicketID=T.ticketID
 	T.AdditionalText1,
 	T.AdditionalText2,
 	ISNULL(LRT.Value,'') as ResolutionTypeText,
-	 ISNULL(T.tResults,'') as Description
+	 ISNULL(T.tResults,'') as Description,
+	 ISNULL(LMT.Value,'') as ResolutionMethodText,
+	 T.TicketDescription as TicketDescription
 From Tickets T WITH(NOLOCK)
 Left Join (Select MAX(EntityContactID) as EntityContactID, TicketID From TicketContacts Group By TicketID) TC
 	ON T.TicketID = TC.TicketID
@@ -535,11 +540,9 @@ Left Join Lookup DIV
 left join Lookup ticksour
 	on T.TicketSourceID = ticksour.LookupID 
 	AND ticksour.Class = 'TicketSource'
-
 left join Lookup LRT
 	on T.ResolutionType = LRT.LookupID 
 	AND LRT.Class = 'ResolutionType'
-
 left join Lookup dep
 	on T.DepartmentID = dep.LookupID 
 	AND dep.Class = 'jobdepartment'
@@ -613,7 +616,6 @@ Left Join @ExistingTicketIDs EXTIC
 	ON T.TicketID = EXTIC.TicketID
 Left Join (SELECT ProjectID,TicketID,ProjectName FROM Projects) P
 	ON T.ticketID = P.TicketID
-
 LEFT JOIN @tblTicketTypes WTT
 	ON WTT.TicketTypeID = TT.LookupID
 LEFT JOIN @tblTicketStatus WTS
@@ -625,12 +627,10 @@ LEFT JOIN @LinkedTicketAssigneeTicketIDs LTA
 LEFT JOIN UserDivisions UD
 	ON UD.USerID = @UserID 
 	AND UD.DivisionID = T.DivID
+left join Lookup LMT
+	on T.ResolutionMethodID = LMT.LookupID 
+	AND LMT.Class = 'ResolutionMethod'
 Where ISNULL(T.IsComplete,0) = 0
---AND (@IsAdmin = 1 OR  
---(@IsAdmin = 0 AND ISNULL(@IsTechnician,0) = 1  AND (T.UserID = @UserID  )) OR  
---(@IsAdmin = 0 AND ISNULL(@IsTicketManager,0) = 1) OR  
---(@IsAdmin = 0 AND ISNULL(@IsTechnician,0) = 0 AND ISNULL(@IsTicketManager,0) = 0 AND DIVENT.EntityID IS NOT NULL)
---)  
 AND (@IsAdmin = 1 OR (@IsAdmin = 0 AND ISNULL(@IsClientUser,0) = 1 AND DIVENT.EntityID IS NOT NULL) OR (@IsAdmin = 0 AND ISNULL(@IsClientUser,0) = 0))
 AND (ISNULL(@search,'') = '' OR (CHARINDEX(@Search,E.Company + ' ' + CAST(T.TicketID AS VARCHAR) + ' ' + T.userID) > 0) )  
 AND EXTIC.TicketID IS NULL  
@@ -692,7 +692,7 @@ and (ISNULL(@Text,'') = '' OR t.tSubj LIKE '%'+@Text+'%' OR Convert(varchar(20),
  OR t.Reference LIKE '%'+@Text+'%' OR TT.Value LIKE '%'+@Text+'%' OR TS.Value LIKE '%'+@Text+'%' OR T.ProbType LIKE '%'+@Text+'%' OR PST.Value LIKE '%'+@Text+'%'
   OR t.tMessage LIKE '%'+@Text+'%' OR SEV.Value LIKE '%'+@Text+'%' OR S.Firstname LIKE '%'+@Text+'%' OR S.Surname LIKE '%'+@Text+'%' 
   OR t.AdditionalText1 LIKE '%'+@Text+'%' OR t.AdditionalText2 LIKE '%'+@Text+'%') 
-
+and (ISNULL(@ResolutionMethodList,'') = '' OR CharIndex(',' + convert(varchar,T.ResolutionMethodID ) +',' ,  ',' + @ResolutionMethodList + ',') > 0)  
 END
 
 
@@ -815,7 +815,9 @@ where TicketID=T.ticketID
 	T.AdditionalText1,
 	T.AdditionalText2,
 	ISNULL(LRT.Value,'') as ResolutionTypeText,
-	 ISNULL(T.tResults,'') as Description
+	 ISNULL(T.tResults,'') as Description,
+	 ISNULL(LMT.Value,'') as ResolutionMethodText,
+	 T.TicketDescription as TicketDescription
 From Tickets T WITH(NOLOCK)
 Left Join (Select MAX(EntityContactID) as EntityContactID, TicketID From TicketContacts Group By TicketID) TC
 	ON T.TicketID = TC.TicketID
@@ -831,11 +833,9 @@ Left Join Lookup DIV
 left join Lookup ticksour
 	on T.TicketSourceID = ticksour.LookupID 
 	AND ticksour.Class = 'TicketSource'
-
 left join Lookup LRT
 	on T.ResolutionType = LRT.LookupID 
 	AND LRT.Class = 'ResolutionType'
-
 left join Lookup dep
 	on T.DepartmentID = dep.LookupID 
 	AND dep.Class = 'jobdepartment'
@@ -910,7 +910,6 @@ Left Join @ExistingTicketIDs EXTIC
 	ON T.TicketID = EXTIC.TicketID
 Left Join (SELECT ProjectID,TicketID,ProjectName FROM Projects) P
 	ON T.ticketID = P.TicketID
-
 LEFT JOIN @tblTicketTypes WTT
 	ON WTT.TicketTypeID = TT.LookupID
 LEFT JOIN @tblTicketStatus WTS
@@ -922,12 +921,10 @@ LEFT JOIN @LinkedTicketAssigneeTicketIDs LTA
 LEFT JOIN UserDivisions UD
 	ON UD.USerID = @UserID 
 	AND UD.DivisionID = T.DivID
+left join Lookup LMT
+	on T.ResolutionMethodID = LMT.LookupID 
+	AND LMT.Class = 'ResolutionMethod'
 Where 
---AND (@IsAdmin = 1 OR  
---(@IsAdmin = 0 AND ISNULL(@IsTechnician,0) = 1  AND (T.UserID = @UserID  )) OR  
---(@IsAdmin = 0 AND ISNULL(@IsTicketManager,0) = 1) OR  
---(@IsAdmin = 0 AND ISNULL(@IsTechnician,0) = 0 AND ISNULL(@IsTicketManager,0) = 0 AND DIVENT.EntityID IS NOT NULL)
---)  
 (ISNULL(@search,'') = '' OR (CHARINDEX(@Search,E.Company + ' ' + CAST(T.TicketID AS VARCHAR) + ' ' + T.userID) > 0) )  
 AND EXTIC.TicketID IS NULL  
 AND ISNULL(T.IsMiTask,0) = 0  
@@ -987,7 +984,9 @@ AND (@FilterTicketsDivision = 'FALSE' OR UD.UserDivisionID IS NOT NULL)
 and (ISNULL(@Text,'') = '' OR t.tSubj LIKE '%'+@Text+'%' OR Convert(varchar(20),t.ticketID) LIKE '%'+@Text+'%' OR E.Company LIKE '%'+@Text+'%' OR EC.FirstName LIKE '%'+@Text+'%' OR EC.Surname LIKE '%'+@Text+'%' OR t.tResults LIKE '%'+@Text+'%'
  OR t.Reference LIKE '%'+@Text+'%' OR TT.Value LIKE '%'+@Text+'%' OR TS.Value LIKE '%'+@Text+'%' OR T.ProbType LIKE '%'+@Text+'%' OR PST.Value LIKE '%'+@Text+'%'
   OR t.tMessage LIKE '%'+@Text+'%' OR SEV.Value LIKE '%'+@Text+'%' OR S.Firstname LIKE '%'+@Text+'%' OR S.Surname LIKE '%'+@Text+'%' OR PR.Value LIKE '%'+@Text+'%'
-  OR t.AdditionalText1 LIKE '%'+@Text+'%' OR t.AdditionalText2 LIKE '%'+@Text+'%') 
+  OR t.AdditionalText1 LIKE '%'+@Text+'%' OR t.AdditionalText2 LIKE '%'+@Text+'%')
+ and (ISNULL(@ResolutionMethodList,'') = '' OR CharIndex(',' + convert(varchar,T.ResolutionMethodID ) +',' ,  ',' + @ResolutionMethodList + ',') > 0)  
+
 
 END
 
@@ -1054,6 +1053,11 @@ WHEN 49 THEN 'TicketWorkDaysDuration'
 WHEN 50 THEN 'LinkedTicketAssignee'
 WHEN 51 THEN 'AdditionalText1'
 WHEN 52 THEN 'AdditionalText2'
+WHEN 53 THEN 'ResolutionTypeText'
+WHEN 54 THEN 'DateCompleted'
+WHEN 55 THEN 'Description'
+WHEN 56 THEN 'ResolutionMethodText'
+WHEN 56 THEN 'TicketDescription'
                      WHEN 0 THEN 'TicketID' END  
   
 SET @DynamicSQL = 'UPDATE #TicketList SET [RowNumber] = R FROM(SELECT TICKETID, ROW_NUMBER() OVER (ORDER BY ' + @Colname + ' ' + ISNULL(@SortOrder,'desc') + ') AS R FROM #TicketList) AS A WHERE A.TicketID = #TicketList.TicketID'  
