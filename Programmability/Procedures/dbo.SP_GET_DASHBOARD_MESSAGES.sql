@@ -342,10 +342,8 @@ From (
 	where @EnableWorkAnniversary='TRUE'
 		AND (S.DateEmployed IS NOT NULL AND MONTH(S.DateEmployed) = MONTH(GETDATE()))
 		AND @IsClient = 0
+		AND S.isActive = 1
 	) A
 order by DAY(A.BirthDate),
 			MONTH(A.BirthDate)
-
-
-
 GO
