@@ -8,9 +8,9 @@ AS
 /***************************************************************************
 Created by        :    Bhavesh Dabhi
 Created date      :    20/03/2024
-Last modified by  :    Bhavesh Dabhi
-Last modified     :    17/05/2024
-Comments		  :		Added Visa Type 
+Last modified by  :    Mubin Saiyed
+Last modified     :    03/06/2024
+Comments		  :		Added Billing Details Fields 
 ***************************************************************************/
 select 
 s.StaffID,
