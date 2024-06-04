@@ -29,39 +29,11 @@ CREATE PROCEDURE [dbo].[SP_TIMESHEET_LIST]
 @BillPeriodStart AS DATETime,        
 @BillPeriodEnd AS DATETime,
 @Divisions AS  Varchar(8000) = null,
+@ProjectManagerIds AS  Varchar(8000) = null,
+
 @SystemID as  Varchar(8000)
 )        
 AS        
---Re-created by : Hal Fynn        
---Re-created date : 2020/03/09 16:51        
---Modified by : Bhavesh Dabhi
---Last modified : 10-08-2021
---Comments    : Added filter for status selected for user  
-
---DECLARE @Start AS INT = 0        
---DECLARE @Length AS INT =1000000        
---DECLARE @SortBy as int =10        
---DECLARE @SortOrder as  Varchar(8000) = 'DESC'        
---DECLARE @RoleID AS INT =16       
---DECLARE @UserID AS INT =352 --< the user running the report        
---DECLARE @StaffID AS INT      = 351   
---DECLARE @IsAdmin AS bit  =0        
---DECLARE @IsClient AS bit    = 0     
---DECLARE @EntityID AS INT       =0   
---DECLARE @IsRestrict AS bit        = 0
---DECLARE @FromDate AS DATEtime  ='2020-01-14'      
---DECLARE @ToDate AS DATEtime ='2020-09-20'       
---DECLARE @CompanyName AS  Varchar(8000)        
---DECLARE @ProjectName AS  Varchar(8000)        
---DECLARE @ModuleName AS  Varchar(8000)        
---DECLARE @UserName AS  Varchar(8000)        
---DECLARE @ReferenceNo AS  Varchar(8000)        
---DECLARE @Statuses AS  Varchar(8000)         = ''
---DECLARE @BillingStatusIDs AS  Varchar(8000)    = ''    
---DECLARE @Tasks AS  Varchar(8000)        
---DECLARE @SubTasks AS  Varchar(8000)  
---DECLARE @UserIDArray as varchar(max) = '3713,3631,3670,178,570,3728,3559,3699,192,194,3102,3434,198,3561,3669,3208,231,235,3322,265,3569,3705,3665,2037,3421,964,3405,3288,3740,3498,3305,3535,3435,3596,352,1992,3694,3299,3514,378,3422,955,3327,3650,388,3676,3633,3521,3324,3190,3510,3479,416,581,3779,3767,2018,3536,3432,3588,3552,871,3090,456,3344,3547,3376,461,763,3297,3560,3638,3528'
---DECLARE @ProjectID AS  int = 0
 
 IF @Length = -1 Set @Length = 2147483647        
         
@@ -123,7 +95,7 @@ T.Status as [Status],
 T.ProjectNum,        
 T.ProjectType as [ProjectType],        
 T.ProjectManagers as [ProjectManagers],        
-null as [ProjectManagerIDs],   
+T.ProjectManagerIDs as [ProjectManagerIDs],   
 T.ManagerWithImages,
 T.StaffPosition,        
 T.BillingStatusName as [BillingStatus],  
@@ -158,7 +130,14 @@ AND (CHARINDEX( ','+ convert(varchar,isnull(T.ClientActivityItemName,0)) + ',' ,
 AND (CHARINDEX( ','+ convert(varchar,isnull(T.foruserid,0)) + ',' , ',' + isnull(@UserIDArray,'') + ',',0)  > 0 OR  isnull(@UserIDArray,'') = '') 
 AND (isnull(@SystemID,'')='' OR CAST(T.TimesheetID as varchar(50)) like  '%' +isnull(@SystemID,'')  + '%') 
 --AND ((select COUNT(*) from @TimesheetStatus) = 0 OR T.DevApptStatus IN (select StatusID from @TimesheetStatus))
-
+AND (
+    ISNULL(@ProjectManagerIds, '') = ''
+    OR EXISTS (
+        SELECT 1
+        FROM SplitString(@ProjectManagerIds, ',') AS pmid
+        WHERE ',' + T.ProjectManagerIDs + ',' LIKE '%,' + pmid.Item + ',%'
+    )
+)
 AND CASE WHEN @IsAdmin = 1 THEN 1 ELSE --< Admin user, so show all timesheets        
 --CASE WHEN ThisPM.StaffID is not null THEN 1 ELSE  --< Project Manager, so show all timesheets for this PM's projects        
 CASE WHEN @IsClient = 1 AND isnull(@EntityID,0) = isnull(T.EntityID,0) THEN 1 ELSE --< Client user, so show all timesheets for that client only        
