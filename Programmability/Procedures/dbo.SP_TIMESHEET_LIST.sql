@@ -74,7 +74,7 @@ DECLARE
 	@SystemID varchar(8000)							-- Timesheet TimesheetID
 */
 
-IF @Length = -1 SET @Length = 100000000
+IF @Length = -1 SET @Length = 8388608
 
 SET @StaffID = 
 (
@@ -109,9 +109,10 @@ SELECT
 	TimesheetID 
 FROM Timesheet
 WHERE DeveloperID = @UserID
-	AND TimesheetDate BETWEEN @FromDate AND @ToDate
-	OR (@FromDate IS NULL AND @ToDate IS NULL)
-	OR @IsAdmin = 1
+	OR (@IsAdmin =  1)
+	AND (TimesheetDate BETWEEN @FromDate AND @ToDate 
+		OR (@FromDate IS NULL AND @ToDate IS NULL))
+	
 
 -- Project manager's project timesheets
 
@@ -126,10 +127,10 @@ WHERE ProjectID IN
 	FROM ProjectManagers
 	WHERE StaffID = @StaffID
 )
-	AND TimesheetDate BETWEEN @FromDate AND @ToDate
-	OR (@FromDate IS NULL AND @ToDate IS NULL)
-	AND @IsRestrict = 1
-	OR @IsAdmin = 1
+	AND (TimesheetDate BETWEEN @FromDate AND @ToDate
+		OR (@FromDate IS NULL AND @ToDate IS NULL))
+	AND (@IsRestrict = 1 
+		OR @IsAdmin = 1)
 
 -- Client user's company timesheets
 
@@ -138,10 +139,10 @@ SELECT
 	TimesheetID 
 FROM Timesheet T
 WHERE EntityID = @EntityID
-	AND TimesheetDate BETWEEN @FromDate AND @ToDate
-	OR (@FromDate IS NULL AND @ToDate IS NULL)
-	AND @IsClient = 1
-	OR @IsAdmin = 1
+	AND (TimesheetDate BETWEEN @FromDate AND @ToDate 
+		OR (@FromDate IS NULL AND @ToDate IS NULL))
+	AND (@IsClient = 1 
+		OR @IsAdmin = 1)
 
 -- Timesheet approver's relevant timesheets - Please check this logic
 
@@ -153,8 +154,8 @@ LEFT JOIN OnlineTimesheetApproval TSA
 	ON TS.DeveloperID = TSA.ForuserID
 	AND TSA.UserID = @UserID
 WHERE TS.DeveloperID IS NOT NULL 
-AND TimesheetDate BETWEEN @FromDate AND @ToDate
-OR (@FromDate IS NULL AND @ToDate IS NULL)
+AND (TimesheetDate BETWEEN @FromDate AND @ToDate
+	OR (@FromDate IS NULL AND @ToDate IS NULL))
 OR @IsAdmin = 1
 
 
@@ -197,7 +198,7 @@ SELECT
 	ISNULL(PR.ProjectNum, '') AS ProjectNum,
 	PTY.[Value] AS ProjectType,
 	CONCAT(PST.Firstname, ' ', PST.Surname, ' and ', PMCount, ' others.') AS ProjectManagers,
-	NULL AS ProjectManagerIDs, -- Currently unused
+	NULL AS ProjectManagerIDs, --
 	STUFF
 	   (
 		(SELECT CONCAT(',', SF.Firstname, ' ', SF.Surname , '~' , SF.StaffPicture)
