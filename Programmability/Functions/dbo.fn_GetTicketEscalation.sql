@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
---DECLARE @Severity VARCHAR(255)
---SET @Severity = 'Medium'
-
 CREATE FUNCTION [dbo].[fn_GetTicketEscalation](@Severity VARCHAR(255)) 
 	RETURNS VARCHAR(8000)
 AS 
