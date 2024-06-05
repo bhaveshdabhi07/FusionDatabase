@@ -8,9 +8,9 @@ AS
 /***************************************************************************
 Created by        :    Bhavesh Dabhi
 Created date      :    20/03/2024
-Last modified by  :    Bhavesh Dabhi
-Last modified     :    17/05/2024
-Comments		  :		Added Visa Type 
+Last modified by  :    Mubin Saiyed
+Last modified     :    03/06/2024
+Comments		  :		Added Billing Details Fields 
 ***************************************************************************/
 select 
 s.StaffID,
@@ -147,7 +147,10 @@ s.CriminalRecord,
 s.DoNotShowBDMsgBoard,
 s.PrefferedLanguage1 as PreferredLanguage1,
 s.PrefferedLanguage2 as PreferredLanguage2,
-s.VisaTypeID
+s.VisaTypeID,
+s.CosttoCompany,
+s.PayRate,
+s.BillingRate
 from Staff s
 left join PerformanceMgmtKPA kpa on s.StaffID = kpa.StaffID
 left join Users u on s.StaffID = u.StaffID
