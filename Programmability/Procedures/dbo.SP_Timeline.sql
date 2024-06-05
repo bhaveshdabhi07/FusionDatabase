@@ -35,8 +35,8 @@ AS
 Created by        :      
 Created date      :      
 Last modified by  :     mubin saiyed  
-Last modified     :     2024/05/24  
-Comments    :     solved non admin username not showing issue  
+Last modified     :     2024/06/05  
+Comments    :     Added CancelReason type for Job Timeline
 ***************************************************************************/  
 --DECLARE @IsDeal bit=NULL  
 --DECLARE @LeadId int=NULL  
@@ -891,7 +891,7 @@ from
   
     ,'-') + ' => ' +  
    (CASE  
-   WHEN l.[Type]='ScheduleLog' OR l.[Type] = 'JobDateChanged' THEN l.NewValue  
+   WHEN l.[Type]='ScheduleLog' OR l.[Type] = 'JobDateChanged' OR l.[Type] = 'CancelReason' THEN l.NewValue  
    WHEN l.[Type]='UserChange'  
    THEN  
    stuff((  
