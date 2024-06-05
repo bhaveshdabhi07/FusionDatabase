@@ -111,6 +111,14 @@
   [SupplierDateReceived] [datetime] NULL,
   [Scrapped] [bit] NULL,
   [ContainerID] [int] NULL,
+  [Additional1] [varchar](255) NULL,
+  [Additional2] [varchar](255) NULL,
+  [Additional3] [varchar](255) NULL,
+  [Additional4] [varchar](255) NULL,
+  [Additional5] [varchar](255) NULL,
+  [Additional6] [varchar](255) NULL,
+  [Additional7] [varchar](255) NULL,
+  [Additional8] [varchar](255) NULL,
   CONSTRAINT [PK_MachineDetails] PRIMARY KEY CLUSTERED ([MachineConfigID])
 )
 ON [PRIMARY]
