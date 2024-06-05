@@ -119,18 +119,16 @@ WHERE DeveloperID = @UserID
 INSERT INTO #TSID(ID)
 SELECT  
 	TimesheetID 
-FROM Timesheet 
-WHERE ProjectID IN
-(
-	SELECT
-		ProjectID
-	FROM ProjectManagers
-	WHERE StaffID = @StaffID
-)
+FROM Timesheet T
+LEFT JOIN ProjectManagers PM
+	ON T.ProjectID = PM.ProjectID
+	AND PM.StaffID = @StaffID
+WHERE T.ProjectID IS NOT NULL
 	AND (TimesheetDate BETWEEN @FromDate AND @ToDate
 		OR (@FromDate IS NULL AND @ToDate IS NULL))
 	AND (@IsRestrict = 1 
 		OR @IsAdmin = 1)
+
 
 -- Client user's company timesheets
 
