@@ -891,7 +891,7 @@ from
   
     ,'-') + ' => ' +  
    (CASE  
-   WHEN l.[Type]='ScheduleLog' OR l.[Type] = 'JobDateChanged' THEN l.NewValue  
+   WHEN l.[Type]='ScheduleLog' OR l.[Type] = 'JobDateChanged' OR l.[Type] = 'CancelReason' THEN l.NewValue  
    WHEN l.[Type]='UserChange'  
    THEN  
    stuff((  
