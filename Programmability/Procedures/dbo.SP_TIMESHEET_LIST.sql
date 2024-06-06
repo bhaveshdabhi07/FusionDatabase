@@ -1,4 +1,4 @@
-﻿ALTER PROCEDURE [dbo].[SP_Timesheet_List]
+﻿ALTER PROCEDURE [SP_Timesheet_List]
 (
 	@Start int,
 	@Length int,
@@ -40,8 +40,8 @@ AS
 	Changes				:	Rewrote entire SP for performance and clarity and to allow project manager restriction function to work.
 */
 
-/*-- Testing Params
-
+-- Testing Params
+/*
 DECLARE
 	@Start int = 0,
 	@Length int = 1000,        
@@ -157,6 +157,13 @@ AND (TimesheetDate BETWEEN @FromDate AND @ToDate
 OR @IsAdmin = 1
 
 
+DECLARE @rowCount int = 
+(
+	SELECT 
+		COUNT(ID) 
+	FROM (SELECT DISTINCT ID FROM #TSID)ID
+)
+
 SELECT
 	NULL AS TotalHours,
 	TM.EntityID AS EntityID,
@@ -168,7 +175,7 @@ SELECT
 	TM.ProjectID AS ProjectID,
 	TM.ModuleID AS ModuleID,
 	ProjectStatus AS ProjectStatus,
-	HoursDone AS HoursDone,
+	TM.HoursDone AS HoursDone,
 	PR.ProjectTypeID AS ProjectTypeID,
 	TM.EntityContactID AS EntityContactID,
 	TM.InvoiceID AS InvoiceID,
@@ -251,8 +258,9 @@ SELECT
 	AS StatusColor,--
 	FORMAT(DV.[Date], N'HH:mm') AS StartTime,
 	FORMAT(DV.EndDate, N'HH:mm') AS EndTime,
-	COUNT(TM.DevApptID) AS [RowCount]   
-FROM (SELECT DISTINCT ID FROM #TSID) TSID
+	--COUNT(TM.DevApptID) AS [RowCount] 
+	@rowCount AS [RowCount] 
+FROM (SELECT ID FROM #TSID GROUP BY ID) TSID
 LEFT JOIN 
 (
 	SELECT 
@@ -651,3 +659,240 @@ ORDER BY
 		THEN CapturedDate END DESC        
 	OFFSET @Start ROWS
 	FETCH NEXT @Length ROWS ONLY
+
+/******************************************************************************************        
+Get the timesheet totals:        
+******************************************************************************************/       
+
+/*
+WHERE Class = 'DevApptStatus'
+) DAS
+	ON DV.DevApptStatus = DAS.LookupID*/
+
+	/*
+LEFT JOIN ( SELECT T.DevApptStatusID, Sum(isnull(T.HoursDone,0)) as [Value], T.[Status] , Count(T.DevApptStatusID) as [RecCount]        
+FROM #TSDetails T    */
+
+DECLARE @StatusTotals AS Table        
+(        
+	[StatusID] int,        
+	[Value] Decimal(18,2),        
+	[Status] varchar(8000),        
+	[COUNT] int,        
+	[Color] varchar(100),        
+	[Position] int        
+)        
+        
+-- Hours based on timesheet status 
+
+INSERT INTO @StatusTotals 
+(
+	[StatusID], [Value], [Status], [COUNT]
+)        
+SELECT
+	DAS.LookupID,
+	ISNULL(SUM(TM.HoursDone), 0) AS [Value], 
+	DAS.[Value] AS [Status],
+	ISNULL(@rowCount, 0)
+FROM (SELECT ID FROM #TSID GROUP BY ID) TSID
+LEFT JOIN 
+(
+	SELECT 
+		TimesheetID,
+		DevApptID, 
+		HoursDone
+	FROM Timesheet
+) TM
+	ON TM.TimesheetID = TSID.ID  
+LEFT JOIN (SELECT DevApptID, DevApptStatus FROM DevAppointment) DV
+	ON DV.DevApptID = TM.DevApptID
+LEFT JOIN (SELECT Class, [Value], LookupID FROM [Lookup]) DAS
+	ON DAS.LookupID = DV.DevApptStatus
+	AND DAS.Class = 'DevApptStatus'
+WHERE TM.TimesheetID IS NOT NULL
+AND
+	((SELECT COUNT(*) FROM @TimesheetStatus) = 0 
+		OR DAS.LookupID IN
+		(
+			SELECT StatusID FROM @TimesheetStatus
+		)
+	)
+ GROUP BY DAS.LookupID, DAS.[Value]
+ 
+
+-- Total time        
+INSERT INTO @StatusTotals
+(
+	[StatusID], [Value], [Status], [COUNT]
+)        
+SELECT 
+	0, 
+	SUM(ISNULL(TM.HoursDone,0)) AS [Value], 
+	'Total Time', 
+	COUNT(TM.NeedInvoice) AS [RecCount]        
+FROM (SELECT ID FROM #TSID GROUP BY ID) TSID
+LEFT JOIN 
+(
+	SELECT 
+		TimesheetID,
+		HoursDone,
+		NeedInvoice
+	FROM Timesheet
+) TM
+	ON TM.TimesheetID = TSID.ID
+WHERE TM.TimesheetID IS NOT NULL
+        
+        
+-- Overtime:        
+DECLARE @TSStats AS TABLE        
+(        
+	ID varchar(50),        
+	StaffID int,        
+	UserID int,        
+	BU varchar(2000),        
+	StaffMember varchar(2000),        
+	StartDate date,        
+	Teminated date,        
+	minHrs float,        
+	BillHrs float,        
+	NonBillHrs float,        
+	TOHrs float,        
+	TravelHrs float,        
+	TotalHrs float,        
+	Variance float,        
+	OTHrs float,        
+	OTAvg float,        
+	Util float,        
+	Ratio float        
+)        
+INSERT INTO @TSStats        
+EXEC [SP_API_RPT_TimesheetUtilization] @UserID, @FromDate, @ToDate, '', '', '', '', '', '', 0        
+DELETE 
+FROM @TSStats 
+WHERE UserID NOT IN
+(
+	SELECT 
+		TM.DeveloperID 
+	FROM (SELECT ID FROM #TSID GROUP BY ID) TSID
+	LEFT JOIN 
+	(
+		SELECT 
+			TimesheetID,
+			DeveloperID
+		FROM Timesheet
+	) TM
+		ON TM.TimesheetID = TSID.ID
+	WHERE TM.TimesheetID IS NOT NULL
+)
+
+
+-- Overtime hours        
+INSERT INTO @StatusTotals
+(
+	[StatusID], [Value], [Status], [COUNT]
+)        
+SELECT 
+	-1, 
+	SUM(ISNULL(T.OTHrs,0)) AS [Value], 
+	'Total Overtime Hours',
+	0 AS [RecCount]        
+FROM @TSStats T        
+        
+        
+-- Standard hours        
+INSERT INTO @StatusTotals 
+(
+	[StatusID], [Value], [Status], [COUNT]
+)        
+SELECT 
+	-2, 
+	SUM(ISNULL(T.TotalHrs,0) - ISNULL(T.OTHrs,0) - ISNULL(T.TOHrs,0) -ISNULL(T.TravelHrs,0)) AS [Value], 'Total Standard Hours',
+	0 AS [RecCount]        
+FROM @TSStats T        
+
+
+-- Travel hours        
+INSERT INTO @StatusTotals
+(
+	[StatusID], [Value], [Status], [COUNT]
+)        
+SELECT 
+	-3, 
+	SUM(ISNULL(T.TravelHrs,0)) AS [Value], 
+	'Total Travel Hours',
+	0 AS [RecCount]        
+FROM @TSStats T        
+
+
+DECLARE @StatusViewColumn table        
+(        
+	StatusID int,        
+	Color nvarchar(max),        
+	Position int        
+)        
+
+
+INSERT INTO @StatusViewColumn        
+SELECT 
+	StatusID,
+	StatusColor,
+	Position 
+FROM StatusViewColumn        
+WHERE UserID = @UserID 
+AND ClassType = @PageType 
+AND isListStatus = 1 
+AND ISNULL(isHidden, 0) <> 1        
+         
+DECLARE @UserCount int = (SELECT COUNT(*) FROM @StatusViewColumn)        
+IF @UserCount = 0        
+BEGIN        
+INSERT INTO @StatusViewColumn        
+SELECT 
+	StatusID,
+	StatusColor,
+	Position 
+FROM StatusViewColumn        
+WHERE RoleID = @RoleID 
+	AND ClassType = @PageType 
+	AND isListStatus = 1 
+	AND ISNULL(isHidden,0) <> 1        
+END        
+        
+-- Colours and positions:        
+UPDATE @StatusTotals 
+SET        
+	Position = ISNULL(SVC.Position, -10 ),        
+	Color = ISNULL(SVC.Color, '#000000')        
+FROM @StatusTotals ST        
+LEFT JOIN @StatusViewColumn SVC        
+	ON ST.StatusID = SVC.StatusID        
+        
+DELETE FROM @StatusTotals 
+WHERE Position = -10      
+
+
+SELECT 
+	StatusID,        
+	ISNULL([Value], 0) [Value],        
+	[Status],        
+	ISNULL([COUNT] ,0) COUNT,        
+	Color,        
+	Position
+FROM @StatusTotals 
+ORDER BY Position        
+
+    
+-- Timesheet graph totals:           
+SELECT        
+	StaffMember AS [Username],        
+	CAST(SUM(ISNULL(T.TotalHrs,0) - ISNULL(T.OTHrs,0) - ISNULL(T.TOHrs,0)  -ISNULL(T.TravelHrs,0)) AS decimal(18,2)) AS [StandardHours],        
+	CAST(SUM(ISNULL(T.OTHrs,0)) AS decimal(18,2)) AS [OvertimeHours]        
+	--SUM(ISNULL(T.TravelHrs,0) )  AS [TravelHours], 
+	--SUM(ISNULL(T.TOHrs,0) )  AS [TimeOffHours]        
+FROM @TSStats T        
+GROUP BY [StaffMember]     
+
+IF OBJECT_ID('tempdb..#TSID') IS NOT NULL
+BEGIN
+    DROP TABLE #TSID
+END
