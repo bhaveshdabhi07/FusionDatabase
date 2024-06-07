@@ -32,7 +32,7 @@
   [CostLinkedToStockPriceId] [bigint] NULL,
   [UseCostPlusMethod] [bit] NULL,
   [NoDiscountAllowed] [bit] NULL,
-  CONSTRAINT [PK_AccStockPrice_1] PRIMARY KEY NONCLUSTERED ([StockPriceId])
+  CONSTRAINT [PK_AccStockPrice_1] PRIMARY KEY CLUSTERED ([StockPriceId])
 )
 ON [PRIMARY]
 GO
@@ -57,7 +57,7 @@ CREATE INDEX [IX_AccStockPrice_PriceCategoryID]
   ON [PRIMARY]
 GO
 
-CREATE CLUSTERED INDEX [IX_AccStockPrice_StockId]
+CREATE INDEX [IX_AccStockPrice_StockId]
   ON [dbo].[AccStockPrice] ([StockId])
   ON [PRIMARY]
 GO

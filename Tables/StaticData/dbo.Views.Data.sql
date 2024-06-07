@@ -26756,6 +26756,7 @@ ld.value AS [Division],
 LRC.value AS [Report Category],
 CONVERT(VARCHAR, ActualDateAcquired, 111) AS [Acquired],
 CONVERT(VARCHAR, DateAquired, 111) AS [Depr. Start],
+CONVERT(VARCHAR, DPS.SchedDate, 111) as [Depr. Schedule Start],
 CONVERT(VARCHAR, CAST(Cost AS MONEY), 1) AS [Cost],
 Lifespan AS [Lifespan],
 CASE
@@ -26834,10 +26835,16 @@ LEFT JOIN (SELECT StaffID, Staffnum, Firstname, Surname FROM Staff) S
 	ON S.StaffID = SA.StaffID
 LEFT JOIN (SELECT LookupID, Value from Lookup where Class like ''CompLocation'') LCML
 	ON LCML.LookupID = A.CompanyLocation
+LEFT JOIN (Select
+				MIN(SchedDate) as [SchedDate],
+				AssetID
+			From AccASSETDETAIL
+			Group By AssetID) DPS
+	ON A.AssetID = DPS.AssetID
 {where}
 ORDER BY StockDescription
 
-', 0, '2023-06-23 08:51:34.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+', 0, '2024-06-06 17:12:32.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (515, N'cv_GetLinkedTables', N'', N'SELECT SO.Name FROM SysObjects SO
 LEFT JOIN (SELECT * FROM SysColumns) SC ON SC.ID = SO.ID
 WHERE SC.Name = ''{TablePK}'' AND SO.Name <> ''{TableName}''', 0, NULL, NULL, NULL, 1, 'DYLAN-LAPTOP', 'dylana')
@@ -51748,8 +51755,10 @@ ORDER BY ED.MinQty desc, ED.DiscountFixed Desc
 
 
 ', 0, NULL, NULL, NULL, 1, 'DYLAN-LAPTOP', 'dylana')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (868, N'CV_DISCOUNT_Report', N'', N'SELECT {top}
-	CONVERT(VARCHAR,ED.EntityDiscountID) +''#''+CONVERT(VARCHAR(50),newID()),
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (868, N'CV_DISCOUNT_Report', N'', N'
+Select * from (
+SELECT {top}
+	CONVERT(VARCHAR,ED.EntityDiscountID) +''#''+CONVERT(VARCHAR(50),newID()) AS ID,
 	E.Company,
 	CASE WHEN ISNULL(StockCode,'''') = '''' THEN ''ALL''
 	ELSE ISNULL(StockCode,'''')END as [Stock Code],
@@ -51830,7 +51839,7 @@ WHERE EDS.EntityDiscountStockID IS NULL
 {where2}
 
 GROUP BY E.Company,StockCode,StockDescription,DiscountDescription,DiscountPercent,ForexDepTotal,CostPriceEx,S.StockID,SP.Markup,Div.Value,PC.Value
-', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
+) t {where3}', 0, '2024-05-28 10:17:08.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (869, N'cv_Acc_Print_CEDoc_Header', N'', N'--cv_Acc_Print_CEDoc_Header
 DECLARE  @DocID as Int
 DECLARE @DishonestDiscount as Bit
@@ -61651,7 +61660,7 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 	StockID,
         DivisionID
 FROM EXPENDITURE_MASTER EM
-WHERE DocStatus = ''COMPLETED'' AND DocType = ''Requisition'' AND EM.DocID IN ({IDs})', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
+WHERE DocStatus = ''COMPLETED'' AND DocType = ''Expense Claim'' AND EM.DocID IN ({IDs})', 0, '2024-05-28 14:13:39.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1060, N'cv_Importizazitimesheet', N'', N'insert into Entity 
 (
 Company
@@ -121088,7 +121097,8 @@ FROM
 		dbo.fnFormatNumber((ISNULL(ACC.[Weight],0) * DD.Qty)/ 1000.00) + '' Kg'' AS [Weight],
 		''  '' AS [Size],
 		''  '' AS [Checked],
-		'''' as [Blank]
+		'''' as [Blank],
+		DD.SerialNumber
 	FROM DEBTOR_DETAIL DD
 	LEFT JOIN (SELECT DocID , ROE, EntityID, ProjectID, PreviousDocID, DateCompleted,DivisionID, SalesRepID FROM DEBTOR_MASTER ) DM
 		ON DD.DocID = DM.DocID		
@@ -121358,7 +121368,8 @@ FROM
 	'''' AS [Weight],
 	''  '' AS [Size],
 	''  '' AS [Checked],
-	'''' as [Blank]
+	'''' as [Blank],
+		DD.SerialNumber
 	FROM DEBTOR_DETAIL DD
 	LEFT JOIN (SELECT DocID , ROE, EntityID, ProjectID, PreviousDocID, SalesRepID FROM DEBTOR_MASTER ) DM
 	ON DD.DocID = DM.DocID
@@ -121464,7 +121475,8 @@ FROM
 	'''' as [Weight],
 	''  '' AS [Size],
 	''  '' AS [Checked],
-	'''' as [Blank]
+	'''' as [Blank],
+		DD.SerialNumber
 	FROM DEBTOR_DETAIL DD
 	LEFT JOIN (SELECT DocID , DocType, PreviousDocID, SalesRepID, EntityID  FROM DEBTOR_MASTER ) DM
 	ON DD.DocID = DM.DocID 
@@ -121556,7 +121568,8 @@ FROM
     '''' as [Weight],
 	'''' AS [Size],
 	'''' AS [Checked],
-	'''' as [Blank]
+	'''' as [Blank],
+		DD.SerialNumber
     FROM DEBTOR_DETAIL DD
     LEFT JOIN (SELECT DocID , ROE, SalesRepID, EntityID FROM DEBTOR_MASTER ) DM
     ON DD.DocID = DM.DocID 
@@ -121645,7 +121658,7 @@ END
 
 
 DROP TABLE #Temp
-SET NoCount OFF', 0, '2023-11-09 10:00:35.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
+SET NoCount OFF', 0, '2024-05-24 13:37:58.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1698, N'cv_Acc_RPT_JobReconExpenseClaims', N'', N'--cv_Acc_RPT_JobReconExpenseClaims
 SET ANSI_WARNINGS OFF
 SET NOCOUNT ON

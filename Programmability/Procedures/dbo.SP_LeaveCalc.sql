@@ -7,7 +7,7 @@ AS
 Created by		:	Hal Fynn
 Created date	:	2015/01/01 00:00
 Last modified by:	Dylan Auton
-Last modified	:	2024/04/11 15:00
+Last modified	:	2024/06/06 17:00
 
 DO NOT MAKE A SINGLE CHANGE TO THIS VIEW!!! EVER!!!!
 ***************************************************************************/
@@ -1474,11 +1474,11 @@ SET
 	AnnualLeaveExpiryDate = CO.ExpiryDate
 FROM #Staff S
 LEFT JOIN (SELECT * FROM  #CarryOver where LeaveTaken is not null) CO
-	ON S.StaffID = CO.StaffID 
-		AND S.AnnualCycleNo = Co.AnnualCycleNo
-WHERE CO.ID is not null 
-	and Calday = @Date 
-
+	ON S.StaffID = CO.StaffID
+		AND S.CalDay < CO.ExpiryDate
+		AND S.CalDay > DATEADD(MONTH,isnull(S.MaxAccumMonths,0),Co.AnnualCycleStart)
+WHERE CO.ID is not null
+	AND CONVERT(DATE,Calday) = CONVERT(DATE,@Date)
 
 --Expire everything after employee terminated
 UPDATE #Staff SET
