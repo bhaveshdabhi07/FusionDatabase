@@ -3,6 +3,8 @@
   [UserReportID] [int] NULL,
   [UserLevelID] [int] NULL,
   [Position] [int] NULL,
+  [Label] [nvarchar](100) NULL,
+  [IsHidden] [bit] NULL,
   CONSTRAINT [PK_UserReportPermission] PRIMARY KEY CLUSTERED ([UserReportPermissionID])
 )
 ON [PRIMARY]
