@@ -6,7 +6,7 @@ AS
 Created by : dylan
 Created date : 2022/08/22 12:00
 Last modified by: dylan
-Last modified : 2024/04/11 15:00
+Last modified : 2024/06/06 15:00
 
 fix to leave profile sucession when more than one year is used for the gap
 ***************************************************************************/
@@ -160,7 +160,7 @@ SELECT
 	isnull(NonStatLeaveCycleMonths,0), 
 	isnull(NonStatLeaveAccrueMonths,0),
 	isnull(NonStatLeaveAccrueTerm,0),
-	ROW_NUMBER() OVER(ORDER BY ISNULL(NextProfileID,999),CountryID,NextProfileYears)
+	ROW_NUMBER() OVER(ORDER BY CountryID,NextProfileYears)
 FROM LeaveProfileDetails
 
 --Calculate work hours and annual Leave
@@ -466,13 +466,13 @@ BEGIN
 	FROM #VStaff S
 	CROSS JOIN (SELECT * FROM #LeaveProfile WHERE LeaveProfileID = @NextProfileID ) LP
 	WHERE S.LeaveProfileID = @CurrentProfileID 
-			AND Calday >= DateAdd(month, ceiling(S.NextProfileYears * 12.000000), ISNULL(LeaveProfileStartDate,S.DateEmployed))
+			AND Calday >= DateAdd(month, ceiling(S.NextProfileYears * 12.000000), S.DateEmployed)
 END
 
-UPDATE #VStaff
-SET
-LeaveProfileEndDate = CASE WHEN isnull(NextProfileYears,0) = 0 THEN '9999/12/31' ELSE  dateAdd(yyyy,isnull(NextProfileYears,0),ISNULL(LeaveProfileStartDate,DateEmployed)) END,
-LeaveProfileStartDate = isnull(LeaveProfilestartDate, DateEmployed)
+UPDATE #VStaff 
+SET 
+	LeaveProfileEndDate = CASE WHEN isnull(NextProfileYears,0) = 0 THEN '9999/12/31' ELSE dateAdd(yyyy,isnull(NextProfileYears,0),DateEmployed) END,
+	LeaveProfileStartDate = isnull(LeaveProfilestartDate, DateEmployed)
 
 
 -- STEP 4 : Mark off leave days taken (exclude non-workdays and public holidays. Also includes all future dated approved leave for the next year)
