@@ -9,15 +9,17 @@ CREATE PROCEDURE [dbo].[SP_Staff_Booking_Invoicing_Report]
 @Status nvarchar(max) = null,
 @ClientName varchar(500) = null,
 @BookingIDs nvarchar(max) = null,
-@JobRoles nvarchar(max) = null
+@JobRoles nvarchar(max) = null,
+@Departments nvarchar(max) = null,
+@Reference nvarchar(max) = null
 )
 AS
 --------------------------------------------  
 --Created By		:   
 --Created Date		:  
 --Modified by		:  Bhavesh Dabhi  
---Modified Date		:  30/05/2024  
---Comments			:  Added Job Roles Filter
+--Modified Date		:  10/06/2024  
+--Comments			:  Added Department And Reference Filters
 --------------------------------------------  
 DECLARE @PayrollStaffStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'PAYROLL_STAFF_SHIFT_BOOKING_STATUS')
 
@@ -104,7 +106,7 @@ SELECT  StaffCalendarID
 		 where BDM.StaffCalendarID = t.StaffCalendarID
          FOR XML PATH(''), TYPE)
         .value('.','NVARCHAR(MAX)'),1,2,' ') List_Output
-FROM BookingDepartmentMapping t
+FROM BookingDepartmentMapping t where (@Departments is null OR CharIndex(',' + convert(varchar,t.DepartmentID) +',' ,  ',' + @Departments + ',') > 0)
 GROUP BY StaffCalendarID) tmp ON tmp.StaffCalendarID = SC.StaffCalendarID 
 
 Where SC.StaffCalendarID IS NOT NULL
@@ -115,6 +117,8 @@ AND (@Status IS NULL OR CharIndex(',' + convert(varchar,SC.StaffCalendarStatusID
 AND ((@StartDate IS NULL AND @EndDate IS NULL) OR (CAST(SB.Date as date) >= CAST(@StartDate as date) AND CAST(SB.Date as date) <= CAST(@EndDate as date)))
 AND (@BookingIDs IS NULL OR CharIndex(',' + convert(varchar,SC.StaffCalendarID) +',' ,  ',' + @BookingIDs + ',') > 0)
 AND (@JobRoles is null OR CharIndex(',' + convert(varchar,SC.JobRoleID) +',' ,  ',' + @JobRoles + ',') > 0)
+AND (@Departments is null OR (@Departments is not null AND tmp.StaffCalendarID IS NOT NULL))
+AND (@Reference IS NULL OR SB.Reference LIKE '%'+@Reference+'%')
 AND (SB.StatusID = @PayrollStaffStatus)
 group by 
 SC.StaffCalendarID,
