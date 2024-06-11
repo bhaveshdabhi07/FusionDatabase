@@ -17,14 +17,15 @@ AS
 --Created By		:   
 --Created Date		:  
 --Modified by		:  Mubin Saiyed  
---Modified Date		:  24/05/2024  
---Comments			:  change timesheet capture date fitler work on capture date
+--Modified Date		:  11/06/2024  
+--Comments			:  added StaffNum column 
 --------------------------------------------  
 
 Select  
   AP.ItemCode as PayrollCode,  
   T.TimesheetID,  
-  T.TimesheetDate,  
+  T.TimesheetDate, 
+  S.StaffNum,
   S.Firstname + ' ' + S.Surname as StaffName,  
   div.Value as Division,
   jr.Value as JobRole,  
@@ -98,7 +99,8 @@ AND ((@TimesheetCreatedStartDate IS NULL AND @TimesheetCreatedEndDate IS NULL) O
 group by 
  AP.ItemCode,  
   T.TimesheetID,  
-  T.TimesheetDate,  
+  T.TimesheetDate,
+  S.StaffNum,
   S.Firstname,
   S.Surname,  
   div.Value,
