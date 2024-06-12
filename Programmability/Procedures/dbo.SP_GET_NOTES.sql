@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_GET_NOTES]
 (@Start AS BIGINT,
 @Length AS BIGINT,
@@ -14,9 +13,9 @@ AS
 BEGIN
 --Created by : BHAVESH DABHI
 --Created date : 2024/02/29	
---Modified by : 	
---Last modified : 
---Comments    : 
+--Modified by : Hashir	
+--Last modified : 2024/06/12
+--Comments    : Increase the length of Description column.
 
 if @Length = -1 Set @Length = 9223372036854775807 
 
@@ -32,7 +31,7 @@ CREATE TABLE #NoteList
 	DateAdded datetime,
 	CreatedBy varchar(500),
 	Subject varchar(500),
-	Description varchar(800),
+	Description varchar(8000),
 	ModifiedBy varchar(500),
 	NoteType varchar(500),
 	NoteTypeID int,
