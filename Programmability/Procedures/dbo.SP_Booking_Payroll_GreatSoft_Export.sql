@@ -19,8 +19,8 @@ AS
 --Created By		:   
 --Created Date		:  
 --Modified by		:  Bhavesh Dabhi  
---Modified Date		:  09/05/2024  
---Comments			:  Changed Job Role division link from Sublink lookpup to Lookup Division table
+--Modified Date		:  12/06/2024  
+--Comments			:  Resolved the issue of shiftType join 
 --------------------------------------------  
 
 DECLARE @PostedStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'POSTED_STATUS_FOR_TIMESHEET_CREATE')
@@ -46,7 +46,7 @@ From (
 	join Projects P
 	ON E.EntityID = P.EntityID AND P.ProjectName = E.Company + CONVERT(varchar,SC.StartDate,112)
 	Join Lookup ST
-	ON SC.ShiftTypeID = ST.LookupID
+	ON SBD.ShiftTypeID = ST.LookupID
 	join Lookup jr
 	ON SC.JobRoleID = jr.LookupID
 	Join Modules M
