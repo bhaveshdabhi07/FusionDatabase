@@ -21,8 +21,8 @@ BEGIN
 --Created by	:	BHAVESH DABHI
 --Created date	:	2024/06/07	
 --Modified by	: 	BHAVESH DABHI
---Last modified :	2024/06/10	
---Comments		:	Added Department and Reference filters
+--Last modified :	2024/06/12	
+--Comments		:	Removed STRING_AGG function and added STUFF instead of that
 
 if @Length = -1 Set @Length = 9223372036854775807 
 
@@ -125,7 +125,13 @@ GROUP BY StaffCalendarID) tmp ON tmp.StaffCalendarID = SC.StaffCalendarID
 
 LEFT OUTER JOIN 
 (
-SELECT stfbd.StaffCalendarID,STRING_AGG(Convert(varchar(10),stfbd.BookingDateID), ',') as BookingDateIDStr, Convert(decimal(18,2),SUM(ISNULL(stfbd.ChargeRate,0) * ISNULL(stfbd.[TotalHours],ISNULL(stfbd.[Hours],0)))) as [TotalPay]
+SELECT stfbd.StaffCalendarID,
+STUFF((SELECT ', ' + CAST(sbd.BookingDateID AS VARCHAR(10)) [text()]
+         FROM StaffBookingDate sbd
+		 where stfbd.StaffCalendarID = sbd.StaffCalendarID
+         FOR XML PATH(''), TYPE)
+        .value('.','NVARCHAR(MAX)'),1,2,' ') as BookingDateIDStr,
+Convert(decimal(18,2),SUM(ISNULL(stfbd.ChargeRate,0) * ISNULL(stfbd.[TotalHours],ISNULL(stfbd.[Hours],0)))) as [TotalPay]
 FROM StaffBookingDate stfbd where ((@StartDate IS NULL AND @EndDate IS NULL) OR (CAST(stfbd.Date as date) >= CAST(@StartDate as date) AND CAST(stfbd.Date as date) <= CAST(@EndDate as date)))
 AND (stfbd.StatusID = @PayrollStaffStatus)
 GROUP BY StaffCalendarID) ttpr ON ttpr.StaffCalendarID = SC.StaffCalendarID 
