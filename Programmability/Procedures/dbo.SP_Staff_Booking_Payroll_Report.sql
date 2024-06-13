@@ -18,8 +18,8 @@ AS
 --Created By		:   
 --Created Date		:  
 --Modified by		:  Bhavesh Dabhi  
---Modified Date		:  16/05/2024  
---Comments			:  Resolved Assignee comma issue
+--Modified Date		:  13/06/2024  
+--Comments			:  Resolved Client name search issue
 --------------------------------------------  
 DECLARE @PostedStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'POSTED_STATUS_FOR_TIMESHEET_CREATE')
 DECLARE @PayrollStaffStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'PAYROLL_STAFF_SHIFT_BOOKING_STATUS')
@@ -110,7 +110,7 @@ Left Join Users UU ON SCAA.StaffID = UU.UserID
 FROM StaffCalendarAssignee t
 GROUP BY StaffCalendarID) sca ON sca.StaffCalendarID = SC.StaffCalendarID
 Where SC.StaffCalendarID IS NOT NULL
-AND (@ClientName IS NULL OR E.Company LIKE '%'+E.Company+'%')
+AND (@ClientName IS NULL OR E.Company LIKE '%'+@ClientName+'%')
 AND (@CreatedBy is null OR CharIndex(',' + convert(varchar,SC.CreatedBy) +',' ,  ',' + @CreatedBy + ',') > 0)
 AND (@DivisionID is null OR CharIndex(',' + convert(varchar,JRD.DivisionID) +',' ,  ',' + @DivisionID + ',') > 0)
 AND (@Status IS NULL OR CharIndex(',' + convert(varchar,SC.StaffCalendarStatusID) +',' ,  ',' + @Status + ',') > 0)
