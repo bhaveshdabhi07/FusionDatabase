@@ -168,9 +168,9 @@ AS
 ------------------------------------------------
 --created by    : 
 --created date  :
---modified by   : Mubin
---date modified : 2024/05/30
---comment		: Added Resolution Method and Ticket Description
+--modified by   : Hashir
+--date modified : 2024/06/12
+--comment		:Increase the size of the [ProblemDetails] column because it contains HTML content.
 --				:
 ------------------------------------------------
 
@@ -253,7 +253,7 @@ MachineNumber nvarchar(100),
 SerialNo nvarchar(100),  
 StockDescription nvarchar(1000),  
 [Hours] decimal(18,2),  
-[ProblemDetails] varchar(5000),  
+[ProblemDetails] varchar(max),  
 Severity nvarchar(100),  
 SeverityColor nvarchar(100),  
 PercentageComplete int,  
