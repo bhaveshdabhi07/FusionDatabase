@@ -79,7 +79,18 @@ END
 IF @EntityId IS NULL AND @LeadId IS NOT NULL  
 BEGIN  
 SET @EntityID = (Select EntityID From LeadDetails Where LeadID = @LeadId)  
-END  
+END 
+
+DECLARE @InvoiceIDs  TABLE
+(
+	InvoiceID bigint
+)
+
+IF(@StaffCalendarID IS NOT NULL)
+BEGIN
+	insert into @InvoiceIDs
+	select DebtorMasterID from StaffCalendarLinkDocs where StaffCalendarID = @StaffCalendarID
+END
   
   
 Select     
@@ -679,6 +690,43 @@ from
   from StaffCalendar prj  
   LEFt JOIn Users ur   
    on prj.CreatedBy= ur.UserID  
+  WHERE prj.StaffCalendarID = @StaffCalendarID
+
+   UNION ALL --BOOKING INVOICE CREATED--  
+  
+  select  
+   CONVERT(varchar, prj.StaffCalendarID) + '##InvoiceCreated' AS [key],  
+   DM.CreatedBy as UserID,   
+   null as EntityID,  
+   '' as Company, 
+   null as EntityContactID,  
+   '' AS EntityContactIDStr,  
+   'InvoiceCreated' AS Expr1,  
+   '' as Looup, 
+   '' AS SubSubType,
+   ur.UserID as CreatedBy,   
+   'Created Invoice('+CONVERT(varchar, DM.DocNo)+')' AS Description,   
+   '' AS Subject,   
+   DM.DateCreated as DateCreated,   
+   DM.DateCreated as Expr4,    
+   '' AS Expr6,   
+   null as DivID,   
+   ur.Firstname + ' ' + ur.Surname AS  Created_By,   
+   null as AssignedTo,   
+   0 AS Perc,   
+   CONVERT(int, prj.StaffCalendarID) AS ID,   
+   DM.DateCreated AS StartDate,   
+   DM.DateCreated AS EndDate,  
+   '' as LeadName,   
+   '' as DealName,  
+   '' as Location,  
+   '' as Comments,
+   '' as ModifiedBy
+  from StaffCalendar prj  
+  join StaffCalendarLinkDocs scld on prj.StaffCalendarID = scld.StaffCalendarID
+  join DEBTOR_MASTER DM on scld.DebtorMasterID = DM.DocID
+  LEFt JOIn Users ur   
+   on DM.CreatedBy= ur.UserID  
   WHERE prj.StaffCalendarID = @StaffCalendarID
 
   UNION ALL --LEAVE CREATED--  
@@ -1519,7 +1567,7 @@ from
    e.EmailTo as SubType ,
    e.EmailCC AS SubSubType,
    e.SentByUserID AS AssignedTo,  
-   e.EmailBody as Description,  
+   e.ModuleName as Description,  
    e.EmailSubject as Subject,  
    e.DateSent as DateCreated,  
    e.DateSent AS Date,  
@@ -1554,7 +1602,7 @@ from
    (@Module = 'Machine' AND e.ModuleName = 'Machine' AND e.DocID = @MachineID)  OR
    (@Module = 'Quote' AND e.ModuleName = 'Quote' AND e.DocID = @QuoteID)  OR
    ((@Module = 'StaffBooking' OR @Module = 'STAFF' OR @Module = 'DETAILS') 
-   AND e.ModuleName = 'StaffBooking' AND e.DocID = @StaffCalendarID) OR
+   AND (e.ModuleName = 'StaffBooking' OR e.ModuleName = 'Invoice' OR e.ModuleName = 'BookingInvoice') AND (e.DocID = @StaffCalendarID OR e.DocID IN (select InvoiceID from @InvoiceIDs))) OR
    (@Module = 'Leave' AND e.ModuleName = 'Leave' AND e.DocID = @LeaveID) OR
    (@Module = 'Claim' AND e.ModuleName = 'Claim' AND e.DocID = @ClaimID) 
   UNION ALL  
