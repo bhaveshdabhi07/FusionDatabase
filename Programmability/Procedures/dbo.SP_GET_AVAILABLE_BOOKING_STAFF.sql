@@ -1,220 +1,219 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE PROCEDURE [dbo].[SP_GET_AVAILABLE_BOOKING_STAFF]
-(@Start AS BIGINT,
-@Length AS BIGINT,
-@SortColumn as int ,
-@SortDir as Nvarchar(max),
-@BasicData as Nvarchar(max),
-@JobRoleID as int,
-@StartDate as datetime = null,
-@EndDate as datetime = null,
-@EntityID as int,
-@IsPrefefferedStaff as bit,
-@StaffCalendarID as int
-)
-AS
-BEGIN
---Created by :		BHAVESH DABHI
---Created date :	2023/10/02	
---Modified by : 	Bhavesh Dabhi
---Last modified :	2024/05/16
---Comments    :		Added not available condition
-
-if @Length = -1 Set @Length = 9223372036854775807 
-
-Declare @Count int=0
-Declare @DayCount int=0
-Declare @UseCustomDates bit=(select top 1 Isnull(UseCustomDates,'false') from StaffCalendar where StaffCalendarID=@StaffCalendarID)
-IF(@UseCustomDates = 'false')
-	BEGIN
-		set @DayCount = DATEDIFF(day,@StartDate,@EndDate) + 1
-	END
-ELSE
-	BEGIN
-		set @DayCount = (select  COUNT(BookingCustomDateMappingID) from StaffBookingCustomDates where StaffCalendarID=@StaffCalendarID)
-	END
-
-DECLARE @AvailableStatusID int = (select LookupID from Lookup where Value = 'Available' AND Class = 'StaffAvailabilityStatus')
-DECLARE @NotAvailableStatusID int = (select LookupID from Lookup where Value = 'Not Available' AND Class = 'StaffAvailabilityStatus')
-
-DECLARE @CancelStatus int = (select CAST(SettingValue as int) from SystemSetting where SettingName = 'CANCELLED_CALENDAR_STATUS')
-DECLARE @StaffCancelStatus int = (select CAST(SettingValue as int) from SystemSetting where SettingName = 'STATUSES_FOR_STAFF_BOOKING_CANCELLED')
-
-DECLARE @SDate datetime = @StartDate
-DECLARE @EDate datetime = @EndDate
-
-IF OBJECT_ID(N'tempdb..#AvailDateList', 'U') IS NOT NULL BEGIN DROP TABLE #AvailDateList END
-CREATE TABLE #AvailDateList 
-(
-	ID int Identity(1,1),
-	StaffID int,
-	Date datetime
-)
-
-IF OBJECT_ID(N'tempdb..#NotAvailDateList', 'U') IS NOT NULL BEGIN DROP TABLE #NotAvailDateList END
-CREATE TABLE #NotAvailDateList 
-(
-	ID int Identity(1,1),
-	StaffID int,
-	Date datetime
-)
-
-WHILE @SDate <= @EDate
-begin
-	IF(@UseCustomDates = 'false')
-		BEGIN
-			insert into #AvailDateList(StaffID,Date)
-			select StaffID,@SDate from BookingStaffAvailability
-			where CAST(@SDate as date) >= CAST(FromDate as date) AND CAST(@SDate as date) <= CAST(ToDate as date)
-			AND StaffAvailabilityStatusID = @AvailableStatusID
-
-			insert into #NotAvailDateList(StaffID,Date)
-			select StaffID,@SDate from BookingStaffAvailability
-			where CAST(@SDate as date) >= CAST(FromDate as date) AND CAST(@SDate as date) <= CAST(ToDate as date)
-			AND StaffAvailabilityStatusID = @NotAvailableStatusID
-		END
-	ELSE
-		BEGIN
-			Declare @DateCount int=(select COUNT(BookingCustomDateMappingID) from StaffBookingCustomDates 
-								where StaffCalendarID=@StaffCalendarID and Date=@SDate)
-			IF @DateCount > 0
-			BEGIN
-				insert into #AvailDateList(StaffID,Date)
-				select StaffID,@SDate from BookingStaffAvailability 
-				where CAST(@SDate as date) >= CAST(FromDate as date) AND CAST(@SDate as date) <= CAST(ToDate as date) 
-				AND StaffAvailabilityStatusID = @AvailableStatusID
-
-				insert into #NotAvailDateList(StaffID,Date)
-				select StaffID,@SDate from BookingStaffAvailability 
-				where CAST(@SDate as date) >= CAST(FromDate as date) AND CAST(@SDate as date) <= CAST(ToDate as date) 
-				AND StaffAvailabilityStatusID = @NotAvailableStatusID
-			END
-		END
-	SET @SDate = Dateadd(Day,1, @SDate);
-end;
-
-IF OBJECT_ID(N'tempdb..#StaffAvailList', 'U') IS NOT NULL BEGIN DROP TABLE #StaffAvailList END
-CREATE TABLE #StaffAvailList 
-(
-	ID int Identity(1,1),
-	StaffID int,
-	AvailCount int
-)
-insert into #StaffAvailList(StaffID,AvailCount)
-select StaffID,Count(*) from #AvailDateList group by StaffID
-
-IF OBJECT_ID(N'tempdb..#StaffNotAvailList', 'U') IS NOT NULL BEGIN DROP TABLE #StaffNotAvailList END
-CREATE TABLE #StaffNotAvailList 
-(
-	ID int Identity(1,1),
-	StaffID int,
-	NotAvailCount int
-)
-insert into #StaffNotAvailList(StaffID,NotAvailCount)
-select StaffID,Count(*) from #NotAvailDateList group by StaffID
-
-IF OBJECT_ID(N'tempdb..#BookingList', 'U') IS NOT NULL BEGIN DROP TABLE #BookingList END
-CREATE TABLE #BookingList 
-(
-	ID int Identity(1,1),
-	StaffID int,
-	BookingDays int
-)
-insert into #BookingList(StaffID,BookingDays)
-select sbd.StaffID,Count(*) from StaffBookingDate sbd 
-join StaffCalendar sc on sbd.StaffCalendarID = sc.StaffCalendarID
-where isnull(sbd.StatusID,0)  != @StaffCancelStatus AND sc.StaffCalendarStatusID != @CancelStatus
-AND CAST([Date] as date) >= CAST(@StartDate as date) AND CAST([Date] as date) <= CAST(@EndDate as date)
-group by sbd.StaffID
-
-IF OBJECT_ID(N'tempdb..#StaffIDs', 'U') IS NOT NULL BEGIN DROP TABLE #StaffIDs END
-CREATE TABLE #StaffIDs 
-(
-	ID int Identity(1,1),
-	StaffID int
-)
-
-insert into #StaffIDs(StaffID)
-select StaffID from StaffJobRoleMapping where JobRoleID = @JobRoleID
-
-select StaffID into #PrefferedStaffIDs from EntityPreferredStaff where EntityID=@EntityID
-select StaffID into #NotBookStaffIDs from EntityNotBookStaff where EntityID=@EntityID
-
-IF OBJECT_ID(N'tempdb..#StaffList', 'U') IS NOT NULL BEGIN DROP TABLE #StaffList END
-CREATE TABLE #StaffList
-(
-ID int Identity(1,1),
-StaffID int,
-StaffName varchar(5000),
-StaffNum varchar(5000),
-StaffPicture varchar(5000),
-JobRoles varchar(5000),
-Status varchar(100),
-Suburb varchar(100),
-Cell varchar(10),
-Email varchar(50)
-)
-
-INSERT INTO #StaffList
-SElect DISTINCT
-s.StaffID,
-s.Firstname + ' ' + ISNULL(s.Surname,'') as StaffName,
-s.StaffNum,
-s.StaffPicture,
-STUFF((SELECT ', ' + CAST(ISNULL(l.Value,'') AS VARCHAR(max)) [text()]
-         FROM StaffJobRoleMapping sjm
-join Lookup l
-ON sjm.JobRoleID = l.LookupID
-         WHERE sjm.StaffID = s.StaffID AND sjm.JobRoleID = @JobRoleID
-         FOR XML PATH(''), TYPE) 
-        .value('.','NVARCHAR(MAX)'),1,2,' ') as JobRoles,
-(CASE WHEN al.StaffID IS NOT NULL AND (al.AvailCount - ISNULL(bl.BookingDays,0)) >= @DayCount THEN 'Available'
-WHEN al.StaffID IS NOT NULL AND (al.AvailCount - ISNULL(bl.BookingDays,0)) != 0 AND (al.AvailCount - ISNULL(bl.BookingDays,0)) < @DayCount THEN 'Partially Booked'
-WHEN al.StaffID IS NOT NULL AND bl.StaffID IS NOT NULL AND (al.AvailCount - bl.BookingDays) = 0 THEN 'Booked'
-WHEN al.StaffID IS NOT NULL AND bl.StaffID IS NULL THEN 'Available'
-WHEN al.StaffID IS NULL AND bl.StaffID IS NULL AND nal.StaffID IS NOT NULL THEN 'Not Available'
-WHEN al.StaffID IS NULL AND bl.StaffID IS NOT NULL AND bl.BookingDays >= @DayCount THEN 'Booked'
-WHEN al.StaffID IS NULL AND bl.StaffID IS NOT NULL AND bl.BookingDays < @DayCount THEN 'Partially Available'
-ELSE 'No Availability Captured' END) as Status,
-(select TOP 1 Address3 from StaffAddress where StaffID = s.StaffID AND (AddressType = 'Physical Address' OR AddressType = 'Postal Address')) as Suburb,
-s.Cell,
-s.Email
-From Staff s
-left join #BookingList bl on s.StaffID = bl.StaffID
-left join #StaffAvailList al on s.StaffID = al.StaffID
-left join #StaffNotAvailList nal on s.StaffID = nal.StaffID
-left join #PrefferedStaffIDs ps on s.StaffID = ps.StaffID
-where ISNULL(s.isActive,0) = 1 AND (s.StaffID NOT IN (select StaffID from #NotBookStaffIDs)) AND
-(@BasicData IS NULL OR s.Firstname LIKE '%'+@BasicData+'%' OR s.Surname LIKE '%'+@BasicData+'%' OR s.StaffNum LIKE '%'+@BasicData+'%') AND
-(@JobRoleID IS NULL OR s.StaffID IN (select StaffID from #StaffIDs)) AND
-(isnull(@IsPrefefferedStaff,0)=0 or ps.StaffID is not null)
-
-
-select * from #StaffList q
-order by
-CASE WHEN @SortColumn = 0 AND @SortDir is null
-THEN StaffID END DESC,
-CASE WHEN @SortColumn = 1 AND @SortDir = 'asc'
-THEN StaffName END ASC,
-  CASE WHEN @SortColumn = 1 AND @SortDir = 'desc'
-THEN StaffName END DESC,
-CASE WHEN @SortColumn = 2 AND @SortDir = 'asc'
-THEN StaffNum END ASC,
-  CASE WHEN @SortColumn = 2 AND @SortDir = 'desc'
-THEN StaffNum END DESC,
-CASE WHEN @SortColumn = 3 AND @SortDir = 'asc'
-THEN JobRoles END ASC,
-  CASE WHEN @SortColumn = 3 AND @SortDir = 'desc'
-THEN JobRoles END DESC,
-CASE WHEN @SortColumn = 4 AND @SortDir = 'asc'
-THEN Status END ASC,
-  CASE WHEN @SortColumn = 4 AND @SortDir = 'desc'
-THEN Status END DESC
-OFFSET     @Start ROWS       -- skip 10 rows
-FETCH NEXT @Length ROWS ONLY
-
-select COUNT(*) from #StaffList
-
+CREATE PROCEDURE [dbo].[SP_GET_AVAILABLE_BOOKING_STAFF]  
+(@Start AS BIGINT,  
+@Length AS BIGINT,  
+@SortColumn as int ,  
+@SortDir as Nvarchar(max),  
+@BasicData as Nvarchar(max),  
+@JobRoleID as int,  
+@StartDate as datetime = null,  
+@EndDate as datetime = null,  
+@EntityID as int,  
+@IsPrefefferedStaff as bit,  
+@StaffCalendarID as int  
+)  
+AS  
+BEGIN  
+--Created by :  BHAVESH DABHI  
+--Created date : 2023/10/02   
+--Modified by :  Hashir  
+--Last modified : 2024/06/19  
+--Comments    :  Increase the Cell and Email column size as per the staff table
+  
+if @Length = -1 Set @Length = 9223372036854775807   
+  
+Declare @Count int=0  
+Declare @DayCount int=0  
+Declare @UseCustomDates bit=(select top 1 Isnull(UseCustomDates,'false') from StaffCalendar where StaffCalendarID=@StaffCalendarID)  
+IF(@UseCustomDates = 'false')  
+ BEGIN  
+  set @DayCount = DATEDIFF(day,@StartDate,@EndDate) + 1  
+ END  
+ELSE  
+ BEGIN  
+  set @DayCount = (select  COUNT(BookingCustomDateMappingID) from StaffBookingCustomDates where StaffCalendarID=@StaffCalendarID)  
+ END  
+  
+DECLARE @AvailableStatusID int = (select LookupID from Lookup where Value = 'Available' AND Class = 'StaffAvailabilityStatus')  
+DECLARE @NotAvailableStatusID int = (select LookupID from Lookup where Value = 'Not Available' AND Class = 'StaffAvailabilityStatus')  
+  
+DECLARE @CancelStatus int = (select CAST(SettingValue as int) from SystemSetting where SettingName = 'CANCELLED_CALENDAR_STATUS')  
+DECLARE @StaffCancelStatus int = (select CAST(SettingValue as int) from SystemSetting where SettingName = 'STATUSES_FOR_STAFF_BOOKING_CANCELLED')  
+  
+DECLARE @SDate datetime = @StartDate  
+DECLARE @EDate datetime = @EndDate  
+  
+IF OBJECT_ID(N'tempdb..#AvailDateList', 'U') IS NOT NULL BEGIN DROP TABLE #AvailDateList END  
+CREATE TABLE #AvailDateList   
+(  
+ ID int Identity(1,1),  
+ StaffID int,  
+ Date datetime  
+)  
+  
+IF OBJECT_ID(N'tempdb..#NotAvailDateList', 'U') IS NOT NULL BEGIN DROP TABLE #NotAvailDateList END  
+CREATE TABLE #NotAvailDateList   
+(  
+ ID int Identity(1,1),  
+ StaffID int,  
+ Date datetime  
+)  
+  
+WHILE @SDate <= @EDate  
+begin  
+ IF(@UseCustomDates = 'false')  
+  BEGIN  
+   insert into #AvailDateList(StaffID,Date)  
+   select StaffID,@SDate from BookingStaffAvailability  
+   where CAST(@SDate as date) >= CAST(FromDate as date) AND CAST(@SDate as date) <= CAST(ToDate as date)  
+   AND StaffAvailabilityStatusID = @AvailableStatusID  
+  
+   insert into #NotAvailDateList(StaffID,Date)  
+   select StaffID,@SDate from BookingStaffAvailability  
+   where CAST(@SDate as date) >= CAST(FromDate as date) AND CAST(@SDate as date) <= CAST(ToDate as date)  
+   AND StaffAvailabilityStatusID = @NotAvailableStatusID  
+  END  
+ ELSE  
+  BEGIN  
+   Declare @DateCount int=(select COUNT(BookingCustomDateMappingID) from StaffBookingCustomDates   
+        where StaffCalendarID=@StaffCalendarID and Date=@SDate)  
+   IF @DateCount > 0  
+   BEGIN  
+    insert into #AvailDateList(StaffID,Date)  
+    select StaffID,@SDate from BookingStaffAvailability   
+    where CAST(@SDate as date) >= CAST(FromDate as date) AND CAST(@SDate as date) <= CAST(ToDate as date)   
+    AND StaffAvailabilityStatusID = @AvailableStatusID  
+  
+    insert into #NotAvailDateList(StaffID,Date)  
+    select StaffID,@SDate from BookingStaffAvailability   
+    where CAST(@SDate as date) >= CAST(FromDate as date) AND CAST(@SDate as date) <= CAST(ToDate as date)   
+    AND StaffAvailabilityStatusID = @NotAvailableStatusID  
+   END  
+  END  
+ SET @SDate = Dateadd(Day,1, @SDate);  
+end;  
+  
+IF OBJECT_ID(N'tempdb..#StaffAvailList', 'U') IS NOT NULL BEGIN DROP TABLE #StaffAvailList END  
+CREATE TABLE #StaffAvailList   
+(  
+ ID int Identity(1,1),  
+ StaffID int,  
+ AvailCount int  
+)  
+insert into #StaffAvailList(StaffID,AvailCount)  
+select StaffID,Count(*) from #AvailDateList group by StaffID  
+  
+IF OBJECT_ID(N'tempdb..#StaffNotAvailList', 'U') IS NOT NULL BEGIN DROP TABLE #StaffNotAvailList END  
+CREATE TABLE #StaffNotAvailList   
+(  
+ ID int Identity(1,1),  
+ StaffID int,  
+ NotAvailCount int  
+)  
+insert into #StaffNotAvailList(StaffID,NotAvailCount)  select StaffID,Count(*) from #NotAvailDateList group by StaffID  
+  
+IF OBJECT_ID(N'tempdb..#BookingList', 'U') IS NOT NULL BEGIN DROP TABLE #BookingList END  
+CREATE TABLE #BookingList   
+(  
+ ID int Identity(1,1),  
+ StaffID int,  
+ BookingDays int  
+)  
+insert into #BookingList(StaffID,BookingDays)  
+select sbd.StaffID,Count(*) from StaffBookingDate sbd   
+join StaffCalendar sc on sbd.StaffCalendarID = sc.StaffCalendarID  
+where isnull(sbd.StatusID,0)  != @StaffCancelStatus AND sc.StaffCalendarStatusID != @CancelStatus  
+AND CAST([Date] as date) >= CAST(@StartDate as date) AND CAST([Date] as date) <= CAST(@EndDate as date)  
+group by sbd.StaffID  
+  
+IF OBJECT_ID(N'tempdb..#StaffIDs', 'U') IS NOT NULL BEGIN DROP TABLE #StaffIDs END  
+CREATE TABLE #StaffIDs   
+(  
+ ID int Identity(1,1),  
+ StaffID int  
+)  
+  
+insert into #StaffIDs(StaffID)  
+select StaffID from StaffJobRoleMapping where JobRoleID = @JobRoleID  
+  
+select StaffID into #PrefferedStaffIDs from EntityPreferredStaff where EntityID=@EntityID  
+select StaffID into #NotBookStaffIDs from EntityNotBookStaff where EntityID=@EntityID  
+  
+IF OBJECT_ID(N'tempdb..#StaffList', 'U') IS NOT NULL BEGIN DROP TABLE #StaffList END  
+CREATE TABLE #StaffList  
+(  
+ID int Identity(1,1),  
+StaffID int,  
+StaffName varchar(5000),  
+StaffNum varchar(5000),  
+StaffPicture varchar(5000),  
+JobRoles varchar(5000),  
+Status varchar(100),  
+Suburb varchar(100),  
+Cell varchar(50),  
+Email varchar(800)  
+)  
+  
+INSERT INTO #StaffList  
+SElect DISTINCT  
+s.StaffID,  
+s.Firstname + ' ' + ISNULL(s.Surname,'') as StaffName,  
+s.StaffNum,  
+s.StaffPicture,  
+STUFF((SELECT ', ' + CAST(ISNULL(l.Value,'') AS VARCHAR(max)) [text()]  
+         FROM StaffJobRoleMapping sjm  
+join Lookup l  
+ON sjm.JobRoleID = l.LookupID  
+         WHERE sjm.StaffID = s.StaffID AND sjm.JobRoleID = @JobRoleID  
+         FOR XML PATH(''), TYPE)   
+        .value('.','NVARCHAR(MAX)'),1,2,' ') as JobRoles,  
+(CASE WHEN al.StaffID IS NOT NULL AND (al.AvailCount - ISNULL(bl.BookingDays,0)) >= @DayCount THEN 'Available'  
+WHEN al.StaffID IS NOT NULL AND (al.AvailCount - ISNULL(bl.BookingDays,0)) != 0 AND (al.AvailCount - ISNULL(bl.BookingDays,0)) < @DayCount THEN 'Partially Booked'  
+WHEN al.StaffID IS NOT NULL AND bl.StaffID IS NOT NULL AND (al.AvailCount - bl.BookingDays) = 0 THEN 'Booked'  
+WHEN al.StaffID IS NOT NULL AND bl.StaffID IS NULL THEN 'Available'  
+WHEN al.StaffID IS NULL AND bl.StaffID IS NULL AND nal.StaffID IS NOT NULL THEN 'Not Available'  
+WHEN al.StaffID IS NULL AND bl.StaffID IS NOT NULL AND bl.BookingDays >= @DayCount THEN 'Booked'  
+WHEN al.StaffID IS NULL AND bl.StaffID IS NOT NULL AND bl.BookingDays < @DayCount THEN 'Partially Available'  
+ELSE 'No Availability Captured' END) as Status,  
+(select TOP 1 Address3 from StaffAddress where StaffID = s.StaffID AND (AddressType = 'Physical Address' OR AddressType = 'Postal Address')) as Suburb,  
+s.Cell,  
+s.Email  
+From Staff s  
+left join #BookingList bl on s.StaffID = bl.StaffID  
+left join #StaffAvailList al on s.StaffID = al.StaffID  
+left join #StaffNotAvailList nal on s.StaffID = nal.StaffID  
+left join #PrefferedStaffIDs ps on s.StaffID = ps.StaffID  
+where ISNULL(s.isActive,0) = 1 AND (s.StaffID NOT IN (select StaffID from #NotBookStaffIDs)) AND  
+(@BasicData IS NULL OR s.Firstname LIKE '%'+@BasicData+'%' OR s.Surname LIKE '%'+@BasicData+'%' OR s.StaffNum LIKE '%'+@BasicData+'%') AND  
+(@JobRoleID IS NULL OR s.StaffID IN (select StaffID from #StaffIDs)) AND  
+(isnull(@IsPrefefferedStaff,0)=0 or ps.StaffID is not null)  
+  
+  
+select * from #StaffList q  
+order by  
+CASE WHEN @SortColumn = 0 AND @SortDir is null  
+THEN StaffID END DESC,  
+CASE WHEN @SortColumn = 1 AND @SortDir = 'asc'  
+THEN StaffName END ASC,  
+  CASE WHEN @SortColumn = 1 AND @SortDir = 'desc'  
+THEN StaffName END DESC,  
+CASE WHEN @SortColumn = 2 AND @SortDir = 'asc'  
+THEN StaffNum END ASC,  
+  CASE WHEN @SortColumn = 2 AND @SortDir = 'desc'  
+THEN StaffNum END DESC,  
+CASE WHEN @SortColumn = 3 AND @SortDir = 'asc'  
+THEN JobRoles END ASC,  
+  CASE WHEN @SortColumn = 3 AND @SortDir = 'desc'  
+THEN JobRoles END DESC,  
+CASE WHEN @SortColumn = 4 AND @SortDir = 'asc'  
+THEN Status END ASC,  
+  CASE WHEN @SortColumn = 4 AND @SortDir = 'desc'  
+THEN Status END DESC  
+OFFSET     @Start ROWS       -- skip 10 rows  
+FETCH NEXT @Length ROWS ONLY  
+  
+select COUNT(*) from #StaffList  
+  
 END
 GO
