@@ -28457,7 +28457,7 @@ FROM ( SELECT * FROM (
 		ELSE
 			Case When DateCompleted < dateadd(d,-120,@Date) then CAST(DBO.fnFormatNumber(Totalincl) AS MONEY)  End 
 		END as [120Days],
-		[LocalReceivable]
+		CAST(DBO.fnFormatNumber([LocalReceivable]) AS MONEY) AS [LocalReceivable]
 		FROM (
 			--Invoices
 			SELECT 
@@ -28941,7 +28941,7 @@ Group By
 
 {having}
 
-ORDER BY Company', 0, '2024-06-19 13:20:45.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
+ORDER BY Company', 0, '2024-06-20 15:42:59.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (534, N'cv_Acc_Check_Stock_Delete', N'', N'DECLARE @StockID  int
 SET @StockID = {stockid}
 SELECT DM.DocNo, DM.DocType,StockID FROM DEBTOR_MASTER DM 
