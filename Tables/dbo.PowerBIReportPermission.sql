@@ -4,6 +4,7 @@
   [UserID] [int] NOT NULL CONSTRAINT [DF_PowerBIReportPermission_UserID] DEFAULT (-1),
   [HasAccess] [bit] NOT NULL,
   [LastModified] [datetime2] NOT NULL CONSTRAINT [DF_PowerBIReportPermission_LastModified] DEFAULT (getdate()),
+  [UserLevelID] [int] NULL,
   CONSTRAINT [PK_PowerBIReportPermission] PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
