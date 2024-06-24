@@ -136,6 +136,7 @@
   [AlternateNo] [varchar](100) NULL,
   [IsHighPriority] [bit] NULL,
   [IsSendAccountTo] [bit] NULL,
+  [MachineID] [int] NULL,
   CONSTRAINT [PK_EntityContact] PRIMARY KEY CLUSTERED ([EntityContactID])
 )
 ON [PRIMARY]
