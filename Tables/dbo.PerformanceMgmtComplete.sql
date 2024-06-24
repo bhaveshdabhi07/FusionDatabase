@@ -18,6 +18,8 @@
   [EmployeeReviewer2] [int] NULL,
   [ManagerReviewer1] [int] NULL,
   [ManagerReviewer2] [int] NULL,
+  [DateModified] [datetime] NULL,
+  [ModifiedBy] [int] NULL,
   CONSTRAINT [PK_PerformanceMgmtComplete] PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
