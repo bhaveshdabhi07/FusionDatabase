@@ -31,11 +31,11 @@ CREATE PROCEDURE [dbo].[SP_API_DataImport_Customer]
 	@CreditLimit money,	
 	@SalesConsultant varchar(64),			--Staff FirstName + ' ' + LastName / FullName
 	@SalesRegion nvarchar(64),				--Lookup Class 'salesregions'
-	@DateAdded nvarchar(32),
+	@DateAdded varchar(32),
 	@Notes nvarchar(256),
 
 	-- Entity Division
-	@Division nvarchar(128),				--Lookup Class 'Divisions'
+	@Division nvarchar(4000),				--Lookup Class 'Divisions'
 	
 	--EntityAddress
 		-- Physical Address
@@ -577,10 +577,51 @@ BEGIN
 			WHERE accountnum = @accountnum 
 			AND ISNULL(IsSupplier, 0) = 0
 		);
-		
-		IF @Division = 'All'
+
+
+		IF @Division LIKE '%,%' AND @EntityID IS NOT NULL
 		BEGIN
+			INSERT INTO EntityDivision
+			(
+				EntityID, DivisionID
+			)
+			SELECT
+				@EntityID, 
+				Div.LookupID
+			FROM STRING_SPLIT(@Division, ',')DivList
+			LEFT JOIN Lookup Div
+				ON Div.[Value] = RTRIM(LTRIM([DivList].[value]))
+				AND Div.Class = 'Divisions' 
+			LEFT JOIN EntityDivision ED
+				ON ED.EntityID = @EntityID
+				AND ED.DivisionID = Div.LookupID
+			WHERE ED.EntityDivisionID IS NULL
+			AND Div.LookupID IS NOT NULL
+			--WHERE CONCAT(@EntityID, Div.LookupID) NOT IN(SELECT CONCAT(EntityID, DivisionID) FROM EntityDivision)
+			
+		END;
+
+		IF RTRIM(LTRIM(@Division)) = 'All'
+		BEGIN
+			INSERT INTO EntityDivision
+			(
+				EntityID,
+				DivisionID
+			)
 			SELECT 
+				@EntityID,
+				Div.LookupID
+			FROM (SELECT Class, [Value], LookupID FROM Lookup) Div
+			LEFT JOIN EntityDivision ED
+				ON ED.EntityID = @EntityID
+				AND ED.DivisionID = Div.LookupID
+			WHERE Div.Class = 'divisions'
+			AND ED.EntityDivisionID IS NULL
+			AND Div.LookupID IS NOT NULL
+			--AND CONCAT(@EntityID, L.LookupID) NOT IN(SELECT CONCAT(EntityID, DivisionID) FROM EntityDivision)
+		END;
+
+			/*SELECT 
 				LookupID
 			INTO #AllDivIDs
 			FROM Lookup
@@ -614,8 +655,7 @@ BEGIN
 			    DELETE TOP(1) FROM #AllDivIDs
 			END;
 
-			DROP TABLE #AllDivIDs;
-		END
+			DROP TABLE #AllDivIDs;*/
 		ELSE
 		IF NOT EXISTS
 			(
@@ -635,7 +675,6 @@ BEGIN
 				@EntityID,
 				@DivisionID;		
 		END;
-		SELECT distinct AddressType from EntityAddress
 		
 		-- EntityAddress
 				
