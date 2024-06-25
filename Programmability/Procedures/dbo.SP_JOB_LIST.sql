@@ -63,9 +63,9 @@ Initially Created date      :     2019/06/17
 Recreated By    : Freddy       
 Recreated Date    : 27/08/2021      
       
-Last modified by   :     Freddy       
-Last modified    :     14/01/2021      
-Comments     : Added Release Notes      
+Last modified by   :     Hashir       
+Last modified    :     25/06/2024      
+Comments     : Latest job was not pulling which have no startdate
 ***************************************************************************/      
       
       
