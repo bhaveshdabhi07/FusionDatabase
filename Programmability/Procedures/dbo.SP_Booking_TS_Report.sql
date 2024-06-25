@@ -16,9 +16,9 @@ AS
 --------------------------------------------  
 --Created By		:   
 --Created Date		:  
---Modified by		:  Mubin Saiyed  
---Modified Date		:  11/06/2024  
---Comments			:  added StaffNum column 
+--Modified by		:  Bhavesh Dabhi  
+--Modified Date		:  21/06/2024  
+--Comments			:  Changed the Payrate to RateAmount to  payrate from staff booking date
 --------------------------------------------  
 
 Select  
@@ -31,13 +31,13 @@ Select
   jr.Value as JobRole,  
   cb.FirstName + ' ' + cb.Surname as Consultant,  
   E.Company,  
-  ISNULL(SBD.ChargeRate, 0 ) as ChargeRate,  
-  ISNULL(Convert(decimal(18,2),RA.RateAmount), 0 ) as PayRate,  
+  ISNULL(SBD.ChargeRate, 0) as ChargeRate,  
+  ISNULL(SBD.Payrate, 0) as PayRate,  
   ISNULL(T.HoursDone,0) as Hours,  
   ST.Value as ShiftType,  
   ISNULL((SBD.ChargeRate * T.HoursDone),0) as TotalCharge,  
-  ISNULL((Convert(decimal(18,2),RA.RateAmount) * T.HoursDone),0) as TotalPay,  
-  ISNULL((SBD.ChargeRate * T.HoursDone) - (Convert(decimal(18,2),RA.RateAmount) * T.HoursDone),0) as Gross,
+  ISNULL((ISNULL(SBD.Payrate, 0) * T.HoursDone),0) as TotalPay,  
+  ISNULL((SBD.ChargeRate * T.HoursDone) - (ISNULL(SBD.Payrate, 0) * T.HoursDone),0) as Gross,
   sca.Assignee,
   ISNULL(EB.FirstName,'') + ' ' + ISNULL(EB.Surname,'') as ExportedBy,
   SBD.DateExported
@@ -66,12 +66,7 @@ ON SBD.ExportedBy = EB.UserID
  left join Users cb  
  ON sc.CreatedBy = cb.UserID  
  Left Join AccPayrollItem AP  
- ON M.PayrollItemID = AP.PayrollItemID  
- Left Join (Select * From RateCardAmount Where ISNULL(IsCostToCompany,0) = 1) RA  
- ON M.ModuleID = RA.ModuleID  
- AND T.ProjectID = RA.ProjectID  
- AND U.StaffID = RA.ConsultantID  
- AND CAST(T.TimesheetDate as date) >= CAST(RA.ValidFrom as date) AND CAST(T.TimesheetDate as date)  <= CAST(RA.ValidTo as date)  
+ ON M.PayrollItemID = AP.PayrollItemID 
  Left Join LookupDivision JRD 
 on JRD.LookupID = SC.JobRoleID
 left join lookup div on JRD.DivisionID = div.LookupID
@@ -109,7 +104,7 @@ group by
   cb.Surname,  
   E.Company,  
   SBD.ChargeRate,  
-  RA.RateAmount,  
+  SBD.Payrate,  
   T.HoursDone,  
   ST.Value,  
   SBD.ChargeRate,  
