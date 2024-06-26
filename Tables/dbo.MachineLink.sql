@@ -1,19 +1,19 @@
 ﻿CREATE TABLE [dbo].[MachineLink] (
   [ID] [int] IDENTITY,
-  [MachineConfigID] [int] NULL,
-  [EntityID] [int] NULL,
-  [EntityContactID] [int] NULL,
+  [MachineConfigID] [int] NOT NULL,
+  [Entity_EntityID] [int] NULL,
+  [EntityContact_EntityContactID] [int] NULL,
   PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
 GO
 
 ALTER TABLE [dbo].[MachineLink]
-  ADD FOREIGN KEY ([EntityID]) REFERENCES [dbo].[Entity] ([EntityID])
+  ADD FOREIGN KEY ([Entity_EntityID]) REFERENCES [dbo].[Entity] ([EntityID])
 GO
 
 ALTER TABLE [dbo].[MachineLink]
-  ADD FOREIGN KEY ([EntityContactID]) REFERENCES [dbo].[EntityContact] ([EntityContactID])
+  ADD FOREIGN KEY ([EntityContact_EntityContactID]) REFERENCES [dbo].[EntityContact] ([EntityContactID])
 GO
 
 ALTER TABLE [dbo].[MachineLink]

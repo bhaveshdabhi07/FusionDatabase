@@ -45,7 +45,7 @@ FROM            dbo.EntityContact AS EC LEFT OUTER JOIN
 						 dbo.Lookup AS gen ON EC.Gender = gen.LookupID LEFT OUTER JOIN
 						 dbo.Lookup pt on (CASE ISNUMERIC(EC.Title) WHEN 1 THEN Convert(int,EC.Title) ELSE 0 END) = pt.LookupID
 						LEFT JOIN MachineLink machineLink
-						ON EC.EntityContactID = machineLink.EntityContactID
+						ON EC.EntityContactID = machineLink.EntityContact_EntityContactID
 						LEFT JOIN MachineDetails mchine
 						ON machineLink.MachineConfigID = mchine.MachineConfigID
 ) AS outertbl
