@@ -29,7 +29,7 @@ E.entitysubtypeid, EST.Value AS SubType,ISNULL(pt.Value,EC.Title) as Title,ISNUL
 (select top 1 EntityAddressID from EntityAddress a where ( a.AddressType = 'Postal') and EC.EntityID = a.EntityID) AS EntityAddressID1,
 (select top 1 EntityAddressID from EntityAddress a where (a.AddressType = 'GPS') and EC.EntityID = a.EntityID) AS EntityAddressID2,
 EC.LastContactedDate,EC.BirthDate,EC.AnniversaryDate,E.accountnum as AccountNumber,EC.Additional1 as SkypeID,EC.Additional2 as LinkedIn,
-EC.AccountNum,EC.DateAdded,EC.DateModified,CT.Value AS ContactType,CST.Value AS ContactSubType,EC.MachineID,
+EC.AccountNum,EC.DateAdded,EC.DateModified,CT.Value AS ContactType,CST.Value AS ContactSubType,machineLink.MachineConfigID as MachineID,
 	ISNULL(mchine.Serialno + ' - ','') + mchine.MachineDescription as Machine
 FROM            dbo.EntityContact AS EC LEFT OUTER JOIN
                          dbo.Entity AS E ON E.EntityID = EC.EntityID LEFT OUTER JOIN
@@ -44,8 +44,10 @@ FROM            dbo.EntityContact AS EC LEFT OUTER JOIN
                          dbo.Lookup AS jobtit ON EC.JobTitle = jobtit.LookupID LEFT OUTER JOIN
 						 dbo.Lookup AS gen ON EC.Gender = gen.LookupID LEFT OUTER JOIN
 						 dbo.Lookup pt on (CASE ISNUMERIC(EC.Title) WHEN 1 THEN Convert(int,EC.Title) ELSE 0 END) = pt.LookupID
-						 LEFT JOIN MachineDetails mchine
-	ON EC.MachineID = mchine.MachineConfigID
+						LEFT JOIN MachineLink machineLink
+						ON EC.EntityContactID = machineLink.EntityContactID
+						LEFT JOIN MachineDetails mchine
+						ON machineLink.MachineConfigID = mchine.MachineConfigID
 ) AS outertbl
 left join EntityAddress eaa ON eaa.EntityAddressID = outertbl.EntityAddressID
 left join EntityAddress ea1 ON ea1.EntityAddressID = outertbl.EntityAddressID1
