@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE VIEW [dbo].[V_TIMESHEET_LIST] AS
+CREATE     VIEW [dbo].[V_TIMESHEET_LIST] AS
 
 Select 
 tm.EntityID,
@@ -22,12 +22,7 @@ prj.ControllerID as ControllerID,
 contr.FirstName+' '+contr.Surname as Controller,
 lkptype.Value as ProjectType,
 ProjmanStaff.FirstName + ' ' + ProjmanStaff.Surname + ' and ' + CONVERT(VARCHAR(10),Projmans.Others) + ' others' as ProjectManagers,
-
-STUFF((
-		select  ','+isnull(CONVERT(VARCHAR(10),ta.StaffID),'') from ProjectManagers ta
-		where ta.ProjectID=TM.ProjectID
-    for xml path('')),1,1,'') as ProjectManagerIDs, --this gave me cancer and it will hurt performance for years to come
-
+NULL AS ProjectManagerIDs,
 STUFF((
     select  ','+isnull(stf.Firstname,'')+' '+isnull(stf.Surname,'')+'~'+isnull(stf.StaffPicture,'') from ProjectManagers ta
 left join Staff stf on ta.StaffID=stf.StaffID  
