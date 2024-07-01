@@ -2,13 +2,13 @@
 GO
 CREATE PROCEDURE [dbo].[SP_Job_Detail_Report]
 (
-	@CreatedStart datetime,
-	@CreatedEnd datetime,
-	@CompletionStart datetime,
-	@CompletionEnd datetime,
-	@IncludeTechnicians bit,
-	@IncludeStock bit,
-	@IncludeMachines bit
+	@CreatedStart datetime = null,
+	@CreatedEnd datetime = null,
+	@CompletionStart datetime = null,
+	@CompletionEnd datetime = null,
+	@IncludeTechnicians bit = 0,
+	@IncludeStock bit = 0,
+	@IncludeMachines bit = 0
 )
 
 AS
@@ -16,6 +16,9 @@ AS
 ------------------------------------------
 --Created By	:	Freddy Schlechter
 --Created Date	:	2024-06-18
+--Last modified by   : Bhavesh Dabhi       
+--Last modified      : 29/06/2024  
+--Comments		:	Corrected the field name and filters
 ------------------------------------------
 
 --DECLARE @CreatedStart datetime = '2023-01-01'
@@ -26,22 +29,31 @@ AS
 --DECLARE @IncludeStock bit = 1
 --DECLARE @IncludeMachines bit = 1
 
+IF(@CreatedEnd IS NOT NULL)
+BEGIN
+	set @CreatedEnd = CONVERT(DATETIME, CONVERT(CHAR(8), @CreatedEnd, 112) + ' 23:59:59')
+END
+
+IF(@CompletionEnd IS NOT NULL)
+BEGIN
+	set @CompletionEnd = CONVERT(DATETIME, CONVERT(CHAR(8), @CompletionEnd, 112) + ' 23:59:59')
+END
+
 CREATE TABLE #JobDetailReport
 (
 	ID int IDENTITY(1,1),
 	RANK int,
 	Header varchar(100),
-	[Job No] int,
+	[JobNo] int,
 	Company varchar(max),
-	[Job Name] varchar(max),
-	[Job Code] varchar(200),
-	[Job Type] varchar(200),
-	[Job Sub Type] varchar(200),
-	[Customer Due Date] datetime,
-	[Date Created] datetime,
-	[Date Completed] datetime,
-	[Job Manager] varchar(300)
-
+	[JobName] varchar(max),
+	[JobCode] varchar(200),
+	[JobType] varchar(200),
+	[JobSubType] varchar(200),
+	[CustomerDueDate] datetime,
+	[DateCreated] datetime,
+	[DateCompleted] datetime,
+	[JobManager] varchar(300)
 )	
 
 Insert Into #JobDetailReport
@@ -58,8 +70,6 @@ Select
 	P.DateAdded,
 	P.DateCompleted,
 	ISNULL(S.Firstname,'') + ISNULL(' ' + S.Surname,'')
-
-	
 From Projects P
 Left Join Entity E
 ON P.EntityID = E.EntityID
@@ -78,7 +88,7 @@ Where (@CreatedStart IS NULL OR P.DateAdded BETWEEN @CreatedStart AND @CreatedEn
 AND (@CompletionStart IS NULL OR P.DateCompleted BETWEEN @CompletionStart AND @CompletionEnd)
 AND P.isJob = 1
 
-Insert Into #JobDetailReport (Rank,Header,[Job No], Company, [Job Name])
+Insert Into #JobDetailReport (Rank,Header,[JobNo], Company, [JobName])
 Select
 	2,
 	'Technicians',
@@ -96,7 +106,7 @@ AND P.isJob = 1
 AND @IncludeTechnicians = 1
 AND JT.JobTechnicianID IS NOT NULL
 
-Insert Into #JobDetailReport (Rank,Header,[Job No], Company, [Job Name], [Job Code])
+Insert Into #JobDetailReport (Rank,Header,[JobNo], Company, [JobName], [JobCode])
 Select
 	3,
 	'Job Stock',
@@ -113,7 +123,7 @@ AND P.isJob = 1
 AND @IncludeStock = 1
 AND JS.LineID IS NOT NULL
 
-Insert Into #JobDetailReport (Rank,Header,[Job No], Company, [Job Name],[Job Code])
+Insert Into #JobDetailReport (Rank,Header,[JobNo], Company, [JobName],[JobCode])
 Select
 	4,
 	'Job Machines',
@@ -133,7 +143,7 @@ AND @IncludeMachines = 1
 AND JM.JobMachineID IS NOT NULL
 
 
-Select * From #JobDetailReport Order By [Job No], [RANK]
+Select * From #JobDetailReport Order By [JobNo], [RANK]
 
 Drop Table #JobDetailReport
 GO
