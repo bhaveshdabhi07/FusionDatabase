@@ -5,6 +5,7 @@
   [EntityID] [int] NULL,
   [Contract] [char](1) NULL,
   [Complete] [char](1) NULL,
+  [JobMachineStatusID] [int] NULL,
   CONSTRAINT [PK_JobMachine] PRIMARY KEY CLUSTERED ([JobMachineID])
 )
 ON [PRIMARY]
