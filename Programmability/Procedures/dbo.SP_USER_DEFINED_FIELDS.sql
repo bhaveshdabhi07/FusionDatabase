@@ -9,14 +9,13 @@ CREATE Procedure [dbo].[SP_USER_DEFINED_FIELDS]
 @SubGroupID INT = null,
 @EnableWebForms bit = 0,
 @UserID INT = null,
-@TempID INT = null,
-@IsSearch bit = 0
+@TempID INT = null
 as
 --Created by :
 --Created date :
 --Modified by : Bhavesh Dabhi
---Last modified : 2024/06/25
---Comments : Added new filter for searching the UDF
+--Last modified : 2024/07/02
+--Comments : Removed unused filter
 
 Declare @GroupIDs Table
 (
@@ -55,9 +54,9 @@ WITH CustomFieldTable AS
 	cffv.[Signature],
 	cffv.tempID
 	from CustomFieldValues cffv
-	where ((@IsSearch = 0 AND EntityID = @EntityID) OR (@IsSearch = 1)) --does not use charindex anymore. VERY IMPORTANT, DO NOT CHANGE BACK, it will cost 10000% performance loss
+	where EntityID = @EntityID --does not use charindex anymore. VERY IMPORTANT, DO NOT CHANGE BACK, it will cost 10000% performance loss
 	AND (CapturedType = @FormID or @FormID is null)
-	AND ((@IsSearch = 0 AND @EntityID IS NOT NULL) OR (@IsSearch = 1))
+	AND @EntityID IS NOT NULL
 )
 
 select
