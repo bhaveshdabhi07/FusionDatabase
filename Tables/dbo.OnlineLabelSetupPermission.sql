@@ -9,6 +9,7 @@
   [Color] [varchar](50) NULL,
   [TypeID] [int] NULL,
   [HelpInfo] [varchar](max) NULL,
+  [IsAuditTrail] [bit] NULL,
   CONSTRAINT [PK_OnlineLabelSetupPermission] PRIMARY KEY CLUSTERED ([LabelPermissionId])
 )
 ON [PRIMARY]
