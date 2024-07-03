@@ -1,17 +1,17 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_Shift_Details_For_Booking_Invoice]
 (
-@BookingID int
+@BookingID int,
+@Reference varchar(200)
 )
 AS
 --------------------------------------------  
 --Created By		:  Bhavesh Dabhi 
 --Created Date		:  08/06/2024
---Modified by		:   
---Modified Date		:    
---Comments			:  
+--Modified by		:  Bhavesh Dabhi
+--Modified Date		:  01/07/2024 
+--Comments			:  Added Reference filter
 --------------------------------------------  
 DECLARE @PayrollStaffStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'PAYROLL_STAFF_SHIFT_BOOKING_STATUS')
 Select 
@@ -47,5 +47,6 @@ Left JOIN Timesheet T
  AND T.DocID = SC.StaffCalendarID AND T.ModuleID = SB.ModuleID AND T.ProjectID = SC.ProjectID AND T.EntityID = SC.EntityID
 
 Where SC.StaffCalendarID = @BookingID
+AND (@Reference IS NULL OR SB.Reference LIKE '%'+@Reference+'%')
 AND SB.StatusID = @PayrollStaffStatus
 GO
