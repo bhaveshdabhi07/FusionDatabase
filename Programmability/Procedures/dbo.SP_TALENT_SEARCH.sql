@@ -5,35 +5,37 @@ CREATE Procedure [dbo].[SP_TALENT_SEARCH](
  @Length AS INT,  
  @SortBy as int ,  
  @SortOrder as Nvarchar(max),  
- @StaffName as Nvarchar(max),  
- @IDNumber as Nvarchar(max),  
- @GenderList as Nvarchar(max),  
- @ContactDetails as Nvarchar(max),  
- @Suburb as Nvarchar(max),  
- @City as Nvarchar(max),  
- @Country as Nvarchar(max),  
+ @StaffName as Nvarchar(max) = null,  
+ @IDNumber as Nvarchar(max) = null,  
+ @GenderList as Nvarchar(max) = null,  
+ @ContactDetails as Nvarchar(max) = null,  
+ @Suburb as Nvarchar(max) = null,  
+ @City as Nvarchar(max) = null,  
+ @Country as Nvarchar(max) = null,  
  @RoleID AS INT,  
  @UserID AS INT,  
- @Type AS Nvarchar(max),  
- @EducationDetails as Nvarchar(max),  
- @OtherSkills as Nvarchar(max),  
- @Company as Nvarchar(max),  
- @Position as Nvarchar(max),  
- @FromDate as datetime,  
- @ToDate as datetime,  
+ @Type AS Nvarchar(max) = null,  
+ @EducationDetails as Nvarchar(max) = null,  
+ @OtherSkills as Nvarchar(max) = null,  
+ @Company as Nvarchar(max) = null,  
+ @Position as Nvarchar(max) = null,  
+ @FromDate as datetime = null,  
+ @ToDate as datetime = null,  
  @ShowBooked as bit = 0,  
  @ShowAvailable bit = 0,
- @PreferredLanguageList as Nvarchar(max),
- @JobRolesList as Nvarchar(max),
- @RaceList as Nvarchar(max)
+ @PreferredLanguageList as Nvarchar(max) = null,
+ @JobRolesList as Nvarchar(max) = null,
+ @RaceList as Nvarchar(max) = null,
+ @DivisionList as Nvarchar(max) = null, 
+ @RegionList as Nvarchar(max) = null  
  )  
  AS  
  BEGIN  
 --Created by : Mubin Saiyed  
 --Created date : 2022/03/21  
---Modified by :  
---Last modified :   
---Comments    :   
+--Modified by :  Bhavesh Dabhi
+--Last modified :  2024/07/04
+--Comments    :   Added Division and Region filters
  Declare @HisStaffDetailIDs table  
  (  
   StaffDetailID int  
@@ -171,6 +173,8 @@ CREATE Procedure [dbo].[SP_TALENT_SEARCH](
  or (@StaffName is null or ISNULL(sf.NickName,'') like '%'+ @StaffName + '%'))  
  and (@IDNumber is null or ISNULL(sf.IDNum,'') like '%'+ @IDNumber + '%')  
  and (@GenderList is null or CharIndex(',' + convert(varchar,sf.Gender) +',' ,  ',' + @GenderList + ',') > 0)  
+  and (@DivisionList is null or CharIndex(',' + convert(varchar,sf.DepartmentId) +',' ,  ',' + @DivisionList + ',') > 0)  
+   and (@RegionList is null or CharIndex(',' + convert(varchar,sa.Region) +',' ,  ',' + @RegionList + ',') > 0)  
  and ((@ContactDetails is null or ISNULL(sf.Cell,'') like '%'+ @ContactDetails + '%')  
  or (@ContactDetails is null or ISNULL(sf.Tel,'') like '%'+ @ContactDetails + '%')  
  or (@ContactDetails is null or ISNULL(sf.Email,'') like '%'+ @ContactDetails + '%'))  
@@ -200,6 +204,8 @@ CREATE Procedure [dbo].[SP_TALENT_SEARCH](
  or (@StaffName is null or ISNULL(sf.Maidenname,'') like '%'+ @StaffName + '%'))  
  and (@IDNumber is null or ISNULL(sf.IDNumber,'') like '%'+ @IDNumber + '%')  
  and (@GenderList is null or CharIndex(',' + convert(varchar,sf.GenderID) +',' ,  ',' + @GenderList + ',') > 0)  
+ and (@DivisionList is null or CharIndex(',' + convert(varchar,sf.DepartmentId) +',' ,  ',' + @DivisionList + ',') > 0)  
+  and (@RegionList is null or CharIndex(',' + convert(varchar,sa.Region) +',' ,  ',' + @RegionList + ',') > 0)  
  and ((@ContactDetails is null or ISNULL(sf.TelNumber1,'') like '%'+ @ContactDetails + '%')  
  or (@ContactDetails is null or ISNULL(sf.EmailAddress,'') like '%'+ @ContactDetails + '%'))  
  and (@City is null or ISNULL(sa.City,'') like '%'+ @City + '%')  
