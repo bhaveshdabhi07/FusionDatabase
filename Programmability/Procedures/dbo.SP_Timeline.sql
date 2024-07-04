@@ -28,7 +28,8 @@ CREATE PROCEDURE [dbo].[SP_Timeline]
 @IsPopupNote bit = 0,
 @LeaveID Int = null,
 @ClaimID Int = null,
-@IsotopeItemID Int = null
+@IsotopeItemID Int = null,
+@InvoiceID Int = null
 )  
 AS  
 /***************************************************************************  
@@ -198,6 +199,7 @@ from
    AND(@LeaveID is NUll OR @LeaveID = -1) 
    AND(@ClaimID is NUll OR @ClaimID = -1)
    AND(@IsotopeItemID is NUll OR @IsotopeItemID = -1)
+   AND(@InvoiceID is NUll OR @InvoiceID = -1)
 	
   UNION ALL  
                             
@@ -265,7 +267,8 @@ from
    AND(@StaffCalendarID Is NUll OR CL.StaffCalendarID=@StaffCalendarID) 
    AND(@LeaveID is NUll OR @LeaveID = -1) 
    AND(@ClaimID is NUll OR @ClaimID = -1)
-     AND(@IsotopeItemID is NUll OR @IsotopeItemID = -1)
+  AND(@IsotopeItemID is NUll OR @IsotopeItemID = -1)
+  AND(@InvoiceID is NUll OR @InvoiceID = -1)
                             
   UNION ALL  
                             
@@ -331,8 +334,9 @@ from
   AND(@QuoteID Is NUll OR @QuoteID=-1) 
   AND(@StaffCalendarID Is NUll OR A.StaffCalendarID= @StaffCalendarID) 
   AND(@LeaveID is NUll OR @LeaveID = -1) 
-   AND(@ClaimID is NUll OR @ClaimID = -1)
-     AND(@IsotopeItemID is NUll OR @IsotopeItemID = -1)
+  AND(@ClaimID is NUll OR @ClaimID = -1)
+  AND(@IsotopeItemID is NUll OR @IsotopeItemID = -1)
+  AND(@InvoiceID is NUll OR @InvoiceID = -1)
 
   UNION ALL  
                             
@@ -394,7 +398,8 @@ from
   AND (@StaffID is NUll OR (tl.OriginDocID = @StaffID AND tl.OriginDoc = 'Staff')) 
   AND(@MachineID Is NUll OR (tl.OriginDocID = @MachineID AND tl.OriginDoc = 'Machine'))  
   AND(@fleetID is NUll OR @fleetID=-1)  
-  AND(@QuoteID is NUll OR N.QuoteID = @QuoteID)  
+  AND(@QuoteID is NUll OR N.QuoteID = @QuoteID) 
+  AND(@InvoiceID is NUll OR N.InvoiceID = @InvoiceID) 
   AND(@StaffCalendarID Is NUll OR (tl.OriginDocID = @StaffCalendarID AND tl.OriginDoc = 'StaffBooking')
   OR N.StaffCalendarID=@StaffCalendarID) 
   AND(@IsPopupNote='false' or (@IsPopupNote='true' and N.isPopup='true'))
@@ -572,6 +577,76 @@ from
    on (cm.ModifiedBy= ur.UserID)  
   WHERE cm.DocID = @QuoteID  
   
+  UNION ALL --INVOICE CREATED--  
+  
+  select  
+   CONVERT(varchar, cm.DocID) + '##InvoiceCreated' AS [key],  
+   cm.CreatedBy as UserID,   
+   null as EntityID,  
+   '' as Company,   
+   null as EntityContactID,   
+   '' AS EntityContactIDStr,  
+   'InvoiceCreated' AS Expr1,  
+   '' as Looup,   
+   '' AS SubSubType,
+   ur.UserID as CreatedBy,   
+   'Created Invoice('+CONVERT(varchar, cm.DocID)+')' AS Description,   
+   '' AS Subject,   
+   cm.DateCreated as DateCreated,   
+   cm.DateCreated as Expr4,    
+   '' AS Expr6,   
+   null as DivID,   
+   ur.Firstname + ' ' + ur.Surname AS  Created_By,   
+   null as AssignedTo,   
+   0 AS Perc,   
+   CONVERT(int, cm.DocID) AS ID,    
+   cm.DateCreated AS StartDate,    
+   cm.DateCreated AS EndDate,  
+   '' as LeadName,  
+   '' as DealName,  
+   '' as Location,  
+   '' as Comments,
+   '' as ModifiedBy
+  from DEBTOR_MASTER cm  
+  LEFt JOIn Users ur   
+   on (cm.CreatedBy= ur.UserID)  
+  WHERE cm.DocID = @InvoiceID
+  
+  UNION ALL --INVOICE UPDATED--  
+  
+  select  
+   CONVERT(varchar, cm.DocID) + '##InvoiceUpdated' AS [key],  
+   cm.CreatedBy as UserID,   
+   null as EntityID,  
+   '' as Company,   
+   null as EntityContactID,   
+   '' AS EntityContactIDStr,  
+   'InvoiceUpdated' AS Expr1,  
+   '' as Looup,  
+   '' AS SubSubType,
+   ur.UserID as CreatedBy,   
+   'Invoice ('+CONVERT(varchar, cm.DocID)+') Updated' AS Description,   
+   '' AS Subject,   
+   cm.LastUpdated as DateCreated,   
+   cm.LastUpdated as Expr4,    
+   '' AS Expr6,   
+   null as DivID,   
+   ur.Firstname + ' ' + ur.Surname AS  Created_By,   
+   null as AssignedTo,   
+   0 AS Perc,   
+   CONVERT(int, cm.DocID) AS ID,    
+   cm.LastUpdated AS StartDate,    
+   cm.LastUpdated AS EndDate,  
+   '' as LeadName,  
+   '' as DealName,  
+   '' as Location,  
+   '' as Comments,
+   '' as ModifiedBy
+  from DEBTOR_MASTER cm  
+  LEFt JOIn Users ur   
+   on (cm.ModifiedBy= ur.UserID)  
+  WHERE cm.DocID = @InvoiceID  
+
   UNION ALL --JOB STATUS LOG--  
   
   select   
@@ -1456,8 +1531,9 @@ from
   left join Lookup dt   
    ON ed.DocTypeID = dt.LookupID  
   WHERE 
-  (@EntityId IS NULL OR ISNULL(ed.EntityID, 0) = @EntityId) AND (@IsDeal Is NUll OR ((@IsDeal = 0 AND ed.LeadID = @LeadId) OR (@IsDeal = 1 AND ed.DealID = @LeadId)))  
-    AND (@TicketID Is NUll OR (ed.TicketID = @TicketID OR ISNULL(ed.TicketID,1) = ISNULL(@LinkedTicketID,0)))  
+  (@EntityId IS NULL OR ISNULL(ed.EntityID, 0) = @EntityId) 
+  AND (@IsDeal Is NUll OR ((@IsDeal = 0 AND ed.LeadID = @LeadId) OR (@IsDeal = 1 AND ed.DealID = @LeadId)))  
+  AND (@TicketID Is NUll OR (ed.TicketID = @TicketID OR ISNULL(ed.TicketID,1) = ISNULL(@LinkedTicketID,0)))  
   AND (@ActionID is NUll OR ed.actionid = @ActionID)  
   AND (@ProjectID Is NUll OR ed.ProjectID = @ProjectID)  
   AND (@TaskBillingID is NUll OR @TaskBillingID=-1)  
@@ -1466,13 +1542,14 @@ from
   AND (@OnboardingID IS NULL OR @OnboardingID = -1)  
   AND (@StaffDisciplinaryID is NUll OR ed.StaffDisciplinaryID = @StaffDisciplinaryID)  
   AND (@StaffID is NUll OR @StaffID=-1)  
-  AND(@MachineID Is NUll OR @MachineID=-1)  
-  AND(@fleetID is NUll OR @fleetID=-1)  
-  AND(@QuoteID is NUll OR ed.LinkedCostEstimateDetailID = @QuoteID)  
-  AND(@StaffCalendarID Is NUll OR @StaffCalendarID=-1)  
-  AND(@LeaveID is NUll OR @LeaveID = -1) 
-  AND(@ClaimID is NUll OR @ClaimID = -1)
-    AND(@IsotopeItemID is NUll OR @IsotopeItemID = -1)
+  AND (@MachineID Is NUll OR @MachineID=-1)  
+  AND (@fleetID is NUll OR @fleetID=-1)  
+  AND (@QuoteID is NUll OR ed.LinkedCostEstimateDetailID = @QuoteID)  
+  AND (@StaffCalendarID Is NUll OR @StaffCalendarID=-1)  
+  AND (@LeaveID is NUll OR @LeaveID = -1) 
+  AND (@ClaimID is NUll OR @ClaimID = -1)
+  AND (@IsotopeItemID is NUll OR @IsotopeItemID = -1)
+  AND (@InvoiceID is NUll OR ed.InvoiceID = @InvoiceID) 
 
   Union All
 
@@ -1604,7 +1681,8 @@ from
    ((@Module = 'StaffBooking' OR @Module = 'STAFF' OR @Module = 'DETAILS') 
    AND (e.ModuleName = 'StaffBooking' OR e.ModuleName = 'Invoice' OR e.ModuleName = 'BookingInvoice') AND (e.DocID = @StaffCalendarID OR e.DocID IN (select InvoiceID from @InvoiceIDs))) OR
    (@Module = 'Leave' AND e.ModuleName = 'Leave' AND e.DocID = @LeaveID) OR
-   (@Module = 'Claim' AND e.ModuleName = 'Claim' AND e.DocID = @ClaimID) 
+   (@Module = 'Claim' AND e.ModuleName = 'Claim' AND e.DocID = @ClaimID) OR
+   (@Module = 'Invoice' AND e.ModuleName = 'Invoice' AND e.DocID = @InvoiceID) 
   UNION ALL  
   
   select   
@@ -1653,7 +1731,8 @@ from
 	((@Module = 'StaffBooking' OR @Module = 'STAFF' OR @Module = 'DETAILS') 
 	AND s.Module = 'StaffBooking' AND s.DocID = @StaffCalendarID) OR
 	(@Module = 'Leave' AND s.Module = 'Leave' AND s.DocID = @LeaveID) OR
-   (@Module = 'Claim' AND s.Module = 'Claim' AND s.DocID = @ClaimID) 
+   (@Module = 'Claim' AND s.Module = 'Claim' AND s.DocID = @ClaimID)  OR
+   (@Module = 'Invoice' AND s.Module = 'Invoice' AND s.DocID = @InvoiceID)
   
   UNION ALL --ONBOARD STATUS LOG--  
   
@@ -2365,6 +2444,43 @@ from
   left join Staff s   
    on u.StaffID = s.StaffID  
   WHERE l.DocID = @QuoteID
+
+  UNION ALL --INVOICE STATUS LOG--  
+  
+  select  
+   CONVERT(varchar, l.DEBTOR_STATUS_LOG_ID) + '##StatusLog' AS [key],  
+   l.UserID,   
+   null as EntityID,  
+   '' as Company,   
+   null as EntityContactID,   
+   '' AS EntityContactIDStr,  
+      'StatusLog' AS Expr1,  
+   null as Looup,
+   '' AS SubSubType,
+   u.UserID as CreatedBy,  
+   isnull(l.OldDocStatus,'-') +' => ' + l.NewDocStatus AS Description,   
+   '' AS Subject,  
+   l.DateChanged as DateCreated,   
+   l.DateChanged as Expr4,    
+   isnull(l.OldDocStatus,'-') + ' => ' + l.NewDocStatus AS Expr6,   
+   null as DivID,   
+   U.FirstName + ' ' + U.Surname AS Created_By,   
+   l.UserID as AssignedTo,   
+   0 AS Perc,   
+   CONVERT(int, l.DEBTOR_STATUS_LOG_ID) AS ID,   
+   l.DateChanged AS StartDate,   
+   l.DateChanged AS EndDate,  
+   '' as LeadName,   
+   '' as DealName,  
+   '' as Location,  
+   '' as Comments,
+   '' as ModifiedBy
+  from DEBTOR_STATUS_LOG l  
+  Left Join Users u   
+   on l.UserID = u.UserID  
+  left join Staff s   
+   on u.StaffID = s.StaffID  
+  WHERE l.DocID = @InvoiceID
   
   UNION ALL --Leave STATUS LOG--  
   
