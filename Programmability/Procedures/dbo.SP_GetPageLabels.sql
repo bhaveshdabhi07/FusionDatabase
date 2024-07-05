@@ -10,9 +10,9 @@ CREATE PROCEDURE [dbo].[SP_GetPageLabels]
 AS 
 --created date  : fuck knows  
 --created by    :   
---modified by   : Dylan  
---date modified : 2023/08/02 09:43   
- 
+--modified by   : Bhavesh Dabhi  
+--date modified : 2024/07/05   
+--Comments		: Added UserModuleID and IsAuditTrail in list
   
   
 select   
@@ -30,7 +30,9 @@ select
  (CASE WHEN ISNULL(lp.IsVisible,1) != 1 THEN 'Hidden' ELSE '' END) as VisibleClass,  
  (CASE WHEN ISNULL(lp.IsDisable,0) = 1 THEN 'disabled' ELSE '' END) as DisabledClass,  
  (CASE WHEN ISNULL(lp.IsRequired,0) = 1 OR ISNULL(lbl.isMandaory,0) = 1 THEN ' reqField' ELSE '' END) as RequiredClass,  
- (CASE WHEN ISNULL(lp.IsRequired,0) = 1 OR ISNULL(lbl.isMandaory,0) = 1 THEN ' <span style=''color:red''>*<span>' ELSE '' END) as RequiredChar  
+ (CASE WHEN ISNULL(lp.IsRequired,0) = 1 OR ISNULL(lbl.isMandaory,0) = 1 THEN ' <span style=''color:red''>*<span>' ELSE '' END) as RequiredChar,
+ lbl.UserModuleID,
+  ISNULL(lp.IsAuditTrail,0) as isAuditTrail
 from OnlineLabelSetup lbl  
 left join OnlineLabelSetupPermission lp  
  on lbl.LabelID = lp.LabelID  
