@@ -16,8 +16,8 @@ BEGIN
 --Created by : BHAVESH DABHI
 --Created date : 2019/11/15
 --Modified by : Bhavesh Dabhi
---Last modified : 2020/05/21
---Comments    : Added Additional7 in list
+--Last modified : 2024/07/02
+--Comments    : Added Job Machine Status in the list
 
 --DECLARE @Start AS BIGINT = 0
 --DECLARE @Length AS BIGINT = 10
@@ -104,7 +104,10 @@ ws.StaffPicture as WarrentySupplierImage,
 MD.SupplierDateSent,
 MD.SupplierDateReceived,
 MD.Scrapped,
-LL.Value as Container
+LL.Value as Container,
+jm.JobMachineStatusID,
+jms.Value as JobMachineStatus,
+ISNULL(jms.Colour,'#000000') as JobMachineStatusColor
 From MachineDetails MD
 left JOIN JobMachine jm on MD.MachineConfigID = jm.MachineID AND jm.JOBID = @JobID
 Left Join Entity E
@@ -129,6 +132,8 @@ Left Join Lookup MM
 On MD.MachineMakeID = MM.LookupID
 Left Join LinkLookup LL
 On MD.ContainerID = LL.LinkLookupID
+Left Join Lookup jms
+On jm.JobMachineStatusID = jms.LookupID
 where
 ((@JobID IS NULL AND @MachineIDs IS NULL) OR (jm.JOBID = @JobID OR (@MachineIDs IS NOT NULL AND CharIndex(',' + convert(varchar,MD.MachineConfigID) +',' ,  ',' + @MachineIDs + ',') > 0 )))
 AND (@BasicData IS NULL OR E.Company LIKE '%' + @BasicData + '%' OR EC.FirstName LIKE '%' + @BasicData + '%' OR EC.Surname LIKE '%' + @BasicData + '%'
@@ -305,7 +310,11 @@ THEN E.Company END DESC,
 CASE WHEN @SortBy = 42 AND @SortOrder = 'asc'
 THEN LL.Value END ASC,
   CASE WHEN @SortBy = 42 AND @SortOrder = 'desc'
-THEN LL.Value END DESC
+THEN LL.Value END DESC,
+CASE WHEN @SortBy = 43 AND @SortOrder = 'asc'
+THEN jms.Value END ASC,
+  CASE WHEN @SortBy = 43 AND @SortOrder = 'desc'
+THEN jms.Value END DESC
 OFFSET     @Start ROWS       -- skip 10 rows
 FETCH NEXT @Length ROWS ONLY
 

@@ -38,6 +38,17 @@ DECLARE @FilterStockSubType as varchar(8000) =''
 --Last modified : 2021/02/17
 
 
+DECLARE @Value AS BIGINT 
+IF @IsHideZero = 1
+	BEGIN
+		SET @Value = 0
+	END
+ELSE
+	BEGIN
+		SET @Value = -999999999999999
+	END
+
+SELECT * FROM (
 SELECT
 
 [ID],
@@ -120,7 +131,7 @@ SELECT DocID, DocNo, DocType FROM EXPENDITURE_MASTER
 UNION ALL
    SELECT DocID, DocNo, DocType FROM ASSEMBLY_MASTER
 ) DM ON SCV.DocID = DM.DocID and SCV.DocType  = DM.DocType
-LEFT JOIN (SELECT StockID, StockCode, StockDescription, JournalID, StockType, SubTypeID, SoldBy, IsSplittable, SplitType, StockValuationMethod    FROM AccStock) STK
+LEFT JOIN (SELECT StockID, StockCode, StockDescription, JournalID, StockType, SubTypeID, SoldBy, IsSplittable, SplitType, StockValuationMethod, IsHidden FROM AccStock) STK
 ON SC.Stockid = STK.Stockid
 LEFT JOIN (SELECT LookupID, Value FROM Lookup) LUOM
 ON STK.SoldBy = LUOM.LookupID
@@ -148,6 +159,7 @@ LEFT JOIN (SELECT LookupID, upper(Value) as [Value] FROM Lookup) LLocation
   ON LLocation.LookupID = LLC.LocationID  and SCV.ContainerID = LLC.LinkLookupID
 WHERE
 SC.AdjustDate  <= @DateTo
+AND isnull(STK.IsHidden,0) IN (0, @IsHidden)
 AND((@FilterLocationIDs='') OR Charindex( ',' + convert(varchar,isnull(LLC.LocationID,0)) +',' , ',' + @FilterLocationIDs + ','  ) > 0)
 AND(( IsNull(@GLFrom,0)=0 OR IsNull(@GLTo,0)=0) OR (GC.GLCode BETWEEN IsNull(@GLFrom,0) AND IsNull(@GLTo,0)))
 AND Charindex( ',' + convert(varchar,isnull(SC.DivisionID,0)) +',' , ',' + @FilterDivsionIDs + ','  ) > 0 --Uncomment by Arvind
@@ -185,5 +197,6 @@ GROUP BY
 [Bin],
 [Location]
 HAVING  abs(sum([Closing Qty])) + abs(sum([Closing Value])) + abs(sum([Qty In])) + abs(sum([Qty Out])) <> 0
+) t WHERE isnull(CAST([Qty] AS BIGINT),0) NOT IN (@Value)
 ORDER BY [Date], [ID]
 GO

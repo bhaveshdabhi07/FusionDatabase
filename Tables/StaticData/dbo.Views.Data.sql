@@ -159095,14 +159095,17 @@ Drop Table #TempDEBILT
 
 SET ANSI_WARNINGS ON
 SET NOCOUNT OFF', 0, '2024-02-02 19:32:37.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2032, N'cv_uom_total', N'', N'
-SELECT max(c.Lineid) AS id, l.Value AS [UOM], SUM(IsNull(c.qty,0) * IsNull(u.Ratio, 1)) AS QTY FROM {doc}_DETAIL AS c 
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2032, N'cv_uom_total', N'', N'SELECT NewID(),A.[GroupedUOM] as [UOM],SUM(A.[TotalQTY]) as [QTY],SUM(A.[TotalWeight]) as [Weight (kg)] FROM
+(
+SELECT c.Lineid, l.Value AS [GroupedUOM], SUM(IsNull(c.qty,0)) AS [TotalQTY], ((SUM(convert(int,ISNULL(s.[Weight],0))) * SUM(IsNull(c.qty,0))) * isnull(u.Ratio,0)) / 1000 as [TotalWeight]  FROM {doc}_DETAIL AS c 
 LEFT JOIN {doc}_MASTER AS m ON m.DociD = c.DocID 
+LEFT JOIN AccStock as s ON s.StockID = c.StockID
 LEFT JOIN accstockuom as u ON u.UnitID = C.UOM AND u.StockID = c.StockID 
 LEFT JOIN Lookup AS l ON l.LookupID = u.UnitID
-WHERE c.DocID = {docid} AND m.DocType = ''{doctype}'' AND IsNull(l.Value, '''') <> '''' 
-GROUP BY l.Value 
-', 0, '2024-02-12 12:46:20.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+WHERE c.DocID = {docid} AND m.DocType = ''{doctype}'' AND IsNull(l.Value, '''') <> ''''  
+GROUP BY c.LineID, l.Value, u.Ratio
+) A
+GROUP BY A.GroupedUOM', 0, '2024-07-02 10:38:59.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 
 GO
 SET IDENTITY_INSERT dbo.Views OFF
