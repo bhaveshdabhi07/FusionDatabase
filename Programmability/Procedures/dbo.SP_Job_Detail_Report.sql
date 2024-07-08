@@ -93,8 +93,8 @@ Select
 	2,
 	'Technicians',
 	P.ProjectID,
-	S.Firstname,
-	S.Surname
+	'Name : ' + S.Firstname,
+	'Surname: ' + S.Surname
 From Projects P
 Left Join JobTechnician JT
 ON P.ProjectID = JT.ProjectID
@@ -111,9 +111,9 @@ Select
 	3,
 	'Job Stock',
 	P.ProjectID,
-	JS.StockCode,
-	JS.StockDescription,
-	Convert(varchar,JS.QTY)
+	'Stock Code : ' + JS.StockCode,
+	'Stock Description : ' + JS.StockDescription,
+	'QTY : ' + Convert(varchar,JS.QTY)
 From Projects P
 Left Join Job_Stock JS
 ON P.ProjectID = ISNULL(JS.DocID,JS.ProjectID)
@@ -128,9 +128,9 @@ Select
 	4,
 	'Job Machines',
 	P.ProjectID,
-	MD.MachineNumber,
-	MD.MachineDescription,
-	MD.Serialno
+	'Machine Number : ' + MD.MachineNumber,
+	'Machine Description : ' + MD.MachineDescription,
+	'Machine Serial No : ' + MD.Serialno
 From Projects P
 Left Join JobMachine JM
 ON P.ProjectID = JM.JOBID
