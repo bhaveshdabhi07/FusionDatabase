@@ -18,11 +18,13 @@ AS
 --Created By		:   
 --Created Date		:  
 --Modified by		:  Bhavesh Dabhi  
---Modified Date		:  13/06/2024  
---Comments			:  Resolved Client name search issue
+--Modified Date		:  09/07/2024  
+--Comments			:  Added Invoice status and Journal status in the SP condition
 --------------------------------------------  
 DECLARE @PostedStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'POSTED_STATUS_FOR_TIMESHEET_CREATE')
 DECLARE @PayrollStaffStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'PAYROLL_STAFF_SHIFT_BOOKING_STATUS')
+DECLARE @InvoiceStaffStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'INVOICE_STAFF_SHIFT_BOOKING_STATUS')
+DECLARE @JournalStaffStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'JOURNALS_DEFAULT_SHIFT_STATUS')
 
 Select 
 	SC.StaffCalendarID as [BookingID],
@@ -118,7 +120,7 @@ AND ((@StartDate IS NULL AND @EndDate IS NULL) OR (CAST(SB.Date as date) >= CAST
 AND (@BookingIDs IS NULL OR CharIndex(',' + convert(varchar,SC.StaffCalendarID) +',' ,  ',' + @BookingIDs + ',') > 0)
 AND (@Assignee IS NULL OR CharIndex(',' + CAST(SCAA.StaffID as varchar) +',' ,  ',' + @Assignee + ',') > 0)
 AND ((@TimesheetCreatedStartDate IS NULL AND @TimesheetCreatedEndDate IS NULL) OR (CAST(T.CapturedDate as date) >= CAST(@TimesheetCreatedStartDate as date) AND CAST(T.CapturedDate as date) <= CAST(@TimesheetCreatedEndDate as date)))
-AND (SB.StatusID = @PostedStatus OR SB.StatusID = @PayrollStaffStatus)
+AND (SB.StatusID = @PostedStatus OR SB.StatusID = @PayrollStaffStatus OR SB.StatusID = @InvoiceStaffStatus OR SB.StatusID = @JournalStaffStatus)
 group by 
 SC.StaffCalendarID,
 	SB.BookingDateID,
