@@ -17,8 +17,8 @@ AS
 --Created By		:   
 --Created Date		:  
 --Modified by		:  Bhavesh Dabhi  
---Modified Date		:  21/06/2024  
---Comments			:  Changed the Payrate to RateAmount to  payrate from staff booking date
+--Modified Date		:  09/07/2024  
+--Comments			:  Added Invoice No in the SP.
 --------------------------------------------  
 
 Select  
@@ -40,7 +40,8 @@ Select
   ISNULL((SBD.ChargeRate * T.HoursDone) - (ISNULL(SBD.Payrate, 0) * T.HoursDone),0) as Gross,
   sca.Assignee,
   ISNULL(EB.FirstName,'') + ' ' + ISNULL(EB.Surname,'') as ExportedBy,
-  SBD.DateExported
+  SBD.DateExported,
+  dm.DocNo as InvoiceNo
  From StaffBookingDate SBD  
  JOIN StaffCalendar SC  
  ON SBD.StaffCalendarID = SC.StaffCalendarID  
@@ -70,6 +71,7 @@ ON SBD.ExportedBy = EB.UserID
  Left Join LookupDivision JRD 
 on JRD.LookupID = SC.JobRoleID
 left join lookup div on JRD.DivisionID = div.LookupID
+left join DEBTOR_MASTER dm on SBD.InvoiceID = dm.DocID
 LEFT JOIN StaffCalendarAssignee SCAA on SCAA.StaffCalendarID = SC.StaffCalendarID
 LEFT OUTER JOIN
 (
@@ -112,5 +114,6 @@ group by
   SBD.ExportedBy,
   SBD.DateExported,
   EB.FirstName,
-  EB.Surname
+  EB.Surname,
+  dm.DocNo
 GO
