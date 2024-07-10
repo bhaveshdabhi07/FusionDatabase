@@ -6115,6 +6115,10 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 	LRC.Value AS [Report Category],
 	CONVERT(VARCHAR,S.ContractorStartDate,111) AS [Contract Start Date],
 	
+	SSI.Value AS [Staff Silo],
+	PPI.Value AS [Pay Point],
+	PTI.Value AS [Position Type],
+
 	LRL.Value AS [Reason For Leaving]
 FROM staff S
 LEFT JOIN Lookup L
@@ -6149,6 +6153,14 @@ LEFT JOIN Lookup LRC
   ON LRC.LookupID = S.ProjectReportCategoryID
 LEFT JOIN Lookup OCL
   ON OCL.LookupID = S.OccLevel
+
+LEFT JOIN Lookup SSI
+  ON SSI.LookupID = S.StaffSiloID
+LEFT JOIN Lookup PPI
+  ON PPI.LookupID = S.PayPointID
+LEFT JOIN Lookup PTI
+  ON PTI.LookupID = S.PositionTypeID
+
 LEFT JOIN StaffAddress SA
 	ON SA.StaffID = S.StaffID AND SA.StaffAddressID = (SELECT TOP 1 StaffAddressID FROM StaffAddress WHERE StaffID = S.StaffID AND AddressType like ''%Phys%'' AND Address1 IS NOT NULL)
 LEFT JOIN StaffAddress SAPostal
@@ -6179,7 +6191,7 @@ LEFT JOIN Lookup LRL
 LEFT JOIN Lookup LTL ON LTL.LookupID = S.Title
 LEFT JOIN Lookup LBN ON LBN.LookupID = S.BankID
 {where}
-ORDER BY surname', 0, '2024-03-27 13:15:22.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+ORDER BY surname', 0, '2024-07-09 13:21:48.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (142, N'qf_Staff', N'', N'SELECT
  staffid,isnull(ltrim(rtrim(firstname)),'''') + '' '' + isnull(ltrim(rtrim(surname)),'''') AS [Name],Staffnum as [Staff Number]
 FROM staff S
