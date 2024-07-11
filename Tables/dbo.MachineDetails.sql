@@ -119,6 +119,13 @@
   [Additional6] [varchar](255) NULL,
   [Additional7] [varchar](255) NULL,
   [Additional8] [varchar](255) NULL,
+  [Additional9] [int] NULL,
+  [Additional10] [int] NULL,
+  [Additional11] [int] NULL,
+  [Additional12] [int] NULL,
+  [Additional13] [int] NULL,
+  [Additional14] [int] NULL,
+  [Additional15] [int] NULL,
   CONSTRAINT [PK_MachineDetails] PRIMARY KEY CLUSTERED ([MachineConfigID])
 )
 ON [PRIMARY]
