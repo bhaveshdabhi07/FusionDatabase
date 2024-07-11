@@ -18,7 +18,7 @@ AS
 --Created Date		:  
 --Modified by		:  Bhavesh Dabhi  
 --Modified Date		:  09/07/2024  
---Comments			:  Added Invoice No in the SP.
+--Comments			:  changed timesheet join in the SP.
 --------------------------------------------  
 
 Select  
@@ -51,8 +51,9 @@ Select
  ON S.StaffID = U.StaffID  
  join Entity E  
  ON SC.EntityID = E.EntityID  
- join Projects P  
- ON E.EntityID = P.EntityID AND P.ProjectName = E.Company + CONVERT(varchar,SC.StartDate,112)  
+  JOIN Timesheet T  
+ ON T.TimesheetDate = CONVERT(DATETIME, CONVERT(CHAR(8), SBD.Date, 112) + ' ' + CONVERT(CHAR(8), SBD.StartTime, 108)) AND T.DeveloperID = U.UserID   
+ AND T.DocID = SC.StaffCalendarID AND T.ModuleID = SBD.ModuleID AND T.ProjectID = SC.ProjectID AND T.EntityID = E.EntityID  
  Join Lookup ST  
  ON SC.ShiftTypeID = ST.LookupID  
  join Lookup jr  
@@ -60,10 +61,7 @@ Select
  Left Join Users EB
 ON SBD.ExportedBy = EB.UserID
  Join Modules M  
- ON M.ProjectID = P.ProjectID
- JOIN Timesheet T  
- ON T.TimesheetDate = CONVERT(DATETIME, CONVERT(CHAR(8), SBD.Date, 112) + ' ' + CONVERT(CHAR(8), SBD.StartTime, 108)) AND T.DeveloperID = U.UserID   
- AND T.DocID = SC.StaffCalendarID AND T.ModuleID = M.ModuleID AND T.ProjectID = P.ProjectID AND T.EntityID = E.EntityID  
+ ON SBD.ModuleID = M.ModuleID
  left join Users cb  
  ON sc.CreatedBy = cb.UserID  
  Left Join AccPayrollItem AP  
