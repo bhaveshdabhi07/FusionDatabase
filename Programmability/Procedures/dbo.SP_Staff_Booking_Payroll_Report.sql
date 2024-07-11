@@ -18,8 +18,8 @@ AS
 --Created By		:   
 --Created Date		:  
 --Modified by		:  Bhavesh Dabhi  
---Modified Date		:  09/07/2024  
---Comments			:  Added Invoice status and Journal status in the SP condition
+--Modified Date		:  11/07/2024  
+--Comments			:  Added Reference in the List
 --------------------------------------------  
 DECLARE @PostedStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'POSTED_STATUS_FOR_TIMESHEET_CREATE')
 DECLARE @PayrollStaffStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'PAYROLL_STAFF_SHIFT_BOOKING_STATUS')
@@ -49,7 +49,8 @@ Select
 	SB.DateExported,
 	Convert(decimal(18,2),ISNULL(SB.TotalHours,SB.Hours)) as Hours,
 	SB.StatusID,
-	sca.Assignee
+	sca.Assignee,
+	SB.Reference
 From StaffBookingDate SB
 Left Join StaffCalendar SC
 ON SB.StaffCalendarID = SC.StaffCalendarID
@@ -149,5 +150,6 @@ SC.StaffCalendarID,
 	sca.Assignee,
 	EB.FirstName,
 	EB.Surname,
-	SB.DateExported
+	SB.DateExported,
+	SB.Reference
 GO
