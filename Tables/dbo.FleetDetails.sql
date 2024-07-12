@@ -118,3 +118,7 @@ GO
 ALTER TABLE [dbo].[FleetDetails]
   ADD CONSTRAINT [FK_FleetDetails_AccASSET] FOREIGN KEY ([AssetID]) REFERENCES [dbo].[AccASSET] ([AssetID])
 GO
+
+ALTER TABLE [dbo].[FleetDetails]
+  ADD CONSTRAINT [FK_FleetDetails_Lookup] FOREIGN KEY ([LicenceTypeID]) REFERENCES [dbo].[Lookup] ([LookupID])
+GO
