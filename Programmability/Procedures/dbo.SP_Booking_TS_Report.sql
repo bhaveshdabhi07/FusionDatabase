@@ -17,8 +17,8 @@ AS
 --Created By		:   
 --Created Date		:  
 --Modified by		:  Bhavesh Dabhi  
---Modified Date		:  09/07/2024  
---Comments			:  changed timesheet join in the SP.
+--Modified Date		:  11/07/2024  
+--Comments			:  Added Reference No in the SP.
 --------------------------------------------  
 
 Select  
@@ -41,7 +41,8 @@ Select
   sca.Assignee,
   ISNULL(EB.FirstName,'') + ' ' + ISNULL(EB.Surname,'') as ExportedBy,
   SBD.DateExported,
-  dm.DocNo as InvoiceNo
+  dm.DocNo as InvoiceNo,
+  SBD.Reference
  From StaffBookingDate SBD  
  JOIN StaffCalendar SC  
  ON SBD.StaffCalendarID = SC.StaffCalendarID  
@@ -113,5 +114,6 @@ group by
   SBD.DateExported,
   EB.FirstName,
   EB.Surname,
-  dm.DocNo
+  dm.DocNo,
+  SBD.Reference
 GO
