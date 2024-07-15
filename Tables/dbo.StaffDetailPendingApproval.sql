@@ -29,6 +29,13 @@
   [StaffPicture] [nvarchar](max) NULL,
   [MaidenName] [varchar](5000) NULL,
   [StaffNum] [varchar](1000) NULL,
+  [BloodTypeID] [int] NULL,
+  [InternationalID] [varchar](100) NULL,
+  [TaxFromDate] [datetime] NULL,
+  [WageTaxID] [int] NULL,
+  [FathersName] [varchar](200) NULL,
+  [ProvidentFundNumber] [varchar](20) NULL,
+  [PanNumber] [varchar](20) NULL,
   CONSTRAINT [PK_StaffDetailPendingApproval] PRIMARY KEY CLUSTERED ([DetailApprovalID])
 )
 ON [PRIMARY]

@@ -66,6 +66,8 @@
   [BusinessEmail] [nvarchar](100) NULL,
   [BusinessEmail2] [nvarchar](100) NULL,
   [VisaTypeID] [int] NULL,
+  [BloodTypeID] [int] NULL,
+  [InternationalID] [varchar](100) NULL,
   CONSTRAINT [PK_StaffDetails] PRIMARY KEY CLUSTERED ([StaffDetailsID])
 )
 ON [PRIMARY]
