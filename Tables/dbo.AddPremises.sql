@@ -8,7 +8,7 @@
   [PoleID] [int] NULL,
   [BlockID] [int] NULL,
   [AggregationID] [int] NULL,
-  [FiberHoodID] [int] NULL,
+  [FibreHoodID] [int] NULL,
   [CityID] [int] NULL,
   [ProvinceID] [int] NULL,
   [CountryID] [int] NULL,
@@ -35,7 +35,7 @@ ALTER TABLE [dbo].[AddPremises]
 GO
 
 ALTER TABLE [dbo].[AddPremises]
-  ADD FOREIGN KEY ([FiberHoodID]) REFERENCES [dbo].[AddFiberHood] ([ID])
+  ADD FOREIGN KEY ([FibreHoodID]) REFERENCES [dbo].[AddFibreHood] ([ID])
 GO
 
 ALTER TABLE [dbo].[AddPremises]
