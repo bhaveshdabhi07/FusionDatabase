@@ -122,7 +122,8 @@ a.ReportedProblemSubType,
 RPT.Value as ReportedProblemTypeName,
 RPST.Value as ReportedProblemSubTypeName,
 a.AdditionalText1,
-a.AdditionalText2
+a.AdditionalText2,
+ent.Fax CompanyFax
 from Tickets a
 left join TicketMachine tm
    on a.ticketID = tm.TicketID
