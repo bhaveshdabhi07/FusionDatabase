@@ -1,4 +1,4 @@
-﻿CREATE TABLE [dbo].[AddFiberHood] (
+﻿CREATE TABLE [dbo].[AddFibreHood] (
   [ID] [int] IDENTITY,
   [FriendlyName] [varchar](200) NULL,
   [GeoLocation] [geography] NULL,
