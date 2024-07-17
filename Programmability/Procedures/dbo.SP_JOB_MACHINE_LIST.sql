@@ -15,9 +15,9 @@ AS
 BEGIN
 --Created by : BHAVESH DABHI
 --Created date : 2019/11/15
---Modified by : Bhavesh Dabhi
---Last modified : 2024/07/02
---Comments    : Added Job Machine Status in the list
+--Modified by : Freddy 
+--Last modified : 2024/07/17
+--Comments    : Added Additional1-15 to select
 
 --DECLARE @Start AS BIGINT = 0
 --DECLARE @Length AS BIGINT = 10
