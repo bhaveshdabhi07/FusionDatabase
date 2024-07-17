@@ -43,15 +43,15 @@ RejectReason as
 )
 
 Select
-	CM.DocID as [Doc No],
+	CM.DocID as [DocNo],
 	DIV.Value as [Division],
-	E.Company as [Client Name],
-	U.CreatedBy as [Created By],
-	CM.DateCreated as [Date Created],
-	ISNULL(CM.Currency,'R') + ' ' + CD.[Total Excl] as [Total Excl],
+	E.Company as [ClientName],
+	U.CreatedBy as [CreatedBy],
+	CM.DateCreated as [DateCreated],
+	ISNULL(CM.Currency,'R') + ' ' + CD.[Total Excl] as [TotalExcl],
 	ISNULL(CM.Currency,'R') + ' ' + CD.Vat as [VAT],
-	ISNULL(CM.Currency,'R') + ' ' + CD.[Total Incl] as [Total Incl],
-	ISNULL(RR.Value,'') as [Reject Reason]
+	ISNULL(CM.Currency,'R') + ' ' + CD.[Total Incl] as [TotalIncl],
+	ISNULL(RR.Value,'') as [RejectReason]
 
 From COST_ESTIMATE_MASTER CM
 Left Join 
