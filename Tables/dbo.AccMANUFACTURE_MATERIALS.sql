@@ -52,6 +52,7 @@
   [IsShipToCustomer] [bit] NULL,
   [EntityID] [int] NULL,
   [ProjectID] [int] NULL,
+  [AccStock_DepID] [int] NULL,
   CONSTRAINT [PK_AccMANUFACTURE_MATERIALS] PRIMARY KEY CLUSTERED ([LineID])
 )
 ON [PRIMARY]

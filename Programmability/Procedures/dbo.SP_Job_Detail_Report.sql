@@ -17,8 +17,8 @@ AS
 --Created By	:	Freddy Schlechter
 --Created Date	:	2024-06-18
 --Last modified by   : Bhavesh Dabhi       
---Last modified      : 29/06/2024  
---Comments		:	Corrected the field name and filters
+--Last modified      : 09/07/2024  
+--Comments		:	Added Job Description and Job Completion Notes in th reports
 ------------------------------------------
 
 --DECLARE @CreatedStart datetime = '2023-01-01'
@@ -53,7 +53,9 @@ CREATE TABLE #JobDetailReport
 	[CustomerDueDate] datetime,
 	[DateCreated] datetime,
 	[DateCompleted] datetime,
-	[JobManager] varchar(300)
+	[JobManager] varchar(300),
+	[JobDescription] varchar(2000),
+	[JobCompletionNotes] varchar(2000)
 )	
 
 Insert Into #JobDetailReport
@@ -69,7 +71,9 @@ Select
 	P.CustomerDueDate,
 	P.DateAdded,
 	P.DateCompleted,
-	ISNULL(S.Firstname,'') + ISNULL(' ' + S.Surname,'')
+	ISNULL(S.Firstname,'') + ISNULL(' ' + S.Surname,''),
+	P.ProjectNotes,
+	P.CompletionNotes
 From Projects P
 Left Join Entity E
 ON P.EntityID = E.EntityID
@@ -93,8 +97,8 @@ Select
 	2,
 	'Technicians',
 	P.ProjectID,
-	S.Firstname,
-	S.Surname
+	'Name : ' + S.Firstname,
+	'Surname: ' + S.Surname
 From Projects P
 Left Join JobTechnician JT
 ON P.ProjectID = JT.ProjectID
@@ -111,9 +115,9 @@ Select
 	3,
 	'Job Stock',
 	P.ProjectID,
-	JS.StockCode,
-	JS.StockDescription,
-	Convert(varchar,JS.QTY)
+	'Stock Code : ' + JS.StockCode,
+	'Stock Description : ' + JS.StockDescription,
+	'QTY : ' + Convert(varchar,JS.QTY)
 From Projects P
 Left Join Job_Stock JS
 ON P.ProjectID = ISNULL(JS.DocID,JS.ProjectID)
@@ -128,9 +132,9 @@ Select
 	4,
 	'Job Machines',
 	P.ProjectID,
-	MD.MachineNumber,
-	MD.MachineDescription,
-	MD.Serialno
+	'Machine Number : ' + MD.MachineNumber,
+	'Machine Description : ' + MD.MachineDescription,
+	'Machine Serial No : ' + MD.Serialno
 From Projects P
 Left Join JobMachine JM
 ON P.ProjectID = JM.JOBID

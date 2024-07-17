@@ -17,8 +17,8 @@ AS
 --Created By		:   
 --Created Date		:  
 --Modified by		:  Bhavesh Dabhi  
---Modified Date		:  21/06/2024  
---Comments			:  Changed the Payrate to RateAmount to  payrate from staff booking date
+--Modified Date		:  11/07/2024  
+--Comments			:  Added Reference No in the SP.
 --------------------------------------------  
 
 Select  
@@ -40,7 +40,9 @@ Select
   ISNULL((SBD.ChargeRate * T.HoursDone) - (ISNULL(SBD.Payrate, 0) * T.HoursDone),0) as Gross,
   sca.Assignee,
   ISNULL(EB.FirstName,'') + ' ' + ISNULL(EB.Surname,'') as ExportedBy,
-  SBD.DateExported
+  SBD.DateExported,
+  dm.DocNo as InvoiceNo,
+  SBD.Reference
  From StaffBookingDate SBD  
  JOIN StaffCalendar SC  
  ON SBD.StaffCalendarID = SC.StaffCalendarID  
@@ -50,8 +52,9 @@ Select
  ON S.StaffID = U.StaffID  
  join Entity E  
  ON SC.EntityID = E.EntityID  
- join Projects P  
- ON E.EntityID = P.EntityID AND P.ProjectName = E.Company + CONVERT(varchar,SC.StartDate,112)  
+  JOIN Timesheet T  
+ ON T.TimesheetDate = CONVERT(DATETIME, CONVERT(CHAR(8), SBD.Date, 112) + ' ' + CONVERT(CHAR(8), SBD.StartTime, 108)) AND T.DeveloperID = U.UserID   
+ AND T.DocID = SC.StaffCalendarID AND T.ModuleID = SBD.ModuleID AND T.ProjectID = SC.ProjectID AND T.EntityID = E.EntityID  
  Join Lookup ST  
  ON SC.ShiftTypeID = ST.LookupID  
  join Lookup jr  
@@ -59,10 +62,7 @@ Select
  Left Join Users EB
 ON SBD.ExportedBy = EB.UserID
  Join Modules M  
- ON M.ProjectID = P.ProjectID
- JOIN Timesheet T  
- ON T.TimesheetDate = CONVERT(DATETIME, CONVERT(CHAR(8), SBD.Date, 112) + ' ' + CONVERT(CHAR(8), SBD.StartTime, 108)) AND T.DeveloperID = U.UserID   
- AND T.DocID = SC.StaffCalendarID AND T.ModuleID = M.ModuleID AND T.ProjectID = P.ProjectID AND T.EntityID = E.EntityID  
+ ON SBD.ModuleID = M.ModuleID
  left join Users cb  
  ON sc.CreatedBy = cb.UserID  
  Left Join AccPayrollItem AP  
@@ -70,6 +70,7 @@ ON SBD.ExportedBy = EB.UserID
  Left Join LookupDivision JRD 
 on JRD.LookupID = SC.JobRoleID
 left join lookup div on JRD.DivisionID = div.LookupID
+left join DEBTOR_MASTER dm on SBD.InvoiceID = dm.DocID
 LEFT JOIN StaffCalendarAssignee SCAA on SCAA.StaffCalendarID = SC.StaffCalendarID
 LEFT OUTER JOIN
 (
@@ -112,5 +113,7 @@ group by
   SBD.ExportedBy,
   SBD.DateExported,
   EB.FirstName,
-  EB.Surname
+  EB.Surname,
+  dm.DocNo,
+  SBD.Reference
 GO
