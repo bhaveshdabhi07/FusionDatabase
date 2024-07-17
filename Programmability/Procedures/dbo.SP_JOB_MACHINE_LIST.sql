@@ -15,9 +15,9 @@ AS
 BEGIN
 --Created by : BHAVESH DABHI
 --Created date : 2019/11/15
---Modified by : Freddy 
+--Modified by : Freddy Schlechter
 --Last modified : 2024/07/17
---Comments    : Added Additional1-15 to select
+--Comments    : Added Additional fields to SP
 
 --DECLARE @Start AS BIGINT = 0
 --DECLARE @Length AS BIGINT = 10
@@ -108,14 +108,14 @@ LL.Value as Container,
 jm.JobMachineStatusID,
 jms.Value as JobMachineStatus,
 ISNULL(jms.Colour,'#000000') as JobMachineStatusColor,
-MD.Additional1,
-MD.Additional2,
-MD.Additional3,
-MD.Additional4,
-MD.Additional5,
-MD.Additional6,
-MD.Additional7,
-MD.Additional8,
+MD.Additional1 as [MachineAdditional1],
+MD.Additional2 as [MachineAdditional2],
+MD.Additional3 as [MachineAdditional3],
+MD.Additional4 as [MachineAdditional4],
+MD.Additional5 as [MachineAdditional5],
+MD.Additional6 as [MachineAdditional6],
+MD.Additional7 as [MachineAdditional7],
+MD.Additional8 as [MachineAdditional8],
 ADD9.Value as [MachineAdditional9],
 ADD10.Value as [MachineAdditional10],
 ADD11.Value as [MachineAdditional11],
