@@ -107,7 +107,22 @@ MD.Scrapped,
 LL.Value as Container,
 jm.JobMachineStatusID,
 jms.Value as JobMachineStatus,
-ISNULL(jms.Colour,'#000000') as JobMachineStatusColor
+ISNULL(jms.Colour,'#000000') as JobMachineStatusColor,
+MD.Additional1,
+MD.Additional2,
+MD.Additional3,
+MD.Additional4,
+MD.Additional5,
+MD.Additional6,
+MD.Additional7,
+MD.Additional8,
+MD.Additional9,
+MD.Additional10,
+MD.Additional3,
+MD.Additional3,
+MD.Additional3,
+MD.Additional3,
+MD.Additional3
 From MachineDetails MD
 left JOIN JobMachine jm on MD.MachineConfigID = jm.MachineID AND jm.JOBID = @JobID
 Left Join Entity E
