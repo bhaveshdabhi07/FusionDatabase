@@ -11,6 +11,7 @@
   [IconPath] [varchar](max) NULL,
   [DisplayLabel] [varchar](5000) NULL,
   [IsCRMApp] [bit] NULL,
+  [IsStaffApp] [bit] NULL,
   PRIMARY KEY CLUSTERED ([UserModulePermissionId])
 )
 ON [PRIMARY]
