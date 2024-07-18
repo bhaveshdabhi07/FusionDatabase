@@ -40,7 +40,8 @@ Select
 	A.QTYInContainer,
 	CASE WHEN A.QTYInContainer > A.QTYRequired THEN 0 WHEN A.QTYInContainer > 0 AND A.QTYInContainer > A.QTYRequired THEN QTYInContainer - QTYRequired  ELSE (-1) * QTYInContainer + QTYRequired END as [Shortfall],
 	A.DateStart,
-	A.DateEnd
+	A.DateEnd,
+	A.Comments
 From (
 Select
 	JS.ProjectID as [JobID],
@@ -53,7 +54,8 @@ Select
 	JS.Qty as [QTYRequired],
 	ISNULL(UQA.QTY,0) as [QTYInContainer],
 	P.DateStart,
-	P.DateEnd
+	P.DateEnd,
+	js.Comments
 From Job_Stock JS
 Left Join Projects P
 ON JS.ProjectID = P.ProjectID

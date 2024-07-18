@@ -15,9 +15,9 @@ AS
 BEGIN
 --Created by : BHAVESH DABHI
 --Created date : 2019/11/15
---Modified by : Bhavesh Dabhi
---Last modified : 2024/07/02
---Comments    : Added Job Machine Status in the list
+--Modified by : Freddy Schlechter
+--Last modified : 2024/07/17
+--Comments    : Added Additional fields to SP
 
 --DECLARE @Start AS BIGINT = 0
 --DECLARE @Length AS BIGINT = 10
@@ -107,7 +107,23 @@ MD.Scrapped,
 LL.Value as Container,
 jm.JobMachineStatusID,
 jms.Value as JobMachineStatus,
-ISNULL(jms.Colour,'#000000') as JobMachineStatusColor
+ISNULL(jms.Colour,'#000000') as JobMachineStatusColor,
+MD.Additional1 as [MachineAdditional1],
+MD.Additional2 as [MachineAdditional2],
+MD.Additional3 as [MachineAdditional3],
+MD.Additional4 as [MachineAdditional4],
+MD.Additional5 as [MachineAdditional5],
+MD.Additional6 as [MachineAdditional6],
+MD.Additional7 as [MachineAdditional7],
+MD.Additional8 as [MachineAdditional8],
+ADD9.Value as [MachineAdditional9],
+ADD10.Value as [MachineAdditional10],
+ADD11.Value as [MachineAdditional11],
+ADD12.Value as [MachineAdditional12],
+ADD13.Value as [MachineAdditional13],
+ADD14.Value as [MachineAdditional14],
+ADD15.Value as [MachineAdditional15]
+
 From MachineDetails MD
 left JOIN JobMachine jm on MD.MachineConfigID = jm.MachineID AND jm.JOBID = @JobID
 Left Join Entity E
@@ -134,6 +150,20 @@ Left Join LinkLookup LL
 On MD.ContainerID = LL.LinkLookupID
 Left Join Lookup jms
 On jm.JobMachineStatusID = jms.LookupID
+Left Join (Select LookupID, Value From Lookup where Class = 'MachineAdditional9') ADD9
+ON MD.Additional9 = ADD9.LookupID
+Left Join (Select LookupID, Value From Lookup where Class = 'MachineAdditional10') ADD10
+ON MD.Additional10 = ADD10.LookupID
+Left Join (Select LookupID, Value From Lookup where Class = 'MachineAdditional11') ADD11
+ON MD.Additional11 = ADD11.LookupID
+Left Join (Select LookupID, Value From Lookup where Class = 'MachineAdditional12') ADD12
+ON MD.Additional12 = ADD12.LookupID
+Left Join (Select LookupID, Value From Lookup where Class = 'MachineAdditional13') ADD13
+ON MD.Additional13 = ADD13.LookupID
+Left Join (Select LookupID, Value From Lookup where Class = 'MachineAdditional14') ADD14
+ON MD.Additional14 = ADD14.LookupID
+Left Join (Select LookupID, Value From Lookup where Class = 'MachineAdditional15') ADD15
+ON MD.Additional15 = ADD15.LookupID
 where
 ((@JobID IS NULL AND @MachineIDs IS NULL) OR (jm.JOBID = @JobID OR (@MachineIDs IS NOT NULL AND CharIndex(',' + convert(varchar,MD.MachineConfigID) +',' ,  ',' + @MachineIDs + ',') > 0 )))
 AND (@BasicData IS NULL OR E.Company LIKE '%' + @BasicData + '%' OR EC.FirstName LIKE '%' + @BasicData + '%' OR EC.Surname LIKE '%' + @BasicData + '%'
