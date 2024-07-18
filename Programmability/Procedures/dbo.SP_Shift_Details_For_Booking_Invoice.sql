@@ -10,8 +10,8 @@ AS
 --Created By		:  Bhavesh Dabhi 
 --Created Date		:  08/06/2024
 --Modified by		:  Bhavesh Dabhi
---Modified Date		:  01/07/2024 
---Comments			:  Added Reference filter
+--Modified Date		:  18/07/2024 
+--Comments			:  Added checks for Reference filter for blank space
 --------------------------------------------  
 DECLARE @PayrollStaffStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'PAYROLL_STAFF_SHIFT_BOOKING_STATUS')
 Select 
@@ -47,6 +47,6 @@ Left JOIN Timesheet T
  AND T.DocID = SC.StaffCalendarID AND T.ModuleID = SB.ModuleID AND T.ProjectID = SC.ProjectID AND T.EntityID = SC.EntityID
 
 Where SC.StaffCalendarID = @BookingID
-AND (@Reference IS NULL OR SB.Reference LIKE '%'+@Reference+'%')
+AND (ISNULL(@Reference,'') = ''  OR SB.Reference LIKE '%'+@Reference+'%')
 AND SB.StatusID = @PayrollStaffStatus
 GO
