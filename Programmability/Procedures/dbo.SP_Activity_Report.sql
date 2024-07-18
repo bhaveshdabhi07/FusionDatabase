@@ -22,7 +22,8 @@ CREATE procedure [dbo].[SP_Activity_Report]
 @ReportCategoryIDs nvarchar(max) = null,
 @EntityID int = null,
 @EntityContactID int = null,
-@SubTypeList nvarchar(max) = null
+@SubTypeList nvarchar(max) = null,
+@ActivityID VARCHAR(100) = null
 AS
 /***************************************************************************
 Created by        :     Dylan Auton
@@ -220,6 +221,7 @@ AND (@AreaCountry IS NULL OR A.EntityID IN (select EntityID from EntityAddress w
 AND (@StatusList IS NULL OR CharIndex(',' + convert(varchar,A.Status ) +',' ,  ',' + @StatusList + ',') > 0)
 AND (@SubTypeList IS NULL OR CharIndex(',' + convert(varchar,A.SubTypeID ) +',' ,  ',' + @SubTypeList + ',') > 0)
 AND (@ReportCategoryIDs IS NULL OR CharIndex(',' + convert(varchar,e.ReportCategoryID) +',' ,  ',' + @ReportCategoryIDs + ',') > 0)
+AND (@ActivityID IS NULL OR ( convert(varchar,A.ID) LIKE '%'+@ActivityID+'%'))
 Order By A.[Next Date] desc
 END
 
@@ -293,6 +295,7 @@ AND (@StatusList IS NULL OR CharIndex(',' + convert(varchar,A.Status ) +',' ,  '
 AND (@SubTypeList IS NULL OR CharIndex(',' + convert(varchar,A.SubTypeID ) +',' ,  ',' + @SubTypeList + ',') > 0)
 AND (@ReportCategoryIDs IS NULL OR CharIndex(',' + convert(varchar,e.ReportCategoryID) +',' ,  ',' + @ReportCategoryIDs + ',') > 0)
 AND (A.AssignedTo = @UserID OR S_1.UserID = @USerID)
+AND (@ActivityID IS NULL OR ( convert(varchar,A.ID) LIKE '%'+@ActivityID+'%'))
 Order By A.[Next Date] DESC
 END
 GO
