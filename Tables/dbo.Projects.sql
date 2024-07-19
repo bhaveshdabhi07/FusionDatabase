@@ -216,3 +216,7 @@ CREATE INDEX [IX_Projects_ProjectTypeID]
   ON [dbo].[Projects] ([ProjectTypeID])
   ON [PRIMARY]
 GO
+
+ALTER TABLE [dbo].[Projects]
+  ADD FOREIGN KEY ([PositionID]) REFERENCES [dbo].[Lookup] ([LookupID])
+GO
