@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE     VIEW [dbo].[V_OnlineProjects]
+CREATE       VIEW [dbo].[V_OnlineProjects]
 AS
 
 WITH SetVal
@@ -64,7 +64,9 @@ P.ProjectNotes,
 [ManagerIDS] = JSON_VALUE(  
        REPLACE(  
         (Select _ = CONVERT(varchar,JT.StaffID) From ProjectManagers JT Where JT.ProjectID = P.ProjectID FOR JSON PATH)  
-        ,'"},{"_":"',','),'$[0]._')
+        ,'"},{"_":"',','),'$[0]._'),
+P.PositionID,
+pp.Value as PositionName
 FROM Projects P
 LEFT JOIN Entity EN ON P.EntityID = EN.EntityID
 LEFT JOIN EntityContact EC ON P.EntityContactID = EC.EntityContactID
@@ -74,6 +76,7 @@ LEFT JOIN Lookup l ON P.JobDepartmentID = l.LookupID
 LEFT JOIN Lookup ld ON P.DivID = ld.LookupID
 LEFT JOIN Lookup lpty on P.ProjectTypeID = lpty.LookupID
 LEFT JOIN Lookup prc on P.ProjectReportCategoryID = prc.LookupID
+LEFT JOIN Lookup pp on P.PositionID = pp.LookupID
 Left Join (Select SUM(HoursDone) as NonBill, ProjectID From Timesheet Where NeedInvoice IN (1,4) Group By ProjectID) NB
 ON P.ProjectID = NB.ProjectID
 

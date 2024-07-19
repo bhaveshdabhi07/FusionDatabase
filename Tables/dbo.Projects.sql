@@ -180,6 +180,7 @@
   [AdditionalDate3] [datetime] NULL,
   [SalesRegionID] [int] NULL,
   [BillingStockCodeID] [int] NULL,
+  [PositionID] [int] NULL,
   CONSTRAINT [PK_Projects_1] PRIMARY KEY CLUSTERED ([ProjectID])
 )
 ON [PRIMARY]
