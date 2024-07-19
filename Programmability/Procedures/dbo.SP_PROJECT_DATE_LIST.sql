@@ -1,20 +1,20 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_PROJECT_DATE_LIST](
 @Start BIGINT = null,
 @Length BIGINT = null,
 @SortColumn AS INT = null,
 @SortDir AS NVARCHAR(10) = null,
 @ProjectID int = null,
-@ProjectDateIDs nvarchar(max) = null
+@ProjectDateIDs nvarchar(max) = null,
+@HideCompleted bit = 0
 )
 AS 
 --Created by : BHAVESH DABHI
 --Created date : 2023/08/17
---Modified by : 
---Last modified : 
---Comments    : 
+--Modified by : BHAVESH DABHI
+--Last modified : 2024/07/18
+--Comments    : Added Hide Completed parameter in SP
 BEGIN
 if @Length = -1 Set @Length = 2147483647
 
@@ -87,6 +87,7 @@ join Staff s on u.StaffID = s.StaffID
 left join Lookup l on p.PriorityID = l.LookupID
 where p.ProjectID = @ProjectID
 AND (@ProjectDateIDs IS NULL OR CharIndex(',' + convert(varchar,p.ProjectDateID ) +',' ,  ',' + @ProjectDateIDs + ',') > 0)
+AND (@HideCompleted = 0 OR (@HideCompleted = 1 AND ISNULL(p.IsCompleted,0) = 0))
 ) B
 ) outtbl
 
