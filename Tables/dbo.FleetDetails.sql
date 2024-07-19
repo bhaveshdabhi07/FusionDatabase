@@ -55,6 +55,7 @@
   [NrOfCameras] [int] NULL,
   [ETag] [decimal] NULL,
   [LeaseAccNo] [varchar](500) NULL,
+  [LicenceTypeID] [varchar](500) NULL,
   [LicenceTypeID] [int] NULL,
   [ChassisNo] [varchar](500) NULL,
   [Eurospec] [int] NULL,
