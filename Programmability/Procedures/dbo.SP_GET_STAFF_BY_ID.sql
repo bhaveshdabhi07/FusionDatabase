@@ -9,8 +9,8 @@ AS
 Created by        :    Bhavesh Dabhi    
 Created date      :    20/03/2024    
 Last modified by  :    Hashir
-Last modified     :    18/07/2024
-Comments    :  Fixed Additional1 dropdown issues
+Last modified     :    19/07/2024    
+Comments    :  Added Additional 1 - 5 field
 ***************************************************************************/    
 select     
 s.StaffID,    
@@ -134,8 +134,11 @@ s.Rehire,
 s.ReasonOfRegTermination,    
 s.ExpiryDate,    
 s.WorkPermitExpiryDate,    
-s.Additional5 as Additional1,    
-s.Additional2,    
+s.Additional1,
+s.Additional2,
+s.Additional3,
+s.Additional4,
+s.Additional5,        
 s.FunctionalDisciplineID,    
 s.WorkPermitNo,    
 s.TrailerExpId,    
