@@ -103,6 +103,9 @@
   [IsKilometerItem] [bit] NULL,
   [CreatedBy] [int] NULL,
   [SupplierID] [bigint] NULL,
+  [RequiresManufacturingDate] [bit] NULL,
+  [RequiresBestBeforeDate] [bit] NULL,
+  [RequiresExpiryDate] [bit] NULL,
   CONSTRAINT [PK_AccStock] PRIMARY KEY CLUSTERED ([StockID])
 )
 ON [PRIMARY]

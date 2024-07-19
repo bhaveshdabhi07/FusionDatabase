@@ -122425,6 +122425,7 @@ SET ANSI_WARNINGS ON
 ', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1702, N'cv_Acc_Debtor_Payment_Allocation', N'', N'--cv_Acc_Debtor_Payment_Allocation
 --any change to this view needs to also be made on cv_Acc_Debtor_Payment_WriteOff
+--this view converts to money and thuis rounds to 4 decimals, its intentional as GL is also money based
 SET NOCOUNT ON
 SET ANSI_WARNINGS OFF
 
@@ -122460,7 +122461,7 @@ SELECT * into #TempPMT FROM (
     FROM DEBTOR_Master DM 
 	LEFT JOIN (SELECT ISNULL(EntityID,0) as EntityID, AlternatecompanyID FROM Entity) E
 		ON DM.EntityID = E.Entityid 
-    LEFT JOIN (SELECT  sum((PriceEx * qty * ((100 - isnull(discperc,0))/100) * (1+ isnull(HandlingFeePerc,0) /100) * (isnull(Tax,0) /100 + 1)) / isnull(roe,1)) as [Total Invoiced],
+    LEFT JOIN (SELECT  CONVERT(MONEY,sum((PriceEx * qty * ((100 - isnull(discperc,0))/100) * (1+ isnull(HandlingFeePerc,0) /100) * (isnull(Tax,0) /100 + 1)) / isnull(roe,1))) as [Total Invoiced],
 				ISNULL(DD.DocID,0) as DocID 
 				FROM DEBTOR_DETAIL DD 
 				LEFT JOIN (SELECT DocID, ROE FROM DEBTOR_MASTER) DM 
@@ -122469,17 +122470,33 @@ SELECT * into #TempPMT FROM (
 				group by DD.DocID 
 				) DD
 		ON DM.DocID= DD.DocID
-    LEFT JOIN (SELECT Sum(isnull(PaymentPortion,0) + isnull(SettlementDiscount,0)) as [Total Received], ISNULL(InvoiceDocID,0) as InvoiceDocID from DEBTOR_Payment where PaymentDocID <> @PayDocID Group By InvoiceDocID) DP
+    LEFT JOIN (SELECT 
+					ISNULL(InvoiceDocID,0) as InvoiceDocID ,
+					CONVERT(MONEY,Sum(isnull(PaymentPortion,0) + isnull(SettlementDiscount,0))) as [Total Received]
+				FROM DEBTOR_Payment where PaymentDocID <> @PayDocID Group By InvoiceDocID) DP
         ON DM.DocID = DP.InvoiceDocID
-    LEFT JOIN (SELECT ISNULL(EntityID,0) as EntityID, Sum(isnull(Credit,0) - isnull(Debit,0)) as [Total Trans], ISNULL(InvoiceDocID,0) as InvoiceDocID from LEDGER_ADJUST_DETAIL where -DocID <> @PayDocID Group By InvoiceDocID,EntityID) ILT
+    LEFT JOIN (SELECT 
+					ISNULL(EntityID,0) as EntityID, 
+					Sum(isnull(Credit,0) - isnull(Debit,0)) as [Total Trans], 
+					ISNULL(InvoiceDocID,0) as InvoiceDocID 
+				from LEDGER_ADJUST_DETAIL where -DocID <> @PayDocID Group By InvoiceDocID,EntityID) ILT
 		 ON (DM.EntityID = ILT.EntityID OR E.AlternateCompanyID = ILT.EntityID  ) AND DM.DocID = ILT.InvoiceDocID
-    LEFT JOIN (SELECT ISNULL(EntityID,0) as EntityID, Sum(isnull(Credit,0) - isnull(Debit,0)) as [Total Trans Alloc], ISNULL(InvoiceDocID,0) as InvoiceDocID from LEDGER_ADJUST_DETAIL where - DocID = @PayDocID Group By InvoiceDocID,EntityID) ILT2
+    LEFT JOIN (SELECT 
+					ISNULL(EntityID,0) as EntityID, 
+					Sum(isnull(Credit,0) - isnull(Debit,0)) as [Total Trans Alloc], 
+					ISNULL(InvoiceDocID,0) as InvoiceDocID 
+				from LEDGER_ADJUST_DETAIL where - DocID = @PayDocID Group By InvoiceDocID,EntityID) ILT2
 		ON (DM.EntityID = ILT2.EntityID  OR E.AlternateCompanyID = ILT2.EntityID ) AND DM.DocID = ILT2.InvoiceDocID
-    LEFT JOIN (SELECT PaymentPortion, SettlementDiscount, ISNULL(PaymentDocID,0) as PaymentDocID, ISNULL(InvoiceDocID,0) as InvoiceDocID FROM DEBTOR_PAYMENT) DP2
+    LEFT JOIN (SELECT 
+					PaymentPortion, 
+					CONVERT(MONEY,SettlementDiscount) as SettlementDiscount, 
+					ISNULL(PaymentDocID,0) as PaymentDocID, 
+					ISNULL(InvoiceDocID,0) as InvoiceDocID 
+				FROM DEBTOR_PAYMENT) DP2
 		ON DM.DocID = DP2.InvoiceDocID AND DP2.PaymentDocID = @PayDocID
     LEFT JOIN (SELECT   
 					ISNULL(PreviousDocID,0) as PreviousDocID, 
-					sum(isnull([Total Credited],0) / isnull(roe,1)) as [Total Credited]
+					CONVERT(MONEY,sum(isnull([Total Credited],0) / isnull(roe,1))) as [Total Credited]
 				FROM DEBTOR_MASTER DM
 				LEFT JOIN (SELECT  
 								sum(PriceEx * qty * ((100 - isnull(discperc,0))/100) * (1+ isnull(HandlingFeePerc,0) /100) * (isnull(Tax,0) /100 + 1)) as [Total Credited], 
@@ -122526,15 +122543,25 @@ SELECT * into #TempPMT FROM (
 		ON DP.PaymentDocID = DM.DocID
 	LEFT JOIN (Select Entityid, Alternatecompanyid from Entity) E
 		ON DM.EntityID = E.Entityid
-	LEFT JOIN (SELECT  sum((PriceEx * qty * ((100 - isnull(discperc,0))/100) * (isnull(Tax,0) /100 + 1))) as [Total Invoiced], DocID FROM DEBTOR_DETAIL group by DocID ) DD
+	LEFT JOIN (SELECT  
+					DocID,
+					CONVERT(MONEY,sum((PriceEx * qty * ((100 - isnull(discperc,0))/100) * (isnull(Tax,0) /100 + 1)))) as [Total Invoiced]
+				FROM DEBTOR_DETAIL group by DocID ) DD
 		ON DM.DocID= DD.DocID
 	LEFT JOIN (SELECT EntityID, DateCreated, DivisionID FROM AccOpeningBalance) OB
 		ON DM.EntityID = OB.EntityID AND isnull(DM.DivisionID,0) = isnull(OB.DivisionID,0)
 	LEFT JOIN Lookup LD 
 		ON DM.DivisionID = LD.Lookupid
-	LEFT JOIN (SELECT sum(isnull(credit,0) - isnull(debit,0)) as [PaymentPortion],  InvoiceDocID, DocID FROM LEDGER_ADJUST_DETAIL WHERE  DocID = - @PayDocID GROUP By InvoiceDocID, DocID) DP2
+	LEFT JOIN (SELECT 
+					DocID,
+					sum(isnull(credit,0) - isnull(debit,0)) as [PaymentPortion],  
+					InvoiceDocID
+				FROM LEDGER_ADJUST_DETAIL WHERE  DocID = - @PayDocID GROUP By InvoiceDocID, DocID) DP2
 		ON DP2.InvoiceDocID = DP.PaymentDocID 
-	LEFT JOIN (SELECT  sum(isnull(credit,0) - isnull(debit,0))  as [ToPaymentPortion],  InvoiceDocID FROM LEDGER_ADJUST_DETAIL WHERE  DocID <> - @PayDocID  GROUP By InvoiceDocID) DP3
+	LEFT JOIN (SELECT  
+					sum(isnull(credit,0) - isnull(debit,0))  as [ToPaymentPortion],  
+					InvoiceDocID 
+				FROM LEDGER_ADJUST_DETAIL WHERE  DocID <> - @PayDocID  GROUP By InvoiceDocID) DP3
 		ON DP3.InvoiceDocID = DP.PaymentDocID
 	WHERE DP.InvoiceDocID = -2
               AND DM.DocType = ''Payment Receipt''
@@ -122564,7 +122591,10 @@ SELECT * into #TempPMT FROM (
         isnull(DP2.SettlementDiscount,0) as [Discount Amt.]
     FROM AccOPENINGBALANCE OB
     LEFT JOIN (SELECT 
-					sum(PaymentPortion) as [Total Received], InvoiceDocID,Entityid,DivisionID 
+					sum(PaymentPortion) as [Total Received], 
+					InvoiceDocID,
+					Entityid,
+					DivisionID 
 				from DEBTOR_Payment DPi
 				LEFT JOIN (SELECT docid, DivisionID from DEBTOR_MASTER) DMi
 					on dpi.paymentdocid = dmi.docid
@@ -122573,13 +122603,23 @@ SELECT * into #TempPMT FROM (
 		ON -1 = DP.InvoiceDocID 
 			AND OB.EntityID = DP.Entityid 
 			AND OB.DivisionId = DP.DivisionID
-    LEFT JOIN (SELECT PaymentPortion,SettlementDiscount, PaymentDocID, InvoiceDocID FROM DEBTOR_PAYMENT) DP2
+    LEFT JOIN (SELECT PaymentPortion,CONVERT(MONEY,SettlementDiscount) AS SettlementDiscount, PaymentDocID, InvoiceDocID FROM DEBTOR_PAYMENT) DP2
 		ON DP2.InvoiceDocID = -1 AND DP2.PaymentDocID = @PayDocID
     LEFT JOIN (SELECT EntityID, CASE WHEN isnull(IsSupplier,0) = 0 THEN -1 ELSE 1 END AS [Multiplier] FROM Entity) E
 		ON OB.EntityID = E.EntityID
-    LEFT JOIN (SELECT EntityID, Sum(isnull(Credit,0) - isnull(Debit,0)) as [Total Trans], InvoiceDocID, DivisionID from LEDGER_ADJUST_DETAIL where -DocID <> @PayDocID Group By InvoiceDocID,EntityID, DivisionID) ILT
+    LEFT JOIN (SELECT 
+					EntityID, 
+					Sum(isnull(Credit,0) - isnull(Debit,0)) as [Total Trans], 
+					InvoiceDocID, 
+					DivisionID 
+				from LEDGER_ADJUST_DETAIL where -DocID <> @PayDocID Group By InvoiceDocID,EntityID, DivisionID) ILT
 		ON OB.EntityID = ILT.EntityID AND -1 = ILT.InvoiceDocID AND OB.DivisionID = ILT.DivisionID
-    LEFT JOIN (SELECT EntityID, Sum(isnull(Credit,0) - isnull(Debit,0)) as [Total Trans Alloc], InvoiceDocID, DivisionID from LEDGER_ADJUST_DETAIL where - DocID = @PayDocID Group By InvoiceDocID,EntityID, DivisionID) ILT2
+    LEFT JOIN (SELECT 
+					EntityID, 
+					Sum(isnull(Credit,0) - isnull(Debit,0)) as [Total Trans Alloc], 
+					InvoiceDocID, 
+					DivisionID 
+				from LEDGER_ADJUST_DETAIL where - DocID = @PayDocID Group By InvoiceDocID,EntityID, DivisionID) ILT2
 		ON OB.EntityID = ILT2.EntityID AND -1 = ILT2.InvoiceDocID AND OB.DivisionID = ILT2.DivisionID
     LEFT JOIN Lookup LD
 		ON OB.DivisionID = LD.LookupID
@@ -122606,7 +122646,7 @@ Drop TABLE #TempPMT
 
 SET ANSI_WARNINGS ON
 SET NOCOUNT OFF
-', 0, '2024-07-12 10:34:28.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
+', 0, '2024-07-18 11:40:08.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1703, N'CV_ProjectBillingForcastDetailedMONTH', N'', N'--CV_ProjectBillingForcastDetailedMONTH
 
 
@@ -160048,7 +160088,7 @@ SELECT * into #TempPMT FROM (
     FROM DEBTOR_Master DM 
 	LEFT JOIN (SELECT ISNULL(EntityID,0) as EntityID, AlternatecompanyID FROM Entity) E
 		ON DM.EntityID = E.Entityid 
-    LEFT JOIN (SELECT  sum((PriceEx * qty * ((100 - isnull(discperc,0))/100) * (1+ isnull(HandlingFeePerc,0) /100) * (isnull(Tax,0) /100 + 1)) / isnull(roe,1)) as [Total Invoiced],
+    LEFT JOIN (SELECT  CONVERT(MONEY,sum((PriceEx * qty * ((100 - isnull(discperc,0))/100) * (1+ isnull(HandlingFeePerc,0) /100) * (isnull(Tax,0) /100 + 1)) / isnull(roe,1))) as [Total Invoiced],
 				ISNULL(DD.DocID,0) as DocID 
 				FROM DEBTOR_DETAIL DD 
 				LEFT JOIN (SELECT DocID, ROE FROM DEBTOR_MASTER) DM 
@@ -160057,17 +160097,33 @@ SELECT * into #TempPMT FROM (
 				group by DD.DocID 
 				) DD
 		ON DM.DocID= DD.DocID
-    LEFT JOIN (SELECT Sum(isnull(PaymentPortion,0) + isnull(SettlementDiscount,0)) as [Total Received], ISNULL(InvoiceDocID,0) as InvoiceDocID from DEBTOR_Payment where PaymentDocID <> @PayDocID Group By InvoiceDocID) DP
+    LEFT JOIN (SELECT 
+					ISNULL(InvoiceDocID,0) as InvoiceDocID ,
+					CONVERT(MONEY,Sum(isnull(PaymentPortion,0) + isnull(SettlementDiscount,0))) as [Total Received]
+				FROM DEBTOR_Payment where PaymentDocID <> @PayDocID Group By InvoiceDocID) DP
         ON DM.DocID = DP.InvoiceDocID
-    LEFT JOIN (SELECT ISNULL(EntityID,0) as EntityID, Sum(isnull(Credit,0) - isnull(Debit,0)) as [Total Trans], ISNULL(InvoiceDocID,0) as InvoiceDocID from LEDGER_ADJUST_DETAIL where -DocID <> @PayDocID Group By InvoiceDocID,EntityID) ILT
+    LEFT JOIN (SELECT 
+					ISNULL(EntityID,0) as EntityID, 
+					Sum(isnull(Credit,0) - isnull(Debit,0)) as [Total Trans], 
+					ISNULL(InvoiceDocID,0) as InvoiceDocID 
+				from LEDGER_ADJUST_DETAIL where -DocID <> @PayDocID Group By InvoiceDocID,EntityID) ILT
 		 ON (DM.EntityID = ILT.EntityID OR E.AlternateCompanyID = ILT.EntityID  ) AND DM.DocID = ILT.InvoiceDocID
-    LEFT JOIN (SELECT ISNULL(EntityID,0) as EntityID, Sum(isnull(Credit,0) - isnull(Debit,0)) as [Total Trans Alloc], ISNULL(InvoiceDocID,0) as InvoiceDocID from LEDGER_ADJUST_DETAIL where - DocID = @PayDocID Group By InvoiceDocID,EntityID) ILT2
+    LEFT JOIN (SELECT 
+					ISNULL(EntityID,0) as EntityID, 
+					Sum(isnull(Credit,0) - isnull(Debit,0)) as [Total Trans Alloc], 
+					ISNULL(InvoiceDocID,0) as InvoiceDocID 
+				from LEDGER_ADJUST_DETAIL where - DocID = @PayDocID Group By InvoiceDocID,EntityID) ILT2
 		ON (DM.EntityID = ILT2.EntityID  OR E.AlternateCompanyID = ILT2.EntityID ) AND DM.DocID = ILT2.InvoiceDocID
-    LEFT JOIN (SELECT PaymentPortion, SettlementDiscount, ISNULL(PaymentDocID,0) as PaymentDocID, ISNULL(InvoiceDocID,0) as InvoiceDocID FROM DEBTOR_PAYMENT) DP2
+    LEFT JOIN (SELECT 
+					PaymentPortion, 
+					CONVERT(MONEY,SettlementDiscount) as SettlementDiscount, 
+					ISNULL(PaymentDocID,0) as PaymentDocID, 
+					ISNULL(InvoiceDocID,0) as InvoiceDocID 
+				FROM DEBTOR_PAYMENT) DP2
 		ON DM.DocID = DP2.InvoiceDocID AND DP2.PaymentDocID = @PayDocID
     LEFT JOIN (SELECT   
 					ISNULL(PreviousDocID,0) as PreviousDocID, 
-					sum(isnull([Total Credited],0) / isnull(roe,1)) as [Total Credited]
+					CONVERT(MONEY,sum(isnull([Total Credited],0) / isnull(roe,1))) as [Total Credited]
 				FROM DEBTOR_MASTER DM
 				LEFT JOIN (SELECT  
 								sum(PriceEx * qty * ((100 - isnull(discperc,0))/100) * (1+ isnull(HandlingFeePerc,0) /100) * (isnull(Tax,0) /100 + 1)) as [Total Credited], 
@@ -160114,15 +160170,25 @@ SELECT * into #TempPMT FROM (
 		ON DP.PaymentDocID = DM.DocID
 	LEFT JOIN (Select Entityid, Alternatecompanyid from Entity) E
 		ON DM.EntityID = E.Entityid
-	LEFT JOIN (SELECT  sum((PriceEx * qty * ((100 - isnull(discperc,0))/100) * (isnull(Tax,0) /100 + 1))) as [Total Invoiced], DocID FROM DEBTOR_DETAIL group by DocID ) DD
+	LEFT JOIN (SELECT  
+					DocID,
+					CONVERT(MONEY,sum((PriceEx * qty * ((100 - isnull(discperc,0))/100) * (isnull(Tax,0) /100 + 1)))) as [Total Invoiced]
+				FROM DEBTOR_DETAIL group by DocID ) DD
 		ON DM.DocID= DD.DocID
 	LEFT JOIN (SELECT EntityID, DateCreated, DivisionID FROM AccOpeningBalance) OB
 		ON DM.EntityID = OB.EntityID AND isnull(DM.DivisionID,0) = isnull(OB.DivisionID,0)
 	LEFT JOIN Lookup LD 
 		ON DM.DivisionID = LD.Lookupid
-	LEFT JOIN (SELECT sum(isnull(credit,0) - isnull(debit,0)) as [PaymentPortion],  InvoiceDocID, DocID FROM LEDGER_ADJUST_DETAIL WHERE  DocID = - @PayDocID GROUP By InvoiceDocID, DocID) DP2
+	LEFT JOIN (SELECT 
+					DocID,
+					sum(isnull(credit,0) - isnull(debit,0)) as [PaymentPortion],  
+					InvoiceDocID
+				FROM LEDGER_ADJUST_DETAIL WHERE  DocID = - @PayDocID GROUP By InvoiceDocID, DocID) DP2
 		ON DP2.InvoiceDocID = DP.PaymentDocID 
-	LEFT JOIN (SELECT  sum(isnull(credit,0) - isnull(debit,0))  as [ToPaymentPortion],  InvoiceDocID FROM LEDGER_ADJUST_DETAIL WHERE  DocID <> - @PayDocID  GROUP By InvoiceDocID) DP3
+	LEFT JOIN (SELECT  
+					sum(isnull(credit,0) - isnull(debit,0))  as [ToPaymentPortion],  
+					InvoiceDocID 
+				FROM LEDGER_ADJUST_DETAIL WHERE  DocID <> - @PayDocID  GROUP By InvoiceDocID) DP3
 		ON DP3.InvoiceDocID = DP.PaymentDocID
 	WHERE DP.InvoiceDocID = -2
               AND DM.DocType = ''Payment Receipt''
@@ -160152,7 +160218,10 @@ SELECT * into #TempPMT FROM (
         isnull(DP2.SettlementDiscount,0) as [Discount Amt.]
     FROM AccOPENINGBALANCE OB
     LEFT JOIN (SELECT 
-					sum(PaymentPortion) as [Total Received], InvoiceDocID,Entityid,DivisionID 
+					sum(PaymentPortion) as [Total Received], 
+					InvoiceDocID,
+					Entityid,
+					DivisionID 
 				from DEBTOR_Payment DPi
 				LEFT JOIN (SELECT docid, DivisionID from DEBTOR_MASTER) DMi
 					on dpi.paymentdocid = dmi.docid
@@ -160161,13 +160230,23 @@ SELECT * into #TempPMT FROM (
 		ON -1 = DP.InvoiceDocID 
 			AND OB.EntityID = DP.Entityid 
 			AND OB.DivisionId = DP.DivisionID
-    LEFT JOIN (SELECT PaymentPortion,SettlementDiscount, PaymentDocID, InvoiceDocID FROM DEBTOR_PAYMENT) DP2
+    LEFT JOIN (SELECT PaymentPortion,CONVERT(MONEY,SettlementDiscount) AS SettlementDiscount, PaymentDocID, InvoiceDocID FROM DEBTOR_PAYMENT) DP2
 		ON DP2.InvoiceDocID = -1 AND DP2.PaymentDocID = @PayDocID
     LEFT JOIN (SELECT EntityID, CASE WHEN isnull(IsSupplier,0) = 0 THEN -1 ELSE 1 END AS [Multiplier] FROM Entity) E
 		ON OB.EntityID = E.EntityID
-    LEFT JOIN (SELECT EntityID, Sum(isnull(Credit,0) - isnull(Debit,0)) as [Total Trans], InvoiceDocID, DivisionID from LEDGER_ADJUST_DETAIL where -DocID <> @PayDocID Group By InvoiceDocID,EntityID, DivisionID) ILT
+    LEFT JOIN (SELECT 
+					EntityID, 
+					Sum(isnull(Credit,0) - isnull(Debit,0)) as [Total Trans], 
+					InvoiceDocID, 
+					DivisionID 
+				from LEDGER_ADJUST_DETAIL where -DocID <> @PayDocID Group By InvoiceDocID,EntityID, DivisionID) ILT
 		ON OB.EntityID = ILT.EntityID AND -1 = ILT.InvoiceDocID AND OB.DivisionID = ILT.DivisionID
-    LEFT JOIN (SELECT EntityID, Sum(isnull(Credit,0) - isnull(Debit,0)) as [Total Trans Alloc], InvoiceDocID, DivisionID from LEDGER_ADJUST_DETAIL where - DocID = @PayDocID Group By InvoiceDocID,EntityID, DivisionID) ILT2
+    LEFT JOIN (SELECT 
+					EntityID, 
+					Sum(isnull(Credit,0) - isnull(Debit,0)) as [Total Trans Alloc], 
+					InvoiceDocID, 
+					DivisionID 
+				from LEDGER_ADJUST_DETAIL where - DocID = @PayDocID Group By InvoiceDocID,EntityID, DivisionID) ILT2
 		ON OB.EntityID = ILT2.EntityID AND -1 = ILT2.InvoiceDocID AND OB.DivisionID = ILT2.DivisionID
     LEFT JOIN Lookup LD
 		ON OB.DivisionID = LD.LookupID
@@ -160196,7 +160275,8 @@ SET ANSI_WARNINGS ON
 SET NOCOUNT OFF
 
 
-', 0, '2024-07-12 10:40:00.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
+', 0, '2024-07-18 11:40:38.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
+
 GO
 SET IDENTITY_INSERT dbo.Views OFF
 GO
