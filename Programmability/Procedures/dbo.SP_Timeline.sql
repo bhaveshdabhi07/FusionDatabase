@@ -34,9 +34,9 @@ AS
 /***************************************************************************  
 Created by        :      
 Created date      :      
-Last modified by  :     mubin saiyed  
-Last modified     :     2024/06/05  
-Comments    :     Added CancelReason type for Job Timeline
+Last modified by  :     Bhavesh Dabhi  
+Last modified     :     2024/07/22  
+Comments    :     Added Email Log Comments
 ***************************************************************************/  
 --DECLARE @IsDeal bit=NULL  
 --DECLARE @LeadId int=NULL  
@@ -1473,6 +1473,89 @@ from
   AND(@LeaveID is NUll OR @LeaveID = -1) 
   AND(@ClaimID is NUll OR @ClaimID = -1)
     AND(@IsotopeItemID is NUll OR @IsotopeItemID = -1)
+
+Union All  
+  
+  select   
+   CONVERT(varchar,elc.Id) + '##EmailLogComment' AS [key],   
+   usr.UserID,  
+   ed.EntityID,  
+   E.Company as Company,  
+   ed.EntityContactID,'' as EntityContactIDStr,  
+   'EmailLogComment' as Type,  
+   '' as SubType,
+   '' AS SubSubType,
+   ISNULL(elc.ModifiedBy,elc.CreatedBy) AS AssignedTo,  
+   elc.Comments as Description,  
+   '' as Subject,  
+   ISNULL(elc.DateModified,elc.DateCreated) as DateCreated,  
+   ISNULL(elc.DateModified,elc.DateCreated) AS Expr4,  
+   '' as Expr6,  
+   null as DivID,   
+   usr.FirstName + ' ' + usr.Surname AS [Created By],   
+   null as AssessmentID,  
+   0 AS Perc,   
+   elc.Id AS ID,  
+   ISNULL(elc.DateModified,elc.DateCreated) AS StartDate,  
+   ISNULL(elc.DateModified,elc.DateCreated) AS EndDate,  
+   null as LeadName,  
+   null as DealName,  
+   '' as Location,  
+   '' as Comments ,
+    mo.FirstName + ' ' + mo.Surname as ModifiedBy
+  from EmailLogComments elc
+  join EntityDocument ed  
+  ON elc.LogID = ed.EntityDocumentID
+  left join Entity E   
+   ON ed.EntityID = E.EntityID  
+  left join Users usr   
+   on usr.UserID= elc.CreatedBy 
+    left join Users mo   
+   on mo.UserID= elc.ModifiedBy 
+  WHERE ISNULL(elc.IsSentLog,0) = 0
+  AND @Module = 'Ticket'
+    AND (ed.TicketID = @TicketID OR ISNULL(ed.TicketID,1) = ISNULL(@LinkedTicketID,0))
+UNION ALL  
+  
+  select   
+   CONVERT(varchar,e.EmailSentLogID) + '##EmailLogComment' AS [key],   
+   usr.UserID,  
+   e.EntityID,  
+   EE.Company as Company,  
+   null,  
+   '' as EntityContactIDStr,  
+   'EmailLogComment' as Type,  
+   '' as SubType,
+   '' AS SubSubType,
+     ISNULL(elc.ModifiedBy,elc.CreatedBy) AS AssignedTo,
+   elc.Comments as Description,  
+   '' as Subject,  
+   ISNULL(elc.DateModified,elc.DateCreated) as DateCreated,  
+   ISNULL(elc.DateModified,elc.DateCreated) AS Expr4,  
+   '' as Expr6,  
+   null as DivID,   
+   usr.FirstName + ' ' + usr.Surname AS [Created By],   
+   null as AssessmentID,  
+   0 AS Perc,   
+   elc.Id AS ID,  
+   ISNULL(elc.DateModified,elc.DateCreated) AS StartDate,  
+   ISNULL(elc.DateModified,elc.DateCreated) AS EndDate,  
+   null as LeadName,  
+   null as DealName,  
+   '' as Location,  
+   '' as Comments ,
+    mo.FirstName + ' ' + mo.Surname as ModifiedBy
+  from EmailLogComments elc
+  join EmailSentLog e  
+  ON elc.LogID = e.EmailSentLogID
+  left join Entity EE   
+   ON e.EntityID = EE.EntityID  
+  join Users usr   
+   on usr.UserID= elc.CreatedBy 
+  left  join Users mo   
+   on mo.UserID= elc.ModifiedBy 
+  WHERE ISNULL(elc.IsSentLog,0) = 1
+   AND (@Module = 'Ticket' AND e.ModuleName = 'Ticket' AND (e.DocID = @TicketID OR ISNULL(e.DocID,1) = @LinkedTicketID))
 
   Union All
 
