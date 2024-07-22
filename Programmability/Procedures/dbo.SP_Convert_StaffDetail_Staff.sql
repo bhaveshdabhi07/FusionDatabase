@@ -10,8 +10,8 @@ as
 Created by        :     
 Created date      :     
 Last modified by  :     Bhavesh Dabhi 
-Last modified     :     2024/05/17
-Comments		  :		Added VisaTypeID to convert from staffdetails to staff
+Last modified     :     2024/07/12
+Comments		  :		Added New fields in the convert function that added in Staffetails table.
 ***************************************************************************/
 Begin
 Declare @StaffID int
@@ -54,7 +54,8 @@ begin try
 		AccountTypeID,BranchName,BranchCode,SwiftCode,IBANNumber,Ethnicity,TrailerExpId,HazchemExpId,OtherTraining,PDPTypeID,
 		PDPExpiryDate,Tel,BusCell,Ext,BusinessEmail,BusinessEmail2,TaxRefNo,Maidenname,StaffDetailID,isActive,BirthDate,StaffNum,Departmentid,JobDepartment,WorkPermitExpiryDate,
 		StaffTypeID,position,OccCat,OccLevel,HRLocation,PaypointID,PositionTypeId,LeaveProfileID,UseLeaveStartDate,LeaveStartDate,CycleStart,
-		LeaveOBDate,ispermanent,IsContractor, isContract,isOther,EmploymentTypeID,DateEmployed,VisaTypeID)
+		LeaveOBDate,ispermanent,IsContractor, isContract,isOther,EmploymentTypeID,DateEmployed,VisaTypeID,BloodTypeID,InternationalID,TaxFromDate,
+		WageTaxID,FathersName,ProvidentFundNumber,PanNumber)
 		select s.Intials,s.Firstname,s.Surname,isnull(s.Firstname,'')+' '+ISNULL(s.Surname,''),s.TitleID,s.GenderID,s.IDNumber,s.NickName,s.Profile,
 		s.PassportNo,s.WorkPermitNo,s.IssuedCountryID,s.ExpiryDate,s.CitizenshipID,s.TelNumber1,s.EmailAddress,s.Disability,
 		s.NatureOfDisablility,s.MaritialStatusId,s.SpouseRelativeFirstName,s.SpouseRelativeSurname,s.SpouseRelativeTelNo1,
@@ -63,7 +64,8 @@ begin try
 		od.PDPExpiryDate,s.TelNumber2,s.TelNumber3,s.TelNumber4,BusinessEmail,BusinessEmail2,SARSTaxNo,Maidenname,@StaffDetailID,(CASE WHEN @StaffDefaultStatus = 'Active' THEN CAST(1 as bit) ELSE CAST(0 as bit) END),s.BirthDate,
 		s.StaffNum,s.DepartmentID,s.JobDepartment,s.WorkPermitExpiryDate,s.StaffTypeID,s.position,s.OccCat,s.OccLevel,
 		s.location,s.PaypointID,s.PositionTypeId,s.LeaveProfileID,s.UseLeaveStartDate,s.LeaveStartDate,s.CycleStart,s.LeaveOBDate,s.ispermanent,
-		s.IsContractor, s.isContract,s.isOther,s.EmploymentTypeID,o.StartDate,s.VisaTypeID
+		s.IsContractor, s.isContract,s.isOther,s.EmploymentTypeID,o.StartDate,s.VisaTypeID,s.BloodTypeID,s.InternationalID,od.FromDate,
+		od.WageTaxID,od.FathersName,od.ProvidentFundNumber,od.PanNumber
 		from StaffDetails s
 		left join StaffBankDetails sb on s.StaffDetailsID=sb.StaffDetailID
 		left join OtherDetails od on s.StaffDetailsID=od.StaffDetailId
@@ -144,6 +146,13 @@ begin try
 		DECLARE @EmploymentTypeID as int
 		DECLARE @DateEmployed as datetime
 		DECLARE @VisaTypeID as int
+		DECLARE @BloodTypeID as int
+		DECLARE @InternationalID as varchar(50)
+		DECLARE @FromDate as datetime
+		DECLARE @WageTaxID as int
+		DECLARE @FathersName as varchar(100)
+		DECLARE @ProvidentFundNumber as varchar(50)
+		DECLARE @PanNumber as varchar(50)
 
 		select @Initials=s.Intials,@Firstname = s.Firstname,@Surname = s.Surname,@FullName = isnull(s.Firstname,'')+' '+ISNULL(s.Surname,''),
 		@title = s.TitleID,@Gender = s.GenderID,@IDNum = s.IDNumber,@StaffNum = s.StaffNum,
@@ -163,7 +172,8 @@ begin try
 		@PaypointID = s.PaypointID,@PositionTypeId = s.PositionTypeId,@LeaveProfileID = s.LeaveProfileID,@LeaveStartDate = s.LeaveStartDate,
 		@CycleStart = s.CycleStart,@LeaveOBDate = s.LeaveOBDate,@ispermanent = s.ispermanent,@isContract = s.isContract,
 		@isOther = s.isOther,@UseLeaveStartDate = s.UseLeaveStartDate,@EmploymentTypeID=s.EmploymentTypeID,@DateEmployed = o.StartDate,
-		@VisaTypeID = s.VisaTypeID
+		@VisaTypeID = s.VisaTypeID,@BloodTypeID = s.BloodTypeID,@InternationalID = s.InternationalID,@FromDate = od.FromDate,
+		@WageTaxID = od.WageTaxID,@FathersName = od.FathersName,@ProvidentFundNumber = od.ProvidentFundNumber,@PanNumber = od.PanNumber
 		from StaffDetails s
 		left join StaffBankDetails sb on s.StaffDetailsID=sb.StaffDetailID
 		left join OtherDetails od on s.StaffDetailsID=od.StaffDetailId
@@ -185,7 +195,9 @@ begin try
 		NickName = @NickName,Profile = @Profile, WorkPermitExpiryDate=@WorkPermitExpiryDate,StaffTypeID = @StaffTypeID,position = @position,
 		OccCat = @OccCat,OccLevel = @OccLevel,HRLocation= @location,PaypointID = @PaypointID,PositionTypeId = @PositionTypeId,LeaveProfileID = @LeaveProfileID,
 		LeaveStartDate = @LeaveStartDate,CycleStart = @CycleStart,LeaveOBDate = @LeaveOBDate,ispermanent = @ispermanent,isContract = @isContract,
-		isOther = @isOther,UseLeaveStartDate = @UseLeaveStartDate,EmploymentTypeID=@EmploymentTypeID,DateEmployed = @DateEmployed,VisaTypeID = @VisaTypeID
+		isOther = @isOther,UseLeaveStartDate = @UseLeaveStartDate,EmploymentTypeID=@EmploymentTypeID,DateEmployed = @DateEmployed,VisaTypeID = @VisaTypeID,
+		BloodTypeID = @BloodTypeID,InternationalID = @InternationalID,TaxFromDate = @FromDate,WageTaxID = @WageTaxID,FathersName = @FathersName,
+		ProvidentFundNumber = @ProvidentFundNumber,PanNumber = @PanNumber
 		where CharIndex(',' + convert(varchar,StaffID) +',' ,  ',' + @StaffIDs + ',') > 0
 	END
 

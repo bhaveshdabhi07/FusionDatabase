@@ -280,6 +280,13 @@
   [PrefferedLanguage2] [int] NULL,
   [VisaTypeID] [int] NULL,
   [BillingRate] [float] NULL,
+  [BloodTypeID] [int] NULL,
+  [InternationalID] [varchar](100) NULL,
+  [TaxFromDate] [datetime] NULL,
+  [WageTaxID] [int] NULL,
+  [FathersName] [varchar](200) NULL,
+  [ProvidentFundNumber] [varchar](20) NULL,
+  [PanNumber] [varchar](20) NULL,
   CONSTRAINT [PK_Staff] PRIMARY KEY CLUSTERED ([StaffID])
 )
 ON [PRIMARY]

@@ -18,6 +18,11 @@
   [MaritialStatusId] [int] NULL,
   [SpouseRelative] [nvarchar](100) NULL,
   [PDPTypeID] [int] NULL,
+  [FromDate] [datetime] NULL,
+  [WageTaxID] [int] NULL,
+  [FathersName] [varchar](200) NULL,
+  [ProvidentFundNumber] [varchar](20) NULL,
+  [PanNumber] [varchar](20) NULL,
   CONSTRAINT [PK_OtherDetails] PRIMARY KEY CLUSTERED ([OtherDetailsId])
 )
 ON [PRIMARY]

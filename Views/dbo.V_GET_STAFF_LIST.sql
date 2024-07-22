@@ -80,7 +80,16 @@ ISNULL(s.isOther,0) as isOther,
 (CASE WHEN ISNULL(s.IsContractor,0) = 1 THEN (CASE WHEN ISNULL(s.ispermanent,0) = 1 THEN ', ' ELSE '' END) + 'Contractor' ELSE '' END) +   
 (CASE WHEN ISNULL(s.isOther,0) = 1 THEN (CASE WHEN ISNULL(s.ispermanent,0) = 1 OR ISNULL(s.IsContractor,0) = 1 THEN ', ' ELSE '' END) + 'Other' ELSE '' END) AS StaffType,  
 s.PaypointID,  
-pp.Value as PaypointName  
+pp.Value as PaypointName,
+s.BloodTypeID,
+bt.Value as BloodType,
+s.WageTaxID,
+wt.Value as WageTax,
+s.TaxFromDate,
+s.InternationalID,
+s.FathersName,
+s.ProvidentFundNumber,
+s.PanNumber
  from Staff s  
 left join Lookup l on s.position = l.LookupID  
 left join Lookup ll on s.JobDepartment = ll.LookupID  
@@ -98,6 +107,8 @@ left join Lookup pp on s.PaypointID = pp.LookupID
 left join Lookup rc on s.ProjectReportCategoryID = rc.LookupID  
 left join Lookup pt on s.PositionTypeId = pt.LookupID 
 left join Lookup bnk on s.BankID = bnk.LookupID  
+left join Lookup bt on s.BloodTypeID = bt.LookupID  
+left join Lookup wt on s.WageTaxID = wt.LookupID  
 left join (select TOP 1 * from StaffAddress where AddressType = 'Physical Address')spha on s.StaffID = spha.StaffID  
 left join (select TOP 1 * from StaffAddress where AddressType = 'Postal Address') spa on s.StaffID = spa.StaffID  
 left join (select TOP 1 * from StaffAddress where AddressType = 'Next Of Kin Address1') sk1 on s.StaffID = sk1.StaffID  

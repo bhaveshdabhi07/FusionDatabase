@@ -9,13 +9,15 @@ CREATE Procedure [dbo].[SP_USER_DEFINED_FIELDS]
 @SubGroupID INT = null,
 @EnableWebForms bit = 0,
 @UserID INT = null,
-@TempID INT = null
+@TempID INT = null,
+@DivisionUserLevelID INT = null
 as
 --Created by :
 --Created date :
+
 --Modified by : Bhavesh Dabhi
---Last modified : 2024/07/02
---Comments : Removed unused filter
+--Last modified : 2024/07/15
+--Comments : Added UserLevelID filter based on Division selected
 
 Declare @GroupIDs Table
 (
@@ -99,6 +101,7 @@ from
 	where
 	l.Class = 'udgroups'
 	and ff.formName = @FormName
+	AND (@DivisionUserLevelID IS NULL OR cf.UserLevelID = @DivisionUserLevelID OR cf.UserLevelID IS NULL)
 	AND ((@FormID = 13 AND cf.TempID = @TempID) OR ISNULL(@FormID,0) <> 13)
 	AND ((@EnableWebForms = 1 AND ISNULL(l.OrAlternative,0) = 1)
 	OR (@EnableWebForms = 0 AND ISNULL(l.OrAlternative,0) = 0))

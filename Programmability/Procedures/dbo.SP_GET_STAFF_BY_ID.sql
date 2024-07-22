@@ -8,9 +8,9 @@ AS
 /***************************************************************************    
 Created by        :    Bhavesh Dabhi    
 Created date      :    20/03/2024    
-Last modified by  :    Hashir
-Last modified     :    19/07/2024    
-Comments    :  Added Additional 1 - 5 field
+Last modified by  :    Bhavesh Dabhi
+Last modified     :    12/07/2024
+Comments		  :	   Added new columns in the SP 
 ***************************************************************************/    
 select     
 s.StaffID,    
@@ -153,7 +153,14 @@ s.PrefferedLanguage2 as PreferredLanguage2,
 s.VisaTypeID,    
 s.CosttoCompany,    
 s.PayRate,    
-s.BillingRate    
+s.BillingRate,
+s.BloodTypeID,
+s.InternationalID,
+s.TaxFromDate,
+s.WageTaxID,
+s.FathersName,
+s.ProvidentFundNumber,
+s.PanNumber
 from Staff s    
 left join PerformanceMgmtKPA kpa on s.StaffID = kpa.StaffID    
 left join Users u on s.StaffID = u.StaffID    
