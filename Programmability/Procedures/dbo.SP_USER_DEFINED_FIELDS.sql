@@ -13,9 +13,9 @@ CREATE Procedure [dbo].[SP_USER_DEFINED_FIELDS]
 as
 --Created by :
 --Created date :
---Modified by : Dylan
---Last modified : 2023/02/01
---Comments : removed the worst SQL i have ever seen, group logic.
+--Modified by : Bhavesh Dabhi
+--Last modified : 2024/07/02
+--Comments : Removed unused filter
 
 Declare @GroupIDs Table
 (
