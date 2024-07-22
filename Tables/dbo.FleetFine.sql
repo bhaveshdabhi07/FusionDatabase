@@ -13,6 +13,8 @@
   [isDriverAODPaidFull] [bit] NULL,
   [FineDetails] [nvarchar](max) NULL,
   [DriverStaffID] [int] NULL,
+  [PRNumber] [varchar](50) NULL,
+  [NoticeNumber] [varchar](50) NULL,
   CONSTRAINT [PK_FleetFine] PRIMARY KEY CLUSTERED ([FleetFineID])
 )
 ON [PRIMARY]
