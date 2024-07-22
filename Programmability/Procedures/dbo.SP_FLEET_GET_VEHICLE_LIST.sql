@@ -645,7 +645,7 @@ CASE WHEN @SortDir = 'desc' AND @SortColumn = 53 THEN B.AtClientName END desc,
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 54 THEN B.LatestDistance END,  
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 54 THEN B.LatestDistance END desc,  
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 55 THEN B.Tag END,  
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 55 THEN B.Tag END desc,  
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 55 THEN B.Tag END desc, 
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 56 THEN B.TrailerRegsV END,  
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 56 THEN B.TrailerRegsV END desc,  
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 57 THEN B.TowbarTailLiftEtc END,  
@@ -659,7 +659,7 @@ CASE WHEN @SortDir = 'desc' AND @SortColumn = 60 THEN B.Total1 END desc,
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 61 THEN B.Total2 END,  
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 61 THEN B.Total2 END desc,  
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 62 THEN B.TotalFridgeHours END,  
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 62 THEN B.TotalFridgeHours END desc,  
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 62 THEN B.TotalFridgeHours END desc,
 CASE WHEN @SortDir is null AND @SortColumn = 0 THEN B.ModifiedDate END desc  
 OFFSET     @Start ROWS       -- skip 10 rows  
 FETCH NEXT @Length ROWS ONLY  

@@ -265,7 +265,8 @@ from
    AND(@StaffCalendarID Is NUll OR CL.StaffCalendarID=@StaffCalendarID) 
    AND(@LeaveID is NUll OR @LeaveID = -1) 
    AND(@ClaimID is NUll OR @ClaimID = -1)
-     AND(@IsotopeItemID is NUll OR @IsotopeItemID = -1)
+   AND(@IsotopeItemID is NUll OR @IsotopeItemID = -1)
+AND(@fleetID is NUll OR @fleetID = -1)
                             
   UNION ALL  
                             
@@ -332,7 +333,8 @@ from
   AND(@StaffCalendarID Is NUll OR A.StaffCalendarID= @StaffCalendarID) 
   AND(@LeaveID is NUll OR @LeaveID = -1) 
    AND(@ClaimID is NUll OR @ClaimID = -1)
-     AND(@IsotopeItemID is NUll OR @IsotopeItemID = -1)
+   AND(@IsotopeItemID is NUll OR @IsotopeItemID = -1)
+AND(@fleetID is NUll OR @fleetID = -1)
 
   UNION ALL  
                             
