@@ -1649,7 +1649,8 @@ AND(@fleetID is NUll OR @fleetID = -1)
    (@Module = 'Company' AND s.Module = 'CRMCompanies' AND s.DocID = @EntityId) OR  
    (@Module = 'Onboard' AND s.Module = 'Onboard' AND s.DocID = @StaffDetailID) OR   
    (@Module = 'Disciplinary' AND s.Module = 'Disciplinary' AND s.DocID = @StaffDisciplinaryID) OR   
-    (@Module = 'Staff' AND s.Module = 'Staff' AND s.DocID = @StaffID) OR   
+   ((@Module = 'Staff' AND s.Module = 'Staff' AND s.DocID = @StaffID) OR 
+	(@Module = 'Staff' AND s.Module = 'StaffBooking' AND S.StaffID=@StaffID AND S.StaffID is not null)) OR   
    (@Module = 'Machine' AND s.Module = 'Machine' AND s.DocID = @MachineID)  OR
     (@Module = 'Quote' AND s.Module = 'Quote' AND s.DocID = @QuoteID)  OR
 	((@Module = 'StaffBooking' OR @Module = 'STAFF' OR @Module = 'DETAILS') 
