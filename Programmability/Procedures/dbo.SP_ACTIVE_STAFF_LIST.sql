@@ -33,16 +33,19 @@ STUFF((SELECT ', ' + CAST(Value AS VARCHAR(10)) [text()]
 from Staff st 
 join #EntityRoleStaffIDs er on st.StaffID=er.StaffID
 where isnull(st.isActive,'false') != 'false' 
-and (isnull(@Search,'')='' 
-or ISNULL(st.FirstName + ' ' + st.Surname,'') like '%'+ @Search + '%' 
-or ISNULL(st.StaffNum,'') like '%'+ @Search + '%')
 
 Declare @Count int=0
 select @Count=COUNT(StaffID) from #ActiveStaffs
-where isnull(@Search,'')='' or ISNULL(JobRoles,'') like '%'+ @Search + '%'
+where (isnull(@Search,'')='' 
+or ISNULL(StaffName,'') like '%'+ @Search + '%' 
+or ISNULL(StaffNumber,'') like '%'+ @Search + '%')
+or ISNULL(JobRoles,'') like '%'+ @Search + '%'
 
 select @Count AS 'RowCount',* from #ActiveStaffs
-where isnull(@Search,'')='' or ISNULL(JobRoles,'') like '%'+ @Search + '%'
+where (isnull(@Search,'')='' 
+or ISNULL(StaffName,'') like '%'+ @Search + '%' 
+or ISNULL(StaffNumber,'') like '%'+ @Search + '%')
+or ISNULL(JobRoles,'') like '%'+ @Search + '%'
 order by
 CASE WHEN @SortBy = 1 AND @SortOrder = 'ASC'
             THEN StaffName END ASC,
