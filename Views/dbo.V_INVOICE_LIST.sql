@@ -34,7 +34,7 @@ from DEBTOR_MASTER invmaster
 Left join  Entity ent
 on invmaster.EntityID = ent.EntityID
 Left join Users salrep
-on invmaster.SalesRepID = salrep.StaffID
+on invmaster.SalesRepID = salrep.UserID
 left join DEBTOR_DETAIL invitem
 on invmaster.DocID = invitem.DocID
 left join Lookup div
