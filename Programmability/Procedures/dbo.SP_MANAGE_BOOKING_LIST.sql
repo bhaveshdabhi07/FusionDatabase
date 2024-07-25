@@ -87,8 +87,9 @@ DECLARE @BookedStatusID varchar(10) = (select SettingValue from SystemSetting wh
 	OR st.Value LIKE '%'+@Wildcard+'%')  
  End    
 
- select EntityID into #DivisionEntityIDs from EntityDivision     
-  where isnull(@DivisionIDs,'')!='' and CharIndex(',' + convert(varchar,DivisionID) +',' ,  ',' + @DivisionIDs + ',') > 0  
+ select lk.LookupID JobRoleID into #DivisionRoleIDs from Lookup  lk
+ join LookupDivision ld on lk.LookupID=ld.LookupID
+  where Class='StaffJobRoles' and isnull(@DivisionIDs,'')!='' and CharIndex(',' + convert(varchar,ld.DivisionID) +',' ,  ',' + @DivisionIDs + ',') > 0  
   
  Declare @Count int    
   IF OBJECT_ID(N'tempdb..#BookingList', 'U') IS NOT NULL BEGIN DROP TABLE #BookingList END    
@@ -178,7 +179,7 @@ DECLARE @BookedStatusID varchar(10) = (select SettingValue from SystemSetting wh
  and (@CellNo is null or sc.StaffCalendarID IN (select StaffCalendarID from #StaffCalIDs))    
  and (@IDNumber is null or sc.StaffCalendarID IN (select StaffCalendarID from #StaffCalIDs))    
  and (@StaffCode is null or sc.StaffCalendarID IN (select StaffCalendarID from #StaffCalIDs)) 
- and (@DivisionIDs is null or sc.EntityID IN (select EntityID from #DivisionEntityIDs)) 
+ and (@DivisionIDs is null or sc.JobRoleID IN (select JobRoleID from #DivisionRoleIDs)) 
  and (@Wildcard is null or ISNULL(e.Company,'') like '%'+ @Wildcard + '%' or ISNULL(ec.FirstName + ' ' + ec.Surname,'') like '%'+ @Wildcard + '%' or ISNULL(l.Value,'') like '%'+ @Wildcard + '%'
   or ISNULL(t.Value,'') like '%'+ @Wildcard + '%' or ISNULL(jr.Value,'') like '%'+ @Wildcard + '%' or ISNULL(dc.FirstName + ' ' + dc.Surname,'') like '%'+ @Wildcard + '%'
    or ISNULL(p.ProjectName,'') like '%'+ @Wildcard + '%' or ISNULL(p.ProjectNum,'') like '%'+ @Wildcard + '%' or ISNULL(p.JobCode,'') like '%'+ @Wildcard + '%'
