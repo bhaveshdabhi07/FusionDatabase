@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE         View [dbo].[V_TICKET_LIST]
+CREATE View [dbo].[V_TICKET_LIST]
 as
 select 
 a.ticketID as TicketID ,
@@ -123,7 +123,8 @@ RPT.Value as ReportedProblemTypeName,
 RPST.Value as ReportedProblemSubTypeName,
 a.AdditionalText1,
 a.AdditionalText2,
-ent.Fax CompanyFax
+ent.Fax CompanyFax,
+a.FleetInsuranceClaimID
 from Tickets a
 left join TicketMachine tm
    on a.ticketID = tm.TicketID

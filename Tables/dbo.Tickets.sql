@@ -87,6 +87,7 @@
   [AdditionalText2] [varchar](500) NULL,
   [ResolutionMethodID] [int] NULL,
   [TicketDescription] [varchar](8000) NULL,
+  [FleetInsuranceClaimID] [int] NULL,
   CONSTRAINT [PK_Tickets] PRIMARY KEY CLUSTERED ([ticketID])
 )
 ON [PRIMARY]
@@ -137,4 +138,8 @@ GO
 CREATE INDEX [IX_Tickets_tStatus]
   ON [dbo].[Tickets] ([tStatus])
   ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[Tickets]
+  ADD CONSTRAINT [FK_Tickets_FleetInsuranceClaim] FOREIGN KEY ([FleetInsuranceClaimID]) REFERENCES [dbo].[FleetInsuranceClaim] ([FleetInsuranceClaimID])
 GO
