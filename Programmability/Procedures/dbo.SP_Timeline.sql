@@ -1445,6 +1445,42 @@ AND(@fleetID is NUll OR @fleetID = -1)
    on l.ResolutionType = ll.LookupID  
   WHERE (l.TicketID = @TicketID OR ISNULL(l.TicketID,1) = ISNULL(@LinkedTicketID,0))   
    and l.TicketID is not null  
+
+   Union ALL --Created Ticket Status Log
+  
+  select  
+   CONVERT(varchar, tk.ticketID) + '##TicketCreated' AS [key],  
+   tk.LogByID as UserID,   
+   null as EntityID,  
+   '' as Company, 
+   null as EntityContactID,  
+   '' AS EntityContactIDStr,  
+   'TicketCreated' AS Expr1,  
+   '' as Looup,
+   '' AS SubSubType,
+   ur.UserID as CreatedBy,   
+   'Created Ticket('+CONVERT(varchar, tk.ticketID)+')' AS Description,   
+   '' AS Subject,   
+   tk.DateCaptured as DateCreated,   
+   tk.DateCaptured as Expr4,    
+   '' AS Expr6,   
+   null as DivID,   
+   ur.Firstname + ' ' + ur.Surname AS  Created_By,   
+   null as AssignedTo,   
+   0 AS Perc,   
+   CONVERT(int, tk.ticketID) AS ID,   
+   tk.DateCaptured AS StartDate,   
+   tk.DateCaptured AS EndDate,  
+   '' as LeadName,   
+   '' as DealName,  
+   '' as Location,  
+   '' as Comments,
+   '' as ModifiedBy
+  from Tickets tk  
+  LEFt JOIn Users ur   
+   on tk.LogByID= ur.UserID  
+  WHERE (tk.ticketID =isnull(@TicketID,0) OR 
+  tk.FleetInsuranceClaimID in (select FleetInsuranceClaimID from FleetInsuranceClaim where fleetID=isnull(@TicketID,0)))  
   
   UNION ALL --ACTION STATUS LOG--  
   
