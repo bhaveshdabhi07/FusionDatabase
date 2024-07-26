@@ -1459,7 +1459,8 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as Looup,
    '' AS SubSubType,
    ur.UserID as CreatedBy,   
-   'Created Ticket('+CONVERT(varchar, tk.ticketID)+')' AS Description,   
+   'Created Ticket('+CONVERT(varchar, tk.ticketID)+')'+
+   iif(tk.FleetInsuranceClaimID is not null and @fleetID is not null,'(Linked Claim:'+fc.ClaimDescription+')','') AS Description,   
    '' AS Subject,   
    tk.DateCaptured as DateCreated,   
    tk.DateCaptured as Expr4,    
@@ -1478,9 +1479,11 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as ModifiedBy
   from Tickets tk  
   LEFt JOIn Users ur   
-   on tk.LogByID= ur.UserID  
+   on tk.LogByID= ur.UserID 
+   left join FleetInsuranceClaim fc
+   on tk.FleetInsuranceClaimID=fc.FleetInsuranceClaimID
   WHERE (tk.ticketID =isnull(@TicketID,0) OR 
-  tk.FleetInsuranceClaimID in (select FleetInsuranceClaimID from FleetInsuranceClaim where fleetID=isnull(@TicketID,0)))  
+  fc.FleetID=isnull(@fleetID,0))  
   
   UNION ALL --ACTION STATUS LOG--  
   
