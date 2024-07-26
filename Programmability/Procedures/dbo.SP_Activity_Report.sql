@@ -193,7 +193,8 @@ e.accountnum AccountNumber,
 EC.Cell as [ContCellNo],
 EC.Phone1 as [ContTelNo],
 ett.Value as EntityType,
-ISNULL(aa.Actions,'') as VisitReport
+ISNULL(aa.Actions,'') as VisitReport,
+A.ModuleDetails
 FROM  @UDTAble AS A
 LEFT JOIN Lookup AS LD
       ON A.DivID = LD.LookupID
@@ -266,7 +267,8 @@ e.accountnum AccountNumber,
 EC.Cell as [ContCellNo],
 EC.Phone1 as [ContTelNo],
 ett.Value as EntityType,
-ISNULL(aa.Actions,'') as VisitReport
+ISNULL(aa.Actions,'') as VisitReport,
+A.ModuleDetails
 FROM  @UDTAble AS A
 LEFT JOIN Lookup AS LD
       ON A.DivID = LD.LookupID

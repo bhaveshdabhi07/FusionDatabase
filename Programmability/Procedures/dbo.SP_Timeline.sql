@@ -133,7 +133,8 @@ from
   A_1.Comments,  
   A_1.Company as ClientName,  
   A_1.EntityContactIDStr as ContactName,
-  A_1.ModifiedBy
+  A_1.ModifiedBy,
+  A_1.ModuleDetails
  FROM              
   (  
   SELECT          
@@ -163,7 +164,26 @@ from
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   Case
+   	WHEN A.ProjectID is not null
+		THEN 'Job:'+CONVERT(varchar(10),A.ProjectID)
+	WHEN A.TicketID is not null
+		THEN 'Ticket:'+CONVERT(varchar(10),A.TicketID)
+	WHEN A.OpportunityID is not null
+		THEN 'Opportunity:'+CONVERT(varchar(10),A.OpportunityID)
+	WHEN tl.OriginDoc = 'StaffDisciplinary' and tl.OriginDocID is not null
+		THEN 'StaffDisciplinary:'+CONVERT(varchar(10),tl.OriginDocID)
+	WHEN tl.OriginDoc = 'Machine' and tl.OriginDocID is not null
+		THEN 'Machine:'+CONVERT(varchar(10),tl.OriginDocID)
+	WHEN tl.OriginDoc = 'StaffBooking' and tl.OriginDocID is not null
+		THEN 'StaffBooking:'+CONVERT(varchar(10),tl.OriginDocID)
+	WHEN A.LeadID is not null
+		THEN 'Lead:'+CONVERT(varchar(10),A.LeadID)
+	WHEN A.DealID is not null
+		THEN 'Deal:'+CONVERT(varchar(10),A.DealID)
+	ELSE ''
+	END as ModuleDetails
   FROM Activity A   
   LEFT JOIN Entity E   
    ON A.EntityID = E.EntityID   
@@ -230,7 +250,28 @@ from
     '' as DealName,  
     '' as Location,  
     (select top 1 Path from EntityDocument where CallLogID = CL.CallLogID AND DocTypeID = @AudioDocType) as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   Case
+   	WHEN CL.ProjectID is not null
+		THEN 'Job:'+CONVERT(varchar(10),CL.ProjectID)
+	WHEN tl.OriginDoc = 'Ticket' and tl.OriginDocID is not null
+		THEN 'Ticket:'+CONVERT(varchar(10),tl.OriginDocID)
+	WHEN CL.OpportunityId is not null
+		THEN 'Opportunity:'+CONVERT(varchar(10),CL.OpportunityId)
+	WHEN tl.OriginDoc = 'StaffDisciplinary' and tl.OriginDocID is not null
+		THEN 'StaffDisciplinary:'+CONVERT(varchar(10),tl.OriginDocID)
+	WHEN tl.OriginDoc = 'Staff' and tl.OriginDocID is not null
+		THEN 'Staff:'+CONVERT(varchar(10),tl.OriginDocID)
+	WHEN tl.OriginDoc = 'Machine' and tl.OriginDocID is not null
+		THEN 'Machine:'+CONVERT(varchar(10),tl.OriginDocID)
+	WHEN tl.OriginDoc = 'StaffBooking' and tl.OriginDocID is not null
+		THEN 'StaffBooking:'+CONVERT(varchar(10),tl.OriginDocID)
+	WHEN CL.LeadID is not null
+		THEN 'Lead:'+CONVERT(varchar(10),CL.LeadID)
+	WHEN CL.DealID is not null
+		THEN 'Deal:'+CONVERT(varchar(10),CL.DealID)
+	ELSE ''
+	END as ModuleDetails
   FROM CallLog CL  
   LEFT JOIN (SELECT EntityContactID, EntityID,FirstName,Surname FROM EntityContact) EC   
    ON CL.EntityContactID = EC.EntityContactID   
@@ -305,7 +346,26 @@ AND(@fleetID is NUll OR @fleetID = -1)
      '' as DealName,  
      '' as Location,  
      '' as Comments  ,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   Case
+	WHEN A.OpportunityId is not null
+		THEN 'Opportunity:'+CONVERT(varchar(10),a.OpportunityId)
+	WHEN tl.OriginDoc = 'Ticket' and tl.OriginDocID is not null
+		THEN 'Ticket:'+CONVERT(varchar(10),tl.OriginDocID)
+	WHEN A.ActivityID is not null
+		THEN 'Action:'+CONVERT(varchar(10),A.ActivityID)
+	WHEN tl.OriginDoc = 'StaffDisciplinary' and tl.OriginDocID is not null
+		THEN 'StaffDisciplinary:'+CONVERT(varchar(10),tl.OriginDocID)
+	WHEN tl.OriginDoc = 'Machine' and tl.OriginDocID is not null
+		THEN 'Machine:'+CONVERT(varchar(10),tl.OriginDocID)
+	WHEN A.StaffCalendarID is not null
+		THEN 'Staff Booking:'+CONVERT(varchar(10),A.StaffCalendarID)
+	WHEN  A.LeadID is not null
+		THEN 'Lead:'+CONVERT(varchar(10),A.LeadID)
+	WHEN A.DealID is not null
+		THEN 'Deal:'+CONVERT(varchar(10),A.DealID)
+	ELSE ''
+	END as ModuleDetails
   FROM Appointment A  
   LEFT JOIN Entity E   
    ON A.EntityID = E.EntityID   
@@ -369,7 +429,32 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   U_M_B.FirstName + ' ' + U_M_B.Surname as ModifiedBy
+   U_M_B.FirstName + ' ' + U_M_B.Surname as ModifiedBy,
+   Case
+	WHEN N.TicketID is not null
+		THEN 'Ticket:'+CONVERT(varchar(10),N.TicketID)
+	WHEN N.ActivityID is not null
+		THEN 'Action:'+CONVERT(varchar(10),N.ActivityID)
+	WHEN N.ProjectID is not null
+		THEN 'Job:'+CONVERT(varchar(10),N.ProjectID)
+	WHEN N.StaffDisciplinaryID is not null
+		THEN 'StaffDisciplinary:'+CONVERT(varchar(10),N.StaffDisciplinaryID)
+	WHEN tl.OriginDoc = 'Staff' and tl.OriginDocID is not null
+		THEN 'Staff:'+CONVERT(varchar(10),tl.OriginDocID)
+	WHEN tl.OriginDoc = 'Machine' and tl.OriginDocID is not null
+		THEN 'Machine:'+CONVERT(varchar(10),tl.OriginDocID)
+	WHEN N.QuoteID is not null
+		THEN 'Quote:'+CONVERT(varchar(10),N.QuoteID)
+	WHEN N.InvoiceID is not null
+		THEN 'Debtor:'+CONVERT(varchar(10),N.InvoiceID)
+	WHEN tl.OriginDoc = 'StaffBooking' and tl.OriginDocID is not null
+		THEN 'StaffBooking:'+CONVERT(varchar(10),tl.OriginDocID)
+	WHEN N.LeadID is not null
+		THEN 'Lead:'+CONVERT(varchar(10),N.LeadID)
+	WHEN N.DealID is not null
+		THEN 'Deal:'+CONVERT(varchar(10),N.DealID)
+	ELSE ''
+	END as ModuleDetails
   FROM Notes N  
   LEFT JOIN Entity E   
    ON N.EntityID = E.EntityID  
@@ -409,25 +494,6 @@ AND(@fleetID is NUll OR @fleetID = -1)
    AND(@ClaimID is NUll OR @ClaimID = -1)
      AND(@IsotopeItemID is NUll OR @IsotopeItemID = -1)
 
-    --UNION ALL  
-  
-  --SELECT CONVERT(varchar, l.DivisionID) + '##Quote' AS [key], l.CreatedBy, l.EntityID, null as EntityContactID, '' AS EntityContactIDStr, 'Quote' AS Expr1  
-  --,null as Looup, l.CreatedBy, l.Descr AS Description, '' AS Subject, l.DateCreated, l.DateCreated AS Expr4  
-  --, l.DocStatus AS Expr6, l.DivisionID as DivID, U.FirstName + ' ' + U.Surname AS  Created_By, null as AssignedTo, 0 AS Perc  
-  --, CONVERT(int, l.DocID) AS ID,  
-  --l.DateCreated AS StartDate,  
-  --l.DateCreated AS EndDate  
-  ---- , LD.Value AS Division , '' AS SubType, '' AS Assignee, '' AS Next_Date, l.DocStatus as Status  
-  
-  --, ISNULL(lead.LeadName,'') as LeadName, ISNULL(deal.LeadName,'') as DealName  
-  --from Cost_Estimate_Master l  
-  --LEFT JOIN Entity E on l.EntityID = E.EntityID  
-  --LEFT OUTER JOIN dbo.Lookup AS LD ON LD.LookupID = l.DivisionID  
-  --LEFT OUTER JOIN (SELECT UserID, FirstName, Surname FROM Users) AS U ON U.UserID = l.CreatedBy  
-  --LEFT JOIN dbo.LeadDetails AS lead on l.PipelineLeadFromId = lead.LeadID AND ISNULL(lead.isDeal,0) = 0  
-  --LEFT JOIN dbo.LeadDetails AS deal on l.PipelineLeadFromId = deal.LeadID OR (l.LeadID = deal.LeadID AND deal.isDeal = 1)  
-  --WHERE (@EntityId IS NULL OR ISNULL(l.EntityID, 0) = @EntityId) AND (@IsDeal Is NUll OR ((@IsDeal = 0 AND lead.LeadID = @LeadId) OR (@IsDeal = 1 AND deal.LeadID = @LeadId)))  
-  
   UNION ALL  
   
   select   
@@ -454,7 +520,8 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy 
+   '' as ModifiedBy,
+   '' as ModuleDetails 
   from LeadStatusLog l  
   left join Entity E   
    ON l.EntityID = E.EntityID  
@@ -496,7 +563,8 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from TASK_BILLING_STATUS_LOG l  
   left join Lookup ns   
    on l.NewStatusID = ns.LookupID  
@@ -537,7 +605,8 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from COST_ESTIMATE_MASTER cm  
   LEFt JOIn Users ur   
    on (cm.CreatedBy= ur.UserID)  
@@ -573,7 +642,8 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from COST_ESTIMATE_MASTER cm  
   LEFt JOIn Users ur   
    on (cm.ModifiedBy= ur.UserID)  
@@ -608,7 +678,8 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from DEBTOR_MASTER cm  
   LEFt JOIn Users ur   
    on (cm.CreatedBy= ur.UserID)  
@@ -643,7 +714,8 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from DEBTOR_MASTER cm  
   LEFt JOIn Users ur   
    on (cm.ModifiedBy= ur.UserID)  
@@ -678,7 +750,8 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as DealName,  
    null as Location,  
    ll.Value as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from JobTechnicianTimesheet l  
   Left Join JobTechnicianStatus_Log TL  
    ON L.TechnicianTimesheetID = TL.JobTechnicianTimesheetID  
@@ -726,7 +799,8 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from Projects prj  
   LEFt JOIn Users ur   
    on prj.CreatedBy= ur.UserID  
@@ -763,7 +837,8 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from StaffCalendar prj  
   LEFt JOIn Users ur   
    on prj.CreatedBy= ur.UserID  
@@ -798,7 +873,8 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from StaffCalendar prj  
   join StaffCalendarLinkDocs scld on prj.StaffCalendarID = scld.StaffCalendarID
   join DEBTOR_MASTER DM on scld.DebtorMasterID = DM.DocID
@@ -835,7 +911,8 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from LeaveStatus_Log prj  
   LEFt JOIn Users ur   
    on prj.UserID= ur.UserID  
@@ -870,7 +947,8 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy 
+   '' as ModifiedBy,
+   '' as ModuleDetails 
   from ClaimStatus_Log prj  
   LEFt JOIn Users ur   
    on prj.UserID= ur.UserID  
@@ -902,7 +980,8 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from IsotopMovementLog l  
   left join Lookup ns   
    on l.LocationID = ns.LookupID  
@@ -942,7 +1021,8 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from AccMANUFACTURE l  
   Left join AccMANUFACTURE_MATERIALS aman on l.DocID = aman.DocID
   Left Join Users u on l.CreatedBy = u.UserID 
@@ -977,7 +1057,8 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as DealName,  
    l.GeoLocation as Location,  
    l.Comments as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from JobStatus_Log l  
   join Projects p on l.JobID = p.ProjectID
   left join Entity E   
@@ -1046,7 +1127,8 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from JobDetailLog l  
   Left Join Users u   
    on l.UserID = u.UserID  
@@ -1084,7 +1166,8 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy 
+   '' as ModifiedBy,
+   '' as ModuleDetails 
   from JobDetailLog l  
   Left Join Users u   
    on l.UserID = u.UserID  
@@ -1121,7 +1204,8 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from ticketStatus_log l  
   left join Entity E   
    ON l.EntityID = E.EntityID  
@@ -1162,7 +1246,8 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from ticketStatus_log l  
   left join Entity E   
    ON l.EntityID = E.EntityID  
@@ -1203,7 +1288,8 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as DealName,  
    '' as Location,  
    l.Type as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from ticketStatus_log l  
   left join Entity E   
    ON l.EntityID = E.EntityID  
@@ -1258,7 +1344,8 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as DealName,  
    '' as Location,  
    l.Type as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from ticketStatus_log l  
   left join Entity E   
    ON l.EntityID = E.EntityID  
@@ -1317,7 +1404,8 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from ticketStatus_log l  
   left join Entity E   
    ON l.EntityID = E.EntityID  
@@ -1357,7 +1445,8 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as DealName,  
    '' as Location,  
    l.Reason as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from assignto_logs l  
   Left Join Users u   
    on l.ChangedBy = u.UserID  
@@ -1396,7 +1485,8 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as DealName,  
    '' as Location,  
    l.Reason as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from assignto_logs l  
   Left Join Users u   
    on l.ChangedBy = u.UserID   
@@ -1435,7 +1525,8 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from Tickets l  
   left join Entity E   
    ON l.EntityID = E.EntityID  
@@ -1476,7 +1567,8 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from Tickets tk  
   LEFt JOIn Users ur   
    on tk.LogByID= ur.UserID 
@@ -1514,7 +1606,8 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from ActivityOutcomeLog al  
   left join lookup nw   
    on al.NewOutcomeID = nw.LookupID  
@@ -1559,7 +1652,8 @@ AND(@fleetID is NUll OR @fleetID = -1)
    null as DealName,  
    (CASE WHEN ed.Name IS NOT NULL THEN ed.Path + '/' + ed.Name ELSE null END) as Location,  
    ed.Description as Comments ,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from EntityDocument ed  
   left join Entity E   
    ON ed.EntityID = E.EntityID  
@@ -1620,7 +1714,8 @@ Union All
    null as DealName,  
    '' as Location,  
    '' as Comments ,
-    mo.FirstName + ' ' + mo.Surname as ModifiedBy
+    mo.FirstName + ' ' + mo.Surname as ModifiedBy,
+   '' as ModuleDetails
   from Notes elc
   join EntityDocument ed  
   ON elc.EmailLogID = ed.EntityDocumentID
@@ -1662,7 +1757,8 @@ UNION ALL
    null as DealName,  
    '' as Location,  
    '' as Comments ,
-    mo.FirstName + ' ' + mo.Surname as ModifiedBy
+    mo.FirstName + ' ' + mo.Surname as ModifiedBy,
+   '' as ModuleDetails
   from Notes elc
   join EmailSentLog e  
   ON elc.EmailLogID = e.EmailSentLogID
@@ -1706,7 +1802,8 @@ UNION ALL
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from DisciplinaryDetailLog l  
   Left Join Users u   
    on l.UserID = u.UserID  
@@ -1743,7 +1840,8 @@ UNION ALL
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from DevAppointment d  
   left join Entity E   
    ON d.EntityID = E.EntityID  
@@ -1784,7 +1882,8 @@ UNION ALL
    null as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from EmailSentLog e  
   left join Entity EE   
    ON e.EntityID = EE.EntityID  
@@ -1836,7 +1935,8 @@ UNION ALL
    null as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from SMSLog s  
   join Users usr   
    on usr.UserID= s.SMSUserID  
@@ -1888,7 +1988,8 @@ UNION ALL
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from OnboardStatus_Log l  
   Left Join Users u  
    on l.UserID = u.UserID  
@@ -1925,7 +2026,8 @@ UNION ALL
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from StaffDisciplinaryStatus_Log l  
   left join Staff s   
    on l.UserID = s.StaffID  
@@ -1968,7 +2070,8 @@ UNION ALL
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from OppertunityStatusLog l  
   LEFT JOIN dbo.Opportunities  opp   
    on l.oppertunityID = opp.OpportunityID   
@@ -2013,7 +2116,8 @@ UNION ALL
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from MachineStatus_Log l  
   left join Staff s   
    on l.UserID = s.StaffID  
@@ -2052,7 +2156,8 @@ UNION ALL
    '' as DealName,  
    '' as Location,  
    l.Reason as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from StaffBookingStatus_Log l  
     left join Users u  
    on l.UserID = u.UserID  
@@ -2092,7 +2197,8 @@ UNION ALL
    '' as DealName,  
    '' as Location,  
    l.Reason as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from assignto_logs l  
   Left Join Users u   
    on l.ChangedBy = u.UserID  
@@ -2152,7 +2258,8 @@ UNION ALL
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from MachineDetailLog l  
   left join Staff s   
    on l.UserID = s.StaffID  
@@ -2187,7 +2294,8 @@ UNION ALL
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from Register r  
   LEFt JOIn StaffDetails sd   
    on (r.ID = sd.CreatedBy)  
@@ -2226,7 +2334,8 @@ UNION ALL
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from StaffDisciplinary sd  
   LEFt JOIn Users ur   
    on (ur.StaffID= sd.StaffID)  
@@ -2265,7 +2374,8 @@ UNION ALL
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from StaffContinualPerformance scp  
   LEFt JOIn Staff s   
    on (s.StaffID= scp.AddedBy)  
@@ -2304,7 +2414,8 @@ UNION ALL
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from Staff s  
   LEFt JOIn Users u   
    on (s.StaffID= u.StaffID)  
@@ -2340,7 +2451,8 @@ UNION ALL
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from StaffDates s  
   LEFt JOIn Users u   
    on (s.AddedBy= u.UserID)  
@@ -2375,7 +2487,8 @@ UNION ALL
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from CommonAuditLog s  
   LEFt JOIn Users u   
    on s.UpdatedBy= u.UserID  
@@ -2411,7 +2524,8 @@ UNION ALL
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from StaffCalendar s  
   LEFt JOIn Users u   
    on s.StaffID= u.StaffID  
@@ -2448,7 +2562,8 @@ UNION ALL
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from OTP_Messages sd  
   JOIN Documents d   
    on sd.TempID = d.DocumentID  
@@ -2486,7 +2601,8 @@ UNION ALL
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from OnboardValidation ov  
   LEFt JOIn StaffDetails sd   
    on ov.StaffDetailID = sd.CreatedBy  
@@ -2525,7 +2641,8 @@ UNION ALL
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from FleetStatus_Log l  
   Left Join Users u   
    on l.UserID = u.UserID  
@@ -2562,7 +2679,8 @@ UNION ALL
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from COST_ESTIMATE_STATUS_LOG l  
   Left Join Users u   
    on l.UserID = u.UserID  
@@ -2599,7 +2717,8 @@ UNION ALL
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from DEBTOR_STATUS_LOG l  
   Left Join Users u   
    on l.UserID = u.UserID  
@@ -2636,7 +2755,8 @@ UNION ALL
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from LeaveStatus_Log l  
   Left Join Users u   
    on l.UserID = u.UserID  
@@ -2673,7 +2793,8 @@ UNION ALL
    '' as DealName,  
    '' as Location,  
    '' as Comments,
-   '' as ModifiedBy
+   '' as ModifiedBy,
+   '' as ModuleDetails
   from ClaimStatus_Log l  
   Left Join Entity et  
    on l.EntityID = et.EntityID 
