@@ -8,9 +8,9 @@ AS
 /***************************************************************************
 Created by        :     Mubin Saiyed
 Created date      :     2023/07/12
-Last modified by  :     
-Last modified     :     
-Comments		  :		
+Last modified by  :     Bhavesh Dabhi
+Last modified     :     2024/07/27
+Comments		  :		Added FleetID in the SP
 ***************************************************************************/
 BEGIN
 Declare @VehicleTypeID int=(select Top 1 LookupID from Lookup where Class='ODODescType' and Value='Vehicle')
@@ -29,6 +29,7 @@ FROM cte
 WHERE rn =1
 
 select 
+bd.fleetID as FleetID,
 bd.ObjectID,
 bd.RegNum,
 odokm.CloseReadingNum,
