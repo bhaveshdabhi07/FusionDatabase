@@ -7,6 +7,13 @@ CREATE PROCEDURE [dbo].[SP_GET_DEFAULT_SEARCH]
 @SearchPage varchar(500),
 @Controls nvarchar(max)
 AS
+/***************************************************************************
+Created by        :      
+Created date      :     
+Last modified by  :     Bhavesh Dabhi
+Last modified     :     2024/07/27
+Comments		  :		Added IsDisable and DefaultValue in the list
+***************************************************************************/
 select 
 ols.LabelID,
 dps.DefaultSearchID,
@@ -14,7 +21,9 @@ ISNULL(dps.IsDefault,0) as isDefault,
 ISNULL(dps.Position,1) as Position,
 ols.Description as LabelName,
 ISNULL(dps.NewLabelName,ols.LabelName) as NewLabelName,
-ISNULL(dps.IsHidden,0) as IsHidden
+ISNULL(dps.IsHidden,0) as IsHidden,
+ISNULL(dps.IsDisable,0) as IsDisable,
+ISNULL(dps.DefaultValue,'') as DefaultValue
 from OnlineLabelSetup ols
 left join (select * from DefaultPageSearch 
 where UserLevelID = @UserLevelID AND PageName = @SearchPage)
