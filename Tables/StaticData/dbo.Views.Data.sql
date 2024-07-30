@@ -92896,7 +92896,8 @@ A.[1st Claim Approver],
 A.[2nd Claim Approver],
 A.[3rd Claim Approver],
 A.StaffPicture,
-A.Division
+A.Division,
+A.[Timesheet Status]
 FROM (
 		SELECT  
 		SS.StaffID,
@@ -92925,7 +92926,8 @@ FROM (
 		ISNULL(CApr3.Firstname, '''') + '' '' + ISNULL(CApr3.Surname, '''') AS [3rd Claim Approver],
 		ISNULL(TL.Firstname, '''') + '' '' + ISNULL(TL.Surname, '''') AS [Team Lead],
 		ISNULL(SR.Firstname, '''') + '' '' + ISNULL(SR.Surname, '''') AS [Senior Reviewer],
-		LS.Value as Division
+		LS.Value as Division,
+		LApptStat.Value as [Timesheet Status]
 		FROM Staff SS 
 		LEFT JOIN Users U
 		  ON SS.StaffID = U.StaffID
@@ -93004,7 +93006,8 @@ A.[1st Claim Approver],
 A.[2nd Claim Approver],
 A.[3rd Claim Approver],
 A.StaffPicture,
-A.Division
+A.Division,
+A.[Timesheet Status]
 HAVING (
 		CASE WHEN DATENAME(dw, @Date) = ''Sunday'' THEN MAX(A.[TimesheetDate]) END < DATEADD(dd, -2, @Date)
 			OR 
@@ -93013,8 +93016,7 @@ HAVING (
 		CASE WHEN DATENAME(dw, @Date) <> ''Saturday'' AND DATENAME(dw, @Date) <> ''Sunday'' THEN MAX(A.[TimesheetDate]) END < @Date
 		
 		)
-ORDER BY A.Department, A.[Resource Name]
-', 0, '2021-08-24 08:45:42.000', NULL, 0, 1, 'FUSIONDEV', 'JohanB')
+ORDER BY A.Department, A.[Resource Name]', 0, '2021-08-24 08:45:42.000', NULL, 0, 1, 'FUSIONDEV', 'JohanB');
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1458, N'CV_Creditors_Man_With_Totals', N'', N'
 SELECT DISTINCT DocID, [Doc. Type], [Doc. No.], LD.Value as [Division], 
 CASE WHEN isnull(A.UseEC,0) = 1 then EC.AccountNum ELSE E.AccountNum END as [Account],
