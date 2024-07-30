@@ -29,15 +29,17 @@ CREATE PROCEDURE [dbo].[SP_Timeline]
 @LeaveID Int = null,
 @ClaimID Int = null,
 @IsotopeItemID Int = null,
-@InvoiceID Int = null
+@InvoiceID Int = null,
+@Start int = 0,
+@Length int = -1
 )  
 AS  
 /***************************************************************************  
 Created by        :      
 Created date      :      
 Last modified by  :     Bhavesh Dabhi  
-Last modified     :     2024/07/22  
-Comments    :     Added Email Log Comments
+Last modified     :     2024/07/29  
+Comments    :     Added Pagination in timeline
 ***************************************************************************/  
 --DECLARE @IsDeal bit=NULL  
 --DECLARE @LeadId int=NULL  
@@ -52,6 +54,12 @@ Comments    :     Added Email Log Comments
 --DECLARE @ToDate datetime=NULL  
 --DECLARE @StaffID int=NULL  
 --DECLARE @Module varchar(500)=N'Ticket'  
+
+if @Length = -1 Set @Length = 2147483647   
+
+print @Start
+
+print @Length
   
 DECLARE @AudioDocType int = (select TOP 1 LookupID from Lookup where Class = 'documenttype' AND Value = 'Call Recording')  
   
@@ -2699,5 +2707,6 @@ UNION ALL
       OR (A_1.Subject like '%'+@Search+'%') OR (A_1.Type like '%'+@Search+'%') OR (A_1.SubType like '%'+@Search+'%') 
 	  OR (A_1.SubSubType like '%'+@Search+'%')))
  ) AS OuterQ  
-Order by DateCreated Desc
+Order by OuterQ.DateCreated Desc
+OFFSET @Start ROWS FETCH NEXT @Length ROWS ONLY  
 GO
