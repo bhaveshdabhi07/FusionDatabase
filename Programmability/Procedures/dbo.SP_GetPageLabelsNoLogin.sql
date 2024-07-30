@@ -9,8 +9,9 @@ CREATE PROCEDURE [dbo].[SP_GetPageLabelsNoLogin]
 AS
 --created date  : 2023/07/23 09:43 
 --created by    : Dylan
---modified by   : Dylan
---date modified : 2023/07/23 09:43 
+--modified by   : Bhavesh Dabhi
+--date modified : 2024/07/30 
+--comments		: Added Audittrail and UserModuleID
 
 --DECLARE @Module varchar(500) ='CRMCompany'
 --DECLARE @Page varchar(500) = 'LABELS'
@@ -36,7 +37,9 @@ select
 	(CASE WHEN ISNULL(lp.IsDisable,0) = 1 THEN 'disabled' ELSE '' END) as DisabledClass,
 	(CASE WHEN ISNULL(lp.IsRequired,0) = 1 OR ISNULL(lbl.isMandaory,0) = 1 THEN ' reqField' ELSE '' END) as RequiredClass,
 	(CASE WHEN ISNULL(lp.IsRequired,0) = 1 OR ISNULL(lbl.isMandaory,0) = 1 THEN ' <span style=''color:red''>*<span>' ELSE '' END) as RequiredChar,
-	lp.HelpInfo
+	lp.HelpInfo,
+	lbl.UserModuleID,
+  ISNULL(lp.IsAuditTrail,0) as isAuditTrail
 from OnlineLabelSetup lbl
 left join OnlineLabelSetupPermission lp
 	on lbl.LabelID = lp.LabelID AND lp.UserLevelID = @UserLevelID
