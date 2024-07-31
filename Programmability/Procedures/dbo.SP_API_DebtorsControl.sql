@@ -17,23 +17,25 @@ CREATE PROCEDURE [dbo].[SP_API_DebtorsControl]
 	@Other4 varchar(500) = null,
 	@Other5 varchar(500) = null,
 	@Other6 varchar(500) = null,
-	@DocStatuses varchar(500) = null
+	@DocStatuses varchar(500) = null,
+	@Other1 int = null,
+	@Other2 int = null,
+	@Other3 int = null
 )
 AS
 
 --Created by		: Unknown
 --Created date		: Unknown
---Last modified by	: Jarod
---Last modified		: 2024/02/13 14:45
---Comment			: Adjustments made as per ticket 74532
-
+--Last modified by	: Freddy
+--Last modified		: 2024/07/23 19:45
+--Comment			: Added Other1-3 fields to Params and Return
 
 
 --DECLARE @FromDate datetime = null
 --DECLARE @EndDate datetime = null
 --DECLARE @DocNo bigint = 0
---DECLARE @Client varchar(max) = '7277'
---DECLARE @Division varchar(max) = 'Healthcare,Hospitality,Hygiene,Industrial'
+--DECLARE @Client varchar(max) = ''
+--DECLARE @Division varchar(max) = 'FUS002,FUS003,FUS001,FUS004,Hospitality,Industrial,Test Staff Link'
 --DECLARE @Description varchar(max) = ''
 --DECLARE @ReportCat varchar(max) = ''
 --DECLARE @Start int = 0
@@ -43,8 +45,11 @@ AS
 --Declare @EndDateCreated datetime = null
 --Declare @Other4 varchar(500) = null
 --Declare @Other5 varchar(500) = null
---Declare @Other6 varchar(500) = 'BCEA Fortnightly Contract,BCEA Monthly Basic Contract'
+--Declare @Other6 varchar(500) = ''
 --Declare @DocStatuses varchar(500) = null
+--DECLARE @Other1 int = null
+--DECLARE @Other2 int = null
+--DECLARE @Other3 int = null
 
 
 --Jarod - 2023/08/25 - This was changed as per Mubins request to facilitate multiple divisions in the search
@@ -80,6 +85,8 @@ Declare @ClientsIDsToReturn table
 (
 	ClientID integer
 )
+
+
 
 --Jarod - 2023/06/26 - This was changed from a wildcard search to an explicit search
 --This was due to PPLE having a division 'Pple Hospitality'(ID 23039) and 'Hospitality'(ID 32735)
@@ -126,6 +133,8 @@ where
 
 DECLARE @ReportCatID int = (Select Top 1 LookupID From Lookup where Class = 'GLReportCategory' AND Value = @ReportCat Order By LookupID)
 
+
+
 Select
 	DIV.Value as [Division],
 	DM.DocID,
@@ -144,7 +153,10 @@ Select
 	DM.other4,
 	DM.other5,
 	DM.other6,
-	E.EntityID
+	E.EntityID,
+	OT1.Value as [Other1],
+	OT1.Value as [Other2],
+	OT1.Value as [Other3]
 From Debtor_Master DM
 Left Join Entity E
 ON DM.EntityID = E.EntityID
@@ -169,18 +181,27 @@ Left join @DocTypesToReturn docReturn on DM.DocType = docReturn.DocType
 Left join @Other6ToReturn other6Return on DM.other6 = other6Return.RecordValue
 left join @StatusesToReturn statusSearch on DM.DocStatus = statusSearch.StatusValue
 left join @ClientsIDsToReturn clientSearch on E.EntityID = clientSearch.ClientID
+Left Join Lookup OT1
+	ON DM.other1 = OT1.LookupID
+Left Join Lookup OT2
+	ON DM.other2 = OT2.LookupID
+Left Join Lookup OT3
+	ON DM.other3 = OT3.LookupID
 Where (DM.DateCompleted BETWEEN @FromDate AND @EndDate or isnull(@FromDate, '') = '' or isnull(@EndDate, '') = '')
 AND (DM.DateCreated BETWEEN @FromDateCreated AND @EndDateCreated or isnull(@FromDateCreated, '') = '' or isnull(@EndDateCreated, '') = '')
 AND (ISNULL(@DocNo,0) = 0 OR DM.DocNo = @DocNo)
 AND (Isnull(@client, '') = '' or clientSearch.ClientID is not null)
 AND (ISNULL(@Description,'') = '' OR DM.Descr LIKE '%' + @Description + '%')
-AND (ISNULL(@ReportCatID,0) = 0 OR E.ReportCategoryID = @ReportCatID)
+AND (ISNULL(@ReportCatID,'') = '' OR E.ReportCategoryID = @ReportCatID)
 AND (divSearch.DivisionID is not null)
 AND (docReturn.DocType is not null)
 AND (ISNULL(@Other6,'') = '' OR other6Return.RecordValue is not null)
 And (isnull(@Other4,'') = '' or DM.other4 like '%' + @Other4 + '%')
 And (isnull(@Other5,'') = '' or DM.other5 like '%' + @Other5 + '%')
 and (isnull(@DocStatuses,'') = '' or statusSearch.StatusValue is not null)
+AND (ISNULL(@Other1,0) = 0 OR DM.other1 = @Other1)
+AND (ISNULL(@Other2,0) = 0 OR DM.other2 = @Other2)
+AND (ISNULL(@Other3,0) = 0 OR DM.other3 = @Other3)
 
 Order By DM.DateCompleted
 OFFSET @Start ROWS FETCH NEXT @Length ROWS ONLY  
@@ -227,6 +248,9 @@ AND (ISNULL(@Other6,'') = '' OR other6Return.RecordValue is not null)
 And (isnull(@Other4,'') = '' or DM.other4 like '%' + @Other4 + '%')
 And (isnull(@Other5,'') = '' or DM.other5 like '%' + @Other5 + '%')
 and (isnull(@DocStatuses,'') = '' or statusSearch.StatusValue is not null)
+AND (ISNULL(@Other1,0) = 0 OR DM.other1 = @Other1)
+AND (ISNULL(@Other2,0) = 0 OR DM.other2 = @Other2)
+AND (ISNULL(@Other3,0) = 0 OR DM.other3 = @Other3)
 
 Select
 	--DIV.Value as [Division],
@@ -277,4 +301,7 @@ AND (ISNULL(@Other6,'') = '' OR other6Return.RecordValue is not null)
 And (isnull(@Other4,'') = '' or DM.other4 like '%' + @Other4 + '%')
 And (isnull(@Other5,'') = '' or DM.other5 like '%' + @Other5 + '%')
 and (isnull(@DocStatuses,'') = '' or statusSearch.StatusValue is not null)
+AND (ISNULL(@Other1,0) = 0 OR DM.other1 = @Other1)
+AND (ISNULL(@Other2,0) = 0 OR DM.other2 = @Other2)
+AND (ISNULL(@Other3,0) = 0 OR DM.other3 = @Other3)
 GO

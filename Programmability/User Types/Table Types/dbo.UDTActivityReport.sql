@@ -28,6 +28,7 @@
   [EntityContactIDs] [varchar](max) NULL,
   [SubTypeID] [int] NULL,
   [LeadID] [int] NULL,
-  [StaffID] [int] NULL
+  [StaffID] [int] NULL,
+  [ModuleDetails] [nvarchar](50) NULL
 )
 GO

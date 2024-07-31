@@ -6,6 +6,7 @@
   [SMSUserID] [int] NULL,
   [Module] [varchar](500) NULL,
   [DocID] [int] NULL,
+  [StaffID] [int] NULL,
   CONSTRAINT [PK_SMSLog] PRIMARY KEY CLUSTERED ([SMSLogID])
 )
 ON [PRIMARY]

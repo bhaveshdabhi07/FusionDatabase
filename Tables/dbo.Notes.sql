@@ -39,6 +39,7 @@
   [NoteSubTypeID] [int] NULL,
   [StaffID] [int] NULL,
   [StaffCalendarID] [int] NULL,
+  [EmailLogID] [int] NULL,
   CONSTRAINT [PK_Notes] PRIMARY KEY CLUSTERED ([NoteID])
 )
 ON [PRIMARY]

@@ -180,6 +180,7 @@
   [AdditionalDate3] [datetime] NULL,
   [SalesRegionID] [int] NULL,
   [BillingStockCodeID] [int] NULL,
+  [PositionID] [int] NULL,
   CONSTRAINT [PK_Projects_1] PRIMARY KEY CLUSTERED ([ProjectID])
 )
 ON [PRIMARY]
@@ -214,4 +215,8 @@ GO
 CREATE INDEX [IX_Projects_ProjectTypeID]
   ON [dbo].[Projects] ([ProjectTypeID])
   ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[Projects]
+  ADD FOREIGN KEY ([PositionID]) REFERENCES [dbo].[Lookup] ([LookupID])
 GO

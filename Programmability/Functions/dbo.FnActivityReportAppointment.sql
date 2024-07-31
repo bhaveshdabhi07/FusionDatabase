@@ -41,7 +41,8 @@ RETURNS @ReturnTable TABLE (
 	[EntityContactIDs] varchar(max)COLLATE Latin1_General_CI_AS null,
 	[SubTypeID] int null,
 	[LeadID] int null,
-	[StaffID] int null
+	[StaffID] int null,
+	[ModuleDetails] [nvarchar](50) NULL
 )
 AS
 ---------------------------------------------------------------------
@@ -93,7 +94,8 @@ End
 		[EntityContactIDs],
 		[SubTypeID],
 		[LeadID],
-		[StaffID]
+		[StaffID],
+		[ModuleDetails]
 	)
 	 SELECT
             CONVERT(varchar, A.AppointmentID) + '##Appointment', 
@@ -146,7 +148,26 @@ End
                         FOR XML PATH(''), TYPE).value('.', 'NVARCHAR(MAX)'), 1, 1, '') as EntityContactIDs,
 						A.AppointmentType,
 		CASE WHEN A.LeadID IS NULL OR A.LeadID = 0 THEN A.DealID ELSE A.LeadID END as LeadID,
-		NULL as StaffID
+		NULL as StaffID,
+		Case
+			WHEN A.OpportunityId is not null
+				THEN 'Opportunity:'+CONVERT(varchar(10),a.OpportunityId)
+			WHEN tl.OriginDoc = 'Ticket' and tl.OriginDocID is not null
+				THEN 'Ticket:'+CONVERT(varchar(10),tl.OriginDocID)
+			WHEN A.ActivityID is not null
+				THEN 'Action:'+CONVERT(varchar(10),A.ActivityID)
+			WHEN tl.OriginDoc = 'StaffDisciplinary' and tl.OriginDocID is not null
+				THEN 'StaffDisciplinary:'+CONVERT(varchar(10),tl.OriginDocID)
+			WHEN tl.OriginDoc = 'Machine' and tl.OriginDocID is not null
+				THEN 'Machine:'+CONVERT(varchar(10),tl.OriginDocID)
+			WHEN A.StaffCalendarID is not null
+				THEN 'Staff Booking:'+CONVERT(varchar(10),A.StaffCalendarID)
+			WHEN  A.LeadID is not null
+				THEN 'Lead:'+CONVERT(varchar(10),A.LeadID)
+			WHEN A.DealID is not null
+				THEN 'Deal:'+CONVERT(varchar(10),A.DealID)
+			ELSE ''
+		END as ModuleDetails
       FROM Appointment AS A
       LEFT JOIN Lookup AS L 
             ON A.AppointmentType = L.LookupID
@@ -162,7 +183,8 @@ End
             on A.LeadId = lead.LeadID AND ISNULL(lead.isDeal,0) = 0
       LEFt JOIn LeadDetails AS deal 
             on A.DealID = deal.LeadID OR (A.LeadID = deal.LeadID AND deal.isDeal = 1)
-            
+      LEFt JOIn (select * from dbo.TimelineLink where NewDoc = 'Appointment') tl   
+			on A.AppointmentID = tl.NewDocID     
       WHERE (@IsAdmin = 1 OR (U.DefaultdivisionID IN (SELECT DivisionID FROM UserDivisions WHERE CharIndex(',' + convert(varchar,UserID) +',' ,  ',' + @UserID + ',') > 0)
 	  AND ((select COUNT(*) from @ReportCategories) = 0 OR e.ReportCategoryID IN (select ReportCategory from @ReportCategories)))) AND
 				   (@DivID Is NULL OR CHARINDEX(','+CONVERT(varchar,U.DefaultdivisionID)+',',','+@DivID+',')>0) AND

@@ -46,7 +46,8 @@ RETURNS @ReturnTable TABLE (
 	[EntityContactIDs] varchar(max)COLLATE Latin1_General_CI_AS null,
 	[SubTypeID] int null,
 	[LeadID] int null,
-	[StaffID] int null
+	[StaffID] int null,
+	[ModuleDetails] nvarchar(50)
 )
 AS
 BEGIN
@@ -83,7 +84,8 @@ Insert into @ReturnTable
 		[EntityContactIDs],
 		[SubTypeID],
 		[LeadID],
-		[StaffID]
+		[StaffID],
+		[ModuleDetails]
 	)
 select  mg.MessagingID,
 		mg.CreatedByUserID, 
@@ -114,7 +116,8 @@ select  mg.MessagingID,
 		null,
 		null,
 		null,
-		null from Messaging_Archive mg
+		null,
+		'' from Messaging_Archive mg
 		 WHERE (isnull(mg.FromDocID,0)=0 or mg.FromDocType='Details' or mg.FromDocType='Notifications') AND 
 		 ((@MessageType ='Email' and mg.SendEmail=1) or (@MessageType='SMS' and mg.SendSMS=1))
 	     AND (isnull(@DivID,'') ='' OR 1=0)
@@ -158,7 +161,8 @@ Insert into @ReturnTable
 		[EntityContactIDs],
 		[SubTypeID],
 		[LeadID],
-		[StaffID]
+		[StaffID],
+		[ModuleDetails]
 	)
 select  mg.MessagingID,
 		mg.CreatedByUserID, 
@@ -189,7 +193,8 @@ select  mg.MessagingID,
 		null,
 		null,
 		null,
-		null from Messaging_Archive mg
+		null,
+		'' from Messaging_Archive mg
 		left join Users ur on mg.CreatedByUserID=ur.UserID
 		join V_QUOTE_LIST q on mg.FromDocID=q.DocID
 		 WHERE mg.FromDocType='B2B' AND  ((@MessageType ='Email' and mg.SendEmail=1) or (@MessageType='SMS' and mg.SendSMS=1))
@@ -233,7 +238,8 @@ Insert into @ReturnTable
 		[EntityContactIDs],
 		[SubTypeID],
 		[LeadID],
-		[StaffID]
+		[StaffID],
+		[ModuleDetails]
 	)
 select  mg.MessagingID,
 		mg.CreatedByUserID, 
@@ -264,7 +270,8 @@ select  mg.MessagingID,
 		null,
 		null,
 		null,
-		null from Messaging_Archive mg
+		null,
+		'' from Messaging_Archive mg
 		left join Users ur on mg.CreatedByUserID=ur.UserID
 		join Entity E on mg.FromDocID=E.EntityID
 		left join (Select EntityID,MAX(DivisionID) DivisionID from EntityDivision group by EntityID) ed on E.EntityID=ed.EntityID
@@ -311,7 +318,8 @@ Insert into @ReturnTable
 		[EntityContactIDs],
 		[SubTypeID],
 		[LeadID],
-		[StaffID]
+		[StaffID],
+		[ModuleDetails]
 	)
 select  mg.MessagingID,
 		mg.CreatedByUserID, 
@@ -342,7 +350,8 @@ select  mg.MessagingID,
 		null,
 		null,
 		null,
-		null from Messaging_Archive mg
+		null,
+		'' from Messaging_Archive mg
 		left join Users ur on mg.CreatedByUserID=ur.UserID
 		join V_INVOICE_LIST iv on mg.CreatedByUserID=iv.DocID
 		 WHERE mg.FromDocType='Invoice' AND ((@MessageType ='Email' and mg.SendEmail=1) or (@MessageType='SMS' and mg.SendSMS=1))
@@ -387,7 +396,8 @@ Insert into @ReturnTable
 		[EntityContactIDs],
 		[SubTypeID],
 		[LeadID],
-		[StaffID]
+		[StaffID],
+		[ModuleDetails]
 	)
 select  mg.MessagingID,
 		mg.CreatedByUserID, 
@@ -418,7 +428,8 @@ select  mg.MessagingID,
 		null,
 		null,
 		null,
-		null from Messaging_Archive mg
+		null,
+		'' from Messaging_Archive mg
 		left join Users ur on mg.CreatedByUserID=ur.UserID
 		join V_JOB_LIST P on mg.FromDocID=P.JobID
 		left join (Select ProjectID,MAX(EntityContactID) EntityContactID from ProjContacts group by ProjectID) ec on P.JobID=ec.ProjectID
@@ -464,7 +475,8 @@ Insert into @ReturnTable
 		[EntityContactIDs],
 		[SubTypeID],
 		[LeadID],
-		[StaffID]
+		[StaffID],
+		[ModuleDetails]
 	)
 select  mg.MessagingID,
 		mg.CreatedByUserID, 
@@ -495,7 +507,8 @@ select  mg.MessagingID,
 		null,
 		null,
 		null,
-		null from Messaging_Archive mg
+		null,
+		'' from Messaging_Archive mg
 		left join Users ur on mg.CreatedByUserID=ur.UserID
 		join V_OnlineLeadDetails l on mg.FromDocID=l.LeadID
 		 WHERE (mg.FromDocType='Lead' or mg.FromDocType='Leads') AND  ((@MessageType ='Email' and mg.SendEmail=1) or (@MessageType='SMS' and mg.SendSMS=1))
@@ -539,7 +552,8 @@ Insert into @ReturnTable
 		[EntityContactIDs],
 		[SubTypeID],
 		[LeadID],
-		[StaffID]
+		[StaffID],
+		[ModuleDetails]
 	)
 select  mg.MessagingID,
 		mg.CreatedByUserID, 
@@ -570,7 +584,8 @@ select  mg.MessagingID,
 		null,
 		null,
 		null,
-		null from Messaging_Archive mg
+		null,
+		'' from Messaging_Archive mg
 		left join Users ur on mg.CreatedByUserID=ur.UserID
 		join StaffDetails sd on mg.FromDocID=sd.StaffDetailsID
 		join Onboarding od on sd.StaffDetailsID=od.StaffDetailID
@@ -615,7 +630,8 @@ Insert into @ReturnTable
 		[EntityContactIDs],
 		[SubTypeID],
 		[LeadID],
-		[StaffID]
+		[StaffID],
+		[ModuleDetails]
 	)
 select  mg.MessagingID,
 		mg.CreatedByUserID, 
@@ -646,7 +662,8 @@ select  mg.MessagingID,
 		null,
 		null,
 		null,
-		null from Messaging_Archive mg
+		null,
+		'' from Messaging_Archive mg
 		left join Users ur on mg.CreatedByUserID=ur.UserID
 		join Users ud on mg.FromDocID=ud.UserID
 		 WHERE mg.FromDocType='PerformanceManagement' AND  ((@MessageType ='Email' and mg.SendEmail=1) or (@MessageType='SMS' and mg.SendSMS=1))
@@ -690,7 +707,8 @@ Insert into @ReturnTable
 		[EntityContactIDs],
 		[SubTypeID],
 		[LeadID],
-		[StaffID]
+		[StaffID],
+		[ModuleDetails]
 	)
 select  mg.MessagingID,
 		mg.CreatedByUserID, 
@@ -721,7 +739,8 @@ select  mg.MessagingID,
 		null,
 		null,
 		null,
-		null from Messaging_Archive mg
+		null,
+		'' from Messaging_Archive mg
 		left join Users ur on mg.CreatedByUserID=ur.UserID
 		join Projects P on mg.FromDocID=P.ProjectID
 		left join (Select ProjectID,MAX(EntityContactID) EntityContactID from ProjContacts group by ProjectID) ec on P.ProjectID=ec.ProjectID
@@ -767,7 +786,8 @@ Insert into @ReturnTable
 		[EntityContactIDs],
 		[SubTypeID],
 		[LeadID],
-		[StaffID]
+		[StaffID],
+		[ModuleDetails]
 	)
 select  mg.MessagingID,
 		mg.CreatedByUserID, 
@@ -798,7 +818,8 @@ select  mg.MessagingID,
 		null,
 		null,
 		null,
-		null from Messaging_Archive mg
+		null,
+		'' from Messaging_Archive mg
 		left join Users ur on mg.CreatedByUserID=ur.UserID
 		join V_QUOTE_LIST q on mg.FromDocID=q.DocID
 		 WHERE mg.FromDocType='Quote' AND  ((@MessageType ='Email' and mg.SendEmail=1) or (@MessageType='SMS' and mg.SendSMS=1))
@@ -842,7 +863,8 @@ Insert into @ReturnTable
 		[EntityContactIDs],
 		[SubTypeID],
 		[LeadID],
-		[StaffID]
+		[StaffID],
+		[ModuleDetails]
 	)
 select  mg.MessagingID,
 		mg.CreatedByUserID, 
@@ -873,7 +895,8 @@ select  mg.MessagingID,
 		null,
 		null,
 		null,
-		null from Messaging_Archive mg
+		null,
+		'' from Messaging_Archive mg
 		left join Users ur on mg.CreatedByUserID=ur.UserID
 		join Staff st on mg.FromDocID=st.StaffID
 		left join Users ud on st.StaffID=ud.StaffID
@@ -918,7 +941,8 @@ Insert into @ReturnTable
 		[EntityContactIDs],
 		[SubTypeID],
 		[LeadID],
-		[StaffID]
+		[StaffID],
+		[ModuleDetails]
 	)
 select  mg.MessagingID,
 		mg.CreatedByUserID, 
@@ -949,7 +973,8 @@ select  mg.MessagingID,
 		null,
 		null,
 		null,
-		null from Messaging_Archive mg
+		null,
+		'' from Messaging_Archive mg
 		left join Users ur on mg.CreatedByUserID=ur.UserID
 		join SiteDetails sd on mg.FromDocID=sd.SiteID
 		left join (Select EntityID,MAX(DivisionID) DivisionID from EntityDivision group by EntityID) ed on sd.EntityID=ed.EntityID
@@ -994,7 +1019,8 @@ Insert into @ReturnTable
 		[EntityContactIDs],
 		[SubTypeID],
 		[LeadID],
-		[StaffID]
+		[StaffID],
+		[ModuleDetails]
 	)
 select  mg.MessagingID,
 		mg.CreatedByUserID, 
@@ -1025,7 +1051,8 @@ select  mg.MessagingID,
 		null,
 		null,
 		null,
-		null from Messaging_Archive mg
+		null,
+		'' from Messaging_Archive mg
 		left join Users ur on mg.CreatedByUserID=ur.UserID
 		join Staff st on mg.FromDocID=st.StaffID
 		left join Users ud on st.StaffID=ud.StaffID
@@ -1070,7 +1097,8 @@ Insert into @ReturnTable
 		[EntityContactIDs],
 		[SubTypeID],
 		[LeadID],
-		[StaffID]
+		[StaffID],
+		[ModuleDetails]
 	)
 select  mg.MessagingID,
 		mg.CreatedByUserID, 
@@ -1101,7 +1129,8 @@ select  mg.MessagingID,
 		null,
 		null,
 		null,
-		null from Messaging_Archive mg
+		null,
+		'' from Messaging_Archive mg
 		left join Users ur on mg.CreatedByUserID=ur.UserID
 		join V_TICKET_LIST t on mg.FromDocID=t.ticketID
 		 WHERE mg.FromDocType='Ticket' AND  ((@MessageType ='Email' and mg.SendEmail=1) or (@MessageType='SMS' and mg.SendSMS=1))
@@ -1145,7 +1174,8 @@ Insert into @ReturnTable
 		[EntityContactIDs],
 		[SubTypeID],
 		[LeadID],
-		[StaffID]
+		[StaffID],
+		[ModuleDetails]
 	)
 select  mg.MessagingID,
 		mg.CreatedByUserID, 
@@ -1176,7 +1206,8 @@ select  mg.MessagingID,
 		null,
 		null,
 		null,
-		null from Messaging_Archive mg
+		null,
+		'' from Messaging_Archive mg
 		left join Users ur on mg.CreatedByUserID=ur.UserID
 		join V_TIMESHEET_LIST t on mg.FromDocID=t.TimesheetID
 		left join (Select EntityID,MAX(DivisionID) DivisionID from EntityDivision group by EntityID) ed on t.EntityID=ed.EntityID
@@ -1221,7 +1252,8 @@ Insert into @ReturnTable
 		[EntityContactIDs],
 		[SubTypeID],
 		[LeadID],
-		[StaffID]
+		[StaffID],
+		[ModuleDetails]
 	)
 select  mg.MessagingID,
 		mg.CreatedByUserID, 
@@ -1252,7 +1284,8 @@ select  mg.MessagingID,
 		null,
 		null,
 		null,
-		null from Messaging_Archive mg
+		null,
+		'' from Messaging_Archive mg
 		left join Users ur on mg.CreatedByUserID=ur.UserID
 		join Users ud on mg.FromDocID=ud.UserID
 		 WHERE mg.FromDocType='User' AND  ((@MessageType ='Email' and mg.SendEmail=1) or (@MessageType='SMS' and mg.SendSMS=1))

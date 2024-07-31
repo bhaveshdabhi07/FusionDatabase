@@ -22,7 +22,8 @@ CREATE procedure [dbo].[SP_Activity_Report]
 @ReportCategoryIDs nvarchar(max) = null,
 @EntityID int = null,
 @EntityContactID int = null,
-@SubTypeList nvarchar(max) = null
+@SubTypeList nvarchar(max) = null,
+@ID int = null
 AS
 /***************************************************************************
 Created by        :     Dylan Auton
@@ -192,7 +193,8 @@ e.accountnum AccountNumber,
 EC.Cell as [ContCellNo],
 EC.Phone1 as [ContTelNo],
 ett.Value as EntityType,
-ISNULL(aa.Actions,'') as VisitReport
+ISNULL(aa.Actions,'') as VisitReport,
+A.ModuleDetails
 FROM  @UDTAble AS A
 LEFT JOIN Lookup AS LD
       ON A.DivID = LD.LookupID
@@ -220,6 +222,7 @@ AND (@AreaCountry IS NULL OR A.EntityID IN (select EntityID from EntityAddress w
 AND (@StatusList IS NULL OR CharIndex(',' + convert(varchar,A.Status ) +',' ,  ',' + @StatusList + ',') > 0)
 AND (@SubTypeList IS NULL OR CharIndex(',' + convert(varchar,A.SubTypeID ) +',' ,  ',' + @SubTypeList + ',') > 0)
 AND (@ReportCategoryIDs IS NULL OR CharIndex(',' + convert(varchar,e.ReportCategoryID) +',' ,  ',' + @ReportCategoryIDs + ',') > 0)
+AND (@ID IS NULL OR A.ID=@ID)
 Order By A.[Next Date] desc
 END
 
@@ -264,7 +267,8 @@ e.accountnum AccountNumber,
 EC.Cell as [ContCellNo],
 EC.Phone1 as [ContTelNo],
 ett.Value as EntityType,
-ISNULL(aa.Actions,'') as VisitReport
+ISNULL(aa.Actions,'') as VisitReport,
+A.ModuleDetails
 FROM  @UDTAble AS A
 LEFT JOIN Lookup AS LD
       ON A.DivID = LD.LookupID
@@ -293,6 +297,7 @@ AND (@StatusList IS NULL OR CharIndex(',' + convert(varchar,A.Status ) +',' ,  '
 AND (@SubTypeList IS NULL OR CharIndex(',' + convert(varchar,A.SubTypeID ) +',' ,  ',' + @SubTypeList + ',') > 0)
 AND (@ReportCategoryIDs IS NULL OR CharIndex(',' + convert(varchar,e.ReportCategoryID) +',' ,  ',' + @ReportCategoryIDs + ',') > 0)
 AND (A.AssignedTo = @UserID OR S_1.UserID = @USerID)
+AND (@ID IS NULL OR A.ID=@ID)
 Order By A.[Next Date] DESC
 END
 GO

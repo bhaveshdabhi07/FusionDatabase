@@ -7,6 +7,7 @@
   [IsApplicableToAll] [bit] NULL,
   [IsForJobsApp] [bit] NOT NULL,
   [ByUserLevelID] [int] NULL,
+  [IsForStaffApp] [bit] NULL,
   CONSTRAINT [PK__MobileApp_Settin__390515B7] PRIMARY KEY CLUSTERED ([Id])
 )
 ON [PRIMARY]

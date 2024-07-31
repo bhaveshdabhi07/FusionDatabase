@@ -68,7 +68,8 @@ ISNULL(IsArchived,0) as IsArchived,
 ReportedProblemType,  
 ReportedProblemSubType,  
 AdditionalText1,  
-AdditionalText2  
+AdditionalText2,
+FleetInsuranceClaimID
 from V_TICKET_LIST where TicketID=@TicketID  
   
 DECLARE @History Table(  
@@ -87,7 +88,7 @@ T.HoursDone,
 T.ProjectStatus,  
 P.ProjectName,  
 M.ModuleName,  
-ts.Signature  
+ts.Signature
 FROM Timesheet T  
 LEFT JOIN DevAppointment DA  
 ON T.DevApptID = DA.DevApptID  

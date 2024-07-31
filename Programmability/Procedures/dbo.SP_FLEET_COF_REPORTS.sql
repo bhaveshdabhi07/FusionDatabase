@@ -144,7 +144,7 @@ BEGIN
 		FuelSaver bit,
 		CarrierType varchar(5000),
 		TrackingDevice varchar(5000),
-		LicenceType varchar(5000),
+		LicenceTypeName varchar(5000),
 		NrOfCameras int,
 		Eurospec int,
 		LicenseExp datetime,
@@ -205,7 +205,7 @@ BEGIN
 	bd.FuelSaver,
 	bd.CarrierType,
 	td.Value as TrackingDevice,
-	bd.LicenceType,
+	lt.Value LicenceTypeName,
 	bd.NrOfCameras,
 	bd.Eurospec,
 	bd.LicenseExp,
@@ -239,6 +239,7 @@ BEGIN
 		left join Lookup td on bd.TrackingDeviceID = td.LookupID
 		left join Lookup sr on bd.ShortRangeFuelTankID = sr.LookupID
 		left join Lookup lr on bd.LongRangeFuelTankID = lr.LookupID
+		left join Lookup lt on bd.LicenceTypeID = lt.LookupID
 		left join #LastODOKms odokm on bd.fleetID = odokm.fleetID
 		left join #KmNextServices ns on bd.fleetID = ns.fleetID
 		left join FleetDetailCertificates fc on bd.fleetID=fc.FleetID
