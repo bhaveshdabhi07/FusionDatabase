@@ -28,6 +28,7 @@
   [ShippingContainerID] [bigint] NULL,
   [PageNum] [int] NULL,
   [LineNum] [int] NULL,
+  [StockGroupID] [int] NULL,
   CONSTRAINT [PK_AccStockControl] PRIMARY KEY CLUSTERED ([StockControlID])
 )
 ON [PRIMARY]

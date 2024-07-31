@@ -33,7 +33,7 @@ DECLARE	@Email nvarchar(500) = '1@1.com'
 DECLARE	@Inactive varchar(8) = 'N'
 DECLARE	@IsDefault varchar(8) = 1
 DECLARE	@Division nvarchar(128) = 'FUS002'
-DECLARE	@Notes nvarchar(255) = 'notees'
+DECLARE	@Notes nvarchar(255) = 'notes'
 */
 
 BEGIN
@@ -193,7 +193,6 @@ BEGIN
 		@GenderID,
 		@Inactive,
 		ISNULL(@IsDefault, 0)
-	SELECT * FROM EntityContactDivision
 	
 	--EntityContactDivision insert.
 	INSERT INTO EntityContactDivision

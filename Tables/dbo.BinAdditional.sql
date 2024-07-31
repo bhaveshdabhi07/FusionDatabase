@@ -11,6 +11,8 @@
   [Height] [decimal](10, 2) NULL,
   [MaxPallets] [int] NULL,
   [IsPickface] [bit] NULL,
+  [IsReceivingBay] [bit] NULL,
+  [IsDispatchBay] [bit] NULL,
   PRIMARY KEY CLUSTERED ([BinAdditionalId])
 )
 ON [PRIMARY]
