@@ -40,7 +40,8 @@ RETURNS @ReturnTable TABLE (
 	[EntityContactIDs] varchar(max)COLLATE Latin1_General_CI_AS null,
 	[SubTypeID] int null,
 	[LeadID] int null,
-	[StaffID] int null
+	[StaffID] int null,
+	[ModuleDetails] [nvarchar](50) NULL
 )
 AS
 ---------------------------------------------------------------------
@@ -89,7 +90,8 @@ End
 		[EntityContactIDs],
 		[SubTypeID],
 		[LeadID],
-		[StaffID]
+		[StaffID],
+		[ModuleDetails]
 	)
 	 SELECT
             CONVERT(varchar, N.NoteID) + '##Note', 
@@ -120,7 +122,32 @@ End
 			CAST(ISNULL(N.EntityContactID, 0) as varchar),
 			N.NoteTypeID,
 			CASE WHEN N.LeadID IS NULL OR N.LeadID = 0 THEN N.DealID ELSE N.LeadID END as LeadID,
-			N.StaffID
+			N.StaffID,
+			Case
+				WHEN N.TicketID is not null
+					THEN 'Ticket:'+CONVERT(varchar(10),N.TicketID)
+				WHEN N.ActivityID is not null
+					THEN 'Action:'+CONVERT(varchar(10),N.ActivityID)
+				WHEN N.ProjectID is not null
+					THEN 'Job:'+CONVERT(varchar(10),N.ProjectID)
+				WHEN N.StaffDisciplinaryID is not null
+					THEN 'StaffDisciplinary:'+CONVERT(varchar(10),N.StaffDisciplinaryID)
+				WHEN tl.OriginDoc = 'Staff' and tl.OriginDocID is not null
+					THEN 'Staff:'+CONVERT(varchar(10),tl.OriginDocID)
+				WHEN tl.OriginDoc = 'Machine' and tl.OriginDocID is not null
+					THEN 'Machine:'+CONVERT(varchar(10),tl.OriginDocID)
+				WHEN N.QuoteID is not null
+					THEN 'Quote:'+CONVERT(varchar(10),N.QuoteID)
+				WHEN N.InvoiceID is not null
+					THEN 'Debtor:'+CONVERT(varchar(10),N.InvoiceID)
+				WHEN tl.OriginDoc = 'StaffBooking' and tl.OriginDocID is not null
+					THEN 'StaffBooking:'+CONVERT(varchar(10),tl.OriginDocID)
+				WHEN N.LeadID is not null
+					THEN 'Lead:'+CONVERT(varchar(10),N.LeadID)
+				WHEN N.DealID is not null
+					THEN 'Deal:'+CONVERT(varchar(10),N.DealID)
+				ELSE ''
+			END as ModuleDetails
       FROM Notes AS N
       LEFT JOIN (SELECT UserID, FirstName, Surname, StaffID FROM Users) AS U
             ON U.UserID = N.createbyid
@@ -134,7 +161,8 @@ End
             on N.LeadId = lead.LeadID AND ISNULL(lead.isDeal,0) = 0
       LEFt JOIn LeadDetails AS deal 
             on N.DealID = deal.LeadID OR (N.LeadID = deal.LeadID AND deal.isDeal = 1)
-            
+      LEFt JOIn (select * from dbo.TimelineLink where NewDoc = 'Note') tl   
+			on N.NoteID = tl.NewDocID     
       WHERE (@IsAdmin = 1 OR (N.DivID IN (SELECT DivisionID FROM UserDivisions WHERE CharIndex(',' + convert(varchar,UserID) +',' ,  ',' + @UserID + ',') > 0)
 	 AND ((select COUNT(*) from @ReportCategories) = 0 OR e.ReportCategoryID IN (select ReportCategory from @ReportCategories)))) AND
 

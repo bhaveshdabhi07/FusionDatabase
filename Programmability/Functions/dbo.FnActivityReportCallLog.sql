@@ -47,7 +47,8 @@ RETURNS @ReturnTable TABLE (
 	[EntityContactIDs] varchar(max)COLLATE Latin1_General_CI_AS null,
 	[SubTypeID] int null,
 	[LeadID] int null,
-	[StaffID] int null
+	[StaffID] int null,
+	[ModuleDetails] [nvarchar](50) NULL
 )
 AS
 ---------------------------------------------------------------------
@@ -95,7 +96,8 @@ End
 		[EntityContactIDs],
 		[SubTypeID],
 		[LeadID],
-		[StaffID]
+		[StaffID],
+		[ModuleDetails]
 	)
 	 SELECT
             CONVERT(varchar, CL.CallLogID) + '##' + CASE isnull(AdvCall, 0) WHEN 0 THEN 'Call' ELSE 'AdvancedCall' END, 
@@ -126,7 +128,28 @@ End
 			CAST(CL.EntityContactID as varchar),
 			CL.CallTypeID,
 			CASE WHEN CL.LeadID IS NULL OR CL.LeadID = 0 THEN CL.DealID ELSE CL.LeadID END as LeadID,
-			CL.StaffID
+			CL.StaffID,
+			Case
+   				WHEN CL.ProjectID is not null
+					THEN 'Job:'+CONVERT(varchar(10),CL.ProjectID)
+				WHEN tl.OriginDoc = 'Ticket' and tl.OriginDocID is not null
+					THEN 'Ticket:'+CONVERT(varchar(10),tl.OriginDocID)
+				WHEN CL.OpportunityId is not null
+					THEN 'Opportunity:'+CONVERT(varchar(10),CL.OpportunityId)
+				WHEN tl.OriginDoc = 'StaffDisciplinary' and tl.OriginDocID is not null
+					THEN 'StaffDisciplinary:'+CONVERT(varchar(10),tl.OriginDocID)
+				WHEN tl.OriginDoc = 'Staff' and tl.OriginDocID is not null
+					THEN 'Staff:'+CONVERT(varchar(10),tl.OriginDocID)
+				WHEN tl.OriginDoc = 'Machine' and tl.OriginDocID is not null
+					THEN 'Machine:'+CONVERT(varchar(10),tl.OriginDocID)
+				WHEN tl.OriginDoc = 'StaffBooking' and tl.OriginDocID is not null
+					THEN 'StaffBooking:'+CONVERT(varchar(10),tl.OriginDocID)
+				WHEN CL.LeadID is not null
+					THEN 'Lead:'+CONVERT(varchar(10),CL.LeadID)
+				WHEN CL.DealID is not null
+					THEN 'Deal:'+CONVERT(varchar(10),CL.DealID)
+				ELSE ''
+			END as ModuleDetails
       FROM CallLog AS CL
       LEFT JOIN (SELECT EntityContactID, EntityID,FirstName +' '+Surname as ContactName FROM EntityContact) AS EC 
             ON CL.EntityContactID = EC.EntityContactID
@@ -146,7 +169,8 @@ End
             on CL.DealID = deal.LeadID OR (CL.LeadID = deal.LeadID AND deal.isDeal = 1)
 		LEFT JOIN Staff S1
             ON S1.StaffID = CL.StaffID
-            
+      LEFt JOIn (select * from TimelineLink where NewDoc = 'Calllog') tl   
+		on CL.CallLogID = tl.NewDocID        
       WHERE (@IsAdmin = 1 OR (CL.DivID IN (SELECT DivisionID FROM UserDivisions WHERE CharIndex(',' + convert(varchar,UserID) +',' ,  ',' + @UserID + ',') > 0)
 	  AND ((select COUNT(*) from @ReportCategories) = 0 OR e.ReportCategoryID IN (select ReportCategory from @ReportCategories)))) AND
 				 (@DivID Is NULL OR CHARINDEX(','+CONVERT(varchar,CL.DivID)+',',','+@DivID+',')>0) AND

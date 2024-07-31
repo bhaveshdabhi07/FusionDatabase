@@ -45,7 +45,8 @@ RETURNS @ReturnTable TABLE (
 	[EntityContactIDs] varchar(max)COLLATE Latin1_General_CI_AS null,
 	[SubTypeID] int null,
 	[LeadID] int null,
-	[StaffID] int null
+	[StaffID] int null,
+	[ModuleDetails] nvarchar(50)
 )
 AS
 ---------------------------------------------------------------------
@@ -96,7 +97,8 @@ End
 		[EntityContactIDs],
 		[SubTypeID],
 		[LeadID],
-		[StaffID]
+		[StaffID],
+		[ModuleDetails]
 	)
 	 SELECT
             CONVERT(varchar, T.ticketID) + '##Ticket', 
@@ -128,7 +130,8 @@ End
 			CAST(TC.EntitycontactID as varchar),
 			T.TicketType,
 			null as LeadID,
-			NULL AS StaffID
+			NULL AS StaffID,
+			'' AS ModuleDetails
       FROM Tickets AS T 
       LEFT JOIN (SELECT MAX(EntityContactID) AS EntitycontactID, TicketID FROM TicketContacts GROUP BY TicketID) AS TC 
             ON T.ticketID = TC.TicketID 

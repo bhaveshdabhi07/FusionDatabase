@@ -43,13 +43,14 @@ RETURNS @ReturnTable TABLE (
 	[EntityContactIDs] nvarchar(max),
 	[SubTypeID] int null,
 	[LeadID] int null,
-	[StaffID] int null
+	[StaffID] int null,
+	[ModuleDetails] nvarchar(50)
 )
 AS
 ---------------------------------------------------------------------
---Modified By	:	Bhavesh Dabhi
---Modified Date	:	2020/10/29
--- resolved report category filter issue for the normal user.
+--Modified By	:	Mubin Saiyed
+--Modified Date	:	2024/07/26
+-- Added Module and ID Details
 BEGIN
 
 DECLARE @UserLevelID int
@@ -95,7 +96,8 @@ End
 		[EntityContactIDs],
 		[SubTypeID],
 		[LeadID],
-		[StaffID]
+		[StaffID],
+		[ModuleDetails]
 	)
 	SELECT    
             CONVERT(varchar, A.ActivityID) + '##Action' AS [key], 
@@ -127,7 +129,26 @@ End
 			CAST(A.EntityContactID as varchar),
 			A.ActivityTypeID,
 			CASE WHEN A.LeadID IS NULL OR A.LeadID = 0 THEN A.DealID ELSE A.LeadID END as LeadID,
-			NULL AS StaffID
+			NULL AS StaffID,
+			Case
+   				WHEN A.ProjectID is not null
+					THEN 'Job:'+CONVERT(varchar(10),A.ProjectID)
+				WHEN A.TicketID is not null
+					THEN 'Ticket:'+CONVERT(varchar(10),A.TicketID)
+				WHEN A.OpportunityID is not null
+					THEN 'Opportunity:'+CONVERT(varchar(10),A.OpportunityID)
+				WHEN tl.OriginDoc = 'StaffDisciplinary' and tl.OriginDocID is not null
+					THEN 'StaffDisciplinary:'+CONVERT(varchar(10),tl.OriginDocID)
+				WHEN tl.OriginDoc = 'Machine' and tl.OriginDocID is not null
+					THEN 'Machine:'+CONVERT(varchar(10),tl.OriginDocID)
+				WHEN tl.OriginDoc = 'StaffBooking' and tl.OriginDocID is not null
+					THEN 'StaffBooking:'+CONVERT(varchar(10),tl.OriginDocID)
+				WHEN A.LeadID is not null
+					THEN 'Lead:'+CONVERT(varchar(10),A.LeadID)
+				WHEN A.DealID is not null
+					THEN 'Deal:'+CONVERT(varchar(10),A.DealID)
+				ELSE ''
+			END as ModuleDetails
       FROM Activity AS A 
       LEFT JOIN Lookup AS L 
             ON A.ActivityTypeID = L.LookupID 
@@ -148,7 +169,8 @@ End
             on A.LeadId = lead.LeadID AND ISNULL(lead.isDeal,0) = 0
       LEFt JOIn LeadDetails AS deal 
             on A.DealID = deal.LeadID OR (A.LeadID = deal.LeadID AND deal.isDeal = 1)
-      
+      LEFt JOIn (select * from dbo.TimelineLink where NewDoc = 'Action') tl   
+			on A.ActivityID = tl.NewDocID 
       WHERE (@IsAdmin = 1 OR (a.DivID IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserID)
 	AND ((select COUNT(*) from @ReportCategories) = 0 OR e.ReportCategoryID IN (select ReportCategory from @ReportCategories)))) AND
 				  (@DivID Is NULL OR CHARINDEX(','+CONVERT(varchar,A.DivID)+',',','+@DivID+',')>0) AND
