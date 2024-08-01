@@ -4,9 +4,9 @@ CREATE PROCEDURE [dbo].[SP_GET_TICKET_BY_ID](@TicketID int,@UserID int)
 as   
  --Created by :     
 --Created date :    
---Last modified by : Hashir  
---Last modified :   2024/03/18 15:00  
---Comments : fixed the issue of company name was not showing if the entity account number was blank.(checked on behalf of Hashir)  
+--Last modified by : Bhavesh Dabhi  
+--Last modified :   2024/07/31 15:00  
+--Comments : Added Ticket Sub Type and Ticket Sub Sub Type
 DECLARE @UserModuleID int  
 SET @UserModuleID = (select TOP 1 UserModuleId from UserModule where ModuleName = 'TicketReport')  
 DECLARE @ToDoCount int  
@@ -69,7 +69,11 @@ ReportedProblemType,
 ReportedProblemSubType,  
 AdditionalText1,  
 AdditionalText2,
-FleetInsuranceClaimID
+FleetInsuranceClaimID,
+TicketSubTypeID,
+TicketSubType,
+TicketSubSubTypeID,
+TicketSubSubType
 from V_TICKET_LIST where TicketID=@TicketID  
   
 DECLARE @History Table(  
