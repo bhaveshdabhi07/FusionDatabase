@@ -124,7 +124,13 @@ RPST.Value as ReportedProblemSubTypeName,
 a.AdditionalText1,
 a.AdditionalText2,
 ent.Fax CompanyFax,
-a.FleetInsuranceClaimID
+a.FleetInsuranceClaimID,
+a.TicketSubTypeID,
+ tst.Value as TicketSubType,
+  ISNULL(tst.Colour,'#000000') as TicketSubTypeColor,
+a.TicketSubSubTypeID,
+   tsst.Value as TicketSubSubType,
+  ISNULL(tsst.Colour,'#000000') as TicketSubSubTypeColor
 from Tickets a
 left join TicketMachine tm
    on a.ticketID = tm.TicketID
@@ -181,4 +187,8 @@ left join Lookup ticksour
 on a.TicketSourceID = ticksour.LookupID
 left join Lookup pr
 on a.PriorityID = pr.LookupID
+left join LinkLookup tst
+on a.TicketSubTypeID = tst.LinkLookupID
+left join LinkLookup tsst
+on a.TicketSubSubTypeID = tsst.LinkLookupID
 GO

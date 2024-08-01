@@ -88,6 +88,8 @@
   [ResolutionMethodID] [int] NULL,
   [TicketDescription] [varchar](8000) NULL,
   [FleetInsuranceClaimID] [int] NULL,
+  [TicketSubTypeID] [int] NULL,
+  [TicketSubSubTypeID] [int] NULL,
   CONSTRAINT [PK_Tickets] PRIMARY KEY CLUSTERED ([ticketID])
 )
 ON [PRIMARY]

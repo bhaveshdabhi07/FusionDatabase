@@ -54,7 +54,9 @@ CREATE PROCEDURE [dbo].[SP_TICKET_LIST](
 @ShowArchived as BIT = 0,
 @ReportedProblemType nvarchar(max) = null,
 @ReportedProblemSubType nvarchar(max) = null,
-@ResolutionMethodList nvarchar(max) = NULL 
+@ResolutionMethodList nvarchar(max) = NULL,
+@TicketSubTypeList nvarchar(max) = null,
+@TicketSubSubTypeList nvarchar(max) = null
 )  
 AS 
 --DECLARE @Start int =0  
@@ -168,9 +170,9 @@ AS
 ------------------------------------------------
 --created by    : 
 --created date  :
---modified by   : Hashir
---date modified : 2024/06/12
---comment		:Increase the size of the [ProblemDetails] column because it contains HTML content.
+--modified by   : Bhavesh Dabhi
+--date modified : 2024/07/31
+--comment		:Added Ticket Sub Type and Ticket Sub Sub Type in list and filters.
 --				:
 ------------------------------------------------
 
@@ -292,7 +294,11 @@ AdditionalText2 varchar(500),
 ResolutionTypeText varchar(100),
 [Description] varchar(500),
 ResolutionMethodText varchar(100),
-TicketDescription varchar(5000)
+TicketDescription varchar(5000),
+TicketSubType nvarchar(100),
+TicketSubTypeColor nvarchar(100),
+TicketSubSubType nvarchar(100),
+TicketSubSubTypeColor nvarchar(100),
 )  
   
 Declare @RowCount int  
@@ -524,7 +530,11 @@ where TicketID=T.ticketID
 	ISNULL(LRT.Value,'') as ResolutionTypeText,
 	 ISNULL(T.tResults,'') as Description,
 	 ISNULL(LMT.Value,'') as ResolutionMethodText,
-	 T.TicketDescription as TicketDescription
+	 T.TicketDescription as TicketDescription,
+	 TST.Value as TicketSubType,
+	ISNULL(TST.Colour,'#000000') as TicketSubTypeColor,
+	TSST.Value as TicketSubSubType,
+	ISNULL(TSST.Colour,'#000000') as TicketSubSubTypeColor
 From Tickets T WITH(NOLOCK)
 Left Join (Select MAX(EntityContactID) as EntityContactID, TicketID From TicketContacts Group By TicketID) TC
 	ON T.TicketID = TC.TicketID
@@ -578,6 +588,12 @@ Left Join LinkLookup TSS
 Left Join LinkLookup TSSS
 	ON T.SubSubStatusID = TSSS.LinkLookupID
 	AND TSSS.Class = 'TicketSubSubStatus'
+Left Join LinkLookup TST
+	ON T.TicketSubTypeID = TST.LinkLookupID
+	AND TST.Class = 'TicketSubType'
+Left Join LinkLookup TSST
+	ON T.TicketSubSubTypeID = TSST.LinkLookupID
+	AND TSST.Class = 'TicketSubSubType'
 Left Join LinkLookup PST
 	ON T.ProbSubType = PST.LinkLookupID
 	AND PST.Class = 'ProblemSubType'
@@ -674,6 +690,8 @@ and (ISNULL(@FilterStatus,'') = '' OR CharIndex(LOWER(@FilterStatus),LOWER(TS.Va
 and (ISNULL(@Make,'') = '' OR CharIndex(LOWER(@Make),LOWER(ISNULL(MACHDET.MachineNumber,'') + ISNULL(MACHDET.MachineDescription,'') + ISNULL(MACHDET.MachineNumber,'') + ISNULL(AST.StockDescription,''))) > 0)  
 and (ISNULL(@SerialNo,'') = '' OR CharIndex(LOWER(@SerialNo),LOWER(MACHDET.Serialno)) > 0)  
 and (ISNULL(@Subject,'') = '' OR CharIndex(LOWER(@Subject),LOWER(T.tSubj)) > 0)  
+and (ISNULL(@TicketSubTypeList,'') = '' OR CharIndex(',' + convert(varchar,T.TicketSubTypeID) +',' ,  ',' + @TicketSubTypeList + ',') > 0)  
+and (ISNULL(@TicketSubSubTypeList,'') = '' OR CharIndex(',' + convert(varchar,T.TicketSubSubTypeID) +',' ,  ',' + @TicketSubSubTypeList + ',') > 0)  
 and (ISNULL(@CompanyName,'') = '' OR E.Company LIKE '%'+@CompanyName+'%' OR E.AccountNo LIKE '%'+@CompanyName+'%' OR E.SalesCons LIKE '%'+@CompanyName+'%' OR E.Switchboard LIKE '%'+@CompanyName+'%'
  OR E.comptel LIKE '%'+@CompanyName+'%' OR E.LegalName LIKE '%'+@CompanyName+'%' OR E.Email LIKE '%'+@CompanyName+'%' OR E.Comments LIKE '%'+@CompanyName+'%'
   OR E.DefaultContact LIKE '%'+@CompanyName+'%' OR E.Fax LIKE '%'+@CompanyName+'%' OR E.GPSDirection LIKE '%'+@CompanyName+'%'
@@ -817,7 +835,11 @@ where TicketID=T.ticketID
 	ISNULL(LRT.Value,'') as ResolutionTypeText,
 	 ISNULL(T.tResults,'') as Description,
 	 ISNULL(LMT.Value,'') as ResolutionMethodText,
-	 T.TicketDescription as TicketDescription
+	 T.TicketDescription as TicketDescription,
+	 TST.Value as TicketSubType,
+	ISNULL(TST.Colour,'#000000') as TicketSubTypeColor,
+	TSST.Value as TicketSubSubType,
+	ISNULL(TSST.Colour,'#000000') as TicketSubSubTypeColor
 From Tickets T WITH(NOLOCK)
 Left Join (Select MAX(EntityContactID) as EntityContactID, TicketID From TicketContacts Group By TicketID) TC
 	ON T.TicketID = TC.TicketID
@@ -871,6 +893,12 @@ Left Join LinkLookup TSS
 Left Join LinkLookup TSSS
 	ON T.SubSubStatusID = TSSS.LinkLookupID
 	AND TSSS.Class = 'TicketSubSubStatus'
+Left Join LinkLookup TST
+	ON T.TicketSubTypeID = TST.LinkLookupID
+	AND TST.Class = 'TicketSubType'
+Left Join LinkLookup TSST
+	ON T.TicketSubSubTypeID = TSST.LinkLookupID
+	AND TSST.Class = 'TicketSubSubType'
 Left Join LinkLookup PST
 	ON T.ProbSubType = PST.LinkLookupID
 	AND PST.Class = 'ProblemSubType'
@@ -967,6 +995,8 @@ and (ISNULL(@FilterStatus,'') = '' OR CharIndex(LOWER(@FilterStatus),LOWER(TS.Va
 and (ISNULL(@Make,'') = '' OR CharIndex(LOWER(@Make),LOWER(ISNULL(MACHDET.MachineNumber,'') + ISNULL(MACHDET.MachineDescription,'') + ISNULL(MACHDET.MachineNumber,'') + ISNULL(AST.StockDescription,''))) > 0)  
 and (ISNULL(@SerialNo,'') = '' OR CharIndex(LOWER(@SerialNo),LOWER(MACHDET.Serialno)) > 0)  
 and (ISNULL(@Subject,'') = '' OR CharIndex(LOWER(@Subject),LOWER(T.tSubj)) > 0)  
+and (ISNULL(@TicketSubTypeList,'') = '' OR CharIndex(',' + convert(varchar,T.TicketSubTypeID) +',' ,  ',' + @TicketSubTypeList + ',') > 0)  
+and (ISNULL(@TicketSubSubTypeList,'') = '' OR CharIndex(',' + convert(varchar,T.TicketSubSubTypeID) +',' ,  ',' + @TicketSubSubTypeList + ',') > 0) 
 and (ISNULL(@CompanyName,'') = '' OR E.Company LIKE '%'+@CompanyName+'%' OR E.AccountNo LIKE '%'+@CompanyName+'%' OR E.SalesCons LIKE '%'+@CompanyName+'%' OR E.Switchboard LIKE '%'+@CompanyName+'%'
  OR E.comptel LIKE '%'+@CompanyName+'%' OR E.LegalName LIKE '%'+@CompanyName+'%' OR E.Email LIKE '%'+@CompanyName+'%' OR E.Comments LIKE '%'+@CompanyName+'%'
   OR E.DefaultContact LIKE '%'+@CompanyName+'%' OR E.Fax LIKE '%'+@CompanyName+'%' OR E.GPSDirection LIKE '%'+@CompanyName+'%'
@@ -1057,7 +1087,9 @@ WHEN 53 THEN 'ResolutionTypeText'
 WHEN 54 THEN 'DateCompleted'
 WHEN 55 THEN 'Description'
 WHEN 56 THEN 'ResolutionMethodText'
-WHEN 56 THEN 'TicketDescription'
+WHEN 57 THEN 'TicketDescription'
+WHEN 58 THEN 'TicketSubType'
+WHEN 59 THEN 'TicketSubSubType'
                      WHEN 0 THEN 'TicketID' END  
   
 SET @DynamicSQL = 'UPDATE #TicketList SET [RowNumber] = R FROM(SELECT TICKETID, ROW_NUMBER() OVER (ORDER BY ' + @Colname + ' ' + ISNULL(@SortOrder,'desc') + ') AS R FROM #TicketList) AS A WHERE A.TicketID = #TicketList.TicketID'  
