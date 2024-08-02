@@ -1323,7 +1323,7 @@ BEGIN
 END
 
 --REQUISITION
-IF lower(@TriggerArea) = 'fleet'  and LOWER(@TriggerField) != 'finestatus'  
+IF lower(@TriggerArea) = 'fleet'
 BEGIN
 	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes])
 	SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
@@ -1340,31 +1340,32 @@ BEGIN
 	WHERE M.fleetID = @TriggerID 
 END
 
-IF lower(@TriggerArea) = 'fleet'  and LOWER(@TriggerField) = 'finestatus'  
+IF lower(@TriggerArea) = 'fleetfine'
 BEGIN
 	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes])
 	SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
 	M.DivisionID, null  as [ClientID], null as [ContactID], M.ServicePartnerID as [SupplierID], S.InvoiceTo  as [SupplierContactID],
-	U.UserID as [AssigneeID],null as CreatedBy,  UM.UserID  as [ManagerUserID], null   as [ClientManagerUserID],
-	'frmFleet',null DocNo , LS.Value as [Status], LT.Value as [Type], null   as [Notes]
+	U.UserID as [AssigneeID],null as CreatedBy,  UMU.UserID  as [ManagerUserID], null   as [ClientManagerUserID],
+	'frmFleetFine',null DocNo , LS.Value as [Status], LT.Value as [Type], null   as [Notes]
 	FROM FleetFine FF
 	JOIN FleetDetails M
 		ON FF.FleetID = M.fleetID
 	LEFT JOIN (SELECT EntityID, InvoiceTo  FROM Entity ) S
 		ON M.ServicePartnerID = S.EntityID 
 	LEFT JOIN Lookup LS
-		ON LS.LookupID = M.StatusID
+		ON LS.LookupID = FF.FineStatusID
 	LEFT JOIN Lookup LT
 		ON LT.LookupID = M.ServiceInterval 
 	LEFT JOIN Staff Stf
 		ON FF.DriverStaffID = Stf.StaffID 
-	LEFT JOIN (SELECT StaffID, UserID FROM Users) UM
-		ON Stf.Appr1 = UM.StaffID OR Stf.Appr2 = UM.StaffID OR Stf.Appr3 = UM.StaffID 
 	LEFT JOIN Users U
 		ON STF.StaffID = U.StaffID 
+	LEFT JOIN Staff UM
+		ON UM.StaffID=FF.DriverStaffID
+	LEFT JOIN Users UMU
+		ON UM.StaffID = UMU.StaffID 
 	WHERE FF.FleetFineID = @TriggerID 
 END
-
 
 /*************************************************************************************************************************************************************************
 --Filter based on whether or not there is a matching Process Flow rule for the passed record (also get message templates at the same time:
@@ -1448,7 +1449,6 @@ WHERE T.ManagerUserID is null
 --Content tag
 --UPDATE @ProcessFlow
 --SET [EmailMessageBody]= replace( [EmailMessageBody],'<%content%>', replace(isnull(EmailMessageContent,''), char(13), '<BR>'))
-
 --Client tags
 UPDATE @ProcessFlow
 SET 
