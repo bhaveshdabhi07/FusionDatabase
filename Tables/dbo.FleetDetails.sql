@@ -110,6 +110,8 @@
   [Total2] [decimal](18, 2) NULL,
   [CreatedBy] [int] NULL,
   [CreatedDate] [datetime] NULL,
+  [EntityID] [int] NULL,
+  [EntityContactID] [int] NULL,
   CONSTRAINT [PK_FleetDetails] PRIMARY KEY CLUSTERED ([fleetID])
 )
 ON [PRIMARY]
