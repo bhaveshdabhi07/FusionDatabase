@@ -2,24 +2,18 @@
 GO
 CREATE PROCEDURE [dbo].[SP_GET_VEHICLETOKEN_DATA] 
 (
-	@ID AS INT,
-	@IsFleetFine AS bit
+	@ID AS INT
 )
 AS
 /***************************************************************************
 Created by        :     Mubin Saiyed
 Created date      :     2023/07/12
-Last modified by  :     hashir
-Last modified     :     2024/07/31
-Comments		  :		Check id is fleet id or fleet fine id 
+Last modified by  :     Mubin Saiyed
+Last modified     :     2024/08/02
+Comments		  :		removed fleet fine id code
 ***************************************************************************/
 BEGIN
 Declare @VehicleTypeID int=(select Top 1 LookupID from Lookup where Class='ODODescType' and Value='Vehicle')
-if @IsFleetFine = 1
- BEGIN
-  set @ID = (select Top 1 FleetID from FleetFine where FleetFineID=@ID)
- END
-
 ;WITH cte AS
 (
    SELECT fh.*,
