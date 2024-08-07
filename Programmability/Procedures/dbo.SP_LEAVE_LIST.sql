@@ -25,16 +25,38 @@ AS
 Begin  
 --Created by : MUBIN SAIYED  
 --Created date : 2019/05/18  
---Modified by : MUBIN SAIYED  
---Last modified : 2021/06/02  
---Comments    : Added Division and Business Unit Filter  
+--Modified by : Freddy 
+--Last modified : 2024/08/07  
+--Comments    : Added Identity Seed to Temp Table
+
+
   
+--DECLARE @Start AS INT = 0
+--DECLARE @Length AS INT = 8
+--DECLARE @SortBy as int = 0
+--DECLARE @SortOrder as Nvarchar(max) = 'ASC'
+--DECLARE @RoleID AS INT = 1
+--DECLARE @UserID AS INT = 1
+--DECLARE @IsAdmin AS bit = 1
+--DECLARE @StaffName as varchar(max) = NULL
+--DECLARE @LeaveTypeIDs  as varchar(max) = NULL
+--DECLARE @Approver as varchar(max) = NULL
+--DECLARE @DateFrom as Datetime = '2024-08-07 00:00:00'
+--DECLARE @DateTo as Datetime = '2024-09-07 00:00:00'
+--DECLARE @LeaveStatus as varchar(max) = NULL
+--DECLARE @LeaveIDs  as varchar(max) = NULL
+--DECLARE @CreatedDateFrom as Datetime = NULL
+--DECLARE @CreatedDateTo as Datetime = NULL
+--DECLARE @DivisionIDs as varchar(max) = NULL
+--DECLARE @BusinessUnit as varchar(max) = NULL
+--DECLARE @StaffIDs as varchar(max) = ''
   
 DROP TABLE IF Exists #LeaveList  
   
   
 CREATE TABLE #LeaveList  
 (  
+ID int IDENTITY(1,1),
 LeaveID int,  
 UserID int,  
 LeaveTypeID int,  
