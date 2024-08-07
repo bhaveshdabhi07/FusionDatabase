@@ -15,10 +15,15 @@
   [DriverStaffID] [int] NULL,
   [PRNumber] [varchar](50) NULL,
   [NoticeNumber] [varchar](50) NULL,
+  [EntityAddressID] [int] NULL,
   CONSTRAINT [PK_FleetFine] PRIMARY KEY CLUSTERED ([FleetFineID])
 )
 ON [PRIMARY]
 TEXTIMAGE_ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[FleetFine]
+  ADD CONSTRAINT [FK_FleetFine_EntityAddress] FOREIGN KEY ([EntityAddressID]) REFERENCES [dbo].[EntityAddress] ([EntityAddressID])
 GO
 
 ALTER TABLE [dbo].[FleetFine]
