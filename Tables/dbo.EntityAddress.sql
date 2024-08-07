@@ -29,6 +29,7 @@
   [AvailableTimeFriday] [time] NULL,
   [AvailableTimeSaturday] [time] NULL,
   [AvailableTimeSunday] [time] NULL,
+  [MunicipalityID] [int] NULL,
   CONSTRAINT [PK_EntityAddress] PRIMARY KEY CLUSTERED ([EntityAddressID])
 )
 ON [PRIMARY]
@@ -42,4 +43,8 @@ GO
 CREATE INDEX [IX_EntityAddress_EntityID]
   ON [dbo].[EntityAddress] ([EntityID])
   ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[EntityAddress]
+  ADD CONSTRAINT [FK_EntityAddress_Lookup] FOREIGN KEY ([MunicipalityID]) REFERENCES [dbo].[Lookup] ([LookupID])
 GO
