@@ -2,7 +2,7 @@
 GO
 CREATE Procedure [dbo].[SP_SAVE_LABEL_CONFIG]
 @UserLevelID int = null,
-@JobTypeID int = null,
+@TypeID int = null,
 @IsQLink INT = null,
 @Module varchar(100) = null,
 @ID int = null,
@@ -13,11 +13,12 @@ as
 
 --Created by	: Harsh Mehta
 --Created date	: 18-11-2022
---Modified by	: 
---Last modified : 	
---Comments		: 
+--Modified by	: Bhavesh Dabhi
+--Last modified : 01-08-2024
+--Comments		: Added Ticket Type configuration
 
 DECLARE @EnableJobTypeConfig varchar(50) = (select SettingValue from SystemSetting where SettingName = 'LOAD_JOBS_BASED_ON_JOB_TYPES')
+DECLARE @EnableTicketTypeConfig varchar(50) = (select SettingValue from SystemSetting where SettingName = 'ENABLE_TICKET_TYPE_CONFIGURATION')
 
 IF(ISNULL(@IsQLink,0) = 0)
 BEGIN
@@ -25,22 +26,22 @@ BEGIN
 	IF(@Type = 'Label')
 	BEGIN
 		DECLARE @LabelCOUNT int = (select COUNT(*) from OnlineLabelSetupPermission where ((@UserLevelID IS NULL AND UserLevelID IS NULL) OR (@UserLevelID IS NOT NULL AND UserLevelID = @UserLevelID)) AND LabelID = @ID AND 
-		((@EnableJobTypeConfig = 'TRUE' AND @Module = 'JOBS' AND TypeID = @JobTypeID) OR TypeID IS NULL))
+		((((@EnableJobTypeConfig = 'TRUE' AND @Module = 'JOBS') OR (@EnableTicketTypeConfig = 'TRUE' AND @Module = 'TICKETREPORT')) AND TypeID = @TypeID) OR TypeID IS NULL))
 		print @LabelCOUNT
 		IF(@LabelCOUNT > 0)
 		BEGIN
 			update OnlineLabelSetupPermission
 			set LableDescription = @Value,Color = @Color
 			where ((@UserLevelID IS NULL AND UserLevelID IS NULL) OR (@UserLevelID IS NOT NULL AND UserLevelID = @UserLevelID)) AND LabelID = @ID AND 
-			((@EnableJobTypeConfig = 'TRUE' AND @Module = 'JOBS' AND TypeID = @JobTypeID) OR TypeID IS NULL)
+			((((@EnableJobTypeConfig = 'TRUE' AND @Module = 'JOBS') OR (@EnableTicketTypeConfig = 'TRUE' AND @Module = 'TICKETREPORT')) AND TypeID = @TypeID) OR TypeID IS NULL)
 		END
 		ELSE
 		BEGIN
 			insert into OnlineLabelSetupPermission(UserLevelID,TypeID,LabelID,IsVisible,IsDisable,IsRequired,Color,LableDescription)
-			values(@UserLevelID,@JobTypeID,@ID,1,0,0,@Color,@Value)
+			values(@UserLevelID,@TypeID,@ID,1,0,0,@Color,@Value)
 		END
 
-		IF((@UserLevelID IS NULL AND @EnableJobTypeConfig = 'TRUE' AND @Module != 'JOBS' AND @JobTypeID IS NULL) OR @EnableJobTypeConfig != 'TRUE')
+		IF(@UserLevelID IS NULL AND @TypeID IS NULL)
 		BEGIN
 			update OnlineLabelSetup
 			set LabelName = @Value

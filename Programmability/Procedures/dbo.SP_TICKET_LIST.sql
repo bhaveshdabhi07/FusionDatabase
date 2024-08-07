@@ -171,10 +171,24 @@ AS
 --created by    : 
 --created date  :
 --modified by   : Bhavesh Dabhi
---date modified : 2024/07/31
---comment		:Added Ticket Sub Type and Ticket Sub Sub Type in list and filters.
+--date modified : 2024/08/01
+--comment		:Added Ticket Type configuration in SP
 --				:
 ------------------------------------------------
+
+Declare @EnableTicketTypeConfig varchar(50)  
+set @EnableTicketTypeConfig = (select SettingValue from SystemSetting where SettingName = 'ENABLE_TICKET_TYPE_CONFIGURATION')  
+
+Declare @UserTicketTypeIDs Table  
+(  
+  TicketTypeID int  
+)  
+  
+IF(@EnableTicketTypeConfig = 'TRUE')  
+BEGIN  
+ Insert into @UserTicketTypeIDs(TicketTypeID)  
+ select LookupID from ClientUserConfig where Type = 'TicketType' AND UserID = @UserID  
+END  
 
 DECLARE @CompleteSettingValue varchar(10) = (Select Settingvalue From SystemSetting where SettingName = 'TICKET_COMPLETED_STATUS')
 DECLARE @CompleteSettingName varchar(max) = (Select Value From Lookup where LookupID = @CompleteSettingValue)
@@ -668,6 +682,7 @@ and (ISNULL(@CreatedByList,'') = '' OR CharIndex(',' + convert(varchar,T.LogByID
 and (ISNULL(@ReportedProblemType,'') = '' OR CharIndex(',' + convert(varchar,T.ReportedProblemType) +',' ,  ',' + @ReportedProblemType + ',') > 0) 
 and (ISNULL(@ReportedProblemSubType,'') = '' OR CharIndex(',' + convert(varchar,T.ReportedProblemSubType) +',' ,  ',' + @ReportedProblemSubType + ',') > 0) 
 and (ISNULL(@TicketTypeList,'') = '' OR CharIndex(',' + convert(varchar,TT.LookupID) +',' ,  ',' + @TicketTypeList + ',') > 0)   
+and ((select COUNT(*) from @UserTicketTypeIDs) = 0 OR T.TicketType IN (select TicketTypeID from @UserTicketTypeIDs)) 
 and (ISNULL(@PriorityList,'') = '' OR CharIndex(',' + convert(varchar,T.PriorityID) +',' ,  ',' + @PriorityList + ',') > 0)  
 and (ISNULL(@DivisionList,'') = '' OR CharIndex(',' + convert(varchar,T.DivID ) +',' ,  ',' + @DivisionList + ',') > 0)  
 and (ISNULL(@TicketDepartment,'') = '' OR CharIndex(',' + convert(varchar,T.DepartmentID ) +',' ,  ',' + @TicketDepartment + ',') > 0)  
@@ -973,6 +988,7 @@ and (ISNULL(@CreatedByList,'') = '' OR CharIndex(',' + convert(varchar,T.LogByID
 and (ISNULL(@ReportedProblemType,'') = '' OR CharIndex(',' + convert(varchar,T.ReportedProblemType) +',' ,  ',' + @ReportedProblemType + ',') > 0) 
 and (ISNULL(@ReportedProblemSubType,'') = '' OR CharIndex(',' + convert(varchar,T.ReportedProblemSubType) +',' ,  ',' + @ReportedProblemSubType + ',') > 0) 
 and (ISNULL(@TicketTypeList,'') = '' OR CharIndex(',' + convert(varchar,TT.LookupID) +',' ,  ',' + @TicketTypeList + ',') > 0)   
+and ((select COUNT(*) from @UserTicketTypeIDs) = 0 OR T.TicketType IN (select TicketTypeID from @UserTicketTypeIDs)) 
 and (ISNULL(@PriorityList,'') = '' OR CharIndex(',' + convert(varchar,T.PriorityID) +',' ,  ',' + @PriorityList + ',') > 0)  
 and (ISNULL(@DivisionList,'') = '' OR CharIndex(',' + convert(varchar,T.DivID ) +',' ,  ',' + @DivisionList + ',') > 0)  
 and (ISNULL(@TicketDepartment,'') = '' OR CharIndex(',' + convert(varchar,T.DepartmentID ) +',' ,  ',' + @TicketDepartment + ',') > 0)  
@@ -1143,7 +1159,7 @@ Position int
 
 insert into @StatusViewColumn  
 select StatusID,StatusColor,Position from StatusViewColumn  
-where UserID=@UserID and ClassType=@PageType and isListStatus=1 AND ISNULL(isHidden,0)<>1  
+where UserID=@UserID and ClassType=@PageType and isListStatus=1 AND ISNULL(isHidden,0)<>1 and ((@EnableTicketTypeConfig = 'TRUE' AND @PageType='TicketStatus' AND CharIndex(',' + convert(varchar,LinkTo) +',' ,  ',' + @TicketTypeList + ',') > 0) OR ((@EnableTicketTypeConfig = 'FALSE' OR @PageType!='TicketStatus') AND LinkTo IS NULL))   
 
 Declare @UserCount int=0  
 set @UserCount=(SELECT COUNT(*) FROM @StatusViewColumn)  
@@ -1151,7 +1167,7 @@ if @UserCount = 0
 BEGIN  
 	insert into @StatusViewColumn  
 	select StatusID,StatusColor,Position from StatusViewColumn  
-	where RoleID=@RoleID and ClassType=@PageType and isListStatus=1 AND ISNULL(isHidden,0)<>1  
+	where RoleID=@RoleID and ClassType=@PageType and isListStatus=1 AND ISNULL(isHidden,0)<>1  and ((@EnableTicketTypeConfig = 'TRUE' AND @PageType='TicketStatus' AND CharIndex(',' + convert(varchar,LinkTo) +',' ,  ',' + @TicketTypeList + ',') > 0) OR ((@EnableTicketTypeConfig = 'FALSE' OR @PageType!='TicketStatus') AND LinkTo IS NULL))  
 END  
 
 --Set colours and positions:  
