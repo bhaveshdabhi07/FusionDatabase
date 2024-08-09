@@ -112,6 +112,8 @@
   [CreatedDate] [datetime] NULL,
   [EntityID] [int] NULL,
   [EntityContactID] [int] NULL,
+  [DriverID] [int] NULL,
+  [FleetAdminID] [int] NULL,
   CONSTRAINT [PK_FleetDetails] PRIMARY KEY CLUSTERED ([fleetID])
 )
 ON [PRIMARY]
