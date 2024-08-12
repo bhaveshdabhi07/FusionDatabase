@@ -29,8 +29,8 @@ AS
 Created by        :     Bhavesh Dabhi
 Created date      :     2018-11-05
 Last modified by  :     BHAVESH DABHI
-Last modified     :     2020-04-23
-Comments          :     Added new columns for performance ratings
+Last modified     :     2024-08-12
+Comments          :     Changed contract type display for contract
 
 ***************************************************************************/
 
@@ -85,9 +85,7 @@ BEGIN
 		FROM (
 			select *,CT.Value as ContractType from
 			(select u.UserID,s.Firstname + ' '+s.Surname as StaffName,s.Firstname,s.Surname,s.StaffNum as StaffNumber,s.NickName as FullName,pc.Year, RC.Value as ReportCategory,D.Value as Division,
-			(select TOP 1 pmcc.ContractType
-			from PerformanceMgmtComplete pmcc 
-			 where Year = pc.Year and pmcc.UserId = pc.UserId and pmcc.Section = 1 and ISNULL(pmcc.ContractType,0) = ISNULL(pc.ContractType,0) order by pmcc.CreateDate desc) as ContractTypeID,
+			pc.ContractType as ContractTypeID,
 			OL.Value as OccLevel, 
 			OC.Value as OccCat,
 			s.StaffID,RC.LookupID as ReportCategoryID,OL.LookupID as OccLevelID,OC.LookupID as OccCatID,s.Ext as DepartmentCode,P.Value as Position,(CASE WHEN s.isActive = 1 THEN 'Active' ELSE 'In Active' END) as StaffStatus,
@@ -192,9 +190,7 @@ BEGIN
 				select *,CT.Value as ContractType from 
 				(select u.UserID,s.Firstname + ' '+s.Surname as StaffName,s.Firstname,s.Surname,s.StaffNum as StaffNumber,s.NickName as FullName,pc.Year,RC.Value as ReportCategory,D.Value as Division,
 				OL.Value as OccLevel, OC.Value as OccCat,s.StaffID,RC.LookupID as ReportCategoryID,
-				(select TOP 1 pmcc.ContractType
-				from PerformanceMgmtComplete pmcc 
-				 where Year = pc.Year and pmcc.UserId = pc.UserId and pmcc.Section = 1 and ISNULL(pmcc.ContractType,0) = ISNULL(pc.ContractType,0) order by pmcc.CreateDate desc) as ContractTypeID,
+				pc.ContractType as ContractTypeID,
 				OL.LookupID as OccLevelID,OC.LookupID as OccCatID,s.Ext as DepartmentCode,P.Value as Position,(CASE WHEN s.isActive = 1 THEN 'Active' ELSE 'In Active' END) as StaffStatus,
 				(CONVERT(varchar(50),pc.Year) + ' - ' + (CONVERT(varchar(50),pc.Year + 1))) as DisplayYear,
 				ISNULL((select TOP 1 (CASE 
@@ -297,9 +293,7 @@ BEGIN
 				select *,CT.Value as ContractType from 
 				(select u.UserID,s.Firstname + ' '+s.Surname as StaffName,s.Firstname,s.Surname,s.StaffNum as StaffNumber,s.NickName as FullName,pc.Year,RC.Value as ReportCategory,D.Value as Division,
 				OL.Value as OccLevel, OC.Value as OccCat,s.StaffID,RC.LookupID as ReportCategoryID,
-				(select TOP 1 pmcc.ContractType
-				from PerformanceMgmtComplete pmcc 
-				 where Year = pc.Year and pmcc.UserId = pc.UserId and pmcc.Section = 1 and ISNULL(pmcc.ContractType,0) = ISNULL(pc.ContractType,0) order by pmcc.CreateDate desc) as ContractTypeID,
+				pc.ContractType as ContractTypeID,
 				OL.LookupID as OccLevelID,OC.LookupID as OccCatID,s.Ext as DepartmentCode,P.Value as Position,(CASE WHEN s.isActive = 1 THEN 'Active' ELSE 'In Active' END) as StaffStatus,
 				(CONVERT(varchar(50),pc.Year) + ' - ' + (CONVERT(varchar(50),pc.Year + 1))) as DisplayYear,
 				ISNULL((select TOP 1 (CASE 
