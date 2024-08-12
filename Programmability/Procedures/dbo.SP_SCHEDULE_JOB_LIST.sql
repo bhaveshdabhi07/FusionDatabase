@@ -34,7 +34,7 @@ Created by        :     Bhavesh Dabhi
 Created date      :     2019/06/18
 Last modified by  :     Bhavesh Dabhi
 Last modified     :     2024/08/08
-Comments          :     Corrected the ID for Job technician
+Comments          :     Corrected the ID for Job technician and also added AdditionalDate 1 to Additional Date 3
 ***************************************************************************/
 
 Declare @IsJobManager bit
@@ -163,7 +163,10 @@ SELECT
       (CASE WHEN @JobID is not null AND V.JobID = @JobID THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsDefault,
 	  dbo.JobHasActivity(V.JobID,@UserID,(CASE WHEN @IsAdmin = 1 OR @IsJobManager = 1 THEN CAST(1 as bit) ELSE @IsAdmin END)) as JobHasActivity,
 V.EntityID,
-(SELECT TOP 1 pc.EntityContactID FROM ProjContacts pc WHERE ProjectID = V.JobID) as EntityContactID
+(SELECT TOP 1 pc.EntityContactID FROM ProjContacts pc WHERE ProjectID = V.JobID) as EntityContactID,
+V.AdditionalDate1,
+V.AdditionalDate2,
+V.AdditionalDate3
 from V_JOB_LIST V
 left join Projects p on V.CreatedFromProjectID = p.ProjectID
 where ISNULL(V.TechnicianIDS,'') != '' AND
@@ -216,5 +219,8 @@ V.JobID,
 	 V.JobTypeID,
 	 V.JobAddress,
 	 V.ClientPO,
-	 V.DueDate
+	 V.DueDate,
+	 V.AdditionalDate1,
+	 V.AdditionalDate2,
+	 V.AdditionalDate3
 GO
