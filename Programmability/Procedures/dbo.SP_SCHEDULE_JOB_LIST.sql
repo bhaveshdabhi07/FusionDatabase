@@ -198,29 +198,4 @@ and (@Description is null or @Description = '' OR V.Description LIKE '%'+@Descri
 and (@EntityName is Null OR @EntityName = '' OR V.Company LIKE '%'+@EntityName+'%' OR V.InvoiceEntity LIKE '%'+@EntityName+'%')
 and (@MachineDetails is null or @MachineDetails = '' OR V.JobID IN (select DISTINCT JobID from @JobIDs))
 and (@RNS is null or @RNS = '' OR V.JobID IN (select DISTINCT JobID from @JobIDs))
-group by 
-V.JobID,
-    V.ProjectName,
-	V.DateStart,
-    V.DateEnd,
-	V.JobType,
-	V.JobSubType,
-	V.EntityContacts,
-	V.JobNo,
-    V.Company,
-    V.Description,
-    V.Address,
-	V.JobCode,
-    V.JobStatus,
-	V.EntityID,
-	V.TechnicianIDS,
-	V.JobEngineer,
-	V.JobStatusID,
-	 V.JobTypeID,
-	 V.JobAddress,
-	 V.ClientPO,
-	 V.DueDate,
-	 V.AdditionalDate1,
-	 V.AdditionalDate2,
-	 V.AdditionalDate3
 GO
