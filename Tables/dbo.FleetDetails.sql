@@ -127,3 +127,11 @@ GO
 ALTER TABLE [dbo].[FleetDetails]
   ADD CONSTRAINT [FK_FleetDetails_Lookup] FOREIGN KEY ([LicenceTypeID]) REFERENCES [dbo].[Lookup] ([LookupID])
 GO
+
+ALTER TABLE [dbo].[FleetDetails]
+  ADD CONSTRAINT [FK_FleetDetails_Staff] FOREIGN KEY ([DriverID]) REFERENCES [dbo].[Staff] ([StaffID])
+GO
+
+ALTER TABLE [dbo].[FleetDetails]
+  ADD CONSTRAINT [FK_FleetDetails_Staff1] FOREIGN KEY ([FleetAdminID]) REFERENCES [dbo].[Staff] ([StaffID])
+GO
