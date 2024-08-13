@@ -24,7 +24,8 @@ CREATE PROCEDURE [dbo].[SP_SCHEDULE_JOB_LIST](
 @EntityName nvarchar(max),
 @MachineDetails nvarchar(max),
 @RNS nvarchar(max),
-@ProjectName nvarchar(max) = null
+@ProjectName nvarchar(max) = null,
+@FilterJobsFor varchar(100) = null
 )
 
 AS
@@ -33,8 +34,8 @@ AS
 Created by        :     Bhavesh Dabhi
 Created date      :     2019/06/18
 Last modified by  :     Bhavesh Dabhi
-Last modified     :     2024/08/08
-Comments          :     Corrected the ID for Job technician and also added AdditionalDate 1 to Additional Date 3
+Last modified     :     2024/08/13
+Comments          :     Added Filter Jobs for
 ***************************************************************************/
 
 Declare @IsJobManager bit
@@ -135,6 +136,46 @@ Begin
        select LookupID from ClientUserConfig where UserID = @UserID AND Type = 'ProjectState'
 End
 
+Declare @FilterJobsDates Table
+(
+  CustomerDueDate datetime
+)
+
+IF(ISNULL(@FilterJobsFor,'') != '')
+BEGIN
+	IF(@FilterJobsFor = 'today')
+	BEGIN
+		insert into @FilterJobsDates
+		values(GETDATE())
+	END
+	ELSE IF(@FilterJobsFor = 'tomorrow')
+	BEGIN
+		insert into @FilterJobsDates
+		values(DATEADD(day, 1, GETDATE()))
+	END
+	ELSE IF(@FilterJobsFor = 'todaytomorrow')
+	BEGIN
+		insert into @FilterJobsDates
+		values(GETDATE()),
+		(DATEADD(day, 1, GETDATE()))
+	END
+	ELSE IF(@FilterJobsFor = 'next3days')
+	BEGIN
+		insert into @FilterJobsDates
+		values(GETDATE()),
+		(DATEADD(day, 1, GETDATE())),
+		(DATEADD(day, 2, GETDATE()))
+	END
+	ELSE IF(@FilterJobsFor = 'next4days')
+	BEGIN
+		insert into @FilterJobsDates
+		values(GETDATE()),
+		(DATEADD(day, 1, GETDATE())),
+		(DATEADD(day, 2, GETDATE())),
+		(DATEADD(day, 3, GETDATE()))
+	END
+END
+
 DECLARE @CancelID int
 set @CancelID = (select LookupID from Lookup where Class = 'ProjectState' AND Value = 'Cancelled')
 
@@ -171,7 +212,7 @@ from V_JOB_LIST V
 left join Projects p on V.CreatedFromProjectID = p.ProjectID
 where ISNULL(V.TechnicianIDS,'') != '' AND
 ((select count(*) from @SecurityJobTechnician) = 0 or V.JobID in (select JobID from @SecurityJobTechnician))
-AND (@CancelID is null OR V.JobStatusID != @CancelID)
+AND (@CancelID is null OR ISNULL(V.JobStatusID,0) != @CancelID)
 AND (@IsAdmin = 1 OR @IsJobManager = 1 OR V.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))
 and (@DateFrom is null or @DateFrom = '' OR CAST(V.DateStart as Date) >= CAST(@DateFrom as Date))
 and (@DateTo is null or @DateTo = '' OR CAST(V.DateEnd as Date) <= CAST(@DateTo as Date))
@@ -186,6 +227,7 @@ and (@Technicians is null or @Technicians = '' OR V.JobID IN (select DISTINCT Jo
 and (@Divisions is null or @Divisions = '' OR CharIndex(',' + convert(varchar,V.DivID ) +',' ,  ',' + @Divisions + ',') > 0)
 and (@Asset is null or @Asset = '' OR CharIndex(',' + convert(varchar,V.MasterAssetID ) +',' ,  ',' + @Asset + ',') > 0)
 and (@Vehicle is null or @Vehicle = '' OR CharIndex(',' + convert(varchar,V.Vehicle ) +',' ,  ',' + @Vehicle + ',') > 0)
+and (ISNULL(@FilterJobsFor,'') = '' OR CAST(V.DueDate as date) IN (select CAST(CustomerDueDate as date) from @FilterJobsDates))
 and (V.DateStart is not null AND V.DateEnd is not null AND 
 ((CAST(V.DateStart as Date) >= CAST(@StartDate as Date) AND CAST(V.DateStart as Date) < CAST(@EndDate as Date)) OR
 (CAST(V.DateEnd as Date) >= CAST(@StartDate as Date) AND CAST(V.DateEnd as Date) < CAST(@EndDate as Date)) OR
