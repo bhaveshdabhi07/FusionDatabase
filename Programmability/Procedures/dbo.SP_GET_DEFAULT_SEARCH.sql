@@ -1,7 +1,7 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
 CREATE PROCEDURE [dbo].[SP_GET_DEFAULT_SEARCH]
-@UserLevelID int,
+@UserLevelID int = null,
 @Module varchar(500),
 @Page varchar(500),
 @SearchPage varchar(500),
@@ -11,8 +11,8 @@ AS
 Created by        :      
 Created date      :     
 Last modified by  :     Bhavesh Dabhi
-Last modified     :     2024/07/27
-Comments		  :		Added IsDisable and DefaultValue in the list
+Last modified     :     2024/08/13
+Comments		  :		Made userlevelid nullable
 ***************************************************************************/
 select 
 ols.LabelID,
@@ -26,7 +26,7 @@ ISNULL(dps.IsDisable,0) as IsDisable,
 ISNULL(dps.DefaultValue,'') as DefaultValue
 from OnlineLabelSetup ols
 left join (select * from DefaultPageSearch 
-where UserLevelID = @UserLevelID AND PageName = @SearchPage)
+where ((@UserLevelID IS NULL AND UserLevelID IS NULL) OR (@UserLevelID IS NOT NULL AND UserLevelID = @UserLevelID)) AND PageName = @SearchPage)
 dps on ols.LabelID = dps.LabelID
 
 where ols.Module = @Module AND ols.Page = @Page
