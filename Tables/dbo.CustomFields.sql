@@ -21,6 +21,7 @@
   [TempID] [int] NULL,
   [Order] [int] NULL,
   [UserLevelID] [int] NULL,
+  [IsUserSignature] [bit] NULL,
   CONSTRAINT [PK_CustomFields] PRIMARY KEY CLUSTERED ([CustomFieldID])
 )
 ON [PRIMARY]

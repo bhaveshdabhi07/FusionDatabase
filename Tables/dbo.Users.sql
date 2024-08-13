@@ -145,6 +145,7 @@
   [UpdatePasswordOnLogin] [bit] NULL,
   [IgnoreOTPOnLogin] [bit] NULL,
   [IsNotSystemUser] [bit] NULL,
+  [SignatureImage] [varchar](200) NULL,
   CONSTRAINT [PK_Users] PRIMARY KEY CLUSTERED ([UserID])
 )
 ON [PRIMARY]

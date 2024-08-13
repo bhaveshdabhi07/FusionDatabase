@@ -54,7 +54,8 @@ WITH CustomFieldTable AS
 	cffv.CustomFieldID,
 	cffv.ImagePath,
 	cffv.[Signature],
-	cffv.tempID
+	cffv.tempID,
+	cffv.UserSignaturePath
 	from CustomFieldValues cffv
 	where EntityID = @EntityID --does not use charindex anymore. VERY IMPORTANT, DO NOT CHANGE BACK, it will cost 10000% performance loss
 	AND (CapturedType = @FormID or @FormID is null)
@@ -68,7 +69,8 @@ select
 	ISNULL(cfv.ImagePath,'') as ImagePath,
 	ISNULL(cfv.[Signature],'') as [Signature],
 	cfv.CustomFieldValueID,
-	cfv.tempID
+	cfv.tempID,
+	ISNULL(cfv.UserSignaturePath,'') as UserSignaturePath
 from
 (
 	select
@@ -88,7 +90,8 @@ from
 	ISNULL(cf.SignatureRequired,0) as [SignatureRequired],
 	ISNULL(cf.ImageRequired,0) as [ImageRequired],
 	ll.IsActive as IsMinimized,
-	cf.[Order]
+	cf.[Order],
+	ISNULL(cf.IsUserSignature,0) as [IsUserSignature]
 	from Lookup l
 	join LinkLookup ll
 	on l.LookupID = ll.LinkedTo
