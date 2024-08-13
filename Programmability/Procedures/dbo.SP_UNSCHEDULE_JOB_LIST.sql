@@ -26,7 +26,8 @@ CREATE PROCEDURE [dbo].[SP_UNSCHEDULE_JOB_LIST](
 @RNS nvarchar(max),
 @DueStartDate DateTime,
 @DueEndDate DateTime,
-@ProjectName nvarchar(max) = null
+@ProjectName nvarchar(max) = null,
+@FilterJobsFor varchar(100) = null
 )
 
 AS
@@ -35,8 +36,8 @@ AS
 Created by        :     Bhavesh Dabhi
 Created date      :     2019/06/17
 Last modified by  :     Bhavesh Dabhi	
-Last modified     :     2020/20/23
-Comments          :     Added job type and job status security
+Last modified     :     2024/08/13
+Comments          :     Added Filter Jobs for
 ***************************************************************************/
 
 
@@ -118,6 +119,47 @@ Begin
 	   Insert into @tblJobStatus
        select LookupID from ClientUserConfig where UserID = @UserID AND Type = 'ProjectState'
 End
+
+Declare @FilterJobsDates Table
+(
+  CustomerDueDate datetime
+)
+
+IF(ISNULL(@FilterJobsFor,'') != '')
+BEGIN
+	IF(@FilterJobsFor = 'today')
+	BEGIN
+		insert into @FilterJobsDates
+		values(GETDATE())
+	END
+	ELSE IF(@FilterJobsFor = 'tomorrow')
+	BEGIN
+		insert into @FilterJobsDates
+		values(DATEADD(day, 1, GETDATE()))
+	END
+	ELSE IF(@FilterJobsFor = 'todaytomorrow')
+	BEGIN
+		insert into @FilterJobsDates
+		values(GETDATE()),
+		(DATEADD(day, 1, GETDATE()))
+	END
+	ELSE IF(@FilterJobsFor = 'next3days')
+	BEGIN
+		insert into @FilterJobsDates
+		values(GETDATE()),
+		(DATEADD(day, 1, GETDATE())),
+		(DATEADD(day, 2, GETDATE()))
+	END
+	ELSE IF(@FilterJobsFor = 'next4days')
+	BEGIN
+		insert into @FilterJobsDates
+		values(GETDATE()),
+		(DATEADD(day, 1, GETDATE())),
+		(DATEADD(day, 2, GETDATE())),
+		(DATEADD(day, 3, GETDATE()))
+	END
+END
+
 
 Declare @StatusViewColumn Table
 (
@@ -248,7 +290,7 @@ Left join @StatusViewColumn svc on V.JobStatusID = svc.StatusID
 left join Projects p on V.CreatedFromProjectID = p.ProjectID
 
 where
-(@CancelID is null OR V.JobStatusID != @CancelID)
+(@CancelID is null OR ISNULL(V.JobStatusID,0) != @CancelID)
 
 AND (@IsAdmin = 1 OR V.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))
 
@@ -284,6 +326,8 @@ and (@JobManagerID is null or @JobManagerID = '' OR CharIndex(',' + convert(varc
 and (@JobEngineerID is null or @JobEngineerID = '' OR CharIndex(',' + convert(varchar,V.EngineerID) +',' ,  ',' + @JobEngineerID + ',') > 0)
 
 and (@JobSubTypeID is null or @JobSubTypeID = '' OR CharIndex(',' + convert(varchar,V.JobSubTypeID ) +',' ,  ',' + @JobSubTypeID + ',') > 0)
+
+and (ISNULL(@FilterJobsFor,'') = '' OR CAST(V.DueDate as date) IN (select CAST(CustomerDueDate as date) from @FilterJobsDates))
 
 and (@Description is null or @Description = '' OR V.Description LIKE '%'+@Description+'%' OR V.ClientPO LIKE '%'+@Description+'%')
 
