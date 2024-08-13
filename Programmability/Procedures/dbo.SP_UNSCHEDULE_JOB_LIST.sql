@@ -37,7 +37,7 @@ Created by        :     Bhavesh Dabhi
 Created date      :     2019/06/17
 Last modified by  :     Bhavesh Dabhi	
 Last modified     :     2024/08/13
-Comments          :     Added Filter Jobs for
+Comments          :     Added Additional dates 
 ***************************************************************************/
 
 
@@ -170,7 +170,7 @@ Position int
 
 insert into @StatusViewColumn
 select StatusID,StatusColor,Position from StatusViewColumn
-where UserID=@UserID and ClassType='ProjectState' and isListStatus=1
+where UserID=@UserID and ClassType='ProjectState' and isListStatus=1 and ((@EnableJobTypeConfig = 'TRUE' AND CharIndex(',' + convert(varchar,LinkTo) +',' ,  ',' + @JobTypeID + ',') > 0) OR ((@EnableJobTypeConfig = 'FALSE') AND LinkTo IS NULL))  
 
 Declare @UserCount int=0
 set @UserCount=(SELECT COUNT(*) FROM @StatusViewColumn)
@@ -178,7 +178,7 @@ if @UserCount = 0
 BEGIN
 insert into @StatusViewColumn
 select StatusID,StatusColor,Position from StatusViewColumn
-where RoleID=@RoleID and ClassType='ProjectState' and isListStatus=1
+where RoleID=@RoleID and ClassType='ProjectState' and isListStatus=1 and ((@EnableJobTypeConfig = 'TRUE' AND CharIndex(',' + convert(varchar,LinkTo) +',' ,  ',' + @JobTypeID + ',') > 0) OR ((@EnableJobTypeConfig = 'FALSE') AND LinkTo IS NULL))  
 END
 
 DECLARE @CancelID int
@@ -220,7 +220,10 @@ CREATE TABLE #TEMP
 	   TechnicianWithImages nvarchar(max),
 	   JobHasActivity VARCHAR(4000),
 	   EntityID int,
-	   EntityContactIDs nvarchar(max)
+	   EntityContactIDs nvarchar(max),
+	   AdditionalDate1 datetime,
+	   AdditionalDate2 datetime,
+	   AdditionalDate3 datetime
 )
 
 INSERT INTO #TEMP
@@ -284,7 +287,10 @@ STUFF((SELECT ', ' + CAST(pc.EntityContactID AS VARCHAR(max)) [text()]
          FROM ProjContacts pc
          WHERE ProjectID = V.JobID
          FOR XML PATH(''), TYPE) 
-        .value('.','NVARCHAR(MAX)'),1,2,' ') as EntityContactIDs
+        .value('.','NVARCHAR(MAX)'),1,2,' ') as EntityContactIDs,
+		V.AdditionalDate1,
+		V.AdditionalDate2,
+		V.AdditionalDate3
 from V_JOB_LIST V
 Left join @StatusViewColumn svc on V.JobStatusID = svc.StatusID
 left join Projects p on V.CreatedFromProjectID = p.ProjectID
