@@ -30,8 +30,8 @@ AS
 Created by        :     Bhavesh Dabhi
 Created date      :     2018-11-05
 Last modified by  :     BHAVESH DABHI
-Last modified     :     2020-04-23
-Comments          :     Added new columns for performance ratings
+Last modified     :     2024-08-12
+Comments          :     Changed contract type display for contract
 
 ***************************************************************************/
 
@@ -89,10 +89,7 @@ BEGIN
 			(select OccCat from Staff where StaffID = A.StaffID))as OccCatID,
 			ISNULL(ISNULL((select TOP 1 OccLevel from StaffContractLog scl where A.STaffID = scl.STaffID AND A.FirstContractDate > scl.DateChanged order by scl.DateChanged desc),
 			(select TOP 1 OccLevel from StaffContractLog scl where A.STaffID = scl.STaffID AND A.FirstContractDate < scl.DateChanged order by scl.DateChanged)),
-			(select OccLevel from Staff where StaffID = A.StaffID)) as OccLevelID,
-			ISNULL(ISNULL((select TOP 1 ContractType from StaffContractLog scl where A.STaffID = scl.STaffID AND A.FirstContractDate > scl.DateChanged order by scl.DateChanged desc),
-			(select TOP 1 ContractType from StaffContractLog scl where A.STaffID = scl.STaffID AND A.FirstContractDate < scl.DateChanged order by scl.DateChanged)),
-			(select ContractType from Staff where StaffID = A.StaffID)) as ContractTypeID
+			(select OccLevel from Staff where StaffID = A.StaffID)) as OccLevelID
 			from 
 			(select u.UserID,s.Firstname + ' '+s.Surname as StaffName,s.Firstname,s.Surname,s.StaffNum as StaffNumber,s.NickName as FullName,pc.Year,RC.Value as ReportCategory,D.Value as Division,
 			s.StaffID,RC.LookupID as ReportCategoryID,s.Ext as DepartmentCode,P.Value as Position,(CASE WHEN s.isActive = 1 THEN 'Active' ELSE 'In Active' END) as StaffStatus,
@@ -120,7 +117,8 @@ BEGIN
 			order by ISNULL(ptu.Position,2147483647)
 			FOR XML PATH ('')), 1, 1, '') as Manager,
 			(select Top 1 ID from PerformanceMgmtComplete where UserId = pc.UserId AND Year = pc.Year AND Section = 3 order by CreateDate desc) as FinalContractID,
-			(select Top 1 CreateDate from PerformanceMgmtComplete where UserId = pc.UserId AND Year = pc.Year AND Section = 1 order by CreateDate desc) as FirstContractDate
+			(select Top 1 CreateDate from PerformanceMgmtComplete where UserId = pc.UserId AND Year = pc.Year AND Section = 1 order by CreateDate desc) as FirstContractDate,
+			pc.ContractType as ContractTypeID
 			from PerformanceMgmtComplete pc 
 			JOIN Users u on pc.UserId = u.UserID
 			JOIN Staff s on u.StaffID = s.StaffID
@@ -203,10 +201,7 @@ BEGIN
 				(select OccCat from Staff where StaffID = A.StaffID))as OccCatID,
 				ISNULL(ISNULL((select TOP 1 OccLevel from StaffContractLog scl where A.STaffID = scl.STaffID AND A.FirstContractDate > scl.DateChanged order by scl.DateChanged desc),
 				(select TOP 1 OccLevel from StaffContractLog scl where A.STaffID = scl.STaffID AND A.FirstContractDate < scl.DateChanged order by scl.DateChanged)),
-				(select OccLevel from Staff where StaffID = A.StaffID)) as OccLevelID,
-				ISNULL(ISNULL((select TOP 1 ContractType from StaffContractLog scl where A.STaffID = scl.STaffID AND A.FirstContractDate > scl.DateChanged order by scl.DateChanged desc),
-				(select TOP 1 ContractType from StaffContractLog scl where A.STaffID = scl.STaffID AND A.FirstContractDate < scl.DateChanged order by scl.DateChanged)),
-				(select ContractType from Staff where StaffID = A.StaffID)) as ContractTypeID
+				(select OccLevel from Staff where StaffID = A.StaffID)) as OccLevelID
 				from
 				(select u.UserID,s.Firstname + ' '+s.Surname as StaffName,s.Firstname,s.Surname,s.StaffNum as StaffNumber,s.NickName as FullName,pc.Year,RC.Value as ReportCategory,D.Value as Division,
 				s.StaffID,RC.LookupID as ReportCategoryID,s.Ext as DepartmentCode,P.Value as Position,(CASE WHEN s.isActive = 1 THEN 'Active' ELSE 'In Active' END) as StaffStatus,
@@ -234,7 +229,8 @@ BEGIN
 				order by ISNULL(ptu.Position,2147483647)
 				FOR XML PATH ('')), 1, 1, '') as Manager,
 				(select Top 1 ID from PerformanceMgmtComplete where UserId = pc.UserId AND Year = pc.Year AND Section = 3 order by CreateDate desc) as FinalContractID,
-				(select Top 1 CreateDate from PerformanceMgmtComplete where UserId = pc.UserId AND Year = pc.Year AND Section = 1 order by CreateDate desc) as FirstContractDate
+				(select Top 1 CreateDate from PerformanceMgmtComplete where UserId = pc.UserId AND Year = pc.Year AND Section = 1 order by CreateDate desc) as FirstContractDate,
+				pc.ContractType as ContractTypeID
 				from UserDivisions ud 
 				JOIN UserDivisions udd on udd.DivisionID = ud.DivisionID
 				JOIN Users u on u.UserID = udd.UserID
@@ -317,10 +313,7 @@ BEGIN
 				(select OccCat from Staff where StaffID = A.StaffID))as OccCatID,
 				ISNULL(ISNULL((select TOP 1 OccLevel from StaffContractLog scl where A.STaffID = scl.STaffID AND A.FirstContractDate > scl.DateChanged order by scl.DateChanged desc),
 				(select TOP 1 OccLevel from StaffContractLog scl where A.STaffID = scl.STaffID AND A.FirstContractDate < scl.DateChanged order by scl.DateChanged)),
-				(select OccLevel from Staff where StaffID = A.StaffID)) as OccLevelID,
-				ISNULL(ISNULL((select TOP 1 ContractType from StaffContractLog scl where A.STaffID = scl.STaffID AND A.FirstContractDate > scl.DateChanged order by scl.DateChanged desc),
-				(select TOP 1 ContractType from StaffContractLog scl where A.STaffID = scl.STaffID AND A.FirstContractDate < scl.DateChanged order by scl.DateChanged)),
-				(select ContractType from Staff where StaffID = A.StaffID)) as ContractTypeID
+				(select OccLevel from Staff where StaffID = A.StaffID)) as OccLevelID
 				from
 				(select u.UserID,s.Firstname + ' '+s.Surname as StaffName,s.Firstname,s.Surname,s.StaffNum as StaffNumber,s.NickName as FullName,pc.Year,RC.Value as ReportCategory,D.Value as Division,
 				s.StaffID,RC.LookupID as ReportCategoryID,s.Ext as DepartmentCode,P.Value as Position,(CASE WHEN s.isActive = 1 THEN 'Active' ELSE 'In Active' END) as StaffStatus,
@@ -348,7 +341,8 @@ BEGIN
 				order by ISNULL(ptu.Position,2147483647)
 				FOR XML PATH ('')), 1, 1, '') as Manager,
 				(select Top 1 ID from PerformanceMgmtComplete where UserId = pc.UserId AND Year = pc.Year AND Section = 3 order by CreateDate desc) as FinalContractID,
-				(select Top 1 CreateDate from PerformanceMgmtComplete where UserId = pc.UserId AND Year = pc.Year AND Section = 1 order by CreateDate desc) as FirstContractDate
+				(select Top 1 CreateDate from PerformanceMgmtComplete where UserId = pc.UserId AND Year = pc.Year AND Section = 1 order by CreateDate desc) as FirstContractDate,
+				pc.ContractType as ContractTypeID
 				from PerformanceMgmtComplete pc 
 				JOIN Users u on pc.UserId = u.UserID
 				LEFT JOIN (select * from PerformanceMgmtTeam pt where pt.ModuleType = (CASE WHEN pt.ModuleType is null AND @ModuleType = 1 THEN pt.ModuleType ELSE @ModuleType END)) pmt on u.UserID = pmt.UserID
