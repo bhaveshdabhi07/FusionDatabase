@@ -1328,7 +1328,7 @@ BEGIN
 	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes])
 	SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
 	M.DivisionID, null  as [ClientID], null as [ContactID], M.ServicePartnerID as [SupplierID], S.InvoiceTo  as [SupplierContactID],
-	null as [AssigneeID],null as CreatedBy,  null  as [ManagerUserID], null   as [ClientManagerUserID],
+	U.UserID as [AssigneeID],null as CreatedBy,   UMU.UserID  as [ManagerUserID], null   as [ClientManagerUserID],
 	'frmFleet',null DocNo , LS.Value as [Status], LT.Value as [Type], null   as [Notes]
 	FROM FleetDetails M
 	LEFT JOIN (SELECT EntityID, InvoiceTo  FROM Entity ) S
@@ -1337,6 +1337,14 @@ BEGIN
 		ON LS.LookupID = M.StatusID
 	LEFT JOIN Lookup LT
 		ON LT.LookupID = M.ServiceInterval 
+	LEFT JOIN Staff Stf
+		ON Stf.StaffID = M.DriverID 
+	LEFT JOIN Users U
+		ON STF.StaffID = U.StaffID 
+	LEFT JOIN Staff UM
+		ON UM.StaffID=M.FleetAdminID
+	LEFT JOIN Users UMU
+		ON UM.StaffID = UMU.StaffID 
 	WHERE M.fleetID = @TriggerID 
 END
 
@@ -1355,16 +1363,43 @@ BEGIN
 	LEFT JOIN Lookup LS
 		ON LS.LookupID = FF.FineStatusID
 	LEFT JOIN Lookup LT
-		ON LT.LookupID = M.ServiceInterval 
+		ON LT.LookupID = FF.FineTypeID 
 	LEFT JOIN Staff Stf
-		ON FF.DriverStaffID = Stf.StaffID 
+		ON Stf.StaffID = FF.DriverStaffID
 	LEFT JOIN Users U
 		ON STF.StaffID = U.StaffID 
 	LEFT JOIN Staff UM
-		ON UM.StaffID=FF.DriverStaffID
+		ON UM.StaffID=M.FleetAdminID
 	LEFT JOIN Users UMU
 		ON UM.StaffID = UMU.StaffID 
 	WHERE FF.FleetFineID = @TriggerID 
+END
+
+IF lower(@TriggerArea) = 'fleetclaim'
+BEGIN
+	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes])
+	SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
+	M.DivisionID, null  as [ClientID], null as [ContactID], M.ServicePartnerID as [SupplierID], S.InvoiceTo  as [SupplierContactID],
+	U.UserID as [AssigneeID],null as CreatedBy,  UMU.UserID  as [ManagerUserID], null   as [ClientManagerUserID],
+	'frmFleetClaim',null DocNo , LS.Value as [Status], LT.Value as [Type], null   as [Notes]
+	FROM FleetInsuranceClaim FC
+	JOIN FleetDetails M
+		ON FC.FleetID = M.fleetID
+	LEFT JOIN (SELECT EntityID, InvoiceTo  FROM Entity ) S
+		ON M.ServicePartnerID = S.EntityID 
+	LEFT JOIN Lookup LS
+		ON LS.LookupID = FC.FleetClaimStatusID
+	LEFT JOIN Lookup LT
+		ON LT.LookupID = FC.FleetClaimTypeID
+	LEFT JOIN Staff Stf
+		ON Stf.StaffID = M.DriverID 
+	LEFT JOIN Users U
+		ON STF.StaffID = U.StaffID 
+	LEFT JOIN Staff UM
+		ON UM.StaffID=M.FleetAdminID
+	LEFT JOIN Users UMU
+		ON UM.StaffID = UMU.StaffID 
+	WHERE FC.FleetInsuranceClaimID = @TriggerID 
 END
 
 /*************************************************************************************************************************************************************************

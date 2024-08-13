@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_GET_ONLINE_AUDIT_LOG]
 @Start int,
 @Length int,
@@ -10,7 +9,8 @@ CREATE PROCEDURE [dbo].[SP_GET_ONLINE_AUDIT_LOG]
 @SearchText varchar(50) = null,
 @FilterID int = null,
 @FromDate datetime = null,
-@ToDate datetime = null
+@ToDate datetime = null,
+@TypeID int=null
 AS
 /***************************************************************************
 Created by        :  Bhavesh Dabhi  
@@ -51,12 +51,12 @@ left join OnlineLabelSetupPermission olsp on ols.LabelID = olsp.LabelID
 left join Users u on oal.UserID = u.UserID
 left join Staff s on u.StaffID = s.StaffID
 where um.ModuleName = @ModuleName
-AND olsp.UserLevelID = @UserLevelID 
+AND olsp.UserLevelID = @UserLevelID AND ((@TypeID is not null and olsp.TypeID=@TypeID) or (olsp.TypeID is null))
 AND oal.RecordID = @RecordID
 AND (@SearchText IS NULL OR oal.OldValue LIKE '%'+@SearchText+'%' OR oal.NewValue LIKE '%'+@SearchText+'%'
  OR ols.LabelName LIKE '%'+@SearchText+'%' OR olsp.LableDescription LIKE '%'+@SearchText+'%')
 AND ((@FromDate IS NULL AND @ToDate IS NULL) OR (oal.DateModified BETWEEN @FromDate AND @ToDate))
 AND   (@FilterID IS NULL OR @FilterID = 0 OR oal.DateModified >= DATEADD(day, -@FilterID, GetDate()))  
 ORDER BY oal.DateModified DESC  
-OFFSET @Start ROWS FETCH NEXT @Length ROWS ONLY  
+OFFSET @Start ROWS FETCH NEXT @Length ROWS ONLY
 GO
