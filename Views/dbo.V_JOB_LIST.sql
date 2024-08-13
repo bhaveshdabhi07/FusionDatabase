@@ -117,10 +117,11 @@ proj.CreatedFromProjectID,
 hc.Company as HoldingCompany,
 proj.ProjPriority,
 pp.Value as PriorityName,
-proj.LeadID
+proj.LeadID,
+proj.AdditionalDate1,
+proj.AdditionalDate2,
+proj.AdditionalDate3
 from Projects proj
-Left Join JobTechnician JTT ON proj.ProjectID = JTT.ProjectID
-Left Join Staff S ON JTT.StaffID = S.StaffID
 left join Staff stf on proj.ProjectManagerID = stf.StaffID
 left join Users cb on proj.CreatedBy = cb.UserID
 left join Users je on proj.EngineerID = je.UserID

@@ -33,8 +33,8 @@ AS
 Created by        :     Bhavesh Dabhi
 Created date      :     2019/06/18
 Last modified by  :     Bhavesh Dabhi
-Last modified     :     2020/11/23
-Comments          :     Added job type and job status security
+Last modified     :     2024/08/08
+Comments          :     Corrected the ID for Job technician and also added AdditionalDate 1 to Additional Date 3
 ***************************************************************************/
 
 Declare @IsJobManager bit
@@ -72,10 +72,11 @@ Declare @DivEntityIDs Table
 
 Declare @SecurityJobTechnician Table
 (
-  JobTechnician int
+  JobIDs int
 )
-Declare @TechCount int
-select @TechCount=Count(LookupID) from ClientUserConfig where UserID=@UserID and Type='JobTechnician'
+insert into @SecurityJobTechnician
+select jt.ProjectID from ClientUserConfig cu join JobTechnician jt on cu.LookupID = jt.StaffID where UserID=@UserID and Type='JobTechnician'
+
 
 if(@IsAdmin != 1 AND @IsJobManager != 1)
 Begin
@@ -142,9 +143,6 @@ SELECT
        V.ProjectName as JobName,
 	   V.DateStart as StartDate,
        V.DateEnd as EndDate,
-	   s.StaffID,
-	   s.Firstname +' '+s.Surname as StaffName,
-	   s.StaffPicture,
 	   V.JobType as JobTypeName,
 	   V.JobSubType as JobSubTypeName,
 	   V.EntityContacts as CompanyContact,
@@ -155,7 +153,7 @@ SELECT
 	   V.JobCode,
        V.JobStatus,
 	   V.EntityID,
-	   jt.JobTechnicianID as JobTechID,
+	   V.TechnicianIDS,
 	   V.JobEngineer,
 	  ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = V.JobStatusID AND isListStatus = 1 AND ClassType = 'ProjectState' and ((@EnableJobTypeConfig = 'TRUE' AND LinkTo = V.JobTypeID) OR (@EnableJobTypeConfig = 'FALSE' AND LinkTo IS NULL)) ),
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleID AND StatusID = V.JobStatusID AND isListStatus = 1 AND ClassType = 'ProjectState' and ((@EnableJobTypeConfig = 'TRUE' AND LinkTo = V.JobTypeID) OR (@EnableJobTypeConfig = 'FALSE' AND LinkTo IS NULL)) ),'#000000')) as StatusColor,
@@ -165,62 +163,39 @@ SELECT
       (CASE WHEN @JobID is not null AND V.JobID = @JobID THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsDefault,
 	  dbo.JobHasActivity(V.JobID,@UserID,(CASE WHEN @IsAdmin = 1 OR @IsJobManager = 1 THEN CAST(1 as bit) ELSE @IsAdmin END)) as JobHasActivity,
 V.EntityID,
-(SELECT TOP 1 pc.EntityContactID FROM ProjContacts pc WHERE ProjectID = V.JobID) as EntityContactID
+(SELECT TOP 1 pc.EntityContactID FROM ProjContacts pc WHERE ProjectID = V.JobID) as EntityContactID,
+V.AdditionalDate1,
+V.AdditionalDate2,
+V.AdditionalDate3
 from V_JOB_LIST V
-JOIN JobTechnician jt on V.JobID = jt.ProjectID
-JOIN Staff s on jt.StaffID = s.StaffID
 left join Projects p on V.CreatedFromProjectID = p.ProjectID
-
-where
-(@TechCount = 0 or jt.StaffID in (select LookupID from ClientUserConfig where UserID=@UserID and Type='JobTechnician'))
-
+where ISNULL(V.TechnicianIDS,'') != '' AND
+((select count(*) from @SecurityJobTechnician) = 0 or V.JobID in (select JobID from @SecurityJobTechnician))
 AND (@CancelID is null OR V.JobStatusID != @CancelID)
-
 AND (@IsAdmin = 1 OR @IsJobManager = 1 OR V.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))
-
 and (@DateFrom is null or @DateFrom = '' OR CAST(V.DateStart as Date) >= CAST(@DateFrom as Date))
-
 and (@DateTo is null or @DateTo = '' OR CAST(V.DateEnd as Date) <= CAST(@DateTo as Date))
-
 and (@JobNo IS NULL OR Convert(varchar(50), V.JobID) LIKE '%'+@JobNo+'%' OR Convert(varchar(50), V.JobCode) LIKE '%'+@JobNo+'%')
-
 and (@ProjectName IS NULL OR Convert(varchar(50), p.ProjectID) LIKE '%'+@ProjectName+'%' OR p.ProjectNum LIKE '%'+@ProjectName+'%' OR p.ProjectName LIKE '%'+@ProjectName+'%')
-
 and (@JobTypeID is null or @JobTypeID = '' OR CharIndex(',' + convert(varchar,V.JobTypeID ) +',' ,  ',' + @JobTypeID + ',') > 0)
-
 and ((select COUNT(*) from @UserJobTypeIDs) = 0 OR V.JobTypeID IN (select JobTypeID from @UserJobTypeIDs))
-
 and (@JobStatusID is null or @JobStatusID = '' OR CharIndex(',' + convert(varchar,V.JobStatusID ) +',' ,  ',' + @JobStatusID + ',') > 0)
-
 AND (@IsAdmin = 1 OR @IsJobManager = 1 OR (select COUNT(*) from @tblJobTypes) = 0 OR V.JobTypeID IN (select JobTypeID from @tblJobTypes))
 AND (@IsAdmin = 1 OR @IsJobManager = 1 OR (select COUNT(*) from @tblJobStatus) = 0 OR V.JobStatusID IN (select JobStatusID from @tblJobStatus))
-
 and (@Technicians is null or @Technicians = '' OR V.JobID IN (select DISTINCT JobID from @JobIDs))
-
 and (@Divisions is null or @Divisions = '' OR CharIndex(',' + convert(varchar,V.DivID ) +',' ,  ',' + @Divisions + ',') > 0)
-
 and (@Asset is null or @Asset = '' OR CharIndex(',' + convert(varchar,V.MasterAssetID ) +',' ,  ',' + @Asset + ',') > 0)
-
 and (@Vehicle is null or @Vehicle = '' OR CharIndex(',' + convert(varchar,V.Vehicle ) +',' ,  ',' + @Vehicle + ',') > 0)
-
 and (V.DateStart is not null AND V.DateEnd is not null AND 
 ((CAST(V.DateStart as Date) >= CAST(@StartDate as Date) AND CAST(V.DateStart as Date) < CAST(@EndDate as Date)) OR
 (CAST(V.DateEnd as Date) >= CAST(@StartDate as Date) AND CAST(V.DateEnd as Date) < CAST(@EndDate as Date)) OR
 (CAST(@StartDate as Date) >= CAST(V.DateStart as Date) AND CAST(@EndDate as Date) <= CAST(V.DateEnd as Date))))
-
 and (@Zones is null or @Zones = '' OR V.EntityID IN (select DISTINCT EntityID from @EntityIDs))
-
 and (@JobManagerID is null or @JobManagerID = '' OR CharIndex(',' + convert(varchar,V.JobManagerID) +',' ,  ',' + @JobManagerID + ',') > 0)
-
 and (@JobEngineerID is null or @JobEngineerID = '' OR CharIndex(',' + convert(varchar,V.EngineerID) +',' ,  ',' + @JobEngineerID + ',') > 0)
-
 and (@JobSubTypeID is null or @JobSubTypeID = '' OR CharIndex(',' + convert(varchar,V.JobSubTypeID ) +',' ,  ',' + @JobSubTypeID + ',') > 0)
-
 and (@Description is null or @Description = '' OR V.Description LIKE '%'+@Description+'%' OR V.ClientPO LIKE '%'+@Description+'%')
-
 and (@EntityName is Null OR @EntityName = '' OR V.Company LIKE '%'+@EntityName+'%' OR V.InvoiceEntity LIKE '%'+@EntityName+'%')
-
 and (@MachineDetails is null or @MachineDetails = '' OR V.JobID IN (select DISTINCT JobID from @JobIDs))
-
 and (@RNS is null or @RNS = '' OR V.JobID IN (select DISTINCT JobID from @JobIDs))
 GO
