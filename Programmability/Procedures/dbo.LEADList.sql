@@ -55,9 +55,9 @@ AS
 /***************************************************************************
 Created by			:    
 Created date		:    
-Last modified by	: dylan
-Last modified		: 2024/05/22
-Comments			: added division name column and made comma seperated lists for products work (against my will)
+Last modified by	: Bhavesh Dabhi
+Last modified		: 2024/08/14
+Comments			: added Machine name in list
 ***************************************************************************/
 --Test Params
 --DECLARE @Start BIGINT = 0
@@ -325,6 +325,8 @@ CASE WHEN @SortDir = 'asc' AND @SortColumn = 34 THEN B.CreatedByName END,
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 34 THEN B.CreatedByName END desc,
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 38 THEN B.Salesboard END,
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 38 THEN B.Salesboard END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 40 THEN B.MachineName END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 40 THEN B.MachineName END desc,
 CASE WHEN @SortDir is null AND @SortColumn = 0 THEN B.DateCreated END desc
 --DateCreated
 ) AS [Key],*
@@ -424,7 +426,8 @@ FROM
 LD.SalesboardID,
 ISNULL(sb.Colour,'#373b3c') as SalesboardColor,
 proj.ProjectID,
-proj.ProjectName
+proj.ProjectName,
+ISNULL(machine.MachineNumber + ' - ','') + machine.MachineDescription as MachineName
 	FROM LeadDetails AS LD
 	LEFT JOIN (Select EntityID, VATNum, Email, Switchboard, Company From Entity) EN 
 		ON LD.EntityID = EN.EntityID
@@ -477,6 +480,8 @@ proj.ProjectName
 		ON LD.CreatedBy = CB.UserID
 	LEFT JOIN (Select StaffID, Firstname, Surname, StaffPicture From Staff) AS CBS 
 		ON CB.StaffID = CBS.StaffID
+	LEFT JOIN (Select LeadID,MAX(MachineID) as MachineID From LeadMachine group by LeadID) lm ON LD.LeadID = lm.LeadID
+LEFT JOIN (Select MachineConfigID,MachineNumber,MachineDescription From MachineDetails) machine ON lm.MachineID = machine.MachineConfigID
 	LEFT JOIN (Select EntityID, MAX(Address1) as [Address1], MAX(Address2) as Address2, MAX(City) as City, MAX(Region) as Province, MAX(Country) as Country From EntityAddress Where AddressType LIKE '%Physical%' Group By EntityID) EA
 		ON LD.EntityID = EA.EntityID
 	LEFT JOIN (Select EntityID,MAX(AddressType) as AddressType, MAX(Address1) as [Address1], MAX(Address2) as Address2, MAX(City) as City, MAX(Region) as Province, MAX(Country) as Country, MAX(Code) as Code, MAX(Address3) as Address3, MAX(Address4) as Address4 From EntityAddress Group By EntityID) EAA
@@ -641,6 +646,8 @@ CASE WHEN @SortDir = 'asc' AND @SortColumn = 34 THEN B.CreatedByName END,
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 34 THEN B.CreatedByName END desc,
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 38 THEN B.Salesboard END,
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 38 THEN B.Salesboard END desc,
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 40 THEN B.MachineName END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 40 THEN B.MachineName END desc,
 CASE WHEN @SortDir is null AND @SortColumn = 0 THEN B.DateCreated END desc
 --DateCreated
 ) AS [Key],*
@@ -734,7 +741,8 @@ SELECT
 LD.SalesboardID,
 ISNULL(sb.Colour,'#373b3c') as SalesboardColor,
 proj.ProjectID,
-proj.ProjectName
+proj.ProjectName,
+ISNULL(machine.MachineNumber + ' - ','') + machine.MachineDescription as MachineName
 FROM LeadDetails AS LD
 LEFT OUTER JOIN Entity AS EN 
 	ON LD.EntityID = EN.EntityID
@@ -787,6 +795,8 @@ LEFT OUTER JOIN Users AS CB
 	ON LD.CreatedBy = CB.UserID
 LEFT OUTER JOIN Staff AS CBS 
 	ON CB.StaffID = CBS.StaffID
+LEFT JOIN (Select LeadID,MAX(MachineID) as MachineID From LeadMachine group by LeadID) lm ON LD.LeadID = lm.LeadID
+LEFT JOIN (Select MachineConfigID,MachineNumber,MachineDescription From MachineDetails) machine ON lm.MachineID = machine.MachineConfigID
 LEFT JOIN (Select EntityID, MAX(Address1) as [Address1], MAX(Address2) as Address2, MAX(City) as City, MAX(Region) as Province, MAX(Country) as Country From EntityAddress Where AddressType LIKE '%Physical%' Group By EntityID) EA
 	ON LD.EntityID = EA.EntityID
 Left Join (Select SUM(OverDue) as OverDue, LeadID From (

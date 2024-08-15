@@ -55,9 +55,9 @@ AS
 /***************************************************************************
 Created by        :    
 Created date      :    
-Last modified by  :     Freddy
-Last modified     :     2021/11/19
-Comments			: Added Parameter Caching
+Last modified by  :     Bhavesh Dabhi
+Last modified     :     2024/08/14
+Comments		  :		Added Machine name in list
 ***************************************************************************/
 SET ARITHABORT ON
 
@@ -330,8 +330,10 @@ CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 34 THEN B.ProspectStage E
 CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 34 THEN B.ProspectStage END desc,
 CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 35 THEN B.CreatedByName END,
 CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 35 THEN B.CreatedByName END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 41 THEN B.CreatedByName END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 41 THEN B.CreatedByName END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 41 THEN B.ContactName END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 41 THEN B.ContactName END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 43 THEN B.MachineName END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 43 THEN B.MachineName END desc,
 CASE WHEN @SortDirParam is null AND @SortColumnParam = 0 THEN B.DateCreated END desc
 --DateCreated
 ) AS [Key], *
@@ -427,7 +429,8 @@ CASE WHEN ISNULL(OVDUE.Overdue,0) = 0 AND ISNULL(FUT.Future,0) = 0 THEN 'Orange'
 	ELSE 'Orange' END as LeadHasActivity,
 CB.FirstName + ' ' + CB.Surname as CreatedByName,
 CBS.StaffPicture as CreatedByPicture,
-EC.FirstName + ' ' + EC.Surname AS ContactName
+EC.FirstName + ' ' + EC.Surname AS ContactName,
+ISNULL(machine.MachineNumber + ' - ','') + machine.MachineDescription as MachineName
 FROM LeadDetails AS LD
 LEFT JOIN (Select EntityID, Company, Email From Entity) EN ON LD.EntityID = EN.EntityID
 
@@ -459,6 +462,8 @@ LEFT JOIN (Select StaffID, FirstName, Surname, StaffPicture From Staff) LEADGEN 
 LEFT JOIN (Select UserID, StaffID, FirstName, Surname From Users) LEADGEN1 ON LEADGEN.StaffID = LEADGEN1.StaffID
 LEFT JOIN (Select UserID, StaffID, FirstName, Surname From Users) CB ON LD.CreatedBy = CB.UserID
 LEFT JOIN (Select StaffID, FirstName, Surname, StaffPicture From Staff) CBS ON CB.StaffID = CBS.StaffID
+LEFT JOIN (Select LeadID,MAX(MachineID) as MachineID From LeadMachine group by LeadID) lm ON LD.LeadID = lm.LeadID
+LEFT JOIN (Select MachineConfigID,MachineNumber,MachineDescription From MachineDetails) machine ON lm.MachineID = machine.MachineConfigID
 LEFT JOIN (Select EntityID, MAX(Address1) as [Address1], MAX(Address2) as Address2, MAX(City) as City, MAX(Region) as Province, MAX(Country) as Country From EntityAddress Where AddressType LIKE '%Physical%' Group By EntityID) EA
 ON LD.EntityID = EA.EntityID
 Left Join (Select SUM(OverDue) as OverDue, DealID From (
@@ -675,6 +680,10 @@ CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 34 THEN B.ProspectStage E
 CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 34 THEN B.ProspectStage END desc,
 CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 35 THEN B.CreatedByName END,
 CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 35 THEN B.CreatedByName END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 41 THEN B.ContactName END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 41 THEN B.ContactName END desc,
+CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 43 THEN B.MachineName END,
+CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 43 THEN B.MachineName END desc,
 CASE WHEN @SortDirParam is null AND @SortColumnParam = 0 THEN B.DateCreated END desc
 --DateCreated
 ) AS [Key], *
@@ -766,7 +775,9 @@ CASE WHEN ISNULL(OVDUE.Overdue,0) = 0 AND ISNULL(FUT.Future,0) = 0 THEN 'Orange'
 	WHEN ISNULL(OVDUE.Overdue,0) > 0 AND ISNULL(FUT.Future,0) = 0 THEN 'Red'
 	ELSE 'Orange' END as LeadHasActivity,
 CB.FirstName + ' ' + CB.Surname as CreatedByName,
-CBS.StaffPicture as CreatedByPicture
+CBS.StaffPicture as CreatedByPicture,
+EC.FirstName + ' ' + EC.Surname AS ContactName,
+ISNULL(machine.MachineNumber + ' - ','') + machine.MachineDescription as MachineName
 FROM LeadDetails AS LD
 LEFT JOIN (Select EntityID, Company, Email From Entity) EN ON LD.EntityID = EN.EntityID
 
@@ -798,6 +809,8 @@ LEFT JOIN (Select StaffID, FirstName, Surname, StaffPicture From Staff) LEADGEN 
 LEFT JOIN (Select UserID, StaffID, FirstName, Surname From Users) LEADGEN1 ON LEADGEN.StaffID = LEADGEN1.StaffID
 LEFT JOIN (Select UserID, StaffID, FirstName, Surname From Users) CB ON LD.CreatedBy = CB.UserID
 LEFT JOIN (Select StaffID, FirstName, Surname, StaffPicture From Staff) CBS ON CB.StaffID = CBS.StaffID
+LEFT JOIN (Select LeadID,MAX(MachineID) as MachineID From LeadMachine group by LeadID) lm ON LD.LeadID = lm.LeadID
+LEFT JOIN (Select MachineConfigID,MachineNumber,MachineDescription From MachineDetails) machine ON lm.MachineID = machine.MachineConfigID
 LEFT JOIN (Select EntityID, MAX(Address1) as [Address1], MAX(Address2) as Address2, MAX(City) as City, MAX(Region) as Province, MAX(Country) as Country From EntityAddress Where AddressType LIKE '%Physical%' Group By EntityID) EA
 ON LD.EntityID = EA.EntityID
 Left Join (Select SUM(OverDue) as OverDue, DealID From (
