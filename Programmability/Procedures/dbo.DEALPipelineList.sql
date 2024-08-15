@@ -37,15 +37,16 @@ CREATE PROCEDURE [dbo].[DEALPipelineList]
 @TimelineStatus nvarchar(max) = null,
 @TimelineDateFrom datetime = null,
 @TimelineDateTo datetime = null,
-@MachineDetails nvarchar(max) = null
+@MachineDetails nvarchar(max) = null,
+@PriorityIDs varchar(max) = null
 )
 AS
 /***************************************************************************
-Created by        :     Bhavesh Dabhi
+Created by        :     Hemendra Vanpariya
 Created date      :     12/03/2019
-Last modified by  :     Bhavesh Dabhi
-Last modified     :     2021/01/22
-Comments		  :		Resolved the issue of the salesboardID filter
+Last modified by  :     09/08/2024
+Last modified     :     2024/08/09
+Comments		  :		Add New Filter For PriorityIds and display Priority
 ***************************************************************************/
 SET ARITHABORT ON
 BEGIN
@@ -179,7 +180,8 @@ FROM (SELECT CAST('<M>' + REPLACE(LD.Products, ',', '</M><M>') + '</M>' AS XML) 
 'NVARCHAR(MAX)'), 1, 2, '')) ProductList,
 LD.ExpectedCloseDate,
 (select TOP 1 Date from LeadStatusLog where LeadID = LD.LeadID order by Date desc) as StatusDate,
-EN.Email as CompanyEmail
+EN.Email as CompanyEmail,
+PS.Value as Priority
 FROM dbo.LeadDetails AS LD
 LEFT OUTER JOIN dbo.Entity AS EN ON LD.EntityID = EN.EntityID
 
@@ -193,6 +195,7 @@ LEFT OUTER JOIN dbo.Lookup AS L ON LD.StatusID = L.LookupID
 LEFT OUTER JOIN dbo.Lookup AS Probability ON LD.ProbabilityID = Probability.LookupID
 LEFT OUTER JOIN dbo.Lookup AS LF ON LD.LeadFromID = LF.LookupID
 LEFT OUTER JOIN dbo.Lookup AS IND ON EC.IndustryID = IND.LookupID
+LEFT OUTER JOIN dbo.Lookup AS PS ON LD.ProspectStageID = PS.LookupID
 WHERE LD.isDeal = 'true'
 -- AND (LD.LeadID NOT IN (SELECT PipelineLeadFromId FROM COST_ESTIMATE_MASTER WHERE PipelineLeadFromId IS NOT NULL))
 AND ((ISNULL(@IsAdmin, 0) = 1) OR ((@IsSalesManager = 1 AND LD.DivisionID IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserId)) OR 
@@ -220,7 +223,7 @@ AND (@TypeList IS NULL OR charIndex(','+convert(varchar,LD.EntityTypeID)+',',','
 AND (@SubTypeList IS NULL OR charIndex(','+convert(varchar,LD.EntitySubTypeID)+',',','+@SubTypeList+',')>0)
 AND (@ABCList IS NULL OR CharIndex(','+ convert(varchar,LD.ABCcatid)+',',','+@ABCList+',')>0)
 AND (ISNULL(@MachineDetails,'') = '' OR LD.LeadID IN (select DealID from @DealIDs))
-
+AND (@PriorityIDs IS NULL OR CharIndex(',' + convert(varchar, LD.ProspectStageID) +',' ,  ',' + @PriorityIDs + ',') > 0)  
 AND ((@TimelineStatus IS NULL AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL) OR
 (@TimelineStatus IS NOT NULL AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatus+',')>0)) OR
 (@TimelineStatus IS NULL AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CAST(lst.Date as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateTo as DATE))) OR
