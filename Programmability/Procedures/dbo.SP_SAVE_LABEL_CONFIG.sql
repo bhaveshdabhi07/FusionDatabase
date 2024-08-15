@@ -1,81 +1,81 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE Procedure [dbo].[SP_SAVE_LABEL_CONFIG]
-@UserLevelID int = null,
-@TypeID int = null,
-@IsQLink INT = null,
-@Module varchar(100) = null,
-@ID int = null,
-@Value nvarchar(max) = null,
-@Color varchar(100) = null,
-@Type varchar(100) = null
-as
-
---Created by	: Harsh Mehta
---Created date	: 18-11-2022
---Modified by	: Bhavesh Dabhi
---Last modified : 01-08-2024
---Comments		: Added Ticket Type configuration
-
-DECLARE @EnableJobTypeConfig varchar(50) = (select SettingValue from SystemSetting where SettingName = 'LOAD_JOBS_BASED_ON_JOB_TYPES')
-DECLARE @EnableTicketTypeConfig varchar(50) = (select SettingValue from SystemSetting where SettingName = 'ENABLE_TICKET_TYPE_CONFIGURATION')
-
-IF(ISNULL(@IsQLink,0) = 0)
-BEGIN
-
-	IF(@Type = 'Label')
-	BEGIN
-		DECLARE @LabelCOUNT int = (select COUNT(*) from OnlineLabelSetupPermission where ((@UserLevelID IS NULL AND UserLevelID IS NULL) OR (@UserLevelID IS NOT NULL AND UserLevelID = @UserLevelID)) AND LabelID = @ID AND 
-		((((@EnableJobTypeConfig = 'TRUE' AND @Module = 'JOBS') OR (@EnableTicketTypeConfig = 'TRUE' AND @Module = 'TICKETREPORT')) AND TypeID = @TypeID) OR TypeID IS NULL))
-		print @LabelCOUNT
-		IF(@LabelCOUNT > 0)
-		BEGIN
-			update OnlineLabelSetupPermission
-			set LableDescription = @Value,Color = @Color
-			where ((@UserLevelID IS NULL AND UserLevelID IS NULL) OR (@UserLevelID IS NOT NULL AND UserLevelID = @UserLevelID)) AND LabelID = @ID AND 
-			((((@EnableJobTypeConfig = 'TRUE' AND @Module = 'JOBS') OR (@EnableTicketTypeConfig = 'TRUE' AND @Module = 'TICKETREPORT')) AND TypeID = @TypeID) OR TypeID IS NULL)
-		END
-		ELSE
-		BEGIN
-			insert into OnlineLabelSetupPermission(UserLevelID,TypeID,LabelID,IsVisible,IsDisable,IsRequired,Color,LableDescription)
-			values(@UserLevelID,@TypeID,@ID,1,0,0,@Color,@Value)
-		END
-
-		IF(@UserLevelID IS NULL AND @TypeID IS NULL)
-		BEGIN
-			update OnlineLabelSetup
-			set LabelName = @Value
-			where LabelID = @ID
-		END
-	END
-
-	IF(@Type = 'Header')
-	BEGIN
-		update ViewColumn
-		set Label = @Value
-		where ViewColumnID = @ID
-	END
-END
-ELSE
-BEGIN
-	IF(@Type = 'Label')
-	BEGIN
-		DECLARE @LCOUNT int = (select COUNT(*) from OnlineLabelSetupPermission where LabelID = @ID)
-		IF(@LabelCOUNT > 0)
-		BEGIN
-			update OnlineLabelSetupPermission
-			set LableDescription = @Value,Color = @Color
-			where LabelID = @ID
-		END
-		ELSE
-		BEGIN
-			insert into OnlineLabelSetupPermission(LabelID,IsVisible,IsDisable,IsRequired,Color,LableDescription)
-			values(@ID,1,0,0,@Color,@Value)
-		END
-
-		update OnlineLabelSetup
-		set LabelName = @Value
-		where LabelID = @ID
-	END
+CREATE Procedure [dbo].[SP_SAVE_LABEL_CONFIG]  
+@UserLevelID int = null,  
+@TypeID int = null,  
+@IsQLink INT = null,  
+@Module varchar(100) = null,  
+@ID int = null,  
+@Value nvarchar(max) = null,  
+@Color varchar(100) = null,  
+@Type varchar(100) = null  
+as  
+  
+--Created by : Harsh Mehta  
+--Created date : 18-11-2022  
+--Modified by : Hashir  
+--Last modified : 15-08-2024  
+--Comments  : Added condition to update the TypeID  
+  
+DECLARE @EnableJobTypeConfig varchar(50) = (select SettingValue from SystemSetting where SettingName = 'LOAD_JOBS_BASED_ON_JOB_TYPES')  
+DECLARE @EnableTicketTypeConfig varchar(50) = (select SettingValue from SystemSetting where SettingName = 'ENABLE_TICKET_TYPE_CONFIGURATION')  
+  
+IF(ISNULL(@IsQLink,0) = 0)  
+BEGIN  
+  
+ IF(@Type = 'Label')  
+ BEGIN  
+  DECLARE @LabelCOUNT int = (select COUNT(*) from OnlineLabelSetupPermission where ((@UserLevelID IS NULL AND UserLevelID IS NULL) OR (@UserLevelID IS NOT NULL AND UserLevelID = @UserLevelID)) AND LabelID = @ID AND   
+  ((((@EnableJobTypeConfig = 'TRUE' AND @Module = 'JOBS') OR (@EnableTicketTypeConfig = 'TRUE' AND @Module = 'TICKETREPORT')) AND TypeID = @TypeID) OR TypeID IS NULL))  
+  print @LabelCOUNT  
+  IF(@LabelCOUNT > 0)  
+  BEGIN  
+   update OnlineLabelSetupPermission  
+   set LableDescription = @Value,Color = @Color,TypeID=@TypeID  
+   where ((@UserLevelID IS NULL AND UserLevelID IS NULL) OR (@UserLevelID IS NOT NULL AND UserLevelID = @UserLevelID)) AND LabelID = @ID AND   
+   ((((@EnableJobTypeConfig = 'TRUE' AND @Module = 'JOBS') OR (@EnableTicketTypeConfig = 'TRUE' AND @Module = 'TICKETREPORT')) AND TypeID = @TypeID) OR TypeID IS NULL)  
+  END  
+  ELSE  
+  BEGIN  
+   insert into OnlineLabelSetupPermission(UserLevelID,TypeID,LabelID,IsVisible,IsDisable,IsRequired,Color,LableDescription)  
+   values(@UserLevelID,@TypeID,@ID,1,0,0,@Color,@Value)  
+  END  
+  
+  IF(@UserLevelID IS NULL AND @TypeID IS NULL)  
+  BEGIN  
+   update OnlineLabelSetup  
+   set LabelName = @Value  
+   where LabelID = @ID  
+  END  
+ END  
+  
+ IF(@Type = 'Header')  
+ BEGIN  
+  update ViewColumn  
+  set Label = @Value  
+  where ViewColumnID = @ID  
+ END  
+END  
+ELSE  
+BEGIN  
+ IF(@Type = 'Label')  
+ BEGIN  
+  DECLARE @LCOUNT int = (select COUNT(*) from OnlineLabelSetupPermission where LabelID = @ID)  
+  IF(@LabelCOUNT > 0)  
+  BEGIN  
+   update OnlineLabelSetupPermission  
+   set LableDescription = @Value,Color = @Color  
+   where LabelID = @ID  
+  END  
+  ELSE  
+  BEGIN  
+   insert into OnlineLabelSetupPermission(LabelID,IsVisible,IsDisable,IsRequired,Color,LableDescription)  
+   values(@ID,1,0,0,@Color,@Value)  
+  END  
+  
+  update OnlineLabelSetup  
+  set LabelName = @Value  
+  where LabelID = @ID  
+ END  
 END
 GO
