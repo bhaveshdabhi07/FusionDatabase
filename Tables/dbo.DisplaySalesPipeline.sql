@@ -8,6 +8,7 @@
   [RoleID] [int] NULL,
   [IsHidden2] [bit] NULL,
   [IsHidden3] [bit] NULL,
+  [TypeID] [int] NULL,
   CONSTRAINT [PK_DisplaySalesPipeline] PRIMARY KEY CLUSTERED ([DisplaySalesPipelineID])
 )
 ON [PRIMARY]

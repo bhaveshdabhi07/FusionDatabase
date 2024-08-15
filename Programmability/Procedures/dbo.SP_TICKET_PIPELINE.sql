@@ -48,13 +48,16 @@ ExpiryType int,
 TimeToExpiry int,
 Position int
 )  
-  
+Declare @EnableTicketTypeConfig varchar(10)='FALSE'  
+set @EnableTicketTypeConfig=(select top 1 isnull(SettingValue,'FALSE') from SystemSetting where SettingName='ENABLE_TICKET_TYPE_CONFIGURATION')
+
 insert into @StatusViewColumn  
 select svc.StatusID,ts.Value,svc.StatusColor,svc.UseCustomColor,ts.ExpiryType,ts.TimeToExpiry,svc.Position from StatusViewColumn svc
 join Lookup ts on svc.StatusID=ts.LookupID
-where UserID=@UserID and ClassType='TicketStatus' and isListStatus is null AND ISNULL(isHidden,0)<>1  
+where UserID=@UserID and ClassType='TicketStatus' and isListStatus is null AND ISNULL(isHidden,0)<>1
+and ((@EnableTicketTypeConfig='false' and svc.LinkTo is null) or (svc.LinkTo=@TicketTypeList))
 order by svc.Position 
-  
+
 Declare @UserCount int=0  
 set @UserCount=(SELECT COUNT(*) FROM @StatusViewColumn)  
 if @UserCount = 0  
@@ -63,6 +66,7 @@ BEGIN
 	select svc.StatusID,ts.Value,svc.StatusColor,svc.UseCustomColor,ts.ExpiryType,ts.TimeToExpiry,svc.Position from StatusViewColumn svc
 	join Lookup ts on svc.StatusID=ts.LookupID
 	where RoleID=@RoleID and ClassType='TicketStatus' and isListStatus is null AND ISNULL(isHidden,0)<>1 
+	and ((@EnableTicketTypeConfig='FALSE' and svc.LinkTo is null) or (svc.LinkTo=@TicketTypeList))
 	order by svc.Position
 END 
 
@@ -74,7 +78,6 @@ BEGIN
 	where ts.Class='TicketStatus'
 	order by ts.Value
 END
-
 --Inserting Timesheet Data
 Select ISNULL(SUM(T.HoursDone),0) as [Hours], DA.GeneralDescription into #TimesheetHours From DevAppointment DA 
 Left Join Timesheet T ON DA.DevApptID = T.DevApptID 
@@ -118,11 +121,33 @@ or (isnull(@SerialNo,'') != '' and md.Serialno like '%'+@SerialNo+'%'))
 
 Declare @IsTechnician bit=isnull((select top 1 stf.isTechnician from Users usr join Staff stf on usr.StaffID=stf.StaffID where UserID=@UserID),'false')
 
-select cast(tt.ticketID as bigint) ID,et.Company,tt.EntityID,tcon.EntityContactID, ec.FirstName+' '+ec.Surname CompanyContact,
-usr.StaffID UserID,stf.Firstname+' '+stf.Surname assignUser,stf.StaffPicture assignUserImage,FORMAT(tt.DateCaptured, 'yyyy-MM-dd') Date,cast(isnull(tim.Hours,0) as decimal(16,2)) TotalHours,
-ec.FirstName+' '+ec.Surname Requestor,tt.tMessage Description,tt.tStatus StatusID,ts.Value Status,ts.Colour StatusColor,
-ISNULL(pt.Value,tt.ProbType) as Tracker,sev.Value as Priority,ec.Email,tp.Value as Type,ISNULL(tp.Colour,'#000000') as TicketTypeColor,
-cast(iif(td.RecordID is null,'false','true') as bit) IsToDoAdded,Format(isnull(tim.Hours,0), '0.00') Value into #TicketDetails
+select cast(tt.ticketID as bigint) ID
+,et.Company,tt.EntityID,tcon.EntityContactID, ec.FirstName+' '+ec.Surname CompanyContact,
+usr.StaffID UserID,stf.Firstname+' '+stf.Surname assignUser,stf.StaffPicture assignUserImage,FORMAT(tt.DateCaptured, 'yyyy-MM-dd HH:mm tt') Date,cast(isnull(tim.Hours,0) as decimal(16,2)) TotalHours,
+ec.FirstName+' '+ec.Surname Requestor,tt.tMessage Description,tt.tStatus StatusID,ts.Value Status,ISNULL(svc.Color,'#000000') as StatusColor,
+ISNULL(pt.Value,tt.ProbType) as Tracker,sev.Value as Severity,ISNULL(sev.Colour,'#000000') as SeverityColor,ec.Email,tp.Value as Type,ISNULL(tp.Colour,'#000000') as TicketTypeColor,
+cast(iif(td.RecordID is null,'false','true') as bit) IsToDoAdded,Format(isnull(tim.Hours,0), '0.00') Value,tt.AdditionalText1,tt.AdditionalText2,
+tsub.Value TicketSubType,ISNULL(tsub.Colour,'#000000') as TicketSubTypeColor,
+TSST.Value TicketSubSubType,ISNULL(TSST.Colour,'#000000') as TicketSubSubTypeColor,
+EST.Value CompanySubTypeName,ETYP.Value CompanyTypeName,dep.Value DepartmentName,
+DIV.Value DivisionName,FORMAT(tt.ReminderDateTime, 'yyyy-MM-dd HH:mm tt') DueDate,
+incl.ClaimDescription LinkedClaim,MACHDET.MacDetails as Machine,
+PR.Value PriorityName,tt.tMessage ProblemDetails,tt.ProbType ProblemTypeName,
+PST.Value ProblemSubTypeName,P.ProjectName,rpt.Value ReportedProblemTypeName,
+rst.Value ReportProblemSubTypeName,tt.tSubj Subject,
+TSS.Value TicketSubStatusName,ISNULL(TSS.Colour,'#000000') as TicketSubStatusColor,
+TSSS.Value TicketSubSubStatusName,ISNULL(TSSS.Colour,'#000000') as TicketSubSubStatusColor,
+STUFF((
+    select  ', '+isnull(stf.Firstname,'')+' '+isnull(stf.Surname,'') from TicketReportAssignee ta
+left join Staff stf on ta.AssigneeID=stf.StaffID  
+where TicketID=tt.ticketID
+    for xml path('')),1,1,'') as  NotifyUsers,
+STUFF((
+    select  ', '+tc.Value from SubLinkLookup sl 
+left join Lookup tc on tc.LookupID=sl.Value and sl.Class='TicketConfig' 
+where sl.LinkedTo=tt.ticketID
+    for xml path('')),1,1,'') TicketConfigs
+into #TicketDetails
 from Tickets tt
 left join Entity et on tt.EntityID=et.EntityID
 left join TicketContacts tcon on tt.ticketID = tcon.TicketID
@@ -132,10 +157,26 @@ Left Join Staff stf ON usr.StaffID = stf.StaffID
 Left Join #TimesheetHours tim ON tim.GeneralDescription = CONVERT(varchar,TT.TicketID)
 left join Lookup ts on tt.tStatus = ts.LookupID
 left join Lookup pt on (CASE ISNUMERIC(tt.ProbType) WHEN 1 THEN Convert(int,tt.ProbType) ELSE 0 END) = pt.LookupID
-left join Lookup sev on tt.SeverityID = sev.LookupID
+left join Lookup sev on tt.SeverityID = sev.LookupID AND sev.Class = 'TicketSeverity'
 left join  Lookup tp on tt.TicketType = tp.LookupID
-join @StatusViewColumn svc on tt.tStatus=svc.ID
+Left Join LinkLookup TSS ON tt.SubStatusID = TSS.LinkLookupID AND TSS.Class = 'TicketSubStatus'
+Left Join LinkLookup TSSS ON tt.SubSubStatusID = TSSS.LinkLookupID AND TSSS.Class = 'TicketSubSubStatus'
+Left Join LinkLookup tsub ON tt.TicketSubTypeID = tsub.LinkLookupID AND tsub.Class = 'TicketSubType'
+Left Join LinkLookup TSST ON tt.TicketSubSubTypeID = TSST.LinkLookupID AND TSST.Class = 'TicketSubSubType'
+Left Join LinkLookup PST ON tt.ProbSubType = PST.LinkLookupID AND PST.Class = 'ProblemSubType'
+Left Join LinkLookup EST on ISNULL(tt.EntitySubtypeID,et.entitysubtypeid) = EST.LinkLookupID 
+Left Join Lookup ETYP on ISNULL(tt.EntityTypeID,et.EntityTypeID) = ETYP.LookupID 
+left join Lookup dep on tt.DepartmentID = dep.LookupID AND dep.Class = 'jobdepartment'
+Left Join Lookup DIV ON tt.DivID = DIV.LookupID AND DIV.Class = 'divisions'
+Left Join FleetInsuranceClaim incl on incl.FleetInsuranceClaimID = tt.FleetInsuranceClaimID
+Left Join (SELECT TicketID,MachineID FROM TicketMachine where TicketID is not null) TICMACH on tt.ticketID = TICMACH.TicketID
+Left Join (Select (ISNULL(MachineNumber,'') + ISNULL((' - ' + MachineDescription),'')) as MacDetails, * From MachineDetails) MACHDET on TICMACH.MachineID = MACHDET.MachineConfigID
+left join Lookup PR on tt.PriorityID = PR.LookupID AND PR.Class = 'TicketPriority'
+Left Join Projects P ON tt.projectID = P.ProjectID
+Left Join Lookup rpt ON tt.ReportedProblemType = rpt.LookupID AND rpt.Class = 'ReportedProblemType'
+Left Join LinkLookup rst ON tt.ReportedProblemSubType = rst.LinkLookupID AND rst.Class = 'ReportedProblemSubType'
 left join ToDoList td on tt.ticketID=td.RecordID and td.UserID=@UserID and td.UserModuleID=@UserModuleID and Isnull(td.IsComplete,'false') != 'true'
+left join @StatusViewColumn svc on tt.tStatus=svc.ID
 left join #TempTicketTypeIDs ttid on tt.TicketType=ttid.TicketTypeID
 left join #TempTicketStatusIDs tsid on tt.tStatus=tsid.TicketStatusID
 left join #TempTicketEntityIDs Tet on tt.EntityID=Tet.EntityID

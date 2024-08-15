@@ -3,17 +3,18 @@ GO
 CREATE PROCEDURE [dbo].[SP_GetPageLabels]  
 (  
 @Module varchar(500),  
-@Page varchar(500),  
+@Pages varchar(500),  
 @UserLevelID int,  
 @TypeID int  
 )  
 AS 
 --created date  : fuck knows  
 --created by    :   
---modified by   : Bhavesh Dabhi  
---date modified : 2024/07/05   
---Comments		: Added UserModuleID and IsAuditTrail in list
-  
+--modified by   : Mubin Saiyed  
+--date modified : 2024/08/14   
+--Comments		: Multiple Pages condition added
+ 
+ SELECT iif(value='',null,value) ModulePage into #Pages FROM STRING_SPLIT(@Pages,',')
   
 select   
  lbl.LabelID,  
@@ -37,12 +38,13 @@ from OnlineLabelSetup lbl
 left join OnlineLabelSetupPermission lp  
  on lbl.LabelID = lp.LabelID  
   AND lp.UserLevelID = @UserLevelID  
-  AND (lp.TypeID = @TypeID OR (@TypeID IS NULL AND lp.typeID IS NULL))  
+  AND (lp.TypeID = @TypeID )--OR (@TypeID IS NULL AND lp.typeID IS NULL)  
 left join LabelControlPositionMapping lc   
  on lbl.LabelID = lc.LabelID  
   AND lc.UserLevelID = @UserLevelID  
-  AND (lc.TypeID = @TypeID OR @TypeID IS NULL)  
+  AND (lc.TypeID = @TypeID OR @TypeID IS NULL) 
+ left join #Pages pg on lbl.Page=pg.ModulePage
 where lbl.Module = @Module   
- AND (@Page IS NULL OR lbl.Page = @Page)  
+ AND (@Pages IS NULL OR pg.ModulePage is not null)  
 order by ISNULL(lc.Position,lbl.Position)
 GO
