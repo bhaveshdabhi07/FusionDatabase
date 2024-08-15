@@ -170,9 +170,9 @@ AS
 ------------------------------------------------
 --created by    : 
 --created date  :
---modified by   : Bhavesh Dabhi
---date modified : 2024/08/01
---comment		:Added Ticket Type configuration in SP
+--modified by   : Hashir Akhtar
+--date modified : 2024/08/013
+--comment		: Increase the size of description
 --				:
 ------------------------------------------------
 
@@ -306,7 +306,7 @@ LinkedTicketAssignee varchar(500),
 AdditionalText1 varchar(500),
 AdditionalText2 varchar(500),
 ResolutionTypeText varchar(100),
-[Description] varchar(500),
+[Description] varchar(8000),
 ResolutionMethodText varchar(100),
 TicketDescription varchar(5000),
 TicketSubType nvarchar(100),
