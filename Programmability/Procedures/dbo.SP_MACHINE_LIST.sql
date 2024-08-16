@@ -41,9 +41,9 @@ AS
 BEGIN  
 --Created by : BHAVESH DABHI  
 --Created date : 2019/11/13   
---Modified by : Bhavesh Dabhi   
+--Modified by : Hemendra Vanpariya   
 --Last modified : 2020/02/18  
---Comments    : changed the contact filter from multiple to text  
+--Comments    :  Added Additional Field  to Display value
   
 if @Length = -1 Set @Length = 9223372036854775807   
   
@@ -123,13 +123,30 @@ WarrentySupplier nvarchar(max),
 WarrentySupplierImage nvarchar(max),  
 SupplierDateSent datetime,  
 SupplierDateReceived datetime,  
-Scrapped bit  
+Scrapped bit ,
+Additional1 nvarchar(max),  
+Additional2 nvarchar(max),
+Additional3 nvarchar(max),
+Additional4 nvarchar(max),
+Additional5 nvarchar(max),
+Additional6 nvarchar(max),
+Additional7 nvarchar(max),
+Additional8 nvarchar(max) 
+--Additional9 nvarchar(max),
+--Additional10 nvarchar(max),
+--Additional11 nvarchar(max),
+--Additional12 nvarchar(max),
+--Additional13 nvarchar(max),
+--Additional14 nvarchar(max),
+--Additional15 nvarchar(max)
 )  
   
 INSERT INTO #MachineList(MachineID,[RowCount],EntityID,Company,EntityContactID,Contact,Computer,Serial,Description,StatusID,Status,StatusColor,MakeModel,Machine,  
 CDNO,ItemName,AccStockResourceType,AccStockResourceSubType,InstallDate,OS,OS_CD_KEY,CPU,RAM,HDD,Branch,WarrantyExpire,OfficeSuite,MSKey,Other1,  
 Other2,Other3,Other4,IPAddress,RentalEndDate,LinkUrl,IsMachineJob,IsLoanUnit,Installed,StaffMember,StaffMemberImage,DateReceived,CurrentUserName,  
-CurrentUserImage,DateCollected,WarrentySupplier,WarrentySupplierImage,SupplierDateSent,SupplierDateReceived,Scrapped)  
+CurrentUserImage,DateCollected,WarrentySupplier,WarrentySupplierImage,SupplierDateSent,SupplierDateReceived,Scrapped,Additional1,Additional2,Additional3,Additional4,Additional5,Additional6,Additional7,Additional8
+--,Additional9,Additional10,Additional11,Additional12,Additional13,Additional14,Additional15
+)  
 SElect DISTINCT  
 MD.MachineConfigID,  
 0,  
@@ -180,7 +197,22 @@ ws.Value as WarrentySupplier,
 NULL as WarrentySupplierImage,  
 MD.SupplierDateSent,  
 MD.SupplierDateReceived,  
-MD.Scrapped  
+MD.Scrapped ,
+md.Additional1,
+md.Additional2,
+ md.Additional3,
+ md.Additional4,
+ md.Additional5,
+ md.Additional6,
+ md.Additional7,
+ md.Additional8 
+-- a9.Value  as Additional9 ,
+--a10.Value as Additional10,
+--a11.Value as Additional11,
+--a12.Value as Additional12,
+--a13.Value  as Additional13,
+--a14.Value as Additional14,
+--a15.Value  as Additional15
 From MachineDetails MD  
 Left Join Entity E  
 ON MD.EntityID = E.EntityID  
@@ -204,6 +236,13 @@ Left Join Lookup MM
 On MD.MachineMakeID = MM.LookupID  
 Left Join (Select MachineID, COUNT(*) as cnt From JobMachine Group By MachineID) JMC  
 ON MD.MachineConfigID = JMC.MachineID  
+--Left Join Lookup a9 on a9.LookupID = md.Additional9  
+--Left Join Lookup a10 on a9.LookupID = md.Additional10  
+--Left Join Lookup a11 on a9.LookupID = md.Additional11  
+--Left Join Lookup a12 on a9.LookupID = md.Additional12 
+--Left Join Lookup a13 on a9.LookupID = md.Additional13  
+--Left Join Lookup a14 on a9.LookupID = md.Additional14 
+--Left Join Lookup a15 on a9.LookupID = md.Additional15  
 where (@CompanyName IS NULL OR E.Company LIKE '%'+@CompanyName+'%')   
 AND (@EntityID IS NULL OR MD.EntityID = @EntityID)  
 AND (@Contact IS NULL OR (EC.FirstName +' ' +Ec.Surname) LIKE '%'+@Contact+'%')  
