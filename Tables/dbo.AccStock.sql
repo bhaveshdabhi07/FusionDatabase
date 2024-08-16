@@ -106,6 +106,7 @@
   [RequiresManufacturingDate] [bit] NULL,
   [RequiresBestBeforeDate] [bit] NULL,
   [RequiresExpiryDate] [bit] NULL,
+  [OnHold] [bit] NULL,
   CONSTRAINT [PK_AccStock] PRIMARY KEY CLUSTERED ([StockID])
 )
 ON [PRIMARY]

@@ -287,6 +287,9 @@
   [FathersName] [varchar](200) NULL,
   [ProvidentFundNumber] [varchar](20) NULL,
   [PanNumber] [varchar](20) NULL,
+  [UIF] [varchar](20) NULL,
+  [SDL] [varchar](20) NULL,
+  [CompanyBenefits] [varchar](20) NULL,
   CONSTRAINT [PK_Staff] PRIMARY KEY CLUSTERED ([StaffID])
 )
 ON [PRIMARY]
