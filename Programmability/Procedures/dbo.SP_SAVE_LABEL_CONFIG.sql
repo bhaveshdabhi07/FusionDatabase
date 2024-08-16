@@ -13,9 +13,9 @@ as
   
 --Created by : Harsh Mehta  
 --Created date : 18-11-2022  
---Modified by : Hashir  
---Last modified : 15-08-2024  
---Comments  : Added condition to update the TypeID  
+--Modified by : Bhavesh Dabhi  
+--Last modified : 2024/08/16   
+--Comments  : Resolved the typeid condition issue for labels
   
 DECLARE @EnableJobTypeConfig varchar(50) = (select SettingValue from SystemSetting where SettingName = 'LOAD_JOBS_BASED_ON_JOB_TYPES')  
 DECLARE @EnableTicketTypeConfig varchar(50) = (select SettingValue from SystemSetting where SettingName = 'ENABLE_TICKET_TYPE_CONFIGURATION')  
@@ -26,14 +26,14 @@ BEGIN
  IF(@Type = 'Label')  
  BEGIN  
   DECLARE @LabelCOUNT int = (select COUNT(*) from OnlineLabelSetupPermission where ((@UserLevelID IS NULL AND UserLevelID IS NULL) OR (@UserLevelID IS NOT NULL AND UserLevelID = @UserLevelID)) AND LabelID = @ID AND   
-  ((((@EnableJobTypeConfig = 'TRUE' AND @Module = 'JOBS') OR (@EnableTicketTypeConfig = 'TRUE' AND @Module = 'TICKETREPORT')) AND TypeID = @TypeID) OR TypeID IS NULL))  
+  ((((@EnableJobTypeConfig = 'TRUE' AND @Module = 'JOBS') OR (@EnableTicketTypeConfig = 'TRUE' AND @Module = 'TICKETREPORT')) AND ((@TypeID IS NULL AND TypeID IS NULL) OR (@TypeID IS NOT NULL AND TypeID = @TypeID))) OR TypeID IS NULL))
   print @LabelCOUNT  
   IF(@LabelCOUNT > 0)  
   BEGIN  
    update OnlineLabelSetupPermission  
    set LableDescription = @Value,Color = @Color,TypeID=@TypeID  
    where ((@UserLevelID IS NULL AND UserLevelID IS NULL) OR (@UserLevelID IS NOT NULL AND UserLevelID = @UserLevelID)) AND LabelID = @ID AND   
-   ((((@EnableJobTypeConfig = 'TRUE' AND @Module = 'JOBS') OR (@EnableTicketTypeConfig = 'TRUE' AND @Module = 'TICKETREPORT')) AND TypeID = @TypeID) OR TypeID IS NULL)  
+   ((((@EnableJobTypeConfig = 'TRUE' AND @Module = 'JOBS') OR (@EnableTicketTypeConfig = 'TRUE' AND @Module = 'TICKETREPORT')) AND ((@TypeID IS NULL AND TypeID IS NULL) OR (@TypeID IS NOT NULL AND TypeID = @TypeID))) OR TypeID IS NULL)
   END  
   ELSE  
   BEGIN  

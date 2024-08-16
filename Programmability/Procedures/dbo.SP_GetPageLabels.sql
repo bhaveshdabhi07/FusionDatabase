@@ -11,10 +11,12 @@ AS
 --created date  : fuck knows  
 --created by    :   
 --modified by   : Mubin Saiyed  
---date modified : 2024/08/14   
---Comments		: Multiple Pages condition added
+--date modified : 2024/08/16   
+--Comments		: Resolved the typeid condition issue for labels
  
  SELECT iif(value='',null,value) ModulePage into #Pages FROM STRING_SPLIT(@Pages,',')
+DECLARE @EnableJobTypeConfig varchar(50) = (select SettingValue from SystemSetting where SettingName = 'LOAD_JOBS_BASED_ON_JOB_TYPES')  
+DECLARE @EnableTicketTypeConfig varchar(50) = (select SettingValue from SystemSetting where SettingName = 'ENABLE_TICKET_TYPE_CONFIGURATION')  
   
 select   
  lbl.LabelID,  
@@ -38,11 +40,11 @@ from OnlineLabelSetup lbl
 left join OnlineLabelSetupPermission lp  
  on lbl.LabelID = lp.LabelID  
   AND lp.UserLevelID = @UserLevelID  
-  AND (lp.TypeID = @TypeID )--OR (@TypeID IS NULL AND lp.typeID IS NULL)  
+  AND ((((@EnableJobTypeConfig = 'TRUE' AND @Module = 'JOBS') OR (@EnableTicketTypeConfig = 'TRUE' AND @Module = 'TICKETREPORT')) AND ((@TypeID IS NULL AND lp.TypeID IS NULL) OR (@TypeID IS NOT NULL AND lp.TypeID = @TypeID))) OR lp.TypeID IS NULL)  
 left join LabelControlPositionMapping lc   
  on lbl.LabelID = lc.LabelID  
   AND lc.UserLevelID = @UserLevelID  
-  AND (lc.TypeID = @TypeID OR @TypeID IS NULL) 
+  AND ((((@EnableJobTypeConfig = 'TRUE' AND @Module = 'JOBS') OR (@EnableTicketTypeConfig = 'TRUE' AND @Module = 'TICKETREPORT')) AND ((@TypeID IS NULL AND lc.TypeID IS NULL) OR (@TypeID IS NOT NULL AND lc.TypeID = @TypeID))) OR lc.TypeID IS NULL)  
  left join #Pages pg on lbl.Page=pg.ModulePage
 where lbl.Module = @Module   
  AND (@Pages IS NULL OR pg.ModulePage is not null)  
