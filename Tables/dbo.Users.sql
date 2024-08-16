@@ -145,7 +145,7 @@
   [UpdatePasswordOnLogin] [bit] NULL,
   [IgnoreOTPOnLogin] [bit] NULL,
   [IsNotSystemUser] [bit] NULL,
-  [SignatureImage] [varchar](200) NULL,
+  [SignatureImageID] [int] NULL,
   CONSTRAINT [PK_Users] PRIMARY KEY CLUSTERED ([UserID])
 )
 ON [PRIMARY]
@@ -155,4 +155,8 @@ GO
 CREATE INDEX [IXStaffID_Users]
   ON [dbo].[Users] ([StaffID])
   ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[Users]
+  ADD CONSTRAINT [FK_Users_EntityDocument] FOREIGN KEY ([SignatureImageID]) REFERENCES [dbo].[EntityDocument] ([EntityDocumentID])
 GO
