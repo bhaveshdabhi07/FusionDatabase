@@ -30,6 +30,8 @@
   [AvailableTimeSaturday] [time] NULL,
   [AvailableTimeSunday] [time] NULL,
   [MunicipalityID] [int] NULL,
+  [IsAvailableLeadTime] [bit] NULL,
+  [AvailableLeadTime] [float] NULL,
   CONSTRAINT [PK_EntityAddress] PRIMARY KEY CLUSTERED ([EntityAddressID])
 )
 ON [PRIMARY]
