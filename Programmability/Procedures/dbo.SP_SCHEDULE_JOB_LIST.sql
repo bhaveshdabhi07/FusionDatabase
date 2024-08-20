@@ -34,8 +34,8 @@ AS
 Created by        :     Bhavesh Dabhi
 Created date      :     2019/06/18
 Last modified by  :     Bhavesh Dabhi
-Last modified     :     2024/08/13
-Comments          :     Added Filter Jobs for
+Last modified     :     2024/08/20
+Comments          :     Added Date Created Field
 ***************************************************************************/
 
 Declare @IsJobManager bit
@@ -207,7 +207,8 @@ V.EntityID,
 (SELECT TOP 1 pc.EntityContactID FROM ProjContacts pc WHERE ProjectID = V.JobID) as EntityContactID,
 V.AdditionalDate1,
 V.AdditionalDate2,
-V.AdditionalDate3
+V.AdditionalDate3,
+V.DateCreated
 from V_JOB_LIST V
 left join Projects p on V.CreatedFromProjectID = p.ProjectID
 where ISNULL(V.TechnicianIDS,'') != '' AND
