@@ -36,8 +36,8 @@ AS
 Created by        :     Bhavesh Dabhi
 Created date      :     2019/06/17
 Last modified by  :     Bhavesh Dabhi	
-Last modified     :     2024/08/13
-Comments          :     Added Additional dates 
+Last modified     :     2024/08/20
+Comments          :     Added Date Created Field 
 ***************************************************************************/
 
 
@@ -223,7 +223,8 @@ CREATE TABLE #TEMP
 	   EntityContactIDs nvarchar(max),
 	   AdditionalDate1 datetime,
 	   AdditionalDate2 datetime,
-	   AdditionalDate3 datetime
+	   AdditionalDate3 datetime,
+	   DateCreated datetime
 )
 
 INSERT INTO #TEMP
@@ -290,7 +291,8 @@ STUFF((SELECT ', ' + CAST(pc.EntityContactID AS VARCHAR(max)) [text()]
         .value('.','NVARCHAR(MAX)'),1,2,' ') as EntityContactIDs,
 		V.AdditionalDate1,
 		V.AdditionalDate2,
-		V.AdditionalDate3
+		V.AdditionalDate3,
+		V.DateCreated
 from V_JOB_LIST V
 Left join @StatusViewColumn svc on V.JobStatusID = svc.StatusID
 left join Projects p on V.CreatedFromProjectID = p.ProjectID
