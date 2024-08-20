@@ -12,15 +12,29 @@ CREATE PROCEDURE [dbo].[ActionPipelineList]
 @Status int  = null,
 @Division int  = null,
 @IsAdmin bit,
-@UserID int
+@UserID int,
+ 
+@AddedByList as Nvarchar(max),  
+@OutComeList as Nvarchar(max),  
+@TypeList as Nvarchar(max),  
+@Comments as Nvarchar(max),  
+@DateFrom as datetime,  
+@DateTo as datetime,  
+@DateAddedFrom as datetime,  
+@DateAddedTo as datetime,  
+@RoleID AS INT,  
+@ShowCompleted as BIT = 0,  
+@Departments as Nvarchar(max),  
+@Subject as Nvarchar(max) = null  ,
+@CompaniesContact  as Nvarchar(max)
 )
 AS
 /***************************************************************************
 Created by        :     Bhavesh	Dabhi
 Created date      :		10/02/2021
-Last modified by  :     
+Last modified by  :     Hemendra Vanpariya
 Last modified     :     
-Comments		  :		
+Comments		  :		Added New Filters like AddedByList,OutComeList,TypeList,Comments,DateFrom,DateTo,DateAddedFrom , DateAddedTo,ShowCompleted,CompaniesContact 
 ***************************************************************************/
 SET ARITHABORT ON
 
@@ -89,6 +103,23 @@ AND (@Section IS NULL OR CharIndex(',' + convert(varchar,A.ActionSectionID) +','
 AND (@Division IS NULL OR A.DivisionID = @Division) 
 AND (@Status IS NULL OR A.ActivityOutcomeID = @Status) 
 AND (@SalesConsID IS NULL OR A.ActivityID IN (select ActivityID from ActivityAssignee where CharIndex(',' + convert(varchar, AssigneeID) +',' ,  ',' + @SalesConsID + ',') > 0))
+AND (@CompaniesContact IS NULL OR A.Contact like '%' + @CompaniesContact + '%' OR A.Company like '%' + @CompaniesContact + '%') 
+
+AND (@AddedByList IS NULL OR CHARINDEX(','+convert(varchar,A.AddedByID)+',' , ',' +@AddedByList + ',')>0)  
+AND (@Departments IS NULL OR CHARINDEX(','+convert(varchar,A.DepartmentID)+',' , ',' +@Departments + ',')>0)  
+AND (@ShowCompleted is null OR ((@ShowCompleted = 1 AND ((A.isComplete = 1 AND ISNULL(A.ActivityOutcome,'') LIKE '%complete%')))    
+OR (@ShowCompleted = 0 AND @OutComeList IS NULL AND ISNULL(A.isComplete,0) = 0 AND ISNULL(A.ActivityOutcome,'') NOT LIKE '%complete%')   
+OR (@OutComeList is not null AND CharIndex(',' + convert(varchar,A.ActivityOutcomeID) +',' ,  ',' + @OutComeList + ',') > 0)))   
+AND (@TypeList IS NULL or CHARINDEX(','+ convert(varchar,A.ActivityTypeID)+',',','+@TypeList+',')>0)  
+AND (@Comments IS NULL OR A.Comments like '%' + @Comments + '%' OR Cast(A.ActivityID as varchar(50)) like '%' + @Comments + '%')  
+AND (@Subject IS NULL OR A.Subject like '%' + @Subject + '%')  
+AND (@DateFrom IS NULL OR CAST(A.ReminderDate as DATE) >= CAST(@DateFrom as DATE))  
+AND (@DateTo IS NULL OR CAST(A.ReminderDate as DATE) <= CAST(@DateTo as DATE))  
+AND (@DateAddedFrom IS NULL OR CAST(A.DateAdded as DATE) >= CAST(@DateAddedFrom as DATE))  
+AND (@DateAddedTo IS NULL OR CAST(A.DateAdded as DATE) <= CAST(@DateAddedTo as DATE))  
+ 
+
+
 )X
 ) outtbl
 
