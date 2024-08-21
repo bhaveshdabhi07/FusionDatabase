@@ -8,7 +8,8 @@
   [TaskStarted] [bit] NULL,
   [TaskCompleted] [bit] NULL,
   [TaskStatus] [varchar](1000) NULL,
-  [Instruction] [varchar](1000) NULL
+  [Instruction] [varchar](1000) NULL,
+  CONSTRAINT [PK_ServerInstruction] PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
 GO
