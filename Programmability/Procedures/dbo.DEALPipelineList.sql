@@ -44,9 +44,9 @@ AS
 /***************************************************************************
 Created by        :     Hemendra Vanpariya
 Created date      :     12/03/2019
-Last modified by  :     09/08/2024
-Last modified     :     2024/08/09
-Comments		  :		Add New Filter For PriorityIds and display Priority
+Last modified by  :     Miren Patel
+Last modified     :     2024/08/21
+Comments		  :		Add New Fields
 ***************************************************************************/
 SET ARITHABORT ON
 BEGIN
@@ -165,6 +165,17 @@ SALREP1.FirstName + ' ' + SALREP1.Surname AS SalesRepname,
 SALREP.StaffPicture as SalesRepImage,
 EC.Email AS Email,
 LD.DivisionID AS DivisionID,
+LD.EntityTypeID,
+LD.InitialAmount AS InitialAmount,
+ABCCATID.Value AS ABCCat,
+ET.Value AS EntityType,
+DIV.Value AS Division,
+JOB.Value AS JobTileName,
+EST.Value As EntitySubType,
+machine.MachineDescription As MachineName,
+EC.Cell,
+EC.Phone1 As Tel,
+P.ProjectName,
 EC.IndustryID AS IndustryID,
 IND.Value AS IndustryName,
 CONVERT(bit, 'false') AS isExpired,
@@ -196,6 +207,14 @@ LEFT OUTER JOIN dbo.Lookup AS Probability ON LD.ProbabilityID = Probability.Look
 LEFT OUTER JOIN dbo.Lookup AS LF ON LD.LeadFromID = LF.LookupID
 LEFT OUTER JOIN dbo.Lookup AS IND ON EC.IndustryID = IND.LookupID
 LEFT OUTER JOIN dbo.Lookup AS PS ON LD.ProspectStageID = PS.LookupID
+LEFT OUTER JOIN dbo.Lookup AS DIV ON LD.DivisionID = DIV.LookupID
+LEFT OUTER JOIN dbo.Lookup AS ABCCATID ON LD.ABCCatID = ABCCATID.LookupID
+LEFT OUTER JOIN dbo.Lookup AS ET ON LD.EntityTypeID = ET.LookupID
+LEFT OUTER JOIN dbo.Projects AS P ON LD.LeadID = P.LeadID
+LEFT OUTER JOIN dbo.Lookup AS JOB ON EC.JobTitle = JOB.LookupID
+LEFT JOIN LinkLookup AS EST ON LD.EntitySubTypeID = EST.LinkLookupID
+LEFT JOIN (Select LeadID,MAX(MachineID) as MachineID From LeadMachine group by LeadID) lm ON LD.LeadID = lm.LeadID
+LEFT JOIN (Select MachineConfigID,MachineNumber,MachineDescription From MachineDetails) machine ON lm.MachineID = machine.MachineConfigID
 WHERE LD.isDeal = 'true'
 -- AND (LD.LeadID NOT IN (SELECT PipelineLeadFromId FROM COST_ESTIMATE_MASTER WHERE PipelineLeadFromId IS NOT NULL))
 AND ((ISNULL(@IsAdmin, 0) = 1) OR ((@IsSalesManager = 1 AND LD.DivisionID IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserId)) OR 
