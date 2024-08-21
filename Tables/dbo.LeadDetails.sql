@@ -34,6 +34,7 @@
   [RejectReasonID] [int] NULL,
   [ProspectStageID] [int] NULL,
   [CreatedBy] [int] NULL,
+  [RejectSubReasonID] [int] NULL,
   CONSTRAINT [PK_LeadDetails] PRIMARY KEY CLUSTERED ([LeadID])
 )
 ON [PRIMARY]
