@@ -44,9 +44,9 @@ AS
 /***************************************************************************
 Created by        :     Bhavesh	Dabhi
 Created date      :		13/03/2019
-Last modified by  :     Bhavesh Dabhi
-Last modified     :     2020/10/14
-Comments		  :		Added Timeline status and timeline date filters
+Last modified by  :     Himanshu Sharma
+Last modified     :     2024/08/20
+Comments		  :		Added New Fields
 ***************************************************************************/
 SET ARITHABORT ON
 
@@ -162,10 +162,24 @@ Probability.LookupID AS ProbabilityID,
 LD.LeadFromID AS LeadFromID,
 LF.Value AS LeadFromName,
 LD.SalesConsID AS SalesRepID,
-SALREP1.FirstName + ' ' + SALREP1.Surname AS SalesRepname,
 SALREP.StaffPicture as SalesRepImage,
 EC.Email AS Email,
 LD.DivisionID AS DivisionID,
+EC.Cell,
+EC.Phone1 As Tel,
+JOB.Value As JobTileName,
+DIV.Value As Division,
+EC.Region As RegionName,
+SB.Value As Salesboard,
+typ.Value As EntityType,
+styp.Value As EntitySubType,
+ABC.Value As ABCCat,
+P.ProjectName,
+machine.MachineDescription As MachineName,
+TELESALE1.FirstName + ' ' + TELESALE1.Surname AS TeleSalesName,
+PRESALE1.FirstName + ' ' + PRESALE1.Surname AS PreSalesName,
+SALREP1.FirstName + ' ' + SALREP1.Surname AS SalesRepname,
+LEADGEN1.FirstName + ' ' + LEADGEN1.Surname AS LeadGeneratorName,
 EC.IndustryID AS IndustryID,
 IND.Value AS IndustryName,
 CONVERT(bit, 'false') AS isExpired,
@@ -195,6 +209,23 @@ LEFT OUTER JOIN dbo.Lookup AS L ON LD.StatusID = L.LookupID
 LEFT OUTER JOIN dbo.Lookup AS Probability ON LD.ProbabilityID = Probability.LookupID
 LEFT OUTER JOIN dbo.Lookup AS LF ON LD.LeadFromID = LF.LookupID
 LEFT OUTER JOIN dbo.Lookup AS IND ON EC.IndustryID = IND.LookupID
+LEFT OUTER JOIN dbo.Lookup AS DIV ON LD.DivisionID = DIV.LookupID
+LEFT OUTER JOIN dbo.Lookup AS SB ON LD.SalesboardID = SB.LookupID
+LEFT OUTER JOIN dbo.Lookup AS JOB ON EC.JobTitle = JOB.LookupID
+LEFT OUTER JOIN dbo.Lookup AS LG ON EN.SalesSolutionID = LG.LookupID
+LEFT JOIN (Select LookupID, Class, VAlue From Lookup) AS typ ON LD.EntityTypeID = typ.LookupID
+LEFT JOIN LinkLookup AS styp ON LD.EntitySubTypeID = styp.LinkLookupID
+LEFT OUTER JOIN dbo.Projects AS P ON LD.LeadID = P.LeadID
+LEFT JOIN (Select LookupID, Class, VAlue From Lookup) ABC ON LD.ABCCatID = ABC.LookupID
+LEFT JOIN (Select LeadID,MAX(MachineID) as MachineID From LeadMachine group by LeadID) lm ON LD.LeadID = lm.LeadID
+LEFT JOIN (Select MachineConfigID,MachineNumber,MachineDescription From MachineDetails) machine ON lm.MachineID = machine.MachineConfigID
+LEFT JOIN (Select StaffID, Firstname, Surname, StaffPicture From Staff) AS PRESALE ON LD.SalesPresalesID = PRESALE.StaffID
+LEFT JOIN Users AS PRESALE1 ON PRESALE.StaffID = PRESALE1.StaffID
+LEFT JOIN (Select StaffID, Firstname, Surname, StaffPicture From Staff) AS TELESALE ON LD.SalesTeleID = TELESALE.StaffID
+LEFT JOIN (Select UserID, StaffID, FirstName, Surname From Users) AS TELESALE1 ON TELESALE.StaffID = TELESALE1.StaffID
+LEFT JOIN (Select StaffID, Firstname, Surname, StaffPicture From Staff) AS LEADGEN ON LD.SaleLeadID = LEADGEN.StaffID
+LEFT JOIN (Select UserID, StaffID, FirstName, Surname From Users) AS LEADGEN1 ON LEADGEN.StaffID = LEADGEN1.StaffID
+
 WHERE
 ISNULL(LD.isDeal,0) = 0
 -- AND LD.LeadID NOT IN (SELECT PipelineLeadFromId FROM COST_ESTIMATE_MASTER WHERE PipelineLeadFromId IS NOT NULL)
