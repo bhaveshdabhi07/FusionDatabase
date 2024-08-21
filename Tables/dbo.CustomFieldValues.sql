@@ -29,6 +29,7 @@
   [CreatedDate] [datetime] NULL,
   [ModifiedBy] [int] NULL,
   [ModifiedDate] [datetime] NULL,
+  [UserSignaturePath] [varchar](1000) NULL,
   CONSTRAINT [PK_CustomFieldValues] PRIMARY KEY CLUSTERED ([CustomFieldValueID])
 )
 ON [PRIMARY]
