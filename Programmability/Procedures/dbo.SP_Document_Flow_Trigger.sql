@@ -12,9 +12,9 @@ AS
 
 --Created by		:      Hal Fynn
 --Created date      :      2016/09/20 14:58 
---Modified by		:      Werner Feyerabend
---Last modified     :      2024/04/03 13:46
---Comment			:	   Making machine information pull through to Xero Invoice
+--Modified by		:      Bhavesh Dabhi
+--Last modified     :      2024/08/21 12:46
+--Comment			:	   Added Lead and Deal document flow code
 
 /*
 --SP Test Params
@@ -97,7 +97,8 @@ CREATE TABLE #MasterTable
     [Region] varchar(8000),
     [Country] varchar(8000),
     [Code] varchar(8000),
-    [DeliveryDate] Datetime
+    [DeliveryDate] Datetime,
+	LeadID int
 )
 
 
@@ -144,6 +145,7 @@ CREATE TABLE #DetailTable
     StockSubType varchar(8000),
     WaybillNum varchar(50),
     ETADate datetime null,
+	LeadID int
 )
 --Conditions table used for selection criteria
 DECLARE @ConditionsTable TABLE
@@ -527,6 +529,60 @@ Get the trigger documents details and put it into a generic Master table:
               AND DF.DocumentFlowID is not null
               AND (
                       DM.DivId = @DivID
+                      or isnull(@DivID, 0) = 0
+                  )
+    END
+
+	 IF @TriggerDocument in ( 'Lead', 'Deal' )
+    BEGIN
+        INSERT INTO #MasterTable
+        (
+            DocID,
+            DocNo,
+            DocType,
+            DocStatus,
+            CreatedBy,
+            SalesRepID,
+            DateCreated,
+            LastUpdated,
+            Notes,
+            Ref,
+            EntityID,
+            EntityContactID,
+            LeadID,
+            DivisionID,
+            [AddToExisting],
+            BasedOnField,
+            FutureDated
+        )
+        SELECT LD.LeadID,
+               LD.LeadID,
+               @TriggerDocument as [DocType],
+               st.Value as [DocStatus],
+               @CreatedBy as [CreatedBy],
+               @CreatedBy as [SalesRepiID],
+               getdate() as [DateCreated],
+               getdate() as [LastUpdated],
+              LD.Notes AS [Notes],
+               ISNULL(LD.LeadName, '') as [Ref],
+               LD.EntityID,
+               LD.EntityContactID as [EntityContactID],
+               LD.LeadID,
+               LD.DivisionID,
+               [AddToExisting],
+               DF.NamedFrom,
+               DF.FutureDated
+        FROM LeadDetails LD
+            LEFT JOIN Lookup st
+                ON LD.StatusID = st.LookupID
+            LEFT JOIN
+            (SELECT * FROM DocumentFlow WHERE DocumentFlowID = @DocumentFlowID) DF
+                ON @TriggerDocument = DF.TriggerDocument
+                   AND st.Value like DF.TriggerStatus
+        WHERE LD.LeadID = @TriggerDocID
+              AND DF.DocumentFlowID is not null
+              AND (
+                      LD.DivisionID = @DivID
                       or isnull(@DivID, 0) = 0
                   )
     END
@@ -1516,6 +1572,24 @@ Get the trigger document's line item details and put it into a generic line tabl
         WHERE DD.DocID = @TriggerDocID
     END
 
+	IF @TriggerDocument in ( 'Lead', 'Deal' )
+    BEGIN
+        --No real detail lines, but this SP needs to have line items for each master doc to be able to process correctly.
+        INSERT INTO #DetailTable
+        (
+            LineID,
+            DocID,
+            Comments,
+            LeadID
+        )
+        SELECT MT.DocID,
+               MT.DocId,
+               MT.Notes as [comments],
+               MT.LeadID
+        FROM #MasterTable MT
+        WHERE MT.DocID = @TriggerDocID
+              AND MT.DocType = @TriggerDocument
+    END
 
     IF @TriggerDocument in ( 'Asset' )
     BEGIN
@@ -3296,7 +3370,10 @@ Use the generic MASTER  tables to insert data into the target section's MASTER t
                 UserID,
                 EntityID,
                 isComplete,
-                ProjectID
+                ProjectID,
+				JobID,
+				LeadID,
+				DealID
             )
             OUTPUT INSERTED.[ActivityID],
                    @CurrentDocID
@@ -3311,7 +3388,10 @@ Use the generic MASTER  tables to insert data into the target section's MASTER t
                    MT.SalesRepID,
                    MT.EntityID,
                    0,
-                   MT.ProjectID
+                   (CASE WHEN @TriggerDocument = 'Project' THEN MT.ProjectID ELSE null END),
+				   (CASE WHEN @TriggerDocument = 'Job' THEN MT.ProjectID ELSE null END),
+				   (CASE WHEN @TriggerDocument = 'Lead' THEN MT.LeadID ELSE null END),
+				   (CASE WHEN @TriggerDocument = 'Deal' THEN MT.LeadID ELSE null END)
             FROM #MasterTable MT
             WHERE MT.TempDocID = @CurrentDocID
         -- No line item details so no need to import from #DetailsTable
