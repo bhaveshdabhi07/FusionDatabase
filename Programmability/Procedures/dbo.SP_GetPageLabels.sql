@@ -10,9 +10,9 @@ CREATE PROCEDURE [dbo].[SP_GetPageLabels]
 AS 
 --created date  : fuck knows  
 --created by    :   
---modified by   : Bhavesh Dabhi  
---date modified : 2024/08/16   
---Comments		: Resolved the typeid condition issue for labels
+--modified by   : Mubin Saiyed  
+--date modified : 2024/08/20   
+--Comments		: added bg color for controlf
  
  SELECT iif(value='',null,value) ModulePage into #Pages FROM STRING_SPLIT(@Pages,',')
 DECLARE @EnableJobTypeConfig varchar(50) = (select SettingValue from SystemSetting where SettingName = 'LOAD_JOBS_BASED_ON_JOB_TYPES')  
@@ -40,7 +40,9 @@ select
  (CASE WHEN ISNULL(lp.IsRequired,0) = 1 OR ISNULL(lbl.isMandaory,0) = 1 THEN ' reqField' ELSE '' END) as RequiredClass,  
  (CASE WHEN ISNULL(lp.IsRequired,0) = 1 OR ISNULL(lbl.isMandaory,0) = 1 THEN ' <span style=''color:red''>*<span>' ELSE '' END) as RequiredChar,
  lbl.UserModuleID,
-  ISNULL(lp.IsAuditTrail,0) as isAuditTrail
+ ISNULL(lp.IsAuditTrail,0) as isAuditTrail,
+ lp.HelpInfo,
+ lp.BGColor
 from OnlineLabelSetup lbl  
 left join OnlineLabelSetupPermission lp  
  on lbl.LabelID = lp.LabelID  
