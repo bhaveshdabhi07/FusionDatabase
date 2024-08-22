@@ -70,3 +70,7 @@ CREATE INDEX [IX_LeadDetails_StatusID]
   ON [dbo].[LeadDetails] ([StatusID])
   ON [PRIMARY]
 GO
+
+ALTER TABLE [dbo].[LeadDetails]
+  ADD CONSTRAINT [FK_LeadDetails_Lookup] FOREIGN KEY ([RejectSubReasonID]) REFERENCES [dbo].[LinkLookup] ([LinkLookupID])
+GO
