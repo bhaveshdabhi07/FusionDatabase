@@ -34,6 +34,7 @@
   [RejectReasonID] [int] NULL,
   [ProspectStageID] [int] NULL,
   [CreatedBy] [int] NULL,
+  [RejectSubReasonID] [int] NULL,
   CONSTRAINT [PK_LeadDetails] PRIMARY KEY CLUSTERED ([LeadID])
 )
 ON [PRIMARY]
@@ -68,4 +69,8 @@ GO
 CREATE INDEX [IX_LeadDetails_StatusID]
   ON [dbo].[LeadDetails] ([StatusID])
   ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[LeadDetails]
+  ADD CONSTRAINT [FK_LeadDetails_Lookup] FOREIGN KEY ([RejectSubReasonID]) REFERENCES [dbo].[LinkLookup] ([LinkLookupID])
 GO
