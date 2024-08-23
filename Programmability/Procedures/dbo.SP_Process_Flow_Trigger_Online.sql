@@ -510,12 +510,12 @@ BEGIN
 	UJT.UserID  as [AssigneeID],P.CreatedBy, UPM.UserID  as [ManagerUserID],  USR.UserID as [ClientManagerUserID],
 	'frmJobDetails', P.ProjectID  , LS.Value as [Status], LT.Value as [Type], P.ProjectName, A.[Address],
 	0 as [RequiresDelivery], A.[DeliveryAddress], A.City, A.Region, A.Country, A.Code
-	FROM Projects P 
+	FROM Projects P with (nolock)
 	LEFT JOIN (SELECT * FROM ProjContacts ) PEC
 		ON P.ProjectID = PEC.ProjectID 
 	LEFT JOIN (SELECT UserID, StaffID FROM Users) USR
 		ON P.SalesRepID = USR.StaffID 
-	LEFT JOIN (SELECT * FROM JobTechnician ) JT
+	LEFT JOIN (SELECT * FROM JobTechnician with (nolock)) JT
 		ON P.ProjectID = JT.ProjectID 
 	LEFT JOIN (SELECT StaffID, UserID FROM Users) UJT
 		ON JT.StaffID = UJT.StaffID
@@ -1912,5 +1912,5 @@ JOIN ProcessFlow PF
 WHERE PF.SendAPI = 1
 
 
-select * from @MessageList
+select Distinct * from @MessageList
 GO
