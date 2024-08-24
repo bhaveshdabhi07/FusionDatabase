@@ -80,7 +80,6 @@ Appr3 int,
 IsAppr1 bit,  
 IsAppr2 bit,  
 IsAppr3 bit,  
-SickNoteFileName nvarchar(max),  
 StudyNoteFileName nvarchar(max),  
 IsRejected bit,  
 DateApproved datetime,  
@@ -136,7 +135,6 @@ lv.Appr3,
 lv.isAppr1,  
 lv.isAppr2,  
 lv.isAppr3,  
-lv.SickNoteFileName,  
 lv.StudyNoteFileName,  
 lv.IsRejected,  
 lv.DateApproved,  
@@ -231,7 +229,7 @@ on l.Appr3 = ap3.StaffID
   
 select @Count AS 'RowCount',l.LeaveID,l.UserID,l.LeaveTypeID,l.PeriodTypeID,l.DivID,l.DateCreated,l.StartDate,l.EndDate,  
 l.NoDaysTaken,l.LeaveCycle,l.Comments,l.isGranted,l.JobPositionID,l.TimeSheet,l.LeaveProfileID,  
-l.Appr1,l.isAppr1,l.Appr2,l.isAppr2,l.Appr3,isAppr3,SickNoteFileName,isRejected,DateApproved,  
+l.Appr1,l.isAppr1,l.Appr2,l.isAppr2,l.Appr3,isAppr3,isRejected,DateApproved,  
 l.ApproveComments,l.ActualLeaveDays,(ISNULL(l.Firstname+' ','')+ISNULL(l.Surname,'')) as UserName,  
 l.LeaveTypeName,l.LeaveTypeColor,l.PeriodTypeName,LeaveProfileName,l.EmpNo,l.DivisionName,l.BusinessUnitName,l.CountryName,  
 l.LeaveStatus,l.PositionName,l.StaffImage,  
@@ -256,8 +254,8 @@ AND USV.USerID = @UserID
 Left Join (Select MAX(SV.StatusColor) as [StatusColor], L.Value as [Status], SV.RoleID From StatusViewColumn SV Left Join Lookup L ON SV.StatusID = L.LookupID Where SV.ClassType = 'LeaveStatus' AND ISNULL(SV.RoleID,0) <> 0 AND SV.StatusID IS NOT NULL AND 
 ISNULL(L.Value,'') <> '' Group By SV.RoleID, L.Value) RSV  
 ON RSV.Status = l.LeaveStatus COLLATE SQL_Latin1_General_CP1_CI_AS  
-AND RSV.RoleID = @RoleID  
-  
+AND RSV.RoleID = @RoleID 
+ 
 order by  
 CASE WHEN @SortBy = 1 AND @SortOrder = 'ASC'  
             THEN CountryName END ASC,  
