@@ -13,8 +13,8 @@ AS
 --Created by		:      Hal Fynn
 --Created date      :      2016/09/20 14:58 
 --Modified by		:      Bhavesh Dabhi
---Last modified     :      2024/08/24 09:40
---Comment			:	   Return DocumntFlowLogID for field mapping
+--Last modified     :      2024/08/21 12:46
+--Comment			:	   Added Lead and Deal document flow code
 
 /*
 --SP Test Params
@@ -51,11 +51,6 @@ DECLARE @NewIDs as Table
 (
     IDNew bigint,
     IDTemp bigint
-)
-
-DECLARE @NewDocumentFlowLogIDs as Table
-(
-    LogID bigint
 )
 
 
@@ -3628,8 +3623,6 @@ Move to the next document
             NewDocument,
             NewDocID
         )
-		OUTPUT INSERTED.[DocumentFlowLogID]
-            INTO @NewDocumentFlowLogIDs
         SELECT @TriggerDocument,
                @TriggerDocID,
                @TriggerStatus,
@@ -3662,8 +3655,6 @@ Move to the next template
 
 
 END
-
-select * from @NewDocumentFlowLogIDs
 
 --SET ANSI_WARNINGS ON
 SET NOCOUNT OFF
