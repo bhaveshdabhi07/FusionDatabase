@@ -12,5 +12,5 @@ ON [PRIMARY]
 GO
 
 ALTER TABLE [dbo].[DocumentFlowFieldMapping]
-  ADD CONSTRAINT [FK_DocumentFlow_DoclumentFlowFieldMapping] FOREIGN KEY ([DocumentFlowID]) REFERENCES [dbo].[DocumentFlow] ([DocumentFlowID])
+  ADD CONSTRAINT [FK_DocumentFlow_DocumentFlowFieldMapping] FOREIGN KEY ([DocumentFlowID]) REFERENCES [dbo].[DocumentFlow] ([DocumentFlowID])
 GO
