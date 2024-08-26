@@ -1,0 +1,16 @@
+﻿CREATE TABLE [dbo].[DocumentFlowFieldMapping] (
+  [ID] [int] IDENTITY,
+  [DocumentFlowID] [int] NOT NULL,
+  [TriggerDocFieldName] [varchar](100) NULL,
+  [TriggerDocFieldType] [varchar](100) NULL,
+  [NewDocFieldName] [varchar](100) NULL,
+  [NewDocFieldType] [varchar](100) NULL,
+  [NewDocFieldValue] [varchar](500) NULL,
+  CONSTRAINT [PK_DocumentFlowFieldMapping] PRIMARY KEY CLUSTERED ([ID])
+)
+ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[DocumentFlowFieldMapping]
+  ADD CONSTRAINT [FK_DocumentFlow_DocumentFlowFieldMapping] FOREIGN KEY ([DocumentFlowID]) REFERENCES [dbo].[DocumentFlow] ([DocumentFlowID])
+GO
