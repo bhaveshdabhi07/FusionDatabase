@@ -6,11 +6,11 @@
   [NewDocFieldName] [varchar](100) NULL,
   [NewDocFieldType] [varchar](100) NULL,
   [NewDocFieldValue] [varchar](500) NULL,
-  CONSTRAINT [PK_DoclumentFlowFieldMapping] PRIMARY KEY CLUSTERED ([ID])
+  CONSTRAINT [PK_DocumentFlowFieldMapping] PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
 GO
 
 ALTER TABLE [dbo].[DocumentFlowFieldMapping]
-  ADD CONSTRAINT [FK_DoclumentFlow_DoclumentFlowFieldMapping] FOREIGN KEY ([DocumentFlowID]) REFERENCES [dbo].[DocumentFlow] ([DocumentFlowID])
+  ADD CONSTRAINT [FK_DocumentFlow_DoclumentFlowFieldMapping] FOREIGN KEY ([DocumentFlowID]) REFERENCES [dbo].[DocumentFlow] ([DocumentFlowID])
 GO
