@@ -6,8 +6,8 @@ AS
 --Created by		:      Hal Fynn
 --Created date      :      2019/04/12 13:10
 --Modified by		:      Dylan Auton
---Last modified     :      2021/06/14 15:30
---Comment			:	   added new disiplianry and onboarding regions
+--Last modified     :      2024/08/27 15:30
+--Comment			:	   added default for client and supplier to use entity email of no contact email exists
 
 /*
 --SP Test Params
@@ -1036,9 +1036,9 @@ SET [EmailMessageBody]= replace( [EmailMessageBody],'<%content%>', replace(isnul
 --Client tags
 UPDATE @ProcessFlow
 SET 
-[ClientEmail] = /* isnull(EC.Email, E.Email)*/ EC.Email,
+[ClientEmail] = isnull(EC.Email, E.Email),
 [ClientCell] = EC.Cell,
-[SupplierEmail] = /* isnull(SEC.Email, S.Email)*/ SEC.Email,
+[SupplierEmail] = isnull(SEC.Email, S.Email),
 [SupplierCell] = SEC.Cell,
 [AssigneeEmail] = UA.Email,
 [AssigneeCell] = UA.Cell,
