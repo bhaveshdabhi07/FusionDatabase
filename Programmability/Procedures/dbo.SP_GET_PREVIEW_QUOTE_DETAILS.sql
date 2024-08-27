@@ -285,7 +285,6 @@ ON d.DocID = RNOTE.QuoteID
 LEFT JOIN (select MAX(IPAddress) as [IPAddress], DocID from COST_ESTIMATE_STATUS_LOG   where DocID IS NOT NULL AND IPAddress IS NOT NULL Group by DocID) IPADD
 ON d.DocID = IPADD.DocID
 OUTER APPLY (select top(1)* from EntityContactAddress where AddressType LIKE '%Physical%' and EntityContactID  = entcont.EntityContactID order by EntityContactAddressID desc ) cpAdd  
-left join EntityAddressZone cpz on cpAdd.ZoneID = cpz.EntityAddressZoneID  
 where d.DocID = @DocID AND  
 (@Type IS NULL OR @Type != 0 OR (@Type = 0 AND d.DocStatus != (CASE WHEN d.QuoteType = 1 THEN @B2BQuoteApproveStatus ELSE @QuoteApproveStatus END) AND d.DocStatus != (CASE WHEN d.QuoteType = 1 THEN @B2BQuoteRejectStatus ELSE @QuoteRejectStatus END)  
 AND (d.QLinkExpired = 0 OR d.QLinkExpired IS NULL)))
