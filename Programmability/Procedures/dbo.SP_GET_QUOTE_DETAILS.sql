@@ -6,9 +6,9 @@ AS
 --/***************************************************************************                
 --Created by        :     Bhavesh Dabhi                
 --Created date      :     2024/03/15                
---Last modified by  :     Hashir Akhtar
---Last modified     :     2024/08/19               
---Comments   :     Fixed the issue of Company name was not pulling    
+--Last modified by  :     Mubin Saiyed
+--Last modified     :     2024/08/27               
+--Comments   :     Added BirthDate and Mobile Number in ContactDetails Name for only B2B   
 --***************************************************************************/        
 --DECLARE @DocID int = 83388  
 DECLARE @DisplayAccountNumber varchar(50)= (select SettingValue from SystemSetting where SettingName = 'DISPLAY_ACCOUNT_NUMBER_WITH_COMPANY')  
@@ -48,7 +48,10 @@ d.QuoteType,
 d.PipelineLeadFromId as LinkedLeadID,  
 d.MasterAssetID,  
 salrep.FirstName + ' ' + salrep.Surname as SalesRepName,  
-entcont.FirstName + ' ' + entcont.Surname as ContactDetails,  
+entcont.FirstName + ' ' + entcont.Surname +
+iif(d.QuoteType =1 and d.B2BDealerClientID is null,iif(entcont.BirthDate is not null and isnull(entcont.Cell,'')!='',' ( '+CONVERT (varchar(10), entcont.BirthDate, 103) +' - '+entcont.Cell+' )',
+iif(entcont.BirthDate is not null,' ( '+CONVERT (varchar(10), entcont.BirthDate, 103) +' )',
+iif(isnull(entcont.Cell,'')!='',' ( '+entcont.Cell+' )',''))),'') as ContactDetails,
 cl.Company + ISNULL((CASE WHEN @DisplayAccountNumber = 'TRUE' THEN ' - ' + cl.accountnum ELSE '' END),'') as CompanyName,              
 ISNULL(ass.SerialNo,'') + ' - ' + assstk.StockDescription as AssetName,              
 d.RevisedToDoc as RevisedOfDocID,  
