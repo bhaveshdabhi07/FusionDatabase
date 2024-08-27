@@ -7,9 +7,9 @@ AS
 /***************************************************************************                
 Created by        :     Bhavesh Dabhi                
 Created date      :     2021/03/19                
-Last modified by  :     Freddy Schlechter               
+Last modified by  :     Mubin Saiyed               
 Last modified     :     2024/05/06               
-Comments   :            Added a Count to fool SQL Excecution plan caching  
+Comments   :            Added Contact Fields  
 ***************************************************************************/    
 
 
@@ -289,8 +289,4 @@ left join EntityAddressZone cpz on cpAdd.ZoneID = cpz.EntityAddressZoneID
 where d.DocID = @DocID AND  
 (@Type IS NULL OR @Type != 0 OR (@Type = 0 AND d.DocStatus != (CASE WHEN d.QuoteType = 1 THEN @B2BQuoteApproveStatus ELSE @QuoteApproveStatus END) AND d.DocStatus != (CASE WHEN d.QuoteType = 1 THEN @B2BQuoteRejectStatus ELSE @QuoteRejectStatus END)  
 AND (d.QLinkExpired = 0 OR d.QLinkExpired IS NULL)))
-
-select * from EntityContact
-
-select * from EntityContactAddress
 GO
