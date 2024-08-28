@@ -27,15 +27,16 @@ CREATE PROCEDURE [dbo].[OnboardPipelineList]
 @DivisionList as varchar(8000) = null,
 @TimelineInterviewStatusList as varchar(8000) = null, 
 @TimelineInterviewDateFrom datetime = null,    
-@TimelineInterviewDateTo datetime = null
+@TimelineInterviewDateTo datetime = null,
+@Wildcard as varchar(1000) = null
 )  
 AS  
 /***************************************************************************  
 Created by        :     Mubin Saiyed  
 Created date      :     25/09/2020  
 Last modified by  :     Bhavesh Dabhi
-Last modified     :     07/05/2024  
-Comments		  :     Added filter for division, Timeline interview status, and timeline interview status date
+Last modified     :     28/08/2024
+Comments		  :		Added wildcard search
 ***************************************************************************/  
 SET ARITHABORT ON  
 BEGIN  
@@ -65,6 +66,14 @@ on ps.OnboardPositionID=sop.OnboardPositionID
 where ps.OnboardPositionID is not null  
   
   
+;WITH LookupDetails (LookupID, Value)
+AS
+(
+    SELECT LookupID, Value
+    FROM Lookup
+    WHERE Class IN ('gender','race','country','citizenship','disability','NoticePeriod','OnboardStatus','OnboardStaffStatus','InterviewLocation',
+	'InterviewBoard','InterviewType','HowDidYouHereAboutUs')
+)
 select outtbl.* into #tmptbl  
 from (  
 SELECT  
@@ -89,11 +98,42 @@ ob.ReportingTo,rpt.StaffPicture as ReportingToStaffPic,rpt.FirstName + ' ' + rpt
 ob.InterviewBoardID,
 div.Value as Division
 from StaffDetails s  
+left join StaffBankDetails sbd on s.StaffDetailsID = sbd.StaffDetailID
+		 left join LookupDetails ttl    
+ on s.TitleID=ttl.LookupID  
+	left join LookupDetails gn    
+	on s.GenderID=gn.LookupID    
+	left join LookupDetails rc    
+	on s.RaceID=rc.LookupID    
+	left join LookupDetails cn    
+	on s.IssuedCountryID=cn.LookupID    
+	left join LookupDetails ctz    
+	on s.CitizenshipID=ctz.LookupID    
+	left join LookupDetails ds    
+	on s.Disability=ds.LookupID    
+	left join LookupDetails cm    
+	on s.CriminalRecord=cm.LookupID    
+	left join LookupDetails ck    
+	on s.CriminalCheck=ck.LookupID    
+	left join LookupDetails ce    
+	on s.CurrentEmployee=ce.LookupID    
+	left join LookupDetails np    
+	on s.NoticePeriod=np.LookupID    
+	left join LookupDetails pn    
+	on s.PeriodOfNotice=pn.LookupID   
 left join Onboarding ob  
 on s.StaffDetailsID=ob.StaffDetailID  
-left join (select LookupID,Value from Lookup where Class='OnboardStaffStatus') st  
+left join LookupDetails st  
 on s.OnboardStaffStatusID=st.LookupID  
-left join (select LookupID,Value from Lookup where Class='InterviewType') inttyp  
+ left join LookupDetails il    
+ on ob.InterviewLocationID=il.LookupID 
+  left join LookupDetails ib    
+ on ob.InterviewBoardID=ib.LookupID   
+  left join Register r    
+ on s.CreatedBy=r.ID     
+ left join LookupDetails hh    
+ on r.HowDidYouHereAboutUs=hh.LookupID 
+left join LookupDetails inttyp  
 on ob.InterviewTypeID=inttyp.LookupID  
 left join Users usr  
 on ob.InterviewerID=usr.UserID  
@@ -152,6 +192,20 @@ and (@InterviewNameIDs is null or @InterviewNameIDs = '' OR
 s.StaffDetailsID in (select StaffID from PreAssessmentStatus  
 where OnboardPositionID is not null and CharIndex(',' + convert(varchar,OnboardPositionID) +',' ,  ',' + @InterviewNameIDs + ',') > 0)) 
 and (@ReportingToList is null or @ReportingToList = '' OR CharIndex(',' + convert(varchar,ob.ReportingTo) +',' ,  ',' + @ReportingToList + ',') > 0)
+AND (@Wildcard IS NULL OR s.EmailAddress like '%'+ @Wildcard + '%'    
+  OR (ISNULL(s.Firstname+' ','')+ISNULL(s.Surname,'')) like '%'+ @Wildcard + '%' OR s.StaffNum like '%'+ @Wildcard + '%'
+  OR s.TelNumber1 like '%'+ @Wildcard + '%' OR s.TelNumber2 like '%'+ @Wildcard + '%' OR s.TelNumber3 like '%'+ @Wildcard + '%'
+  OR s.IDNumber like '%'+ @Wildcard + '%' OR Cast(s.StaffDetailsID as nvarchar(max)) like '%'+ @Wildcard + '%'
+  OR s.PassportNo like '%'+ @Wildcard + '%' OR s.IDNumber like '%'+ @Wildcard + '%' OR ttl.Value like '%'+ @Wildcard + '%'
+   OR gn.Value like '%'+ @Wildcard + '%' OR rc.Value like '%'+ @Wildcard + '%' OR s.WorkPermitNo like '%'+ @Wildcard + '%'
+    OR cn.Value like '%'+ @Wildcard + '%' OR ctz.Value like '%'+ @Wildcard + '%' OR ds.Value like '%'+ @Wildcard + '%'
+	 OR s.NatureOfDisablility like '%'+ @Wildcard + '%' OR cm.Value like '%'+ @Wildcard + '%' OR ck.Value like '%'+ @Wildcard + '%'
+	  OR ce.Value like '%'+ @Wildcard + '%' OR np.Value like '%'+ @Wildcard + '%' OR pn.Value like '%'+ @Wildcard + '%'
+	   OR st.Value like '%'+ @Wildcard + '%' OR st.Value like '%'+ @Wildcard + '%' OR ojd.DepartmentName like '%'+ @Wildcard + '%'
+	    OR il.Value like '%'+ @Wildcard + '%' OR usr.FirstName+' '+usr.Surname like '%'+ @Wildcard + '%' OR e.Company like '%'+ @Wildcard + '%'
+		 OR  p.ProjectName like '%'+ @Wildcard + '%' OR m.ModuleName like '%'+ @Wildcard + '%' OR ib.Value like '%'+ @Wildcard + '%'
+		  OR ISNULL(sopa.Region,sopoa.Region) like '%'+ @Wildcard + '%' OR hh.Value like '%'+ @Wildcard + '%' OR ass.FirstName + ' ' + ass.Surname like '%'+ @Wildcard + '%'
+		   OR sbd.IBANNumber like '%'+ @Wildcard + '%' OR sbd.SwiftCode like '%'+ @Wildcard + '%')
 
 group by s.StaffDetailsID,st.Value,ob.StatusID,isnull(s.Firstname,''),isnull(s.Surname,''),inttyp.Value,ob.OnboardNextDate,s.EmailAddress,  
 s.TelNumber1,s.StaffPicture,ojd.DepartmentName,pl.InterviewName,isnull(usr.Firstname,''),isnull(usr.Surname,''),  
