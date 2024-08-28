@@ -30,8 +30,8 @@ AS
 Created by        :     Bhavesh Dabhi
 Created date      :     2018-11-05
 Last modified by  :     BHAVESH DABHI
-Last modified     :     2024-08-12
-Comments          :     Changed contract type display for contract
+Last modified     :     2024-08-28
+Comments          :     added finalized by in the list
 
 ***************************************************************************/
 
@@ -77,11 +77,13 @@ BEGIN
 										CASE WHEN @SortDir = 'asc' AND @SortColumn = 17 THEN B.Interim END,
 										CASE WHEN @SortDir = 'desc' AND @SortColumn = 17 THEN B.Interim END desc,
 										CASE WHEN @SortDir = 'asc' AND @SortColumn = 18 THEN B.Finally END,
-										CASE WHEN @SortDir = 'desc' AND @SortColumn = 18 THEN B.Finally END desc
+										CASE WHEN @SortDir = 'desc' AND @SortColumn = 18 THEN B.Finally END desc,
+										CASE WHEN @SortDir = 'asc' AND @SortColumn = 32 THEN B.FinalizedBy END,
+										CASE WHEN @SortDir = 'desc' AND @SortColumn = 32 THEN B.FinalizedBy END desc
 									  ) AS 'RowNumber',  * 
 		FROM (
 			select AA.*,
-			OL.Value as OccLevel, OC.Value as OccCat,CT.Value as ContractType
+			OL.Value as OccLevel, OC.Value as OccCat,CT.Value as ContractType,fnl.fnlsedBy as FinalizedBy
 			from
 			(select *,
 			ISNULL(ISNULL((select TOP 1 OccCat from StaffContractLog scl where A.STaffID = scl.STaffID AND A.FirstContractDate > scl.DateChanged order by scl.DateChanged desc),
@@ -139,6 +141,8 @@ BEGIN
 			LEFT JOIN Lookup OL on AA.OccLevelID = OL.LookupID
 			LEFT JOIN Lookup OC on AA.OccCatID = OC.LookupID
 			LEFT JOIN Lookup CT on AA.ContractTypeID = CT.LookupID
+			left join (select ID,TempID as FinalizedByID from PerformanceMgmtComplete) pmc on AA.FinalContractID = pmc.ID
+			left join (select UserID as usrID,ISNULL(FirstName,'') + ISNULL(' ' + Surname,'') as fnlsedBy from Users) fnl on pmc.FinalizedByID = fnl.usrID
 			where 
 			(@OccuCat = '0' OR CharIndex(',' + convert(varchar, OC.LookupID) + ',' ,  ',' + @OccuCat  + ',') > 0) 
 			AND (@OccuLevel = '0' OR CharIndex(',' + convert(varchar, OL.LookupID) + ',' ,  ',' + @OccuLevel + ',') > 0)
@@ -189,11 +193,13 @@ BEGIN
 										CASE WHEN @SortDir = 'asc' AND @SortColumn = 17 THEN B.Interim END,
 										CASE WHEN @SortDir = 'desc' AND @SortColumn = 17 THEN B.Interim END desc,
 										CASE WHEN @SortDir = 'asc' AND @SortColumn = 18 THEN B.Finally END,
-										CASE WHEN @SortDir = 'desc' AND @SortColumn = 18 THEN B.Finally END desc
+										CASE WHEN @SortDir = 'desc' AND @SortColumn = 18 THEN B.Finally END desc,
+										CASE WHEN @SortDir = 'asc' AND @SortColumn = 32 THEN B.FinalizedBy END,
+										CASE WHEN @SortDir = 'desc' AND @SortColumn = 32 THEN B.FinalizedBy END desc
 										  ) AS 'RowNumber',  * 
 			FROM (
 				select AA.*,
-				OL.Value as OccLevel, OC.Value as OccCat,CT.Value as ContractType
+				OL.Value as OccLevel, OC.Value as OccCat,CT.Value as ContractType,fnl.fnlsedBy as FinalizedBy
 				from
 				(select *,
 				ISNULL(ISNULL((select TOP 1 OccCat from StaffContractLog scl where A.STaffID = scl.STaffID AND A.FirstContractDate > scl.DateChanged order by scl.DateChanged desc),
@@ -253,6 +259,8 @@ BEGIN
 				LEFT JOIN Lookup OL on AA.OccLevelID = OL.LookupID
 				LEFT JOIN Lookup OC on AA.OccCatID = OC.LookupID
 				LEFT JOIN Lookup CT on AA.ContractTypeID = CT.LookupID
+				left join (select ID,TempID as FinalizedByID from PerformanceMgmtComplete) pmc on AA.FinalContractID = pmc.ID
+				left join (select UserID as usrID,ISNULL(FirstName,'') + ISNULL(' ' + Surname,'') as fnlsedBy from Users) fnl on pmc.FinalizedByID = fnl.usrID
 				where 
 				(@OccuCat = '0' OR CharIndex(',' + convert(varchar, OC.LookupID) + ',' ,  ',' + @OccuCat  + ',') > 0) 
 				AND (@OccuLevel = '0' OR CharIndex(',' + convert(varchar, OL.LookupID) + ',' ,  ',' + @OccuLevel + ',') > 0)
@@ -301,11 +309,13 @@ BEGIN
 										CASE WHEN @SortDir = 'asc' AND @SortColumn = 17 THEN B.Interim END,
 										CASE WHEN @SortDir = 'desc' AND @SortColumn = 17 THEN B.Interim END desc,
 										CASE WHEN @SortDir = 'asc' AND @SortColumn = 18 THEN B.Finally END,
-										CASE WHEN @SortDir = 'desc' AND @SortColumn = 18 THEN B.Finally END desc
+										CASE WHEN @SortDir = 'desc' AND @SortColumn = 18 THEN B.Finally END desc,
+										CASE WHEN @SortDir = 'asc' AND @SortColumn = 32 THEN B.FinalizedBy END,
+										CASE WHEN @SortDir = 'desc' AND @SortColumn = 32 THEN B.FinalizedBy END desc
 										  ) AS 'RowNumber',  * 
 			FROM (
 				select AA.*,
-				OL.Value as OccLevel, OC.Value as OccCat,CT.Value as ContractType
+				OL.Value as OccLevel, OC.Value as OccCat,CT.Value as ContractType,fnl.fnlsedBy as FinalizedBy
 				from
 				(select *,
 				ISNULL(ISNULL((select TOP 1 OccCat from StaffContractLog scl where A.STaffID = scl.STaffID AND A.FirstContractDate > scl.DateChanged order by scl.DateChanged desc),
@@ -365,6 +375,8 @@ BEGIN
 				LEFT JOIN Lookup OL on AA.OccLevelID = OL.LookupID
 				LEFT JOIN Lookup OC on AA.OccCatID = OC.LookupID
 				LEFT JOIN Lookup CT on AA.ContractTypeID = CT.LookupID
+				left join (select ID,TempID as FinalizedByID from PerformanceMgmtComplete) pmc on AA.FinalContractID = pmc.ID
+				left join (select UserID as usrID,ISNULL(FirstName,'') + ISNULL(' ' + Surname,'') as fnlsedBy from Users) fnl on pmc.FinalizedByID = fnl.usrID
 				where 
 				(@OccuCat = '0' OR CharIndex(',' + convert(varchar, OC.LookupID) + ',' ,  ',' + @OccuCat  + ',') > 0) 
 				AND (@OccuLevel = '0' OR CharIndex(',' + convert(varchar, OL.LookupID) + ',' ,  ',' + @OccuLevel + ',') > 0)

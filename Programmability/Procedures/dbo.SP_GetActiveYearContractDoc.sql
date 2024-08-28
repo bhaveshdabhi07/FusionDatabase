@@ -29,8 +29,8 @@ AS
 Created by        :     Bhavesh Dabhi
 Created date      :     2018-11-05
 Last modified by  :     BHAVESH DABHI
-Last modified     :     2024-08-12
-Comments          :     Changed contract type display for contract
+Last modified     :     2024-08-28
+Comments          :     added finalized by in the list
 
 ***************************************************************************/
 
@@ -80,10 +80,12 @@ BEGIN
 										CASE WHEN @SortDir = 'asc' AND @SortColumn = 17 THEN B.Interim END,
 										CASE WHEN @SortDir = 'desc' AND @SortColumn = 17 THEN B.Interim END desc,
 										CASE WHEN @SortDir = 'asc' AND @SortColumn = 18 THEN B.Finally END,
-										CASE WHEN @SortDir = 'desc' AND @SortColumn = 18 THEN B.Finally END desc
+										CASE WHEN @SortDir = 'desc' AND @SortColumn = 18 THEN B.Finally END desc,
+										CASE WHEN @SortDir = 'asc' AND @SortColumn = 32 THEN B.FinalizedBy END,
+										CASE WHEN @SortDir = 'desc' AND @SortColumn = 32 THEN B.FinalizedBy END desc
 									  ) AS 'RowNumber',  * 
 		FROM (
-			select *,CT.Value as ContractType from
+			select *,CT.Value as ContractType,fnl.fnlsedBy as FinalizedBy from
 			(select u.UserID,s.Firstname + ' '+s.Surname as StaffName,s.Firstname,s.Surname,s.StaffNum as StaffNumber,s.NickName as FullName,pc.Year, RC.Value as ReportCategory,D.Value as Division,
 			pc.ContractType as ContractTypeID,
 			OL.Value as OccLevel, 
@@ -136,6 +138,8 @@ BEGIN
 			group by pc.ContractType, pc.Year, pc.UserId,u.UserID,s.Firstname,s.Surname,s.StaffNum,s.ext, s.NickName,s.isActive,s.StaffID,RC.LookupID,OL.LookupID,OC.LookupID,D.Value,RC.Value,OC.Value,OL.Value,P.Value)
 			as A 
 			left join Lookup CT on A.ContractTypeID = CT.LookupID
+			left join (select ID,TempID as FinalizedByID from PerformanceMgmtComplete) pmc on A.FinalContractID = pmc.ID
+			left join (select UserID as usrID,ISNULL(FirstName,'') + ISNULL(' ' + Surname,'') as fnlsedBy from Users) fnl on pmc.FinalizedByID = fnl.usrID
 			where (A.Contract NOT LIKE '%complete%' OR A.Interim NOT LIKE '%complete%' OR A.Finally NOT LIKE '%complete%')
 			AND (@ContractType = '0' OR CharIndex(',' + convert(varchar,A.ContractTypeID) + ',' ,  ',' + @ContractType + ',') > 0) 
 		) B
@@ -184,10 +188,12 @@ BEGIN
 										CASE WHEN @SortDir = 'asc' AND @SortColumn = 17 THEN B.Interim END,
 										CASE WHEN @SortDir = 'desc' AND @SortColumn = 17 THEN B.Interim END desc,
 										CASE WHEN @SortDir = 'asc' AND @SortColumn = 18 THEN B.Finally END,
-										CASE WHEN @SortDir = 'desc' AND @SortColumn = 18 THEN B.Finally END desc
+										CASE WHEN @SortDir = 'desc' AND @SortColumn = 18 THEN B.Finally END desc,
+										CASE WHEN @SortDir = 'asc' AND @SortColumn = 32 THEN B.FinalizedBy END,
+										CASE WHEN @SortDir = 'desc' AND @SortColumn = 32 THEN B.FinalizedBy END desc
 										  ) AS 'RowNumber',  * 
 			FROM (
-				select *,CT.Value as ContractType from 
+				select *,CT.Value as ContractType,fnl.fnlsedBy as FinalizedBy from 
 				(select u.UserID,s.Firstname + ' '+s.Surname as StaffName,s.Firstname,s.Surname,s.StaffNum as StaffNumber,s.NickName as FullName,pc.Year,RC.Value as ReportCategory,D.Value as Division,
 				OL.Value as OccLevel, OC.Value as OccCat,s.StaffID,RC.LookupID as ReportCategoryID,
 				pc.ContractType as ContractTypeID,
@@ -241,6 +247,8 @@ BEGIN
 				group by pc.ContractType,  pc.Year, pc.UserId,u.UserID,s.Firstname,s.Surname,s.StaffNum,s.NickName,s.isActive,s.ext,s.StaffID,RC.LookupID,OL.LookupID,OC.LookupID,D.Value,RC.Value,OC.Value,OL.Value,P.Value)
 				as A 
 				left join Lookup CT on A.ContractTypeID = CT.LookupID
+				left join (select ID,TempID as FinalizedByID from PerformanceMgmtComplete) pmc on A.FinalContractID = pmc.ID
+				left join (select UserID as usrID,ISNULL(FirstName,'') + ISNULL(' ' + Surname,'') as fnlsedBy from Users) fnl on pmc.FinalizedByID = fnl.usrID
 				where (A.Contract NOT LIKE '%complete%' OR A.Interim NOT LIKE '%complete%' OR A.Finally NOT LIKE '%complete%')
 				AND (@ContractType = '0' OR CharIndex(',' + convert(varchar,A.ContractTypeID) + ',' ,  ',' + @ContractType + ',') > 0) 
 			) B
@@ -287,10 +295,12 @@ BEGIN
 										CASE WHEN @SortDir = 'asc' AND @SortColumn = 17 THEN B.Interim END,
 										CASE WHEN @SortDir = 'desc' AND @SortColumn = 17 THEN B.Interim END desc,
 										CASE WHEN @SortDir = 'asc' AND @SortColumn = 18 THEN B.Finally END,
-										CASE WHEN @SortDir = 'desc' AND @SortColumn = 18 THEN B.Finally END desc
+										CASE WHEN @SortDir = 'desc' AND @SortColumn = 18 THEN B.Finally END desc,
+										CASE WHEN @SortDir = 'asc' AND @SortColumn = 32 THEN B.FinalizedBy END,
+										CASE WHEN @SortDir = 'desc' AND @SortColumn = 32 THEN B.FinalizedBy END desc
 										  ) AS 'RowNumber',  * 
 			FROM (
-				select *,CT.Value as ContractType from 
+				select *,CT.Value as ContractType,fnl.fnlsedBy as FinalizedBy from 
 				(select u.UserID,s.Firstname + ' '+s.Surname as StaffName,s.Firstname,s.Surname,s.StaffNum as StaffNumber,s.NickName as FullName,pc.Year,RC.Value as ReportCategory,D.Value as Division,
 				OL.Value as OccLevel, OC.Value as OccCat,s.StaffID,RC.LookupID as ReportCategoryID,
 				pc.ContractType as ContractTypeID,
@@ -345,6 +355,8 @@ BEGIN
 				group by pc.ContractType,  pc.Year, pc.UserId,u.UserID,s.Firstname,s.Surname,s.StaffNum,s.NickName,s.isActive,s.ext,s.StaffID,RC.LookupID,OL.LookupID,OC.LookupID,D.Value,RC.Value,OC.Value,OL.Value,P.Value)
 				as A 
 				left join Lookup CT on A.ContractTypeID = CT.LookupID
+				left join (select ID,TempID as FinalizedByID from PerformanceMgmtComplete) pmc on A.FinalContractID = pmc.ID
+				left join (select UserID as usrID,ISNULL(FirstName,'') + ISNULL(' ' + Surname,'') as fnlsedBy from Users) fnl on pmc.FinalizedByID = fnl.usrID
 				where (A.Contract NOT LIKE '%complete%' OR A.Interim NOT LIKE '%complete%' OR A.Finally NOT LIKE '%complete%')
 				AND (@ContractType = '0' OR CharIndex(',' + convert(varchar,A.ContractTypeID) + ',' ,  ',' + @ContractType + ',') > 0) 
 			) B
