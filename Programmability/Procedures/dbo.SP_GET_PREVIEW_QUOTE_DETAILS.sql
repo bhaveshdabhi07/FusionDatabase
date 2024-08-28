@@ -95,17 +95,6 @@ entcont.FirstName,
 entcont.Surname,  
 entcont.FirstName + ' ' + entcont.Surname as AttentionName,    
 entcont.JobTitle,  
-entcont.BirthDate ContactBirthDate,
-DATEDIFF(hour,entcont.BirthDate,GETDATE())/8766 AS ContactAge,
-gn.Value ContactGender,
-cpAdd.Address1 as ContactAddress1,              
-cpAdd.Address2 as ContactAddress2,              
-cpAdd.Address3 as ContactAddress3,              
-cpAdd.Address4 as ContactAddress4,    
-cpAdd.City as ContactCity,  
-cpAdd.Code as ContactCode,  
-cpAdd.Country as ContactCountry,  
-cpAdd.Region as ContactRegion,  
 salrep.FirstName + ' ' + salrep.Surname as SalesRepName,              
 salrepstaff.Email as SalesRepEmail,              
 salrepstaff.Cell as SalesRepCell,    
@@ -242,8 +231,7 @@ LEFT join AccStock stk on qi.StockID = stk.StockID
 left join (Select UserID, StaffID, FirstName, Surname From Users) salrep on d.SalesRepID = salrep.UserID              
 left join (Select StaffID, FirstName, Surname, StaffNum, Email, Cell, StaffPicture From Staff) salrepstaff on salrep.StaffID = salrepstaff.StaffID        
 left join (Select UserID, StaffID, FirstName, Surname From Users) cb on d.CreatedBy = cb.UserID      
-left join (Select EntityContactID, FirstName, Surname, EntityID, Phone1, Cell, Email, JobTitle, Country, BirthDate, Gender From EntityContact) entcont on d.AttentionOf = entcont.EntityContactID 
-left join Lookup gn on entcont.Gender = gn.LookupID  
+left join (Select EntityContactID, FirstName, Surname, EntityID, Phone1, Cell, Email, JobTitle, Country From EntityContact) entcont on d.AttentionOf = entcont.EntityContactID              
 left join AccDocumentSetup bankdet on d.DivisionID = bankdet.DivisionID              
 left join DivisionAddress [add] on d.DivisionID = [add].DivisionID              
 left join Lookup payterm on cl.PaymentTerms = payterm.LookupID              
@@ -284,13 +272,7 @@ LEFT JOIN (select MIN(Description) as [Description], QuoteID from Notes where Qu
 ON d.DocID = RNOTE.QuoteID
 LEFT JOIN (select MAX(IPAddress) as [IPAddress], DocID from COST_ESTIMATE_STATUS_LOG   where DocID IS NOT NULL AND IPAddress IS NOT NULL Group by DocID) IPADD
 ON d.DocID = IPADD.DocID
-OUTER APPLY (select top(1)* from EntityContactAddress where AddressType LIKE '%Physical%' and EntityContactID  = entcont.EntityContactID order by EntityContactAddressID desc ) cpAdd  
-left join EntityAddressZone cpz on cpAdd.ZoneID = cpz.EntityAddressZoneID  
 where d.DocID = @DocID AND  
 (@Type IS NULL OR @Type != 0 OR (@Type = 0 AND d.DocStatus != (CASE WHEN d.QuoteType = 1 THEN @B2BQuoteApproveStatus ELSE @QuoteApproveStatus END) AND d.DocStatus != (CASE WHEN d.QuoteType = 1 THEN @B2BQuoteRejectStatus ELSE @QuoteRejectStatus END)  
 AND (d.QLinkExpired = 0 OR d.QLinkExpired IS NULL)))
-
-select * from EntityContact
-
-select * from EntityContactAddress
 GO
