@@ -38,8 +38,8 @@ AS
 Created by        :      
 Created date      :      
 Last modified by  :     Bhavesh Dabhi  
-Last modified     :     2024/07/29  
-Comments    :     Added Pagination in timeline
+Last modified     :     2024/08/28  
+Comments		  :     Added StaffID condition for notes
 ***************************************************************************/  
 --DECLARE @IsDeal bit=NULL  
 --DECLARE @LeadId int=NULL  
@@ -490,7 +490,7 @@ AND(@fleetID is NUll OR @fleetID = -1)
   AND (@StaffDetailID is NUll OR N.StaffDetailID = @StaffDetailID)  
   AND (@OnboardingID IS NULL OR @OnboardingID = -1)  
   AND (@StaffDisciplinaryID is NUll OR N.StaffDisciplinaryID = @StaffDisciplinaryID)  
-  AND (@StaffID is NUll OR (tl.OriginDocID = @StaffID AND tl.OriginDoc = 'Staff')) 
+  AND (@StaffID is NUll OR (tl.OriginDocID = @StaffID AND tl.OriginDoc = 'Staff') OR N.StaffID = @StaffID) 
   AND(@MachineID Is NUll OR (tl.OriginDocID = @MachineID AND tl.OriginDoc = 'Machine'))  
   AND(@fleetID is NUll OR @fleetID=-1)  
   AND(@QuoteID is NUll OR N.QuoteID = @QuoteID) 
@@ -2829,5 +2829,5 @@ UNION ALL
 	  OR (A_1.SubSubType like '%'+@Search+'%')))
  ) AS OuterQ  
 Order by OuterQ.DateCreated Desc
-OFFSET @Start ROWS FETCH NEXT @Length ROWS ONLY  
+OFFSET @Start ROWS FETCH NEXT @Length ROWS ONLY
 GO
