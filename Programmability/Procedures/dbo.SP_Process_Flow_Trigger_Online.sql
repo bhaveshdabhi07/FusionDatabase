@@ -12,9 +12,9 @@ AS
 
 --Created by		:      Bhavesh Dabhi
 --Created date      :      2021/06/24 13:10
---Modified by		:      Bhavesh Dabhi
---Last modified     :      2024/06/03
---Comment			:	   Added Staff and Manager ID for the fleet fine status
+--Modified by		:      Dylan
+--Last modified     :      2024/08/27
+--Comment			:	   added default for client and supplier to email entity email if no contact
 
 /*
 --SP Test Params
@@ -1489,9 +1489,9 @@ UPDATE @ProcessFlow
 SET 
 [CreatorEmail] = CR.Email,
 [CreatorCell] = CR.Cell,
-[ClientEmail] = EC.Email,
+[ClientEmail] = ISNULL(EC.Email,E.Email),
 [ClientCell] = EC.Cell,
-[SupplierEmail] = SEC.Email,
+[SupplierEmail] = ISNULL(SEC.Email,S.email),
 [SupplierCell] = SEC.Cell,
 [AssigneeEmail] = UA.Email,
 [AssigneeCell] = UA.Cell,
