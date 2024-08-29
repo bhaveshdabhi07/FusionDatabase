@@ -569,7 +569,8 @@ SELECT C.*,
 (CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = C.LeadID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
 --,LeadHasActivity(c.LeadID, 0,@UserId,@IsAdmin) as LeadHasActivity
 FROM #tmptbl C
-WHERE C.[Key] > @Start AND (C.[Key] <= (@length + @Start) OR @Length = -1)
+ORDER BY C.[Key]      
+OFFSET @Start ROWS FETCH NEXT @Length ROWS ONLY 
 
 SELECT a.StatusID, a.Status, count(a.StatusID) As STATUS_COUNT
 FROM #tmptbl a
@@ -880,7 +881,8 @@ SELECT C.*,
 (CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = C.LeadID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
 --, LeadHasActivity(c.LeadID, 0,@UserId,@IsAdmin) as LeadHasActivity
 FROM #tmptbl2 C
-WHERE C.[Key] > @Start AND (C.[Key] <= (@length + @Start) OR @Length = -1)
+ORDER BY C.[Key]      
+OFFSET @Start ROWS FETCH NEXT @Length ROWS ONLY 
 
 SELECT a.StatusID, a.Status, count(a.StatusID) As STATUS_COUNT
 FROM #tmptbl2 a

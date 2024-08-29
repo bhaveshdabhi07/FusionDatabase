@@ -56,8 +56,8 @@ AS
 Created by        :    
 Created date      :    
 Last modified by  :     Bhavesh Dabhi
-Last modified     :     2024/08/14
-Comments		  :		Added Machine name in list
+Last modified     :     2024/08/28
+Comments		  :		Corrected Ordering in pagination
 ***************************************************************************/
 SET ARITHABORT ON
 
@@ -557,7 +557,8 @@ SELECT C.*,
 (CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = C.LeadID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
 --, dbo.LeadHasActivity(c.LeadID, 1,@UserIdParam,@IsAdminParam) as LeadHasActivity
 FROM #tmptbl C
-WHERE C.[Key] > @StartParam AND (C.[Key] <= (@length + @StartParam) OR @Length = -1)
+ORDER BY C.[Key]      
+OFFSET @Start ROWS FETCH NEXT @Length ROWS ONLY 
 
 SELECT a.StatusID, a.Status, count(a.StatusID) As STATUS_COUNT,
 ISNULL(a.Value,0) as Value,
@@ -906,7 +907,8 @@ SELECT C.*,
 (CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = C.LeadID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
 --, dbo.LeadHasActivity(c.LeadID, 1,@UserIdParam,@IsAdminParam) as LeadHasActivity
 FROM #tmptbl2 C
-WHERE C.[Key] > @StartParam AND (C.[Key] <= (@length + @StartParam) OR @Length = -1)
+ORDER BY C.[Key]      
+OFFSET @Start ROWS FETCH NEXT @Length ROWS ONLY 
 
 SELECT a.StatusID, a.Status, count(a.StatusID) As STATUS_COUNT,
 ISNULL(a.Value,0) as Value,
