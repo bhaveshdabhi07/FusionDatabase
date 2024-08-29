@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_GetFinalEvaluationDoc]
 (
 	@Start AS INT,
@@ -30,8 +29,8 @@ AS
 Created by        :     Bhavesh Dabhi
 Created date      :     2018-11-05
 Last modified by  :     BHAVESH DABHI
-Last modified     :     2020-04-23
-Comments          :     Added new columns for performance ratings
+Last modified     :     2024-08-28
+Comments          :     added finalized by in the list
 
 ***************************************************************************/
 
@@ -75,7 +74,9 @@ BEGIN
 										CASE WHEN @SortDir = 'asc' AND @SortColumn = 15 THEN B.OccCat END,
 										CASE WHEN @SortDir = 'desc' AND @SortColumn = 15 THEN B.OccCat END desc,
 										CASE WHEN @SortDir = 'asc' AND @SortColumn = 16 THEN B.Finally END,
-										CASE WHEN @SortDir = 'desc' AND @SortColumn = 16 THEN B.Finally END desc
+										CASE WHEN @SortDir = 'desc' AND @SortColumn = 16 THEN B.Finally END desc,
+										CASE WHEN @SortDir = 'asc' AND @SortColumn = 32 THEN B.FinalizedBy END,
+										CASE WHEN @SortDir = 'desc' AND @SortColumn = 32 THEN B.FinalizedBy END desc
 									  ) AS 'RowNumber',  * 
 		FROM (
 			select u.UserID,
@@ -104,10 +105,12 @@ BEGIN
 			order by ISNULL(ptu.Position,2147483647)
 			FOR XML PATH ('')), 1, 1, '') as Manager,
 			pc.ID as FinalContractID,
-			CT.Value as ContractType
+			CT.Value as ContractType,
+			fnl.fnlsedBy as FinalizedBy
 			from PerformanceMgmtComplete pc 
 			JOIN Users u on pc.UserId = u.UserID
 			JOIN Staff s on u.StaffID = s.StaffID
+			left join (select UserID as usrID,ISNULL(FirstName,'') + ISNULL(' ' + Surname,'') as fnlsedBy from Users) fnl on pc.TempID = fnl.usrID
 			LEFT JOIN Lookup OL on s.OccLevel = OL.LookupID
 			LEFT JOIN Lookup OC on s.OccCat = OC.LookupID
 			LEFT JOIN Lookup D on s.Departmentid = D.LookupID
@@ -168,7 +171,9 @@ BEGIN
 										CASE WHEN @SortDir = 'asc' AND @SortColumn = 15 THEN B.OccCat END,
 										CASE WHEN @SortDir = 'desc' AND @SortColumn = 15 THEN B.OccCat END desc,
 										CASE WHEN @SortDir = 'asc' AND @SortColumn = 16 THEN B.Finally END,
-										CASE WHEN @SortDir = 'desc' AND @SortColumn = 16 THEN B.Finally END desc
+										CASE WHEN @SortDir = 'desc' AND @SortColumn = 16 THEN B.Finally END desc,
+										CASE WHEN @SortDir = 'asc' AND @SortColumn = 32 THEN B.FinalizedBy END,
+										CASE WHEN @SortDir = 'desc' AND @SortColumn = 32 THEN B.FinalizedBy END desc
 										  ) AS 'RowNumber',  * 
 			FROM (
 				select u.UserID,
@@ -197,12 +202,14 @@ BEGIN
 				order by ISNULL(ptu.Position,2147483647)
 				FOR XML PATH ('')), 1, 1, '') as Manager,
 				pc.ID as FinalContractID,
-				CT.Value as ContractType
+				CT.Value as ContractType,
+				fnl.fnlsedBy as FinalizedBy
 				from UserDivisions ud 
 				JOIN UserDivisions udd on udd.DivisionID = ud.DivisionID
 				JOIN Users u on u.UserID = udd.UserID
 				JOIN Staff s on u.StaffID = s.StaffID
 				JOIN PerformanceMgmtComplete pc on pc.UserId = u.UserID
+				left join (select UserID as usrID,ISNULL(FirstName,'') + ISNULL(' ' + Surname,'') as fnlsedBy from Users) fnl on pc.TempID = fnl.usrID
 				LEFT JOIN Lookup OL on s.OccLevel = OL.LookupID
 				LEFT JOIN Lookup OC on s.OccCat = OC.LookupID
 				LEFT JOIN Lookup D on s.Departmentid = D.LookupID
@@ -260,7 +267,9 @@ BEGIN
 										CASE WHEN @SortDir = 'asc' AND @SortColumn = 15 THEN B.OccCat END,
 										CASE WHEN @SortDir = 'desc' AND @SortColumn = 15 THEN B.OccCat END desc,
 										CASE WHEN @SortDir = 'asc' AND @SortColumn = 16 THEN B.Finally END,
-										CASE WHEN @SortDir = 'desc' AND @SortColumn = 16 THEN B.Finally END desc
+										CASE WHEN @SortDir = 'desc' AND @SortColumn = 16 THEN B.Finally END desc,
+										CASE WHEN @SortDir = 'asc' AND @SortColumn = 32 THEN B.FinalizedBy END,
+										CASE WHEN @SortDir = 'desc' AND @SortColumn = 32 THEN B.FinalizedBy END desc
 										  ) AS 'RowNumber',  * 
 			FROM (
 				select u.UserID,
@@ -289,7 +298,8 @@ BEGIN
 				order by ISNULL(ptu.Position,2147483647)
 				FOR XML PATH ('')), 1, 1, '') as Manager,
 				pc.ID as FinalContractID,
-				CT.Value as ContractType
+				CT.Value as ContractType,
+				fnl.fnlsedBy as FinalizedBy
 				from PerformanceMgmtComplete pc 
 				JOIN Users u on pc.UserId = u.UserID
 				LEFT JOIN (select * from PerformanceMgmtTeam pt where pt.ModuleType = (CASE WHEN pt.ModuleType is null AND @ModuleType = 1 THEN pt.ModuleType ELSE @ModuleType END)) pmt on u.UserID = pmt.UserID
@@ -300,6 +310,7 @@ BEGIN
 				LEFT JOIN Lookup P on s.position = P.LookupID
 				LEFT JOIN Lookup RC on s.ProjectReportCategoryID = RC.LookupID
 				left join Lookup CT on pc.ContractType = CT.LookupID
+				left join (select UserID as usrID,ISNULL(FirstName,'') + ISNULL(' ' + Surname,'') as fnlsedBy from Users) fnl on pc.TempID = fnl.usrID
 				where pc.Section = 3 AND pc.Action = 'PA'
 				AND s.isActive = (CASE WHEN @StaffStatus IS NULL THEN 1 ELSE @StaffStatus END) 
 				AND ((ISNULL(@IsPerformanceContractManager,0) = 1 AND (pmt.ProviderUserID = @LoggedInUser OR u.UserID = @LoggedInUser)) OR (ISNULL(@IsPerformanceContractManager,0) = 0 AND u.UserID = @LoggedInUser)) 
