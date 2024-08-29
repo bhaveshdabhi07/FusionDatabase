@@ -393,7 +393,12 @@ AvgValExVat decimal(18,2),
 SoldInfo decimal(18,2),
 Total1 decimal(18,2),
 Total2 decimal(18,2),
-TotalFridgeHours int
+TotalFridgeHours int,
+EntityID int,
+CompanyName nvarchar(500),
+EntityContactID int,
+ContactName nvarchar(500),
+AssetName nvarchar(500)
 )  
   
 insert into #List  
@@ -463,7 +468,12 @@ bd.AvgValExVat,
 bd.SoldInfo,
 bd.Total1,
 bd.Total2,
-odohrs.TotalFridgehours
+odohrs.TotalFridgehours,
+ent.EntityID,
+ent.Company CompanyName,
+entcont.EntityContactID,
+entcont.FirstName+' '+entcont.Surname ContactName,
+iif(isnull(ast.SerialNo,'') !='',isnull(ast.SerialNo,'')+'-'+acst.StockDescription,acst.StockDescription) AssetName
 from FleetDetails bd  
 left join Users u on bd.ModifiedBy = u.UserID  
 LEFT join Staff stf on u.StaffID = stf.StaffID  
@@ -484,7 +494,11 @@ left join #TotalFridgeHours odohrs on bd.fleetID = odohrs.fleetID
 left join #KmNextServices ns on bd.fleetID = ns.fleetID  
 left join #LatestFleetCertificate fcert on bd.fleetID = fcert.FleetID  
 left join Lookup fcertst on fcert.FleetCertificateStatusID = fcertst.LookupID  
-left join Lookup ac on bd.AtClientID = ac.LookupID  
+left join Lookup ac on bd.AtClientID = ac.LookupID 
+left join Entity ent on bd.EntityID = ent.EntityID 
+left join EntityContact entcont on bd.EntityContactID = entcont.EntityContactID 
+left join AccASSET ast on bd.AssetID = ast.AssetID 
+left join AccStock acst on ast.StockID = acst.StockID 
 where  
 (@Category IS NULL OR CharIndex(',' + convert(varchar,bd.CategoryID) +',' ,  ',' + @Category + ',') > 0) AND  
 (@Segmets IS NULL OR CharIndex(',' + convert(varchar,bd.SegmentID) +',' ,  ',' + @Segmets + ',') > 0) AND  
@@ -660,6 +674,12 @@ CASE WHEN @SortOrder = 'asc' AND @SortBy = 61 THEN B.Total2 END,
 CASE WHEN @SortOrder = 'desc' AND @SortBy = 61 THEN B.Total2 END desc,  
 CASE WHEN @SortOrder = 'asc' AND @SortBy = 62 THEN B.TotalFridgeHours END,  
 CASE WHEN @SortOrder = 'desc' AND @SortBy = 62 THEN B.TotalFridgeHours END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 66 THEN B.CompanyName END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 66 THEN B.CompanyName END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 67 THEN B.ContactName END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 67 THEN B.ContactName END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 68 THEN B.AssetName END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 68 THEN B.AssetName END desc,
 CASE WHEN @SortOrder is null AND @SortBy = 0 THEN B.ModifiedDate END desc  
 OFFSET     @Start ROWS       -- skip 10 rows  
 FETCH NEXT @Length ROWS ONLY  
