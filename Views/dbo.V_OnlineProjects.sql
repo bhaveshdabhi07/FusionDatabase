@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE       VIEW [dbo].[V_OnlineProjects]
+CREATE         VIEW [dbo].[V_OnlineProjects]
 AS
 
 WITH SetVal
@@ -66,7 +66,8 @@ P.ProjectNotes,
         (Select _ = CONVERT(varchar,JT.StaffID) From ProjectManagers JT Where JT.ProjectID = P.ProjectID FOR JSON PATH)  
         ,'"},{"_":"',','),'$[0]._'),
 P.PositionID,
-pp.Value as PositionName
+pp.Value as PositionName,
+p.Sales_Region
 FROM Projects P
 LEFT JOIN Entity EN ON P.EntityID = EN.EntityID
 LEFT JOIN EntityContact EC ON P.EntityContactID = EC.EntityContactID
