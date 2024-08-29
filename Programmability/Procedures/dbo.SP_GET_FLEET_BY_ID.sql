@@ -159,7 +159,7 @@ bd.ETag,
 bd.LeaseAccNo,
 bd.ChassisNo,
 bd.FuelSaver,
-bd.CarrierType,
+ct.Value as  CarrierType,
 td.Value as TrackingDevice,
 bd.LicenceType,
 bd.NrOfCameras,
@@ -196,5 +196,6 @@ left join #LastODOKms odokm on bd.fleetID = odokm.fleetID
 left join #KmNextServices ns on bd.fleetID = ns.fleetID
 left join #LatestFleetCertificate fcert on bd.fleetID = fcert.FleetID
 left join Lookup fcertst on fcert.FleetCertificateStatusID = fcertst.LookupID
+left join Lookup ct on bd.CarrierTypeID = ct.LookupID  
 where bd.fleetID = @FleetID
 GO

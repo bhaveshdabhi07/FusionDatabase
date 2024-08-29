@@ -33,7 +33,7 @@ CREATE PROCEDURE [dbo].[SP_FLEET_GET_VEHICLE_LIST]
 @ODOHoursInactiveClosingReadings AS NVARCHAR(MAX) = null,  
 @PermitCountry AS NVARCHAR(MAX) = null,  
 @BodyTypeID AS NVARCHAR(MAX) = null,  
-@CarrierType AS NVARCHAR(MAX) = null,  
+@CarrierTypeID AS NVARCHAR(MAX) = null,  
 @CostCentreID AS NVARCHAR(MAX) = null,  
 @ManufacturerID AS NVARCHAR(MAX) = null,  
 @TrackingDeviceID AS NVARCHAR(MAX) = null,  
@@ -438,7 +438,7 @@ bd.ETag,
 bd.LeaseAccNo,  
 bd.ChassisNo,  
 bd.FuelSaver,  
-bd.CarrierType,  
+ct.Value as CarrierType,  
 td.Value as TrackingDevice,  
 bd.LicenceTypeID,
 lt.Value LicenceTypeName,  
@@ -499,6 +499,7 @@ left join Entity ent on bd.EntityID = ent.EntityID
 left join EntityContact entcont on bd.EntityContactID = entcont.EntityContactID 
 left join AccASSET ast on bd.AssetID = ast.AssetID 
 left join AccStock acst on ast.StockID = acst.StockID 
+left join Lookup ct on bd.CarrierTypeID = ct.LookupID 
 where  
 (@Category IS NULL OR CharIndex(',' + convert(varchar,bd.CategoryID) +',' ,  ',' + @Category + ',') > 0) AND  
 (@Segmets IS NULL OR CharIndex(',' + convert(varchar,bd.SegmentID) +',' ,  ',' + @Segmets + ',') > 0) AND  
@@ -539,7 +540,7 @@ where
 (@ODOHoursStatus IS NULL OR bd.fleetID IN (select FleetID from @FleetIDs)) AND  
 ((@ODOHoursStartDate IS NULL AND @ODOHoursEndDate IS NULL) OR bd.fleetID IN (select FleetID from @FleetIDs)) AND  
 (@BodyTypeID IS NULL OR CharIndex(',' + convert(varchar,bd.BodyTypeID) +',' ,  ',' + @BodyTypeID + ',') > 0) AND  
-(@CarrierType IS NULL OR CharIndex(',' + convert(varchar,bd.CarrierType) +',' ,  ',' + @CarrierType + ',') > 0) AND  
+(@CarrierTypeID IS NULL OR CharIndex(',' + convert(varchar,bd.CarrierTypeID) +',' ,  ',' + @CarrierTypeID + ',') > 0) AND  
 (@CostCentreID IS NULL OR CharIndex(',' + convert(varchar,bd.CostCentreID) +',' ,  ',' + @CostCentreID + ',') > 0) AND  
 (@ManufacturerID IS NULL OR CharIndex(',' + convert(varchar,bd.ManufactureDate) +',' ,  ',' + @ManufacturerID + ',') > 0) AND  
 (@TrackingDeviceID IS NULL OR CharIndex(',' + convert(varchar,bd.TrackingDeviceID) +',' ,  ',' + @TrackingDeviceID + ',') > 0) AND  

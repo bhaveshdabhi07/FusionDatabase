@@ -12,9 +12,9 @@ AS
 /***************************************************************************
 Created by        :     Mubin Saiyed
 Created date      :     2022/04/06
-Last modified by  :     Mubin Saiyed
-Last modified     :     Added Search for Active and Expire COF Report
-Comments		  :		
+Last modified by  :      Hemendra Vanpariya
+Last modified     :      27/08/2024
+Comments		  :		Changed Carrier Type as per Lookup
 ***************************************************************************/
 BEGIN
 	Declare @ServiceTypeID int=(select Top 1 LookupID from Lookup where Class='FleetServiceType' and Value='Service')
@@ -203,7 +203,7 @@ BEGIN
 	bd.LeaseAccNo,
 	bd.ChassisNo,
 	bd.FuelSaver,
-	bd.CarrierType,
+	ct.Value as CarrierType,
 	td.Value as TrackingDevice,
 	lt.Value LicenceTypeName,
 	bd.NrOfCameras,
@@ -245,6 +245,7 @@ BEGIN
 		left join FleetDetailCertificates fc on bd.fleetID=fc.FleetID
 		left join Lookup cs on fc.FleetCertificateStatusID = cs.LookupID
 		left join Lookup ac on bd.AtClientID = ac.LookupID
+		left join Lookup ct on bd.CarrierTypeID = ct.LookupID 
 		where ((@ReportType='FLEET MISSING COF' AND fc.FleetDetailCertificateID IS NULL) or
 		(@ReportType='COF EXPIRED' AND fc.EndDate<cast(getdate() as date)) or
 		(@ReportType='ACTIVE COF' AND fc.StartDate<=cast(getdate() as date) AND fc.EndDate>=cast(getdate() as date)))

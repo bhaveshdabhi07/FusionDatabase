@@ -114,10 +114,15 @@
   [EntityContactID] [int] NULL,
   [DriverID] [int] NULL,
   [FleetAdminID] [int] NULL,
+  [CarrierTypeID] [int] NULL,
   CONSTRAINT [PK_FleetDetails] PRIMARY KEY CLUSTERED ([fleetID])
 )
 ON [PRIMARY]
 TEXTIMAGE_ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[FleetDetails]
+  ADD FOREIGN KEY ([CarrierTypeID]) REFERENCES [dbo].[Lookup] ([LookupID])
 GO
 
 ALTER TABLE [dbo].[FleetDetails]

@@ -8,9 +8,9 @@ AS
 /***************************************************************************
 Created by        :     Mubin Saiyed
 Created date      :     2023/07/12
-Last modified by  :     Mubin Saiyed
+Last modified by  :     Hemendra Vanpariya
 Last modified     :     2024/08/09
-Comments		  :		added new fields for tokens
+Comments		  :		Changed Carrier Type as per Lookup
 ***************************************************************************/
 BEGIN
 Declare @VehicleTypeID int=(select Top 1 LookupID from Lookup where Class='ODODescType' and Value='Vehicle')
@@ -42,7 +42,7 @@ mf.Value ManufacturerName,
 bt.Value BodyType,
 bd.Contract,
 cc.Value CostCentreName,
-bd.CarrierType,
+ctt.Value as CarrierType,
 bd.Length,
 bd.Width,
 bd.Height,
@@ -152,6 +152,7 @@ left join Staff dv on bd.DriverID=dv.StaffID
 left join Staff fa on bd.FleetAdminID=fa.StaffID
 left join Entity sp on bd.ServicePartnerID=sp.EntityID
 left join #LastODOKms odokm on bd.fleetID = odokm.fleetID
+left join Lookup ctt on bd.CarrierTypeID = ctt.LookupID  
 where bd.fleetID=@ID
 END
 GO
