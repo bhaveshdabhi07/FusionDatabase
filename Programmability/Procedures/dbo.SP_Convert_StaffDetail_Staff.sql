@@ -10,8 +10,8 @@ as
 Created by        :     
 Created date      :     
 Last modified by  :     Bhavesh Dabhi 
-Last modified     :     2024/07/12
-Comments		  :		Added New fields in the convert function that added in Staffetails table.
+Last modified     :     2024/08/28
+Comments		  :		Updated the staff ids for the staff details id when converting the onboard staff 
 ***************************************************************************/
 Begin
 Declare @StaffID int
@@ -75,6 +75,15 @@ begin try
 		where s.StaffDetailsID=@StaffDetailID
 
 		set @StaffID=SCOPE_IDENTITY()
+
+		update Notes
+		set StaffID = @StaffID
+		where StaffDetailID = @StaffDetailID
+
+		update JobChecklist
+		set StaffID = @StaffID
+		where StaffDetailID = @StaffDetailID
+
 	END
 	ELSE
 	BEGIN
@@ -199,6 +208,14 @@ begin try
 		BloodTypeID = @BloodTypeID,InternationalID = @InternationalID,TaxFromDate = @FromDate,WageTaxID = @WageTaxID,FathersName = @FathersName,
 		ProvidentFundNumber = @ProvidentFundNumber,PanNumber = @PanNumber
 		where CharIndex(',' + convert(varchar,StaffID) +',' ,  ',' + @StaffIDs + ',') > 0
+
+		update Notes
+		set StaffID = @StaffID
+		where StaffDetailID = @StaffDetailID
+
+		update JobChecklist
+		set StaffID = @StaffID
+		where StaffDetailID = @StaffDetailID
 	END
 
 	IF(@StaffIDs = '')
