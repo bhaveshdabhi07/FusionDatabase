@@ -67,7 +67,7 @@ P.ProjectNotes,
         ,'"},{"_":"',','),'$[0]._'),
 P.PositionID,
 pp.Value as PositionName,
-p.Sales_Region
+p.SalesRegionID
 FROM Projects P
 LEFT JOIN Entity EN ON P.EntityID = EN.EntityID
 LEFT JOIN EntityContact EC ON P.EntityContactID = EC.EntityContactID
