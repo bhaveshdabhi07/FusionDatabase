@@ -10,8 +10,8 @@ AS
 --created date  : 2023/07/23 09:43 
 --created by    : Dylan
 --modified by   : Bhavesh Dabhi
---date modified : 2024/07/30 
---comments		: Added Audittrail and UserModuleID
+--date modified : 2024/08/30 
+--comments		: Added BG Color in SP
 
 --DECLARE @Module varchar(500) ='CRMCompany'
 --DECLARE @Page varchar(500) = 'LABELS'
@@ -39,7 +39,8 @@ select
 	(CASE WHEN ISNULL(lp.IsRequired,0) = 1 OR ISNULL(lbl.isMandaory,0) = 1 THEN ' <span style=''color:red''>*<span>' ELSE '' END) as RequiredChar,
 	lp.HelpInfo,
 	lbl.UserModuleID,
-  ISNULL(lp.IsAuditTrail,0) as isAuditTrail
+  ISNULL(lp.IsAuditTrail,0) as isAuditTrail,
+   lp.BGColor
 from OnlineLabelSetup lbl
 left join OnlineLabelSetupPermission lp
 	on lbl.LabelID = lp.LabelID AND lp.UserLevelID = @UserLevelID
