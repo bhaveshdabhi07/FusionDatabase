@@ -60,6 +60,10 @@ Last modified     :     2024/08/28
 Comments		  :		Corrected Ordering in pagination
 ***************************************************************************/
 SET ARITHABORT ON
+if @Start IS NULL Set @Start = 0
+if (@Length IS NULL OR @Length = -1) Set @Length = 2147483647
+if @SortDir IS NULL Set @SortDir = 'desc'
+if @SortColumn IS NULL Set @SortColumn = 0
 
 DECLARE @StartParam BIGINT = @Start
 DECLARE @LengthParam BIGINT = @Length
