@@ -3,15 +3,16 @@ GO
 CREATE Procedure [dbo].[SP_Convert_StaffDetail_Staff]
 (@StaffDetailID int,
 @Password varchar(5000),
-@StaffIDs varchar(max)
+@StaffIDs varchar(max),
+@DivisionID int = null
 )
 as
 /***************************************************************************
 Created by        :     
 Created date      :     
 Last modified by  :     Bhavesh Dabhi 
-Last modified     :     2024/08/28
-Comments		  :		Updated the staff ids for the staff details id when converting the onboard staff 
+Last modified     :     2024/09/05
+Comments		  :		Added division userlevel config also added divisionID parameter
 ***************************************************************************/
 Begin
 Declare @StaffID int
@@ -21,6 +22,7 @@ begin try
 
 	DECLARE @CreateUser varchar(50)
 	DECLARE @DefaultUserLevel int
+	DECLARE @DefaultDivision int
 	DECLARE @OnboardFormName varchar(500)
 	DECLARE @StaffFormName varchar(500)
 	DECLARE @StaffDefaultStatus varchar(500)
@@ -30,9 +32,24 @@ begin try
 	DECLARE @ConvertInterviewStatusID int
 	DECLARE @ConvertInterviewBoardID int
 
+	set @DefaultDivision = (select DepartmentID from StaffDetails where StaffDetailsID=@StaffDetailID)
+	set @DefaultUserLevel = (select UserlevelID from DivisionUserlevelConfig where DivisionID=@DefaultDivision) 
+	IF(@DefaultUserLevel IS NULL AND @DivisionID IS NOT NULL)
+	BEGIN
+		set @DefaultUserLevel = (select UserlevelID from DivisionUserlevelConfig where DivisionID=@DivisionID) 
+		IF(@DefaultUserLevel IS NOT NULL)
+		BEGIN
+			set @DefaultDivision = @DivisionID
+		END
+	END
+
+
 	set @FieldForUserName = (select TOP 1 SettingValue from SystemSetting where SettingName = 'FIELD_USED_FOR_STAFF_USERNAME')
 	set @CreateUser = (select TOP 1 SettingValue from SystemSetting where SettingName = 'CREATE_USER_ON_CONVERT')
-	set @DefaultUserLevel = (select TOP 1 SettingValue from SystemSetting where SettingName = 'USER_PROFILE_WHEN_CONVERT')
+	IF(@DefaultUserLevel IS NULL)
+	BEGIN
+		set @DefaultUserLevel = (select TOP 1 SettingValue from SystemSetting where SettingName = 'USER_PROFILE_WHEN_CONVERT')
+	END
 	set @OnboardFormName = (select TOP 1 SettingValue from SystemSetting where SettingName = 'UDF_ONBOARD_FORM_NAME')
 	set @StaffFormName = (select TOP 1 SettingValue from SystemSetting where SettingName = 'UDF_STAFF_FORM_NAME')
 	set @StaffDefaultStatus = (select TOP 1 SettingValue from SystemSetting where SettingName = 'STAFF_DEFAULT_STATUS')
@@ -62,7 +79,7 @@ begin try
 		s.SpouseRelativeTelNo2,s.SpouseRelativeCellNo,s.StaffPicture,sb.BankID,sb.AccountHolderName,sb.AccountNumber,
 		sb.AccountTypeID,sb.Branch,sb.BrandCode,sb.SwiftCode,sb.IBANNumber,s.RaceID,od.TrailerExpId,od.HazchemExpId,od.OtherTraining,od.PDPTypeID,
 		od.PDPExpiryDate,s.TelNumber2,s.TelNumber3,s.TelNumber4,BusinessEmail,BusinessEmail2,SARSTaxNo,Maidenname,@StaffDetailID,(CASE WHEN @StaffDefaultStatus = 'Active' THEN CAST(1 as bit) ELSE CAST(0 as bit) END),s.BirthDate,
-		s.StaffNum,s.DepartmentID,s.JobDepartment,s.WorkPermitExpiryDate,s.StaffTypeID,s.position,s.OccCat,s.OccLevel,
+		s.StaffNum,ISNULL(@DefaultDivision,s.DepartmentID),s.JobDepartment,s.WorkPermitExpiryDate,s.StaffTypeID,s.position,s.OccCat,s.OccLevel,
 		s.location,s.PaypointID,s.PositionTypeId,s.LeaveProfileID,s.UseLeaveStartDate,s.LeaveStartDate,s.CycleStart,s.LeaveOBDate,s.ispermanent,
 		s.IsContractor, s.isContract,s.isOther,s.EmploymentTypeID,o.StartDate,s.VisaTypeID,s.BloodTypeID,s.InternationalID,od.FromDate,
 		od.WageTaxID,od.FathersName,od.ProvidentFundNumber,od.PanNumber
@@ -175,7 +192,7 @@ begin try
 		@HazchemExpId = od.HazchemExpId,@OtherTraining = od.OtherTraining,@PDPTypeID = od.PDPTypeID,
 		@PDPExpiryDate = od.PDPExpiryDate,@Tel = s.TelNumber2,@BusCell = s.TelNumber3,@Ext = s.TelNumber4,@BusinessEmail = s.BusinessEmail,
 		@BusinessEmail2 = s.BusinessEmail2,@TaxRefNo = SARSTaxNo,
-		@Maidenname = Maidenname,@StaffDetailID1 = @StaffDetailID,@BirthDate = BirthDate,@DepartmentID = s.DepartmentID,
+		@Maidenname = Maidenname,@StaffDetailID1 = @StaffDetailID,@BirthDate = BirthDate,@DepartmentID = ISNULL(@DefaultDivision,s.DepartmentID),
 		@BusinessUnitID = s.JobDepartment,@NickName = s.NickName,@Profile = s.Profile,@WorkPermitExpiryDate=s.WorkPermitExpiryDate,
 		@StaffTypeID = s.StaffTypeID,@position = s.position,@OccCat = s.OccCat,@OccLevel = s.OccLevel,@location = s.location,
 		@PaypointID = s.PaypointID,@PositionTypeId = s.PositionTypeId,@LeaveProfileID = s.LeaveProfileID,@LeaveStartDate = s.LeaveStartDate,
