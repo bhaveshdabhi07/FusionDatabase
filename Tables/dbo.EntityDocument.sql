@@ -87,5 +87,9 @@ ON [PRIMARY]
 GO
 
 ALTER TABLE [dbo].[EntityDocument]
+  ADD CONSTRAINT [FK_EntityDocument_AddPremises] FOREIGN KEY ([PremiseID]) REFERENCES [dbo].[AddPremises] ([ID])
+GO
+
+ALTER TABLE [dbo].[EntityDocument]
   ADD CONSTRAINT [FK_EntityDocument_Leave] FOREIGN KEY ([LeaveID]) REFERENCES [dbo].[Leave] ([LeaveID])
 GO
