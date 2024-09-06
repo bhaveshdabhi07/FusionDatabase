@@ -146,6 +146,7 @@
   [IgnoreOTPOnLogin] [bit] NULL,
   [IsNotSystemUser] [bit] NULL,
   [SignatureImageID] [int] NULL,
+  [EnablePopupNotes] [bit] NULL,
   CONSTRAINT [PK_Users] PRIMARY KEY CLUSTERED ([UserID])
 )
 ON [PRIMARY]
