@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_LEAD_DISQUALIFIED_REPORT](
 @DateFrom datetime,
 @DateTo datetime,
@@ -63,7 +62,7 @@ SELECT ln.LeadID, ln.Description into #LeadLostNotes from (
    Description,
    ROW_NUMBER() OVER (PARTITION BY LeadID ORDER BY Date DESC) as rn
    From Notes 
-   where trim(isnull(Subject,''))='Lead Disqualified' and LeadID is not null
+   where ltrim(rtrim(isnull(Subject,'')))='Lead Disqualified' and LeadID is not null
 ) ln WHERE ln.rn = 1
 
 Select 
