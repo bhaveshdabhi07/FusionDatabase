@@ -33,10 +33,10 @@ begin try
 	DECLARE @ConvertInterviewBoardID int
 
 	set @DefaultDivision = (select DepartmentID from StaffDetails where StaffDetailsID=@StaffDetailID)
-	set @DefaultUserLevel = (select UserlevelID from DivisionUserlevelConfig where DivisionID=@DefaultDivision) 
+	set @DefaultUserLevel = (select UserlevelID from OnboardDivisionUserlevelConfig where DivisionID=@DefaultDivision) 
 	IF(@DefaultUserLevel IS NULL AND @DivisionID IS NOT NULL)
 	BEGIN
-		set @DefaultUserLevel = (select UserlevelID from DivisionUserlevelConfig where DivisionID=@DivisionID) 
+		set @DefaultUserLevel = (select UserlevelID from OnboardDivisionUserlevelConfig where DivisionID=@DivisionID) 
 		IF(@DefaultUserLevel IS NOT NULL)
 		BEGIN
 			set @DefaultDivision = @DivisionID
