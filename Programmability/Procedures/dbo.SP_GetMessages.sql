@@ -9,15 +9,16 @@ CREATE PROCEDURE [dbo].[SP_GetMessages]
 @JobDepartment int,@IsNoteAdmin bit,@IsReview bit,
 @IsDeal bit,@IsClient bit,@EntityID int,
 @IsProject bit,@IsCRM bit,@IsPayroll bit,@IsTicket bit, @IsJob bit, @IsTask bit,
-@IsPerformanceManagement bit,@IsOnboard bit = 0,@EnableOnboardCustomerProject bit = 0)
+@IsPerformanceManagement bit,@IsOnboard bit = 0,@EnableOnboardCustomerProject bit = 0,
+@IsStaffBooking bit = 0)
 as
 
 
 --Created by         :      Hal Fynn
 --Created date       :      2018/08/16 17:26
---Last modified by   :      Mubin Saiyed
---Last modified      :      2021/07/01
---Comments           :      changes made on mi detail notification 
+--Last modified by   :      Bhavesh Dabhi
+--Last modified      :      2024/09/09
+--Comments           :      Added Messages For Staff Booking
 
 
 DECLARE @PageAccessDate AS DateTime
@@ -531,6 +532,22 @@ AND isnull(P.IsComplete,0) = 0
 END
 
 /********************************************************************************************
+STAFF BOOKING MESSAGES
+********************************************************************************************/
+IF @IsStaffBooking = 1 
+BEGIN
+INSERT INTO @Notifications  ([MessageType],[Message],[URL],[ListCount],[IsOverdue])
+
+SELECT 'STAFFBOOKING','You have added in ' + convert(varchar,count(SC.StaffCalendarID)) +  ' bookings','/Staff/ManageStaffBookings',
+count(SC.StaffCalendarID) as [Added Bookings],0
+FROM StaffCalendar SC
+JOIN StaffBookingDate SBD on SC.StaffCalendarID = SBD.StaffCalendarID
+WHERE SBD.Date >= GETDATE()
+AND SBD.StaffID=@StaffID
+group by SC.StaffCalendarID
+END
+
+/********************************************************************************************
 ACTIVITY REPORT MESSAGES
 ********************************************************************************************/
 IF @IsCRM = 1
@@ -822,5 +839,4 @@ END
 
 
 SELECT [MessageType], [Message], [URL],[IsOverdue],[SubType],[TempID],[ListCount] FROM @Notifications WHERE Isnull(Listcount,0) > 0
-
 GO
