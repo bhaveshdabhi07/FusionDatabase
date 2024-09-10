@@ -67,6 +67,7 @@ P.ProjectNotes,
         ,'"},{"_":"',','),'$[0]._'),
 P.PositionID,
 pp.Value as PositionName,
+ISNULL(pp.Colour,'#000000') as ProjectPositionColor,
 p.SalesRegionID
 FROM Projects P
 LEFT JOIN Entity EN ON P.EntityID = EN.EntityID
