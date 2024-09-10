@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE FUNCTION [dbo].[FnActivityReportNote](
+CREATE   FUNCTION [dbo].[FnActivityReportNote](
 @UserID nvarchar(max), @IsAdmin INT,
  @DivID nvarchar(max),
  @AddedByID nvarchar(max),
@@ -135,8 +135,15 @@ End
       LEFt JOIn LeadDetails AS deal 
             on N.DealID = deal.LeadID OR (N.LeadID = deal.LeadID AND deal.isDeal = 1)
             
-      WHERE (@IsAdmin = 1 OR (N.DivID IN (SELECT DivisionID FROM UserDivisions WHERE CharIndex(',' + convert(varchar,UserID) +',' ,  ',' + @UserID + ',') > 0)
-	 AND ((select COUNT(*) from @ReportCategories) = 0 OR e.ReportCategoryID IN (select ReportCategory from @ReportCategories)))) AND
+      WHERE 
+		(
+			@IsAdmin = 1 
+			OR 
+			(
+				N.DivID IN (SELECT DivisionID FROM UserDivisions WHERE CharIndex(',' + convert(varchar,UserID) +',' ,  ',' + @UserID + ',') > 0)
+				OR ((select COUNT(*) from @ReportCategories) = 0 OR e.ReportCategoryID IN (select ReportCategory from @ReportCategories))
+			)
+		) AND
 
                   --(N.DivID = ISNULL(@DivID,0) OR ISNULL(@DivID,0) = 0) AND
 				    (@DivID Is NULL OR CHARINDEX(','+CONVERT(varchar,N.DivID)+',',','+@DivID+',')>0) AND
