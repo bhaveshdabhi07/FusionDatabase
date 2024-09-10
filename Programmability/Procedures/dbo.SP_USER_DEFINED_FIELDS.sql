@@ -91,7 +91,8 @@ from
 	ISNULL(cf.ImageRequired,0) as [ImageRequired],
 	ll.IsActive as IsMinimized,
 	cf.[Order],
-	ISNULL(cf.IsUserSignature,0) as [IsUserSignature]
+	ISNULL(cf.IsUserSignature,0) as [IsUserSignature],
+	cf.DefaultVal
 	from Lookup l
 	join LinkLookup ll
 	on l.LookupID = ll.LinkedTo
