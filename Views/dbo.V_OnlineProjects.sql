@@ -68,7 +68,8 @@ P.ProjectNotes,
 P.PositionID,
 pp.Value as PositionName,
 ISNULL(pp.Colour,'#000000') as ProjectPositionColor,
-p.SalesRegionID
+p.SalesRegionID,
+en.LastContactedDate
 FROM Projects P
 LEFT JOIN Entity EN ON P.EntityID = EN.EntityID
 LEFT JOIN EntityContact EC ON P.EntityContactID = EC.EntityContactID
