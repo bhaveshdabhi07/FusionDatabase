@@ -141,6 +141,11 @@ select StaffID from StaffJobRoleMapping where JobRoleID = @JobRoleID
 select StaffID into #PrefferedStaffIDs from EntityPreferredStaff where EntityID=@EntityID
 select StaffID into #NotBookStaffIDs from EntityNotBookStaff where EntityID=@EntityID
 
+select sbd.StaffID,max(sbd.Date) LastBookedDate into #StaffLastBookedDate from StaffBookingDate sbd
+join StaffCalendar sc on sbd.StaffCalendarID = sc.StaffCalendarID
+where sc.EntityID=@EntityID
+Group by sbd.StaffID 
+
 IF OBJECT_ID(N'tempdb..#StaffList', 'U') IS NOT NULL BEGIN DROP TABLE #StaffList END
 CREATE TABLE #StaffList
 (
@@ -153,7 +158,9 @@ JobRoles varchar(5000),
 Status varchar(100),
 Suburb varchar(100),
 Cell varchar(10),
-Email varchar(50)
+Email varchar(50),
+LastBookedDate datetime,
+IsPreferred bit
 )
 
 INSERT INTO #StaffList
@@ -179,12 +186,15 @@ WHEN al.StaffID IS NULL AND bl.StaffID IS NOT NULL AND bl.BookingDays < @DayCoun
 ELSE 'No Availability Captured' END) as Status,
 (select TOP 1 Address3 from StaffAddress where StaffID = s.StaffID AND (AddressType = 'Physical Address' OR AddressType = 'Postal Address')) as Suburb,
 s.Cell,
-s.Email
+s.Email,
+lbd.LastBookedDate,
+iif(ps.StaffID is null,'false','true') IsPreferred
 From Staff s
 left join #BookingList bl on s.StaffID = bl.StaffID
 left join #StaffAvailList al on s.StaffID = al.StaffID
 left join #StaffNotAvailList nal on s.StaffID = nal.StaffID
 left join #PrefferedStaffIDs ps on s.StaffID = ps.StaffID
+left join #StaffLastBookedDate lbd on s.StaffID = lbd.StaffID
 where ISNULL(s.isActive,0) = 1 AND (s.StaffID NOT IN (select StaffID from #NotBookStaffIDs)) AND
 (@BasicData IS NULL OR s.Firstname LIKE '%'+@BasicData+'%' OR s.Surname LIKE '%'+@BasicData+'%' OR s.StaffNum LIKE '%'+@BasicData+'%') AND
 (@JobRoleID IS NULL OR s.StaffID IN (select StaffID from #StaffIDs)) AND
@@ -195,21 +205,33 @@ select * from #StaffList q
 order by
 CASE WHEN @SortColumn = 0 AND @SortDir is null
 THEN StaffID END DESC,
-CASE WHEN @SortColumn = 1 AND @SortDir = 'asc'
+CASE WHEN @SortColumn = 6 AND @SortDir = 'asc'
 THEN StaffName END ASC,
-  CASE WHEN @SortColumn = 1 AND @SortDir = 'desc'
+  CASE WHEN @SortColumn = 6 AND @SortDir = 'desc'
 THEN StaffName END DESC,
-CASE WHEN @SortColumn = 2 AND @SortDir = 'asc'
+CASE WHEN @SortColumn = 7 AND @SortDir = 'asc'
 THEN StaffNum END ASC,
-  CASE WHEN @SortColumn = 2 AND @SortDir = 'desc'
+  CASE WHEN @SortColumn = 7 AND @SortDir = 'desc'
 THEN StaffNum END DESC,
-CASE WHEN @SortColumn = 3 AND @SortDir = 'asc'
+CASE WHEN @SortColumn = 8 AND @SortDir = 'asc'
 THEN JobRoles END ASC,
-  CASE WHEN @SortColumn = 3 AND @SortDir = 'desc'
+  CASE WHEN @SortColumn = 8 AND @SortDir = 'desc'
 THEN JobRoles END DESC,
-CASE WHEN @SortColumn = 4 AND @SortDir = 'asc'
+CASE WHEN @SortColumn = 9 AND @SortDir = 'asc'
+THEN Suburb END ASC,
+  CASE WHEN @SortColumn = 9 AND @SortDir = 'desc'
+THEN Suburb END DESC,
+CASE WHEN @SortColumn = 10 AND @SortDir = 'asc'
+THEN Cell END ASC,
+  CASE WHEN @SortColumn = 10 AND @SortDir = 'desc'
+THEN Cell END DESC,
+CASE WHEN @SortColumn = 11 AND @SortDir = 'asc'
+THEN LastBookedDate END ASC,
+  CASE WHEN @SortColumn = 11 AND @SortDir = 'desc'
+THEN LastBookedDate END DESC,
+CASE WHEN @SortColumn = 12 AND @SortDir = 'asc'
 THEN Status END ASC,
-  CASE WHEN @SortColumn = 4 AND @SortDir = 'desc'
+  CASE WHEN @SortColumn = 12 AND @SortDir = 'desc'
 THEN Status END DESC
 OFFSET     @Start ROWS       -- skip 10 rows
 FETCH NEXT @Length ROWS ONLY
