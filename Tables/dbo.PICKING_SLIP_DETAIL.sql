@@ -16,6 +16,7 @@
   [IsPrinted] [bit] NULL,
   [QtyDebriefed] [int] NULL,
   [DebriefType] [varchar](50) NULL,
+  [StockGroupID] [int] NULL,
   CONSTRAINT [PK_PICKING_SLIP_DETAIL] PRIMARY KEY CLUSTERED ([LineID])
 )
 ON [PRIMARY]

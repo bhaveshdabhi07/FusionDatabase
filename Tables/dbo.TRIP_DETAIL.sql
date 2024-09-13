@@ -46,6 +46,14 @@
   [DriverDetails] [varchar](100) NULL,
   [TruckDetails] [varchar](100) NULL,
   [AdditionalComments] [varchar](100) NULL,
+  [DispatchPalletQTY] [int] NULL,
+  [ExpectedPalletQTY] [int] NULL,
+  [ReturnePalletQTY] [int] NULL,
+  [PalletPrice] [money] NULL,
+  [PalletQTYChargeable] [money] NULL,
+  [PalletTypeID] [int] NULL,
+  [ReasonID] [int] NULL,
+  [FleetID] [int] NULL,
   CONSTRAINT [PK_TRIP_DETAIL] PRIMARY KEY CLUSTERED ([DocID])
 )
 ON [PRIMARY]

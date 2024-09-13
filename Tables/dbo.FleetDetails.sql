@@ -115,6 +115,13 @@
   [DriverID] [int] NULL,
   [FleetAdminID] [int] NULL,
   [CarrierTypeID] [int] NULL,
+  [DispatchPalletQTY] [int] NULL,
+  [ExpectedPalletQTY] [int] NULL,
+  [ReturnePalletQTY] [int] NULL,
+  [PalletPrice] [money] NULL,
+  [PalletQTYChargeable] [money] NULL,
+  [PalletTypeID] [bigint] NULL,
+  [ReasonID] [bigint] NULL,
   CONSTRAINT [PK_FleetDetails] PRIMARY KEY CLUSTERED ([fleetID])
 )
 ON [PRIMARY]
