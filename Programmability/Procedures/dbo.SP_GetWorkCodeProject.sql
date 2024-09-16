@@ -1,0 +1,22 @@
+﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
+GO
+CREATE PROCEDURE [dbo].[SP_GetWorkCodeProject]    
+ @ProjectId Int    
+AS    
+BEGIN    
+    
+ DECLARE @DisplayGroup varchar(50) = (select SettingValue from SystemSetting where SettingName = 'DISPLAY_GROUP_IN_WORKCODE')    
+    
+ SELECT md.ModuleID, (CASE WHEN @DisplayGroup = 'TRUE' THEN ISNULL(l.Value,'') + ' - ' + md.ModuleName ELSE md.ModuleName END) as ModuleName, md.StartDate, md.EndDate, md.ActHours, md.EstHours, dbo.FN_Color_Time_Per_WorkCode(@ProjectId, md.ModuleID) as StatusColor, lRptCat.Value as ReportCategory,md.DueDate, lstatus.Value as StatusValue,l.Value as SkillGroupValue ,  
+ (case when prole.ItemCode='' or prole.ItemCode is null then prole.ItemDescription else   (prole.ItemCode + ' - ' + prole.ItemDescription) end) as PayrollCodePayrollCode,Bs.Value as BillingStatus,
+ TMcomRequired,TMrefRequired,DisableBillingStatus
+  
+ from Modules md    
+ left join Lookup l on md.SkillGroup = l.LookupID    
+ Left Join Lookup lRptCat  on  md.TimesheetReportCatID= lRptCat.LookupID   
+ Left Join Lookup lstatus  on  md.Status= lstatus.LookupID   
+ Left Join Lookup Bs  on  md.BillingStatusID= Bs.LookupID   
+ left join AccPayrollItem prole on prole.PayrollItemID = md.PayrollItemID  
+ where md.ProjectID = @ProjectId;    
+END
+GO
