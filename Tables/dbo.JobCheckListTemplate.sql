@@ -13,8 +13,8 @@
   [Order] [int] NULL,
   [IsForceComment] [bit] NOT NULL CONSTRAINT [DF_JobCheckListTemplate_IsForceComment] DEFAULT (0),
   [IsAppRequireImage] [bit] NULL,
-  [YesStatusID] [int] NULL,
-  [NoStatusID] [int] NULL,
+  [PassedStatusID] [int] NULL,
+  [FailedStatusID] [int] NULL,
   CONSTRAINT [PK_JobCheckListTemplate] PRIMARY KEY CLUSTERED ([JobCheckListTemplateId])
 )
 ON [PRIMARY]
