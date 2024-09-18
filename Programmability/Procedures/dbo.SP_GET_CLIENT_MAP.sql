@@ -1,14 +1,14 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
 CREATE PROCEDURE [dbo].[SP_GET_CLIENT_MAP](
-@EntityName as Nvarchar(max),
-@Province as nvarchar(max),
-@Country as nvarchar(max),
-@City as nvarchar(max),
-@IsAdmin as bit,
-@StaffID as int,
-@IsLead as bit = 0,
-@IsDeal as bit = 0
+    @EntityName AS NVARCHAR(MAX),
+    @Province AS NVARCHAR(MAX),
+    @Country AS NVARCHAR(MAX),
+    @City AS NVARCHAR(MAX),
+    @IsAdmin AS BIT,
+    @StaffID AS INT,
+    @IsLead AS BIT = 0,
+    @IsDeal AS BIT = 0
 )
 
 AS
@@ -17,7 +17,7 @@ AS
 Created by        :     Bhavesh Dabhi
 Created date      :     2019/06/18
 Last modified by  :     Himanshu Sharma
-Last modified     :		2024/09/16
+Last modified     :     2024/09/16
 Comments          :     Added EntityContactID
 ***************************************************************************/
 
@@ -30,71 +30,103 @@ Comments          :     Added EntityContactID
 --DECLARE @IsLead as bit = 0
 --DECLARE @IsDeal as bit = 0
 
-Declare @EntityIDs Table
-(
-  EntityID int
-)
-
 IF OBJECT_ID('tempdb..#EntityAddress') IS NOT NULL DROP TABLE #EntityAddress
 
 CREATE TABLE #EntityAddress
 (
-EntityID int,
-Company nvarchar(max),
-LatitudeLongitude varchar(5000),
-Address nvarchar(max),
-EntityContactID int,
+    EntityID INT,
+    Company NVARCHAR(MAX),
+    LatitudeLongitude VARCHAR(5000),
+    Address NVARCHAR(MAX),
+    EntityContactID INT
 )
 
 INSERT INTO #EntityAddress
-SELECT Distinct e.EntityID, (e.Company + (CASE WHEN s.StaffID is not null THEN ' ( ' + ISNULL(s.Firstname,'') + ' ' + ISNULL(s.Surname,'') + ')' ELSE '' END)),
-ea.Address5, '', ISNULL((SELECT TOP 1 ec.EntityContactID FROM EntityContact ec WHERE ec.EntityID = e.EntityID ORDER BY ec.EntityContactID), 0)
-from Entity e
-JOIN EntityAddress ea on e.EntityID = ea.EntityID
-LEFT JOIN Staff s on e.SalesConsID = s.StaffID
-LEFT JOIN EntityContact ec ON e.EntityID = ec.EntityID
-where
-ea.AddressType = 'GPS' AND ea.Address5 is not null 
-and (@Country IS NULL OR Convert(varchar(500), ea.Country) LIKE '%'+@Country+'%')
-and (@EntityName IS NULL OR e.Company LIKE '%'+@EntityName+'%')
-AND (@IsAdmin = 1 OR e.SalesConsID = @StaffID)
-
-
-DECLARE @AddressNo int
-set @AddressNo = (select COUNT(*) from #EntityAddress)
-IF(@AddressNo > 0)
-BEGIN
-	INSERT INTO @EntityIDs
-	SELECT EntityID from #EntityAddress
-END
+SELECT DISTINCT 
+    e.EntityID, 
+    (e.Company + 
+        (CASE WHEN s.StaffID IS NOT NULL 
+            THEN ' ( ' + ISNULL(s.Firstname,'') + ' ' + ISNULL(s.Surname,'') + ')' 
+            ELSE '' 
+        END)
+    ),
+    ea.Address5, 
+    '', 
+    ec.MaxEntityContactID
+FROM 
+    Entity e
+JOIN 
+    EntityAddress ea 
+    ON e.EntityID = ea.EntityID
+LEFT JOIN 
+    Staff s 
+    ON e.SalesConsID = s.StaffID
+LEFT JOIN 
+    (SELECT EntityID, MAX(EntityContactID) AS MaxEntityContactID 
+     FROM EntityContact 
+     GROUP BY EntityID) ec
+    ON e.EntityID = ec.EntityID
+WHERE 
+    ea.AddressType = 'GPS' 
+    AND ea.Address5 IS NOT NULL 
+    AND (@Country IS NULL OR CONVERT(VARCHAR(500), ea.Country) LIKE '%' + @Country + '%')
+    AND (@EntityName IS NULL OR e.Company LIKE '%' + @EntityName + '%')
+    AND (@IsAdmin = 1 OR e.SalesConsID = @StaffID)
 
 
 INSERT INTO #EntityAddress
-SELECT Distinct e.EntityID,
-(e.Company + (CASE WHEN s.StaffID is not null THEN ' ( ' + ISNULL(s.Firstname,'') + ' ' + ISNULL(s.Surname,'') + ')' ELSE '' END)),
-'', 
-ISNULL(ea.Address1,'') + (CASE WHEN ea.Address2 is not null THEN ', ' + ISNULL(ea.Address2,'') ELSE '' END) + ' ' +
-(CASE WHEN ea.Address3 is not null THEN ', ' + ISNULL(ea.Address3,'') ELSE '' END) + ' ' +
-(CASE WHEN ea.City is not null THEN ', ' + ISNULL(ea.City,'') ELSE '' END) + ' ' +
-(CASE WHEN ea.State is not null THEN ', ' + ISNULL(ea.State,'') ELSE '' END) + ' ' + 
-(CASE WHEN ea.Country is not null THEN ', ' + ISNULL(ea.Country,'') ELSE '' END) + ' ' + 
-(CASE WHEN ea.Code is not null THEN ', ' + ISNULL(ea.Code,'') ELSE '' END),
-ISNULL((SELECT TOP 1 ec.EntityContactID FROM EntityContact ec WHERE ec.EntityID = e.EntityID ORDER BY ec.EntityContactID), 0)
-from Entity e
-JOIN EntityAddress ea on e.EntityID = ea.EntityID
-LEFT JOIN Staff s on e.SalesConsID = s.StaffID
-LEFT JOIN EntityContact ec ON e.EntityID = ec.EntityID
-Left Join (Select EntityID, CASE WHEN ISNULL(IsDeal,0) = 0 AND ISNULL(Converted,0) = 0 THEN 1 ELSE 0 END as [IsLead] From LeadDetails) LD on E.EntityID = LD.EntityID
-Left Join (Select EntityID, CASE WHEN ISNULL(IsDeal,0) = 1 AND ISNULL(Converted,0) = 0 THEN 1 ELSE 0 END as [IsDeal] From LeadDetails) DD ON E.EntityID = DD.EntityID
-where e.EntityID NOT IN (select EntityID from @EntityIDs) AND
-ea.AddressType = 'Physical'
-and (@EntityName IS NULL OR e.Company LIKE '%'+@EntityName+'%')
-and (@Province IS NULL OR Convert(varchar(500), ea.Region) LIKE '%'+@Province+'%')
-and (@City IS NULL OR Convert(varchar(500), ea.City) LIKE '%'+@City+'%')
-and (@Country IS NULL OR Convert(varchar(500), ea.Country) LIKE '%'+@Country+'%')
-AND (@IsAdmin = 1 OR e.SalesConsID = @StaffID)
-AND (@IsLead = 0 OR LD.IsLead = 1)
-AND (@IsDeal = 0 OR DD.IsDeal = 1)
+SELECT DISTINCT 
+    e.EntityID,
+    (e.Company + 
+        (CASE WHEN s.StaffID IS NOT NULL 
+            THEN ' ( ' + ISNULL(s.Firstname,'') + ' ' + ISNULL(s.Surname,'') + ')' 
+            ELSE '' 
+        END)
+    ),
+    '', 
+    ISNULL(ea.Address1, '') + 
+    (CASE WHEN ea.Address2 IS NOT NULL THEN ', ' + ISNULL(ea.Address2, '') ELSE '' END) + ' ' + 
+    (CASE WHEN ea.Address3 IS NOT NULL THEN ', ' + ISNULL(ea.Address3, '') ELSE '' END) + ' ' + 
+    (CASE WHEN ea.City IS NOT NULL THEN ', ' + ISNULL(ea.City, '') ELSE '' END) + ' ' + 
+    (CASE WHEN ea.State IS NOT NULL THEN ', ' + ISNULL(ea.State, '') ELSE '' END) + ' ' + 
+    (CASE WHEN ea.Country IS NOT NULL THEN ', ' + ISNULL(ea.Country, '') ELSE '' END) + ' ' + 
+    (CASE WHEN ea.Code IS NOT NULL THEN ', ' + ISNULL(ea.Code, '') ELSE '' END),
+    ec.MaxEntityContactID
+FROM 
+    Entity e
+JOIN 
+    EntityAddress ea 
+    ON e.EntityID = ea.EntityID
+LEFT JOIN 
+    Staff s 
+    ON e.SalesConsID = s.StaffID
+LEFT JOIN 
+    (SELECT EntityID, MAX(EntityContactID) AS MaxEntityContactID 
+     FROM EntityContact 
+     GROUP BY EntityID) ec
+     ON e.EntityID = ec.EntityID
+LEFT JOIN 
+    (SELECT EntityID, 
+            CASE WHEN ISNULL(IsDeal, 0) = 0 AND ISNULL(Converted, 0) = 0 
+            THEN 1 ELSE 0 END AS [IsLead] 
+     FROM LeadDetails) LD 
+    ON e.EntityID = LD.EntityID
+LEFT JOIN 
+    (SELECT EntityID, 
+            CASE WHEN ISNULL(IsDeal, 0) = 1 AND ISNULL(Converted, 0) = 0 
+            THEN 1 ELSE 0 END AS [IsDeal] 
+     FROM LeadDetails) DD 
+    ON e.EntityID = DD.EntityID
+WHERE 
+    e.EntityID NOT IN (SELECT DISTINCT EntityID FROM #EntityAddress) 
+    AND ea.AddressType = 'Physical'
+    AND (@EntityName IS NULL OR e.Company LIKE '%' + @EntityName + '%')
+    AND (@Province IS NULL OR CONVERT(VARCHAR(500), ea.Region) LIKE '%' + @Province + '%')
+    AND (@City IS NULL OR CONVERT(VARCHAR(500), ea.City) LIKE '%' + @City + '%')
+    AND (@Country IS NULL OR CONVERT(VARCHAR(500), ea.Country) LIKE '%' + @Country + '%')
+    AND (@IsAdmin = 1 OR e.SalesConsID = @StaffID)
+    AND (@IsLead = 0 OR LD.IsLead = 1)
+    AND (@IsDeal = 0 OR DD.IsDeal = 1)
 
 
 
