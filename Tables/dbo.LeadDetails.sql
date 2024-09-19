@@ -35,6 +35,7 @@
   [ProspectStageID] [int] NULL,
   [CreatedBy] [int] NULL,
   [RejectSubReasonID] [int] NULL,
+  [LostComments] [varchar](255) NULL,
   CONSTRAINT [PK_LeadDetails] PRIMARY KEY CLUSTERED ([LeadID])
 )
 ON [PRIMARY]
