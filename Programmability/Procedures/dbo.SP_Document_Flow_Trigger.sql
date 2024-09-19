@@ -3356,6 +3356,134 @@ Use the generic MASTER  tables to insert data into the target section's MASTER t
         -- No line item details so no need to import from #DetailsTable
         END
 
+		IF @NewDocumentType in ( 'Lead' )
+        BEGIN
+            INSERT INTO LeadDetails
+            (
+                SalesConsID,
+                EntityID,
+                LeadName,
+                Notes,
+                StatusID,
+                EntityContactID,
+                DateCreated,
+                CreatedBy,
+                LeadFromID,
+                ExpectedCloseDate,
+                DivisionID,
+				isDeal
+            )
+            OUTPUT INSERTED.[LeadID],
+                   @CurrentDocID
+            INTO @NewIDs
+            SELECT TM.UserID,
+                   isnull(MT.EntityID, MT.SupplierEntityID),
+                   MT.Ref,
+                   MT.Notes,
+                   TS.LookupID,
+                   MT.EntityContactID,
+                   getdate(),
+                   @CreatedBy,
+                   TT.LookupID,
+                   GetDate(),
+                   MT.DivisionID,
+				   0
+            FROM #MasterTable MT
+                LEFT JOIN
+                (
+                    SELECT top 1
+                        *
+                    FROM lookup
+                    where class = 'LeadStatus'
+                          AND IsDefault = 1
+                ) TS
+                    ON TS.IsDefault = 1
+                LEFT JOIN
+                (
+                    SELECT top 1
+                        *
+                    FROM lookup
+                    where class = 'LeadFrom'
+                          AND IsDefault = 1
+                ) TT
+                    ON TT.IsDefault = 1
+                LEFT JOIN
+                (
+                    SELECT max(S.StaffID) as [UserID],
+                           S.Departmentid as [DivID]
+                    FROM Staff S
+                    WHERE isnull(S.isSalesConsultant, 0) = 1
+                    GROUP BY S.Departmentid
+                ) TM
+                    ON TM.DivID = MT.DivisionID
+            WHERE MT.TempDocID = @CurrentDocID
+        -- No line item details so no need to import from #DetailsTable
+        END
+
+		IF @NewDocumentType in ( 'Deal' )
+        BEGIN
+            INSERT INTO LeadDetails
+            (
+                SalesConsID,
+                EntityID,
+                LeadName,
+                Notes,
+                StatusID,
+                EntityContactID,
+                DateCreated,
+                CreatedBy,
+                LeadFromID,
+                ExpectedCloseDate,
+                DivisionID,
+				isDeal
+            )
+            OUTPUT INSERTED.[LeadID],
+                   @CurrentDocID
+            INTO @NewIDs
+            SELECT TM.UserID,
+                   isnull(MT.EntityID, MT.SupplierEntityID),
+                   MT.Ref,
+                   MT.Notes,
+                   TS.LookupID,
+                   MT.EntityContactID,
+                   getdate(),
+                   @CreatedBy,
+                   TT.LookupID,
+                   GetDate(),
+                   MT.DivisionID,
+				   1
+            FROM #MasterTable MT
+                LEFT JOIN
+                (
+                    SELECT top 1
+                        *
+                    FROM lookup
+                    where class = 'DealStatus'
+                          AND IsDefault = 1
+                ) TS
+                    ON TS.IsDefault = 1
+                LEFT JOIN
+                (
+                    SELECT top 1
+                        *
+                    FROM lookup
+                    where class = 'DealFrom'
+                          AND IsDefault = 1
+                ) TT
+                    ON TT.IsDefault = 1
+                LEFT JOIN
+                (
+                    SELECT max(S.StaffID) as [UserID],
+                           S.Departmentid as [DivID]
+                    FROM Staff S
+                    WHERE isnull(S.isSalesConsultant, 0) = 1
+                    GROUP BY S.Departmentid
+                ) TM
+                    ON TM.DivID = MT.DivisionID
+            WHERE MT.TempDocID = @CurrentDocID
+        -- No line item details so no need to import from #DetailsTable
+        END
+
         IF @NewDocumentType in ( 'Action' )
         BEGIN
             INSERT INTO Activity
