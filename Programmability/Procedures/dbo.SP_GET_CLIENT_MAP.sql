@@ -53,18 +53,14 @@ SELECT DISTINCT
     ea.Address5, 
     '', 
     ec.MaxEntityContactID
-FROM 
-    Entity e
-JOIN 
-    EntityAddress ea 
+FROM Entity e
+LEFT JOIN EntityAddress ea 
     ON e.EntityID = ea.EntityID
-LEFT JOIN 
-    Staff s 
+LEFT JOIN Staff s 
     ON e.SalesConsID = s.StaffID
-LEFT JOIN 
-    (SELECT EntityID, MAX(EntityContactID) AS MaxEntityContactID 
-     FROM EntityContact 
-     GROUP BY EntityID) ec
+LEFT JOIN (SELECT EntityID, MAX(EntityContactID) AS MaxEntityContactID 
+            FROM EntityContact 
+            GROUP BY EntityID) ec
     ON e.EntityID = ec.EntityID
 WHERE 
     ea.AddressType = 'GPS' 
@@ -92,30 +88,24 @@ SELECT DISTINCT
     (CASE WHEN ea.Country IS NOT NULL THEN ', ' + ISNULL(ea.Country, '') ELSE '' END) + ' ' + 
     (CASE WHEN ea.Code IS NOT NULL THEN ', ' + ISNULL(ea.Code, '') ELSE '' END),
     ec.MaxEntityContactID
-FROM 
-    Entity e
-JOIN 
-    EntityAddress ea 
+FROM Entity e
+LEFT JOIN EntityAddress ea 
     ON e.EntityID = ea.EntityID
-LEFT JOIN 
-    Staff s 
+LEFT JOIN Staff s 
     ON e.SalesConsID = s.StaffID
-LEFT JOIN 
-    (SELECT EntityID, MAX(EntityContactID) AS MaxEntityContactID 
-     FROM EntityContact 
-     GROUP BY EntityID) ec
+LEFT JOIN (SELECT EntityID, MAX(EntityContactID) AS MaxEntityContactID 
+            FROM EntityContact 
+            GROUP BY EntityID) ec
      ON e.EntityID = ec.EntityID
-LEFT JOIN 
-    (SELECT EntityID, 
-            CASE WHEN ISNULL(IsDeal, 0) = 0 AND ISNULL(Converted, 0) = 0 
-            THEN 1 ELSE 0 END AS [IsLead] 
-     FROM LeadDetails) LD 
+LEFT JOIN (SELECT EntityID, 
+                    CASE WHEN ISNULL(IsDeal, 0) = 0 AND ISNULL(Converted, 0) = 0 
+                    THEN 1 ELSE 0 END AS [IsLead] 
+            FROM LeadDetails) LD 
     ON e.EntityID = LD.EntityID
-LEFT JOIN 
-    (SELECT EntityID, 
-            CASE WHEN ISNULL(IsDeal, 0) = 1 AND ISNULL(Converted, 0) = 0 
-            THEN 1 ELSE 0 END AS [IsDeal] 
-     FROM LeadDetails) DD 
+LEFT JOIN (SELECT EntityID, 
+                    CASE WHEN ISNULL(IsDeal, 0) = 1 AND ISNULL(Converted, 0) = 0 
+                    THEN 1 ELSE 0 END AS [IsDeal] 
+            FROM LeadDetails) DD 
     ON e.EntityID = DD.EntityID
 WHERE 
     e.EntityID NOT IN (SELECT DISTINCT EntityID FROM #EntityAddress) 
