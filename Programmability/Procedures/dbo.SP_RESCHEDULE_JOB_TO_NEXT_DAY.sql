@@ -3,6 +3,12 @@ GO
 CREATE PROCEDURE [dbo].[SP_RESCHEDULE_JOB_TO_NEXT_DAY]
 AS
 
+--Created By	:	Bhavesh
+--Created Date	:	Not Sure
+--Modified By	:	Freddy
+--modified Date	:	2024/09/19
+--Comments		:	Added function to move CustomerDueDate to the same as the Start Date if No Tech was scheduled
+
 DECLARE @MoveJobToNextDay varchar(50) = (select SettingValue from SystemSetting where SettingName = 'MOVE_JOB_TO_NEXT_DAY')
 DECLARE @StatusesForReschedJobs varchar(max) = (select SettingValue from SystemSetting where SettingName = 'RESCHEDULE_JOB_DATE_IF_STATUS_SET_TO')
 
@@ -59,6 +65,9 @@ BEGIN
 		DECLARE @SDate datetime = DATEADD(MINUTE, DATEPART(MINUTE, @StartTime), DATEADD(HH, DATEPART(HOUR, @StartTime), @Date))
 		DECLARE @EDate datetime = DATEADD(MINUTE, DATEPART(MINUTE, @EndTime), DATEADD(HH, DATEPART(HOUR, @EndTime), @Date))
 
+		DECLARE @TechnicianCount int = 0
+		SET @TechnicianCount = (Select Count(*) From JobTechnician Where ProjectID = @JobID)
+
 		INSERT INTO JobDetailLog
 		(
 			JobID, [Type], OldValue, NewValue, [Date], UserID
@@ -75,6 +84,14 @@ BEGIN
 			DateStart = @SDate,
 			DateEnd = @EDate
 		  WHERE ProjectID = @JobID
+
+		  IF (ISNULL(@TechnicianCount,0) = 0)
+			BEGIN
+				Update Projects
+				Set CustomerDueDate = @SDate
+				Where ProjectID = @JobID
+			END
+
 
 		  -- CallLog Insert
 		INSERT [dbo].[CallLog]
