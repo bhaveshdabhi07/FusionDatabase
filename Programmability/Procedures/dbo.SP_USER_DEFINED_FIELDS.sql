@@ -92,7 +92,8 @@ from
 	ll.IsActive as IsMinimized,
 	cf.[Order],
 	ISNULL(cf.IsUserSignature,0) as [IsUserSignature],
-	cf.DefaultVal
+	cf.DefaultVal,
+	ISNULL(cf.IsRequireScan,0) as [IsRequireScan]
 	from Lookup l
 	join LinkLookup ll
 	on l.LookupID = ll.LinkedTo
