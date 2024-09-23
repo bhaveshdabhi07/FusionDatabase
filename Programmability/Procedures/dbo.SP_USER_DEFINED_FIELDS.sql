@@ -16,8 +16,8 @@ as
 --Created date :
 
 --Modified by : Bhavesh Dabhi
---Last modified : 2024/07/15
---Comments : Added UserLevelID filter based on Division selected
+--Last modified : 2024/09/23
+--Comments : Added Always Display Field
 
 Declare @GroupIDs Table
 (
@@ -93,7 +93,8 @@ from
 	cf.[Order],
 	ISNULL(cf.IsUserSignature,0) as [IsUserSignature],
 	cf.DefaultVal,
-	ISNULL(cf.IsRequireScan,0) as [IsRequireScan]
+	ISNULL(cf.IsRequireScan,0) as [IsRequireScan],
+	l.IsAllDiv as AlwaysDisplay
 	from Lookup l
 	join LinkLookup ll
 	on l.LookupID = ll.LinkedTo
