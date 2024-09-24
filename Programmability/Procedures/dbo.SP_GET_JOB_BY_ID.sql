@@ -5,7 +5,23 @@ CREATE PROCEDURE [dbo].[SP_GET_JOB_BY_ID]
 AS        
       
 DECLARE @DisplayAccountNumber varchar(10) = (select SettingValue from SystemSetting where SettingName = 'DISPLAY_ACCOUNT_NUMBER_WITH_COMPANY')      
-      
+    
+Declare @StartStatusID int= CONVERT(INT,isnull((select top 1 SettingValue from SystemSetting where SettingName = 'TECHNICIAN_JOBSTART_STATUS'),'-1')) 
+Declare @StopStatusID int = CONVERT(INT,isnull((select top 1 SettingValue from SystemSetting where SettingName = 'TECHNICIAN_JOBSTOP_STATUS'),'-1')) 
+select 
+JobID,
+MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END) AS JobStartDate,
+MAX(CASE WHEN jl.StatusID = @StopStatusID THEN Date END) AS JobStopDate,
+CAST(DATEDIFF(HOUR, MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END), MAX(CASE WHEN jl.StatusID = @StopStatusID THEN Date END)) AS VARCHAR(10)) + ' hrs ' +
+    CAST(DATEDIFF(MINUTE, MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END), MAX(CASE WHEN jl.StatusID = @StopStatusID THEN Date END)) % 60 AS VARCHAR(10)) + ' min' AS JobDuration,
+CAST(DATEDIFF(HOUR, jb.DateAdded, MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END)) AS VARCHAR(10)) + ' hrs ' +
+    CAST(DATEDIFF(MINUTE, jb.DateAdded, MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END)) % 60 AS VARCHAR(10)) + ' min' AS JobResponse
+into #JobDates
+from JobStatus_Log jl
+join Projects jb on jl.JobID=jb.ProjectID
+where jl.StatusID=@StartStatusID or jl.StatusID=@StopStatusID and jb.isJob=1 and jb.ProjectID=@JobID
+group by jl.JobID,jb.DateAdded
+
 select        
 p.ProjectID as ID,        
 p.SupplierID,   
@@ -92,7 +108,11 @@ STUFF((SELECT Distinct ',' + pc.Value [text()]
          FOR XML PATH(''), TYPE)        
         .value('.','NVARCHAR(MAX)'),1,1,'') as AllAdditional3,      
 u.FirstName + ' ' + u.Surname as CreatedBy,      
-p.LeadID      
+p.LeadID,
+IIF(jd.JobStartDate IS NULL,'',FORMAT(jd.JobStartDate, 'dd/MM/yyyy hh:mm tt')) AS JobStartDate,
+IIF(jd.JobStopDate IS NULL,'',FORMAT(jd.JobStopDate, 'dd/MM/yyyy hh:mm tt')) AS JobStopDate,
+jd.JobDuration,
+jd.JobResponse
 from Projects p         
 left join Entity e on p.EntityID = e.EntityID        
 left join Entity hc on e.AlternateCompanyID = hc.EntityID        
@@ -108,6 +128,7 @@ left join Staff man on p.ProjectManagerID = man.StaffID
 left join Entity sw on p.ShippedWith = sw.EntityID  
 left join Entity ws on p.WarrentySupplierID = ws.EntityID  
 left join Staff tdo on p.TechDroppedOff = tdo.StaffID  
-left join Staff tr on p.TechReceived = tr.StaffID  
+left join Staff tr on p.TechReceived = tr.StaffID
+left join #JobDates jd on p.ProjectID=jd.JobID
 where p.ProjectID = @JobID
 GO
