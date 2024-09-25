@@ -312,7 +312,7 @@ CAST(DATEDIFF(HOUR, jb.DateAdded, MIN(CASE WHEN jl.StatusID = @StartStatusID THE
 into #JobDates
 from JobStatus_Log jl
 join Projects jb on jl.JobID=jb.ProjectID
-where jl.StatusID=@StartStatusID or jl.StatusID=@StopStatusID and jb.isJob=1
+where (jl.StatusID=@StartStatusID or jl.StatusID=@StopStatusID) and jb.isJob=1
 group by jl.JobID,jb.DateAdded
 
       

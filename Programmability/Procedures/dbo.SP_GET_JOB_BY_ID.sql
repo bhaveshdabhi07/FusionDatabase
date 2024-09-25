@@ -9,7 +9,7 @@ DECLARE @DisplayAccountNumber varchar(10) = (select SettingValue from SystemSett
 Declare @StartStatusID int= CONVERT(INT,isnull((select top 1 SettingValue from SystemSetting where SettingName = 'TECHNICIAN_JOBSTART_STATUS'),'-1')) 
 Declare @StopStatusID int = CONVERT(INT,isnull((select top 1 SettingValue from SystemSetting where SettingName = 'TECHNICIAN_JOBSTOP_STATUS'),'-1')) 
 select 
-JobID,
+ top 1 JobID,
 MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END) AS JobStartDate,
 MAX(CASE WHEN jl.StatusID = @StopStatusID THEN Date END) AS JobStopDate,
 CAST(DATEDIFF(HOUR, MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END), MAX(CASE WHEN jl.StatusID = @StopStatusID THEN Date END)) AS VARCHAR(10)) + ' hrs ' +
@@ -19,7 +19,7 @@ CAST(DATEDIFF(HOUR, jb.DateAdded, MIN(CASE WHEN jl.StatusID = @StartStatusID THE
 into #JobDates
 from JobStatus_Log jl
 join Projects jb on jl.JobID=jb.ProjectID
-where jl.StatusID=@StartStatusID or jl.StatusID=@StopStatusID and jb.isJob=1 and jb.ProjectID=@JobID
+where (jl.StatusID=@StartStatusID or jl.StatusID=@StopStatusID) and jb.isJob=1 and jb.ProjectID=@JobID
 group by jl.JobID,jb.DateAdded
 
 select        
