@@ -221,14 +221,24 @@ COUNT(*) as Count from #tmptbl p group by p.ActionSectionID) SLCOUNT
 ON SL.StatusID=SLCOUNT.ActionSectionID
 order by SVC.Position
 
+SELECT 
+    l.LookupID AS StatusID,
+    l.Colour, 
+    COALESCE(svc.StatusColor, l.Colour, '#000000') AS StatusColor
+FROM 
+    lookup l 
+LEFT JOIN 
+    (SELECT * 
+     FROM StatusViewColumn 
+     WHERE ISNULL(isListStatus, 0) = 1 
+       AND RoleID = @RoleID 
+       AND ClassType = 'actiongroup') svc
+ON 
+    svc.StatusID = l.LookupID
+WHERE 
+    (@IsAdmin = 1 AND Class = 'actiongroup') 
+    OR (@IsAdmin = 0 AND LookupID IN (SELECT ActionGroupID FROM @ActionGroupIDs))
 
-select 
-l.LookupID as StatusID,
-ISNULL(svc.StatusColor,'#000000') as StatusColor
-from lookup l 
-left join (select * from StatusViewColumn where ISNULL(isListStatus,0) = 1 AND RoleID = @RoleID AND ClassType = 'actiongroup') svc
-on svc.StatusID = l.LookupID
-where (@IsAdmin = 1 AND Class='actiongroup') OR (@IsAdmin = 0 AND LookupID IN (select ActionGroupID from @ActionGroupIDs))
 END
 END
 GO
