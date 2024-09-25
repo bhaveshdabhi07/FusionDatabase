@@ -4,7 +4,7 @@ CREATE PROCEDURE [dbo].[SP_TICKET_LINKED_QUOTES]
 (@Start AS BIGINT,
 @Length AS BIGINT,
 @SortBy as int ,
-@SortOrder as Nvarchar(max),
+@SortOrder as Nvarchar(4),
 @RoleID AS INT,      
 @UserID AS INT,
 @TicketID int
@@ -17,7 +17,7 @@ BEGIN
 --Last modified : 
 --Comments    : 
 
-SElect DISTINCT
+SElect
 qt.DocID,
 qt.Company EntityName,
 isnull(qt.EntFirstName,'')+' '+isnull(qt.EntSurname,'') ContactName,
