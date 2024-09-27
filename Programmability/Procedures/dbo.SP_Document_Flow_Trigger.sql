@@ -13,8 +13,8 @@ AS
 --Created by		:      Hal Fynn
 --Created date      :      2016/09/20 14:58 
 --Modified by		:      Bhavesh Dabhi
---Last modified     :      2024/08/21 12:46
---Comment			:	   Added Lead and Deal document flow code
+--Last modified     :      2024/09/25 12:46
+--Comment			:	   Added document flow code for quote
 
 /*
 --SP Test Params
@@ -98,7 +98,9 @@ CREATE TABLE #MasterTable
     [Country] varchar(8000),
     [Code] varchar(8000),
     [DeliveryDate] Datetime,
-	LeadID int
+	LeadID int,
+	TicketID int,
+	QuoteID int
 )
 
 
@@ -145,7 +147,9 @@ CREATE TABLE #DetailTable
     StockSubType varchar(8000),
     WaybillNum varchar(50),
     ETADate datetime null,
-	LeadID int
+	LeadID int,
+	TicketID int,
+	QuoteID int
 )
 --Conditions table used for selection criteria
 DECLARE @ConditionsTable TABLE
@@ -365,7 +369,8 @@ Get the trigger documents details and put it into a generic Master table:
             [Region],
             [Country],
             [Code],
-            [DeliveryDate]
+            [DeliveryDate],
+			[QuoteID]
         )
         SELECT DM.DocID,
                DM.DocID,
@@ -401,7 +406,8 @@ Get the trigger documents details and put it into a generic Master table:
                DM.[Region],
                DM.[Country],
                DM.[Code],
-               DM.DeliveryDate
+               DM.DeliveryDate,
+			   DM.DocID
         FROM COST_ESTIMATE_MASTER DM
             LEFT JOIN
             (SELECT * FROM DocumentFlow WHERE DocumentFlowID = @DocumentFlowID) DF
@@ -625,7 +631,8 @@ Get the trigger documents details and put it into a generic Master table:
             [City],
             [Region],
             [Country],
-            [Code]
+            [Code],
+			[TicketID]
         )
         SELECT T.TicketID,
                T.TicketID,
@@ -661,7 +668,8 @@ Get the trigger documents details and put it into a generic Master table:
                TA.City,
                TA.[Region],
                TA.[Country],
-               TA.[Code]
+               TA.[Code],
+			   T.TicketID
         FROM Tickets T
             LEFT JOIN Lookup LS
                 ON T.tStatus = LS.LookupID
@@ -2431,7 +2439,8 @@ Use the generic MASTER  tables to insert data into the target section's MASTER t
                 [City],
                 [Region],
                 [Country],
-                [Code]
+                [Code],
+				[TicketID]
             )
             OUTPUT INSERTED.[DocID],
                    @CurrentDocID
@@ -2464,7 +2473,8 @@ Use the generic MASTER  tables to insert data into the target section's MASTER t
                    MT.[City],
                    MT.[Region],
                    MT.[Country],
-                   MT.[Code]
+                   MT.[Code],
+				   MT.[TicketID]
             FROM #MasterTable MT
                 LEFT JOIN
                 (
@@ -3311,7 +3321,7 @@ Use the generic MASTER  tables to insert data into the target section's MASTER t
                    GetDate(),
                    MT.DivisionID,
                    MT.Ref,
-                   null,
+                   MT.QuoteID,
                    MT.Ref,
                    null,
                    0 as [IsComplete],
@@ -3758,7 +3768,6 @@ Move to the next document
                @CreatedBy,
                @NewDocumentType,
                @NewPKID
-
 
         SET @CurrentDocID =
         (
