@@ -31,8 +31,8 @@ AS
 Created by        :     Bhavesh Dabhi
 Created date      :     2018-11-05
 Last modified by  :     BHAVESH DABHI
-Last modified     :     2020-01-27
-Comments          :     Changed the contract type condition for Increase and Bonus
+Last modified     :     2024-09-30
+Comments          :     Changed the condition to display team member on manager login
 
 ***************************************************************************/
 
@@ -300,11 +300,11 @@ BEGIN
 				LEFT JOIN Lookup RC on s.ProjectReportCategoryID = RC.LookupID
 				LEFT JOIN Lookup CT on s.ContractType = CT.LookupID
 				LEFT JOIN Lookup L on s.[location] = L.LookupID
-				LEFT JOIN (select * from PerformanceMgmtTeam pt where pt.ProviderUserID = @UserID AND pt.ModuleType = (CASE WHEN pt.ModuleType is null AND @ModuleType = 1 THEN pt.ModuleType ELSE @ModuleType END)) ptm 
+				LEFT JOIN (select * from PerformanceMgmtTeam pt where pt.ProviderUserID = @LoggedInUser AND pt.ModuleType = (CASE WHEN pt.ModuleType is null AND @ModuleType = 1 THEN pt.ModuleType ELSE @ModuleType END)) ptm 
 				ON u.UserID = ptm.UserID
 				LEFT JOIN (select top 1 * from PerformanceMgmtComplete order by CreateDate desc) pm on u.UserID = pm.UserId
 				where s.isActive = (CASE WHEN @StaffStatus IS NULL THEN 1 ELSE @StaffStatus END) 
-				AND ((ISNULL(@IsPerformanceContractManager,0) = 1 AND u.UserID = @LoggedInUser) OR (ISNULL(@IsPerformanceContractManager,0) = 0 AND u.UserID = @LoggedInUser)) 
+				AND ((ISNULL(@IsPerformanceContractManager,0) = 1 AND (ptm.ProviderUserID = @LoggedInUser OR u.UserID = @LoggedInUser)) OR (ISNULL(@IsPerformanceContractManager,0) = 0 AND u.UserID = @LoggedInUser)) 
 				AND ((ISNULL(@IsPerformanceContractManager,0) = 1 AND (CASE WHEN @IsSelected = 1 THEN ptm.Id else 1 END) is not null) OR (ISNULL(@IsPerformanceContractManager,0) = 0))
 				AND (@ModuleType = 2 OR (@ModuleType != 2 AND s.ContractType is not null))
 				AND (@DivisionIds = '0' OR CharIndex(',' + convert(varchar, S.Departmentid) +',' ,  ',' + @DivisionIds + ',') > 0) 
