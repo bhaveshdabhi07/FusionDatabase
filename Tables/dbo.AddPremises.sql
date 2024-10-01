@@ -12,6 +12,8 @@
   [CityID] [int] NULL,
   [ProvinceID] [int] NULL,
   [CountryID] [int] NULL,
+  [ProjectID] [int] NULL,
+  [TicketID] [int] NULL,
   PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
@@ -48,4 +50,12 @@ GO
 
 ALTER TABLE [dbo].[AddPremises]
   ADD FOREIGN KEY ([ProvinceID]) REFERENCES [dbo].[AddProvince] ([ID])
+GO
+
+ALTER TABLE [dbo].[AddPremises]
+  ADD CONSTRAINT [FK_AddPremises_Projects] FOREIGN KEY ([ProjectID]) REFERENCES [dbo].[Projects] ([ProjectID])
+GO
+
+ALTER TABLE [dbo].[AddPremises]
+  ADD CONSTRAINT [FK_AddPremises_Tickets] FOREIGN KEY ([TicketID]) REFERENCES [dbo].[Tickets] ([ticketID])
 GO
