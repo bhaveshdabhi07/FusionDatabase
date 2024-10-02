@@ -299,22 +299,6 @@ End
 --Getting Job Duration and Job Start
 Declare @StartStatusID int= CONVERT(INT,isnull((select top 1 SettingValue from SystemSetting where SettingName = 'TECHNICIAN_JOBSTART_STATUS'),'-1')) 
 Declare @StopStatusID int = CONVERT(INT,isnull((select top 1 SettingValue from SystemSetting where SettingName = 'TECHNICIAN_JOBSTOP_STATUS'),'-1')) 
-select 
-JobID,
-MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END) AS JobStartDate,
-MAX(CASE WHEN jl.StatusID = @StopStatusID THEN Date END) AS JobStopDate,
-(MAX(CASE WHEN jl.StatusID = @StopStatusID THEN Date END)-MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END)) AS JobDurationDate,
-(MAX(CASE WHEN jl.StatusID = @StopStatusID THEN Date END)-MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END)) AS JobResponseDate,
-CAST(DATEDIFF(HOUR, MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END), MAX(CASE WHEN jl.StatusID = @StopStatusID THEN Date END)) AS VARCHAR(10)) + ' hrs ' +
-    CAST(DATEDIFF(MINUTE, MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END), MAX(CASE WHEN jl.StatusID = @StopStatusID THEN Date END)) % 60 AS VARCHAR(10)) + ' min' AS JobDuration,
-CAST(DATEDIFF(HOUR, jb.DateAdded, MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END)) AS VARCHAR(10)) + ' hrs ' +
-    CAST(DATEDIFF(MINUTE, jb.DateAdded, MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END)) % 60 AS VARCHAR(10)) + ' min' AS JobResponse
-into #JobDates
-from JobStatus_Log jl
-join Projects jb on jl.JobID=jb.ProjectID
-where (jl.StatusID=@StartStatusID or jl.StatusID=@StopStatusID) and jb.isJob=1
-group by jl.JobID,jb.DateAdded
-
       
 IF OBJECT_ID('tempdb.dbo.#TEMP', 'U') IS NOT NULL      
   DROP TABLE #TEMP;      
@@ -658,7 +642,22 @@ Left Join Entity INVENT
  ON P.InvoiceEntityID = INVENT.EntityID     
  Left Join Projects PROJ      
  ON P.CreatedFromProjectID = PROJ.ProjectID 
- Left Join #JobDates jd
+ Left Join (
+ select 
+	JobID,
+	MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END) AS JobStartDate,
+	MAX(CASE WHEN jl.StatusID = @StopStatusID THEN Date END) AS JobStopDate,
+	(MAX(CASE WHEN jl.StatusID = @StopStatusID THEN Date END)-MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END)) AS JobDurationDate,
+	(MAX(CASE WHEN jl.StatusID = @StopStatusID THEN Date END)-MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END)) AS JobResponseDate,
+	CAST(DATEDIFF(HOUR, MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END), MAX(CASE WHEN jl.StatusID = @StopStatusID THEN Date END)) AS VARCHAR(10)) + ' hrs ' +
+		CAST(DATEDIFF(MINUTE, MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END), MAX(CASE WHEN jl.StatusID = @StopStatusID THEN Date END)) % 60 AS VARCHAR(10)) + ' min' AS JobDuration,
+	CAST(DATEDIFF(HOUR, jb.DateAdded, MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END)) AS VARCHAR(10)) + ' hrs ' +
+		CAST(DATEDIFF(MINUTE, jb.DateAdded, MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END)) % 60 AS VARCHAR(10)) + ' min' AS JobResponse
+	from JobStatus_Log jl
+	join Projects jb on jl.JobID=jb.ProjectID
+	where (jl.StatusID=@StartStatusID or jl.StatusID=@StopStatusID) and jb.isJob=1
+	group by jl.JobID,jb.DateAdded
+ ) jd
  on P.ProjectID = jd.JobID
 where P.isJob = 1       
 AND (@IsAdminParam = 1 OR @CanSeeAllJobs = 'TRUE' OR E.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))      
