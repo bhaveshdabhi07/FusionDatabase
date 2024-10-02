@@ -5,126 +5,71 @@ AS
 
 --Created By	:	Bhavesh
 --Created Date	:	Not Sure
---Modified By	:	Freddy
---modified Date	:	2024/09/19
---Comments		:	Added function to move CustomerDueDate to the same as the Start Date if No Tech was scheduled
+--Modified By	:	dylan
+--modified Date	:	2024/10/02
+--Comments		:	rewrote
 
 DECLARE @MoveJobToNextDay varchar(50) = (select SettingValue from SystemSetting where SettingName = 'MOVE_JOB_TO_NEXT_DAY')
 DECLARE @StatusesForReschedJobs varchar(max) = (select SettingValue from SystemSetting where SettingName = 'RESCHEDULE_JOB_DATE_IF_STATUS_SET_TO')
 
-IF OBJECT_ID(N'tempdb..#JobList', 'U') IS NOT NULL 
-BEGIN 
-	DROP TABLE #JobList 
-END
+DECLARE @ProjIDs AS TABLE(ID INT, oldstart DATETIME, oldend DATETIME)
 
-CREATE TABLE #JobList
-(
-	ID int Identity(1,1),
-	JobID int,
-	StartDate datetime,
-	EndDate datetime
-)
+--update the start and end date of all jobs in the set status's
+UPDATE Projects 
+SET
+	DateStart = DATEADD(DAY,1,DateStart),
+	DateEnd = DATEADD(DAY,1,DateEnd)
+OUTPUT inserted.ProjectID, deleted.DateStart, deleted.DateEnd INTO @projIDs
+WHERE  isjob = 1
+	AND CAST(DateStart as date) < CAST(GETDATE() as date)
+	AND ProjectStateID IN (SELECT value FROM STRING_SPLIT(@StatusesForReschedJobs, ','))
 
-IF(@MoveJobToNextDay = 'TRUE')
-BEGIN
+--log that we have updated the dates
+INSERT INTO JobDetailLog(JobID, [Type], OldValue, NewValue, [Date], UserID)
+SELECT 
+	P.ProjectID,
+	'JobDateChanged',
+	FORMAT(PS.oldstart,'dd/MM/yyyy hh:mm') + ' - ' + FORMAT(ps.oldend,'dd/MM/yyyy hh:mm'),
+	FORMAT(P.DateStart,'dd/MM/yyyy hh:mm') + ' - ' + FORMAT(P.DateEnd,'dd/MM/yyyy hh:mm'),
+	GETDATE(),
+	1
+FROM Projects P
+LEFT JOIN @ProjIDs PS
+	ON P.ProjectID = PS.ID
+WHERE PS.ID IS NOT NULL
 
-	DECLARE @Date datetime = CONVERT(date, GETDATE());
+--update the customer due date if a tecvh HAS NOT been assigned
+Update P
+	Set CustomerDueDate = DateStart
+FROM Projects P
+LEFT JOIN @ProjIDs PS
+	ON P.ProjectID = PS.ID
+WHERE PS.ID IS NOT NULL
+	AND NOT EXISTS(Select 1 From JobTechnician Where ProjectID = P.projectID)
 
-	INSERT INTO #JobList
-	(
-		JobID,StartDate,EndDate
-	)
-	SELECT 
-		ProjectID,
-		DateStart,
-		DateEnd
-	FROM Projects p 
-	WHERE p.isjob = 1
-	AND CAST(p.DateStart as date) < CAST(GETDATE() as date)
-	AND CHARINDEX(',' + convert(varchar, p.ProjectStateID ) + ',' ,  ',' + @StatusesForReschedJobs + ',') > 0
+--insert call log
+INSERT INTO CallLog([CallCreatorID], [CallDate], [EntityContactID], [DivID], [UserID], [CallDescription], [ApptDate], [AdvCall], 
+			[CreateByID], [Date], [Enddate], [ReminderDate], [CallLogEntityID], ProjectID, isComplete, CallTypeID)
+SELECT 
+	1,
+	GETDATE(),
+	P.EntityContactID,
+	P.DivID,
+	1,
+	'Job Overdue',
+	DATEADD(Day, -1, GETDATE()),
+	1,
+	1,
+	P.DateStart,
+	P.DateStart,
+	P.DateStart,
+	P.EntityID,
+	P.ProjectID,
+	0,
+	(SELECT TOP 1 LookupID FROM lookup WHERE class = 'calllog call type')
+FROM Projects P
+LEFT JOIN @ProjIDs PS
+	ON P.ProjectID = PS.ID
+WHERE PS.ID IS NOT NULL
 
-	DECLARE @JobID int
-	DECLARE @DateStart datetime
-	DECLARE @DateEnd datetime
-
-	DECLARE db_cursor CURSOR FOR 
-	SELECT 
-		JobID,
-		StartDate,
-		EndDate 
-	FROM #JobList 
-	
-	OPEN db_cursor  
-	FETCH NEXT FROM db_cursor INTO @JobID,@DateStart,@DateEnd  
-	
-	WHILE @@FETCH_STATUS = 0  
-	BEGIN  
-		DECLARE @StartTime time = CAST(@DateStart as time)
-		DECLARE @EndTime time = CAST(@DateEnd as time)
-
-		DECLARE @SDate datetime = DATEADD(MINUTE, DATEPART(MINUTE, @StartTime), DATEADD(HH, DATEPART(HOUR, @StartTime), @Date))
-		DECLARE @EDate datetime = DATEADD(MINUTE, DATEPART(MINUTE, @EndTime), DATEADD(HH, DATEPART(HOUR, @EndTime), @Date))
-
-		DECLARE @TechnicianCount int = 0
-		SET @TechnicianCount = (Select Count(*) From JobTechnician Where ProjectID = @JobID)
-
-		INSERT INTO JobDetailLog
-		(
-			JobID, [Type], OldValue, NewValue, [Date], UserID
-		)
-		VALUES
-		(
-			@JobID,
-			'JobDateChanged',
-			FORMAT(@DateStart,'dd/MM/yyyy hh:mm') + ' - ' + FORMAT(@DateEnd,'dd/MM/yyyy hh:mm'),
-			FORMAT(@SDate,'dd/MM/yyyy hh:mm') + ' - ' + FORMAT(@EDate,'dd/MM/yyyy hh:mm'),GETDATE(),1)
-
-		  UPDATE Projects
-		  SET 
-			DateStart = @SDate,
-			DateEnd = @EDate
-		  WHERE ProjectID = @JobID
-
-		  IF (ISNULL(@TechnicianCount,0) = 0)
-			BEGIN
-				Update Projects
-				Set CustomerDueDate = @SDate
-				Where ProjectID = @JobID
-			END
-
-
-		  -- CallLog Insert
-		INSERT [dbo].[CallLog]
-		(
-			[CallCreatorID], [CallDate], [EntityContactID], [DivID], [UserID], [CallDescription], [ApptDate], [AdvCall], 
-			[CreateByID], [Date], [Enddate], [ReminderDate], [CallLogEntityID], ProjectID, isComplete, CallTypeID
-		)
-		SELECT 
-			1,
-			GETDATE(),
-			P.EntityContactID,
-			P.DivID,
-			1,
-			'Job Overdue',
-			DATEADD(Day, -1, GETDATE()),
-			1,
-			1,
-			P.DateStart,
-			P.DateStart,
-			P.DateStart,
-			P.EntityID,
-			@JobID,
-			0,
-			(SELECT TOP 1 LookupID FROM lookup WHERE class = 'calllog call type')
-			FROM Projects P
-			WHERE isJob = 1
-			AND @JobID = P.ProjectID
-	
-	
-	      FETCH NEXT FROM db_cursor INTO @JobID,@DateStart,@DateEnd 
-	END 
-	
-	CLOSE db_cursor  
-	DEALLOCATE db_cursor
-END
 GO
