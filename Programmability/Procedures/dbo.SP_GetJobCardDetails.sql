@@ -11,6 +11,22 @@ AS
 -- Last Modified Date:  2023-05-30
 -- Comments			:	made SP actually work, this was pathetic
 
+Declare @StartStatusID int= CONVERT(INT,isnull((select top 1 SettingValue from SystemSetting where SettingName = 'TECHNICIAN_JOBSTART_STATUS'),'-1')) 
+Declare @StopStatusID int = CONVERT(INT,isnull((select top 1 SettingValue from SystemSetting where SettingName = 'TECHNICIAN_JOBSTOP_STATUS'),'-1')) 
+select 
+top 1 JobID,
+MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END) AS JobStartDate,
+MAX(CASE WHEN jl.StatusID = @StopStatusID THEN Date END) AS JobStopDate,
+CAST(DATEDIFF(HOUR, MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END), MAX(CASE WHEN jl.StatusID = @StopStatusID THEN Date END)) AS VARCHAR(10)) + ' hrs ' +
+    CAST(DATEDIFF(MINUTE, MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END), MAX(CASE WHEN jl.StatusID = @StopStatusID THEN Date END)) % 60 AS VARCHAR(10)) + ' min' AS JobDuration,
+CAST(DATEDIFF(HOUR, jb.DateAdded, MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END)) AS VARCHAR(10)) + ' hrs ' +
+    CAST(DATEDIFF(MINUTE, jb.DateAdded, MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END)) % 60 AS VARCHAR(10)) + ' min' AS JobResponse
+--into #JobDates
+from JobStatus_Log jl
+join Projects jb on jl.JobID=jb.ProjectID
+where (jl.StatusID=@StartStatusID or jl.StatusID=@StopStatusID) and jb.isJob=1 and jb.ProjectID=@ProjectID
+group by jl.JobID,jb.DateAdded
+
 SELECT TOP 1
 	getdate() AS [datetime]
      , convert(VARCHAR, getdate(), 106) AS docdate
@@ -145,8 +161,12 @@ SELECT TOP 1
 	 , P.DateEnd
 	 , ISNULL(UM.Firstname,'') + ' ' + ISNULL(UM.Surname,'') AS modifiedby
 	 , P.DateModified
-	 ,'' as Signature -- For Setting Signature on server method
+	 ,'' as Signature, -- For Setting Signature on server method
 /*{signature}*/
+IIF(jd.JobStartDate IS NULL,'',FORMAT(jd.JobStartDate, 'dd/MM/yyyy hh:mm tt')) AS JobStartDate,
+IIF(jd.JobStopDate IS NULL,'',FORMAT(jd.JobStopDate, 'dd/MM/yyyy hh:mm tt')) AS JobStopDate,
+jd.JobDuration,
+jd.JobResponse
 FROM Projects P
 LEFT JOIN (SELECT EntityID, Company, VatNum, Switchboard, Fax, AccountNum, TaxTypeID, SalesConsID, compregnum FROM  Entity) E
 	ON P.Entityid = E.Entityid
@@ -238,6 +258,7 @@ LEFT JOIN (SELECT userID, Firstname, Surname FROM USers) UM
 	ON UM.UserID = P.ModifiedBy
 LEFT JOIN (SELECT LookupID, Value FROM Lookup) LPP 
 	ON P.ProjPriority = LPP.LookupID
-
+left join #JobDates JD 
+	ON P.ProjectID=JD.JobID
 WHERE P.ProjectID = @ProjectID
 GO
