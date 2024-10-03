@@ -44,7 +44,8 @@ DECLARE @DivID as bigint
 
 
 SET @TriggerStatus = LTRIM(RTRIM(@TriggerStatus))
-
+DECLARE @LeadEnableSalesboard varchar(50) = (select TOP 1 SettingValue from SystemSetting where SettingName = 'ENABLE_SALES_BOARD_LEAD')
+DECLARE @DealEnableSalesboard varchar(50) = (select TOP 1 SettingValue from SystemSetting where SettingName = 'ENABLE_SALES_BOARD')
 
 --For the returned IDs of newly created records
 DECLARE @NewIDs as Table
@@ -579,12 +580,14 @@ Get the trigger documents details and put it into a generic Master table:
                DF.NamedFrom,
                DF.FutureDated
         FROM LeadDetails LD
+		LEFT JOIN Lookup sb
+		on LD.SalesboardID = sb.LookupID
             LEFT JOIN Lookup st
                 ON LD.StatusID = st.LookupID
             LEFT JOIN
             (SELECT * FROM DocumentFlow WHERE DocumentFlowID = @DocumentFlowID) DF
                 ON @TriggerDocument = DF.TriggerDocument
-                   AND st.Value like DF.TriggerStatus
+                   AND (CASE WHEN (ISNULL(LD.isDeal,0) = 1 AND @DealEnableSalesboard = 'TRUE') OR (ISNULL(LD.isDeal,0) = 0 AND @LeadEnableSalesboard = 'TRUE') THEN sb.Value + ' - ' ELSE '' END) + st.Value like DF.TriggerStatus
         WHERE LD.LeadID = @TriggerDocID
               AND DF.DocumentFlowID is not null
               AND (
