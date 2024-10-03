@@ -120,7 +120,7 @@ p.LeadID,
 IIF(jd.JobStartDate IS NULL,'',FORMAT(jd.JobStartDate, 'dd/MM/yyyy hh:mm tt')) AS JobStartDate,
 IIF(jd.JobStopDate IS NULL,'',FORMAT(jd.JobStopDate, 'dd/MM/yyyy hh:mm tt')) AS JobStopDate,
 jd.JobDuration,
-jd.JobResponse
+jd.JobResponse,
 ISNULL(ast.SerialNo + ' - ','') + stk.StockDescription as AssetName,
 e.PriceListID as PriceCategoryID
 from Projects p         
