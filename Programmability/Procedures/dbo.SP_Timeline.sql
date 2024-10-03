@@ -38,8 +38,8 @@ AS
 Created by        :      
 Created date      :      
 Last modified by  :     Bhavesh Dabhi  
-Last modified     :     2024/08/28  
-Comments		  :     Added StaffID condition for notes
+Last modified     :     2024/10/03  
+Comments   :     Resolved issue of displaying invoice history in booking timeline
 ***************************************************************************/  
 --DECLARE @IsDeal bit=NULL  
 --DECLARE @LeadId int=NULL  
@@ -55,7 +55,7 @@ Comments		  :     Added StaffID condition for notes
 --DECLARE @StaffID int=NULL  
 --DECLARE @Module varchar(500)=N'Ticket'  
 
-if @Length = -1 Set @Length = 2147483647   
+if @Length = -1 Set @Length = 2147483647  
 
 print @Start
 
@@ -88,49 +88,49 @@ END
 IF @EntityId IS NULL AND @LeadId IS NOT NULL  
 BEGIN  
 SET @EntityID = (Select EntityID From LeadDetails Where LeadID = @LeadId)  
-END 
+END
 
 DECLARE @InvoiceIDs  TABLE
 (
-	InvoiceID bigint
+InvoiceID bigint
 )
 
 IF(@StaffCalendarID IS NOT NULL)
 BEGIN
-	insert into @InvoiceIDs
-	select DebtorMasterID from StaffCalendarLinkDocs where StaffCalendarID = @StaffCalendarID
+insert into @InvoiceIDs
+select DebtorMasterID from StaffCalendarLinkDocs where StaffCalendarID = @StaffCalendarID
 END
   
   
-Select     
- *   
-from   
- (  
- SELECT DISTINCT  
+Select    
+*  
+from  
+(  
+SELECT DISTINCT  
   A_1.[key],  
-  A_1.DivID,   
+  A_1.DivID,  
   LD.Value AS Division,    
-  A_1.DateCreated as DateCreated ,   
-  A_1.Type,   
+  A_1.DateCreated as DateCreated ,  
+  A_1.Type,  
   A_1.SubType,  
   A_1.SubSubType,
   A_1.Description,  
-  A_1.Subject,   
-  CASE WHEN A_1.AssignedTo < 0 THEN CONVERT(varchar, abs(A_1.AssignedTo)) + ' Assignees' ELSE U_1.Assignee END AS Assignee,   
+  A_1.Subject,  
+  CASE WHEN A_1.AssignedTo < 0 THEN CONVERT(varchar, abs(A_1.AssignedTo)) + ' Assignees' ELSE U_1.Assignee END AS Assignee,  
   A_1.Date AS [NextDate],  
-  CONVERT(varchar, A_1.Date, 103) AS Next_Date,   
-  A_1.Status,   
-  isnull(A_1.[Created By],'') as Created_By,   
-  A_1.EntityID,   
-  A_1.EntityContactID,   
-  CONVERT(varchar, A_1.EntityContactIDStr) AS EntityContactIDStr,   
-  A_1.Perc,   
-  A_1.ID,   
+  CONVERT(varchar, A_1.Date, 103) AS Next_Date,  
+  A_1.Status,  
+  isnull(A_1.[Created By],'') as Created_By,  
+  A_1.EntityID,  
+  A_1.EntityContactID,  
+  CONVERT(varchar, A_1.EntityContactIDStr) AS EntityContactIDStr,  
+  A_1.Perc,  
+  A_1.ID,  
   A_1.StartDate,  
-  A_1.EndDate,   
-  A_1.AssignedTo,   
-  LeadName,   
-  DealName,   
+  A_1.EndDate,  
+  A_1.AssignedTo,  
+  LeadName,  
+  DealName,  
   CONVERT(int, A_1.CreatedBy) as CreatedBy,  
   U_1.JobDepartment,  
   U_1.StaffPicture as StaffImage,  
@@ -143,30 +143,30 @@ from
   A_1.EntityContactIDStr as ContactName,
   A_1.ModifiedBy,
   A_1.ModuleDetails
- FROM              
+FROM              
   (  
   SELECT          
-   CONVERT(varchar, A.ActivityID) + '##Action' AS [key],   
-   A.AddedByID AS CreatedBy,   
+   CONVERT(varchar, A.ActivityID) + '##Action' AS [key],  
+   A.AddedByID AS CreatedBy,  
    A.EntityID,  
-   E.Company,   
-   A.EntityContactID,   
-   EC.FirstName + ' ' + EC.Surname AS EntityContactIDStr,   
-   'Action' AS Type,   
+   E.Company,  
+   A.EntityContactID,  
+   EC.FirstName + ' ' + EC.Surname AS EntityContactIDStr,  
+   'Action' AS Type,  
    L.Value AS SubType,
    '' AS SubSubType,
    A.UserID AS AssignedTo,  
-   A.Comments AS Description,   
-   '' AS Subject,   
-   A.DateAdded AS DateCreated,   
-   A.DateAction AS Date,   
-   LO.Value AS Status,   
-   A.DivID,   
-   U.FirstName + ' ' + U.Surname AS [Created By],   
+   A.Comments AS Description,  
+   '' AS Subject,  
+   A.DateAdded AS DateCreated,  
+   A.DateAction AS Date,  
+   LO.Value AS Status,  
+   A.DivID,  
+   U.FirstName + ' ' + U.Surname AS [Created By],  
    A.AssessmentID,  
-   (CASE WHEN (select [Value] from Lookup where Class = 'ActOutcome' and LookupID = A.ActivityOutcomeID) like '%complete%' THEN '100' ELSE '0' END) AS Perc,   
-   A.ActivityID AS ID,   
-   A.DateAction AS StartDate,   
+   (CASE WHEN (select [Value] from Lookup where Class = 'ActOutcome' and LookupID = A.ActivityOutcomeID) like '%complete%' THEN '100' ELSE '0' END) AS Perc,  
+   A.ActivityID AS ID,  
+   A.DateAction AS StartDate,  
    A.DateNextAction AS EndDate,  
    '' as LeadName,  
    '' as DealName,  
@@ -174,37 +174,37 @@ from
    '' as Comments,
    '' as ModifiedBy,
    Case
-   	WHEN A.ProjectID is not null
-		THEN 'Job:'+CONVERT(varchar(10),A.ProjectID)
-	WHEN A.TicketID is not null
-		THEN 'Ticket:'+CONVERT(varchar(10),A.TicketID)
-	WHEN A.OpportunityID is not null
-		THEN 'Opportunity:'+CONVERT(varchar(10),A.OpportunityID)
-	WHEN tl.OriginDoc = 'StaffDisciplinary' and tl.OriginDocID is not null
-		THEN 'StaffDisciplinary:'+CONVERT(varchar(10),tl.OriginDocID)
-	WHEN tl.OriginDoc = 'Machine' and tl.OriginDocID is not null
-		THEN 'Machine:'+CONVERT(varchar(10),tl.OriginDocID)
-	WHEN tl.OriginDoc = 'StaffBooking' and tl.OriginDocID is not null
-		THEN 'StaffBooking:'+CONVERT(varchar(10),tl.OriginDocID)
-	WHEN A.LeadID is not null
-		THEN 'Lead:'+CONVERT(varchar(10),A.LeadID)
-	WHEN A.DealID is not null
-		THEN 'Deal:'+CONVERT(varchar(10),A.DealID)
-	ELSE ''
-	END as ModuleDetails
-  FROM Activity A   
-  LEFT JOIN Entity E   
-   ON A.EntityID = E.EntityID   
-  LEFT JOIN EntityContact EC   
-   ON A.EntityContactID = EC.EntityContactID   
-  LEFT JOIN Lookup L   
-   ON A.ActivityTypeID = L.LookupID   
-  LEFT JOIN Lookup LO   
-   ON A.ActivityOutcomeID = LO.LookupID   
-  LEFT JOIN (SELECT UserID, FirstName, Surname FROM Users) U   
+   WHEN A.ProjectID is not null
+THEN 'Job:'+CONVERT(varchar(10),A.ProjectID)
+WHEN A.TicketID is not null
+THEN 'Ticket:'+CONVERT(varchar(10),A.TicketID)
+WHEN A.OpportunityID is not null
+THEN 'Opportunity:'+CONVERT(varchar(10),A.OpportunityID)
+WHEN tl.OriginDoc = 'StaffDisciplinary' and tl.OriginDocID is not null
+THEN 'StaffDisciplinary:'+CONVERT(varchar(10),tl.OriginDocID)
+WHEN tl.OriginDoc = 'Machine' and tl.OriginDocID is not null
+THEN 'Machine:'+CONVERT(varchar(10),tl.OriginDocID)
+WHEN tl.OriginDoc = 'StaffBooking' and tl.OriginDocID is not null
+THEN 'StaffBooking:'+CONVERT(varchar(10),tl.OriginDocID)
+WHEN A.LeadID is not null
+THEN 'Lead:'+CONVERT(varchar(10),A.LeadID)
+WHEN A.DealID is not null
+THEN 'Deal:'+CONVERT(varchar(10),A.DealID)
+ELSE ''
+END as ModuleDetails
+  FROM Activity A  
+  LEFT JOIN Entity E  
+   ON A.EntityID = E.EntityID  
+  LEFT JOIN EntityContact EC  
+   ON A.EntityContactID = EC.EntityContactID  
+  LEFT JOIN Lookup L  
+   ON A.ActivityTypeID = L.LookupID  
+  LEFT JOIN Lookup LO  
+   ON A.ActivityOutcomeID = LO.LookupID  
+  LEFT JOIN (SELECT UserID, FirstName, Surname FROM Users) U  
    ON U.UserID = A.AddedByID  
-  LEFt JOIn (select * from dbo.TimelineLink where NewDoc = 'Action') tl   
-   on A.ActivityID = tl.NewDocID 
+  LEFt JOIn (select * from dbo.TimelineLink where NewDoc = 'Action') tl  
+   on A.ActivityID = tl.NewDocID
   WHERE (@EntityId IS NULL OR A.EntityID = @EntityId)  
    AND (@IsDeal Is NUll OR  
    ((@IsDeal = 0 AND A.LeadID = @LeadId) OR  
@@ -224,23 +224,23 @@ from
    AND(@fleetID is NUll OR @fleetID=-1)  
    AND(@QuoteID is NUll OR @QuoteID = -1)  
    AND(@StaffCalendarID is NUll OR A.StaffCalendarID=@StaffCalendarID)  
-   AND(@LeaveID is NUll OR @LeaveID = -1) 
+   AND(@LeaveID is NUll OR @LeaveID = -1)
    AND(@ClaimID is NUll OR @ClaimID = -1)
    AND(@IsotopeItemID is NUll OR @IsotopeItemID = -1)
    AND(@InvoiceID is NUll OR @InvoiceID = -1)
-	
+
   UNION ALL  
                             
   SELECT    
     CONVERT(varchar, CL.CallLogID) + '##' + CASE isnull(AdvCall, 0) WHEN 0 THEN 'Call' ELSE 'AdvancedCall' END AS [key],  
     CL.CallCreatorID,  
     EC.EntityID,  
-    E.Company,   
-    CL.EntityContactID,   
+    E.Company,  
+    CL.EntityContactID,  
     IIF(EC.EntityID is not null,EC.FirstName + ' ' + EC.Surname,ST.FirstName + ' ' + ST.Surname) AS EntityContactIDStr,  
     CASE isnull(AdvCall, 0) WHEN 0 THEN 'Call' ELSE 'Advanced Call' END AS Expr1,  
     L.Value,  
-	l1.Value AS SubSubType,
+l1.Value AS SubSubType,
     CL.UserID,  
     CL.CallDescription,  
     CL.CallSubject AS Subject,  
@@ -260,43 +260,43 @@ from
     (select top 1 Path from EntityDocument where CallLogID = CL.CallLogID AND DocTypeID = @AudioDocType) as Comments,
    '' as ModifiedBy,
    Case
-   	WHEN CL.ProjectID is not null
-		THEN 'Job:'+CONVERT(varchar(10),CL.ProjectID)
-	WHEN tl.OriginDoc = 'Ticket' and tl.OriginDocID is not null
-		THEN 'Ticket:'+CONVERT(varchar(10),tl.OriginDocID)
-	WHEN CL.OpportunityId is not null
-		THEN 'Opportunity:'+CONVERT(varchar(10),CL.OpportunityId)
-	WHEN tl.OriginDoc = 'StaffDisciplinary' and tl.OriginDocID is not null
-		THEN 'StaffDisciplinary:'+CONVERT(varchar(10),tl.OriginDocID)
-	WHEN tl.OriginDoc = 'Staff' and tl.OriginDocID is not null
-		THEN 'Staff:'+CONVERT(varchar(10),tl.OriginDocID)
-	WHEN tl.OriginDoc = 'Machine' and tl.OriginDocID is not null
-		THEN 'Machine:'+CONVERT(varchar(10),tl.OriginDocID)
-	WHEN tl.OriginDoc = 'StaffBooking' and tl.OriginDocID is not null
-		THEN 'StaffBooking:'+CONVERT(varchar(10),tl.OriginDocID)
-	WHEN CL.LeadID is not null
-		THEN 'Lead:'+CONVERT(varchar(10),CL.LeadID)
-	WHEN CL.DealID is not null
-		THEN 'Deal:'+CONVERT(varchar(10),CL.DealID)
-	ELSE ''
-	END as ModuleDetails
+   WHEN CL.ProjectID is not null
+THEN 'Job:'+CONVERT(varchar(10),CL.ProjectID)
+WHEN tl.OriginDoc = 'Ticket' and tl.OriginDocID is not null
+THEN 'Ticket:'+CONVERT(varchar(10),tl.OriginDocID)
+WHEN CL.OpportunityId is not null
+THEN 'Opportunity:'+CONVERT(varchar(10),CL.OpportunityId)
+WHEN tl.OriginDoc = 'StaffDisciplinary' and tl.OriginDocID is not null
+THEN 'StaffDisciplinary:'+CONVERT(varchar(10),tl.OriginDocID)
+WHEN tl.OriginDoc = 'Staff' and tl.OriginDocID is not null
+THEN 'Staff:'+CONVERT(varchar(10),tl.OriginDocID)
+WHEN tl.OriginDoc = 'Machine' and tl.OriginDocID is not null
+THEN 'Machine:'+CONVERT(varchar(10),tl.OriginDocID)
+WHEN tl.OriginDoc = 'StaffBooking' and tl.OriginDocID is not null
+THEN 'StaffBooking:'+CONVERT(varchar(10),tl.OriginDocID)
+WHEN CL.LeadID is not null
+THEN 'Lead:'+CONVERT(varchar(10),CL.LeadID)
+WHEN CL.DealID is not null
+THEN 'Deal:'+CONVERT(varchar(10),CL.DealID)
+ELSE ''
+END as ModuleDetails
   FROM CallLog CL  
-  LEFT JOIN (SELECT EntityContactID, EntityID,FirstName,Surname FROM EntityContact) EC   
-   ON CL.EntityContactID = EC.EntityContactID   
-  LEFT JOIN Entity E   
-   ON EC.EntityID = E.EntityID   
-  LEFT JOIN Lookup L   
+  LEFT JOIN (SELECT EntityContactID, EntityID,FirstName,Surname FROM EntityContact) EC  
+   ON CL.EntityContactID = EC.EntityContactID  
+  LEFT JOIN Entity E  
+   ON EC.EntityID = E.EntityID  
+  LEFT JOIN Lookup L  
    ON CL.CallTypeID = L.LookupID
-   LEFT JOIN LinkLookup L1   
+   LEFT JOIN LinkLookup L1  
    ON CL.CallTypeID = L1.LinkLookupID
-  LEFT JOIN Lookup LO   
+  LEFT JOIN Lookup LO  
    ON CL.BusResID = LO.LookupID  
-  LEFT JOIN (SELECT UserID, FirstName, Surname FROM Users) U_6   
+  LEFT JOIN (SELECT UserID, FirstName, Surname FROM Users) U_6  
    ON U_6.UserID = CL.CallCreatorID  
-  LEFt JOIn (select * from TimelineLink where NewDoc = 'Calllog') tl   
+  LEFt JOIn (select * from TimelineLink where NewDoc = 'Calllog') tl  
    on CL.CallLogID = tl.NewDocID  
-  LEFT JOIN Staff ST   
-   ON CL.StaffID = ST.StaffID   
+  LEFT JOIN Staff ST  
+   ON CL.StaffID = ST.StaffID  
   WHERE (@EntityId IS NULL OR EC.EntityID = @EntityId) AND  
     (@IsDeal Is NUll OR  
     ((@IsDeal = 0 AND CL.LeadID = @LeadId) OR (@IsDeal = 1 AND CL.DealID = @LeadId)))  
@@ -310,11 +310,11 @@ from
   AND(@StaffDetailID Is NUll OR @StaffDetailID=-1)  
   AND (@OnboardingID IS NULL OR @OnboardingID = -1)  
   AND(@StaffDisciplinaryID Is NUll OR (tl.OriginDocID = @StaffDisciplinaryID AND tl.OriginDoc = 'StaffDisciplinary'))  
-  AND (@StaffID is NUll OR (tl.OriginDocID = @StaffID AND tl.OriginDoc = 'Staff')) 
+  AND (@StaffID is NUll OR (tl.OriginDocID = @StaffID AND tl.OriginDoc = 'Staff'))
   AND(@MachineID Is NUll OR (tl.OriginDocID = @MachineID AND tl.OriginDoc = 'Machine'))  
-   AND(@QuoteID Is NUll OR @QuoteID=-1) 
-   AND(@StaffCalendarID Is NUll OR CL.StaffCalendarID=@StaffCalendarID) 
-   AND(@LeaveID is NUll OR @LeaveID = -1) 
+   AND(@QuoteID Is NUll OR @QuoteID=-1)
+   AND(@StaffCalendarID Is NUll OR CL.StaffCalendarID=@StaffCalendarID)
+   AND(@LeaveID is NUll OR @LeaveID = -1)
    AND(@ClaimID is NUll OR @ClaimID = -1)
    AND(@IsotopeItemID is NUll OR @IsotopeItemID = -1)
 AND(@fleetID is NUll OR @fleetID = -1)
@@ -323,31 +323,31 @@ AND(@fleetID is NUll OR @fleetID = -1)
   UNION ALL  
                             
   SELECT          
-   CONVERT(varchar, A.AppointmentID) + '##Appointment' AS [key],   
-   A.CreateUserID,   
+   CONVERT(varchar, A.AppointmentID) + '##Appointment' AS [key],  
+   A.CreateUserID,  
    ISNULL(A.EntityID, 0) AS Expr4,  
-   E.Company,   
-   null AS EntityContactID,   
+   E.Company,  
+   null AS EntityContactID,  
    STUFF((  
           SELECT DISTINCT ', ' + enc.FirstName + ' ' + enc.Surname  
           FROM dbo.AppointmentContacts md  
           left join dbo.EntityContact enc on enc.EntityContactID = md.EntityContactID  
-          WHERE md.apptID = A.AppointmentID   
+          WHERE md.apptID = A.AppointmentID  
           FOR XML PATH(''), TYPE).value('.', 'NVARCHAR(MAX)'), 1, 1, '') AS EntityContactIDStr,  
    'Appointment' AS Expr1,  
-   CONVERT(nvarchar, L.Value) AS Expr5, 
+   CONVERT(nvarchar, L.Value) AS Expr5,
    '' AS SubSubType,
-   CONVERT(nvarchar, A.ForUserID) AS Asignee,   
-   A.Notes,   
-   A.Subject,   
-   A.CreatedDate as DateCreated,   
+   CONVERT(nvarchar, A.ForUserID) AS Asignee,  
+   A.Notes,  
+   A.Subject,  
+   A.CreatedDate as DateCreated,  
    A.Date,  
-     (CASE WHEN A.Cancelled = 1 THEN 'CANCELLED' WHEN A.NotHeld = 1 THEN 'NOTHELD' WHEN [EndDate] < getdate() THEN 'COMPLETED' ELSE 'OPEN' END) AS Expr3,   
+     (CASE WHEN A.Cancelled = 1 THEN 'CANCELLED' WHEN A.NotHeld = 1 THEN 'NOTHELD' WHEN [EndDate] < getdate() THEN 'COMPLETED' ELSE 'OPEN' END) AS Expr3,  
      CONVERT(nvarchar, U_5.DefaultdivisionID) AS Expr6,  
-     UN.FirstName + ' ' + UN.Surname AS [Created By],   
-     (CASE WHEN (A.NotHeld is null OR A.NotHeld = 0) AND ([EndDate] < getdate() OR A.Cancelled = 1) THEN '100' ELSE '0' END)  AS Expr7,   
-     (CASE WHEN (A.NotHeld is null OR A.NotHeld = 0) AND ([EndDate] < getdate() OR A.Cancelled = 1) THEN '100' ELSE '0' END) AS Perc,   
-     A.AppointmentID AS ID,   
+     UN.FirstName + ' ' + UN.Surname AS [Created By],  
+     (CASE WHEN (A.NotHeld is null OR A.NotHeld = 0) AND ([EndDate] < getdate() OR A.Cancelled = 1) THEN '100' ELSE '0' END)  AS Expr7,  
+     (CASE WHEN (A.NotHeld is null OR A.NotHeld = 0) AND ([EndDate] < getdate() OR A.Cancelled = 1) THEN '100' ELSE '0' END) AS Perc,  
+     A.AppointmentID AS ID,  
      A.Date AS StartDate,  
      A.EndDate,  
      '' as LeadName,  
@@ -356,34 +356,34 @@ AND(@fleetID is NUll OR @fleetID = -1)
      '' as Comments  ,
    '' as ModifiedBy,
    Case
-	WHEN A.OpportunityId is not null
-		THEN 'Opportunity:'+CONVERT(varchar(10),a.OpportunityId)
-	WHEN tl.OriginDoc = 'Ticket' and tl.OriginDocID is not null
-		THEN 'Ticket:'+CONVERT(varchar(10),tl.OriginDocID)
-	WHEN A.ActivityID is not null
-		THEN 'Action:'+CONVERT(varchar(10),A.ActivityID)
-	WHEN tl.OriginDoc = 'StaffDisciplinary' and tl.OriginDocID is not null
-		THEN 'StaffDisciplinary:'+CONVERT(varchar(10),tl.OriginDocID)
-	WHEN tl.OriginDoc = 'Machine' and tl.OriginDocID is not null
-		THEN 'Machine:'+CONVERT(varchar(10),tl.OriginDocID)
-	WHEN A.StaffCalendarID is not null
-		THEN 'Staff Booking:'+CONVERT(varchar(10),A.StaffCalendarID)
-	WHEN  A.LeadID is not null
-		THEN 'Lead:'+CONVERT(varchar(10),A.LeadID)
-	WHEN A.DealID is not null
-		THEN 'Deal:'+CONVERT(varchar(10),A.DealID)
-	ELSE ''
-	END as ModuleDetails
+WHEN A.OpportunityId is not null
+THEN 'Opportunity:'+CONVERT(varchar(10),a.OpportunityId)
+WHEN tl.OriginDoc = 'Ticket' and tl.OriginDocID is not null
+THEN 'Ticket:'+CONVERT(varchar(10),tl.OriginDocID)
+WHEN A.ActivityID is not null
+THEN 'Action:'+CONVERT(varchar(10),A.ActivityID)
+WHEN tl.OriginDoc = 'StaffDisciplinary' and tl.OriginDocID is not null
+THEN 'StaffDisciplinary:'+CONVERT(varchar(10),tl.OriginDocID)
+WHEN tl.OriginDoc = 'Machine' and tl.OriginDocID is not null
+THEN 'Machine:'+CONVERT(varchar(10),tl.OriginDocID)
+WHEN A.StaffCalendarID is not null
+THEN 'Staff Booking:'+CONVERT(varchar(10),A.StaffCalendarID)
+WHEN  A.LeadID is not null
+THEN 'Lead:'+CONVERT(varchar(10),A.LeadID)
+WHEN A.DealID is not null
+THEN 'Deal:'+CONVERT(varchar(10),A.DealID)
+ELSE ''
+END as ModuleDetails
   FROM Appointment A  
-  LEFT JOIN Entity E   
-   ON A.EntityID = E.EntityID   
+  LEFT JOIN Entity E  
+   ON A.EntityID = E.EntityID  
   LEFT JOIN dbo.Lookup AS L ON A.ClientRelID = L.LookupID  
-  LEFT JOIN (SELECT UserID, DefaultdivisionID FROM Users) U_5   
+  LEFT JOIN (SELECT UserID, DefaultdivisionID FROM Users) U_5  
    ON A.ForUserID = U_5.UserID  
     -- LEFT OUTER JOIN (SELECT EntityContactID, apptID FROM dbo.AppointmentContacts) AS apc ON apc.apptID = A.AppointmentID  
-  LEFT JOIN (SELECT UserID, FirstName, Surname FROM Users) UN   
+  LEFT JOIN (SELECT UserID, FirstName, Surname FROM Users) UN  
    ON UN.UserID = A.CreateUserID  
-  LEFt JOIn (select * from dbo.TimelineLink where NewDoc = 'Appointment') tl   
+  LEFt JOIn (select * from dbo.TimelineLink where NewDoc = 'Appointment') tl  
    on A.AppointmentID = tl.NewDocID  
   WHERE (@EntityId IS NULL OR ISNULL(A.EntityID, 0) = @EntityId) AND  
     (@IsDeal Is NUll OR ((@IsDeal = 0 AND A.LeadID = @LeadId) OR  
@@ -400,9 +400,9 @@ AND(@fleetID is NUll OR @fleetID = -1)
   AND(@StaffDisciplinaryID Is NUll OR (tl.OriginDocID = @StaffDisciplinaryID AND tl.OriginDoc = 'StaffDisciplinary'))  
   AND (@StaffID is NUll OR @StaffID=-1)  
   AND(@MachineID Is NUll OR (tl.OriginDocID = @MachineID AND tl.OriginDoc = 'Machine'))  
-  AND(@QuoteID Is NUll OR @QuoteID=-1) 
-  AND(@StaffCalendarID Is NUll OR A.StaffCalendarID= @StaffCalendarID) 
-  AND(@LeaveID is NUll OR @LeaveID = -1) 
+  AND(@QuoteID Is NUll OR @QuoteID=-1)
+  AND(@StaffCalendarID Is NUll OR A.StaffCalendarID= @StaffCalendarID)
+  AND(@LeaveID is NUll OR @LeaveID = -1)
   AND(@ClaimID is NUll OR @ClaimID = -1)
    AND(@IsotopeItemID is NUll OR @IsotopeItemID = -1)
 AND(@fleetID is NUll OR @fleetID = -1)
@@ -411,27 +411,27 @@ AND(@fleetID is NUll OR @fleetID = -1)
   UNION ALL  
                             
   SELECT          
-   CONVERT(varchar, N.NoteID) + '##Note' AS [key],   
-   N.createbyid,   
+   CONVERT(varchar, N.NoteID) + '##Note' AS [key],  
+   N.createbyid,  
    N.EntityID,  
-   E.Company,   
-   ISNULL(N.EntityContactID, 0) AS EntitiyContactID,   
-   iif(EC.EntityID is not null,EC.FirstName + ' ' + EC.Surname,ST.FirstName + ' ' + ST.Surname) AS EntityContactIDStr,   
-   'Note' AS Expr1,   
-   L_1_1.Lookup, 
+   E.Company,  
+   ISNULL(N.EntityContactID, 0) AS EntitiyContactID,  
+   iif(EC.EntityID is not null,EC.FirstName + ' ' + EC.Surname,ST.FirstName + ' ' + ST.Surname) AS EntityContactIDStr,  
+   'Note' AS Expr1,  
+   L_1_1.Lookup,
    L_1_2.LinkLookup AS SubSubType,
-   U_3_1.UserID,   
+   U_3_1.UserID,  
    N.Description,  
    N.Subject AS Expr2,  
-   N.Date as DateCreated,   
+   N.Date as DateCreated,  
    N.Date AS Expr4,  
-   (CASE WHEN N.isComplete = 1 THEN 'COMPLETED' ELSE 'OPEN' END) AS Expr5,   
-   N.DivID,   
-   U_3_1.FirstName + ' ' + U_3_1.Surname AS [Created By],   
-   ISNULL(N.AssessmentID, 0) AS 'AssessmentID',   
+   (CASE WHEN N.isComplete = 1 THEN 'COMPLETED' ELSE 'OPEN' END) AS Expr5,  
+   N.DivID,  
+   U_3_1.FirstName + ' ' + U_3_1.Surname AS [Created By],  
+   ISNULL(N.AssessmentID, 0) AS 'AssessmentID',  
    (CASE WHEN N.isComplete = 1 THEN '100' ELSE '0' END) AS Perc,  
-   N.NoteID AS ID,   
-   N.Date AS StartDate,   
+   N.NoteID AS ID,  
+   N.Date AS StartDate,  
    N.Date AS EndDate,  
    '' as LeadName,  
    '' as DealName,  
@@ -439,46 +439,46 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as Comments,
    U_M_B.FirstName + ' ' + U_M_B.Surname as ModifiedBy,
    Case
-	WHEN N.TicketID is not null
-		THEN 'Ticket:'+CONVERT(varchar(10),N.TicketID)
-	WHEN N.ActivityID is not null
-		THEN 'Action:'+CONVERT(varchar(10),N.ActivityID)
-	WHEN N.ProjectID is not null
-		THEN 'Job:'+CONVERT(varchar(10),N.ProjectID)
-	WHEN N.StaffDisciplinaryID is not null
-		THEN 'StaffDisciplinary:'+CONVERT(varchar(10),N.StaffDisciplinaryID)
-	WHEN tl.OriginDoc = 'Staff' and tl.OriginDocID is not null
-		THEN 'Staff:'+CONVERT(varchar(10),tl.OriginDocID)
-	WHEN tl.OriginDoc = 'Machine' and tl.OriginDocID is not null
-		THEN 'Machine:'+CONVERT(varchar(10),tl.OriginDocID)
-	WHEN N.QuoteID is not null
-		THEN 'Quote:'+CONVERT(varchar(10),N.QuoteID)
-	WHEN N.InvoiceID is not null
-		THEN 'Debtor:'+CONVERT(varchar(10),N.InvoiceID)
-	WHEN tl.OriginDoc = 'StaffBooking' and tl.OriginDocID is not null
-		THEN 'StaffBooking:'+CONVERT(varchar(10),tl.OriginDocID)
-	WHEN N.LeadID is not null
-		THEN 'Lead:'+CONVERT(varchar(10),N.LeadID)
-	WHEN N.DealID is not null
-		THEN 'Deal:'+CONVERT(varchar(10),N.DealID)
-	ELSE ''
-	END as ModuleDetails
+WHEN N.TicketID is not null
+THEN 'Ticket:'+CONVERT(varchar(10),N.TicketID)
+WHEN N.ActivityID is not null
+THEN 'Action:'+CONVERT(varchar(10),N.ActivityID)
+WHEN N.ProjectID is not null
+THEN 'Job:'+CONVERT(varchar(10),N.ProjectID)
+WHEN N.StaffDisciplinaryID is not null
+THEN 'StaffDisciplinary:'+CONVERT(varchar(10),N.StaffDisciplinaryID)
+WHEN tl.OriginDoc = 'Staff' and tl.OriginDocID is not null
+THEN 'Staff:'+CONVERT(varchar(10),tl.OriginDocID)
+WHEN tl.OriginDoc = 'Machine' and tl.OriginDocID is not null
+THEN 'Machine:'+CONVERT(varchar(10),tl.OriginDocID)
+WHEN N.QuoteID is not null
+THEN 'Quote:'+CONVERT(varchar(10),N.QuoteID)
+WHEN N.InvoiceID is not null
+THEN 'Debtor:'+CONVERT(varchar(10),N.InvoiceID)
+WHEN tl.OriginDoc = 'StaffBooking' and tl.OriginDocID is not null
+THEN 'StaffBooking:'+CONVERT(varchar(10),tl.OriginDocID)
+WHEN N.LeadID is not null
+THEN 'Lead:'+CONVERT(varchar(10),N.LeadID)
+WHEN N.DealID is not null
+THEN 'Deal:'+CONVERT(varchar(10),N.DealID)
+ELSE ''
+END as ModuleDetails
   FROM Notes N  
-  LEFT JOIN Entity E   
+  LEFT JOIN Entity E  
    ON N.EntityID = E.EntityID  
-  LEFT JOIN EntityContact EC   
+  LEFT JOIN EntityContact EC  
    ON N.EntityContactID = EC.EntityContactID  
-  LEFT JOIN (SELECT UserID, FirstName, Surname FROM Users) U_3_1   
+  LEFT JOIN (SELECT UserID, FirstName, Surname FROM Users) U_3_1  
    ON U_3_1.UserID = N.createbyid  
-   LEFT JOIN (SELECT UserID, FirstName, Surname FROM Users) U_M_B   
+   LEFT JOIN (SELECT UserID, FirstName, Surname FROM Users) U_M_B  
    ON U_M_B.UserID = N.ModifiedByID  
-  LEFT OUTER JOIN (SELECT LookupID, Value AS Lookup FROM Lookup AS Lookup_1) L_1_1   
-   ON L_1_1.LookupID = N.NoteTypeID 
-  LEFT OUTER JOIN (SELECT LinkLookupID, Value AS LinkLookup FROM LinkLookup AS Lookup_2) L_1_2   
-   ON L_1_2.LinkLookupID = N.NoteSubTypeID 
-    LEFt JOIn (select * from dbo.TimelineLink where NewDoc = 'Note') tl   
-   on N.NoteID = tl.NewDocID 
-   LEFT JOIN Staff ST   
+  LEFT OUTER JOIN (SELECT LookupID, Value AS Lookup FROM Lookup AS Lookup_1) L_1_1  
+   ON L_1_1.LookupID = N.NoteTypeID
+  LEFT OUTER JOIN (SELECT LinkLookupID, Value AS LinkLookup FROM LinkLookup AS Lookup_2) L_1_2  
+   ON L_1_2.LinkLookupID = N.NoteSubTypeID
+    LEFt JOIn (select * from dbo.TimelineLink where NewDoc = 'Note') tl  
+   on N.NoteID = tl.NewDocID
+   LEFT JOIN Staff ST  
    ON N.StaffID = ST.StaffID  
   WHERE (@EntityId IS NULL OR ISNULL(N.EntityID, 0) = @EntityId) AND (@IsDeal Is NUll OR ((@IsDeal = 0 AND N.LeadID = @LeadId) OR (@IsDeal = 1 AND N.DealID = @LeadId)))  
     AND (@TicketID Is NUll OR (N.TicketID = @TicketID OR ISNULL(N.TicketID,1) = ISNULL(@LinkedTicketID,0)))  
@@ -490,97 +490,97 @@ AND(@fleetID is NUll OR @fleetID = -1)
   AND (@StaffDetailID is NUll OR N.StaffDetailID = @StaffDetailID)  
   AND (@OnboardingID IS NULL OR @OnboardingID = -1)  
   AND (@StaffDisciplinaryID is NUll OR N.StaffDisciplinaryID = @StaffDisciplinaryID)  
-  AND (@StaffID is NUll OR (tl.OriginDocID = @StaffID AND tl.OriginDoc = 'Staff') OR N.StaffID = @StaffID) 
+  AND (@StaffID is NUll OR (tl.OriginDocID = @StaffID AND tl.OriginDoc = 'Staff') OR N.StaffID = @StaffID)
   AND(@MachineID Is NUll OR (tl.OriginDocID = @MachineID AND tl.OriginDoc = 'Machine'))  
   AND(@fleetID is NUll OR @fleetID=-1)  
-  AND(@QuoteID is NUll OR N.QuoteID = @QuoteID) 
-  AND(@InvoiceID is NUll OR N.InvoiceID = @InvoiceID) 
+  AND(@QuoteID is NUll OR N.QuoteID = @QuoteID)
+  AND(@InvoiceID is NUll OR N.InvoiceID = @InvoiceID)
   AND(@StaffCalendarID Is NUll OR (tl.OriginDocID = @StaffCalendarID AND tl.OriginDoc = 'StaffBooking')
-  OR N.StaffCalendarID=@StaffCalendarID) 
+  OR N.StaffCalendarID=@StaffCalendarID)
   AND(@IsPopupNote='false' or (@IsPopupNote='true' and N.isPopup='true'))
-  AND(@LeaveID is NUll OR @LeaveID = -1) 
+  AND(@LeaveID is NUll OR @LeaveID = -1)
    AND(@ClaimID is NUll OR @ClaimID = -1)
      AND(@IsotopeItemID is NUll OR @IsotopeItemID = -1)
 
   UNION ALL  
   
-  select   
-   CONVERT(varchar, l.LeadStatusLogID) + '##StatusLog' AS [key],   
-   l.UserID,   
+  select  
+   CONVERT(varchar, l.LeadStatusLogID) + '##StatusLog' AS [key],  
+   l.UserID,  
    l.EntityID,  
-   E.Company as Company,   
-   null as EntityContactID,   
-   '' AS EntityContactIDStr,   
+   E.Company as Company,  
+   null as EntityContactID,  
+   '' AS EntityContactIDStr,  
    ISNULL(l.[Type],(CASE WHEN ll.Value != CurrentStatus THEN 'UserChange' ELSE 'StatusLog' END)) AS Expr1,  
    null as Looup,
    '' AS SubSubType,
-   u.UserID as CreatedBy,   
-   isnull(l.StatusDescription,'-') + (CASE WHEN l.SalesBoardFrom IS NULL THEN '' ELSE ' (' + l.SalesBoardFrom + ')' END) + ' => ' + l.CurrentStatus  + (CASE WHEN l.SalesBoardTo IS NULL THEN '' ELSE ' (' + l.SalesBoardTo + ')' END) AS Description, '' AS Subject, l.Date as DateCreated, l.Date as Expr4,   
-   isnull(l.StatusDescription,'-') + ' => ' + l.CurrentStatus AS Expr6,   
+   u.UserID as CreatedBy,  
+   isnull(l.StatusDescription,'-') + (CASE WHEN l.SalesBoardFrom IS NULL THEN '' ELSE ' (' + l.SalesBoardFrom + ')' END) + ' => ' + l.CurrentStatus  + (CASE WHEN l.SalesBoardTo IS NULL THEN '' ELSE ' (' + l.SalesBoardTo + ')' END) AS Description, '' AS Subject, l.Date as DateCreated, l.Date as Expr4,  
+   isnull(l.StatusDescription,'-') + ' => ' + l.CurrentStatus AS Expr6,  
    null as DivID,  
-   U.FirstName + ' ' + U.Surname AS  Created_By,   
-   l.UserID as AssignedTo,   
-   0 AS Perc,   
-   CONVERT(int, l.LeadStatusLogID) AS ID,   
-   l.Date AS StartDate,   
-   l.Date AS EndDate,   
-   '' as LeadName,   
+   U.FirstName + ' ' + U.Surname AS  Created_By,  
+   l.UserID as AssignedTo,  
+   0 AS Perc,  
+   CONVERT(int, l.LeadStatusLogID) AS ID,  
+   l.Date AS StartDate,  
+   l.Date AS EndDate,  
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails 
+   '' as ModuleDetails
   from LeadStatusLog l  
-  left join Entity E   
+  left join Entity E  
    ON l.EntityID = E.EntityID  
-  Left Join Users u   
+  Left Join Users u  
    on l.UserID = u.UserID  
-  left join Staff s   
+  left join Staff s  
    on u.StaffID = s.StaffID  
-  left join (select * from Lookup where Class = 'LeadStatus' OR Class= 'DealStatus') ll   
+  left join (select * from Lookup where Class = 'LeadStatus' OR Class= 'DealStatus') ll  
    on l.StatusID = ll.LookupID  
   WHERE ISNULL(@IsJob,0) != 1 AND (@EntityId is not null or @LeadId is not null)
    and ( @EntityId IS NULL OR ISNULL(l.EntityID, 0) = @EntityId)  
    AND (@IsDeal Is NUll OR  
- ((@IsDeal = 0 AND l.LeadID = @LeadId) OR (@IsDeal = 1 AND l.LeadID = @LeadId))) 
- AND ISNULL(@TicketID,0) = 0
+((@IsDeal = 0 AND l.LeadID = @LeadId) OR (@IsDeal = 1 AND l.LeadID = @LeadId)))
+AND ISNULL(@TicketID,0) = 0
   
   UNION ALL  
   
-  select   
-   CONVERT(varchar, l.TASK_BILLING_MASTER_STATUS_LOG_ID) + '##StatusLog' AS [key],   
-   l.UserID,   
+  select  
+   CONVERT(varchar, l.TASK_BILLING_MASTER_STATUS_LOG_ID) + '##StatusLog' AS [key],  
+   l.UserID,  
    null as EntityID,  
-   '' as Company,   
-   null as EntityContactID,   
-   '' AS EntityContactIDStr,   
+   '' as Company,  
+   null as EntityContactID,  
+   '' AS EntityContactIDStr,  
    'StatusLog' AS Expr1,  
-   null as Looup,   
+   null as Looup,  
    '' AS SubSubType,
-   u.UserID as CreatedBy,   
-   isnull(os.Value,'-') + ' => ' + isnull(ns.Value,'-') AS Description, '' AS Subject, l.DateChanged as DateCreated, l.DateChanged as Expr4,   
-   isnull(os.Value,'-') + ' => ' + isnull(ns.Value,'-') AS Expr6,   
-   null as DivID,   
-   U.FirstName + ' ' + U.Surname AS  Created_By,   
-   l.UserID as AssignedTo,   
-   0 AS Perc,   
-   CONVERT(int, l.TASK_BILLING_MASTER_STATUS_LOG_ID) AS ID,   
-   l.DateChanged AS StartDate,   
-   l.DateChanged AS EndDate,   
-   '' as LeadName,   
+   u.UserID as CreatedBy,  
+   isnull(os.Value,'-') + ' => ' + isnull(ns.Value,'-') AS Description, '' AS Subject, l.DateChanged as DateCreated, l.DateChanged as Expr4,  
+   isnull(os.Value,'-') + ' => ' + isnull(ns.Value,'-') AS Expr6,  
+   null as DivID,  
+   U.FirstName + ' ' + U.Surname AS  Created_By,  
+   l.UserID as AssignedTo,  
+   0 AS Perc,  
+   CONVERT(int, l.TASK_BILLING_MASTER_STATUS_LOG_ID) AS ID,  
+   l.DateChanged AS StartDate,  
+   l.DateChanged AS EndDate,  
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
    '' as ModuleDetails
   from TASK_BILLING_STATUS_LOG l  
-  left join Lookup ns   
+  left join Lookup ns  
    on l.NewStatusID = ns.LookupID  
-  left join Lookup os   
+  left join Lookup os  
    on l.OldStatusID = os.LookupID  
-  Left Join Users u   
+  Left Join Users u  
    on l.UserID = u.UserID  
-  left join Staff s   
+  left join Staff s  
    on u.StaffID = s.StaffID  
   WHERE l.TaskBillingID = @TaskBillingID  
   
@@ -588,24 +588,24 @@ AND(@fleetID is NUll OR @fleetID = -1)
   
   select  
    CONVERT(varchar, cm.DocID) + '##QuoteCreated' AS [key],  
-   cm.CreatedBy as UserID,   
+   cm.CreatedBy as UserID,  
    null as EntityID,  
-   '' as Company,   
-   null as EntityContactID,   
+   '' as Company,  
+   null as EntityContactID,  
    '' AS EntityContactIDStr,  
    'QuoteCreated' AS Expr1,  
-   '' as Looup,   
+   '' as Looup,  
    '' AS SubSubType,
-   ur.UserID as CreatedBy,   
-   'Created Quote('+CONVERT(varchar, cm.DocID)+')' AS Description,   
-   '' AS Subject,   
-   cm.DateCreated as DateCreated,   
+   ur.UserID as CreatedBy,  
+   'Created Quote('+CONVERT(varchar, cm.DocID)+')' AS Description,  
+   '' AS Subject,  
+   cm.DateCreated as DateCreated,  
    cm.DateCreated as Expr4,    
-   '' AS Expr6,   
-   null as DivID,   
-   ur.Firstname + ' ' + ur.Surname AS  Created_By,   
-   null as AssignedTo,   
-   0 AS Perc,   
+   '' AS Expr6,  
+   null as DivID,  
+   ur.Firstname + ' ' + ur.Surname AS  Created_By,  
+   null as AssignedTo,  
+   0 AS Perc,  
    CONVERT(int, cm.DocID) AS ID,    
    cm.DateCreated AS StartDate,    
    cm.DateCreated AS EndDate,  
@@ -616,7 +616,7 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as ModifiedBy,
    '' as ModuleDetails
   from COST_ESTIMATE_MASTER cm  
-  LEFt JOIn Users ur   
+  LEFt JOIn Users ur  
    on (cm.CreatedBy= ur.UserID)  
   WHERE (@IsDeal=1 and cm.PipelineLeadFromId=@LeadId)  
   OR (cm.DocID = @QuoteID)  
@@ -625,24 +625,24 @@ AND(@fleetID is NUll OR @fleetID = -1)
   
   select  
    CONVERT(varchar, cm.DocID) + '##QuoteUpdated' AS [key],  
-   cm.CreatedBy as UserID,   
+   cm.CreatedBy as UserID,  
    null as EntityID,  
-   '' as Company,   
-   null as EntityContactID,   
+   '' as Company,  
+   null as EntityContactID,  
    '' AS EntityContactIDStr,  
    'QuoteUpdated' AS Expr1,  
    '' as Looup,  
    '' AS SubSubType,
-   ur.UserID as CreatedBy,   
-   'Quote ('+CONVERT(varchar, cm.DocID)+') Updated' AS Description,   
-   '' AS Subject,   
-   cm.LastUpdated as DateCreated,   
+   ur.UserID as CreatedBy,  
+   'Quote ('+CONVERT(varchar, cm.DocID)+') Updated' AS Description,  
+   '' AS Subject,  
+   cm.LastUpdated as DateCreated,  
    cm.LastUpdated as Expr4,    
-   '' AS Expr6,   
-   null as DivID,   
-   ur.Firstname + ' ' + ur.Surname AS  Created_By,   
-   null as AssignedTo,   
-   0 AS Perc,   
+   '' AS Expr6,  
+   null as DivID,  
+   ur.Firstname + ' ' + ur.Surname AS  Created_By,  
+   null as AssignedTo,  
+   0 AS Perc,  
    CONVERT(int, cm.DocID) AS ID,    
    cm.LastUpdated AS StartDate,    
    cm.LastUpdated AS EndDate,  
@@ -653,7 +653,7 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as ModifiedBy,
    '' as ModuleDetails
   from COST_ESTIMATE_MASTER cm  
-  LEFt JOIn Users ur   
+  LEFt JOIn Users ur  
    on (cm.ModifiedBy= ur.UserID)  
   WHERE cm.DocID = @QuoteID  
   
@@ -661,24 +661,24 @@ AND(@fleetID is NUll OR @fleetID = -1)
   
   select  
    CONVERT(varchar, cm.DocID) + '##InvoiceCreated' AS [key],  
-   cm.CreatedBy as UserID,   
+   cm.CreatedBy as UserID,  
    null as EntityID,  
-   '' as Company,   
-   null as EntityContactID,   
+   '' as Company,  
+   null as EntityContactID,  
    '' AS EntityContactIDStr,  
    'InvoiceCreated' AS Expr1,  
-   '' as Looup,   
+   '' as Looup,  
    '' AS SubSubType,
-   ur.UserID as CreatedBy,   
-   'Created Invoice('+CONVERT(varchar, cm.DocID)+')' AS Description,   
-   '' AS Subject,   
-   cm.DateCreated as DateCreated,   
+   ur.UserID as CreatedBy,  
+   'Created Invoice('+CONVERT(varchar, cm.DocID)+')' AS Description,  
+   '' AS Subject,  
+   cm.DateCreated as DateCreated,  
    cm.DateCreated as Expr4,    
-   '' AS Expr6,   
-   null as DivID,   
-   ur.Firstname + ' ' + ur.Surname AS  Created_By,   
-   null as AssignedTo,   
-   0 AS Perc,   
+   '' AS Expr6,  
+   null as DivID,  
+   ur.Firstname + ' ' + ur.Surname AS  Created_By,  
+   null as AssignedTo,  
+   0 AS Perc,  
    CONVERT(int, cm.DocID) AS ID,    
    cm.DateCreated AS StartDate,    
    cm.DateCreated AS EndDate,  
@@ -689,7 +689,7 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as ModifiedBy,
    '' as ModuleDetails
   from DEBTOR_MASTER cm  
-  LEFt JOIn Users ur   
+  LEFt JOIn Users ur  
    on (cm.CreatedBy= ur.UserID)  
   WHERE cm.DocID = @InvoiceID
   
@@ -697,24 +697,24 @@ AND(@fleetID is NUll OR @fleetID = -1)
   
   select  
    CONVERT(varchar, cm.DocID) + '##InvoiceUpdated' AS [key],  
-   cm.CreatedBy as UserID,   
+   cm.CreatedBy as UserID,  
    null as EntityID,  
-   '' as Company,   
-   null as EntityContactID,   
+   '' as Company,  
+   null as EntityContactID,  
    '' AS EntityContactIDStr,  
    'InvoiceUpdated' AS Expr1,  
    '' as Looup,  
    '' AS SubSubType,
-   ur.UserID as CreatedBy,   
-   'Invoice ('+CONVERT(varchar, cm.DocID)+') Updated' AS Description,   
-   '' AS Subject,   
-   cm.LastUpdated as DateCreated,   
+   ur.UserID as CreatedBy,  
+   'Invoice ('+CONVERT(varchar, cm.DocID)+') Updated' AS Description,  
+   '' AS Subject,  
+   cm.LastUpdated as DateCreated,  
    cm.LastUpdated as Expr4,    
-   '' AS Expr6,   
-   null as DivID,   
-   ur.Firstname + ' ' + ur.Surname AS  Created_By,   
-   null as AssignedTo,   
-   0 AS Perc,   
+   '' AS Expr6,  
+   null as DivID,  
+   ur.Firstname + ' ' + ur.Surname AS  Created_By,  
+   null as AssignedTo,  
+   0 AS Perc,  
    CONVERT(int, cm.DocID) AS ID,    
    cm.LastUpdated AS StartDate,    
    cm.LastUpdated AS EndDate,  
@@ -725,36 +725,36 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as ModifiedBy,
    '' as ModuleDetails
   from DEBTOR_MASTER cm  
-  LEFt JOIn Users ur   
+  LEFt JOIn Users ur  
    on (cm.ModifiedBy= ur.UserID)  
   WHERE cm.DocID = @InvoiceID  
 
   UNION ALL --JOB STATUS LOG--  
   
-  select   
-   CONVERT(varchar, l.TechnicianTimesheetID) + '##JobTechnicianTimesheetLog' AS [key],   
-   u.UserID,   
+  select  
+   CONVERT(varchar, l.TechnicianTimesheetID) + '##JobTechnicianTimesheetLog' AS [key],  
+   u.UserID,  
    null as EntityID,  
-   null as Company,   
-   null as EntityContactID,   
-   '' AS EntityContactIDStr,   
+   null as Company,  
+   null as EntityContactID,  
+   '' AS EntityContactIDStr,  
    'JobTechnicianTimesheetLog' AS Expr1,  
-   null as Looup, 
+   null as Looup,
    '' AS SubSubType,
-   u.UserID as CreatedBy,   
-   l.Status AS Description,   
-   '' AS Subject,   
-   ISNULL(l.EndTime,l.StartTime) as DateCreated,   
-   ISNULL(l.EndTime,l.StartTime) as Expr4,   
-   ISNULL(ISNULL(TLO.Value,OLL.Value),'') + ' => ' +  ISNULL(ISNULL(TLN.Value,ll.value),'') AS Expr6,   
-   null as DivID,   
-   U.FirstName + ' ' + U.Surname AS  Created_By,   
-   u.UserID as AssignedTo,   
-   0 AS Perc,   
-   CONVERT(int, l.TechnicianTimesheetID) AS ID,   
-   l.StartTime AS StartDate,   
+   u.UserID as CreatedBy,  
+   l.Status AS Description,  
+   '' AS Subject,  
+   ISNULL(l.EndTime,l.StartTime) as DateCreated,  
+   ISNULL(l.EndTime,l.StartTime) as Expr4,  
+   ISNULL(ISNULL(TLO.Value,OLL.Value),'') + ' => ' +  ISNULL(ISNULL(TLN.Value,ll.value),'') AS Expr6,  
+   null as DivID,  
+   U.FirstName + ' ' + U.Surname AS  Created_By,  
+   u.UserID as AssignedTo,  
+   0 AS Perc,  
+   CONVERT(int, l.TechnicianTimesheetID) AS ID,  
+   l.StartTime AS StartDate,  
    l.EndTime AS EndDate,  
-   '' as LeadName,   
+   '' as LeadName,  
    '' as DealName,  
    null as Location,  
    ll.Value as Comments,
@@ -763,92 +763,92 @@ AND(@fleetID is NUll OR @fleetID = -1)
   from JobTechnicianTimesheet l  
   Left Join JobTechnicianStatus_Log TL  
    ON L.TechnicianTimesheetID = TL.JobTechnicianTimesheetID  
-  Left Join Users u   
+  Left Join Users u  
    on l.StaffID = u.StaffID  
-  left join Staff s   
+  left join Staff s  
    on u.StaffID = s.StaffID  
-  left join Lookup ll   
+  left join Lookup ll  
    on l.JobTimeStatusID = ll.LookupID  
-  Left Join Lookup OLL   
+  Left Join Lookup OLL  
    on l.OldJobTimeStatusID = OLL.LookupID  
-  Left Join Lookup TLN   
+  Left Join Lookup TLN  
    on TL.ChangedToStatusID = TLN.LookupID  
-  Left Join Lookup TLO   
+  Left Join Lookup TLO  
    on TL.ChangedFromStatusID = TLO.LookupID  
-  WHERE ISNULL(@IsJob,0) = 1   
+  WHERE ISNULL(@IsJob,0) = 1  
    and (l.ProjectID = @ProjectID)  
   
   UNION ALL --DEAL JOB CREATED--  
   
   select  
    CONVERT(varchar, prj.ProjectID) + '##JobCreated' AS [key],  
-   prj.CreatedBy as UserID,   
+   prj.CreatedBy as UserID,  
    null as EntityID,  
-   '' as Company, 
+   '' as Company,
    null as EntityContactID,  
    '' AS EntityContactIDStr,  
    'JobCreated' AS Expr1,  
    '' as Looup,
    '' AS SubSubType,
-   ur.UserID as CreatedBy,   
-   'Created Job('+CONVERT(varchar, prj.ProjectID)+')' AS Description,   
-   '' AS Subject,   
-   prj.DateAdded as DateCreated,   
+   ur.UserID as CreatedBy,  
+   'Created Job('+CONVERT(varchar, prj.ProjectID)+')' AS Description,  
+   '' AS Subject,  
+   prj.DateAdded as DateCreated,  
    prj.DateAdded as Expr4,    
-   '' AS Expr6,   
-   null as DivID,   
-   ur.Firstname + ' ' + ur.Surname AS  Created_By,   
-   null as AssignedTo,   
-   0 AS Perc,   
-   CONVERT(int, prj.ProjectID) AS ID,   
-   prj.DateAdded AS StartDate,   
+   '' AS Expr6,  
+   null as DivID,  
+   ur.Firstname + ' ' + ur.Surname AS  Created_By,  
+   null as AssignedTo,  
+   0 AS Perc,  
+   CONVERT(int, prj.ProjectID) AS ID,  
+   prj.DateAdded AS StartDate,  
    prj.DateAdded AS EndDate,  
-   '' as LeadName,   
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
    '' as ModuleDetails
   from Projects prj  
-  LEFt JOIn Users ur   
+  LEFt JOIn Users ur  
    on prj.CreatedBy= ur.UserID  
-  WHERE isJob=1   
-   and ((@IsDeal=1   
+  WHERE isJob=1  
+   and ((@IsDeal=1  
    and prj.LeadID=@LeadId) OR prj.ProjectID = @ProjectID)  
 
    UNION ALL --BOOKING CREATED--  
   
   select  
    CONVERT(varchar, prj.StaffCalendarID) + '##BookingCreated' AS [key],  
-   prj.CreatedBy as UserID,   
+   prj.CreatedBy as UserID,  
    null as EntityID,  
-   '' as Company, 
+   '' as Company,
    null as EntityContactID,  
    '' AS EntityContactIDStr,  
    'BookingCreated' AS Expr1,  
-   '' as Looup, 
+   '' as Looup,
    '' AS SubSubType,
-   ur.UserID as CreatedBy,   
-   'Created Booking('+CONVERT(varchar, prj.StaffCalendarID)+')' AS Description,   
-   '' AS Subject,   
-   prj.DateCreated as DateCreated,   
+   ur.UserID as CreatedBy,  
+   'Created Booking('+CONVERT(varchar, prj.StaffCalendarID)+')' AS Description,  
+   '' AS Subject,  
+   prj.DateCreated as DateCreated,  
    prj.DateCreated as Expr4,    
-   '' AS Expr6,   
-   null as DivID,   
-   ur.Firstname + ' ' + ur.Surname AS  Created_By,   
-   null as AssignedTo,   
-   0 AS Perc,   
-   CONVERT(int, prj.StaffCalendarID) AS ID,   
-   prj.DateCreated AS StartDate,   
+   '' AS Expr6,  
+   null as DivID,  
+   ur.Firstname + ' ' + ur.Surname AS  Created_By,  
+   null as AssignedTo,  
+   0 AS Perc,  
+   CONVERT(int, prj.StaffCalendarID) AS ID,  
+   prj.DateCreated AS StartDate,  
    prj.DateCreated AS EndDate,  
-   '' as LeadName,   
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
    '' as ModuleDetails
   from StaffCalendar prj  
-  LEFt JOIn Users ur   
+  LEFt JOIn Users ur  
    on prj.CreatedBy= ur.UserID  
   WHERE prj.StaffCalendarID = @StaffCalendarID
 
@@ -856,28 +856,28 @@ AND(@fleetID is NUll OR @fleetID = -1)
   
   select  
    CONVERT(varchar, prj.StaffCalendarID) + '##InvoiceCreated' AS [key],  
-   DM.CreatedBy as UserID,   
+   DM.CreatedBy as UserID,  
    null as EntityID,  
-   '' as Company, 
+   '' as Company,
    null as EntityContactID,  
    '' AS EntityContactIDStr,  
    'InvoiceCreated' AS Expr1,  
-   '' as Looup, 
+   '' as Looup,
    '' AS SubSubType,
-   ur.UserID as CreatedBy,   
-   'Created Invoice('+CONVERT(varchar, DM.DocNo)+')' AS Description,   
-   '' AS Subject,   
-   DM.DateCreated as DateCreated,   
+   ur.UserID as CreatedBy,  
+   'Created Invoice('+CONVERT(varchar, DM.DocNo)+')' AS Description,  
+   '' AS Subject,  
+   DM.DateCreated as DateCreated,  
    DM.DateCreated as Expr4,    
-   '' AS Expr6,   
-   null as DivID,   
-   ur.Firstname + ' ' + ur.Surname AS  Created_By,   
-   null as AssignedTo,   
-   0 AS Perc,   
-   CONVERT(int, prj.StaffCalendarID) AS ID,   
-   DM.DateCreated AS StartDate,   
+   '' AS Expr6,  
+   null as DivID,  
+   ur.Firstname + ' ' + ur.Surname AS  Created_By,  
+   null as AssignedTo,  
+   0 AS Perc,  
+   CONVERT(int, prj.StaffCalendarID) AS ID,  
+   DM.DateCreated AS StartDate,  
    DM.DateCreated AS EndDate,  
-   '' as LeadName,   
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    '' as Comments,
@@ -886,7 +886,7 @@ AND(@fleetID is NUll OR @fleetID = -1)
   from StaffCalendar prj  
   join StaffCalendarLinkDocs scld on prj.StaffCalendarID = scld.StaffCalendarID
   join DEBTOR_MASTER DM on scld.DebtorMasterID = DM.DocID
-  LEFt JOIn Users ur   
+  LEFt JOIn Users ur  
    on DM.CreatedBy= ur.UserID  
   WHERE prj.StaffCalendarID = @StaffCalendarID
 
@@ -894,35 +894,35 @@ AND(@fleetID is NUll OR @fleetID = -1)
   
   select  
    CONVERT(varchar, prj.LeaveID) + '##LeaveCreated' AS [key],  
-   prj.UserID as UserID,   
+   prj.UserID as UserID,  
    null as EntityID,  
-   '' as Company, 
+   '' as Company,
    null as EntityContactID,  
    '' AS EntityContactIDStr,  
    'LeaveCreated' AS Expr1,  
    '' as Looup,
    '' AS SubSubType,
-   ur.UserID as CreatedBy,   
-   'Created Leave('+CONVERT(varchar, prj.LeaveID)+')' AS Description,   
-   '' AS Subject,   
-   prj.Date as DateCreated,   
+   ur.UserID as CreatedBy,  
+   'Created Leave('+CONVERT(varchar, prj.LeaveID)+')' AS Description,  
+   '' AS Subject,  
+   prj.Date as DateCreated,  
    prj.Date as Expr4,    
-   '' AS Expr6,   
-   null as DivID,   
-   ur.Firstname + ' ' + ur.Surname AS  Created_By,   
-   null as AssignedTo,   
-   0 AS Perc,   
-   CONVERT(int, prj.LeaveID) AS ID,   
-   prj.Date AS StartDate,   
+   '' AS Expr6,  
+   null as DivID,  
+   ur.Firstname + ' ' + ur.Surname AS  Created_By,  
+   null as AssignedTo,  
+   0 AS Perc,  
+   CONVERT(int, prj.LeaveID) AS ID,  
+   prj.Date AS StartDate,  
    prj.Date AS EndDate,  
-   '' as LeadName,   
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
    '' as ModuleDetails
   from LeaveStatus_Log prj  
-  LEFt JOIn Users ur   
+  LEFt JOIn Users ur  
    on prj.UserID= ur.UserID  
   WHERE prj.Type='LeaveCreated' and prj.LeaveID=@LeaveID
   
@@ -930,102 +930,102 @@ AND(@fleetID is NUll OR @fleetID = -1)
   
   select  
    CONVERT(varchar, prj.DocID) + '##ClaimCreated' AS [key],  
-   prj.UserID as UserID,   
+   prj.UserID as UserID,  
    null as EntityID,  
-   '' as Company, 
+   '' as Company,
    null as EntityContactID,  
    '' AS EntityContactIDStr,  
    'ClaimCreated' AS Expr1,  
    '' as Looup,
    '' AS SubSubType,
-   ur.UserID as CreatedBy,   
-   'Created Claim('+CONVERT(varchar, prj.DocID)+')' AS Description,   
-   '' AS Subject,   
-   prj.Date as DateCreated,   
+   ur.UserID as CreatedBy,  
+   'Created Claim('+CONVERT(varchar, prj.DocID)+')' AS Description,  
+   '' AS Subject,  
+   prj.Date as DateCreated,  
    prj.Date as Expr4,    
-   '' AS Expr6,   
-   null as DivID,   
-   ur.Firstname + ' ' + ur.Surname AS  Created_By,   
-   null as AssignedTo,   
-   0 AS Perc,   
-   CONVERT(int, prj.DocID) AS ID,   
-   prj.Date AS StartDate,   
+   '' AS Expr6,  
+   null as DivID,  
+   ur.Firstname + ' ' + ur.Surname AS  Created_By,  
+   null as AssignedTo,  
+   0 AS Perc,  
+   CONVERT(int, prj.DocID) AS ID,  
+   prj.Date AS StartDate,  
    prj.Date AS EndDate,  
-   '' as LeadName,   
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails 
+   '' as ModuleDetails
   from ClaimStatus_Log prj  
-  LEFt JOIn Users ur   
+  LEFt JOIn Users ur  
    on prj.UserID= ur.UserID  
   WHERE prj.Type='ClaimCreated' and prj.DocID=@ClaimID
 
   UNION ALL  
   
-  select   
-   CONVERT(varchar, l.IsotopLogID) + '##StatusLog' AS [key],   
-   l.UserID,   
+  select  
+   CONVERT(varchar, l.IsotopLogID) + '##StatusLog' AS [key],  
+   l.UserID,  
    null as EntityID,  
-   '' as Company,   
-   null as EntityContactID,   
-   '' AS EntityContactIDStr,   
+   '' as Company,  
+   null as EntityContactID,  
+   '' AS EntityContactIDStr,  
    'StatusLog' AS Expr1,  
-   null as Looup,   
+   null as Looup,  
    '' AS SubSubType,
-   u.UserID as CreatedBy,   
-   isnull(os.Value,'-') + ' => ' + isnull(ns.Value,'-') AS Description, '' AS Subject, l.Date as DateCreated, l.Date as Expr4,   
-   isnull(os.Value,'-') + ' => ' + isnull(ns.Value,'-') AS Expr6,   
-   null as DivID,   
-   U.FirstName + ' ' + U.Surname AS  Created_By,   
-   l.UserID as AssignedTo,   
-   0 AS Perc,   
-   CONVERT(int, l.IsotopLogID) AS ID,   
-   l.Date AS StartDate,   
-   l.Date AS EndDate,   
-   '' as LeadName,   
+   u.UserID as CreatedBy,  
+   isnull(os.Value,'-') + ' => ' + isnull(ns.Value,'-') AS Description, '' AS Subject, l.Date as DateCreated, l.Date as Expr4,  
+   isnull(os.Value,'-') + ' => ' + isnull(ns.Value,'-') AS Expr6,  
+   null as DivID,  
+   U.FirstName + ' ' + U.Surname AS  Created_By,  
+   l.UserID as AssignedTo,  
+   0 AS Perc,  
+   CONVERT(int, l.IsotopLogID) AS ID,  
+   l.Date AS StartDate,  
+   l.Date AS EndDate,  
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
    '' as ModuleDetails
   from IsotopMovementLog l  
-  left join Lookup ns   
+  left join Lookup ns  
    on l.LocationID = ns.LookupID  
-  left join Lookup os   
+  left join Lookup os  
    on l.OldLocationID = os.LookupID  
-  Left Join Users u   
+  Left Join Users u  
    on l.UserID = u.UserID  
-  left join Staff s   
+  left join Staff s  
    on u.StaffID = s.StaffID  
   WHERE l.LineID = @IsotopeItemID  
 
    UNION ALL
   
-  select   
+  select  
    CONVERT(varchar, l.DocID) + '##CreatedByLog' AS [key],  
    l.CreatedBy,  
    null as EntityID,  
-   '' as Company,   
-   null as EntityContactID,   
-   '' AS EntityContactIDStr,   
+   '' as Company,  
+   null as EntityContactID,  
+   '' AS EntityContactIDStr,  
    'CreatedByLog' AS Expr1,  
    null as Looup,
    '' AS SubSubType,
-   u.UserID as CreatedBy,   
-   (CASE WHEN u.UserID is null THEN '-' ELSE ISNULL(u.Firstname,'') + ' ' +ISNULL(u.Surname,'') END) AS Description,   
-   '' AS Subject,   
-   l.DateCreated as DateCreated,   
+   u.UserID as CreatedBy,  
+   (CASE WHEN u.UserID is null THEN '-' ELSE ISNULL(u.Firstname,'') + ' ' +ISNULL(u.Surname,'') END) AS Description,  
+   '' AS Subject,  
+   l.DateCreated as DateCreated,  
    l.DateCreated as Expr4,    
    (CASE WHEN u.UserID is null THEN '-' ELSE ISNULL(u.Firstname,'') + ' ' +ISNULL(u.Surname,'') END) AS Expr6,  
-   null as DivID,   
-   U.FirstName + ' ' + U.Surname AS  Created_By,   
-   l.CreatedBy as AssignedTo,   
-   0 AS Perc, CONVERT(int, l.DocID) AS ID,   
-   l.DateCreated AS StartDate,   
+   null as DivID,  
+   U.FirstName + ' ' + U.Surname AS  Created_By,  
+   l.CreatedBy as AssignedTo,  
+   0 AS Perc, CONVERT(int, l.DocID) AS ID,  
+   l.DateCreated AS StartDate,  
    l.DateCreated AS EndDate,  
-   '' as LeadName,   
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    '' as Comments,
@@ -1033,35 +1033,35 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as ModuleDetails
   from AccMANUFACTURE l  
   Left join AccMANUFACTURE_MATERIALS aman on l.DocID = aman.DocID
-  Left Join Users u on l.CreatedBy = u.UserID 
-  WHERE aman.LineID = @IsotopeItemID 
+  Left Join Users u on l.CreatedBy = u.UserID
+  WHERE aman.LineID = @IsotopeItemID
 
   UNION ALL --JOB STATUS LOG--  
   
-  select   
-   CONVERT(varchar, l.ID) + '##StatusLog' AS [key],   
-   l.UserID,   
+  select  
+   CONVERT(varchar, l.ID) + '##StatusLog' AS [key],  
+   l.UserID,  
    l.EntityID,  
-   E.Company as Company,   
-   null as EntityContactID,   
-   '' AS EntityContactIDStr,   
+   E.Company as Company,  
+   null as EntityContactID,  
+   '' AS EntityContactIDStr,  
    'StatusLog' AS Expr1,  
-   null as Looup, 
+   null as Looup,
    '' AS SubSubType,
-   u.UserID as CreatedBy,   
-   isnull(l.jStatus,'-') + ' => ' + l.CurrentStatus AS Description,   
-   '' AS Subject,   
-   l.Date as DateCreated,   
+   u.UserID as CreatedBy,  
+   isnull(l.jStatus,'-') + ' => ' + l.CurrentStatus AS Description,  
+   '' AS Subject,  
+   l.Date as DateCreated,  
    l.Date as Expr4,    
-   isnull(l.jStatus,'-') + ' => ' + l.CurrentStatus AS Expr6,   
-   null as DivID,   
-   U.FirstName + ' ' + U.Surname AS Created_By,   
-   l.UserID as AssignedTo,   
-   0 AS Perc,   
-   CONVERT(int, l.ID) AS ID,   
-   l.Date AS StartDate,   
+   isnull(l.jStatus,'-') + ' => ' + l.CurrentStatus AS Expr6,  
+   null as DivID,  
+   U.FirstName + ' ' + U.Surname AS Created_By,  
+   l.UserID as AssignedTo,  
+   0 AS Perc,  
+   CONVERT(int, l.ID) AS ID,  
+   l.Date AS StartDate,  
    l.Date AS EndDate,  
-   '' as LeadName,   
+   '' as LeadName,  
    '' as DealName,  
    l.GeoLocation as Location,  
    l.Comments as Comments,
@@ -1069,24 +1069,24 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as ModuleDetails
   from JobStatus_Log l  
   join Projects p on l.JobID = p.ProjectID
-  left join Entity E   
+  left join Entity E  
    ON l.EntityID = E.EntityID  
-  Left Join Users u   
+  Left Join Users u  
    on l.UserID = u.UserID  
-  left join Staff s   
+  left join Staff s  
    on u.StaffID = s.StaffID  
-  WHERE ((ISNULL(@IsJob,0) = 1 AND ISNULL(p.isJob,0) = 1) OR (ISNULL(@IsJob,0) = 0 AND ISNULL(p.isJob,0) = 0))   
+  WHERE ((ISNULL(@IsJob,0) = 1 AND ISNULL(p.isJob,0) = 1) OR (ISNULL(@IsJob,0) = 0 AND ISNULL(p.isJob,0) = 0))  
    and l.JobID = @ProjectID  
   
   UNION ALL --JOB STATUS LOG--  
   
-  select   
-   CONVERT(varchar, l.[ID]) + '##StatusLog' AS [key],   
-   l.UserID,   
+  select  
+   CONVERT(varchar, l.[ID]) + '##StatusLog' AS [key],  
+   l.UserID,  
    null as EntityID,  
-   '' as Company,   
-   null as EntityContactID,   
-   '' AS EntityContactIDStr,   
+   '' as Company,  
+   null as EntityContactID,  
+   '' AS EntityContactIDStr,  
    l.[Type] AS Expr1,  
    null as Looup,
    '' AS SubSubType,
@@ -1120,16 +1120,16 @@ AND(@fleetID is NUll OR @fleetID = -1)
    ),1,1,'')  
    ELSE ''  
    END) AS Description,  
-   '' AS Subject,   
-   l.Date as DateCreated,   
+   '' AS Subject,  
+   l.Date as DateCreated,  
    l.Date as Expr4,    
-   isnull(l.OldValue,'-') + ' => ' + l.NewValue AS Expr6,   
+   isnull(l.OldValue,'-') + ' => ' + l.NewValue AS Expr6,  
    null as DivID,  
-   U.FirstName + ' ' + U.Surname AS Created_By,   
+   U.FirstName + ' ' + U.Surname AS Created_By,  
    l.UserID as AssignedTo,  
-   0 AS Perc,   
-   CONVERT(int, l.ID) AS ID,   
-   l.Date AS StartDate,   
+   0 AS Perc,  
+   CONVERT(int, l.ID) AS ID,  
+   l.Date AS StartDate,  
    l.Date AS EndDate,  
    '' as LeadName,  
    '' as DealName,  
@@ -1138,190 +1138,190 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as ModifiedBy,
    '' as ModuleDetails
   from JobDetailLog l  
-  Left Join Users u   
+  Left Join Users u  
    on l.UserID = u.UserID  
-  left join Staff s   
+  left join Staff s  
    on u.StaffID = s.StaffID  
-  WHERE ISNULL(@IsJob,0) = 1   
+  WHERE ISNULL(@IsJob,0) = 1  
    and (l.JobId = @ProjectID)  
 
    UNION ALL --Project Dates LOG--  
   
-  select   
-   CONVERT(varchar, l.[ID]) + '##ProjectDatesLog' AS [key],   
-   l.UserID,   
+  select  
+   CONVERT(varchar, l.[ID]) + '##ProjectDatesLog' AS [key],  
+   l.UserID,  
    null as EntityID,  
-   '' as Company,   
-   null as EntityContactID,   
-   '' AS EntityContactIDStr,   
+   '' as Company,  
+   null as EntityContactID,  
+   '' AS EntityContactIDStr,  
    l.[Type] AS Expr1,  
-   null as Looup,   
+   null as Looup,  
    '' AS SubSubType,
    u.UserID as CreatedBy,  
    isnull(l.OldValue,'-') + ' => ' + isnull(l.NewValue,'-') AS Description,  
-   '' AS Subject,   
-   l.Date as DateCreated,   
+   '' AS Subject,  
+   l.Date as DateCreated,  
    l.Date as Expr4,    
-   isnull(l.OldValue,'-') + ' => ' + isnull(l.NewValue,'-') AS Expr6,   
+   isnull(l.OldValue,'-') + ' => ' + isnull(l.NewValue,'-') AS Expr6,  
    null as DivID,  
-   U.FirstName + ' ' + U.Surname AS Created_By,   
+   U.FirstName + ' ' + U.Surname AS Created_By,  
    l.UserID as AssignedTo,  
-   0 AS Perc,   
-   CONVERT(int, l.ID) AS ID,   
-   l.Date AS StartDate,   
+   0 AS Perc,  
+   CONVERT(int, l.ID) AS ID,  
+   l.Date AS StartDate,  
    l.Date AS EndDate,  
    '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails 
+   '' as ModuleDetails
   from JobDetailLog l  
-  Left Join Users u   
+  Left Join Users u  
    on l.UserID = u.UserID  
-  left join Staff s   
+  left join Staff s  
    on u.StaffID = s.StaffID  
-  WHERE ISNULL(@IsJob,0) = 0   
+  WHERE ISNULL(@IsJob,0) = 0  
    and (l.JobId = @ProjectID)  
   
   UNION ALL --TICKET STATUS LOG-- (2)  
   
-  select   
-   CONVERT(varchar, l.ID) + '##StatusLog' AS [key],   
-   l.UserID,   
+  select  
+   CONVERT(varchar, l.ID) + '##StatusLog' AS [key],  
+   l.UserID,  
    l.EntityID,  
-   E.Company as Company,   
-   null as EntityContactID,   
-   '' AS EntityContactIDStr,   
+   E.Company as Company,  
+   null as EntityContactID,  
+   '' AS EntityContactIDStr,  
    'StatusLog' AS Expr1,  
-   null as Looup,   
+   null as Looup,  
    '' AS SubSubType,
-   u.UserID as CreatedBy,   
-   isnull(l.tStatus,'-') + ' => ' + l.CurrentStatus AS Description,   
-   '' AS Subject,   
-   l.Date as DateCreated,   
+   u.UserID as CreatedBy,  
+   isnull(l.tStatus,'-') + ' => ' + l.CurrentStatus AS Description,  
+   '' AS Subject,  
+   l.Date as DateCreated,  
    l.Date as Expr4,    
-   isnull(l.tStatus,'-') + ' => ' + l.CurrentStatus AS Expr6,   
-   null as DivID,   
-   U.FirstName + ' ' + U.Surname AS  Created_By,   
+   isnull(l.tStatus,'-') + ' => ' + l.CurrentStatus AS Expr6,  
+   null as DivID,  
+   U.FirstName + ' ' + U.Surname AS  Created_By,  
    l.UserID as AssignedTo,  
-   0 AS Perc,   
-   CONVERT(int, l.ID) AS ID,   
-   l.Date AS StartDate,   
-   l.Date AS EndDate,'' as LeadName,   
+   0 AS Perc,  
+   CONVERT(int, l.ID) AS ID,  
+   l.Date AS StartDate,  
+   l.Date AS EndDate,'' as LeadName,  
    '' as DealName,  
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
    '' as ModuleDetails
   from ticketStatus_log l  
-  left join Entity E   
+  left join Entity E  
    ON l.EntityID = E.EntityID  
-  Left Join Users u   
+  Left Join Users u  
    on l.UserID = u.UserID  
-  left join Staff s   
+  left join Staff s  
    on u.StaffID = s.StaffID  
-  WHERE (l.TicketID = @TicketID OR ISNULL(l.TicketID,1) = ISNULL(@LinkedTicketID,0))   
-   and l.TicketID is not null   
+  WHERE (l.TicketID = @TicketID OR ISNULL(l.TicketID,1) = ISNULL(@LinkedTicketID,0))  
+   and l.TicketID is not null  
    and isnull(l.Type,'')=''  
   
   UNION ALL --Due Dat STATUS LOG-- (2)  
   
-  select   
-   CONVERT(varchar, l.ID) + '##DueDateLog' AS [key],   
-   l.UserID,   
+  select  
+   CONVERT(varchar, l.ID) + '##DueDateLog' AS [key],  
+   l.UserID,  
    l.EntityID,  
-   E.Company as Company,   
-   null as EntityContactID,   
-   '' AS EntityContactIDStr,   
+   E.Company as Company,  
+   null as EntityContactID,  
+   '' AS EntityContactIDStr,  
    'DueDateLog' AS Expr1,  
    null as Looup,  
    '' AS SubSubType,
-   u.UserID as CreatedBy,   
-   isnull(l.tStatus,'-') + ' => ' + l.CurrentStatus AS Description,   
-   '' AS Subject,   
-   l.Date as DateCreated,   
+   u.UserID as CreatedBy,  
+   isnull(l.tStatus,'-') + ' => ' + l.CurrentStatus AS Description,  
+   '' AS Subject,  
+   l.Date as DateCreated,  
    l.Date as Expr4,    
-   isnull(l.tStatus,'-') + ' => ' + l.CurrentStatus AS Expr6,   
-   null as DivID,   
-   U.FirstName + ' ' + U.Surname AS  Created_By,   
-   l.UserID as AssignedTo,   
-   0 AS Perc,   
-   CONVERT(int, l.ID) AS ID,   
-   l.Date AS StartDate,   
+   isnull(l.tStatus,'-') + ' => ' + l.CurrentStatus AS Expr6,  
+   null as DivID,  
+   U.FirstName + ' ' + U.Surname AS  Created_By,  
+   l.UserID as AssignedTo,  
+   0 AS Perc,  
+   CONVERT(int, l.ID) AS ID,  
+   l.Date AS StartDate,  
    l.Date AS EndDate,  
-   '' as LeadName,   
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
    '' as ModuleDetails
   from ticketStatus_log l  
-  left join Entity E   
+  left join Entity E  
    ON l.EntityID = E.EntityID  
-  Left Join Users u   
+  Left Join Users u  
    on l.UserID = u.UserID  
-  left join Staff s   
+  left join Staff s  
    on u.StaffID = s.StaffID  
-  WHERE (l.TicketID = @TicketID OR ISNULL(l.TicketID,1) = ISNULL(@LinkedTicketID,0))   
-   and l.TicketID is not null   
+  WHERE (l.TicketID = @TicketID OR ISNULL(l.TicketID,1) = ISNULL(@LinkedTicketID,0))  
+   and l.TicketID is not null  
    and l.Type='Due Date'  
   
   UNION ALL --TICKET FIELD LOG-- (2)  
   
-  select   
-   CONVERT(varchar, l.ID) + '##TicketFieldLog' AS [key],   
-   l.UserID,   
+  select  
+   CONVERT(varchar, l.ID) + '##TicketFieldLog' AS [key],  
+   l.UserID,  
    l.EntityID,  
-   E.Company as Company,   
-   null as EntityContactID,   
-   '' AS EntityContactIDStr,   
+   E.Company as Company,  
+   null as EntityContactID,  
+   '' AS EntityContactIDStr,  
    'TicketFieldLog' AS Expr1,  
-   null as Looup,   
+   null as Looup,  
    '' AS SubSubType,
-   u.UserID as CreatedBy,   
-   isnull(l.tStatus,'-') + ' => ' + l.CurrentStatus AS Description,   
-   '' AS Subject,   
-   l.Date as DateCreated,   
+   u.UserID as CreatedBy,  
+   isnull(l.tStatus,'-') + ' => ' + l.CurrentStatus AS Description,  
+   '' AS Subject,  
+   l.Date as DateCreated,  
    l.Date as Expr4,    
-   isnull(l.tStatus,'-') + ' => ' + l.CurrentStatus AS Expr6,   
-   null as DivID,   
-   U.FirstName + ' ' + U.Surname AS  Created_By,   
-   l.UserID as AssignedTo,   
-   0 AS Perc,   
-   CONVERT(int, l.ID) AS ID,   
-   l.Date AS StartDate,   
+   isnull(l.tStatus,'-') + ' => ' + l.CurrentStatus AS Expr6,  
+   null as DivID,  
+   U.FirstName + ' ' + U.Surname AS  Created_By,  
+   l.UserID as AssignedTo,  
+   0 AS Perc,  
+   CONVERT(int, l.ID) AS ID,  
+   l.Date AS StartDate,  
    l.Date AS EndDate,  
-   '' as LeadName,   
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    l.Type as Comments,
    '' as ModifiedBy,
    '' as ModuleDetails
   from ticketStatus_log l  
-  left join Entity E   
+  left join Entity E  
    ON l.EntityID = E.EntityID  
-  Left Join Users u   
+  Left Join Users u  
    on l.UserID = u.UserID  
-  left join Staff s   
+  left join Staff s  
    on u.StaffID = s.StaffID  
-  WHERE (l.TicketID = @TicketID OR ISNULL(l.TicketID,1) = ISNULL(@LinkedTicketID,0))   
-   and l.TicketID is not null   
+  WHERE (l.TicketID = @TicketID OR ISNULL(l.TicketID,1) = ISNULL(@LinkedTicketID,0))  
+   and l.TicketID is not null  
    and l.Type IN ('Company Type','Ticket Sub Status','Ticket Sub Sub Status','Ticket Type','Severity','Problem Details','Subject','Problem Type','Problem Sub Type','Ticket Priority')  
   
   UNION ALL --NOTIFY USERS LOG-- (2)  
   
-  select   
-   CONVERT(varchar, l.ID) + '##TicketFieldLog' AS [key],   
-   l.UserID,   
+  select  
+   CONVERT(varchar, l.ID) + '##TicketFieldLog' AS [key],  
+   l.UserID,  
    l.EntityID,  
-   E.Company as Company,   
-   null as EntityContactID,   
-   '' AS EntityContactIDStr,   
+   E.Company as Company,  
+   null as EntityContactID,  
+   '' AS EntityContactIDStr,  
    'TicketFieldLog' AS Expr1,  
    null as Looup,  
    '' AS SubSubType,
-   u.UserID as CreatedBy,   
+   u.UserID as CreatedBy,  
    isnull(stuff((  
     select ',' + u.Value  
     from Lookup u  
@@ -1336,48 +1336,48 @@ AND(@fleetID is NUll OR @fleetID = -1)
      ,l.CurrentStatus))  
    for xml path('')  
    ),1,1,''),'-')  
-   AS Description,   
-   '' AS Subject,   
-   l.Date as DateCreated,   
+   AS Description,  
+   '' AS Subject,  
+   l.Date as DateCreated,  
    l.Date as Expr4,    
-   isnull(l.tStatus,'-') + ' => ' + l.CurrentStatus AS Expr6,   
-   null as DivID,   
-   U.FirstName + ' ' + U.Surname AS  Created_By,   
-   l.UserID as AssignedTo,   
-   0 AS Perc,   
-   CONVERT(int, l.ID) AS ID,   
-   l.Date AS StartDate,   
+   isnull(l.tStatus,'-') + ' => ' + l.CurrentStatus AS Expr6,  
+   null as DivID,  
+   U.FirstName + ' ' + U.Surname AS  Created_By,  
+   l.UserID as AssignedTo,  
+   0 AS Perc,  
+   CONVERT(int, l.ID) AS ID,  
+   l.Date AS StartDate,  
    l.Date AS EndDate,  
-   '' as LeadName,   
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    l.Type as Comments,
    '' as ModifiedBy,
    '' as ModuleDetails
   from ticketStatus_log l  
-  left join Entity E   
+  left join Entity E  
    ON l.EntityID = E.EntityID  
-  Left Join Users u   
+  Left Join Users u  
    on l.UserID = u.UserID  
-  left join Staff s   
+  left join Staff s  
    on u.StaffID = s.StaffID  
-  WHERE (l.TicketID = @TicketID OR ISNULL(l.TicketID,1) = ISNULL(@LinkedTicketID,0))   
-   and l.TicketID is not null   
+  WHERE (l.TicketID = @TicketID OR ISNULL(l.TicketID,1) = ISNULL(@LinkedTicketID,0))  
+   and l.TicketID is not null  
    and l.Type='Ticket Config'  
   
   UNION ALL --NOTIFY USERS LOG-- (2)  
   
-  select   
-   CONVERT(varchar, l.ID) + '##NotifyUsersLog' AS [key],   
-   l.UserID,   
+  select  
+   CONVERT(varchar, l.ID) + '##NotifyUsersLog' AS [key],  
+   l.UserID,  
    l.EntityID,  
-   E.Company as Company,   
-   null as EntityContactID,   
-   '' AS EntityContactIDStr,   
+   E.Company as Company,  
+   null as EntityContactID,  
+   '' AS EntityContactIDStr,  
    'NotifyUsersLog' AS Expr1,  
-   null as Looup,   
+   null as Looup,  
    '' AS SubSubType,
-   u.UserID as CreatedBy,   
+   u.UserID as CreatedBy,  
    isnull(stuff((  
     select ',' + s.Firstname+' '+s.Surname  
     from Users u  
@@ -1396,321 +1396,246 @@ AND(@fleetID is NUll OR @fleetID = -1)
      ,l.CurrentStatus))  
    for xml path('')  
    ),1,1,''),'-')  
-   AS Description,   
-   '' AS Subject,   
-   l.Date as DateCreated,   
+   AS Description,  
+   '' AS Subject,  
+   l.Date as DateCreated,  
    l.Date as Expr4,    
-   isnull(l.tStatus,'-') + ' => ' + l.CurrentStatus AS Expr6,   
-   null as DivID,   
-   U.FirstName + ' ' + U.Surname AS  Created_By,   
-   l.UserID as AssignedTo,   
-   0 AS Perc,   
-   CONVERT(int, l.ID) AS ID,   
-   l.Date AS StartDate,   
+   isnull(l.tStatus,'-') + ' => ' + l.CurrentStatus AS Expr6,  
+   null as DivID,  
+   U.FirstName + ' ' + U.Surname AS  Created_By,  
+   l.UserID as AssignedTo,  
+   0 AS Perc,  
+   CONVERT(int, l.ID) AS ID,  
+   l.Date AS StartDate,  
    l.Date AS EndDate,  
-   '' as LeadName,   
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
    '' as ModuleDetails
   from ticketStatus_log l  
-  left join Entity E   
+  left join Entity E  
    ON l.EntityID = E.EntityID  
-  Left Join Users u   
+  Left Join Users u  
    on l.UserID = u.UserID  
-  left join Staff s   
+  left join Staff s  
    on u.StaffID = s.StaffID  
-  WHERE (l.TicketID = @TicketID OR ISNULL(l.TicketID,1) = ISNULL(@LinkedTicketID,0))   
-   and l.TicketID is not null   
+  WHERE (l.TicketID = @TicketID OR ISNULL(l.TicketID,1) = ISNULL(@LinkedTicketID,0))  
+   and l.TicketID is not null  
    and l.Type='Notify Users'  
   
   UNION ALL --TICKET ASSIGNEE LOG-- (2)  
   
-    select   
+    select  
    CONVERT(varchar, l.AssignToLogID) + '##AssigneeLog' AS [key],  
    l.ChangedBy,  
    null as EntityID,  
-   '' as Company,   
-   null as EntityContactID,   
-   '' AS EntityContactIDStr,   
+   '' as Company,  
+   null as EntityContactID,  
+   '' AS EntityContactIDStr,  
     'AssigneeLog' AS Expr1,  
    null as Looup,
    '' AS SubSubType,
-   u.UserID as CreatedBy,   
-   (CASE WHEN l.OldAssignToID is null THEN '-' ELSE ISNULL(oa.Firstname,'') + ' ' +ISNULL(oa.Surname,'') END) + ' => ' + (CASE WHEN l.NewAssignToID is null THEN '-' ELSE ISNULL(na.Firstname,'') + ' ' +ISNULL(na.Surname,'') END) AS Description,   
-   '' AS Subject,   
-   l.DateChanged as DateCreated,   
+   u.UserID as CreatedBy,  
+   (CASE WHEN l.OldAssignToID is null THEN '-' ELSE ISNULL(oa.Firstname,'') + ' ' +ISNULL(oa.Surname,'') END) + ' => ' + (CASE WHEN l.NewAssignToID is null THEN '-' ELSE ISNULL(na.Firstname,'') + ' ' +ISNULL(na.Surname,'') END) AS Description,  
+   '' AS Subject,  
+   l.DateChanged as DateCreated,  
    l.DateChanged as Expr4,    
    (CASE WHEN l.OldAssignToID is null THEN '-' ELSE ISNULL(oa.Firstname,'') + ' ' +ISNULL(oa.Surname,'') END) + ' => ' + (CASE WHEN l.NewAssignToID is null THEN '-' ELSE ISNULL(na.Firstname,'') + ' ' +ISNULL(na.Surname,'') END) AS Expr6,  
-   null as DivID,   
-   U.FirstName + ' ' + U.Surname AS  Created_By,   
-   l.ChangedBy as AssignedTo,   
-   0 AS Perc, CONVERT(int, l.AssignToLogID) AS ID,   
-   l.DateChanged AS StartDate,   
+   null as DivID,  
+   U.FirstName + ' ' + U.Surname AS  Created_By,  
+   l.ChangedBy as AssignedTo,  
+   0 AS Perc, CONVERT(int, l.AssignToLogID) AS ID,  
+   l.DateChanged AS StartDate,  
    l.DateChanged AS EndDate,  
-   '' as LeadName,   
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    l.Reason as Comments,
    '' as ModifiedBy,
    '' as ModuleDetails
   from assignto_logs l  
-  Left Join Users u   
+  Left Join Users u  
    on l.ChangedBy = u.UserID  
-  left join Users oa   
+  left join Users oa  
    on l.OldAssignToID = oa.UserID  
-  left join Users na   
-   on l.NewAssignToID = na.UserID   
+  left join Users na  
+   on l.NewAssignToID = na.UserID  
   WHERE (@TicketID is not null and (l.DocID = @TicketID OR ISNULL(l.DocID,1) = ISNULL(@LinkedTicketID,0)) and l.Module = 'Ticket')  
   or (@OnboardingID is not null and l.DocID = @OnboardingID and l.Module = 'OnboardAssignTo')
 
-    UNION ALL --REPORTTO LOG--   
+    UNION ALL --REPORTTO LOG--  
   
-  select   
+  select  
    CONVERT(varchar, l.AssignToLogID) + '##ReportingToLog' AS [key],  
    l.ChangedBy,  
    null as EntityID,  
-   '' as Company,   
-   null as EntityContactID,   
-   '' AS EntityContactIDStr,   
+   '' as Company,  
+   null as EntityContactID,  
+   '' AS EntityContactIDStr,  
    'ReportingToLog' AS Expr1,  
    null as Looup,
    '' AS SubSubType,
-   u.UserID as CreatedBy,   
-   (CASE WHEN os.StaffID is null THEN '-' ELSE ISNULL(os.Firstname,'') + ' ' +ISNULL(os.Surname,'') END) + ' => ' + (CASE WHEN ns.StaffID is null THEN '-' ELSE ISNULL(ns.Firstname,'') + ' ' +ISNULL(ns.Surname,'') END) AS Description,   
-   '' AS Subject,   
-   l.DateChanged as DateCreated,   
+   u.UserID as CreatedBy,  
+   (CASE WHEN os.StaffID is null THEN '-' ELSE ISNULL(os.Firstname,'') + ' ' +ISNULL(os.Surname,'') END) + ' => ' + (CASE WHEN ns.StaffID is null THEN '-' ELSE ISNULL(ns.Firstname,'') + ' ' +ISNULL(ns.Surname,'') END) AS Description,  
+   '' AS Subject,  
+   l.DateChanged as DateCreated,  
    l.DateChanged as Expr4,    
    (CASE WHEN os.StaffID is null THEN '-' ELSE ISNULL(os.Firstname,'') + ' ' +ISNULL(os.Surname,'') END) + ' => ' + (CASE WHEN ns.StaffID is null THEN '-' ELSE ISNULL(ns.Firstname,'') + ' ' +ISNULL(ns.Surname,'') END) AS Expr6,  
-   null as DivID,   
-   U.FirstName + ' ' + U.Surname AS  Created_By,   
-   l.ChangedBy as AssignedTo,   
-   0 AS Perc, CONVERT(int, l.AssignToLogID) AS ID,   
-   l.DateChanged AS StartDate,   
+   null as DivID,  
+   U.FirstName + ' ' + U.Surname AS  Created_By,  
+   l.ChangedBy as AssignedTo,  
+   0 AS Perc, CONVERT(int, l.AssignToLogID) AS ID,  
+   l.DateChanged AS StartDate,  
    l.DateChanged AS EndDate,  
-   '' as LeadName,   
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    l.Reason as Comments,
    '' as ModifiedBy,
    '' as ModuleDetails
   from assignto_logs l  
-  Left Join Users u   
-   on l.ChangedBy = u.UserID   
-  left join Staff os   
+  Left Join Users u  
+   on l.ChangedBy = u.UserID  
+  left join Staff os  
    on l.OldAssignToID = os.StaffID  
-  left join Staff ns   
+  left join Staff ns  
    on l.NewAssignToID = ns.StaffID  
   WHERE @OnboardingID is not null and l.DocID = @OnboardingID and l.Module = 'OnboardReportingTo'
   
   UNION ALL --TICKET RESOLUTION LOG-- (2)  
   
-  select   
-   CONVERT(varchar, l.ticketID) + '##ResolutionDetails' AS [key],   
-   l.UserID,   
+  select  
+   CONVERT(varchar, l.ticketID) + '##ResolutionDetails' AS [key],  
+   l.UserID,  
    l.EntityID,  
-   E.Company as Company,   
-   null as EntityContactID,   
-   '' AS EntityContactIDStr,   
+   E.Company as Company,  
+   null as EntityContactID,  
+   '' AS EntityContactIDStr,  
    'ResolutionDetails' AS Expr1,  
    null as Looup,
    '' AS SubSubType,
-   u.UserID as CreatedBy,   
-   isnull(l.tResults,'') AS Description,   
-   ISNULL(ll.Value,'') AS Subject,   
-   l.DateCompleted as DateCreated,   
-   l.DateCompleted as Expr4,   
-   isnull(l.tResults,'') AS Expr6,   
-   null as DivID,   
-   U.FirstName + ' ' + U.Surname AS  Created_By,   
-   l.LastModifiedBy as AssignedTo,   
-   0 AS Perc,   
-   CONVERT(int, l.ticketID) AS ID,   
-   l.DateCompleted AS StartDate,   
+   u.UserID as CreatedBy,  
+   isnull(l.tResults,'') AS Description,  
+   ISNULL(ll.Value,'') AS Subject,  
+   l.DateCompleted as DateCreated,  
+   l.DateCompleted as Expr4,  
+   isnull(l.tResults,'') AS Expr6,  
+   null as DivID,  
+   U.FirstName + ' ' + U.Surname AS  Created_By,  
+   l.LastModifiedBy as AssignedTo,  
+   0 AS Perc,  
+   CONVERT(int, l.ticketID) AS ID,  
+   l.DateCompleted AS StartDate,  
    l.DateCompleted AS EndDate,  
-   '' as LeadName,   
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
    '' as ModuleDetails
   from Tickets l  
-  left join Entity E   
+  left join Entity E  
    ON l.EntityID = E.EntityID  
-  Left Join Users u   
+  Left Join Users u  
    on l.LastModifiedBy = u.UserID  
-  left join Lookup ll   
+  left join Lookup ll  
    on l.ResolutionType = ll.LookupID  
-  WHERE (l.TicketID = @TicketID OR ISNULL(l.TicketID,1) = ISNULL(@LinkedTicketID,0))   
+  WHERE (l.TicketID = @TicketID OR ISNULL(l.TicketID,1) = ISNULL(@LinkedTicketID,0))  
    and l.TicketID is not null  
 
    Union ALL --Created Ticket Status Log
   
   select  
    CONVERT(varchar, tk.ticketID) + '##TicketCreated' AS [key],  
-   tk.LogByID as UserID,   
+   tk.LogByID as UserID,  
    null as EntityID,  
-   '' as Company, 
+   '' as Company,
    null as EntityContactID,  
    '' AS EntityContactIDStr,  
    'TicketCreated' AS Expr1,  
    '' as Looup,
    '' AS SubSubType,
-   ur.UserID as CreatedBy,   
+   ur.UserID as CreatedBy,  
    'Created Ticket('+CONVERT(varchar, tk.ticketID)+')'+
-   iif(tk.FleetInsuranceClaimID is not null and @fleetID is not null,'(Linked Claim:'+fc.ClaimDescription+')','') AS Description,   
-   tk.tSubj AS Subject,   
-   tk.DateCaptured as DateCreated,   
+   iif(tk.FleetInsuranceClaimID is not null and @fleetID is not null,'(Linked Claim:'+fc.ClaimDescription+')','') AS Description,  
+   '' AS Subject,  
+   tk.DateCaptured as DateCreated,  
    tk.DateCaptured as Expr4,    
-   '' AS Expr6,   
-   null as DivID,   
-   ur.Firstname + ' ' + ur.Surname AS  Created_By,   
-   null as AssignedTo,   
-   0 AS Perc,   
-   CONVERT(int, tk.ticketID) AS ID,   
-   tk.DateCaptured AS StartDate,   
+   '' AS Expr6,  
+   null as DivID,  
+   ur.Firstname + ' ' + ur.Surname AS  Created_By,  
+   null as AssignedTo,  
+   0 AS Perc,  
+   CONVERT(int, tk.ticketID) AS ID,  
+   tk.DateCaptured AS StartDate,  
    tk.DateCaptured AS EndDate,  
-   '' as LeadName,   
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
    '' as ModuleDetails
   from Tickets tk  
-  LEFt JOIn Users ur   
-   on tk.LogByID= ur.UserID 
+  LEFt JOIn Users ur  
+   on tk.LogByID= ur.UserID
    left join FleetInsuranceClaim fc
    on tk.FleetInsuranceClaimID=fc.FleetInsuranceClaimID
-  WHERE (tk.ticketID =isnull(@TicketID,0) OR 
+  WHERE (tk.ticketID =isnull(@TicketID,0) OR
   fc.FleetID=isnull(@fleetID,0))  
-
-  UNION ALL
-
-	SELECT CONVERT(varchar, l.DocID) + '##Quote' AS [key],
-	l.CreatedBy as UserID,   
-   null as EntityID,  
-   '' as Company, 
-   null as EntityContactID,  
-   '' AS EntityContactIDStr,  
-   'Quote' AS Expr1,  
-   '' as Looup,
-   '' AS SubSubType,
-   ur.UserID as CreatedBy, 
-   l.Descr AS Description,   
-   '' AS Subject,   
-   l.DateCreated as DateCreated,   
-   l.DateCreated as Expr4,    
-   '' AS Expr6,   
-   null as DivID,   
-   ur.Firstname + ' ' + ur.Surname AS  Created_By,   
-   null as AssignedTo,   
-   0 AS Perc,   
-   CONVERT(int, l.DocID) AS ID,   
-   l.DateCreated AS StartDate,   
-   l.DateCreated AS EndDate,  
-   '' as LeadName,   
-   '' as DealName,  
-   '' as Location,  
-   '' as Comments,
-   '' as ModifiedBy,
-   '' as ModuleDetails
-	from Cost_Estimate_Master l
-	 LEFt JOIn Users ur   
-    on l.CreatedBy= ur.UserID 
-	LEFT JOIN Tickets t 
-	on l.DocID = t.CEDocID
-	where (@TicketID IS NOT NULL AND (l.TicketID = @TicketID OR t.ticketID = @TicketID))
-
-	UNION ALL
-
-	select  
-   CONVERT(varchar, tk.ticketID) + '##Ticket' AS [key],  
-   tk.LogByID as UserID,   
-   null as EntityID,  
-   '' as Company, 
-   null as EntityContactID,  
-   '' AS EntityContactIDStr,  
-   'Ticket' AS Expr1,  
-   '' as Looup,
-   '' AS SubSubType,
-   ur.UserID as CreatedBy,   
-   '' AS Description,   
-   tk.tSubj AS Subject,   
-   tk.DateCaptured as DateCreated,   
-   tk.DateCaptured as Expr4,    
-   '' AS Expr6,   
-   null as DivID,   
-   ur.Firstname + ' ' + ur.Surname AS  Created_By,   
-   null as AssignedTo,   
-   0 AS Perc,   
-   CONVERT(int, tk.ticketID) AS ID,   
-   tk.DateCaptured AS StartDate,   
-   tk.DateCaptured AS EndDate,  
-   '' as LeadName,   
-   '' as DealName,  
-   '' as Location,  
-   '' as Comments,
-   '' as ModifiedBy,
-   '' as ModuleDetails
-  from Tickets tk  
-  LEFt JOIn Users ur   
-   on tk.LogByID= ur.UserID 
-   left join COST_ESTIMATE_MASTER cem
-   on tk.ticketID=cem.TicketID
-  WHERE (@QuoteID IS NOT NULL AND (tk.CEDocID =@QuoteID OR cem.DocID = @QuoteID))
   
   UNION ALL --ACTION STATUS LOG--  
   
-  select   
-   CONVERT(varchar, al.ActivityOutcomeLogID) + '##StatusLog' AS [key],   
-   al.UserID,   
+  select  
+   CONVERT(varchar, al.ActivityOutcomeLogID) + '##StatusLog' AS [key],  
+   al.UserID,  
    null as EntityID,  
-   '' as Company,   
-   null as EntityContactID,   
-   '' AS EntityContactIDStr,   
+   '' as Company,  
+   null as EntityContactID,  
+   '' AS EntityContactIDStr,  
    'StatusLog' AS Expr1,  
    null as Looup,
    '' AS SubSubType,
-   u.UserID as CreatedBy,   
-   isnull(ol.Value,'-') + (CASE WHEN fas.Value IS NULL THEN '' ELSE ' (' + fas.Value + ')' END) + ' => ' + nw.Value  + (CASE WHEN tas.Value IS NULL THEN '' ELSE ' (' + tas.Value + ')' END) AS Description,   
-   '' AS Subject,   
-   al.DateChanged as DateCreated,   
+   u.UserID as CreatedBy,  
+   isnull(ol.Value,'-') + (CASE WHEN fas.Value IS NULL THEN '' ELSE ' (' + fas.Value + ')' END) + ' => ' + nw.Value  + (CASE WHEN tas.Value IS NULL THEN '' ELSE ' (' + tas.Value + ')' END) AS Description,  
+   '' AS Subject,  
+   al.DateChanged as DateCreated,  
    al.DateChanged as Expr4,    
-   isnull(ol.Value,'-') + ' => ' + nw.Value AS Expr6,   
-   null as DivID,   
-   U.FirstName + ' ' + U.Surname AS  Created_By,   
-   al.UserID as AssignedTo,   
-   0 AS Perc,   
-   CONVERT(int, al.ActivityOutcomeLogID) AS ID,   
-   al.DateChanged AS StartDate,   
+   isnull(ol.Value,'-') + ' => ' + nw.Value AS Expr6,  
+   null as DivID,  
+   U.FirstName + ' ' + U.Surname AS  Created_By,  
+   al.UserID as AssignedTo,  
+   0 AS Perc,  
+   CONVERT(int, al.ActivityOutcomeLogID) AS ID,  
+   al.DateChanged AS StartDate,  
    al.DateChanged AS EndDate,  
-   '' as LeadName,   
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
    '' as ModuleDetails
   from ActivityOutcomeLog al  
-  left join lookup nw   
+  left join lookup nw  
    on al.NewOutcomeID = nw.LookupID  
-  left join Lookup ol   
+  left join Lookup ol  
    on al.OldOutcomeID = ol.LookupID  
-  left join lookup fas   
+  left join lookup fas  
    on al.ActionBoardFrom = fas.LookupID  
-  left join Lookup tas   
+  left join Lookup tas  
    on al.ActionBoardTo = tas.LookupID  
-  left join Users u   
+  left join Users u  
    on al.UserID = u.UserID  
-  left join Staff s   
+  left join Staff s  
    on u.StaffID = s.StaffID  
-  WHERE al.ActivityID = @ActionID   
+  WHERE al.ActivityID = @ActionID  
    and al.ActivityID is not null  
   
   Union All  
   
-  select   
-   CONVERT(varchar,ed.EntityDocumentID) + '##DocumentLog' AS [key],   
+  select  
+   CONVERT(varchar,ed.EntityDocumentID) + '##DocumentLog' AS [key],  
    usr.UserID,  
    ed.EntityID,  
    E.Company as Company,  
@@ -1724,10 +1649,10 @@ AND(@fleetID is NUll OR @fleetID = -1)
    ed.DateLinked as DateCreated,  
    ed.DateLinked AS Expr4,  
    s.Value as Expr6,  
-   null as DivID,   
-   usr.FirstName + ' ' + usr.Surname AS [Created By],   
+   null as DivID,  
+   usr.FirstName + ' ' + usr.Surname AS [Created By],  
    null as AssessmentID,  
-   0 AS Perc,   
+   0 AS Perc,  
    ed.EntityDocumentID AS ID,  
    ed.DateLinked AS StartDate,  
    ed.DateLinked AS EndDate,  
@@ -1738,18 +1663,18 @@ AND(@fleetID is NUll OR @fleetID = -1)
    '' as ModifiedBy,
    '' as ModuleDetails
   from EntityDocument ed  
-  left join Entity E   
+  left join Entity E  
    ON ed.EntityID = E.EntityID  
-  left join Staff stf   
+  left join Staff stf  
    on stf.StaffID= ed.staffid  
-  join Users usr   
+  join Users usr  
    on usr.StaffID= stf.StaffID  
-  left join Lookup s   
+  left join Lookup s  
    ON ed.DocStatusID = s.LookupID  
-  left join Lookup dt   
+  left join Lookup dt  
    ON ed.DocTypeID = dt.LookupID  
-  WHERE 
-  (@EntityId IS NULL OR ISNULL(ed.EntityID, 0) = @EntityId) 
+  WHERE
+  (@EntityId IS NULL OR ISNULL(ed.EntityID, 0) = @EntityId)
   AND (@IsDeal Is NUll OR ((@IsDeal = 0 AND ed.LeadID = @LeadId) OR (@IsDeal = 1 AND ed.DealID = @LeadId)))  
   AND (@TicketID Is NUll OR (ed.TicketID = @TicketID OR ISNULL(ed.TicketID,1) = ISNULL(@LinkedTicketID,0)))  
   AND (@ActionID is NUll OR ed.actionid = @ActionID)  
@@ -1764,15 +1689,15 @@ AND(@fleetID is NUll OR @fleetID = -1)
   AND (@fleetID is NUll OR @fleetID=-1)  
   AND (@QuoteID is NUll OR ed.LinkedCostEstimateDetailID = @QuoteID)  
   AND (@StaffCalendarID Is NUll OR @StaffCalendarID=-1)  
-  AND (@LeaveID is NUll OR @LeaveID = -1) 
+  AND (@LeaveID is NUll OR @LeaveID = -1)
   AND (@ClaimID is NUll OR @ClaimID = -1)
   AND (@IsotopeItemID is NUll OR @IsotopeItemID = -1)
-  AND (@InvoiceID is NUll OR ed.InvoiceID = @InvoiceID) 
+  AND (@InvoiceID is NUll OR ed.InvoiceID = @InvoiceID)
 
 Union All  
   
-  select   
-   CONVERT(varchar,elc.NoteID) + '##EmailLogComment' AS [key],   
+  select  
+   CONVERT(varchar,elc.NoteID) + '##EmailLogComment' AS [key],  
    usr.UserID,  
    ed.EntityID,  
    E.Company as Company,  
@@ -1786,10 +1711,10 @@ Union All
    elc.Date as DateCreated,  
    elc.Date AS Expr4,  
    '' as Expr6,  
-   null as DivID,   
-   usr.FirstName + ' ' + usr.Surname AS [Created By],   
+   null as DivID,  
+   usr.FirstName + ' ' + usr.Surname AS [Created By],  
    null as AssessmentID,  
-   0 AS Perc,   
+   0 AS Perc,  
    elc.NoteID AS ID,  
    elc.Date AS StartDate,  
    elc.Date AS EndDate,  
@@ -1802,19 +1727,19 @@ Union All
   from Notes elc
   join EntityDocument ed  
   ON elc.EmailLogID = ed.EntityDocumentID
-  left join Entity E   
+  left join Entity E  
    ON ed.EntityID = E.EntityID  
-  left join Users usr   
-   on usr.UserID= elc.createbyid 
-    left join Users mo   
-   on mo.UserID= elc.ModifiedByID 
+  left join Users usr  
+   on usr.UserID= elc.createbyid
+    left join Users mo  
+   on mo.UserID= elc.ModifiedByID
   WHERE ISNULL(elc.IsInternal,0) = 0
   AND @Module = 'Ticket'
     AND (ed.TicketID = @TicketID OR ISNULL(ed.TicketID,1) = ISNULL(@LinkedTicketID,0))
 UNION ALL  
   
-  select   
-   CONVERT(varchar,elc.NoteID) + '##EmailLogComment' AS [key],   
+  select  
+   CONVERT(varchar,elc.NoteID) + '##EmailLogComment' AS [key],  
    usr.UserID,  
    e.EntityID,  
    EE.Company as Company,  
@@ -1829,10 +1754,10 @@ UNION ALL
    elc.Date as DateCreated,  
    elc.Date AS Expr4,  
    '' as Expr6,  
-   null as DivID,   
-   usr.FirstName + ' ' + usr.Surname AS [Created By],   
+   null as DivID,  
+   usr.FirstName + ' ' + usr.Surname AS [Created By],  
    null as AssessmentID,  
-   0 AS Perc,   
+   0 AS Perc,  
    elc.NoteID AS ID,  
    elc.Date AS StartDate,  
    elc.Date AS EndDate,  
@@ -1845,41 +1770,41 @@ UNION ALL
   from Notes elc
   join EmailSentLog e  
   ON elc.EmailLogID = e.EmailSentLogID
-  left join Entity EE   
+  left join Entity EE  
    ON e.EntityID = EE.EntityID  
-  join Users usr   
-   on usr.UserID= elc.createbyid 
-  left  join Users mo   
-   on mo.UserID= elc.ModifiedByID 
+  join Users usr  
+   on usr.UserID= elc.createbyid
+  left  join Users mo  
+   on mo.UserID= elc.ModifiedByID
   WHERE ISNULL(elc.IsInternal,0) = 1
    AND (@Module = 'Ticket' AND e.ModuleName = 'Ticket' AND (e.DocID = @TicketID OR ISNULL(e.DocID,1) = @LinkedTicketID))
 
   Union All
 
-    select   
-   CONVERT(varchar, l.[ID]) + '##StatusLog' AS [key],   
-   l.UserID,   
+    select  
+   CONVERT(varchar, l.[ID]) + '##StatusLog' AS [key],  
+   l.UserID,  
    null as EntityID,  
-   '' as Company,   
-   null as EntityContactID,   
-   '' AS EntityContactIDStr,   
+   '' as Company,  
+   null as EntityContactID,  
+   '' AS EntityContactIDStr,  
    l.[Type] AS Expr1,  
-   null as Looup, 
+   null as Looup,
    '' AS SubSubType,
    u.UserID as CreatedBy,  
-   Case when l.Type != 'DateCreatedLog' then isnull(l.OldValue,'-') + ' => '+l.NewValue 
+   Case when l.Type != 'DateCreatedLog' then isnull(l.OldValue,'-') + ' => '+l.NewValue
    ELSE 'Disciplinary Created' END  AS Description,  
-   '' AS Subject,   
-   l.Date as DateCreated,   
+   '' AS Subject,  
+   l.Date as DateCreated,  
    l.Date as Expr4,    
-   Case when l.Type != 'DateCreatedLog' then isnull(l.OldValue,'-') + ' => '+l.NewValue 
-   ELSE 'Disciplinary Created' END AS Expr6,   
+   Case when l.Type != 'DateCreatedLog' then isnull(l.OldValue,'-') + ' => '+l.NewValue
+   ELSE 'Disciplinary Created' END AS Expr6,  
    null as DivID,  
-   U.FirstName + ' ' + U.Surname AS Created_By,   
+   U.FirstName + ' ' + U.Surname AS Created_By,  
    l.UserID as AssignedTo,  
-   0 AS Perc,   
-   CONVERT(int, l.ID) AS ID,   
-   l.Date AS StartDate,   
+   0 AS Perc,  
+   CONVERT(int, l.ID) AS ID,  
+   l.Date AS StartDate,  
    l.Date AS EndDate,  
    '' as LeadName,  
    '' as DealName,  
@@ -1888,58 +1813,58 @@ UNION ALL
    '' as ModifiedBy,
    '' as ModuleDetails
   from DisciplinaryDetailLog l  
-  Left Join Users u   
+  Left Join Users u  
    on l.UserID = u.UserID  
-  left join Staff s   
+  left join Staff s  
    on u.StaffID = s.StaffID  
   WHERE @StaffDisciplinaryID is not null and l.StaffDisciplinaryID = @StaffDisciplinaryID
   
   Union All --Timesheet Logs  
   
-  select   
-   CONVERT(varchar, d.DevApptID) + '##TimesheetLog' AS [key],   
-   u.UserID,   
+  select  
+   CONVERT(varchar, d.DevApptID) + '##TimesheetLog' AS [key],  
+   u.UserID,  
    d.EntityID,  
-   E.Company as Company,   
-   null as EntityContactID,   
-   '' AS EntityContactIDStr,   
+   E.Company as Company,  
+   null as EntityContactID,  
+   '' AS EntityContactIDStr,  
    'TimesheetLog' AS Expr1,  
    null as Looup,
    '' AS SubSubType,
-   d.ForUserId as CreatedBy,   
-   isnull(l.Value,'-') + ' => ' +convert(varchar, d.Date,1) AS Description,   
-   '' AS Subject,   
-   d.Date as DateCreated,   
+   d.ForUserId as CreatedBy,  
+   isnull(l.Value,'-') + ' => ' +convert(varchar, d.Date,1) AS Description,  
+   '' AS Subject,  
+   d.Date as DateCreated,  
    d.Date as Expr4,    
-   isnull(l.Value,'-') + ' => ' + l.Value AS Expr6,   
-   null as DivID,   
-   U.FirstName + ' ' + U.Surname AS Created_By,   
-   d.CreateUserId as AssignedTo,   
-   0 AS Perc,   
+   isnull(l.Value,'-') + ' => ' + l.Value AS Expr6,  
+   null as DivID,  
+   U.FirstName + ' ' + U.Surname AS Created_By,  
+   d.CreateUserId as AssignedTo,  
+   0 AS Perc,  
    CONVERT(int, d.DevApptID) AS ID,  
-   d.Date AS StartDate,   
+   d.Date AS StartDate,  
    d.Date AS EndDate,  
-   '' as LeadName,   
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
    '' as ModuleDetails
   from DevAppointment d  
-  left join Entity E   
+  left join Entity E  
    ON d.EntityID = E.EntityID  
-  Left Join Users u   
+  Left Join Users u  
    on u.UserID = d.ForUserId  
-  left join Lookup l   
+  left join Lookup l  
    on l.LookupID = d.DevApptStatus  
-  WHERE (d.GeneralDescription = convert(varchar,@TicketID) OR ISNULL(d.GeneralDescription,1) = convert(varchar,ISNULL(@LinkedTicketID,0)))   
+  WHERE (d.GeneralDescription = convert(varchar,@TicketID) OR ISNULL(d.GeneralDescription,1) = convert(varchar,ISNULL(@LinkedTicketID,0)))  
    and d.GeneralDescription is not null  
-   and ISNULL(d.GeneralDescription,'0') <> '0' 
+   and ISNULL(d.GeneralDescription,'0') <> '0'
   
   UNION ALL  
   
-  select   
-   CONVERT(varchar,e.EmailSentLogID) + '##EmailLog' AS [key],   
+  select  
+   CONVERT(varchar,e.EmailSentLogID) + '##EmailLog' AS [key],  
    usr.UserID,  
    e.EntityID,  
    EE.Company as Company,  
@@ -1954,12 +1879,12 @@ UNION ALL
    e.DateSent as DateCreated,  
    e.DateSent AS Date,  
    e.EmailFrom as Status,  
-   null as DivID,   
-   usr.FirstName + ' ' + usr.Surname AS [Created By],   
+   null as DivID,  
+   usr.FirstName + ' ' + usr.Surname AS [Created By],  
    null as AssessmentID,  
-   0 AS Perc,   
+   0 AS Perc,  
    e.EmailSentLogID AS ID,  
-   e.DateSent AS StartDate,   
+   e.DateSent AS StartDate,  
    e.DateSent AS EndDate,  
    null as LeadName,  
    null as DealName,  
@@ -1968,9 +1893,9 @@ UNION ALL
    '' as ModifiedBy,
    '' as ModuleDetails
   from EmailSentLog e  
-  left join Entity EE   
+  left join Entity EE  
    ON e.EntityID = EE.EntityID  
-  join Users usr   
+  join Users usr  
    on usr.UserID= e.SentByUserID  
   WHERE  
    (@Module = 'Ticket' AND e.ModuleName = 'Ticket' AND (e.DocID = @TicketID OR ISNULL(e.DocID,1) = @LinkedTicketID)) OR  
@@ -1984,15 +1909,15 @@ UNION ALL
       (@Module = 'Staff' AND e.ModuleName = 'Staff' AND e.DocID = @StaffID) OR  
    (@Module = 'Machine' AND e.ModuleName = 'Machine' AND e.DocID = @MachineID)  OR
    (@Module = 'Quote' AND e.ModuleName = 'Quote' AND e.DocID = @QuoteID)  OR
-   ((@Module = 'StaffBooking' OR @Module = 'STAFF' OR @Module = 'DETAILS') 
-   AND (e.ModuleName = 'StaffBooking' OR e.ModuleName = 'Invoice' OR e.ModuleName = 'BookingInvoice') AND (e.DocID = @StaffCalendarID OR e.DocID IN (select InvoiceID from @InvoiceIDs))) OR
+   ((@Module = 'StaffBooking' OR @Module = 'STAFF' OR @Module = 'DETAILS')
+   AND (((e.ModuleName = 'StaffBooking' OR e.ModuleName = 'BookingInvoice') AND e.DocID = @StaffCalendarID) OR (e.ModuleName = 'Invoice' AND e.DocID IN (select InvoiceID from @InvoiceIDs)))) OR
    (@Module = 'Leave' AND e.ModuleName = 'Leave' AND e.DocID = @LeaveID) OR
    (@Module = 'Claim' AND e.ModuleName = 'Claim' AND e.DocID = @ClaimID) OR
-   (@Module = 'Invoice' AND e.ModuleName = 'Invoice' AND e.DocID = @InvoiceID) 
+   (@Module = 'Invoice' AND e.ModuleName = 'Invoice' AND e.DocID = @InvoiceID)
   UNION ALL  
   
-  select   
-   CONVERT(varchar,s.SMSLogID) + '##SMSLog' AS [key],   
+  select  
+   CONVERT(varchar,s.SMSLogID) + '##SMSLog' AS [key],  
    usr.UserID,  
    null,  
    null,  
@@ -2007,12 +1932,12 @@ UNION ALL
    s.SMSTime as DateCreated,  
    s.SMSTime AS Date,  
    '' as Status,  
-   null as DivID,   
-   usr.FirstName + ' ' + usr.Surname AS [Created By],   
+   null as DivID,  
+   usr.FirstName + ' ' + usr.Surname AS [Created By],  
    null as AssessmentID,  
-   0 AS Perc,   
+   0 AS Perc,  
    s.SMSLogID AS ID,  
-   s.SMSTime AS StartDate,   
+   s.SMSTime AS StartDate,  
    s.SMSTime AS EndDate,  
    null as LeadName,  
    null as DealName,  
@@ -2021,7 +1946,7 @@ UNION ALL
    '' as ModifiedBy,
    '' as ModuleDetails
   from SMSLog s  
-  join Users usr   
+  join Users usr  
    on usr.UserID= s.SMSUserID  
   WHERE  
    (@Module = 'Ticket' AND s.Module = 'Ticket' AND (s.DocID = @TicketID OR ISNULL(s.DocID,1) = ISNULL(@LinkedTicketID,0))) OR  
@@ -2030,15 +1955,15 @@ UNION ALL
    (@Module = 'Job' AND s.Module = 'Job' AND s.DocID = @ProjectID) OR  
    (@Module = 'Action' AND s.Module = 'Action' AND s.DocID = @ActionID) OR  
    (@Module = 'Company' AND s.Module = 'CRMCompanies' AND s.DocID = @EntityId) OR  
-   (@Module = 'Onboard' AND s.Module = 'Onboard' AND s.DocID = @StaffDetailID) OR   
-   (@Module = 'Disciplinary' AND s.Module = 'Disciplinary' AND s.DocID = @StaffDisciplinaryID) OR   
-   ((@Module = 'Staff' AND s.Module = 'Staff' AND s.DocID = @StaffID) OR 
-	(@Module = 'Staff' AND s.Module = 'StaffBooking' AND S.StaffID=@StaffID AND S.StaffID is not null)) OR   
+   (@Module = 'Onboard' AND s.Module = 'Onboard' AND s.DocID = @StaffDetailID) OR  
+   (@Module = 'Disciplinary' AND s.Module = 'Disciplinary' AND s.DocID = @StaffDisciplinaryID) OR  
+   ((@Module = 'Staff' AND s.Module = 'Staff' AND s.DocID = @StaffID) OR
+(@Module = 'Staff' AND s.Module = 'StaffBooking' AND S.StaffID=@StaffID AND S.StaffID is not null)) OR  
    (@Module = 'Machine' AND s.Module = 'Machine' AND s.DocID = @MachineID)  OR
     (@Module = 'Quote' AND s.Module = 'Quote' AND s.DocID = @QuoteID)  OR
-	((@Module = 'StaffBooking' OR @Module = 'STAFF' OR @Module = 'DETAILS') 
-	AND s.Module = 'StaffBooking' AND s.DocID = @StaffCalendarID) OR
-	(@Module = 'Leave' AND s.Module = 'Leave' AND s.DocID = @LeaveID) OR
+((@Module = 'StaffBooking' OR @Module = 'STAFF' OR @Module = 'DETAILS')
+AND s.Module = 'StaffBooking' AND s.DocID = @StaffCalendarID) OR
+(@Module = 'Leave' AND s.Module = 'Leave' AND s.DocID = @LeaveID) OR
    (@Module = 'Claim' AND s.Module = 'Claim' AND s.DocID = @ClaimID)  OR
    (@Module = 'Invoice' AND s.Module = 'Invoice' AND s.DocID = @InvoiceID)
   
@@ -2046,28 +1971,28 @@ UNION ALL
   
   select  
    CONVERT(varchar, l.ID) + '##StatusLog' AS [key],  
-   l.UserID,   
+   l.UserID,  
    null as EntityID,  
-   '' as Company,   
-   null as EntityContactID,   
+   '' as Company,  
+   null as EntityContactID,  
    '' AS EntityContactIDStr,  
    Case when l.StatusType = 'OnboardStaff' then 'OnboardStatusLog' when l.StatusType = 'Onboard' then 'StatusLog' when l.StatusType = 'InterviewBoard' then 'InterviewBoardLog' end AS Expr1,  
    null as Looup,
    '' AS SubSubType,
-   u.UserID as CreatedBy,   
+   u.UserID as CreatedBy,  
    isnull(l.sStatus,'-') + (CASE WHEN l.InterviewBoardFrom IS NULL THEN '' ELSE ' (' + l.InterviewBoardFrom + ')' END) + ' => ' + l.CurrentStatus +  (CASE WHEN l.InterviewBoardTo IS NULL THEN '' ELSE ' (' + l.InterviewBoardTo + ')' END) AS Description,  
-   '' AS Subject,   
-   l.Date as DateCreated,   
+   '' AS Subject,  
+   l.Date as DateCreated,  
    l.Date as Expr4,    
-   isnull(l.sStatus,'-') + ' => ' + l.CurrentStatus AS Expr6,   
-   null as DivID,   
-   U.FirstName + ' ' + U.Surname AS Created_By,   
+   isnull(l.sStatus,'-') + ' => ' + l.CurrentStatus AS Expr6,  
+   null as DivID,  
+   U.FirstName + ' ' + U.Surname AS Created_By,  
    l.UserID as AssignedTo,  
-   0 AS Perc,   
-   CONVERT(int, l.ID) AS ID,   
-   l.Date AS StartDate,   
+   0 AS Perc,  
+   CONVERT(int, l.ID) AS ID,  
+   l.Date AS StartDate,  
    l.Date AS EndDate,  
-   '' as LeadName,   
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    '' as Comments,
@@ -2076,166 +2001,166 @@ UNION ALL
   from OnboardStatus_Log l  
   Left Join Users u  
    on l.UserID = u.UserID  
-  left join Staff s   
+  left join Staff s  
    on u.StaffID = s.StaffID  
   WHERE (l.StaffDetailID = @StaffDetailID AND (l.OnboardingID IS NULL OR l.OnboardingID = @OnboardingID))  
   
   UNION ALL --Staff Disciplinary status log  
   
-  select   
-   CONVERT(varchar, l.DisciplinaryStatusLogID) + '##StatusLog' AS [key],   
-   l.UserID,   
+  select  
+   CONVERT(varchar, l.DisciplinaryStatusLogID) + '##StatusLog' AS [key],  
+   l.UserID,  
    null as EntityID,  
-   '' as Company,   
-   null as EntityContactID,   
-   '' AS EntityContactIDStr,   
+   '' as Company,  
+   null as EntityContactID,  
+   '' AS EntityContactIDStr,  
    'StatusLog' AS Expr1,  
    null as Looup,
    '' AS SubSubType,
-   s.StaffID as CreatedBy,   
+   s.StaffID as CreatedBy,  
    isnull(lkp2.Value,'-') + (CASE WHEN l.DisciplinaryBoardFromID IS NULL THEN '' ELSE ' (' + dbd1.Value + ')' END) + ' => ' + lkp1.Value +  (CASE WHEN l.DisciplinaryBoardToID IS NULL THEN '' ELSE ' (' + dbd2.Value + ')' END) AS Description,  
-   '' AS Subject,   
-   l.[Date] as DateCreated,   
+   '' AS Subject,  
+   l.[Date] as DateCreated,  
    l.[Date] as Expr4,    
-   isnull(lkp2.Value,'-') + ' => ' + lkp1.Value AS Expr6,   
-   null as DivID,   
-   s.Firstname + ' ' + s.Surname AS  Created_By,   
-   l.UserID as AssignedTo,   
-   0 AS Perc,   
-   CONVERT(int, l.DisciplinaryStatusLogID) AS ID,   
-   l.[Date] AS StartDate,   
-   l.[Date] AS EndDate,   
-   '' as LeadName,   
+   isnull(lkp2.Value,'-') + ' => ' + lkp1.Value AS Expr6,  
+   null as DivID,  
+   s.Firstname + ' ' + s.Surname AS  Created_By,  
+   l.UserID as AssignedTo,  
+   0 AS Perc,  
+   CONVERT(int, l.DisciplinaryStatusLogID) AS ID,  
+   l.[Date] AS StartDate,  
+   l.[Date] AS EndDate,  
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
    '' as ModuleDetails
   from StaffDisciplinaryStatus_Log l  
-  left join Staff s   
+  left join Staff s  
    on l.UserID = s.StaffID  
-  left join lookup lkp1   
+  left join lookup lkp1  
    on l.StatusID=lkp1.LookupID  
-  left join lookup lkp2   
-   on l.OldStatusID=lkp2.LookupID 
-  left join lookup dbd1   
+  left join lookup lkp2  
+   on l.OldStatusID=lkp2.LookupID
+  left join lookup dbd1  
    on l.DisciplinaryBoardFromID=dbd1.LookupID  
-  left join lookup dbd2   
-   on l.DisciplinaryBoardToID=dbd2.LookupID 
+  left join lookup dbd2  
+   on l.DisciplinaryBoardToID=dbd2.LookupID
   Where l.StaffDisciplinaryID = @StaffDisciplinaryID  
   
   UNION ALL --Opportunity status log  
   
-  select   
+  select  
    CONVERT(varchar, l.LogID) + '##StatusLog' AS [key],  
-   l.UserID,   
+   l.UserID,  
    opp.entityID as EntityID,  
    E.Company as Company,  
-   null as EntityContactID,   
-   '' AS EntityContactIDStr,   
+   null as EntityContactID,  
+   '' AS EntityContactIDStr,  
    'StatusLog' AS Expr1,  
    null as Looup,
    '' AS SubSubType,
    u.UserID as CreatedBy,  
-   isnull(lkp2.Value,'-') + ' => ' + lkp1.Value AS Description,   
-   '' AS Subject,   
-   l.DateChanged as DateCreated,   
+   isnull(lkp2.Value,'-') + ' => ' + lkp1.Value AS Description,  
+   '' AS Subject,  
+   l.DateChanged as DateCreated,  
    l.DateChanged as Expr4,    
-   isnull(lkp2.Value,'-') + ' => ' + lkp1.Value AS Expr6,   
-   null as DivID,   
-   U.FirstName + ' ' + U.Surname AS  Created_By,   
-   l.UserID as AssignedTo,   
-   0 AS Perc,   
-   CONVERT(int, l.LogID) AS ID,   
-   l.DateChanged AS StartDate,   
-   l.DateChanged AS EndDate,   
-   '' as LeadName,   
+   isnull(lkp2.Value,'-') + ' => ' + lkp1.Value AS Expr6,  
+   null as DivID,  
+   U.FirstName + ' ' + U.Surname AS  Created_By,  
+   l.UserID as AssignedTo,  
+   0 AS Perc,  
+   CONVERT(int, l.LogID) AS ID,  
+   l.DateChanged AS StartDate,  
+   l.DateChanged AS EndDate,  
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
    '' as ModuleDetails
   from OppertunityStatusLog l  
-  LEFT JOIN dbo.Opportunities  opp   
-   on l.oppertunityID = opp.OpportunityID   
-  left join Entity  E   
+  LEFT JOIN dbo.Opportunities  opp  
+   on l.oppertunityID = opp.OpportunityID  
+  left join Entity  E  
    ON opp.EntityID = E.EntityID  
-  Left Join Users u   
+  Left Join Users u  
    on l.UserID = u.UserID  
-  left join Staff s   
+  left join Staff s  
    on u.StaffID = s.StaffID  
-  left join lookup lkp1   
+  left join lookup lkp1  
    on l.StatusID=lkp1.LookupID  
-  left join lookup lkp2   
+  left join lookup lkp2  
    on l.OldStatusID=lkp2.LookupID  
   Where l.oppertunityID=@OpportunityID  
   
   UNION ALL --Machine status log  
   
-  select   
-   CONVERT(varchar, l.MachineID) + '##StatusLog' AS [key],   
-   l.UserID,   
+  select  
+   CONVERT(varchar, l.MachineID) + '##StatusLog' AS [key],  
+   l.UserID,  
    null as EntityID,  
-   '' as Company,   
-   null as EntityContactID,   
-   '' AS EntityContactIDStr,   
+   '' as Company,  
+   null as EntityContactID,  
+   '' AS EntityContactIDStr,  
    'StatusLog' AS Expr1,  
    null as Looup,
    '' AS SubSubType,
-   s.StaffID as CreatedBy,   
-   isnull(lkp2.Value,'-') + ' => ' + lkp1.Value AS Description,   
-   '' AS Subject,   
-   l.[Date] as DateCreated,   
+   s.StaffID as CreatedBy,  
+   isnull(lkp2.Value,'-') + ' => ' + lkp1.Value AS Description,  
+   '' AS Subject,  
+   l.[Date] as DateCreated,  
    l.[Date] as Expr4,    
-   isnull(lkp2.Value,'-') + ' => ' + lkp1.Value AS Expr6,   
-   null as DivID,   
-   s.Firstname + ' ' + s.Surname AS  Created_By,   
-   l.UserID as AssignedTo,   
-   0 AS Perc,   
-   CONVERT(int, l.MachineID) AS ID,   
-   l.[Date] AS StartDate,   
-   l.[Date] AS EndDate,   
-   '' as LeadName,   
+   isnull(lkp2.Value,'-') + ' => ' + lkp1.Value AS Expr6,  
+   null as DivID,  
+   s.Firstname + ' ' + s.Surname AS  Created_By,  
+   l.UserID as AssignedTo,  
+   0 AS Perc,  
+   CONVERT(int, l.MachineID) AS ID,  
+   l.[Date] AS StartDate,  
+   l.[Date] AS EndDate,  
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
    '' as ModuleDetails
   from MachineStatus_Log l  
-  left join Staff s   
+  left join Staff s  
    on l.UserID = s.StaffID  
-  left join lookup lkp1   
+  left join lookup lkp1  
    on l.StatusID=lkp1.LookupID  
-  left join lookup lkp2   
+  left join lookup lkp2  
    on l.OldStatusID=lkp2.LookupID  
   Where l.MachineID=@MachineID  
 
   UNION ALL --Staff Booking status log  
   
-  select   
-   CONVERT(varchar, l.StaffCalendarID) + '##StatusLog' AS [key],   
-   u.UserID,   
+  select  
+   CONVERT(varchar, l.StaffCalendarID) + '##StatusLog' AS [key],  
+   u.UserID,  
    null as EntityID,  
-   '' as Company,   
-   null as EntityContactID,   
-   '' AS EntityContactIDStr,   
+   '' as Company,  
+   null as EntityContactID,  
+   '' AS EntityContactIDStr,  
    'StatusLog' AS Expr1,  
    null as Looup,
    '' AS SubSubType,
-   u.UserID as CreatedBy,   
-   isnull(lkp2.Value,'-') + ' => ' + lkp1.Value AS Description,   
-   '' AS Subject,   
-   l.[Date] as DateCreated,   
+   u.UserID as CreatedBy,  
+   isnull(lkp2.Value,'-') + ' => ' + lkp1.Value AS Description,  
+   '' AS Subject,  
+   l.[Date] as DateCreated,  
    l.[Date] as Expr4,    
-   isnull(lkp2.Value,'-') + ' => ' + lkp1.Value AS Expr6,   
-   null as DivID,   
-   s.Firstname + ' ' + s.Surname AS  Created_By,   
-   u.UserID as AssignedTo,   
-   0 AS Perc,   
-   CONVERT(int, l.StaffCalendarID) AS ID,   
-   l.[Date] AS StartDate,   
-   l.[Date] AS EndDate,   
-   '' as LeadName,   
+   isnull(lkp2.Value,'-') + ' => ' + lkp1.Value AS Expr6,  
+   null as DivID,  
+   s.Firstname + ' ' + s.Surname AS  Created_By,  
+   u.UserID as AssignedTo,  
+   0 AS Perc,  
+   CONVERT(int, l.StaffCalendarID) AS ID,  
+   l.[Date] AS StartDate,  
+   l.[Date] AS EndDate,  
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    l.Reason as Comments,
@@ -2244,63 +2169,63 @@ UNION ALL
   from StaffBookingStatus_Log l  
     left join Users u  
    on l.UserID = u.UserID  
-  left join Staff s   
+  left join Staff s  
    on u.StaffID = s.StaffID  
-  left join lookup lkp1   
+  left join lookup lkp1  
    on l.NewStatusID=lkp1.LookupID  
-  left join lookup lkp2   
+  left join lookup lkp2  
    on l.OldStatusID=lkp2.LookupID  
   Where l.StaffCalendarID=@StaffCalendarID  
 
   UNION ALL --STAFF BOOKING CREATED BY LOG-- (2)  
   
-  select   
+  select  
    CONVERT(varchar, l.AssignToLogID) + '##CreatedByLog' AS [key],  
    l.ChangedBy,  
    null as EntityID,  
-   '' as Company,   
-   null as EntityContactID,   
-   '' AS EntityContactIDStr,   
+   '' as Company,  
+   null as EntityContactID,  
+   '' AS EntityContactIDStr,  
    'CreatedByLog' AS Expr1,  
    null as Looup,
    '' AS SubSubType,
-   u.UserID as CreatedBy,   
-   (CASE WHEN oa.UserID is null THEN '-' ELSE ISNULL(oa.Firstname,'') + ' ' +ISNULL(oa.Surname,'') END) + ' => ' + (CASE WHEN na.UserID is null THEN '-' ELSE ISNULL(na.Firstname,'') + ' ' +ISNULL(na.Surname,'') END) AS Description,   
-   '' AS Subject,   
-   l.DateChanged as DateCreated,   
+   u.UserID as CreatedBy,  
+   (CASE WHEN oa.UserID is null THEN '-' ELSE ISNULL(oa.Firstname,'') + ' ' +ISNULL(oa.Surname,'') END) + ' => ' + (CASE WHEN na.UserID is null THEN '-' ELSE ISNULL(na.Firstname,'') + ' ' +ISNULL(na.Surname,'') END) AS Description,  
+   '' AS Subject,  
+   l.DateChanged as DateCreated,  
    l.DateChanged as Expr4,    
    (CASE WHEN oa.UserID is null THEN '-' ELSE ISNULL(oa.Firstname,'') + ' ' +ISNULL(oa.Surname,'') END) + ' => ' + (CASE WHEN na.UserID is null THEN '-' ELSE ISNULL(na.Firstname,'') + ' ' +ISNULL(na.Surname,'') END) AS Expr6,  
-   null as DivID,   
-   U.FirstName + ' ' + U.Surname AS  Created_By,   
-   l.ChangedBy as AssignedTo,   
-   0 AS Perc, CONVERT(int, l.AssignToLogID) AS ID,   
-   l.DateChanged AS StartDate,   
+   null as DivID,  
+   U.FirstName + ' ' + U.Surname AS  Created_By,  
+   l.ChangedBy as AssignedTo,  
+   0 AS Perc, CONVERT(int, l.AssignToLogID) AS ID,  
+   l.DateChanged AS StartDate,  
    l.DateChanged AS EndDate,  
-   '' as LeadName,   
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    l.Reason as Comments,
    '' as ModifiedBy,
    '' as ModuleDetails
   from assignto_logs l  
-  Left Join Users u   
+  Left Join Users u  
    on l.ChangedBy = u.UserID  
-  left join Users oa   
+  left join Users oa  
    on l.OldAssignToID = oa.UserID  
-  left join Users na   
-   on l.NewAssignToID = na.UserID 
-  WHERE l.DocID = @StaffCalendarID   
+  left join Users na  
+   on l.NewAssignToID = na.UserID
+  WHERE l.DocID = @StaffCalendarID  
    and l.Module = 'StaffBooking'  
   
   UNION ALL --JOB STATUS LOG--  
   
-  select   
-   CONVERT(varchar, l.MachineDetailLogID) + '##StatusLog' AS [key],   
-   l.UserID,   
+  select  
+   CONVERT(varchar, l.MachineDetailLogID) + '##StatusLog' AS [key],  
+   l.UserID,  
    null as EntityID,  
-   '' as Company,   
-   null as EntityContactID,   
-   '' AS EntityContactIDStr,   
+   '' as Company,  
+   null as EntityContactID,  
+   '' AS EntityContactIDStr,  
    l.[Type] AS Expr1,  
    null as Looup,
    '' AS SubSubType,
@@ -2326,25 +2251,25 @@ UNION ALL
    ELSE l.NewValue  
    END)  
    AS Description,  
-   '' AS Subject,   
-   l.Date as DateCreated,   
+   '' AS Subject,  
+   l.Date as DateCreated,  
    l.Date as Expr4,    
-   isnull(l.OldValue,'-') + ' => ' + l.NewValue AS Expr6,   
-   null as DivID,   
-   s.FirstName + ' ' + s.Surname AS  Created_By,   
-   l.UserID as AssignedTo,   
-   0 AS Perc,   
-   CONVERT(int, l.MachineDetailLogID) AS ID,   
-   l.Date AS StartDate,   
+   isnull(l.OldValue,'-') + ' => ' + l.NewValue AS Expr6,  
+   null as DivID,  
+   s.FirstName + ' ' + s.Surname AS  Created_By,  
+   l.UserID as AssignedTo,  
+   0 AS Perc,  
+   CONVERT(int, l.MachineDetailLogID) AS ID,  
+   l.Date AS StartDate,  
    l.Date AS EndDate,  
-   '' as LeadName,   
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
    '' as ModuleDetails
   from MachineDetailLog l  
-  left join Staff s   
+  left join Staff s  
    on l.UserID = s.StaffID  
   WHERE l.MachineID = @MachineID  
   
@@ -2352,39 +2277,39 @@ UNION ALL
   
   select  
    CONVERT(varchar, r.ID) + '##RegistrationLog' AS [key],  
-   r.CreatedBy,   
+   r.CreatedBy,  
    null as EntityID,  
-   '' as Company,   
-   null as EntityContactID,   
+   '' as Company,  
+   null as EntityContactID,  
    '' AS EntityContactIDStr,  
    'Registration' AS Expr1,  
    null as Looup,
    '' AS SubSubType,
-   u.UserID as CreatedBy,   
-   '' AS Description,   
-   '' AS Subject,   
-   r.CreatedDate as DateCreated,   
+   u.UserID as CreatedBy,  
+   '' AS Description,  
+   '' AS Subject,  
+   r.CreatedDate as DateCreated,  
    r.CreatedDate as Expr4,    
-   '' AS Expr6,   
-   null as DivID,   
-   U.FirstName + ' ' + U.Surname AS  Created_By,   
-   null as AssignedTo,   
-   0 AS Perc,   
-   CONVERT(int, r.ID) AS ID,   
-   r.CreatedDate AS StartDate,   
+   '' AS Expr6,  
+   null as DivID,  
+   U.FirstName + ' ' + U.Surname AS  Created_By,  
+   null as AssignedTo,  
+   0 AS Perc,  
+   CONVERT(int, r.ID) AS ID,  
+   r.CreatedDate AS StartDate,  
    r.CreatedDate AS EndDate,  
-   '' as LeadName,   
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
    '' as ModuleDetails
   from Register r  
-  LEFt JOIn StaffDetails sd   
+  LEFt JOIn StaffDetails sd  
    on (r.ID = sd.CreatedBy)  
-  Left Join Users u   
+  Left Join Users u  
    on r.CreatedBy = u.UserID  
-  left join Staff s   
+  left join Staff s  
    on u.StaffID = s.StaffID  
   WHERE sd.StaffDetailsID = @StaffDetailID  
   
@@ -2392,79 +2317,79 @@ UNION ALL
   
   select  
    CONVERT(varchar, sd.StaffDisciplinaryID) + '##DisciplinaryLog' AS [key],  
-   sd.CreatedBy,   
+   sd.CreatedBy,  
    null as EntityID,  
-   '' as Company,   
-   null as EntityContactID,   
+   '' as Company,  
+   null as EntityContactID,  
    '' AS EntityContactIDStr,  
    'Disciplinary' AS Expr1,  
    dt.Value as Looup,
    '' AS SubSubType,
-   ur.UserID as CreatedBy,   
-   sd.CaseDescription AS Description,   
-   '' AS Subject,   
-   sd.CreatedDate as DateCreated,   
+   ur.UserID as CreatedBy,  
+   sd.CaseDescription AS Description,  
+   '' AS Subject,  
+   sd.CreatedDate as DateCreated,  
    sd.CreatedDate as Expr4,    
-   '' AS Expr6,   
-   null as DivID,   
-   ur.Firstname + ' ' + ur.Surname AS  Created_By,   
-   null as AssignedTo,   
-   0 AS Perc,   
-   CONVERT(int, sd.StaffDisciplinaryID) AS ID,   
-   sd.CreatedDate AS StartDate,   
+   '' AS Expr6,  
+   null as DivID,  
+   ur.Firstname + ' ' + ur.Surname AS  Created_By,  
+   null as AssignedTo,  
+   0 AS Perc,  
+   CONVERT(int, sd.StaffDisciplinaryID) AS ID,  
+   sd.CreatedDate AS StartDate,  
    sd.CreatedDate AS EndDate,  
-   '' as LeadName,   
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
    '' as ModuleDetails
   from StaffDisciplinary sd  
-  LEFt JOIn Users ur   
+  LEFt JOIn Users ur  
    on (ur.StaffID= sd.StaffID)  
-  left join Lookup ds   
-   on (sd.DisciplinaryStatusID=ds.LookupID) 
-   left join Lookup dt   
-   on (sd.DisciplinaryTypeID=dt.LookupID) 
+  left join Lookup ds  
+   on (sd.DisciplinaryStatusID=ds.LookupID)
+   left join Lookup dt  
+   on (sd.DisciplinaryTypeID=dt.LookupID)
   WHERE sd.StaffID = @StaffID  
   
   UNION ALL --CONTINUAL PERFORMANCE LOG--  
   
   select  
    CONVERT(varchar, scp.ContinualPerformanceID) + '##ContinualPerformanceLog' AS [key],  
-   scp.AddedBy as CreatedBy,   
+   scp.AddedBy as CreatedBy,  
    null as EntityID,  
-   '' as Company,   
-   null as EntityContactID,   
+   '' as Company,  
+   null as EntityContactID,  
    '' AS EntityContactIDStr,  
    'ContinualPerformance' AS Expr1,  
    '' as Looup,
    '' AS SubSubType,
-   u.UserID as AssignedTo,   
-   scp.Description AS Description,   
-   '' AS Subject,   
-   scp.DateAdded as DateCreated,   
+   u.UserID as AssignedTo,  
+   scp.Description AS Description,  
+   '' AS Subject,  
+   scp.DateAdded as DateCreated,  
    scp.DateAdded as Expr4,    
-   '' AS Expr6,   
-   null as DivID,   
-   s.Firstname + ' ' + s.Surname AS  Created_By,   
-   u.UserID as AssignedTo,   
-   0 AS Perc,   
-   CONVERT(int, scp.ContinualPerformanceID) AS ID,   
+   '' AS Expr6,  
+   null as DivID,  
+   s.Firstname + ' ' + s.Surname AS  Created_By,  
+   u.UserID as AssignedTo,  
+   0 AS Perc,  
+   CONVERT(int, scp.ContinualPerformanceID) AS ID,  
    scp.DateAdded AS StartDate,  
    scp.DateAdded AS EndDate,  
-   '' as LeadName,   
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
    '' as ModuleDetails
   from StaffContinualPerformance scp  
-  LEFt JOIn Staff s   
+  LEFt JOIn Staff s  
    on (s.StaffID= scp.AddedBy)  
-  LEFt JOIn Users u   
+  LEFt JOIn Users u  
    on (s.StaffID= u.StaffID)  
-  left join Lookup ds   
+  left join Lookup ds  
    on (scp.Type=ds.LookupID)  
   WHERE scp.StaffID = @StaffID  
   
@@ -2472,35 +2397,35 @@ UNION ALL
   
   select  
    CONVERT(varchar, s.StaffID) + '##StaffTermination' AS [key],  
-   s.StaffID as CreatedBy,   
+   s.StaffID as CreatedBy,  
    null as EntityID,  
    '' as Company,  
-   null as EntityContactID,   
+   null as EntityContactID,  
    '' AS EntityContactIDStr,  
    'StaffTermination' AS Expr1,  
    '' as Looup,
    '' AS SubSubType,
    u.UserID as AssignedTo,  
-   'Staff Terminated' AS Description,   
-   '' AS Subject,   
-   s.TerminationDate as DateCreated,   
+   'Staff Terminated' AS Description,  
+   '' AS Subject,  
+   s.TerminationDate as DateCreated,  
    s.TerminationDate as Expr4,  
-   '' AS Expr6,   
-   null as DivID,   
-   s.Firstname + ' ' + s.Surname AS  Created_By,   
+   '' AS Expr6,  
+   null as DivID,  
+   s.Firstname + ' ' + s.Surname AS  Created_By,  
    u.UserID as AssignedTo,  
-   0 AS Perc,   
-   CONVERT(int, s.StaffID) AS ID,   
-   s.TerminationDate AS StartDate,   
+   0 AS Perc,  
+   CONVERT(int, s.StaffID) AS ID,  
+   s.TerminationDate AS StartDate,  
    s.TerminationDate AS EndDate,  
-   '' as LeadName,   
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
    '' as ModuleDetails
   from Staff s  
-  LEFt JOIn Users u   
+  LEFt JOIn Users u  
    on (s.StaffID= u.StaffID)  
   WHERE s.StaffID = @StaffID  
    and s.TerminationDate is not null  
@@ -2509,35 +2434,35 @@ UNION ALL
   
   select  
    CONVERT(varchar, s.StaffID) + '##StaffDate' AS [key],  
-   s.StaffID as CreatedBy,   
+   s.StaffID as CreatedBy,  
    null as EntityID,  
    '' as Company,  
-   null as EntityContactID,   
+   null as EntityContactID,  
    '' AS EntityContactIDStr,  
    'StaffDate' AS Expr1,  
    '' as Looup,
    '' AS SubSubType,
    u.UserID as AssignedTo,  
-   CONVERT(varchar,s.Date,103) AS Description,   
-   '' AS Subject,   
-   s.DateAdded as DateCreated,   
+   CONVERT(varchar,s.Date,103) AS Description,  
+   '' AS Subject,  
+   s.DateAdded as DateCreated,  
    s.DateAdded as Expr4,  
-   '' AS Expr6,   
-   null as DivID,   
-   u.Firstname + ' ' + u.Surname AS  Created_By,   
+   '' AS Expr6,  
+   null as DivID,  
+   u.Firstname + ' ' + u.Surname AS  Created_By,  
    u.UserID as AssignedTo,  
-   0 AS Perc,   
-   CONVERT(int, s.StaffID) AS ID,   
-   s.Date AS StartDate,   
+   0 AS Perc,  
+   CONVERT(int, s.StaffID) AS ID,  
+   s.Date AS StartDate,  
    s.Date AS EndDate,  
-   '' as LeadName,   
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
    '' as ModuleDetails
   from StaffDates s  
-  LEFt JOIn Users u   
+  LEFt JOIn Users u  
    on (s.AddedBy= u.UserID)  
   WHERE s.StaffID = @StaffID  
   
@@ -2545,74 +2470,74 @@ UNION ALL
   
   select  
    CONVERT(varchar, s.TableID) + '##CommonAuditLog' AS [key],  
-   u.StaffID as CreatedBy,   
+   u.StaffID as CreatedBy,  
    null as EntityID,  
-   '' as Company,   
-   null as EntityContactID,   
+   '' as Company,  
+   null as EntityContactID,  
    '' AS EntityContactIDStr,  
    'AuditLog' AS Expr1,  
    '' as Looup,
    '' AS SubSubType,
    u.UserID as AssignedTo,  
-   isnull(s.FieldName,'')+' : '+isnull(s.OLDValue,'')+' => '+isnull(s.NewValue,'') AS Description,   
-   '' AS Subject,   
-   s.UpdatedDate as DateCreated,   
+   isnull(s.FieldName,'')+' : '+isnull(s.OLDValue,'')+' => '+isnull(s.NewValue,'') AS Description,  
+   '' AS Subject,  
+   s.UpdatedDate as DateCreated,  
    s.UpdatedDate as Expr4,  
-   '' AS Expr6,   
-   null as DivID,   
-   u.FirstName + ' ' + u.Surname AS Created_By,   
-   u.UserID as AssignedTo,   
-   0 AS Perc,   
-   CONVERT(int, s.CommonAuditLogID) AS ID,   
-   s.UpdatedDate AS StartDate,   
+   '' AS Expr6,  
+   null as DivID,  
+   u.FirstName + ' ' + u.Surname AS Created_By,  
+   u.UserID as AssignedTo,  
+   0 AS Perc,  
+   CONVERT(int, s.CommonAuditLogID) AS ID,  
+   s.UpdatedDate AS StartDate,  
    s.UpdatedDate AS EndDate,  
-   '' as LeadName,   
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
    '' as ModuleDetails
   from CommonAuditLog s  
-  LEFt JOIn Users u   
+  LEFt JOIn Users u  
    on s.UpdatedBy= u.UserID  
-  WHERE s.TYPE ='Staff'   
+  WHERE s.TYPE ='Staff'  
    and s.TableID = @StaffID  
   
   UNION ALL --Staff Calendar Appointment Log--  
   
   select  
    CONVERT(varchar, s.StaffID) + '##StaffCalendarAppointment' AS [key],  
-   s.StaffID as CreatedBy,   
+   s.StaffID as CreatedBy,  
    null as EntityID,  
-   '' as Company,   
-   null as EntityContactID,   
+   '' as Company,  
+   null as EntityContactID,  
    '' AS EntityContactIDStr,  
    'StaffCalendarAppointment' AS Expr1,  
    '' as Looup,
    '' AS SubSubType,
    u.UserID as AssignedTo,  
-   l.Value+'-'+s.Description AS Description,   
-   '' AS Subject,   
-   s.StartDate as DateCreated,   
+   l.Value+'-'+s.Description AS Description,  
+   '' AS Subject,  
+   s.StartDate as DateCreated,  
    s.StartDate as Expr4,    
-   '' AS Expr6,   
-   null as DivID,   
+   '' AS Expr6,  
+   null as DivID,  
    u.FirstName + ' ' + u.Surname AS Created_By,  
-   u.UserID as AssignedTo,   
-   0 AS Perc,   
+   u.UserID as AssignedTo,  
+   0 AS Perc,  
    CONVERT(int, s.StaffID) AS ID,  
-   s.StartDate AS StartDate,   
+   s.StartDate AS StartDate,  
    s.EndDate AS EndDate,  
-   '' as LeadName,   
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
    '' as ModuleDetails
   from StaffCalendar s  
-  LEFt JOIn Users u   
+  LEFt JOIn Users u  
    on s.StaffID= u.StaffID  
-  LEFt JOIn Lookup l   
+  LEFt JOIn Lookup l  
    on s.StaffCalendarTypeID= l.LookupID  
   WHERE s.StaffID = @StaffID  
   
@@ -2620,37 +2545,37 @@ UNION ALL
   
   select  
    CONVERT(varchar, sd.OTPID) + '##OTPMessageLog' AS [key],  
-   sd.UserID,   
+   sd.UserID,  
    null as EntityID,  
-   '' as Company,   
-   null as EntityContactID,   
+   '' as Company,  
+   null as EntityContactID,  
    '' AS EntityContactIDStr,  
    'OTPMessages' AS Expr1,  
    sd.CellNumber as Looup,
    d.DocumentName AS SubSubType,
    ur.UserID as CreatedBy,  
-   sd.OTPMessage AS Description,   
-   '' AS Subject,   
-   sd.DateValidated as DateCreated,   
+   sd.OTPMessage AS Description,  
+   '' AS Subject,  
+   sd.DateValidated as DateCreated,  
    sd.DateValidated as Expr4,    
-   '' AS Expr6,   
-   null as DivID,   
+   '' AS Expr6,  
+   null as DivID,  
    ur.Firstname + ' ' + ur.Surname AS  Created_By,  
-   null as AssignedTo,   
+   null as AssignedTo,  
    0 AS Perc,  
-   CONVERT(int, sd.OTPID) AS ID,   
-   sd.DateValidated AS StartDate,   
+   CONVERT(int, sd.OTPID) AS ID,  
+   sd.DateValidated AS StartDate,  
    sd.DateValidated AS EndDate,  
-   '' as LeadName,   
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
    '' as ModuleDetails
   from OTP_Messages sd  
-  JOIN Documents d   
+  JOIN Documents d  
    on sd.TempID = d.DocumentID  
-  LEFt JOIn Users ur   
+  LEFt JOIn Users ur  
    on (ur.StaffID= sd.DocID)  
   WHERE sd.DocID = @StaffID  
    AND sd.Status = 'Validated'  
@@ -2659,39 +2584,39 @@ UNION ALL
   
   select  
    CONVERT(varchar, ov.OnboardValidationID) + '##OnboardValidationLog' AS [key],  
-   sd.CreatedBy,   
+   sd.CreatedBy,  
    null as EntityID,  
-   '' as Company,   
-   null as EntityContactID,   
+   '' as Company,  
+   null as EntityContactID,  
    '' AS EntityContactIDStr,  
    'OnboardValidation' AS Expr1,  
    null as Looup,
    '' AS SubSubType,
-   u.UserID as CreatedBy,   
-   ov.ValidationMessage AS Description,   
+   u.UserID as CreatedBy,  
+   ov.ValidationMessage AS Description,  
    ov.Validation AS Subject,  
-   ov.ValidationDatetime as DateCreated,   
+   ov.ValidationDatetime as DateCreated,  
    ov.ValidationDatetime as Expr4,    
-   '' AS Expr6,   
-   null as DivID,   
+   '' AS Expr6,  
+   null as DivID,  
    U.FirstName + ' ' + U.Surname AS  Created_By,  
    null as AssignedTo,  
-   0 AS Perc,   
-   CONVERT(int, ov.OnboardValidationID) AS ID,   
-   ov.ValidationDatetime AS StartDate,   
+   0 AS Perc,  
+   CONVERT(int, ov.OnboardValidationID) AS ID,  
+   ov.ValidationDatetime AS StartDate,  
    ov.ValidationDatetime AS EndDate,  
-   '' as LeadName,   
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
    '' as ModuleDetails
   from OnboardValidation ov  
-  LEFt JOIn StaffDetails sd   
+  LEFt JOIn StaffDetails sd  
    on ov.StaffDetailID = sd.CreatedBy  
-  Left Join Users u   
+  Left Join Users u  
    on sd.CreatedBy = u.UserID  
-  left join Staff s   
+  left join Staff s  
    on u.StaffID = s.StaffID  
   WHERE sd.StaffDetailsID = @StaffDetailID  
   
@@ -2699,37 +2624,37 @@ UNION ALL
   
   select  
    CONVERT(varchar, l.ID) + '##StatusLog' AS [key],  
-   l.UserID,   
+   l.UserID,  
    null as EntityID,  
-   '' as Company,   
-   null as EntityContactID,   
+   '' as Company,  
+   null as EntityContactID,  
    '' AS EntityContactIDStr,  
    Case when l.StatusType = 'FleetStatus' then 'FleetStatusLog' when l.StatusType = 'ODOHourNewLine' then 'ODOHourNewLineLog' end AS Expr1,  
    null as Looup,
    '' AS SubSubType,
    u.UserID as CreatedBy,  
-   Case when l.StatusType = 'FleetStatus' then isnull(l.sStatus,'-') +' => ' + l.CurrentStatus when l.StatusType = 'ODOHourNewLine' then l.CurrentStatus end AS Description,   
+   Case when l.StatusType = 'FleetStatus' then isnull(l.sStatus,'-') +' => ' + l.CurrentStatus when l.StatusType = 'ODOHourNewLine' then l.CurrentStatus end AS Description,  
    '' AS Subject,  
-   l.Date as DateCreated,   
+   l.Date as DateCreated,  
    l.Date as Expr4,    
-   isnull(l.sStatus,'-') + ' => ' + l.CurrentStatus AS Expr6,   
-   null as DivID,   
-   U.FirstName + ' ' + U.Surname AS Created_By,   
-   l.UserID as AssignedTo,   
-   0 AS Perc,   
-   CONVERT(int, l.ID) AS ID,   
-   l.Date AS StartDate,   
+   isnull(l.sStatus,'-') + ' => ' + l.CurrentStatus AS Expr6,  
+   null as DivID,  
+   U.FirstName + ' ' + U.Surname AS Created_By,  
+   l.UserID as AssignedTo,  
+   0 AS Perc,  
+   CONVERT(int, l.ID) AS ID,  
+   l.Date AS StartDate,  
    l.Date AS EndDate,  
-   '' as LeadName,   
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
    '' as ModuleDetails
   from FleetStatus_Log l  
-  Left Join Users u   
+  Left Join Users u  
    on l.UserID = u.UserID  
-  left join Staff s   
+  left join Staff s  
    on u.StaffID = s.StaffID  
   WHERE l.fleetID = @fleetID  
   
@@ -2737,37 +2662,37 @@ UNION ALL
   
   select  
    CONVERT(varchar, l.COST_ESTIMATE_STATUS_LOG_ID) + '##StatusLog' AS [key],  
-   l.UserID,   
+   l.UserID,  
    null as EntityID,  
-   '' as Company,   
-   null as EntityContactID,   
+   '' as Company,  
+   null as EntityContactID,  
    '' AS EntityContactIDStr,  
       'StatusLog' AS Expr1,  
    null as Looup,
    '' AS SubSubType,
    u.UserID as CreatedBy,  
-   isnull(l.OldDocStatus,'-') +' => ' + l.NewDocStatus AS Description,   
+   isnull(l.OldDocStatus,'-') +' => ' + l.NewDocStatus AS Description,  
    '' AS Subject,  
-   l.DateChanged as DateCreated,   
+   l.DateChanged as DateCreated,  
    l.DateChanged as Expr4,    
-   isnull(l.OldDocStatus,'-') + ' => ' + l.NewDocStatus AS Expr6,   
-   null as DivID,   
-   U.FirstName + ' ' + U.Surname AS Created_By,   
-   l.UserID as AssignedTo,   
-   0 AS Perc,   
-   CONVERT(int, l.COST_ESTIMATE_STATUS_LOG_ID) AS ID,   
-   l.DateChanged AS StartDate,   
+   isnull(l.OldDocStatus,'-') + ' => ' + l.NewDocStatus AS Expr6,  
+   null as DivID,  
+   U.FirstName + ' ' + U.Surname AS Created_By,  
+   l.UserID as AssignedTo,  
+   0 AS Perc,  
+   CONVERT(int, l.COST_ESTIMATE_STATUS_LOG_ID) AS ID,  
+   l.DateChanged AS StartDate,  
    l.DateChanged AS EndDate,  
-   '' as LeadName,   
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
    '' as ModuleDetails
   from COST_ESTIMATE_STATUS_LOG l  
-  Left Join Users u   
+  Left Join Users u  
    on l.UserID = u.UserID  
-  left join Staff s   
+  left join Staff s  
    on u.StaffID = s.StaffID  
   WHERE l.DocID = @QuoteID
 
@@ -2775,37 +2700,37 @@ UNION ALL
   
   select  
    CONVERT(varchar, l.DEBTOR_STATUS_LOG_ID) + '##StatusLog' AS [key],  
-   l.UserID,   
+   l.UserID,  
    null as EntityID,  
-   '' as Company,   
-   null as EntityContactID,   
+   '' as Company,  
+   null as EntityContactID,  
    '' AS EntityContactIDStr,  
       'StatusLog' AS Expr1,  
    null as Looup,
    '' AS SubSubType,
    u.UserID as CreatedBy,  
-   isnull(l.OldDocStatus,'-') +' => ' + l.NewDocStatus AS Description,   
+   isnull(l.OldDocStatus,'-') +' => ' + l.NewDocStatus AS Description,  
    '' AS Subject,  
-   l.DateChanged as DateCreated,   
+   l.DateChanged as DateCreated,  
    l.DateChanged as Expr4,    
-   isnull(l.OldDocStatus,'-') + ' => ' + l.NewDocStatus AS Expr6,   
-   null as DivID,   
-   U.FirstName + ' ' + U.Surname AS Created_By,   
-   l.UserID as AssignedTo,   
-   0 AS Perc,   
-   CONVERT(int, l.DEBTOR_STATUS_LOG_ID) AS ID,   
-   l.DateChanged AS StartDate,   
+   isnull(l.OldDocStatus,'-') + ' => ' + l.NewDocStatus AS Expr6,  
+   null as DivID,  
+   U.FirstName + ' ' + U.Surname AS Created_By,  
+   l.UserID as AssignedTo,  
+   0 AS Perc,  
+   CONVERT(int, l.DEBTOR_STATUS_LOG_ID) AS ID,  
+   l.DateChanged AS StartDate,  
    l.DateChanged AS EndDate,  
-   '' as LeadName,   
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
    '' as ModuleDetails
   from DEBTOR_STATUS_LOG l  
-  Left Join Users u   
+  Left Join Users u  
    on l.UserID = u.UserID  
-  left join Staff s   
+  left join Staff s  
    on u.StaffID = s.StaffID  
   WHERE l.DocID = @InvoiceID
   
@@ -2813,37 +2738,37 @@ UNION ALL
   
   select  
    CONVERT(varchar, l.ID) + '##StatusLog' AS [key],  
-   l.UserID,   
+   l.UserID,  
    null as EntityID,  
-   '' as Company,   
-   null as EntityContactID,   
+   '' as Company,  
+   null as EntityContactID,  
    '' AS EntityContactIDStr,  
       'StatusLog' AS Expr1,  
    null as Looup,
    '' AS SubSubType,
    u.UserID as CreatedBy,  
-   isnull(l.Status,'-') +' => ' + l.CurrentStatus AS Description,   
+   isnull(l.Status,'-') +' => ' + l.CurrentStatus AS Description,  
    '' AS Subject,  
-   l.Date as DateCreated,   
+   l.Date as DateCreated,  
    l.Date as Expr4,    
-   isnull(l.Status,'-') + ' => ' + l.CurrentStatus AS Expr6,   
-   null as DivID,   
-   U.FirstName + ' ' + U.Surname AS Created_By,   
-   l.UserID as AssignedTo,   
-   0 AS Perc,   
-   CONVERT(int, l.ID) AS ID,   
-   l.Date AS StartDate,   
+   isnull(l.Status,'-') + ' => ' + l.CurrentStatus AS Expr6,  
+   null as DivID,  
+   U.FirstName + ' ' + U.Surname AS Created_By,  
+   l.UserID as AssignedTo,  
+   0 AS Perc,  
+   CONVERT(int, l.ID) AS ID,  
+   l.Date AS StartDate,  
    l.Date AS EndDate,  
-   '' as LeadName,   
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
    '' as ModuleDetails
   from LeaveStatus_Log l  
-  Left Join Users u   
+  Left Join Users u  
    on l.UserID = u.UserID  
-  left join Staff s   
+  left join Staff s  
    on u.StaffID = s.StaffID  
   WHERE l.Type ='Status' and l.LeaveID = @LeaveID
 
@@ -2851,28 +2776,28 @@ UNION ALL
   
   select  
    CONVERT(varchar, l.ID) + '##StatusLog' AS [key],  
-   l.UserID,   
+   l.UserID,  
    l.EntityID as EntityID,  
-   et.Company as Company,   
-   null as EntityContactID,   
+   et.Company as Company,  
+   null as EntityContactID,  
    '' AS EntityContactIDStr,  
       'StatusLog' AS Expr1,  
    null as Looup,
    '' AS SubSubType,
    u.UserID as CreatedBy,  
-   isnull(l.Status,'-') +' => ' + l.CurrentStatus AS Description,   
+   isnull(l.Status,'-') +' => ' + l.CurrentStatus AS Description,  
    '' AS Subject,  
-   l.Date as DateCreated,   
+   l.Date as DateCreated,  
    l.Date as Expr4,    
-   isnull(l.Status,'-') + ' => ' + l.CurrentStatus AS Expr6,   
-   null as DivID,   
-   U.FirstName + ' ' + U.Surname AS Created_By,   
-   l.UserID as AssignedTo,   
-   0 AS Perc,   
-   CONVERT(int, l.ID) AS ID,   
-   l.Date AS StartDate,   
+   isnull(l.Status,'-') + ' => ' + l.CurrentStatus AS Expr6,  
+   null as DivID,  
+   U.FirstName + ' ' + U.Surname AS Created_By,  
+   l.UserID as AssignedTo,  
+   0 AS Perc,  
+   CONVERT(int, l.ID) AS ID,  
+   l.Date AS StartDate,  
    l.Date AS EndDate,  
-   '' as LeadName,   
+   '' as LeadName,  
    '' as DealName,  
    '' as Location,  
    '' as Comments,
@@ -2880,29 +2805,29 @@ UNION ALL
    '' as ModuleDetails
   from ClaimStatus_Log l  
   Left Join Entity et  
-   on l.EntityID = et.EntityID 
-  Left Join Users u   
+   on l.EntityID = et.EntityID
+  Left Join Users u  
    on l.UserID = u.UserID  
-  left join Staff s   
+  left join Staff s  
    on u.StaffID = s.StaffID  
   WHERE l.Type ='Status' and l.DocID = @ClaimID
   
- ) AS A_1  
- LEFT JOIN Lookup LD   
+) AS A_1  
+LEFT JOIN Lookup LD  
   ON A_1.DivID = LD.LookupID  
- LEFT JOIN (SELECT UserID, ISNULL(u.FirstName, '') + ' ' + ISNULL(u.Surname, '') AS Assignee,u.Firstname, u.Surname,u.StaffID, s.JobDepartment, s.StaffPicture FROM Users u JOIN Staff s on  u.StaffID = s.StaffID) U_1   
+LEFT JOIN (SELECT UserID, ISNULL(u.FirstName, '') + ' ' + ISNULL(u.Surname, '') AS Assignee,u.Firstname, u.Surname,u.StaffID, s.JobDepartment, s.StaffPicture FROM Users u JOIN Staff s on  u.StaffID = s.StaffID) U_1  
   ON A_1.AssignedTo = U_1.UserID  
- WHERE   
+WHERE  
   (@Filter IS NULL OR @Filter = 0 OR A_1.StartDate >= DATEADD(day, -@Filter, GetDate()))  
   AND (@Type IS NULL OR A_1.[Type] = @Type)  
   AND (@FromDate IS NULL OR CAST(A_1.StartDate as DATE) >= CAST(@FromDate as Date))  
   AND (@ToDate IS NULL OR CAST(A_1.EndDate AS DATE) <= CAST(@ToDate as Date))
   AND (isnull(@Search,'')='' OR ((A_1.AssignedTo like '%'+@Search+'%') OR (A_1.Company like '%'+@Search+'%')
-      OR (A_1.EntityContactIDStr like '%'+@Search+'%') OR (A_1.CreatedBy like '%'+@Search+'%') OR (A_1.DealName like '%'+@Search+'%') 
-	  OR (A_1.Description like '%'+@Search+'%') OR (LD.Value like '%'+@Search+'%') OR (A_1.LeadName like '%'+@Search+'%')
-      OR (A_1.Subject like '%'+@Search+'%') OR (A_1.Type like '%'+@Search+'%') OR (A_1.SubType like '%'+@Search+'%') 
-	  OR (A_1.SubSubType like '%'+@Search+'%')))
- ) AS OuterQ  
+      OR (A_1.EntityContactIDStr like '%'+@Search+'%') OR (A_1.CreatedBy like '%'+@Search+'%') OR (A_1.DealName like '%'+@Search+'%')
+  OR (A_1.Description like '%'+@Search+'%') OR (LD.Value like '%'+@Search+'%') OR (A_1.LeadName like '%'+@Search+'%')
+      OR (A_1.Subject like '%'+@Search+'%') OR (A_1.Type like '%'+@Search+'%') OR (A_1.SubType like '%'+@Search+'%')
+  OR (A_1.SubSubType like '%'+@Search+'%')))
+) AS OuterQ  
 Order by OuterQ.DateCreated Desc
 OFFSET @Start ROWS FETCH NEXT @Length ROWS ONLY
 GO
