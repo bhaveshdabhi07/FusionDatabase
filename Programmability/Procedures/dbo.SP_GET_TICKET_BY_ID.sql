@@ -1,110 +1,117 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE PROCEDURE [dbo].[SP_GET_TICKET_BY_ID](@TicketID int,@UserID int)  
-as   
- --Created by :     
---Created date :    
---Last modified by : Bhavesh Dabhi  
---Last modified :   2024/07/31 15:00  
---Comments : Added Ticket Sub Type and Ticket Sub Sub Type
-DECLARE @UserModuleID int  
-SET @UserModuleID = (select TOP 1 UserModuleId from UserModule where ModuleName = 'TicketReport')  
-DECLARE @ToDoCount int  
-set @ToDoCount = (select COUNT(*) from ToDoList where UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = @TicketID)  
-  
-DECLARE @DisplayAccountNumber varchar(10) = (select SettingValue from SystemSetting where SettingName = 'DISPLAY_ACCOUNT_NUMBER_WITH_COMPANY')  
-  
-select   
-TicketID as ticketID,  
-EntityID,  
-Company + (CASE WHEN @DisplayAccountNumber = 'TRUE' THEN 
-                    CASE WHEN CompanyAccountNo IS NULL THEN '' ELSE ' - ' + CompanyAccountNo END 
-               ELSE '' 
-          END) as EntityName,
-EntityContactID,  
-Contact as ContactName,  
-ContactCell,  
-ContactTel,  
-TicketTypeID as TicketType,  
-IsNull(tStatus,0) as CurrentStatus,  
-SubStatusID,  
-SubSubStatusID,  
-IsNull(SeverityID,0) as Severity,  
-Assignto,  
-Subject as Reference,  
-Description as tMessage,  
-EntityTypeID as TypeID,  
-EntitySubtypeID as SubTypeID,  
-DivID,  
-IsNull(MachineID,0) as ticketMachineID,  
-IsNull(DateC,GETDATE()) as timeCaptured,  
-IsNull(DateR,GETDATE()) as timeReminder,  
-ProblemType,  
-ProblemSubType,  
-TicketSourceID,  
-TicketSourceName,  
-[LinkedTicketId] = JSON_VALUE(  
-        REPLACE(  
-         (Select _ = (convert(varchar(50),ltm.LinkedTicketID)) From LinkedTicketMapping ltm Where ltm.TicketID = @TicketID FOR JSON PATH)  
-         ,'"},{"_":"',','),'$[0]._'),  
-[TicketConfigStr] = JSON_VALUE(  
-        REPLACE(  
-         (Select _ = (convert(varchar(50),ltm.Value)) From SubLinkLookup ltm Where ltm.Class = 'TicketConfig' AND ltm.LinkedTo = @TicketID FOR JSON PATH)  
-         ,'"},{"_":"',','),'$[0]._'),  
-UserID,  
-assignUser,
-(select top 1 [Path] from  EntityDocument where Name LIKE '%.eml%' and TicketID=@TicketID order by DateLinked) as EmailAttachmentPath,  
-(select top 1 [Name] from  EntityDocument where Name LIKE '%.eml%' and TicketID=@TicketID order by DateLinked) as EmailAttachmentName,  
-(CASE WHEN IsNull(isComplete,'False') = 'False' then 'False'  
-ELSE 'True' END)  as isComplete,  
-IsResolutionEnable,  
-PriorityID,  
-ProjectID,  
-(CASE WHEN @ToDoCount > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded,  
-LoggedBy,  
-DateC,  
-DepartmentID,  
-ISNULL(IsArchived,0) as IsArchived,  
-ReportedProblemType,  
-ReportedProblemSubType,  
-AdditionalText1,  
-AdditionalText2,
-FleetInsuranceClaimID,
-TicketSubTypeID,
-TicketSubType,
-TicketSubSubTypeID,
-TicketSubSubType
-from V_TICKET_LIST where TicketID=@TicketID  
-  
-DECLARE @History Table(  
-DateCreated datetime,  
-AddedBy varchar(500),  
-Hours decimal(18,2),  
-Comments varchar(max),  
-Project varchar(500),  
-WorkCode varchar(500),  
-DBSign image)  
-INSERT INTO @History  
-SELECT   
-T.TimesheetDate,  
-U.FirstName + ' ' + U.Surname,  
-T.HoursDone,  
-T.ProjectStatus,  
-P.ProjectName,  
-M.ModuleName,  
-ts.Signature
-FROM Timesheet T  
-LEFT JOIN DevAppointment DA  
-ON T.DevApptID = DA.DevApptID  
-LEFT JOIN TicketSignOff ts  
-ON T.TimesheetID = ts.TimesheetID  
-LEFT JOIN Users U  
-ON T.DeveloperID = U.UserID  
-LEFT JOIN Projects P  
-ON T.ProjectID = P.ProjectID  
-LEFT JOIN Modules M  
-ON T.ModuleID = M.ModuleID  
-WHERE DA.GeneralDescription = CONVERT(varchar(MAX), @TicketID)  
-  
+CREATE PROCEDURE [dbo].[SP_GET_TICKET_BY_ID](@TicketID int,@UserID int)    
+as     
+ --Created by :       
+--Created date :      
+--Last modified by : Bhavesh Dabhi    
+--Last modified :   2024/07/31 15:00    
+--Comments : Added Ticket Sub Type and Ticket Sub Sub Type  
+DECLARE @UserModuleID int    
+SET @UserModuleID = (select TOP 1 UserModuleId from UserModule where ModuleName = 'TicketReport')    
+DECLARE @ToDoCount int    
+set @ToDoCount = (select COUNT(*) from ToDoList where UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = @TicketID)    
+    
+DECLARE @DisplayAccountNumber varchar(10) = (select SettingValue from SystemSetting where SettingName = 'DISPLAY_ACCOUNT_NUMBER_WITH_COMPANY')    
+    
+select     
+TicketID as ticketID,    
+EntityID,    
+Company + (CASE WHEN @DisplayAccountNumber = 'TRUE' THEN   
+                    CASE WHEN CompanyAccountNo IS NULL THEN '' ELSE ' - ' + CompanyAccountNo END   
+               ELSE ''   
+          END) as EntityName,  
+EntityContactID,    
+Contact as ContactName,    
+ContactCell,    
+ContactTel,    
+TicketTypeID as TicketType,    
+IsNull(tStatus,0) as CurrentStatus,    
+SubStatusID,    
+SubSubStatusID,    
+IsNull(SeverityID,0) as Severity,    
+Assignto,    
+Subject as Reference,    
+Description as tMessage,    
+EntityTypeID as TypeID,    
+EntitySubtypeID as SubTypeID,    
+DivID,    
+IsNull(MachineID,0) as ticketMachineID,    
+IsNull(DateC,GETDATE()) as timeCaptured,    
+IsNull(DateR,GETDATE()) as timeReminder,    
+ProblemType,    
+ProblemSubType,    
+TicketSourceID,    
+TicketSourceName,    
+[LinkedTicketId] = JSON_VALUE(    
+        REPLACE(    
+         (Select _ = (convert(varchar(50),ltm.LinkedTicketID)) From LinkedTicketMapping ltm Where ltm.TicketID = @TicketID FOR JSON PATH)    
+         ,'"},{"_":"',','),'$[0]._'),    
+[TicketConfigStr] = JSON_VALUE(    
+        REPLACE(    
+         (Select _ = (convert(varchar(50),ltm.Value)) From SubLinkLookup ltm Where ltm.Class = 'TicketConfig' AND ltm.LinkedTo = @TicketID FOR JSON PATH)    
+         ,'"},{"_":"',','),'$[0]._'),    
+UserID,    
+assignUser,  
+(select top 1 [Path] from  EntityDocument where Name LIKE '%.eml%' and TicketID=@TicketID order by DateLinked) as EmailAttachmentPath,    
+(select top 1 [Name] from  EntityDocument where Name LIKE '%.eml%' and TicketID=@TicketID order by DateLinked) as EmailAttachmentName,    
+(CASE WHEN IsNull(isComplete,'False') = 'False' then 'False'    
+ELSE 'True' END)  as isComplete,    
+IsResolutionEnable,    
+PriorityID,    
+ProjectID,    
+(CASE WHEN @ToDoCount > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded,    
+LoggedBy,    
+DateC,    
+DepartmentID,    
+ISNULL(IsArchived,0) as IsArchived,    
+ReportedProblemType,    
+ReportedProblemSubType,    
+AdditionalText1,    
+AdditionalText2,  
+FleetInsuranceClaimID,  
+TicketSubTypeID,  
+TicketSubType,  
+TicketSubSubTypeID,  
+TicketSubSubType ,
+Priority as PriorityName,
+ReportedProblemTypeName,
+Client,
+Severity as SeverityName,
+LDepartment.Value as DepartmentName,
+TicketSubType as TicketSubTypeName
+from V_TICKET_LIST 
+Left join Lookup LDepartment on LDepartment.LookupID = V_TICKET_LIST.DepartmentID  where TicketID=@TicketID    
+    
+DECLARE @History Table(    
+DateCreated datetime,    
+AddedBy varchar(500),    
+Hours decimal(18,2),    
+Comments varchar(max),    
+Project varchar(500),    
+WorkCode varchar(500),    
+DBSign image)    
+INSERT INTO @History    
+SELECT     
+T.TimesheetDate,    
+U.FirstName + ' ' + U.Surname,    
+T.HoursDone,    
+T.ProjectStatus,    
+P.ProjectName,    
+M.ModuleName,    
+ts.Signature  
+FROM Timesheet T    
+LEFT JOIN DevAppointment DA    
+ON T.DevApptID = DA.DevApptID    
+LEFT JOIN TicketSignOff ts    
+ON T.TimesheetID = ts.TimesheetID    
+LEFT JOIN Users U    
+ON T.DeveloperID = U.UserID    
+LEFT JOIN Projects P    
+ON T.ProjectID = P.ProjectID    
+LEFT JOIN Modules M    
+ON T.ModuleID = M.ModuleID    
+WHERE DA.GeneralDescription = CONVERT(varchar(MAX), @TicketID)    
+    
 select * from @History as History
 GO
