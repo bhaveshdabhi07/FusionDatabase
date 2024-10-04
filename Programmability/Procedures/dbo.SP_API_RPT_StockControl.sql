@@ -100,7 +100,7 @@ AND isnull(DD.ComponentOfLineID,0) = 0
 
 --Less linked dispatch note and job quantities
 INSERT INTO #StockCount (DateCompleted,DivisionID,LineID, Docid, DocType, DocNo, EntityID, StockID,ContainerID,ProjectID,StockBatchID,SerialNumber,QtyOnSalesOrder,QtyAvailable,  SplitQty,SplitLength, SplitWidth, SplitHeight,QtyOnDoc,Bin)
-SELECT SC.AdjustDate , SC.DivisionID, SC.LineID, SC.DocID, SC.DocType, isnull(DM.DocNo, SC.DocID) as [DocNo],  DM.EntityID , SC.StockID, SC.ContainerID, isnull(SC.ProjectID, DM.ProjectID) as [ProjectID], SC.StockBatchID, SC.SerialNumber, (SC.Qty * SC.Ratio)  as [QtyOnSalesOrder], -(SC.Qty * SC.Ratio)  as [QtyAvailable],  SplitQty,SC.[Length], SC.[Width], SC.[Height], 0, isnull(LLB.Value, '') AS [Bin]
+SELECT SC.AdjustDate , SC.DivisionID, SC.LineID, SC.DocID, SC.DocType, isnull(DM.DocNo, SC.DocID) as [DocNo],  DM.EntityID , SC.StockID, SC.ContainerID, isnull(SC.ProjectID, DM.ProjectID) as [ProjectID], SC.StockBatchID, SC.SerialNumber, (SC.Qty * SC.Ratio)  as [QtyOnSalesOrder], -(SC.Qty * SC.Ratio)  as [QtyAvailable],  SplitQty,SC.[Length], SC.[Width], SC.[Height], 0, LLB.Value AS [Bin]
 FROM AccStockControl SC
 LEFT JOIN (SELECT DocID, DocType, DocNo, Archived, EntityID, ProjectID, PreviousDocID FROM DEBTOR_MASTER) DM
 ON SC.DocID = DM.DocID AND SC.DocType = DM.DocType
@@ -140,7 +140,7 @@ ISNULL(SC.[Length],0) as [Length],
 ISNULL(SC.[Width],0) as [Width],
 ISNULL(SC.[Height],0) as [Height],
 0,
-isnull(LLB.Value, '') AS [Bin]
+LLB.Value AS [Bin]
 FROM AccStockControl SC
 LEFT JOIN (SELECT ProjectID, Archived FROM Projects) P
 ON SC.DocID = P.ProjectID
@@ -180,7 +180,7 @@ AND isnull(DD.ComponentOfLineID,0) = 0
 
 --Less Goods Received Note quantities
 INSERT INTO #StockCount (DateCompleted,DivisionID,LineID, Docid, DocType, DocNo, EntityID, StockID,ContainerID,ProjectID,StockBatchID,SerialNumber,QtyOnPurchaseOrder,  SplitQty,SplitLength, SplitWidth, SplitHeight, QtyOnDoc, Bin )
-SELECT SC.AdjustDate , SC.DivisionID, sc.LineID, sc.DocID, sc.DocType, DM.DocNo, DM.EntityID , SC.StockID, SC.ContainerID, isnull(SC.ProjectID, DM.ProjectID) as [ProjectID],SC.StockBatchID, sc.SerialNumber,  - (Qty * SC.Ratio) , SplitQty,sc.Length, sc.Width, sc.Height,0, isnull(LLB.Value, '') AS [Bin]
+SELECT SC.AdjustDate , SC.DivisionID, sc.LineID, sc.DocID, sc.DocType, DM.DocNo, DM.EntityID , SC.StockID, SC.ContainerID, isnull(SC.ProjectID, DM.ProjectID) as [ProjectID],SC.StockBatchID, sc.SerialNumber,  - (Qty * SC.Ratio) , SplitQty,sc.Length, sc.Width, sc.Height,0, LLB.Value AS [Bin]
 FROM AccStockControl SC
 LEFT JOIN (SELECT DocID, DocType, DocNo, Archived, EntityID, ProjectID, PreviousDocID FROM CREDITOR_MASTER) DM
 ON SC.DocID = DM.DocID AND SC.DocType = DM.DocType
@@ -240,7 +240,7 @@ AND DM.IsComplete = 1
 
 --Get actual movement quantities
 INSERT INTO #StockCount (DateCompleted, DivisionID,LineID, Docid, DocType, DocNo, EntityID, StockID,ContainerID, SC.ProjectID,StockBatchID,SerialNumber, QtyInContainer, QtyAvailable, SplitQty,SplitLength, SplitWidth, SplitHeight, QtyOnDoc, Bin)
-SELECT SC.AdjustDate ,  SC.DivisionID, SC.LineID, SC.DocID, SC.DocType, isnull(DM.DocNo, SC.DocID) as [DocNo],  DM.EntityID , SC.StockID, SC.ContainerID, isnull(SC.ProjectID, DM.ProjectID) as [ProjectID], SC.StockBatchID, SC.SerialNumber, (SC.Qty * SC.Ratio)  as [QtyInContainer],  (SC.Qty * SC.Ratio)  as [QtyAvailable], SplitQty,SC.[Length], SC.[Width], SC.[Height],(SC.Qty * SC.Ratio), isnull(LLB.Value, '') AS [Bin]
+SELECT SC.AdjustDate ,  SC.DivisionID, SC.LineID, SC.DocID, SC.DocType, isnull(DM.DocNo, SC.DocID) as [DocNo],  DM.EntityID , SC.StockID, SC.ContainerID, isnull(SC.ProjectID, DM.ProjectID) as [ProjectID], SC.StockBatchID, SC.SerialNumber, (SC.Qty * SC.Ratio)  as [QtyInContainer],  (SC.Qty * SC.Ratio)  as [QtyAvailable], SplitQty,SC.[Length], SC.[Width], SC.[Height],(SC.Qty * SC.Ratio), LLB.Value AS [Bin]
 FROM AccStockControl SC
 LEFT JOIN (SELECT DocID, DocType, DocNo, Archived, EntityID, ProjectID FROM DEBTOR_MASTER
    UNION ALL
