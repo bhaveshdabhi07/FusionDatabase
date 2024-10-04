@@ -38,8 +38,8 @@ AS
 Created by        :      
 Created date      :      
 Last modified by  :     Bhavesh Dabhi  
-Last modified     :     2024/08/28  
-Comments		  :     Added StaffID condition for notes
+Last modified     :     2024/10/04  
+Comments		  :     Corrected join for Onboarding validation and staff details table
 ***************************************************************************/  
 --DECLARE @IsDeal bit=NULL  
 --DECLARE @LeadId int=NULL  
@@ -2688,7 +2688,7 @@ UNION ALL
    '' as ModuleDetails
   from OnboardValidation ov  
   LEFt JOIn StaffDetails sd   
-   on ov.StaffDetailID = sd.CreatedBy  
+   on ov.StaffDetailID = sd.StaffDetailsID  
   Left Join Users u   
    on sd.CreatedBy = u.UserID  
   left join Staff s   
