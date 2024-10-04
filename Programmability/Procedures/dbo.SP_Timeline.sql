@@ -1560,7 +1560,7 @@ AND ISNULL(@TicketID,0) = 0
    ur.UserID as CreatedBy,  
    'Created Ticket('+CONVERT(varchar, tk.ticketID)+')'+
    iif(tk.FleetInsuranceClaimID is not null and @fleetID is not null,'(Linked Claim:'+fc.ClaimDescription+')','') AS Description,  
-   tSubj AS Subject,  
+   tk.tSubj AS Subject,  
    tk.DateCaptured as DateCreated,  
    tk.DateCaptured as Expr4,    
    '' AS Expr6,  
