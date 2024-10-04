@@ -62,9 +62,9 @@ set @IsSalesManager = (Select ISNULL(IsSalesManager,0) From Users U Left Join St
 DECLARE @productofinterestcount int = (select count([value]) from @ProductOfInterestList);
 DECLARE @producttypeofinterestcount int = (select count([value]) from @ProductTypeOfInterest);
 
+Declare @DisqStatusID int= CONVERT(INT,isnull((select top 1 SettingValue from SystemSetting where SettingName = 'LEAD_DISQUALIFIED_STATUS'),'-1'))
 DECLARE @DisqStatus INT
-set @DisqStatus = (select LookupID from Lookup where Class = 'leadstatus' AND Value = 'DISQUALIFIED' AND ((@SalesboardID IS NULL AND LookupID NOT IN (select DISTINCT StatusID from SalesBoardStatusLink where [Type] = 'Lead')) OR (@SalesboardID IS NOT NULL AND LookupID IN (select DISTINCT StatusID from SalesBoardStatusLink where [Type] = 'Lead' AND SalesboardID = @SalesboardID))))
-
+set @DisqStatus = (select top 1 LookupID from Lookup where Class = 'leadstatus' AND ((@DisqStatusID!=-1 AND LookupID=@DisqStatusID) OR (Lower(Value) = 'disqualified')) AND ((@SalesboardID IS NULL AND LookupID NOT IN (select DISTINCT StatusID from SalesBoardStatusLink where [Type] = 'Lead')) OR (@SalesboardID IS NOT NULL AND LookupID IN (select DISTINCT StatusID from SalesBoardStatusLink where [Type] = 'Lead' AND SalesboardID = @SalesboardID))))
 
 Declare @LeadIDs Table    
 (    
@@ -228,7 +228,6 @@ LEFT JOIN (Select UserID, StaffID, FirstName, Surname From Users) AS LEADGEN1 ON
 
 WHERE
 ISNULL(LD.isDeal,0) = 0
--- AND LD.LeadID NOT IN (SELECT PipelineLeadFromId FROM COST_ESTIMATE_MASTER WHERE PipelineLeadFromId IS NOT NULL)
 AND ((ISNULL(@IsAdmin, 0) = 1) OR ((@IsSalesManager = 1 AND LD.DivisionID IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserId)) OR 
 (@IsSalesManager = 0 AND SALREP1.UserID = @UserId)))
 AND (@CompanyName IS NULL OR EN.Company like '%' + @CompanyName + '%' OR EC.Cell like '%' + @CompanyName + '%' OR EC.Phone1 like '%' + @CompanyName + '%' OR (EC.FirstName +' '+EC.Surname) like '%' + @CompanyName + '%' OR EC.Email like '%' + @CompanyName + '%')
@@ -236,7 +235,7 @@ AND (@SalesRepIDs IS NULL OR CharIndex(',' + convert(varchar, LD.SalesConsID) +'
 AND (@ProbabilityIDs IS NULL OR CharIndex(',' + convert(varchar, LD.ProbabilityID) +',' ,  ',' + @ProbabilityIDs + ',') > 0) 
 AND (@LeadFromIDs IS NULL OR CharIndex(',' + convert(varchar, LD.LeadFromID) +',' ,  ',' + @LeadFromIDs + ',') > 0) 
 AND (@DivisionIDs IS NULL OR CharIndex(',' + convert(varchar, LD.DivisionID) +',' ,  ',' + @DivisionIDs + ',') > 0) 
-AND ((@isSalesForcast = 1 AND ((@Status IS NULL AND LD.ExpectedCloseDate is NULL) OR (Month(LD.ExpectedCloseDate) = @Status AND Year(LD.ExpectedCloseDate) = @Year)) AND LD.StatusID != @DisqStatus)
+AND ((@isSalesForcast = 1 AND ((@Status IS NULL AND LD.ExpectedCloseDate is NULL) OR (Month(LD.ExpectedCloseDate) = @Status AND Year(LD.ExpectedCloseDate) = @Year)) AND (@DisqStatus is null or LD.StatusID != @DisqStatus))
 OR (@isSalesForcast = 0 AND (@Status IS NULL OR LD.StatusID = @Status)))
 AND (@DateFrom IS NULL OR CAST(LD.DateCreated as DATE) >= CAST(@DateFrom as DATE))
 AND (@DateTo IS NULL OR CAST(LD.DateCreated as DATE) <= CAST(@DateTo as DATE))
@@ -254,12 +253,6 @@ AND (@TypeList IS NULL OR charIndex(','+convert(varchar,LD.EntityTypeID)+',',','
 AND (@SubTypeList IS NULL OR charIndex(','+convert(varchar,LD.EntitySubTypeID)+',',','+@SubTypeList+',')>0)
 AND (@ABCList IS NULL OR CharIndex(','+ convert(varchar,LD.ABCcatid)+',',','+@ABCList+',')>0)
 AND (ISNULL(@MachineDetails,'') = '' OR LD.LeadID IN (select LeadID from @LeadIDs))
---AND ((@TimelineStatus IS NULL AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL) OR
---(@TimelineStatus IS NOT NULL AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatus+',')>0)) OR
---(@TimelineStatus IS NULL AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CAST(lst.Date as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateTo as DATE))) OR
---(@TimelineStatus IS NOT NULL AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where  CAST(lst.Date as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateTo as DATE) AND  CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatus+',')>0))
---)
-
 AND (@productofinterestcount = 0 OR (
  EXISTS 
     ( 
