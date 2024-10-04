@@ -1560,7 +1560,7 @@ AND ISNULL(@TicketID,0) = 0
    ur.UserID as CreatedBy,  
    'Created Ticket('+CONVERT(varchar, tk.ticketID)+')'+
    iif(tk.FleetInsuranceClaimID is not null and @fleetID is not null,'(Linked Claim:'+fc.ClaimDescription+')','') AS Description,  
-   '' AS Subject,  
+   tSubj AS Subject,  
    tk.DateCaptured as DateCreated,  
    tk.DateCaptured as Expr4,    
    '' AS Expr6,  
@@ -1584,7 +1584,82 @@ AND ISNULL(@TicketID,0) = 0
    on tk.FleetInsuranceClaimID=fc.FleetInsuranceClaimID
   WHERE (tk.ticketID =isnull(@TicketID,0) OR
   fc.FleetID=isnull(@fleetID,0))  
-  
+
+    UNION ALL
+
+	SELECT CONVERT(varchar, l.DocID) + '##Quote' AS [key],
+	l.CreatedBy as UserID,   
+   null as EntityID,  
+   '' as Company, 
+   null as EntityContactID,  
+   '' AS EntityContactIDStr,  
+   'Quote' AS Expr1,  
+   '' as Looup,
+   '' AS SubSubType,
+   ur.UserID as CreatedBy, 
+   l.Descr AS Description,   
+   '' AS Subject,   
+   l.DateCreated as DateCreated,   
+   l.DateCreated as Expr4,    
+   '' AS Expr6,   
+   null as DivID,   
+   ur.Firstname + ' ' + ur.Surname AS  Created_By,   
+   null as AssignedTo,   
+   0 AS Perc,   
+   CONVERT(int, l.DocID) AS ID,   
+   l.DateCreated AS StartDate,   
+   l.DateCreated AS EndDate,  
+   '' as LeadName,   
+   '' as DealName,  
+   '' as Location,  
+   '' as Comments,
+   '' as ModifiedBy,
+   '' as ModuleDetails
+	from Cost_Estimate_Master l
+	 LEFt JOIn Users ur   
+    on l.CreatedBy= ur.UserID 
+	LEFT JOIN Tickets t 
+	on l.DocID = t.CEDocID
+	where (@TicketID IS NOT NULL AND (l.TicketID = @TicketID OR t.ticketID = @TicketID))
+
+	UNION ALL
+
+	select  
+   CONVERT(varchar, tk.ticketID) + '##Ticket' AS [key],  
+   tk.LogByID as UserID,   
+   null as EntityID,  
+   '' as Company, 
+   null as EntityContactID,  
+   '' AS EntityContactIDStr,  
+   'Ticket' AS Expr1,  
+   '' as Looup,
+   '' AS SubSubType,
+   ur.UserID as CreatedBy,   
+   '' AS Description,   
+   tk.tSubj AS Subject,   
+   tk.DateCaptured as DateCreated,   
+   tk.DateCaptured as Expr4,    
+   '' AS Expr6,   
+   null as DivID,   
+   ur.Firstname + ' ' + ur.Surname AS  Created_By,   
+   null as AssignedTo,   
+   0 AS Perc,   
+   CONVERT(int, tk.ticketID) AS ID,   
+   tk.DateCaptured AS StartDate,   
+   tk.DateCaptured AS EndDate,  
+   '' as LeadName,   
+   '' as DealName,  
+   '' as Location,  
+   '' as Comments,
+   '' as ModifiedBy,
+   '' as ModuleDetails
+  from Tickets tk  
+  LEFt JOIn Users ur   
+   on tk.LogByID= ur.UserID 
+   left join COST_ESTIMATE_MASTER cem
+   on tk.ticketID=cem.TicketID
+  WHERE (@QuoteID IS NOT NULL AND (tk.CEDocID =@QuoteID OR cem.DocID = @QuoteID))
+ 
   UNION ALL --ACTION STATUS LOG--  
   
   select  
