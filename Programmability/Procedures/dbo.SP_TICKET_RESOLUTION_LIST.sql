@@ -15,9 +15,9 @@ AS
 BEGIN
 --Created by : MUBIN SAIYED
 --Created date : 2024/09/26
---Modified by : 
---Last modified :
---Comments    : 
+--Modified by : Hashir
+--Last modified : 07-Oct-2024
+--Comments    : Fix the Resolution Method
 select 
 tk.ticketID,
 et.Company,
@@ -30,7 +30,7 @@ into #TicketResolution
 from Tickets tk
 left join Entity et on tk.EntityID=et.EntityID
 left join lookup rt on tk.ResolutionType=rt.LookupID and rt.Class='ResolutionType'
-left join lookup rm on tk.ResolutionMethodID=rt.LookupID and rt.Class='ResolutionMethod'
+left join lookup rm on tk.ResolutionMethodID=rm.LookupID and rm.Class='ResolutionMethod'
 where (ISNULL(@CompletedFromDate,'') = '' OR (CAST(tk.DateCompleted as Date) >= CAST(@CompletedFromDate as Date)))
 and (ISNULL(@CompletedToDate,'') = '' OR (CAST(tk.DateCompleted as Date) <= CAST(@CompletedToDate as Date)))
 and (ISNULL(@ResolutionTypeList,'') = '' OR CharIndex(',' + convert(varchar,tk.ResolutionType ) +',' ,  ',' + @ResolutionTypeList + ',') > 0)
