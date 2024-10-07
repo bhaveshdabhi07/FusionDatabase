@@ -8,8 +8,8 @@ AS
 /***************************************************************************    
 Created by        :    Bhavesh Dabhi    
 Created date      :    20/03/2024    
-Last modified by  :    Bhavesh Dabhi
-Last modified     :    12/07/2024
+Last modified by  :    Mubin Saiyed
+Last modified     :    07/10/2024
 Comments		  :	   Added new columns in the SP 
 ***************************************************************************/    
 select     
@@ -160,7 +160,19 @@ s.TaxFromDate,
 s.WageTaxID,
 s.FathersName,
 s.ProvidentFundNumber,
-s.PanNumber
+s.PanNumber,
+s.SancNo,
+s.SancExpiryDate,
+s.NoValidSancNo,
+s.IndemnityNo,
+s.IndemnityExpiryDate,
+s.NoValidIndemnityNo,
+s.PermitNo,
+s.PermitExpiryDate,
+s.NoValidPermitNo,
+s.IsSexualOffender,
+s.MedicalAddional1,
+s.MedicalAddional2
 from Staff s    
 left join PerformanceMgmtKPA kpa on s.StaffID = kpa.StaffID    
 left join Users u on s.StaffID = u.StaffID    

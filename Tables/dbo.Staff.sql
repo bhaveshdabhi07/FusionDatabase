@@ -290,6 +290,18 @@
   [UIF] [varchar](20) NULL,
   [SDL] [varchar](20) NULL,
   [CompanyBenefits] [varchar](20) NULL,
+  [SancNo] [varchar](100) NULL,
+  [SancExpiryDate] [datetime] NULL,
+  [NoValidSancNo] [varchar](3) NULL,
+  [IndemnityNo] [varchar](100) NULL,
+  [IndemnityExpiryDate] [datetime] NULL,
+  [NoValidIndemnityNo] [varchar](3) NULL,
+  [PermitNo] [varchar](100) NULL,
+  [PermitExpiryDate] [datetime] NULL,
+  [NoValidPermitNo] [varchar](3) NULL,
+  [IsSexualOffender] [varchar](3) NULL,
+  [MedicalAddional1] [varchar](100) NULL,
+  [MedicalAddional2] [int] NULL,
   CONSTRAINT [PK_Staff] PRIMARY KEY CLUSTERED ([StaffID])
 )
 ON [PRIMARY]
@@ -314,6 +326,10 @@ GO
 CREATE INDEX [IX_Staff_StaffNum]
   ON [dbo].[Staff] ([StaffNum])
   ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[Staff]
+  ADD CONSTRAINT [FK_Staff_Lookup] FOREIGN KEY ([MedicalAddional2]) REFERENCES [dbo].[Lookup] ([LookupID])
 GO
 
 ALTER TABLE [dbo].[Staff]
