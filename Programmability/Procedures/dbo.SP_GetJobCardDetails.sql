@@ -7,9 +7,9 @@ AS
 -- Created By:			Unknown
 -- Date Created:		Unknown
 
--- Last Modified By:	Dylan Auton
--- Last Modified Date:  2023-05-30
--- Comments			:	made SP actually work, this was pathetic
+-- Last Modified By:	Hashir
+-- Last Modified Date:  07/10/2024
+-- Comments			:	uncomment - #JobDates 
 
 Declare @StartStatusID int= CONVERT(INT,isnull((select top 1 SettingValue from SystemSetting where SettingName = 'TECHNICIAN_JOBSTART_STATUS'),'-1')) 
 Declare @StopStatusID int = CONVERT(INT,isnull((select top 1 SettingValue from SystemSetting where SettingName = 'TECHNICIAN_JOBSTOP_STATUS'),'-1')) 
@@ -21,7 +21,7 @@ CAST(DATEDIFF(HOUR, MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END), M
     CAST(DATEDIFF(MINUTE, MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END), MAX(CASE WHEN jl.StatusID = @StopStatusID THEN Date END)) % 60 AS VARCHAR(10)) + ' min' AS JobDuration,
 CAST(DATEDIFF(HOUR, jb.DateAdded, MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END)) AS VARCHAR(10)) + ' hrs ' +
     CAST(DATEDIFF(MINUTE, jb.DateAdded, MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END)) % 60 AS VARCHAR(10)) + ' min' AS JobResponse
---into #JobDates
+into #JobDates
 from JobStatus_Log jl
 join Projects jb on jl.JobID=jb.ProjectID
 where (jl.StatusID=@StartStatusID or jl.StatusID=@StopStatusID) and jb.isJob=1 and jb.ProjectID=@ProjectID
