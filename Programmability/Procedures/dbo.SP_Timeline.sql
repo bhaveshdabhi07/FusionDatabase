@@ -37,9 +37,9 @@ AS
 /***************************************************************************  
 Created by        :      
 Created date      :      
-Last modified by  :     Bhavesh Dabhi  
-Last modified     :     2024/10/03  
-Comments   :     Resolved issue of displaying invoice history in booking timeline
+Last modified by  :     Bhavesh Dabhi
+Last modified     :     2024/10/04  
+Comments		  :     Corrected join for Onboarding validation and staff details table
 ***************************************************************************/  
 --DECLARE @IsDeal bit=NULL  
 --DECLARE @LeadId int=NULL  
@@ -2688,7 +2688,7 @@ AND s.Module = 'StaffBooking' AND s.DocID = @StaffCalendarID) OR
    '' as ModuleDetails
   from OnboardValidation ov  
   LEFt JOIn StaffDetails sd  
-   on ov.StaffDetailID = sd.CreatedBy  
+   on ov.StaffDetailID = sd.StaffDetailsID  
   Left Join Users u  
    on sd.CreatedBy = u.UserID  
   left join Staff s  
