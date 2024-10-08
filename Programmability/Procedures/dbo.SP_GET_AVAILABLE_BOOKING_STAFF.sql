@@ -160,7 +160,16 @@ Suburb varchar(100),
 Cell varchar(10),
 Email varchar(50),
 LastBookedDate datetime,
-IsPreferred bit
+IsPreferred bit,
+SancNo varchar(100),
+SancExpiryDate datetime,
+SancStatus varchar(20),
+IndemnityNo varchar(100),
+IndemnityExpiryDate datetime,
+IndemnityStatus varchar(20),
+PermitNo varchar(100),
+PermitExpiryDate datetime,
+PermitStatus varchar(20)
 )
 
 INSERT INTO #StaffList
@@ -188,7 +197,16 @@ ELSE 'No Availability Captured' END) as Status,
 s.Cell,
 s.Email,
 lbd.LastBookedDate,
-iif(ps.StaffID is null,'false','true') IsPreferred
+iif(ps.StaffID is null,'false','true') IsPreferred,
+s.SancNo,
+s.SancExpiryDate,
+IIF(s.SancExpiryDate IS NOT NULL,IIF(s.SancExpiryDate<=GETDATE(),'Expired','Valid'),'') SancStatus,
+s.IndemnityNo,
+s.IndemnityExpiryDate,
+IIF(s.IndemnityExpiryDate IS NOT NULL,IIF(s.IndemnityExpiryDate<=GETDATE(),'Expired','Valid'),'') IndemnityStatus,
+s.PermitNo,
+s.PermitExpiryDate,
+IIF(s.PermitExpiryDate IS NOT NULL,IIF(s.PermitExpiryDate<=GETDATE(),'Expired','Valid'),'') PermitStatus
 From Staff s
 left join #BookingList bl on s.StaffID = bl.StaffID
 left join #StaffAvailList al on s.StaffID = al.StaffID
