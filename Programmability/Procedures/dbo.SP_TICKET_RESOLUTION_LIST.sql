@@ -48,7 +48,7 @@ order by
 	CASE WHEN @SortBy = 4 AND @SortOrder = 'ASC'
             THEN tk.Company END ASC,
     CASE WHEN @SortBy = 4 AND @SortOrder = 'DESC'
-            THEN tk.Compaany END DESC,
+            THEN tk.Company END DESC,
 	CASE WHEN @SortBy = 5 AND @SortOrder = 'ASC'
             THEN tk.DateCaptured END ASC,
     CASE WHEN @SortBy = 5 AND @SortOrder = 'DESC'
