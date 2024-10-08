@@ -32,9 +32,9 @@ BEGIN
 	OR (sf.IndemnityExpiryDate<GETDATE() AND sf.IndemnityExpiryDate<@ExpiryDate)
 	OR (sf.PermitExpiryDate<GETDATE() AND sf.PermitExpiryDate<@ExpiryDate))
 	AND (ISNULL(@ReportTypes,'') = ''
-	OR (CharIndex(',Sanc No,' ,  ',' + @ReportTypes + ',') > 0 AND sf.SancExpiryDate is not null) 
+	OR ((CharIndex(',Sanc No,' ,  ',' + @ReportTypes + ',') > 0 AND sf.SancExpiryDate is not null) 
 	OR (CharIndex(',Permits,' ,  ',' + @ReportTypes + ',') > 0 AND sf.PermitExpiryDate is not null)
-	OR (CharIndex(',Indemnity,' ,  ',' + @ReportTypes + ',') > 0 AND sf.IndemnityNo is not null))
+	OR (CharIndex(',Indemnity,' ,  ',' + @ReportTypes + ',') > 0 AND sf.IndemnityNo is not null)))
 	AND (ISNULL(@Divisions,'') = '' OR CharIndex(',' + convert(varchar,sf.Departmentid) +',' ,  ',' + @Divisions + ',') > 0)
 	AND (@IsAlreadyExpired='false' OR (sf.SancExpiryDate<GETDATE() OR sf.IndemnityExpiryDate<GETDATE() OR sf.PermitExpiryDate<GETDATE()))
 END
