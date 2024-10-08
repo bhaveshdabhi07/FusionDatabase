@@ -16,8 +16,8 @@ BEGIN
 --Created by : MUBIN SAIYED
 --Created date : 2024/09/26
 --Modified by : Hashir
---Last modified : 07-Oct-2024
---Comments    : Fix the Resolution Method
+--Last modified : 08-Oct-2024
+--Comments    : Fixed the Resolution Description
 select 
 tk.ticketID,
 et.Company,
@@ -25,7 +25,7 @@ tk.DateCaptured,
 tk.DateCompleted,
 rt.Value ResolutionType,
 rm.Value ResolutionMethod,
-tk.TicketDescription
+tk.tResults as 'TicketDescription'
 into #TicketResolution
 from Tickets tk
 left join Entity et on tk.EntityID=et.EntityID
@@ -48,7 +48,7 @@ order by
 	CASE WHEN @SortBy = 4 AND @SortOrder = 'ASC'
             THEN tk.Company END ASC,
     CASE WHEN @SortBy = 4 AND @SortOrder = 'DESC'
-            THEN tk.Company END DESC,
+            THEN tk.Compaany END DESC,
 	CASE WHEN @SortBy = 5 AND @SortOrder = 'ASC'
             THEN tk.DateCaptured END ASC,
     CASE WHEN @SortBy = 5 AND @SortOrder = 'DESC'

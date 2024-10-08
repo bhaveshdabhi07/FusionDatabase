@@ -37,9 +37,9 @@ AS
 /***************************************************************************  
 Created by        :      
 Created date      :      
-Last modified by  :     Bhavesh Dabhi
-Last modified     :     2024/10/04  
-Comments		  :     Corrected join for Onboarding validation and staff details table
+Last modified by  :     Hashir
+Last modified     :     2024/10/08  
+Comments		  :     Added Resolution Method
 ***************************************************************************/  
 --DECLARE @IsDeal bit=NULL  
 --DECLARE @LeadId int=NULL  
@@ -142,7 +142,8 @@ SELECT DISTINCT
   A_1.Company as ClientName,  
   A_1.EntityContactIDStr as ContactName,
   A_1.ModifiedBy,
-  A_1.ModuleDetails
+  A_1.ModuleDetails,
+  A_1.ResolutionMethod
 FROM              
   (  
   SELECT          
@@ -191,7 +192,8 @@ THEN 'Lead:'+CONVERT(varchar(10),A.LeadID)
 WHEN A.DealID is not null
 THEN 'Deal:'+CONVERT(varchar(10),A.DealID)
 ELSE ''
-END as ModuleDetails
+END as ModuleDetails,
+'' as ResolutionMethod
   FROM Activity A  
   LEFT JOIN Entity E  
    ON A.EntityID = E.EntityID  
@@ -279,7 +281,8 @@ THEN 'Lead:'+CONVERT(varchar(10),CL.LeadID)
 WHEN CL.DealID is not null
 THEN 'Deal:'+CONVERT(varchar(10),CL.DealID)
 ELSE ''
-END as ModuleDetails
+END as ModuleDetails,
+'' as ResolutionMethod
   FROM CallLog CL  
   LEFT JOIN (SELECT EntityContactID, EntityID,FirstName,Surname FROM EntityContact) EC  
    ON CL.EntityContactID = EC.EntityContactID  
@@ -373,7 +376,8 @@ THEN 'Lead:'+CONVERT(varchar(10),A.LeadID)
 WHEN A.DealID is not null
 THEN 'Deal:'+CONVERT(varchar(10),A.DealID)
 ELSE ''
-END as ModuleDetails
+END as ModuleDetails,
+'' as ResolutionMethod
   FROM Appointment A  
   LEFT JOIN Entity E  
    ON A.EntityID = E.EntityID  
@@ -462,7 +466,8 @@ THEN 'Lead:'+CONVERT(varchar(10),N.LeadID)
 WHEN N.DealID is not null
 THEN 'Deal:'+CONVERT(varchar(10),N.DealID)
 ELSE ''
-END as ModuleDetails
+END as ModuleDetails,
+'' as ResolutionMethod
   FROM Notes N  
   LEFT JOIN Entity E  
    ON N.EntityID = E.EntityID  
@@ -529,7 +534,8 @@ END as ModuleDetails
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from LeadStatusLog l  
   left join Entity E  
    ON l.EntityID = E.EntityID  
@@ -572,7 +578,8 @@ AND ISNULL(@TicketID,0) = 0
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from TASK_BILLING_STATUS_LOG l  
   left join Lookup ns  
    on l.NewStatusID = ns.LookupID  
@@ -614,7 +621,8 @@ AND ISNULL(@TicketID,0) = 0
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from COST_ESTIMATE_MASTER cm  
   LEFt JOIn Users ur  
    on (cm.CreatedBy= ur.UserID)  
@@ -651,7 +659,8 @@ AND ISNULL(@TicketID,0) = 0
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from COST_ESTIMATE_MASTER cm  
   LEFt JOIn Users ur  
    on (cm.ModifiedBy= ur.UserID)  
@@ -687,7 +696,8 @@ AND ISNULL(@TicketID,0) = 0
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from DEBTOR_MASTER cm  
   LEFt JOIn Users ur  
    on (cm.CreatedBy= ur.UserID)  
@@ -723,7 +733,8 @@ AND ISNULL(@TicketID,0) = 0
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from DEBTOR_MASTER cm  
   LEFt JOIn Users ur  
    on (cm.ModifiedBy= ur.UserID)  
@@ -759,7 +770,8 @@ AND ISNULL(@TicketID,0) = 0
    null as Location,  
    ll.Value as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from JobTechnicianTimesheet l  
   Left Join JobTechnicianStatus_Log TL  
    ON L.TechnicianTimesheetID = TL.JobTechnicianTimesheetID  
@@ -808,7 +820,8 @@ AND ISNULL(@TicketID,0) = 0
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from Projects prj  
   LEFt JOIn Users ur  
    on prj.CreatedBy= ur.UserID  
@@ -846,7 +859,8 @@ AND ISNULL(@TicketID,0) = 0
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from StaffCalendar prj  
   LEFt JOIn Users ur  
    on prj.CreatedBy= ur.UserID  
@@ -882,7 +896,8 @@ AND ISNULL(@TicketID,0) = 0
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from StaffCalendar prj  
   join StaffCalendarLinkDocs scld on prj.StaffCalendarID = scld.StaffCalendarID
   join DEBTOR_MASTER DM on scld.DebtorMasterID = DM.DocID
@@ -920,7 +935,8 @@ AND ISNULL(@TicketID,0) = 0
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from LeaveStatus_Log prj  
   LEFt JOIn Users ur  
    on prj.UserID= ur.UserID  
@@ -956,7 +972,8 @@ AND ISNULL(@TicketID,0) = 0
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from ClaimStatus_Log prj  
   LEFt JOIn Users ur  
    on prj.UserID= ur.UserID  
@@ -989,7 +1006,8 @@ AND ISNULL(@TicketID,0) = 0
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from IsotopMovementLog l  
   left join Lookup ns  
    on l.LocationID = ns.LookupID  
@@ -1030,7 +1048,8 @@ AND ISNULL(@TicketID,0) = 0
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from AccMANUFACTURE l  
   Left join AccMANUFACTURE_MATERIALS aman on l.DocID = aman.DocID
   Left Join Users u on l.CreatedBy = u.UserID
@@ -1066,7 +1085,8 @@ AND ISNULL(@TicketID,0) = 0
    l.GeoLocation as Location,  
    l.Comments as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from JobStatus_Log l  
   join Projects p on l.JobID = p.ProjectID
   left join Entity E  
@@ -1136,7 +1156,8 @@ AND ISNULL(@TicketID,0) = 0
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from JobDetailLog l  
   Left Join Users u  
    on l.UserID = u.UserID  
@@ -1175,7 +1196,8 @@ AND ISNULL(@TicketID,0) = 0
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from JobDetailLog l  
   Left Join Users u  
    on l.UserID = u.UserID  
@@ -1213,7 +1235,8 @@ AND ISNULL(@TicketID,0) = 0
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from ticketStatus_log l  
   left join Entity E  
    ON l.EntityID = E.EntityID  
@@ -1255,7 +1278,8 @@ AND ISNULL(@TicketID,0) = 0
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from ticketStatus_log l  
   left join Entity E  
    ON l.EntityID = E.EntityID  
@@ -1297,7 +1321,8 @@ AND ISNULL(@TicketID,0) = 0
    '' as Location,  
    l.Type as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from ticketStatus_log l  
   left join Entity E  
    ON l.EntityID = E.EntityID  
@@ -1353,7 +1378,8 @@ AND ISNULL(@TicketID,0) = 0
    '' as Location,  
    l.Type as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from ticketStatus_log l  
   left join Entity E  
    ON l.EntityID = E.EntityID  
@@ -1413,7 +1439,8 @@ AND ISNULL(@TicketID,0) = 0
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from ticketStatus_log l  
   left join Entity E  
    ON l.EntityID = E.EntityID  
@@ -1454,7 +1481,8 @@ AND ISNULL(@TicketID,0) = 0
    '' as Location,  
    l.Reason as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from assignto_logs l  
   Left Join Users u  
    on l.ChangedBy = u.UserID  
@@ -1494,7 +1522,8 @@ AND ISNULL(@TicketID,0) = 0
    '' as Location,  
    l.Reason as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from assignto_logs l  
   Left Join Users u  
    on l.ChangedBy = u.UserID  
@@ -1534,8 +1563,10 @@ AND ISNULL(@TicketID,0) = 0
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+rm.Value ResolutionMethod
   from Tickets l  
+  left join lookup rm on l.ResolutionMethodID=rm.LookupID and rm.Class='ResolutionMethod'
   left join Entity E  
    ON l.EntityID = E.EntityID  
   Left Join Users u  
@@ -1576,8 +1607,10 @@ AND ISNULL(@TicketID,0) = 0
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
-  from Tickets tk  
+   '' as ModuleDetails,
+   rm.Value as ResolutionMethod
+  from Tickets tk
+  left join lookup rm on tk.ResolutionMethodID=rm.LookupID and rm.Class='ResolutionMethod'
   LEFt JOIn Users ur  
    on tk.LogByID= ur.UserID
    left join FleetInsuranceClaim fc
@@ -1614,7 +1647,8 @@ AND ISNULL(@TicketID,0) = 0
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
 	from Cost_Estimate_Master l
 	 LEFt JOIn Users ur   
     on l.CreatedBy= ur.UserID 
@@ -1652,7 +1686,8 @@ AND ISNULL(@TicketID,0) = 0
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from Tickets tk  
   LEFt JOIn Users ur   
    on tk.LogByID= ur.UserID 
@@ -1690,7 +1725,8 @@ AND ISNULL(@TicketID,0) = 0
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from ActivityOutcomeLog al  
   left join lookup nw  
    on al.NewOutcomeID = nw.LookupID  
@@ -1736,7 +1772,8 @@ AND ISNULL(@TicketID,0) = 0
    (CASE WHEN ed.Name IS NOT NULL THEN ed.Path + '/' + ed.Name ELSE null END) as Location,  
    ed.Description as Comments ,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from EntityDocument ed  
   left join Entity E  
    ON ed.EntityID = E.EntityID  
@@ -1798,7 +1835,8 @@ Union All
    '' as Location,  
    '' as Comments ,
     mo.FirstName + ' ' + mo.Surname as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from Notes elc
   join EntityDocument ed  
   ON elc.EmailLogID = ed.EntityDocumentID
@@ -1841,7 +1879,8 @@ UNION ALL
    '' as Location,  
    '' as Comments ,
     mo.FirstName + ' ' + mo.Surname as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from Notes elc
   join EmailSentLog e  
   ON elc.EmailLogID = e.EmailSentLogID
@@ -1886,7 +1925,9 @@ UNION ALL
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
+
   from DisciplinaryDetailLog l  
   Left Join Users u  
    on l.UserID = u.UserID  
@@ -1924,7 +1965,8 @@ UNION ALL
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from DevAppointment d  
   left join Entity E  
    ON d.EntityID = E.EntityID  
@@ -1966,7 +2008,8 @@ UNION ALL
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from EmailSentLog e  
   left join Entity EE  
    ON e.EntityID = EE.EntityID  
@@ -2019,7 +2062,8 @@ UNION ALL
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from SMSLog s  
   join Users usr  
    on usr.UserID= s.SMSUserID  
@@ -2072,7 +2116,8 @@ AND s.Module = 'StaffBooking' AND s.DocID = @StaffCalendarID) OR
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from OnboardStatus_Log l  
   Left Join Users u  
    on l.UserID = u.UserID  
@@ -2110,7 +2155,8 @@ AND s.Module = 'StaffBooking' AND s.DocID = @StaffCalendarID) OR
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from StaffDisciplinaryStatus_Log l  
   left join Staff s  
    on l.UserID = s.StaffID  
@@ -2154,7 +2200,8 @@ AND s.Module = 'StaffBooking' AND s.DocID = @StaffCalendarID) OR
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from OppertunityStatusLog l  
   LEFT JOIN dbo.Opportunities  opp  
    on l.oppertunityID = opp.OpportunityID  
@@ -2200,7 +2247,8 @@ AND s.Module = 'StaffBooking' AND s.DocID = @StaffCalendarID) OR
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from MachineStatus_Log l  
   left join Staff s  
    on l.UserID = s.StaffID  
@@ -2240,7 +2288,8 @@ AND s.Module = 'StaffBooking' AND s.DocID = @StaffCalendarID) OR
    '' as Location,  
    l.Reason as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from StaffBookingStatus_Log l  
     left join Users u  
    on l.UserID = u.UserID  
@@ -2281,7 +2330,8 @@ AND s.Module = 'StaffBooking' AND s.DocID = @StaffCalendarID) OR
    '' as Location,  
    l.Reason as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from assignto_logs l  
   Left Join Users u  
    on l.ChangedBy = u.UserID  
@@ -2342,7 +2392,8 @@ AND s.Module = 'StaffBooking' AND s.DocID = @StaffCalendarID) OR
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from MachineDetailLog l  
   left join Staff s  
    on l.UserID = s.StaffID  
@@ -2378,7 +2429,8 @@ AND s.Module = 'StaffBooking' AND s.DocID = @StaffCalendarID) OR
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from Register r  
   LEFt JOIn StaffDetails sd  
    on (r.ID = sd.CreatedBy)  
@@ -2418,7 +2470,8 @@ AND s.Module = 'StaffBooking' AND s.DocID = @StaffCalendarID) OR
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from StaffDisciplinary sd  
   LEFt JOIn Users ur  
    on (ur.StaffID= sd.StaffID)  
@@ -2458,7 +2511,8 @@ AND s.Module = 'StaffBooking' AND s.DocID = @StaffCalendarID) OR
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from StaffContinualPerformance scp  
   LEFt JOIn Staff s  
    on (s.StaffID= scp.AddedBy)  
@@ -2498,7 +2552,8 @@ AND s.Module = 'StaffBooking' AND s.DocID = @StaffCalendarID) OR
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from Staff s  
   LEFt JOIn Users u  
    on (s.StaffID= u.StaffID)  
@@ -2535,7 +2590,8 @@ AND s.Module = 'StaffBooking' AND s.DocID = @StaffCalendarID) OR
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from StaffDates s  
   LEFt JOIn Users u  
    on (s.AddedBy= u.UserID)  
@@ -2571,7 +2627,8 @@ AND s.Module = 'StaffBooking' AND s.DocID = @StaffCalendarID) OR
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from CommonAuditLog s  
   LEFt JOIn Users u  
    on s.UpdatedBy= u.UserID  
@@ -2608,7 +2665,8 @@ AND s.Module = 'StaffBooking' AND s.DocID = @StaffCalendarID) OR
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from StaffCalendar s  
   LEFt JOIn Users u  
    on s.StaffID= u.StaffID  
@@ -2646,7 +2704,8 @@ AND s.Module = 'StaffBooking' AND s.DocID = @StaffCalendarID) OR
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from OTP_Messages sd  
   JOIN Documents d  
    on sd.TempID = d.DocumentID  
@@ -2685,7 +2744,8 @@ AND s.Module = 'StaffBooking' AND s.DocID = @StaffCalendarID) OR
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from OnboardValidation ov  
   LEFt JOIn StaffDetails sd  
    on ov.StaffDetailID = sd.StaffDetailsID  
@@ -2725,7 +2785,8 @@ AND s.Module = 'StaffBooking' AND s.DocID = @StaffCalendarID) OR
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from FleetStatus_Log l  
   Left Join Users u  
    on l.UserID = u.UserID  
@@ -2763,7 +2824,8 @@ AND s.Module = 'StaffBooking' AND s.DocID = @StaffCalendarID) OR
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from COST_ESTIMATE_STATUS_LOG l  
   Left Join Users u  
    on l.UserID = u.UserID  
@@ -2801,7 +2863,8 @@ AND s.Module = 'StaffBooking' AND s.DocID = @StaffCalendarID) OR
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from DEBTOR_STATUS_LOG l  
   Left Join Users u  
    on l.UserID = u.UserID  
@@ -2839,7 +2902,8 @@ AND s.Module = 'StaffBooking' AND s.DocID = @StaffCalendarID) OR
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from LeaveStatus_Log l  
   Left Join Users u  
    on l.UserID = u.UserID  
@@ -2877,7 +2941,8 @@ AND s.Module = 'StaffBooking' AND s.DocID = @StaffCalendarID) OR
    '' as Location,  
    '' as Comments,
    '' as ModifiedBy,
-   '' as ModuleDetails
+   '' as ModuleDetails,
+'' as ResolutionMethod
   from ClaimStatus_Log l  
   Left Join Entity et  
    on l.EntityID = et.EntityID
