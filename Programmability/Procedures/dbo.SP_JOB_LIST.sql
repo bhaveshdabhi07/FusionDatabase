@@ -245,7 +245,7 @@ Begin
   Insert into @JobIDs      
   select ProjectID from JobTechnician jt where       
   CharIndex(',' + convert(varchar,jt.StaffID ) +',' ,  ',' + @JobTechniciansParam + ',') > 0      
-End      
+End   
       
 if(@Additional3Param is not null and @Additional3Param != '')      
 Begin      
@@ -359,7 +359,9 @@ CREATE TABLE #TEMP
     CreatedBy VARCHAR(4000),      
     JobEngineerID int,      
     JobEngineer VARCHAR(4000),      
-    JobEngineerPicture VARCHAR(4000),      
+    JobEngineerPicture VARCHAR(4000), 
+	EngineerIDs VARCHAR(4000), 
+	EngineersWithImages VARCHAR(4000), 
     [Address] NVARCHAR(MAX),      
   [AddressID] int,      
  ProjectID int,    
@@ -487,7 +489,18 @@ P.Vehicle,
  ISNULL(CRB.FirstName,'') + ISNULL(' ' + CRB.Surname,'') as [CreatedBy],      
  JENG.UserID as [JobEngineerID],      
  ISNULL(JENG.FirstName,'') + ISNULL(' ' + JENG.Surname,'') as [JobEngineer],      
- JENGS.StaffPicture as [JobEngineerPicture],      
+ JENGS.StaffPicture as [JobEngineerPicture], 
+  [JobEngineers] = JSON_VALUE(      
+       REPLACE(      
+        (Select _ = CONVERT(varchar,JT.UserID) From JobEngineer JT Where JT.ProjectID = P.ProjectID FOR JSON PATH)      
+        ,'"},{"_":"',','),'$[0]._'),     
+ [EngineersWithImages] = JSON_VALUE(      
+        REPLACE(      
+         (Select _ = CAST(s.Firstname +' '+ s.Surname +'~'+ ISNULL(s.StaffPicture,'') + '~' + CAST(JT.UserID as varchar(10)) AS VARCHAR(max)) From JobEngineer JT
+		 Join Users U ON JT.UserID = U.UserID 
+		 Join Staff S ON U.StaffID = S.StaffID 
+		 Where JT.ProjectID = P.ProjectID FOR JSON PATH)      
+         ,'"},{"_":"',', '),'$[0]._'), 
  (select top 1 ISNULL(Address1,'')+' '+ISNULL(Address2,'')+' '+ISNULL(Address3,'')+' '+ISNULL(City,'')      
   +' '+ISNULL(Region,'')+' ' +ISNULL(Code,'')+' '+ISNULL(Country,'')+' '+ISNULL(Address4,'')      
   from JobAddress ja      
