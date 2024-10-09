@@ -8,9 +8,9 @@ AS
 /***************************************************************************
 Created by        :     Mubin Saiyed
 Created date      :     2023/07/12
-Last modified by  :     Hemendra Vanpariya
-Last modified     :     2024/08/09
-Comments		  :		Changed Carrier Type as per Lookup
+Last modified by  :     Himanshu Sharma
+Last modified     :     2024/10/07
+Comments		  :		Added StatusID
 ***************************************************************************/
 BEGIN
 Declare @VehicleTypeID int=(select Top 1 LookupID from Lookup where Class='ODODescType' and Value='Vehicle')
@@ -70,6 +70,7 @@ bd.FuelSaver,
 bd.ManufactureDate,
 bd.LicenseExp,
 st.Value StatusName,
+st.LookupID as StatusID,
 bd.FullDescription,
 ft.Value FridgeTypeName,
 fm.Value FridgeMakeName,
