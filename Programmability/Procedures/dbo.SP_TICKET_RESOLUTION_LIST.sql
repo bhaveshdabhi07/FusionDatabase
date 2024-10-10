@@ -16,8 +16,8 @@ BEGIN
 --Created by : MUBIN SAIYED
 --Created date : 2024/09/26
 --Modified by : Hashir
---Last modified : 07-Oct-2024
---Comments    : Fix the Resolution Method
+--Last modified : 08-Oct-2024
+--Comments    : Fixed the Resolution Description
 select 
 tk.ticketID,
 et.Company,
@@ -25,7 +25,7 @@ tk.DateCaptured,
 tk.DateCompleted,
 rt.Value ResolutionType,
 rm.Value ResolutionMethod,
-tk.TicketDescription
+tk.tResults as 'TicketDescription'
 into #TicketResolution
 from Tickets tk
 left join Entity et on tk.EntityID=et.EntityID
