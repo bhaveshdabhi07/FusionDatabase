@@ -146,6 +146,10 @@ join StaffCalendar sc on sbd.StaffCalendarID = sc.StaffCalendarID
 where sc.EntityID=@EntityID
 Group by sbd.StaffID 
 
+Declare @SancPermitTypeID int=(select top 1 LookupID from Lookup where Class='PermitType' and Value='Sanc')
+Declare @PermitTypeID int=(select top 1 LookupID from Lookup where Class='PermitType' and Value='Permit')
+Declare @IndemnityPermitTypeID int=(select top 1 LookupID from Lookup where Class='PermitType' and Value='Indemnity')
+
 IF OBJECT_ID(N'tempdb..#StaffList', 'U') IS NOT NULL BEGIN DROP TABLE #StaffList END
 CREATE TABLE #StaffList
 (
@@ -198,16 +202,19 @@ s.Cell,
 s.Email,
 lbd.LastBookedDate,
 iif(ps.StaffID is null,'false','true') IsPreferred,
-s.SancNo,
-s.SancExpiryDate,
-IIF(s.SancExpiryDate IS NOT NULL,IIF(s.SancExpiryDate<=GETDATE(),'Expired','Valid'),'') SancStatus,
-s.IndemnityNo,
-s.IndemnityExpiryDate,
-IIF(s.IndemnityExpiryDate IS NOT NULL,IIF(s.IndemnityExpiryDate<=GETDATE(),'Expired','Valid'),'') IndemnityStatus,
-s.PermitNo,
-s.PermitExpiryDate,
-IIF(s.PermitExpiryDate IS NOT NULL,IIF(s.PermitExpiryDate<=GETDATE(),'Expired','Valid'),'') PermitStatus
+sn.PermitValue SancNo,
+sn.ExpiryDate SancExpiryDate,
+IIF(sn.ExpiryDate IS NOT NULL,IIF(sn.ExpiryDate<=CONVERT(date, GETDATE()),'Expired','Valid'),'') SancStatus,
+ind.PermitValue IndemnityNo,
+ind.ExpiryDate IndemnityExpiryDate,
+IIF(ind.ExpiryDate IS NOT NULL,IIF(ind.ExpiryDate<=CONVERT(date, GETDATE()),'Expired','Valid'),'') IndemnityStatus,
+pn.PermitValue PermitNo,
+pn.ExpiryDate PermitExpiryDate,
+IIF(pn.ExpiryDate IS NOT NULL,IIF(pn.ExpiryDate<=CONVERT(date, GETDATE()),'Expired','Valid'),'') PermitStatus
 From Staff s
+LEFT JOIN StaffPermits sn on s.StaffID=sn.StaffID and sn.PermitTypeID=@SancPermitTypeID
+LEFT JOIN StaffPermits pn on s.StaffID=pn.StaffID and pn.PermitTypeID=@PermitTypeID
+LEFT JOIN StaffPermits ind on s.StaffID=ind.StaffID and ind.PermitTypeID=@IndemnityPermitTypeID
 left join #BookingList bl on s.StaffID = bl.StaffID
 left join #StaffAvailList al on s.StaffID = al.StaffID
 left join #StaffNotAvailList nal on s.StaffID = nal.StaffID
