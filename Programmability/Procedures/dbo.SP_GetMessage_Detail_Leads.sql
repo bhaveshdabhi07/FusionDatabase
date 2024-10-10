@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE Procedure [dbo].[SP_GetMessage_Detail_Leads] (
 @StaffID int,
 @Type int)
@@ -11,8 +8,8 @@ AS
 --SET @StaffID = 1
 --Created by         :      Freddy Schlechter
 --Created date             :      2019/06/27 19:26
---Last modified by   :      Bhavesh Dabhi
---Last modified            :       2019/09/06 13:00
+--Last modified by   :      Hashir
+--Last modified            :       2024/10/10
 BEGIN
 SELECT DISTINCT
 LD.LeadID,
@@ -20,7 +17,7 @@ E.Company AS [CompanyName],
 EC.FirstName + ' ' + EC.Surname AS [ContactName],
 LD.LeadName AS [LeadName],
 L.Value AS [LeadStatus],
-(select StatusColor from StatusViewColumn where ClassType = 'leadstatus' AND isListStatus = 1 AND StatusID = LD.StatusID AND (UserID = u.UserID OR RoleID = u.UserlevelID)) as [StatusColor]
+(select top 1 StatusColor from StatusViewColumn where ClassType = 'leadstatus' AND isListStatus = 1 AND StatusID = LD.StatusID AND (UserID = u.UserID OR RoleID = u.UserlevelID) order by StatusViewColumnID desc) as [StatusColor]
 From LeadDetails LD
 Left Join Entity E
 ON LD.EntityID = E.EntityID
