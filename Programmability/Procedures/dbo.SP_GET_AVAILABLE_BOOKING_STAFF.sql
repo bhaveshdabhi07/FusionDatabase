@@ -146,9 +146,9 @@ join StaffCalendar sc on sbd.StaffCalendarID = sc.StaffCalendarID
 where sc.EntityID=@EntityID
 Group by sbd.StaffID 
 
-Declare @SancPermitTypeID int=(select top 1 LookupID from Lookup where Class='PermitType' and Value='Sanc')
-Declare @PermitTypeID int=(select top 1 LookupID from Lookup where Class='PermitType' and Value='Permit')
-Declare @IndemnityPermitTypeID int=(select top 1 LookupID from Lookup where Class='PermitType' and Value='Indemnity')
+Declare @SancPermitTypeID int=(select top 1 LookupID from Lookup where Class='StaffPermitType' and Value='Sanc')
+Declare @PermitTypeID int=(select top 1 LookupID from Lookup where Class='StaffPermitType' and Value='Permit')
+Declare @IndemnityPermitTypeID int=(select top 1 LookupID from Lookup where Class='StaffPermitType' and Value='Indemnity')
 
 IF OBJECT_ID(N'tempdb..#StaffList', 'U') IS NOT NULL BEGIN DROP TABLE #StaffList END
 CREATE TABLE #StaffList
