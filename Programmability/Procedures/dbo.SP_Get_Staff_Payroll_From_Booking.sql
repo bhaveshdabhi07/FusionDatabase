@@ -4,12 +4,12 @@ CREATE PROCEDURE [dbo].[SP_Get_Staff_Payroll_From_Booking]
 (
 @StartDate datetime = null,
 @EndDate datetime = null,
-@DivisionID nvarchar(max) = null,
-@CreatedBy nvarchar(max) = null,
-@Status nvarchar(max) = null,
+@DivisionID varchar(8000) = null,
+@CreatedBy varchar(8000) = null,
+@Status varchar(8000) = null,
 @ClientName varchar(500) = null,
-@BookingIDs nvarchar(max) = null,
-@Assignee nvarchar(max) = null,
+@BookingIDs varchar(8000) = null,
+@Assignee varchar(8000) = null,
 @TimesheetCreatedStartDate datetime = null,
 @TimesheetCreatedEndDate datetime = null
 )
