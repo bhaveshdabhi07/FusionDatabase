@@ -36,7 +36,13 @@
   [SubTypeID] [int] NULL,
   [StatusID] [int] NULL,
   [FleetInspectionHistoryID] [int] NULL,
+  [AnsweredByID] [int] NULL,
+  [AnsweredDate] [datetime] NULL,
   CONSTRAINT [PK_JobChecklist] PRIMARY KEY CLUSTERED ([JobChecklistID])
 )
 ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[JobChecklist]
+  ADD CONSTRAINT [FK_JobChecklist_Users] FOREIGN KEY ([AnsweredByID]) REFERENCES [dbo].[Users] ([UserID])
 GO
