@@ -63,9 +63,9 @@ Initially Created date      :     2019/06/17
 Recreated By      : Freddy       
 Recreated Date    : 27/08/2021      
       
-Last modified by   : Jarod       
-Last modified      : 25/06/2024      
-Comments           : Corrected the ordering in this SP
+Last modified by   : Hemendra       
+Last modified      : 14/10/2024      
+Comments           : Added Address Filter
 ***************************************************************************/      
       
       
@@ -659,6 +659,8 @@ Left Join Entity INVENT
 	group by jl.JobID,jb.DateAdded
  ) jd
  on P.ProjectID = jd.JobID
+ Left Join EntityAddress Ed      
+ ON E.EntityID = Ed.EntityID
 where P.isJob = 1       
 AND (@IsAdminParam = 1 OR @CanSeeAllJobs = 'TRUE' OR E.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))      
       
@@ -755,7 +757,7 @@ and (@HoldingCompanyParam is Null OR @HoldingCompanyParam = '' OR HOLENT.Company
       
 and (@MachineDetailsParam is null or @MachineDetailsParam = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))      
       
-and (@RNSParam is null or @RNSParam = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))      
+and (@RNSParam is null or @RNSParam = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs) OR   CONCAT(ED.Address1,' ',ED.Address2,' ',ED.Address3,' ',ED.city,' ',ED.country,' ',ED.code) LIKE '%'+@RNSParam+'%')      
       
 AND(ISNULL(@SearchParam,'') = '' OR (CHARINDEX(@SearchParam,E.Company + ' ' + CAST(P.ProjectID AS VARCHAR) + /*' ' + V.JobTechnicians +*/ ' ' + P.ProjectNotes) > 0) )      
       
@@ -763,10 +765,11 @@ AND (@QuoteDescriptionParam IS NULL OR Convert(varchar(50), cem.DocID) LIKE '%'+
       
 and (@ProjectNameParam IS NULL OR Convert(varchar(50), p.ProjectID) LIKE '%'+@ProjectNameParam+'%' OR p.ProjectNum LIKE '%'+@ProjectNameParam+'%')      
       
+
 and (@Text is null or @Text = '' OR P.ProjectNotes LIKE '%'+@Text+'%' OR P.ClientPO LIKE '%'+@Text+'%' OR P.ProjectName LIKE '%'+@Text+'%'      
  OR E.Company LIKE '%'+@Text+'%' OR LSTAT.Value LIKE '%'+@Text+'%' OR typ.Value LIKE '%'+@Text+'%' OR styp.Value LIKE '%'+@Text+'%'      
   OR JTYPE.Value LIKE '%'+@Text+'%' OR JMAN.Firstname LIKE '%'+@Text+'%' OR JMAN.Surname LIKE '%'+@Text+'%' OR JENGS.Firstname LIKE '%'+@Text+'%'      
-   OR JENGS.Surname LIKE '%'+@Text+'%' OR JSTYPE.Value LIKE '%'+@Text+'%')      
+   OR JENGS.Surname LIKE '%'+@Text+'%' OR JSTYPE.Value LIKE '%'+@Text+'%' )      
       
 DECLARE @DynamicSQL AS NVARCHAR (1000)      
 DECLARE @Colname AS VARCHAR(100)      
