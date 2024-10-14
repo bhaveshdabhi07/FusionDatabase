@@ -8,8 +8,8 @@ AS
 /***************************************************************************    
 Created by        :    Bhavesh Dabhi    
 Created date      :    20/03/2024    
-Last modified by  :    Bhavesh Dabhi
-Last modified     :    12/07/2024
+Last modified by  :    Mubin Saiyed
+Last modified     :    07/10/2024
 Comments		  :	   Added new columns in the SP 
 ***************************************************************************/    
 select     
@@ -160,7 +160,10 @@ s.TaxFromDate,
 s.WageTaxID,
 s.FathersName,
 s.ProvidentFundNumber,
-s.PanNumber
+s.PanNumber,
+s.IsSexualOffender,
+s.MedicalAdditional1,
+s.MedicalAdditional2
 from Staff s    
 left join PerformanceMgmtKPA kpa on s.StaffID = kpa.StaffID    
 left join Users u on s.StaffID = u.StaffID    
@@ -169,6 +172,6 @@ left join Staff appr2 on s.Appr2 = appr2.StaffID
 left join Staff appr3 on s.Appr3 = appr3.StaffID    
 left join Staff clappr1 on s.ClaimAppr1 = clappr1.StaffID    
 left join Staff clappr2 on s.ClaimAppr2 = clappr2.StaffID    
-left join Staff clappr3 on s.ClaimAppr3 = clappr3.StaffID    
+left join Staff clappr3 on s.ClaimAppr3 = clappr3.StaffID 
 where s.StaffID = @StaffID
 GO

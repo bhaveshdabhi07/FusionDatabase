@@ -256,9 +256,9 @@
   [Rehire] [int] NULL,
   [StaffSiloID] [int] NULL,
   [PositionTypeId] [int] NULL,
-  [ExportTimesheetReportsToCSV] [bit] NULL DEFAULT (1),
+  [ExportTimesheetReportsToCSV] [bit] NULL CONSTRAINT [DF__Staff__ExportTim__6FD7BE62] DEFAULT (1),
   [CanOverrideSOQty] [bit] NULL,
-  [IsOverrideGoodsReceivedNotes] [bit] NULL DEFAULT (0),
+  [IsOverrideGoodsReceivedNotes] [bit] NULL CONSTRAINT [DF__Staff__IsOverrid__70CBE29B] DEFAULT (0),
   [Additional1] [varchar](500) NULL,
   [Additional2] [varchar](500) NULL,
   [Additional3] [varchar](500) NULL,
@@ -290,6 +290,9 @@
   [UIF] [varchar](20) NULL,
   [SDL] [varchar](20) NULL,
   [CompanyBenefits] [varchar](20) NULL,
+  [IsSexualOffender] [bit] NULL,
+  [MedicalAdditional1] [varchar](100) NULL,
+  [MedicalAdditional2] [int] NULL,
   CONSTRAINT [PK_Staff] PRIMARY KEY CLUSTERED ([StaffID])
 )
 ON [PRIMARY]
@@ -314,6 +317,10 @@ GO
 CREATE INDEX [IX_Staff_StaffNum]
   ON [dbo].[Staff] ([StaffNum])
   ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[Staff]
+  ADD CONSTRAINT [FK_Staff_Lookup] FOREIGN KEY ([MedicalAdditional2]) REFERENCES [dbo].[Lookup] ([LookupID])
 GO
 
 ALTER TABLE [dbo].[Staff]
