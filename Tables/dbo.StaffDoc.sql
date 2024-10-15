@@ -11,6 +11,7 @@
   [OnboardingID] [int] NULL,
   [DocumentTemplateID] [int] NULL,
   [ModifiedBy] [int] NULL,
+  [ExpiryDate] [datetime] NULL,
   CONSTRAINT [PK_StaffDoc] PRIMARY KEY CLUSTERED ([StaffDocId])
 )
 ON [PRIMARY]

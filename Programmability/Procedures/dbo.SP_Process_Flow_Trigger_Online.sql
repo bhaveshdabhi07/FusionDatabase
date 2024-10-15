@@ -12,9 +12,9 @@ AS
 
 --Created by		:      Bhavesh Dabhi
 --Created date      :      2021/06/24 13:10
---Modified by		:      Dylan
---Last modified     :      2024/08/27
---Comment			:	   added default for client and supplier to email entity email if no contact
+--Modified by		:      Bhavesh Dabhi
+--Last modified     :      2024/10/15
+--Comment			:	   added document process flow
 
 /*
 --SP Test Params
@@ -97,6 +97,37 @@ BEGIN
 				) A
 		ON A.[TicketAddressID] = TTA.[TicketAddressID]
 	WHERE T.TicketID = @TriggerID 
+END
+
+--TICKET
+IF lower(@TriggerArea) = 'document' 
+BEGIN
+	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes],[Address] , [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode] )
+	SELECT DISTINCT  @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
+	null as DivID  ,ed.EntityID, ed.EntityContactID, null as SupplierID, null as SupplierContactID,
+	null as UserID,cb.UserID, null  as [ManagerUserID], U.UserID as [ClientManagerUserID], 
+	'frmLogDocument' as [FormName], ed.EntityDocumentID, LS.Value as [Status], LT.Value as [Type], ed.Description, A.[Address],
+	1 as [RequiresDelivery],  A.[DeliveryAddress], A.City, A.Region, A.Country, A.Code
+	FROM EntityDocument ed
+	LEFT JOIN (SELECT * FROM EntityContact) EC
+		ON ed.EntityContactID = EC.EntityContactID 
+	LEFT JOIN (SELECT EntityID, SalesConsID FROM Entity) E
+		ON ed.EntityID = E.EntityID 
+	LEFT JOIN (SELECT UserID, StaffID FROM Users) U
+		ON E.SalesConsID = U.StaffID 
+	LEFT JOIN (SELECT UserID, StaffID FROM Users) cb
+		ON ed.staffid = cb.StaffID 
+	LEFT JOIN Lookup LS 
+		ON ed.DocumentStatus = LS.LookupID 
+	LEFT JOIN Lookup LT 
+		ON ed.DocTypeID = LT.LookupID 
+	LEFT JOIN (SELECT EntityID, MAx(EntityAddressID) as [EntityAddressID] FROM EntityAddress where AddressType like '%Phys%' or AddressType like '%deliver%' OR AddressType like '%street%' Group By EntityID ) EA
+		ON E.EntityID = EA.EntityID 
+	LEFT JOIN (SELECT EntityAddressID,[EntityID], (isnull(Address1,'') + isnull(' ' + Address2,'') + isnull(' ' + Address3,'') + isnull(', ' + City,'') + isnull(', ' + Region,'')) as [Address] ,
+				isnull(Address1,'') + isnull(' ' + Address2,'') + isnull(' ' + Address3,'') as [DeliveryAddress], City, Region, Country, Code 
+				FROM EntityAddress ) A
+		ON  EA.EntityAddressID = A.EntityAddressID 
+	WHERE ed.EntityDocumentID = @TriggerID 
 END
 
 --Appointments
