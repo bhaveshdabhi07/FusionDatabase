@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE PROCEDURE [dbo].[SP_Stock_Available_Batch_List] (@StockID int,@TextSearch varchar(200),@DateCompleted datetime = NULL, @ContainerID int)
+CREATE PROCEDURE [dbo].[SP_Stock_Available_Batch_List] (@StockID int,@TextSearch varchar(200), @ContainerID int, @DateCompleted datetime = NULL)
 AS
 
 ------------------------------------------------------
