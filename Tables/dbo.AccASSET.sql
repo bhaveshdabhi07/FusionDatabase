@@ -33,6 +33,7 @@
   [DateReturned] [datetime] NULL,
   [GPSLocation] [varchar](100) NULL,
   [SupplierID] [int] NULL,
+  [RestrictToContainerID] [int] NULL,
   CONSTRAINT [PK_AccASSET] PRIMARY KEY CLUSTERED ([AssetID])
 )
 ON [PRIMARY]
@@ -85,4 +86,8 @@ GO
 
 ALTER TABLE [dbo].[AccASSET]
   ADD CONSTRAINT [FK_AccASSET_StockID] FOREIGN KEY ([StockID]) REFERENCES [dbo].[AccStock] ([StockID])
+GO
+
+ALTER TABLE [dbo].[AccASSET]
+  ADD CONSTRAINT [FK_AssetContainer] FOREIGN KEY ([RestrictToContainerID]) REFERENCES [dbo].[LinkLookup] ([LinkLookupID])
 GO
