@@ -30,11 +30,11 @@ Created by        :
 
 Created date      :     
 
-Last modified by  :     Himanshu Sharma
+Last modified by  :     Hemanshu
 
-Last modified     :     2024/09/25
+Last modified     :     2019/07/15
 
-Comments		  :     Added CreatedByPicture and ReceivedByPicture
+Comments		  :     Add Company name parameter
 
 ***************************************************************************/
 Begin
@@ -43,12 +43,8 @@ FROM  (select ROW_NUMBER() OVER (order by DocID) AS 'RowNumber',Count(*) Over() 
 CreatedBy,DateCreated,DateCompleted,DocType,DocStatus,PreviousDocID,ClientID,CostPriceEx,FromContainerID,
 ToContainerID,CreatedName,AuthorisedName,DivisionID,DivisionName,ClientName,FromContainerName,ToContainerName,
 Qty,ProcessedBy as ReceivedBy,StockCode,StockDescription,ClientPO as Reference,Memo as Comments,
-Comments as CompletionsComments,SCP.StaffPicture as CreatedByPicture,SRP.StaffPicture as ReceivedByPicture
+Comments as CompletionsComments
 FROM V_STOCK_TRANSFERLIST
-LEFT JOIN (SELECT ss.StaffPicture, u.UserID FROM Staff ss join Users u on ss.StaffID = u.StaffID) AS SCP
-      ON SCP.UserID = CreatedBy
-LEFT JOIN (SELECT ss.StaffPicture, u.UserID FROM Staff ss join Users u on ss.StaffID = u.StaffID) AS SRP
-      ON SRP.UserID = ProcessedBy
 where (@DateFrom IS NULL OR DateCreated >= @DateFrom)
 and (@DateTo IS NULL OR DateCreated < @DateTo)
 and ((@DocNoCodeDesc IS NULL OR StockCode like '%'+ @DocNoCodeDesc + '%') or

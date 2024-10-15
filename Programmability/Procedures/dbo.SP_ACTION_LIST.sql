@@ -121,8 +121,8 @@ A.ActivityOutcomeID,
 A.AddedByID,
 A.Type,
 A.ActivityType as ActionType,
-ISNULL((select TOP 1 Color from ActionStatusMapping where UserID = @UserID AND StatusID = A.ActivityTypeID AND ActionGroupID=A.ActionSectionID AND ClassType = 'activity type'),
-			ISNULL((select TOP 1 Color from ActionStatusMapping where RoleID = @RoleID AND StatusID = A.ActivityTypeID AND ActionGroupID=A.ActionSectionID AND ClassType = 'activity type'),'#000000')) as ActivityTypeColor,
+ISNULL((select TOP 1 Color from ActionStatusMapping where UserID = @UserID AND StatusID = A.ActivityTypeID AND ClassType = 'activity type'),
+			ISNULL((select TOP 1 Color from ActionStatusMapping where RoleID = @RoleID AND StatusID = A.ActivityTypeID AND ClassType = 'activity type'),'#000000')) as ActivityTypeColor,
 A.Company,
 A.Contact,
 A.ActivityOutcome as Outcome,
@@ -138,11 +138,9 @@ A.LeadName,
 A.DealName,
 A.CompanyEmail,
 A.ActionSection,
-ISNULL((select TOP 1 Color from ActionStatusMapping where UserID = @UserID AND StatusID = A.ActivityOutcomeID AND ActionGroupID=A.ActionSectionID AND ClassType = 'actoutcome'),
-			ISNULL((select TOP 1 Color from ActionStatusMapping where RoleID = @RoleID AND StatusID = A.ActivityOutcomeID AND ActionGroupID=A.ActionSectionID AND ClassType = 'actoutcome'),'#000000')) as StatusColor,
+ISNULL((select TOP 1 Color from ActionStatusMapping where UserID = @UserID AND StatusID = A.ActivityOutcomeID AND ClassType = 'actoutcome'),
+			ISNULL((select TOP 1 Color from ActionStatusMapping where RoleID = @RoleID AND StatusID = A.ActivityOutcomeID AND ClassType = 'actoutcome'),'#000000')) as StatusColor,
 A.ActionSectionID,
-ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = A.ActionSectionID AND ClassType = 'actiongroup'),
-			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleID AND StatusID = A.ActionSectionID AND ClassType = 'actiongroup'),'#000000')) as ActionSectionColor,
 A.LastModifiedDate,
 A.ModifiedUser,
 A.ModifiedByPicture,
@@ -222,7 +220,15 @@ lEFT JOIN
 COUNT(*) as Count from #tmptbl p group by p.ActionSectionID) SLCOUNT
 ON SL.StatusID=SLCOUNT.ActionSectionID
 order by SVC.Position
-END
-END
 
+
+select 
+l.LookupID as StatusID,
+ISNULL(svc.StatusColor,'#000000') as StatusColor
+from lookup l 
+left join (select * from StatusViewColumn where ISNULL(isListStatus,0) = 1 AND RoleID = @RoleID AND ClassType = 'actiongroup') svc
+on svc.StatusID = l.LookupID
+where (@IsAdmin = 1 AND Class='actiongroup') OR (@IsAdmin = 0 AND LookupID IN (select ActionGroupID from @ActionGroupIDs))
+END
+END
 GO

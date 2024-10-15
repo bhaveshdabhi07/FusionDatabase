@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE   View [dbo].[V_QUOTE_LIST]
+CREATE View [dbo].[V_QUOTE_LIST]
 AS
 select 
 qtmaster.DocID, 
@@ -83,8 +83,7 @@ qtmaster.OrderTypeID,
 qtmaster.OrderTypeID2,
 OT.Value as OrderType,
 OTT.Value as OrderType2,
-qtmaster.IsQlinkEdit,
-qtmaster.TicketID
+qtmaster.IsQlinkEdit
 from COST_ESTIMATE_MASTER qtmaster
 join  Entity ent
 on qtmaster.EntityID = ent.EntityID
@@ -181,6 +180,5 @@ OTT.Value,
 SALCO.StaffID,
 SALCO.Firstname,
 SALCO.Surname,
-qtmaster.IsQlinkEdit,
-qtmaster.TicketID
+qtmaster.IsQlinkEdit
 GO

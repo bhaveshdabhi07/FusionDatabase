@@ -22,7 +22,6 @@
   [Order] [int] NULL,
   [UserLevelID] [int] NULL,
   [IsUserSignature] [bit] NULL,
-  [IsRequireScan] [bit] NULL,
   CONSTRAINT [PK_CustomFields] PRIMARY KEY CLUSTERED ([CustomFieldID])
 )
 ON [PRIMARY]

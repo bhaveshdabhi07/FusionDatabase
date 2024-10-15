@@ -80,14 +80,9 @@
   [StorageName] [uniqueidentifier] NULL,
   [StaffBookingDateID] [int] NULL,
   [LeaveID] [int] NULL,
-  [PremiseID] [int] NULL,
   CONSTRAINT [PK_EntityDocuments] PRIMARY KEY CLUSTERED ([EntityDocumentID])
 )
 ON [PRIMARY]
-GO
-
-ALTER TABLE [dbo].[EntityDocument]
-  ADD CONSTRAINT [FK_EntityDocument_AddPremises] FOREIGN KEY ([PremiseID]) REFERENCES [dbo].[AddPremises] ([ID])
 GO
 
 ALTER TABLE [dbo].[EntityDocument]

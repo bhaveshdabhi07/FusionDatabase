@@ -54,6 +54,8 @@
   [PalletTypeID] [int] NULL,
   [ReasonID] [int] NULL,
   [FleetID] [int] NULL,
+  [Overtime] [int] NULL,
+  [AdditionalCrew] [int] NULL,
   CONSTRAINT [PK_TRIP_DETAIL] PRIMARY KEY CLUSTERED ([DocID])
 )
 ON [PRIMARY]

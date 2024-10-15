@@ -107,6 +107,8 @@
   [RequiresBestBeforeDate] [bit] NULL,
   [RequiresExpiryDate] [bit] NULL,
   [OnHold] [bit] NULL,
+  [QuarantineDays] [int] NULL,
+  [RequireQuarantine] [bit] NULL,
   CONSTRAINT [PK_AccStock] PRIMARY KEY CLUSTERED ([StockID])
 )
 ON [PRIMARY]

@@ -15,8 +15,8 @@ AS
 --Created By : Bhavesh Dabhi    
 --Created Date : 2021-05-06    
 --Modified By : Bhavesh Dabhi    
---Modified Date : 2024-10-08    
---Comments : Removed salesboard name before status    
+--Modified Date : 2021-06-15    
+--Comments : Added filter for start date and enddate    
 ----------------------------------------------------------    
     
 BEGIN    
@@ -72,7 +72,7 @@ select distinct(l.LookupID) ,
 
   END,
 
-ISNULL(l.Value, ISNULL(lll.Value,'')) as Name,    
+(CASE WHEN l.Class = 'DealStatus' AND sslink.LinkID IS NOT NULL THEN sb.Value + ' - ' ELSE '' END) + ISNULL(l.Value, ISNULL(lll.Value,'')) as Name,    
 ISNULL(l.LookupID, lll.LinkLookupID) as ID,    
 ll.ModuleID,    
 ISNULL(l.info,'') as Info,    
@@ -80,7 +80,9 @@ ISNULL(l.info2,0) as Info2,
 ISNULL(ll.IsLinkedLookup,0) as IsLinkedLookup    
 from LinkedLookupModules ll    
 left join Lookup l on ll.LookupClass = l.Class    
-left join LinkLookup lll on ll.LookupClass = lll.class  
+left join LinkLookup lll on ll.LookupClass = lll.class    
+left join SalesBoardStatusLink sslink on l.LookupID = sslink.StatusID    
+left join Lookup sb on sslink.SalesBoardID = sb.LookupID    
 where (l.LookupID IS NOT NULL OR lll.LinkLookupID IS NOT NULL)    
 AND (@ModuleID IS NULL OR ll.ModuleID = @ModuleID)    
 AND (@Class IS NULL OR ll.DisplayName LIKE '%'+@Class+'%' OR l.Class LIKE '%'+@Class+'%' OR lll.class LIKE '%'+@Class+'%')    

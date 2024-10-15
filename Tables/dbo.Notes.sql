@@ -40,7 +40,6 @@
   [StaffID] [int] NULL,
   [StaffCalendarID] [int] NULL,
   [EmailLogID] [int] NULL,
-  [ChecklistTemplateID] [int] NULL,
   CONSTRAINT [PK_Notes] PRIMARY KEY CLUSTERED ([NoteID])
 )
 ON [PRIMARY]
@@ -69,8 +68,4 @@ GO
 CREATE INDEX [IX_NoteTypeID]
   ON [dbo].[Notes] ([NoteTypeID])
   ON [PRIMARY]
-GO
-
-ALTER TABLE [dbo].[Notes]
-  ADD CONSTRAINT [FK_Notes_JobCheckListTemplate] FOREIGN KEY ([ChecklistTemplateID]) REFERENCES [dbo].[JobCheckListTemplate] ([JobCheckListTemplateId])
 GO

@@ -13,8 +13,8 @@ AS
 --Created by		:      Hal Fynn
 --Created date      :      2016/09/20 14:58 
 --Modified by		:      Bhavesh Dabhi
---Last modified     :      2024/09/25 12:46
---Comment			:	   Added document flow code for quote
+--Last modified     :      2024/08/21 12:46
+--Comment			:	   Added Lead and Deal document flow code
 
 /*
 --SP Test Params
@@ -44,8 +44,7 @@ DECLARE @DivID as bigint
 
 
 SET @TriggerStatus = LTRIM(RTRIM(@TriggerStatus))
-DECLARE @LeadEnableSalesboard varchar(50) = (select TOP 1 SettingValue from SystemSetting where SettingName = 'ENABLE_SALES_BOARD_LEAD')
-DECLARE @DealEnableSalesboard varchar(50) = (select TOP 1 SettingValue from SystemSetting where SettingName = 'ENABLE_SALES_BOARD')
+
 
 --For the returned IDs of newly created records
 DECLARE @NewIDs as Table
@@ -99,9 +98,7 @@ CREATE TABLE #MasterTable
     [Country] varchar(8000),
     [Code] varchar(8000),
     [DeliveryDate] Datetime,
-	LeadID int,
-	TicketID int,
-	QuoteID int
+	LeadID int
 )
 
 
@@ -148,9 +145,7 @@ CREATE TABLE #DetailTable
     StockSubType varchar(8000),
     WaybillNum varchar(50),
     ETADate datetime null,
-	LeadID int,
-	TicketID int,
-	QuoteID int
+	LeadID int
 )
 --Conditions table used for selection criteria
 DECLARE @ConditionsTable TABLE
@@ -370,8 +365,7 @@ Get the trigger documents details and put it into a generic Master table:
             [Region],
             [Country],
             [Code],
-            [DeliveryDate],
-			[QuoteID]
+            [DeliveryDate]
         )
         SELECT DM.DocID,
                DM.DocID,
@@ -407,8 +401,7 @@ Get the trigger documents details and put it into a generic Master table:
                DM.[Region],
                DM.[Country],
                DM.[Code],
-               DM.DeliveryDate,
-			   DM.DocID
+               DM.DeliveryDate
         FROM COST_ESTIMATE_MASTER DM
             LEFT JOIN
             (SELECT * FROM DocumentFlow WHERE DocumentFlowID = @DocumentFlowID) DF
@@ -580,14 +573,12 @@ Get the trigger documents details and put it into a generic Master table:
                DF.NamedFrom,
                DF.FutureDated
         FROM LeadDetails LD
-		LEFT JOIN Lookup sb
-		on LD.SalesboardID = sb.LookupID
             LEFT JOIN Lookup st
                 ON LD.StatusID = st.LookupID
             LEFT JOIN
             (SELECT * FROM DocumentFlow WHERE DocumentFlowID = @DocumentFlowID) DF
                 ON @TriggerDocument = DF.TriggerDocument
-                   AND (CASE WHEN (ISNULL(LD.isDeal,0) = 1 AND @DealEnableSalesboard = 'TRUE') OR (ISNULL(LD.isDeal,0) = 0 AND @LeadEnableSalesboard = 'TRUE') THEN sb.Value + ' - ' ELSE '' END) + st.Value like DF.TriggerStatus
+                   AND st.Value like DF.TriggerStatus
         WHERE LD.LeadID = @TriggerDocID
               AND DF.DocumentFlowID is not null
               AND (
@@ -634,8 +625,7 @@ Get the trigger documents details and put it into a generic Master table:
             [City],
             [Region],
             [Country],
-            [Code],
-			[TicketID]
+            [Code]
         )
         SELECT T.TicketID,
                T.TicketID,
@@ -671,8 +661,7 @@ Get the trigger documents details and put it into a generic Master table:
                TA.City,
                TA.[Region],
                TA.[Country],
-               TA.[Code],
-			   T.TicketID
+               TA.[Code]
         FROM Tickets T
             LEFT JOIN Lookup LS
                 ON T.tStatus = LS.LookupID
@@ -2442,8 +2431,7 @@ Use the generic MASTER  tables to insert data into the target section's MASTER t
                 [City],
                 [Region],
                 [Country],
-                [Code],
-				[TicketID]
+                [Code]
             )
             OUTPUT INSERTED.[DocID],
                    @CurrentDocID
@@ -2476,8 +2464,7 @@ Use the generic MASTER  tables to insert data into the target section's MASTER t
                    MT.[City],
                    MT.[Region],
                    MT.[Country],
-                   MT.[Code],
-				   MT.[TicketID]
+                   MT.[Code]
             FROM #MasterTable MT
                 LEFT JOIN
                 (
@@ -3324,7 +3311,7 @@ Use the generic MASTER  tables to insert data into the target section's MASTER t
                    GetDate(),
                    MT.DivisionID,
                    MT.Ref,
-                   MT.QuoteID,
+                   null,
                    MT.Ref,
                    null,
                    0 as [IsComplete],
@@ -3362,134 +3349,6 @@ Use the generic MASTER  tables to insert data into the target section's MASTER t
                         (SELECT StaffID, IsTicketManager, Departmentid FROM Staff) S
                             ON U.StaffID = S.StaffID
                     WHERE isnull(S.isTicketManager, 0) = 1
-                    GROUP BY S.Departmentid
-                ) TM
-                    ON TM.DivID = MT.DivisionID
-            WHERE MT.TempDocID = @CurrentDocID
-        -- No line item details so no need to import from #DetailsTable
-        END
-
-		IF @NewDocumentType in ( 'Lead' )
-        BEGIN
-            INSERT INTO LeadDetails
-            (
-                SalesConsID,
-                EntityID,
-                LeadName,
-                Notes,
-                StatusID,
-                EntityContactID,
-                DateCreated,
-                CreatedBy,
-                LeadFromID,
-                ExpectedCloseDate,
-                DivisionID,
-				isDeal
-            )
-            OUTPUT INSERTED.[LeadID],
-                   @CurrentDocID
-            INTO @NewIDs
-            SELECT TM.UserID,
-                   isnull(MT.EntityID, MT.SupplierEntityID),
-                   MT.Ref,
-                   MT.Notes,
-                   TS.LookupID,
-                   MT.EntityContactID,
-                   getdate(),
-                   @CreatedBy,
-                   TT.LookupID,
-                   GetDate(),
-                   MT.DivisionID,
-				   0
-            FROM #MasterTable MT
-                LEFT JOIN
-                (
-                    SELECT top 1
-                        *
-                    FROM lookup
-                    where class = 'LeadStatus'
-                          AND IsDefault = 1
-                ) TS
-                    ON TS.IsDefault = 1
-                LEFT JOIN
-                (
-                    SELECT top 1
-                        *
-                    FROM lookup
-                    where class = 'LeadFrom'
-                          AND IsDefault = 1
-                ) TT
-                    ON TT.IsDefault = 1
-                LEFT JOIN
-                (
-                    SELECT max(S.StaffID) as [UserID],
-                           S.Departmentid as [DivID]
-                    FROM Staff S
-                    WHERE isnull(S.isSalesConsultant, 0) = 1
-                    GROUP BY S.Departmentid
-                ) TM
-                    ON TM.DivID = MT.DivisionID
-            WHERE MT.TempDocID = @CurrentDocID
-        -- No line item details so no need to import from #DetailsTable
-        END
-
-		IF @NewDocumentType in ( 'Deal' )
-        BEGIN
-            INSERT INTO LeadDetails
-            (
-                SalesConsID,
-                EntityID,
-                LeadName,
-                Notes,
-                StatusID,
-                EntityContactID,
-                DateCreated,
-                CreatedBy,
-                LeadFromID,
-                ExpectedCloseDate,
-                DivisionID,
-				isDeal
-            )
-            OUTPUT INSERTED.[LeadID],
-                   @CurrentDocID
-            INTO @NewIDs
-            SELECT TM.UserID,
-                   isnull(MT.EntityID, MT.SupplierEntityID),
-                   MT.Ref,
-                   MT.Notes,
-                   TS.LookupID,
-                   MT.EntityContactID,
-                   getdate(),
-                   @CreatedBy,
-                   TT.LookupID,
-                   GetDate(),
-                   MT.DivisionID,
-				   1
-            FROM #MasterTable MT
-                LEFT JOIN
-                (
-                    SELECT top 1
-                        *
-                    FROM lookup
-                    where class = 'DealStatus'
-                          AND IsDefault = 1
-                ) TS
-                    ON TS.IsDefault = 1
-                LEFT JOIN
-                (
-                    SELECT top 1
-                        *
-                    FROM lookup
-                    where class = 'DealFrom'
-                          AND IsDefault = 1
-                ) TT
-                    ON TT.IsDefault = 1
-                LEFT JOIN
-                (
-                    SELECT max(S.StaffID) as [UserID],
-                           S.Departmentid as [DivID]
-                    FROM Staff S
-                    WHERE isnull(S.isSalesConsultant, 0) = 1
                     GROUP BY S.Departmentid
                 ) TM
                     ON TM.DivID = MT.DivisionID
@@ -3771,6 +3630,7 @@ Move to the next document
                @CreatedBy,
                @NewDocumentType,
                @NewPKID
+
 
         SET @CurrentDocID =
         (

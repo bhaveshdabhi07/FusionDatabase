@@ -76,7 +76,6 @@ SELECT
 	EAD.GPSDirection,
 	E.AccStatID,
 	E.EntityCreatorID,
-	E.TypeID,
 	CT.Value as CompanyType,
 	machineLink.MachineConfigID as MachineID,
 	ISNULL(mchine.Serialno + ' - ','') + mchine.MachineDescription as Machine

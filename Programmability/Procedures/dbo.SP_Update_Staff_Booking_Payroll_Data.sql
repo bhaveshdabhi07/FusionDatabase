@@ -18,9 +18,9 @@ AS
 /***************************************************************************  
 Created by        :      
 Created date      :      
-Last modified by  :     Bhavesh Dabhi
-Last modified     :     2024/09/20  
-Comments		  :     Added Status Log for staff booking status update
+Last modified by  :     Mubin Saiyed  
+Last modified     :     2024/05/24  
+Comments    :     solved payroll status update issue  
 ***************************************************************************/
 Declare @JobRoleIDs Table    
 (    
@@ -97,12 +97,6 @@ BEGIN
 	
 		IF(@TotalDates = @TotalPostedDates)
 		BEGIN
-
-			Declare @OldStaffCalendarStatusID int = (select StaffCalendarStatusID from StaffCalendar where StaffCalendarID = @bookingid)
-
-			insert into StaffBookingStatus_Log(StaffCalendarID,OldStatusID,NewStatusID,Date,UserID)
-			values(@bookingid,@OldStaffCalendarStatusID,@PayrollStaffBookingStatus,GETDATE(),@UserID)
-
 			update StaffCalendar
 			set StaffCalendarStatusID = @PayrollStaffBookingStatus
 			where StaffCalendarID = @bookingid

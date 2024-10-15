@@ -11,8 +11,8 @@ as
 Created by        :     
 Created date      :     
 Last modified by  :     Bhavesh Dabhi 
-Last modified     :     2024/09/17
-Comments		  :		Added division condition for system setting
+Last modified     :     2024/09/05
+Comments		  :		Added division userlevel config also added divisionID parameter
 ***************************************************************************/
 Begin
 Declare @StaffID int
@@ -27,7 +27,6 @@ begin try
 	DECLARE @StaffFormName varchar(500)
 	DECLARE @StaffDefaultStatus varchar(500)
 	DECLARE @FieldForUserName varchar(50)
-	DECLARE @EnableDivisionUserlevellink varchar(50)
 
 	DECLARE @ConvertInterviewStatus varchar(500)
 	DECLARE @ConvertInterviewStatusID int
@@ -54,18 +53,8 @@ begin try
 	set @OnboardFormName = (select TOP 1 SettingValue from SystemSetting where SettingName = 'UDF_ONBOARD_FORM_NAME')
 	set @StaffFormName = (select TOP 1 SettingValue from SystemSetting where SettingName = 'UDF_STAFF_FORM_NAME')
 	set @StaffDefaultStatus = (select TOP 1 SettingValue from SystemSetting where SettingName = 'STAFF_DEFAULT_STATUS')
-	set @EnableDivisionUserlevellink = (select TOP 1 SettingValue from SystemSetting where SettingName = 'ENABLE_DIVISION_USERLEVEL_LINKING')
 
-	IF(@EnableDivisionUserlevellink = 'TRUE')
-	BEGIN
-		set @ConvertInterviewStatus = (select TOP 1 SettingValue from OnboardDivisionStatusSettingMapping dss 
-		join SystemSetting ss on dss.SystemSettingID = ss.Id where ss.SettingName = 'STATUS_FOR_CONVERT' AND dss.DivisionID = @DefaultDivision)
-	END
-
-	IF(ISNULL(@ConvertInterviewStatus,'') = '')
-	BEGIN
-		set @ConvertInterviewStatus = (select TOP 1 SettingValue from SystemSetting where SettingName = 'STATUS_FOR_CONVERT')
-	END
+	set @ConvertInterviewStatus = (select TOP 1 SettingValue from SystemSetting where SettingName = 'STATUS_FOR_CONVERT')
 	set @ConvertInterviewStatusID = (CASE WHEN ISNULL(@ConvertInterviewStatus,'') = '' THEN NULL ELSE Convert(int,@ConvertInterviewStatus) END)
 	set @ConvertInterviewBoardID = (select TempID from Lookup where LookupID = @ConvertInterviewStatusID)
 

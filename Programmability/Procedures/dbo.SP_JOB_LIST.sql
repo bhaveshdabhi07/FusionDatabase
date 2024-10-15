@@ -63,9 +63,9 @@ Initially Created date      :     2019/06/17
 Recreated By      : Freddy       
 Recreated Date    : 27/08/2021      
       
-Last modified by   : Hemendra       
-Last modified      : 14/10/2024      
-Comments           : Added Address Filter
+Last modified by   : Jarod       
+Last modified      : 25/06/2024      
+Comments           : Corrected the ordering in this SP
 ***************************************************************************/      
       
       
@@ -294,11 +294,7 @@ Begin
       
     Insert into @tblJobStatus      
        select LookupID from ClientUserConfig where UserID = @UserIDParam AND Type = 'JobStatus'      
-End
-
---Getting Job Duration and Job Start
-Declare @StartStatusID int= CONVERT(INT,isnull((select top 1 SettingValue from SystemSetting where SettingName = 'TECHNICIAN_JOBSTART_STATUS'),'-1')) 
-Declare @StopStatusID int = CONVERT(INT,isnull((select top 1 SettingValue from SystemSetting where SettingName = 'TECHNICIAN_JOBSTOP_STATUS'),'-1')) 
+End      
       
 IF OBJECT_ID('tempdb.dbo.#TEMP', 'U') IS NOT NULL      
   DROP TABLE #TEMP;      
@@ -398,13 +394,7 @@ CREATE TABLE #TEMP
     TechnicianDroppedOffID int,      
      TechnicianReceivedID int,  
      Additional3 NVARCHAR(MAX),  
-  Additional3IDs NVARCHAR(MAX),
-   JobStartDate NVARCHAR(50),
-  JobStopDate NVARCHAR(50), 
-  JobDurationDate datetime,
-  JobResponseDate datetime,
-  JobDuration NVARCHAR(50),
-  JobResponse NVARCHAR(50)
+  Additional3IDs NVARCHAR(MAX)  
 )      
       
 Insert Into #TEMP      
@@ -521,7 +511,7 @@ P.Vehicle,
  JSTYPE.LinkLookupID as [JobSubTypeID],      
  PRIO.LookupID as [PriorityID],      
  JTYPE.Colour as [JobTypeColor],      
- isnull(JSTYPE.Colour,'#000000') as [JobSubTypeColor],      
+ '#000000' as [JobSubTypeColor],      
  CRBS.StaffPicture as [CreatedByPicture],      
  PRIO.Colour as [PriorityColor],      
  dbo.JobHasActivity(P.ProjectID,@UserIDParam, @IsAdminParam) as [JobHasActivity],      
@@ -574,13 +564,7 @@ Additional3 = JSON_VALUE(
 Additional3IDs = JSON_VALUE(      
          REPLACE(      
           (Select _ = ISNULL(ad.Value,'') From SubLinkLookup ad Where ad.Class = 'JobAdditional3' AND ad.LinkedTo = P.ProjectID FOR JSON PATH)      
-          ,'"},{"_":"',', '),'$[0]._'),
-IIF(jd.JobStartDate IS NULL,'',FORMAT(jd.JobStartDate, 'dd/MM/yyyy hh:mm tt')) AS JobStartDate,
-IIF(jd.JobStopDate IS NULL,'',FORMAT(jd.JobStopDate, 'dd/MM/yyyy hh:mm tt')) AS JobStopDate,
-jd.JobDurationDate,
-jd.JobResponseDate,
-jd.JobDuration,
-jd.JobResponse
+          ,'"},{"_":"',', '),'$[0]._')   
 From Projects P      
 Left Join Lookup LSTAT      
  ON P.ProjectStateID = LSTAT.LookupID      
@@ -641,26 +625,7 @@ Left Join AccStock AST
 Left Join Entity INVENT      
  ON P.InvoiceEntityID = INVENT.EntityID     
  Left Join Projects PROJ      
- ON P.CreatedFromProjectID = PROJ.ProjectID 
- Left Join (
- select 
-	JobID,
-	MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END) AS JobStartDate,
-	MAX(CASE WHEN jl.StatusID = @StopStatusID THEN Date END) AS JobStopDate,
-	(MAX(CASE WHEN jl.StatusID = @StopStatusID THEN Date END)-MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END)) AS JobDurationDate,
-	(MAX(CASE WHEN jl.StatusID = @StopStatusID THEN Date END)-MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END)) AS JobResponseDate,
-	CAST(DATEDIFF(HOUR, MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END), MAX(CASE WHEN jl.StatusID = @StopStatusID THEN Date END)) AS VARCHAR(10)) + ' hrs ' +
-		CAST(DATEDIFF(MINUTE, MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END), MAX(CASE WHEN jl.StatusID = @StopStatusID THEN Date END)) % 60 AS VARCHAR(10)) + ' min' AS JobDuration,
-	CAST(DATEDIFF(HOUR, jb.DateAdded, MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END)) AS VARCHAR(10)) + ' hrs ' +
-		CAST(DATEDIFF(MINUTE, jb.DateAdded, MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END)) % 60 AS VARCHAR(10)) + ' min' AS JobResponse
-	from JobStatus_Log jl
-	join Projects jb on jl.JobID=jb.ProjectID
-	where (jl.StatusID=@StartStatusID or jl.StatusID=@StopStatusID) and jb.isJob=1
-	group by jl.JobID,jb.DateAdded
- ) jd
- on P.ProjectID = jd.JobID
- Left Join EntityAddress Ed      
- ON E.EntityID = Ed.EntityID
+ ON P.CreatedFromProjectID = PROJ.ProjectID      
 where P.isJob = 1       
 AND (@IsAdminParam = 1 OR @CanSeeAllJobs = 'TRUE' OR E.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))      
       
@@ -757,7 +722,7 @@ and (@HoldingCompanyParam is Null OR @HoldingCompanyParam = '' OR HOLENT.Company
       
 and (@MachineDetailsParam is null or @MachineDetailsParam = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))      
       
-and (@RNSParam is null or @RNSParam = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs) OR   CONCAT(ED.Address1,' ',ED.Address2,' ',ED.Address3,' ',ED.city,' ',ED.country,' ',ED.code) LIKE '%'+@RNSParam+'%')      
+and (@RNSParam is null or @RNSParam = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))      
       
 AND(ISNULL(@SearchParam,'') = '' OR (CHARINDEX(@SearchParam,E.Company + ' ' + CAST(P.ProjectID AS VARCHAR) + /*' ' + V.JobTechnicians +*/ ' ' + P.ProjectNotes) > 0) )      
       
@@ -765,11 +730,10 @@ AND (@QuoteDescriptionParam IS NULL OR Convert(varchar(50), cem.DocID) LIKE '%'+
       
 and (@ProjectNameParam IS NULL OR Convert(varchar(50), p.ProjectID) LIKE '%'+@ProjectNameParam+'%' OR p.ProjectNum LIKE '%'+@ProjectNameParam+'%')      
       
-
 and (@Text is null or @Text = '' OR P.ProjectNotes LIKE '%'+@Text+'%' OR P.ClientPO LIKE '%'+@Text+'%' OR P.ProjectName LIKE '%'+@Text+'%'      
  OR E.Company LIKE '%'+@Text+'%' OR LSTAT.Value LIKE '%'+@Text+'%' OR typ.Value LIKE '%'+@Text+'%' OR styp.Value LIKE '%'+@Text+'%'      
   OR JTYPE.Value LIKE '%'+@Text+'%' OR JMAN.Firstname LIKE '%'+@Text+'%' OR JMAN.Surname LIKE '%'+@Text+'%' OR JENGS.Firstname LIKE '%'+@Text+'%'      
-   OR JENGS.Surname LIKE '%'+@Text+'%' OR JSTYPE.Value LIKE '%'+@Text+'%' )      
+   OR JENGS.Surname LIKE '%'+@Text+'%' OR JSTYPE.Value LIKE '%'+@Text+'%')      
       
 DECLARE @DynamicSQL AS NVARCHAR (1000)      
 DECLARE @Colname AS VARCHAR(100)      
@@ -830,11 +794,7 @@ CASE ISNULL(@SortColumnParam,0)
         WHEN 51 THEN 'JobID'      
         WHEN 52 THEN 'JobID'      
         WHEN 53 THEN 'AccountNumber'      
-        WHEN 54 THEN 'QuoteForName'
-		WHEN 57 THEN 'JobStartDate'
-		WHEN 58 THEN 'JobStopDate'
-		WHEN 59 THEN 'JobDurationDate'
-		WHEN 60 THEN 'JobResponseDate'
+         WHEN 54 THEN 'QuoteForName'      
                      WHEN 0 THEN 'JobID' END      
       
 SET @DynamicSQL = 'UPDATE #Temp SET [RowNumber] = R FROM(SELECT JOBID, ROW_NUMBER() OVER (ORDER BY ' + @Colname + ' ' + ISNULL(@SortDirParam,'desc') + ') AS R FROM #TEMP) AS A WHERE A.JobID = #TEMP.JobID'      

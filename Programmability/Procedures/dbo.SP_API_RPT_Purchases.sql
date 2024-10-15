@@ -141,6 +141,9 @@ AND (Charindex( ',' + convert(varchar,isnull(CM.SalesRepID ,0 )) +',' , ',' + @F
 AND (Charindex( ',' + convert(varchar,isnull(E.SalesConsID  ,0 )) +',' , ',' + @FilterSalesConsIDs + ','  ) > 0 OR isnull(@FilterSalesConsIDs,'') = '' )
 --AND (Charindex( ',' + convert(varchar,isnull(CD.ReportCategoryID   ,0 )) +',' , ',' + @FilterReportCatgoryIDs + ','  ) > 0 OR isnull(@FilterReportCatgoryIDs,'') = '' )
 --AND (Charindex( ',' + convert(varchar,isnull(CD.JobDepartmentID    ,0 )) +',' , ',' + @FilterBusinessUnitIDs + ','  ) > 0 OR isnull(@FilterBusinessUnitIDs,'') = '' )
+
+AND ((IsNull(P.ProjectNum, '') like '%' + @FilterProject + '%'  ) OR (IsNull(P.ProjectName, '') like '%' + @FilterProject + '%'  ))
+
 AND (isnull(E.accountnum,'') + ' ' + isnull(E.Company,'') like '%' + @FilterSupplier   + '%')
 AND CAST(CM.DateCompleted AS DATE) BETWEEN @DateFrom AND @DateTo 
 
