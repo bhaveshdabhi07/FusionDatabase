@@ -9,8 +9,8 @@ AS
 Created by        :     Mubin Saiyed
 Created date      :     2023/07/12
 Last modified by  :     Himanshu Sharma
-Last modified     :     2024/10/07
-Comments		  :		Added StatusID
+Last modified     :     2024/10/15
+Comments		  :		Converted BrakesServInterval into string
 ***************************************************************************/
 BEGIN
 Declare @VehicleTypeID int=(select Top 1 LookupID from Lookup where Class='ODODescType' and Value='Vehicle')
@@ -55,7 +55,7 @@ bd.TyreSize,
 bd.TagAxle,
 bd.Tag,
 bd.ServiceInterval,
-bd.BrakesServInterval BrakesServIntvls,
+iif(bd.BrakesServInterval is null,'', CONVERT(VARCHAR(200), bd.BrakesServInterval)) BrakesServIntvls,
 sf.Value ShortRangeFuelTank,
 lf.Value LongRangeFuelTank,
 td.Value TrackingDevice,
