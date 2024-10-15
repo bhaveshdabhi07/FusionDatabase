@@ -94,6 +94,9 @@
   [IsLoanUnit] [bit] NULL,
   [UOM] [int] NULL,
   [StockGroupID] [int] NULL,
+  [BinFrom] [int] NULL,
+  [BinTo] [int] NULL,
+  [TempID] [int] NULL,
   CONSTRAINT [PK_AccExpenditure] PRIMARY KEY CLUSTERED ([DocID])
 )
 ON [PRIMARY]
@@ -247,4 +250,12 @@ GO
 
 ALTER TABLE [dbo].[EXPENDITURE_MASTER]
   ADD CONSTRAINT [FK_EXPENDITURE_MASTER_TOCONTAINER] FOREIGN KEY ([ToContainerID]) REFERENCES [dbo].[LinkLookup] ([LinkLookupID])
+GO
+
+ALTER TABLE [dbo].[EXPENDITURE_MASTER]
+  ADD CONSTRAINT [FKEMBinFrom] FOREIGN KEY ([BinFrom]) REFERENCES [dbo].[LinkLookup] ([LinkLookupID])
+GO
+
+ALTER TABLE [dbo].[EXPENDITURE_MASTER]
+  ADD CONSTRAINT [FKEMBinTo] FOREIGN KEY ([BinTo]) REFERENCES [dbo].[LinkLookup] ([LinkLookupID])
 GO
