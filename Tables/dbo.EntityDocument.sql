@@ -81,6 +81,7 @@
   [StaffBookingDateID] [int] NULL,
   [LeaveID] [int] NULL,
   [PremiseID] [int] NULL,
+  [CustomFieldValuesId] [int] NULL,
   CONSTRAINT [PK_EntityDocuments] PRIMARY KEY CLUSTERED ([EntityDocumentID])
 )
 ON [PRIMARY]
