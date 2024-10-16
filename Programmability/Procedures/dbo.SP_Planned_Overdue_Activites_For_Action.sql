@@ -9,9 +9,9 @@ AS
 /***************************************************************************
 Created by        :     
 Created date      :     
-Last modified by  :     Bhavesh Dabhi
-Last modified     :     2021/05/26
-Comments		  :     
+Last modified by  :     dylan
+Last modified     :     2024/10/16
+Comments		  :     made sql actually compile
 
 ***************************************************************************/
 
@@ -72,7 +72,7 @@ SELECT
     L.Value,
     A.ForUserID,
     A.notes, 
-    Subject , 
+    A.Subject , 
     null, 
     [Date], 
     U.DefaultDivisionID, UN.firstname + ' ' + un.surname as [Created By], A.AssessmentID,
