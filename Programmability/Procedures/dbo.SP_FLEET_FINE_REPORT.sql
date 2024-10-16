@@ -15,16 +15,16 @@ AS
 /***************************************************************************
 Created by        :     Mubin Saiyed
 Created date      :     2022/04/07
-Last modified by  :     
-Last modified     :     
-Comments		  :		
+Last modified by  :     dylan
+Last modified     :     2024/10/16
+Comments		  :		fixed SQL
 ***************************************************************************/
 BEGIN
 
 	select fd.fleetID,cc.Value CostCentreName,fd.ObjectID,fd.RegNum,
 	ft.Value FineTypeName,ff.FineDate,ff.FineNoticeDate,ff.FineDueDate,
 	ff.FineAmount,fs.Value FineStatusName,ff.IsPaidFull,lp.Value LiablePersonName,
-	ff.DriverName,ff.DriverStaffNum,ff.isDriverAODSigned,ff.isDriverAODPaidFull,
+	'' as DriverName,'' as DriverStaffNum,ff.isDriverAODSigned,ff.isDriverAODPaidFull,
 	ff.FineDetails
 	from FleetDetails fd
 	left join Lookup st on fd.StatusID=st.LookupID
