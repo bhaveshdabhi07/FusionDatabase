@@ -20,7 +20,7 @@ BEGIN
 	LEFT JOIN AccStockBatch SB ON SC.StockBatchID = SB.StockBatchID 
 	LEFT JOIN LinkLookup ll ON ContainerID = ll.LinkLookupID
 	LEFT JOIN Entity e ON ll.LocationID = e.EntityID
-	WHERE ContainerID = @ContainerID 
+	WHERE SC.ContainerID = @ContainerID 
 	--AND (((@SourceNo IS NOT NULL OR @PigTailNo IS NOT NULL) AND SC.StockID IN (select am.StockID from AccMANUFACTURE_MATERIALS am where (@PigTailNo IS NULL OR am.Additional2 LIKE '%'+@PigTailNo+'%') AND (@SourceNo IS NULL OR am.Additional4 LIKE '%'+@SourceNo+'%')))
 	--OR (@SourceNo IS NULL AND @PigTailNo IS NULL))
 	GROUP BY	SC.StockID,STK.StockCode,STK.StockDescription,isnull(SC.SerialNumber ,''), SC.StockBatchID,
