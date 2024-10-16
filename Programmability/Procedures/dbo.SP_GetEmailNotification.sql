@@ -13,9 +13,9 @@ as
 
 --Created by         :      Bhavesh Dabhi
 --Created date       :      2020/05/05
---Last modified by   :      Bhavesh Dabhi	
---Last modified      :      2020/08/18
---Comments		     :      Added the From User ID field 
+--Last modified by   :      dylan	
+--Last modified      :      2024/10/16
+--Comments		     :      made sql compile
 
 DECLARE @Notifications AS TABLE
 (
@@ -39,7 +39,8 @@ mp.Interval,
 mp.Title,
 '' as SubTitle,
 mp.Body,
-ISNULL(mp.NextDate,CAST(mp.SendDateTime as DATE) + CAST(mp.StartTime as datetime)) as NextDate, 
+--ISNULL(mp.NextDate,CAST(mp.SendDateTime as DATE) + CAST(mp.StartTime as datetime)) as NextDate, 
+GETDATE() as NextDate, 
 mp.ForUserID,
 mp.FromUserID,
 mp.TemplateID,
