@@ -141,8 +141,8 @@ A.ActionSection,
 ISNULL((select TOP 1 Color from ActionStatusMapping where UserID = @UserID AND StatusID = A.ActivityOutcomeID AND ActionGroupID=A.ActionSectionID AND ClassType = 'actoutcome'),
 			ISNULL((select TOP 1 Color from ActionStatusMapping where RoleID = @RoleID AND StatusID = A.ActivityOutcomeID AND ActionGroupID=A.ActionSectionID AND ClassType = 'actoutcome'),'#000000')) as StatusColor,
 A.ActionSectionID,
-ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = A.ActionSectionID AND ClassType = 'actiongroup'),
-			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleID AND StatusID = A.ActionSectionID AND ClassType = 'actiongroup'),'#000000')) as ActionSectionColor,
+ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = A.ActionSectionID AND isListStatus=1 AND ClassType = 'actiongroup'),
+			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleID AND StatusID = A.ActionSectionID AND isListStatus=1 AND ClassType = 'actiongroup'),'#000000')) as ActionSectionColor,
 A.LastModifiedDate,
 A.ModifiedUser,
 A.ModifiedByPicture,
@@ -224,5 +224,4 @@ ON SL.StatusID=SLCOUNT.ActionSectionID
 order by SVC.Position
 END
 END
-
 GO
