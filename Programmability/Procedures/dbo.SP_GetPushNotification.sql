@@ -12,8 +12,8 @@ as
 --Created by         :      Bhavesh Dabhi
 --Created date       :      2019/07/15
 --Last modified by   :      Bhavesh Dabhi	
---Last modified      :      2021/01/01
---Comments		     :      resolved the toke replace issue in the SP
+--Last modified      :      2024/10/16
+--Comments		     :      made sql actually compile
 
 --DECLARE @PrevDate as datetime  = '2023-01-11 09:38:38.297'
 --DECLARE @Date as datetime  ='2023-01-11 09:43:38.297'
@@ -1131,7 +1131,8 @@ mp.Interval,
 mp.Title,
 '' as SubTitle,
 mp.Body,
-ISNULL(mp.NextDate,CAST(mp.SendDateTime as DATE) + CAST(mp.StartTime as datetime)) as NextDate, 
+--ISNULL(mp.NextDate,CAST(mp.SendDateTime as DATE) + CAST(mp.StartTime as datetime)) as NextDate, 
+GETDATE() as NextDate, 
 mp.ForUserID
 into #mobilepush
 FROM MobileAPP_PushMessages mp
@@ -1176,7 +1177,8 @@ mp.Interval,
 mp.Summary,
 '' as SubTitle,
 mp.Details,
-ISNULL(mp.NextDate,CAST(mp.StartDate as DATE) + CAST(mp.StartTime as datetime)) as NextDate, 
+--ISNULL(mp.NextDate,CAST(mp.StartDate as DATE) + CAST(mp.StartTime as datetime)) as NextDate, 
+GETDATE() as NextDate, 
 u.UserID
 into #tmpnoticeboard
 FROM NoticeBoard mp
