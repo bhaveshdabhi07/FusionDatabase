@@ -1402,6 +1402,35 @@ BEGIN
 	WHERE FC.FleetInsuranceClaimID = @TriggerID 
 END
 
+--ActionTasks
+IF lower(@TriggerArea) = 'projectorlineitem' 
+BEGIN
+	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes], [Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode])
+	SELECT DISTINCT  @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
+	null DefaultdivisionID ,Act.EntityID, null EntityContactID, null as [SupplierID], null as [SupplierContactID],
+	null as AssignedTo,Act.CreatedBy as CreatorUserID, null  as [ManagerUserID], null as [ClientManagerUserID], 
+	'frmapptdetails' as [FormName], Act.LineID as [DocNo], 
+	LS.Value as [Status],
+	ATT.Value as [Type], 
+	'' Description, 
+	A.[Address] as [Address],
+	0 as [RequiresDelivery], A.[DeliveryAddress], A.City, A.Region, A.Country, A.Code 
+	FROM AccMANUFACTURE_MATERIALS Act
+	LEFT JOIN (SELECT EntityID, SalesConsID FROM Entity) E
+		ON Act.EntityID = E.EntityID 
+	LEFT JOIN Lookup LS 
+		ON Act.Additional10 = LS.LookupID 
+	LEFT JOIN Lookup ATT 
+		ON Act.Additional9 = ATT.LookupID 
+	LEFT JOIN (SELECT EntityID, MAx(EntityAddressID) as [EntityAddressID] FROM EntityAddress where AddressType like '%Phys%' or AddressType like '%deliver%' OR AddressType like '%street%' Group By EntityID ) EA
+		ON E.EntityID = EA.EntityID 
+	LEFT JOIN (SELECT EntityAddressID,[EntityID], (isnull(Address1,'') + isnull(' ' + Address2,'') + isnull(' ' + Address3,'') + isnull(', ' + City,'') + isnull(', ' + Region,'')) as [Address] ,
+				isnull(Address1,'') + isnull(' ' + Address2,'') + isnull(' ' + Address3,'') as [DeliveryAddress], City, Region, Country, Code 
+				FROM EntityAddress ) A
+		ON  EA.EntityAddressID = A.EntityAddressID 
+	WHERE Act.LineID  = @TriggerID 
+END
+
 /*************************************************************************************************************************************************************************
 --Filter based on whether or not there is a matching Process Flow rule for the passed record (also get message templates at the same time:
 *************************************************************************************************************************************************************************/
