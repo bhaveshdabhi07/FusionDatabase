@@ -61,6 +61,9 @@ AB.Value as ABCCat,
 p.ProjectNum + ' ' +  p.ProjectName as ProjectName,
 LD.DateCreated,
 RR.Value as RejectReason,
+RSR.Value as RejectSubReason,
+NT.Description as LostComments,
+M.MachineDescription as Machine,
 CT.Value as EntityType,
 CST.Value as EntitySubType,
 u.FirstName + ' ' + u.Surname as CreatedByName,
@@ -88,6 +91,10 @@ LEFT OUTER JOIN dbo.LinkLookup AS CST ON EN.entitysubtypeid = CST.LinkLookupID
 LEFT OUTER JOIN dbo.Users as u on LD.CreatedBy = u.UserID
 LEFT OUTER JOIN dbo.Projects as p on LD.LeadID = p.LeadID
 LEFT OUTER JOIN dbo.Lookup AS RR ON LD.RejectReasonID = RR.LookupID
+LEFT OUTER JOIN dbo.LinkLookup AS RSR ON LD.RejectSubReasonID = RSR.LinkLookupID
+LEFT OUTER JOIN dbo.Notes AS NT ON LD.LeadID = NT.LeadID AND NT.NoteID = (Select MAX(NoteID) From dbo.Notes) 
+LEFT OUTER JOIN dbo.LeadMachine AS LM ON LM.LeadID = LD.LeadID 
+LEFT OUTER JOIN dbo.MachineDetails AS M ON M.MachineConfigID = LM.MachineID
 where Ld.LeadID = @LeadId
 END
 GO
