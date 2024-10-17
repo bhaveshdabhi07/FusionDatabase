@@ -48,7 +48,19 @@ BEGIN
 if @Length = -1 Set @Length = 9223372036854775807   
   
 Declare @Count int=0  
-  
+Declare @IsClientUser bit=(select top 1 isnull(IsClientUser,'false') from Users where UserID=@UserID)
+Declare @DefaultClient int=(select top 1 Default_Customer from Users where UserID=@UserID)
+DECLARE @tblEntityIDs TABLE  
+(  
+ EntityID int  
+)
+IF @IsClientUser='true'
+BEGIN
+	Insert into @tblEntityIDs Values(@DefaultClient)
+	Insert into @tblEntityIDs
+	select ClientID from UserClientMapping where UserID=@UserID
+END
+
 IF OBJECT_ID(N'tempdb..#tblMachineIDs', 'U') IS NOT NULL BEGIN DROP TABLE #tblMachineIDs END  
 CREATE TABLE #tblMachineIDs  
 (  
@@ -236,6 +248,8 @@ Left Join Lookup MM
 On MD.MachineMakeID = MM.LookupID  
 Left Join (Select MachineID, COUNT(*) as cnt From JobMachine Group By MachineID) JMC  
 ON MD.MachineConfigID = JMC.MachineID  
+left join @tblEntityIDs UCM
+on MD.EntityID=UCM.EntityID
 --Left Join Lookup a9 on a9.LookupID = md.Additional9  
 --Left Join Lookup a10 on a9.LookupID = md.Additional10  
 --Left Join Lookup a11 on a9.LookupID = md.Additional11  
@@ -243,7 +257,7 @@ ON MD.MachineConfigID = JMC.MachineID
 --Left Join Lookup a13 on a9.LookupID = md.Additional13  
 --Left Join Lookup a14 on a9.LookupID = md.Additional14 
 --Left Join Lookup a15 on a9.LookupID = md.Additional15  
-where (@CompanyName IS NULL OR E.Company LIKE '%'+@CompanyName+'%')   
+where (@CompanyName IS NULL OR (E.Company+' - '+isnull(E.accountnum,'')) LIKE '%'+@CompanyName+'%')   
 AND (@EntityID IS NULL OR MD.EntityID = @EntityID)  
 AND (@Contact IS NULL OR (EC.FirstName +' ' +Ec.Surname) LIKE '%'+@Contact+'%')  
 AND (@Computer IS NULL OR MD.Framalink LIKE '%'+@Computer+'%')  
@@ -272,7 +286,8 @@ AND (@Scrapped = 0 OR (@Scrapped = 1 AND ISNULL(MD.Scrapped,0) = 1))
 AND (@Details IS NULL OR E.Company LIKE '%'+@Details+'%' OR (EC.FirstName +' ' +Ec.Surname) LIKE '%'+@Details+'%' OR MD.Framalink LIKE '%'+@Details+'%'  
 OR MD.MachineNumber LIKE '%'+@Details+'%'OR MD.MachineDescription LIKE '%'+@Details+'%' OR AST.StockCode LIKE '%'+@Details+'%' OR MM.Value LIKE '%'+@Details+'%'  
  OR MD.Serialno LIKE '%'+@Details+'%' OR MD.Licenceno LIKE '%'+@Details+'%' OR MD.CDNo LIKE '%'+@Details+'%' OR MD.Notes LIKE '%'+@Details+'%'  
-  OR MD.IPAddress LIKE '%'+@Details+'%' OR MD.InterfaceScale LIKE '%'+@Details+'%' OR MD.Options LIKE '%'+@Details+'%')  
+  OR MD.IPAddress LIKE '%'+@Details+'%' OR MD.InterfaceScale LIKE '%'+@Details+'%' OR MD.Options LIKE '%'+@Details+'%')
+ AND (@IsAdmin=1 OR @IsClientUser!=1 OR (UCM.EntityID is not null))
   
 set @Count = (select COUNT(MachineID) from #MachineList)  
   

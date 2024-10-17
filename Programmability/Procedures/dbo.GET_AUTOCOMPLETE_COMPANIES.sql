@@ -56,7 +56,7 @@ BEGIN
 	AND e.InActive = (CASE WHEN @DisplayInactive = 1 THEN e.InActive ELSE 0 END)
 	AND (@IsSupplier = 1 OR (ISNULL(e.IsSupplier,0) = (CASE WHEN @NotDisplaySuppliers = 1 THEN 0 ELSE ISNULL(e.IsSupplier,0) END)))
 	AND (ISNULL(@IsSupplier,0) = 0 OR (@IsSupplier = 1 AND ISNULL(e.IsSupplier,0) = 1))
-	AND ((e.Company LIKE '%'+@SearchTerm+'%' 
+	AND (((e.Company+' - ' +e.accountnum) LIKE '%'+@SearchTerm+'%' 
 	OR e.Email LIKE '%'+@SearchTerm+'%' 
 	OR e.Switchboard LIKE '%'+@SearchTerm+'%'
 	OR e.comptel LIKE '%'+@SearchTerm+'%'
@@ -69,6 +69,19 @@ BEGIN
 END
 ELSE
 BEGIN
+	Declare @IsClientUser bit=(select top 1 isnull(IsClientUser,'false') from Users where UserID=@UserID)
+	Declare @DefaultClient int=(select top 1 Default_Customer from Users where UserID=@UserID)
+	DECLARE @tblEntityIDs TABLE  
+	(  
+	 EntityID int  
+	)
+	IF @IsClientUser='true'
+	BEGIN
+		Insert into @tblEntityIDs Values(@DefaultClient)
+		Insert into @tblEntityIDs
+		select ClientID from UserClientMapping where UserID=@UserID
+	END
+
 	SELECT distinct TOP 100
 	e.EntityID as ID,
 	e.Company as [Name],
@@ -78,12 +91,13 @@ BEGIN
 	FROM Entity e
 	JOIN EntityDivision ed on e.EntityID = ed.EntityID
 	JOIN UserDivisions ud on ed.DivisionID = ud.DivisionID
+	left join @tblEntityIDs UCM on e.EntityID=UCM.EntityID
 	WHERE e.Company is not null
 	AND e.InActive = (CASE WHEN @DisplayInactive = 1 THEN e.InActive ELSE 0 END)
 	AND (@IsSupplier = 1 OR (ISNULL(e.IsSupplier,0) = (CASE WHEN @NotDisplaySuppliers = 1 THEN 0 ELSE ISNULL(e.IsSupplier,0) END)))
 	AND (ISNULL(@IsSupplier,0) = 0 OR (@IsSupplier = 1 AND ISNULL(e.IsSupplier,0) = 1))
 	AND ud.UserID = @UserID
-	AND ((e.Company LIKE '%'+@SearchTerm+'%' 
+	AND (((e.Company+' - ' +e.accountnum) LIKE '%'+@SearchTerm+'%' 
 	OR e.Email LIKE '%'+@SearchTerm+'%' 
 	OR e.Switchboard LIKE '%'+@SearchTerm+'%'
 	OR e.comptel LIKE '%'+@SearchTerm+'%'
@@ -92,6 +106,7 @@ BEGIN
 	OR @SearchTerm is null)
 	AND  (@countdiv = 0 Or (e.EntityID  IN (select EntityID from EntityDivision Where DivisionID = (select ID from @DivisionIDs))))
 	AND ((ISNULL(@FilterClientsForSR,0) = 1 AND e.SalesConsID = @StaffID) OR (ISNULL(@FilterClientsForSR,0) = 0))
+	AND (@IsClientUser!=1 OR (UCM.EntityID is not null))
 	ORDER BY e.Company
 END
 END

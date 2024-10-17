@@ -296,6 +296,19 @@ Begin
        select LookupID from ClientUserConfig where UserID = @UserIDParam AND Type = 'JobStatus'      
 End
 
+Declare @IsClientUser bit=(select top 1 isnull(IsClientUser,'false') from Users where UserID=@UserID)
+Declare @DefaultClient int=(select top 1 Default_Customer from Users where UserID=@UserID)
+DECLARE @tblEntityIDs TABLE  
+(  
+ EntityID int  
+)
+IF @IsClientUser='true'
+BEGIN
+	Insert into @tblEntityIDs Values(@DefaultClient)
+	Insert into @tblEntityIDs
+	select ClientID from UserClientMapping where UserID=@UserID
+END
+
 --Getting Job Duration and Job Start
 Declare @StartStatusID int= CONVERT(INT,isnull((select top 1 SettingValue from SystemSetting where SettingName = 'TECHNICIAN_JOBSTART_STATUS'),'-1')) 
 Declare @StopStatusID int = CONVERT(INT,isnull((select top 1 SettingValue from SystemSetting where SettingName = 'TECHNICIAN_JOBSTOP_STATUS'),'-1')) 
@@ -641,7 +654,9 @@ Left Join AccStock AST
 Left Join Entity INVENT      
  ON P.InvoiceEntityID = INVENT.EntityID     
  Left Join Projects PROJ      
- ON P.CreatedFromProjectID = PROJ.ProjectID 
+ ON P.CreatedFromProjectID = PROJ.ProjectID
+ left join @tblEntityIDs UCM 
+ on e.EntityID=UCM.EntityID
  Left Join (
  select 
 	JobID,
@@ -751,7 +766,7 @@ and (@CreatedEndDateParam is null or @CreatedEndDateParam = '' OR CAST(P.DateAdd
       
 and (@ZonesParam is null or @ZonesParam = '' OR P.EntityID IN (select DISTINCT EntityID from @EntityIDs))      
       
-and (@EntityNameParam is Null OR @EntityNameParam = '' OR E.Company LIKE '%'+@EntityNameParam+'%' OR INVENT.Company LIKE '%'+@EntityNameParam+'%')      
+and (@EntityNameParam is Null OR @EntityNameParam = '' OR (E.Company+' - ' +E.accountnum) LIKE '%'+@EntityNameParam+'%' OR INVENT.Company LIKE '%'+@EntityNameParam+'%')      
       
 and (@HoldingCompanyParam is Null OR @HoldingCompanyParam = '' OR HOLENT.Company LIKE '%'+@HoldingCompanyParam+'%')      
       
@@ -764,7 +779,8 @@ AND(ISNULL(@SearchParam,'') = '' OR (CHARINDEX(@SearchParam,E.Company + ' ' + CA
 AND (@QuoteDescriptionParam IS NULL OR Convert(varchar(50), cem.DocID) LIKE '%'+@QuoteDescriptionParam+'%' OR Convert(varchar(50), cem.Descr) LIKE '%'+@QuoteDescriptionParam+'%')      
       
 and (@ProjectNameParam IS NULL OR Convert(varchar(50), p.ProjectID) LIKE '%'+@ProjectNameParam+'%' OR p.ProjectNum LIKE '%'+@ProjectNameParam+'%')      
-      
+
+AND (@IsAdmin=1 OR @IsClientUser!=1 OR (UCM.EntityID is not null))
 
 and (@Text is null or @Text = '' OR P.ProjectNotes LIKE '%'+@Text+'%' OR P.ClientPO LIKE '%'+@Text+'%' OR P.ProjectName LIKE '%'+@Text+'%'      
  OR E.Company LIKE '%'+@Text+'%' OR LSTAT.Value LIKE '%'+@Text+'%' OR typ.Value LIKE '%'+@Text+'%' OR styp.Value LIKE '%'+@Text+'%'      

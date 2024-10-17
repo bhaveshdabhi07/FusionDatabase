@@ -173,6 +173,18 @@ Declare @StatusViewColumn Table
 	where RoleID=@RoleID and ClassType='ProjectState' and ISNULL(isListStatus,0)=0 AND ISNULL(isHidden,0)!=1 AND ((@EnableJobTypeConfig = 'TRUE' AND CharIndex(',' + convert(varchar,LinkTo) +',' ,  ',' + @JobTypeID + ',') > 0) OR (@EnableJobTypeConfig = 'FALSE' AND LinkTo IS NULL))
 	END
 
+	Declare @DefaultClient int=(select top 1 Default_Customer from Users where UserID=@UserID)
+	DECLARE @tblEntityIDs TABLE  
+	(  
+	 EntityID int  
+	)
+	IF @IsClientUser='true'
+	BEGIN
+		Insert into @tblEntityIDs Values(@DefaultClient)
+		Insert into @tblEntityIDs
+		select ClientID from UserClientMapping where UserID=@UserID
+	END
+
 	Select svc.StatusID,svc.Status Status,ISNULL(y.Count,0) Count,
 		svc.Color as StatusColor, svc.UseCustomColor
 		from @StatusViewColumn svc 
@@ -193,6 +205,8 @@ Declare @StatusViewColumn Table
 			ON P.EntityID = E.EntityID
 			Left Join Entity INVE
 			ON P.InvoiceEntityID = INVE.EntityID
+			left join @tblEntityIDs UCM 
+			on P.EntityID=UCM.EntityID
 			where P.IsJob = 1 AND P.ProjectStateID IS NOT NULL AND
 			(@IsAdmin = 1 OR P.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))
 			and (@JobNo IS NULL OR Convert(varchar(50), P.ProjectID) LIKE '%'+@JobNo+'%' OR Convert(varchar(50), P.JobCode) LIKE '%'+@JobNo+'%')
@@ -219,7 +233,7 @@ Declare @StatusViewColumn Table
 			and (@StartDate is null or @StartDate = '' OR CAST(P.CustomerDueDate as Date) >= CAST(@StartDate as Date))
 			and (@EndDate is null or @EndDate = '' OR CAST(P.CustomerDueDate as Date) <= CAST(@EndDate as Date))
 			and (@Zones is null or @Zones = '' OR P.EntityID IN (select DISTINCT EntityID from @EntityIDs))
-			and (@ClientName is Null OR @ClientName = '' OR E.Company LIKE '%'+@ClientName+'%' OR INVE.Company LIKE '%'+@ClientName+'%')
+			and (@ClientName is Null OR @ClientName = '' OR (E.Company+' - ' +E.accountnum) LIKE '%'+@ClientName+'%' OR INVE.Company LIKE '%'+@ClientName+'%')
 			and (@MachineDetails is null or @MachineDetails = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))
 			and (@RNS is null or @RNS = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))
 			and (@Vehicle is null or @Vehicle = '' OR CharIndex(',' + convert(varchar,P.Vehicle ) +',' ,  ',' + @Vehicle + ',') > 0)
@@ -232,6 +246,7 @@ Declare @StatusViewColumn Table
 			and (@ReleaseEndDate is null or @ReleaseEndDate = '' OR CAST(P.ReleaseDate as Date) <= CAST(@ReleaseEndDate as Date))
 			and (@ManufactureStartDate is null or @ManufactureStartDate = '' OR CAST(P.DateManufactured as Date) >= CAST(@ManufactureStartDate as Date))
 			and (@ManufactureEndDate is null or @ManufactureEndDate = '' OR CAST(P.DateManufactured as Date) <= CAST(@ManufactureEndDate as Date))
+			AND (@IsAdmin=1 OR @IsClientUser!=1 OR (UCM.EntityID is not null))
 		) X 
 		WHERE X.ProjectStateID !=0 
 		Group By X.ProjectStateID,X.Value) y

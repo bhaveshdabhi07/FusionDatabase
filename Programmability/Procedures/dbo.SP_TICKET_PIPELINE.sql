@@ -121,6 +121,18 @@ or (isnull(@SerialNo,'') != '' and md.Serialno like '%'+@SerialNo+'%'))
 
 Declare @IsTechnician bit=isnull((select top 1 stf.isTechnician from Users usr join Staff stf on usr.StaffID=stf.StaffID where UserID=@UserID),'false')
 
+Declare @DefaultClient int=(select top 1 Default_Customer from Users where UserID=@UserID)
+DECLARE @tblEntityIDs TABLE  
+(  
+ EntityID int  
+)
+IF @IsClientUser='true'
+BEGIN
+	Insert into @tblEntityIDs Values(@DefaultClient)
+	Insert into @tblEntityIDs
+	select ClientID from UserClientMapping where UserID=@UserID
+END
+
 select cast(tt.ticketID as bigint) ID
 ,et.Company,tt.EntityID,tcon.EntityContactID, ec.FirstName+' '+ec.Surname CompanyContact,
 usr.StaffID UserID,stf.Firstname+' '+stf.Surname assignUser,stf.StaffPicture assignUserImage,FORMAT(tt.DateCaptured, 'yyyy-MM-dd HH:mm tt') Date,cast(isnull(tim.Hours,0) as decimal(16,2)) TotalHours,
@@ -194,6 +206,7 @@ left join #ProblemTypeIDs ptd on tt.ProbType=ptd.ProblemTypeID
 left join #MachineTicketIDs mtd on tt.ticketID=mtd.TicketID
 left join #ResolutionTypeIDs rid on tt.ResolutionType=rid.ResolutionTypeID
 left join #ProblemSubTypeIDs psd on tt.ProbSubType=psd.ProblemSubTypeID
+left join @tblEntityIDs UCM on P.EntityID=UCM.EntityID
 where tt.IsMiTask is null AND tt.tStatus is not null
 AND (@IsAdmin=1 or ((@TempTicketTypeCount=0 OR ttid.TicketTypeID is not null) 
 AND (@TempTicketStatusCount=0 OR tsid.TicketStatusID is not null)
@@ -216,7 +229,7 @@ AND (isnull(@SubTypeList,'') = '' OR esd.EntitySubTypeID is not null)
 AND (isnull(@ProblemTypeListItems,'') = '' OR ptd.ProblemTypeID is not null)
 AND ((isnull(@Make,'') = '' AND  isnull(@SerialNo,'') = '') OR mtd.TicketID is not null)
 and (isnull(@Subject,'') = '' OR tt.tSubj like '%'+ @Subject + '%')
-and (isnull(@CompanyName,'') = '' OR et.Company like '%'+ @CompanyName + '%')
+and (isnull(@CompanyName,'') = '' OR (et.Company+' - ' +et.accountnum) like '%'+ @CompanyName + '%')
 AND (isnull(@ResolutionTypeList,'') = '' OR rid.ResolutionTypeID is not null)
 and (ISNULL(@DateCaptured_StartDate,'') = '' OR CAST(tt.DateCaptured as Date) >= CAST(@DateCaptured_StartDate as Date))  
 and (ISNULL(@DateCaptured_EndDate,'') = '' OR CAST(tt.DateCaptured as Date) <= CAST(@DateCaptured_EndDate as Date))  
@@ -226,6 +239,7 @@ and (ISNULL(@DueDate_StartDate,'') = '' OR CAST(tt.DateCaptured as Date) >= CAST
 and (ISNULL(@DueDate_EndDate,'') = '' OR CAST(tt.DateCaptured as Date) <= CAST(@DueDate_EndDate as Date))
 AND (isnull(@ProblemSubTypeList,'') = '' OR psd.ProblemSubTypeID is not null)
 and (isnull(@TicketNo,'') = '' OR tt.ticketID like '%'+ @TicketNo + '%')
+AND (@IsAdmin=1 OR @IsClientUser!=1 OR (UCM.EntityID is not null))
 
 select ts.LookupID,ts.Value Name,svc.StatusColor Color,svc.UseCustomColor into #StatusList from StatusViewColumn svc
 join Lookup ts on svc.StatusID=ts.LookupID
