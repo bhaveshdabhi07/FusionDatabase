@@ -70,7 +70,8 @@ BEGIN
 		Cast(SUM([A].[Received]) as decimal(18,4))  AS [QtyReceived],
 		Cast(SUM([A].[Qty Expected]) - SUM([A].[Received]) as decimal(18,4)) AS [Variance],
 		ISNULL(A.RequiresBatchNo,0) as RequiresBatchNo,
-		ISNULL(A.RequiresScanning,0) as RequiresScanning
+		ISNULL(A.RequiresScanning,0) as RequiresScanning,
+		A.DivisionID
 		FROM 
 			(
 			SELECT 
@@ -178,10 +179,11 @@ BEGIN
 				STK.Barcode,
 				STK.RequiresBatchNo,
 				STK.RequiresScanning
+				
 			) A
 	GROUP BY A.Company,  A.[IntoContainer],[ShipContainer],[ShipIndentNo],	[SealNo], A.DocStatus, A.ClientPO, A.Descr, A.Memo, A.Accountnum, A.Delivery,
 	A.DateCreated, A.DueDate, A.[ProcurementRep], A.[ProcurementRepPic],A.RequiresBatchNo,
-				A.RequiresScanning
+				A.RequiresScanning, A.DivisionID
 	HAVING ROUND(SUM([A].[Qty Expected]), 2) - ROUND(SUM([A].[Received]), 2) > 0
 
 END
@@ -220,7 +222,8 @@ BEGIN
 		Cast(SUM([A].[Received]) as decimal(18,4))  AS [QtyReceived],
 		Cast(SUM([A].[Qty Expected]) - SUM([A].[Received]) as decimal(18,4)) AS [Variance],
 		ISNULL(A.RequiresBatchNo,0) as RequiresBatchNo,
-		ISNULL(A.RequiresScanning,0) as RequiresScanning
+		ISNULL(A.RequiresScanning,0) as RequiresScanning,
+		A.DivisionID
 		FROM 
 			(
 			SELECT 
@@ -334,7 +337,7 @@ BEGIN
 	GROUP BY A.Company,  A.[IntoContainer],[ShipContainer],[ShipIndentNo],	[SealNo], A.DocStatus, A.ClientPO, A.Descr, A.Memo, A.Accountnum, A.Delivery,
 	A.DateCreated, A.DueDate, A.[ProcurementRep], A.ProcurementRepPic,
 	A.LineID, A.DocID,A.DocNo, A.StockID, A.StockCode, A.StockDescription, A.Comments, A.ContainerID, A.Bin,		A.RequiresBatchNo,
-		A.RequiresScanning
+		A.RequiresScanning, A.DivisionID
 	HAVING ROUND(sum([A].[Qty Expected]), 2) - ROUND(SUM([A].[Received]), 2) > 0
 
 
