@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE PROCEDURE [dbo].[SP_Planned_Overdue_Activites_For_Jobs] (@JobID bigint,@UserID bigint,@IsAdmin bit)
 AS
 
@@ -114,7 +111,6 @@ WHERE ISNULL(A.Held,0) <> 1
 ) A
 LEFT JOIN Lookup LD ON A.DivID = LD.LookupID
 LEFT JOIN (SELECT UserID, isnull(Firstname, '') + ' ' + isnull(surname,'') as [Assignee] From Users ) U ON A.AssignedTo = U.UserID
-WHERE (@IsAdmin = 1 OR U.UserID = @UserID) 
-AND A.Status <> '' AND (A.JobID = @JobID)
+WHERE A.Status <> '' AND (A.JobID = @JobID)
 ORDER BY  [NextDate]DESC
 GO

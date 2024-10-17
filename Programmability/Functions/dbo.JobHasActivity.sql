@@ -1,7 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
 CREATE FUNCTION [dbo].[JobHasActivity]
 (
 	@JobID int,
@@ -29,7 +27,7 @@ BEGIN
 				SELECT count(1) 
 				FROM CallLog A
 				WHERE A.ProjectID = @JobID
-				AND ISNULL(A.isComplete,0) = 0 AND Apptdate <= @DateNow AND (@IsAdmin = 1 OR A.UserID = @UserID)
+				AND ISNULL(A.isComplete,0) = 0 AND Apptdate <= @DateNow
 			)
 	END
 	Begin
@@ -38,7 +36,7 @@ BEGIN
 				SELECT count(1) 
 				FROM CallLog A
 				WHERE A.ProjectID = @JobID
-				AND ISNULL(A.isComplete,0) = 0 AND Apptdate > @DateNow AND (@IsAdmin = 1 OR A.UserID = @UserID)
+				AND ISNULL(A.isComplete,0) = 0 AND Apptdate > @DateNow
 			)
 	END
 
@@ -49,7 +47,7 @@ BEGIN
 				SELECT count(1) 
 				FROM Appointment A
 				WHERE A.ProjectID = @JobID
-				AND ISNULL(A.Held,0) = 0 AND [Date] <= @DateNow AND (@IsAdmin = 1 OR A.ForUserID = @UserID)
+				AND ISNULL(A.Held,0) = 0 AND [Date] <= @DateNow
 			)
 	END
 	Begin
@@ -58,7 +56,7 @@ BEGIN
 				SELECT count(1) 
 				FROM Appointment A
 				WHERE A.ProjectID = @JobID
-				AND ISNULL(A.Held,0) = 0 AND [Date] > @DateNow AND (@IsAdmin = 1 OR A.ForUserID = @UserID)
+				AND ISNULL(A.Held,0) = 0 AND [Date] > @DateNow
 			)
 	END
 
@@ -69,7 +67,7 @@ BEGIN
 				SELECT count(1) 
 				FROM Activity A
 				WHERE A.ProjectID = @JobID
-				AND ISNULL(A.isComplete,0) = 0 AND [DateAction] <= @DateNow AND (@IsAdmin = 1 OR A.UserID = @UserID)
+				AND ISNULL(A.isComplete,0) = 0 AND [DateAction] <= @DateNow
 			)
 	END
 	Begin
@@ -78,7 +76,7 @@ BEGIN
 				SELECT count(1) 
 				FROM Activity A
 				WHERE A.ProjectID = @JobID
-				AND ISNULL(A.isComplete,0) = 0 AND [DateAction] > @DateNow AND (@IsAdmin = 1 OR A.UserID = @UserID)
+				AND ISNULL(A.isComplete,0) = 0 AND [DateAction] > @DateNow
 			)
 	END
 
