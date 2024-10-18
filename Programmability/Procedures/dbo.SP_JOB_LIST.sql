@@ -51,7 +51,9 @@ CREATE PROCEDURE [dbo].[SP_JOB_LIST](
 @IncludeCancelled as BIT = 0,      
 @Text nvarchar(max) = null,      
 @CreatedBy nvarchar(max) = null,      
-@Additional3 nvarchar(max) = null      
+@Additional3 nvarchar(max) = null,
+@PremiseType nvarchar(50),  
+@PremiseValueIDs nvarchar(1000) 
 )      
       
 AS      
@@ -408,7 +410,7 @@ CREATE TABLE #TEMP
 )      
       
 Insert Into #TEMP      
-Select      
+Select   DISTINCT   
  NULL as RowNumber,      
  NULL AS [RowCount],      
  P.ProjectID as [JobID],      
@@ -661,6 +663,8 @@ Left Join Entity INVENT
  on P.ProjectID = jd.JobID
  Left Join EntityAddress Ed      
  ON E.EntityID = Ed.EntityID
+ LEFT JOIN AddProjectLink APL
+	ON p.ProjectID = APL.ProjectID 
 where P.isJob = 1       
 AND (@IsAdminParam = 1 OR @CanSeeAllJobs = 'TRUE' OR E.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))      
       
@@ -764,7 +768,16 @@ AND(ISNULL(@SearchParam,'') = '' OR (CHARINDEX(@SearchParam,E.Company + ' ' + CA
 AND (@QuoteDescriptionParam IS NULL OR Convert(varchar(50), cem.DocID) LIKE '%'+@QuoteDescriptionParam+'%' OR Convert(varchar(50), cem.Descr) LIKE '%'+@QuoteDescriptionParam+'%')      
       
 and (@ProjectNameParam IS NULL OR Convert(varchar(50), p.ProjectID) LIKE '%'+@ProjectNameParam+'%' OR p.ProjectNum LIKE '%'+@ProjectNameParam+'%')      
-      
+and (ISNULL(@PremiseValueIDs,'') = '' 
+OR ((ISNULL(@PremiseType,'') = 'Premises' AND CharIndex(',' + convert(varchar,APL.AddPremisesID ) +',' ,  ',' + @PremiseValueIDs + ',') > 0)
+OR (ISNULL(@PremiseType,'') = 'MDU' AND CharIndex(',' + convert(varchar,APL.AddMultiDwellingUnitID ) +',' ,  ',' + @PremiseValueIDs + ',') > 0)
+OR (ISNULL(@PremiseType,'') = 'Pole' AND CharIndex(',' + convert(varchar,APL.AddPoleID ) +',' ,  ',' + @PremiseValueIDs + ',') > 0)
+OR (ISNULL(@PremiseType,'') = 'Block' AND CharIndex(',' + convert(varchar,APL.AddBlockID ) +',' ,  ',' + @PremiseValueIDs + ',') > 0)
+OR (ISNULL(@PremiseType,'') = 'City' AND CharIndex(',' + convert(varchar,APL.AddCityID ) +',' ,  ',' + @PremiseValueIDs + ',') > 0)
+OR (ISNULL(@PremiseType,'') = 'Fibrehood' AND CharIndex(',' + convert(varchar,APL.AddFibreHoodID ) +',' ,  ',' + @PremiseValueIDs + ',') > 0)
+OR (ISNULL(@PremiseType,'') = 'Aggregation' AND CharIndex(',' + convert(varchar,APL.AddAggregationID ) +',' ,  ',' + @PremiseValueIDs + ',') > 0)
+OR (ISNULL(@PremiseType,'') = 'Province' AND CharIndex(',' + convert(varchar,APL.AddProvinceID ) +',' ,  ',' + @PremiseValueIDs + ',') > 0)
+OR (ISNULL(@PremiseType,'') = 'Country' AND CharIndex(',' + convert(varchar,APL.AddCountryID ) +',' ,  ',' + @PremiseValueIDs + ',') > 0)))    
 
 and (@Text is null or @Text = '' OR P.ProjectNotes LIKE '%'+@Text+'%' OR P.ClientPO LIKE '%'+@Text+'%' OR P.ProjectName LIKE '%'+@Text+'%'      
  OR E.Company LIKE '%'+@Text+'%' OR LSTAT.Value LIKE '%'+@Text+'%' OR typ.Value LIKE '%'+@Text+'%' OR styp.Value LIKE '%'+@Text+'%'      
