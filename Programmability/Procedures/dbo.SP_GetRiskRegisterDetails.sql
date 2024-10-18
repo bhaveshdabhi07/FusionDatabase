@@ -19,9 +19,9 @@ AS
 ----------------------------------------------------------
 --Created By : Bhavesh Dabhi
 --Created Date : 2021-04-15
---Modified By :  Himanshu Sharma
---Modified Date : 2024-10-18
---Comments : Added Null Checker
+--Modified By : 
+--Modified Date : 
+--Comments : 
 ----------------------------------------------------------
 
 BEGIN
@@ -91,11 +91,11 @@ ra.Colour as ResidualAutoRatingColor,
 rr.Action,
 Owners = JSON_VALUE(
 			   REPLACE(
-			   	(Select _ = CAST(ISNULL(s.Firstname, '') + ' ' + ISNULL(s.Surname, '') +'~'+ISNULL(s.StaffPicture,'') AS VARCHAR(max)) From RiskRegisterOwner rro Left Join Staff S ON rro.OwnerID = S.StaffID Where rro.RiskRegisterID = rr.RiskRegisterID FOR JSON PATH)
+			   	(Select _ = CAST(s.Firstname +' '+ s.Surname +'~'+ISNULL(s.StaffPicture,'') AS VARCHAR(max)) From RiskRegisterOwner rro Left Join Staff S ON rro.OwnerID = S.StaffID Where rro.RiskRegisterID = rr.RiskRegisterID FOR JSON PATH)
 			   	,'"},{"_":"',', '),'$[0]._'),
 OwnerString = JSON_VALUE(
 			   REPLACE(
-			   	(Select _ = CAST(ISNULL(s.Firstname, '') + ' ' + ISNULL(s.Surname, '') AS VARCHAR(max)) From RiskRegisterOwner rro Left Join Staff S ON rro.OwnerID = S.StaffID Where rro.RiskRegisterID = rr.RiskRegisterID FOR JSON PATH)
+			   	(Select _ = CAST(s.Firstname +' '+ s.Surname AS VARCHAR(max)) From RiskRegisterOwner rro Left Join Staff S ON rro.OwnerID = S.StaffID Where rro.RiskRegisterID = rr.RiskRegisterID FOR JSON PATH)
 			   	,'"},{"_":"',', '),'$[0]._'),
 rr.StatusID,
 s.Value as Status
