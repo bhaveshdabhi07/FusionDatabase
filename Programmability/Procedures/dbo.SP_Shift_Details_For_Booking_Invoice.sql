@@ -9,9 +9,9 @@ AS
 --------------------------------------------  
 --Created By		:  Bhavesh Dabhi 
 --Created Date		:  08/06/2024
---Modified by		:  Bhavesh Dabhi
---Modified Date		:  18/07/2024 
---Comments			:  Added checks for Reference filter for blank space
+--Modified by	: 	BHAVESH DABHI
+--Last modified :	2024/10/18	
+--Comments		:	Changed job role function
 --------------------------------------------  
 DECLARE @PayrollStaffStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'PAYROLL_STAFF_SHIFT_BOOKING_STATUS')
 Select 
@@ -30,7 +30,8 @@ Select
 	SB.StatusID,
 	(CASE WHEN isNumeric(ISNULL(SHT.info,0)) != 0 THEN CAST(SHT.info as bigint) ELSE null END) as StockID,
 	SB.Reference,
-	T.TimesheetID
+	T.TimesheetID,
+	jr.Value as JobRole
 From StaffBookingDate SB
 Left Join StaffCalendar SC
 ON SB.StaffCalendarID = SC.StaffCalendarID
@@ -40,6 +41,8 @@ LEFT JOIN Users devUser
 ON SB.StaffID = devUser.StaffID
 Left Join Lookup SHT
 ON SB.ShiftTypeID = SHT.LookupID
+Left Join Lookup jr
+ON SB.JobRoleID = jr.LookupID
 Left Join Users EB
 ON SB.ExportedBy = EB.UserID
 Left JOIN Timesheet T  

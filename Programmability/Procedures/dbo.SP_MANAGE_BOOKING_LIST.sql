@@ -33,9 +33,9 @@ CREATE Procedure [dbo].[SP_MANAGE_BOOKING_LIST](
  BEGIN    
 --Created by : Bhavesh Dabhi    
 --Created date : 2023/09/20    
---Modified by :    
---Last modified :     
---Comments    :     
+--Modified by :  Bhavesh Dabhi
+--Last modified : 2024/10/17
+--Comments    :  Changed Job Role to mapping table.
     
 if @Length = -1 Set @Length = 2147483647      
     
@@ -55,7 +55,16 @@ DECLARE @BookedStatusID varchar(10) = (select SettingValue from SystemSetting wh
   join Users u on sca.StaffID = u.UserID
   where (@Assignee IS NULL OR CharIndex(',' + convert(varchar,sca.StaffID) +',' ,  ',' + @Assignee + ',') > 0)
   AND (@Wildcard IS NULL OR (u.FirstName + ' ' + u.Surname) LIKE '%'+@Wildcard+'%')
- End    
+ End   
+ 
+  IF (@JobRoleIDs IS NOT NULL OR @Wildcard IS NOT NULL)    
+ Begin    
+  insert into #StaffCalIDs(StaffCalendarID)    
+  select StaffCalendarID from StaffBookingJobRole scj 
+  join Lookup l on scj.JobRoleID = l.LookupID
+  where (@JobRoleIDs IS NULL OR CharIndex(',' + convert(varchar,scj.JobRoleID) +',' ,  ',' + @JobRoleIDs + ',') > 0)
+  AND (@Wildcard IS NULL OR l.Value LIKE '%'+@Wildcard+'%')
+ End   
     
  IF(@ShiftTypeIDs IS NOT NULL OR @Wildcard IS NOT NULL)    
  BEGIN    
@@ -139,7 +148,10 @@ DECLARE @BookedStatusID varchar(10) = (select SettingValue from SystemSetting wh
  t.Colour as StaffCalendarTypeColor,    
  CONVERT(DATETIME, CONVERT(CHAR(8), sc.StartDate, 112) + ' ' + CONVERT(CHAR(8), sc.StartTime, 108)) as StartDate,    
  CONVERT(DATETIME, CONVERT(CHAR(8), sc.EndDate, 112) + ' ' + CONVERT(CHAR(8), sc.EndTime, 108)) as EndDate,    
- jr.Value as JobRole,    
+ JobRole = JSON_VALUE(      
+        REPLACE(      
+         (Select _ = CAST(jr.Value AS VARCHAR(max)) From StaffBookingJobRole sbj Left Join Lookup jr ON sbj.JobRoleID = jr.LookupID Where sbj.StaffCalendarID = sc.StaffCalendarID FOR JSON PATH)      
+         ,'"},{"_":"',', '),'$[0]._'),     
  dc.FirstName + ' ' + dc.Surname as DepartmentContact,    
  ISNULL(p.JobCode,ISNULL(p.ProjectNum,'')) + ' ' + p.ProjectName as JobName,    
  Departments = JSON_VALUE(      
@@ -157,8 +169,7 @@ DECLARE @BookedStatusID varchar(10) = (select SettingValue from SystemSetting wh
  left join Entity e on sc.EntityID= e.EntityID    
  left join EntityContact ec on sc.EntityContactID = ec.EntityContactID    
  left join Lookup l on sc.StaffCalendarStatusID = l.LookupID    
- left join Lookup t on sc.StaffCalendarTypeID = t.LookupID    
- left join Lookup jr on sc.JobRoleID = jr.LookupID    
+ left join Lookup t on sc.StaffCalendarTypeID = t.LookupID  
  left join EntityContact dc on sc.DepartmentContactID = dc.EntityContactID    
  left join Projects p on sc.JobID= p.ProjectID    
  where (@Company is null or ISNULL(e.Company,'') like '%'+ @Company + '%')    
@@ -181,7 +192,7 @@ DECLARE @BookedStatusID varchar(10) = (select SettingValue from SystemSetting wh
  and (@StaffCode is null or sc.StaffCalendarID IN (select StaffCalendarID from #StaffCalIDs)) 
  and (@DivisionIDs is null or sc.JobRoleID IN (select JobRoleID from #DivisionRoleIDs)) 
  and (@Wildcard is null or ISNULL(e.Company,'') like '%'+ @Wildcard + '%' or ISNULL(ec.FirstName + ' ' + ec.Surname,'') like '%'+ @Wildcard + '%' or ISNULL(l.Value,'') like '%'+ @Wildcard + '%'
-  or ISNULL(t.Value,'') like '%'+ @Wildcard + '%' or ISNULL(jr.Value,'') like '%'+ @Wildcard + '%' or ISNULL(dc.FirstName + ' ' + dc.Surname,'') like '%'+ @Wildcard + '%'
+  or ISNULL(t.Value,'') like '%'+ @Wildcard + '%' or ISNULL(dc.FirstName + ' ' + dc.Surname,'') like '%'+ @Wildcard + '%'
    or ISNULL(p.ProjectName,'') like '%'+ @Wildcard + '%' or ISNULL(p.ProjectNum,'') like '%'+ @Wildcard + '%' or ISNULL(p.JobCode,'') like '%'+ @Wildcard + '%'
     or ISNULL(sc.Description,'') like '%'+ @Wildcard + '%' or ISNULL(sc.PONumber,'') like '%'+ @Wildcard + '%' or Cast(sc.StaffCalendarID as varchar(10)) like '%'+ @Wildcard + '%'
 	 or sc.StaffCalendarID IN (select StaffCalendarID from #StaffCalIDs))

@@ -56,9 +56,7 @@ Select
  ON T.TimesheetDate = CONVERT(DATETIME, CONVERT(CHAR(8), SBD.Date, 112) + ' ' + CONVERT(CHAR(8), SBD.StartTime, 108)) AND T.DeveloperID = U.UserID   
  AND T.DocID = SC.StaffCalendarID AND T.ModuleID = SBD.ModuleID AND T.ProjectID = SC.ProjectID AND T.EntityID = E.EntityID  
  Join Lookup ST  
- ON SC.ShiftTypeID = ST.LookupID  
- join Lookup jr  
- ON SC.JobRoleID = jr.LookupID 
+ ON SC.ShiftTypeID = ST.LookupID 
  Left Join Users EB
 ON SBD.ExportedBy = EB.UserID
  Join Modules M  
@@ -67,8 +65,12 @@ ON SBD.ExportedBy = EB.UserID
  ON sc.CreatedBy = cb.UserID  
  Left Join AccPayrollItem AP  
  ON M.PayrollItemID = AP.PayrollItemID 
+ left join StaffBookingJobRole sbj
+ ON sbj.StaffCalendarID = SC.StaffCalendarID AND sbj.JobRoleID = ISNULL(SBD.JobRoleID,sbj.JobRoleID)
+ left join Lookup jr  
+ ON ISNULL(SBD.JobRoleID,sbj.JobRoleID) = jr.LookupID 
  Left Join LookupDivision JRD 
-on JRD.LookupID = SC.JobRoleID
+on JRD.LookupID = ISNULL(SBD.JobRoleID,sbj.JobRoleID)
 left join lookup div on JRD.DivisionID = div.LookupID
 left join DEBTOR_MASTER dm on SBD.InvoiceID = dm.DocID
 LEFT JOIN StaffCalendarAssignee SCAA on SCAA.StaffCalendarID = SC.StaffCalendarID

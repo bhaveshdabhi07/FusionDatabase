@@ -11,9 +11,9 @@ AS
 --------------------------------------------  
 --Created By		:  Bhavesh Dabhi  
 --Created Date		:  30/05/2024  
---Modified by		:  
---Modified Date		:   
---Comments			:  
+--Modified by		:  Bhavesh Dabhi
+--Modified Date		:  18/10/2024
+--Comments			:  Changed join for job role
 --------------------------------------------  
 
 Select
@@ -35,8 +35,10 @@ Left Join EntityContact EC
 ON SC.EntityContactID = EC.EntityContactID
 Left Join Users U
 ON SC.CreatedBy = U.UserID
+ Left Join StaffBookingJobRole sbj
+on sbj.StaffCalendarID = SC.StaffCalendarID
 Left Join LookupDivision JRD 
-on JRD.LookupID = SC.JobRoleID
+on JRD.LookupID = sbj.JobRoleID
 Left JOIN Timesheet T  
  ON T.TimesheetDate = CONVERT(DATETIME, CONVERT(CHAR(8), SB.Date, 112) + ' ' + CONVERT(CHAR(8), SB.StartTime, 108)) AND T.DeveloperID = devUser.UserID   
  AND T.DocID = SC.StaffCalendarID AND T.ModuleID = SB.ModuleID AND T.ProjectID = SC.ProjectID AND T.EntityID = E.EntityID

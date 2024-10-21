@@ -18,8 +18,8 @@ AS
 --Created By		:   
 --Created Date		:  
 --Modified by		:  Bhavesh Dabhi  
---Modified Date		:  11/07/2024  
---Comments			:  Added Reference in the List
+--Modified Date		:  18/10/2024  
+--Comments			:  Changed job role to staff job role
 --------------------------------------------  
 DECLARE @PostedStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'POSTED_STATUS_FOR_TIMESHEET_CREATE')
 DECLARE @PayrollStaffStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'PAYROLL_STAFF_SHIFT_BOOKING_STATUS')
@@ -31,7 +31,10 @@ Select
 	jrdiv.Divisions as Division,
 	E.Company as [Client],
 	 tmp.List_Output as Department,
-	ISNULL(ST.Value,'None') as [JobRole],
+	JobRole = JSON_VALUE(      
+        REPLACE(      
+         (Select _ = CAST(jr.Value AS VARCHAR(max)) From StaffBookingJobRole sbj Left Join Lookup jr ON sbj.JobRoleID = jr.LookupID Where sbj.StaffCalendarID = sc.StaffCalendarID FOR JSON PATH)      
+         ,'"},{"_":"',', '),'$[0]._'),   
 	SC.StartDate,
 	SC.EndDate,
 	ISNULL(SS.Value,'None') as Status,
@@ -50,7 +53,8 @@ Select
 	Convert(decimal(18,2),ISNULL(SB.TotalHours,SB.Hours)) as Hours,
 	SB.StatusID,
 	sca.Assignee,
-	SB.Reference
+	SB.Reference,
+	ISNULL(ST.Value,'None') as [StaffJobRole]
 From StaffBookingDate SB
 Left Join StaffCalendar SC
 ON SB.StaffCalendarID = SC.StaffCalendarID
@@ -61,7 +65,7 @@ ON S.StaffID = SU.StaffID
 Left Join Entity E
 ON SC.EntityID = E.EntityID
 Left Join Lookup ST
-ON SC.JobRoleID = ST.LookupID
+ON SB.JobRoleID = ST.LookupID
 Left Join Lookup SS
 ON SC.StaffCalendarStatusID = SS.LookupID
 Left Join Users U
@@ -73,8 +77,10 @@ ON SB.ExportedBy = EB.UserID
 Left JOIN Timesheet T  
  ON T.TimesheetDate = CONVERT(DATETIME, CONVERT(CHAR(8), SB.Date, 112) + ' ' + CONVERT(CHAR(8), SB.StartTime, 108)) AND T.DeveloperID = SU.UserID   
  AND T.DocID = SC.StaffCalendarID AND T.ModuleID = SB.ModuleID AND T.ProjectID = SC.ProjectID AND T.EntityID = E.EntityID 
+ Left Join StaffBookingJobRole sbj
+on sbj.StaffCalendarID = SC.StaffCalendarID
 Left Join LookupDivision JRD 
-on JRD.LookupID = SC.JobRoleID
+on JRD.LookupID = sbj.JobRoleID
 left join (Select StaffCalendarID, COUNT(*) as TotalStaff From StaffBookingMapping Group By StaffCalendarID) SBM 
 on SBM.StaffCalendarID = SC.StaffCalendarID
 LEFT OUTER JOIN 

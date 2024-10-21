@@ -21,9 +21,9 @@ BEGIN
 --------------------------------------------  
 --Created By		:   
 --Created Date		:  
---Modified by		:  Bhavesh Dabhi  
---Modified Date		:  26/06/2024  
---Comments			:  Added Pagination and total date doc in the SP
+--Modified by	: 	BHAVESH DABHI
+--Last modified :	2024/10/18	
+--Comments		:	Changed job role function
 --------------------------------------------  
 
 if @Length = -1 Set @Length = 9223372036854775807 
@@ -56,6 +56,7 @@ StaffNum varchar(50),
 StaffName varchar(200),
 DivisionID int,
 ShiftType varchar(50),
+StaffJobRole varchar(5000),
 Payrate decimal(18,2),
 ChargeRate decimal(18,2),
 [Hours] decimal(18,2),
@@ -77,8 +78,8 @@ Select
 	jrdiv.Divisions as Division,
 	E.Company as [Client],
 	SC.EntityID,
-	 tmp.List_Output as Department,
-	 ISNULL(ST.Value,'None') as [JobRole],
+	tmp.List_Output as Department,
+	jr.JobRoles as [JobRole],
 	SC.StartDate,
 	SC.EndDate,
 	ISNULL(SS.Value,'None') as Status,
@@ -92,6 +93,7 @@ Select
 	ISNULL(S.Firstname,'') + ISNULL(' ' + S.Surname,'') as StaffName,
 	MAX(JRD.DivisionID) as DivisionID,
 	ISNULL(SHT.Value,'None') as [ShiftType],
+	ISNULL(sjr.Value,'None') as [StaffJobRole],
 	Convert(decimal(18,2),ISNULL(SB.Payrate,0)) as [Payrate],
 	Convert(decimal(18,2),ISNULL(SB.ChargeRate,0)) as [ChargeRate],
 	Convert(decimal(18,2),ISNULL(SB.TotalHours,ISNULL(SB.Hours,0))) as Hours,
@@ -115,18 +117,20 @@ Left Join Entity E
 ON SC.EntityID = E.EntityID
 Left Join EntityContact EC
 ON SC.EntityContactID = EC.EntityContactID
-Left Join Lookup ST
-ON SC.JobRoleID = ST.LookupID
 Left Join Lookup SS
 ON SC.StaffCalendarStatusID = SS.LookupID
 Left Join Users U
 ON SC.CreatedBy = U.UserID
 Left Join Lookup SHT
 ON SB.ShiftTypeID = SHT.LookupID
+Left Join Lookup sjr
+ON SB.JobRoleID = sjr.LookupID
 Left Join Users EB
 ON SB.ExportedBy = EB.UserID
+left join StaffBookingJobRole sbj
+ ON sbj.StaffCalendarID = SC.StaffCalendarID AND sbj.JobRoleID = ISNULL(SB.JobRoleID,sbj.JobRoleID)
 Left Join LookupDivision JRD 
-on JRD.LookupID = SC.JobRoleID
+on JRD.LookupID = ISNULL(SB.JobRoleID,sbj.JobRoleID)
 Left JOIN Timesheet T  
  ON T.TimesheetDate = CONVERT(DATETIME, CONVERT(CHAR(8), SB.Date, 112) + ' ' + CONVERT(CHAR(8), SB.StartTime, 108)) AND T.DeveloperID = devUser.UserID   
  AND T.DocID = SC.StaffCalendarID AND T.ModuleID = SB.ModuleID AND T.ProjectID = SC.ProjectID AND T.EntityID = E.EntityID
@@ -138,16 +142,30 @@ left join (Select StaffBookingDateID, COUNT(*) as TotalDateDoc From EntityDocume
 on dateDoc.StaffBookingDateID = SB.BookingDateID
 LEFT OUTER JOIN 
 (
-SELECT  LookupID
-       ,STUFF((SELECT ', ' + CAST(DIV.Value AS VARCHAR(10)) [text()]
-         FROM LookupDivision JRD
+SELECT  StaffCalendarID
+       ,STUFF((SELECT DISTINCT ', ' + CAST(DIV.Value AS VARCHAR(10)) [text()]
+         FROM StaffBookingJobRole sbj
+		 join LookupDivision JRD ON sbj.JobRoleID = JRD.LookupID
 			Left Join Lookup DIV 
 			ON JRD.DivisionID = DIV.LookupID
-			where JRD.LookupID = t.LookupID
+			where sbj.StaffCalendarID = t.StaffCalendarID
          FOR XML PATH(''), TYPE)
         .value('.','NVARCHAR(MAX)'),1,2,' ') Divisions
-FROM LookupDivision t
-GROUP BY LookupID) jrdiv ON jrdiv.LookupID = SC.JobRoleID 
+FROM StaffBookingJobRole t
+GROUP BY StaffCalendarID) jrdiv ON jrdiv.StaffCalendarID = SC.StaffCalendarID 
+
+LEFT OUTER JOIN 
+(
+SELECT  StaffCalendarID
+       ,STUFF((SELECT ', ' + CAST(DIV.Value AS VARCHAR(10)) [text()]
+         FROM StaffBookingJobRole sbj
+			Left Join Lookup DIV 
+			ON sbj.JobRoleID = DIV.LookupID
+			where sbj.StaffCalendarID = t.StaffCalendarID
+         FOR XML PATH(''), TYPE)
+        .value('.','NVARCHAR(MAX)'),1,2,' ') JobRoles
+FROM StaffBookingJobRole t
+GROUP BY StaffCalendarID) jr ON jr.StaffCalendarID = SC.StaffCalendarID 
 
 LEFT OUTER JOIN 
 (
@@ -167,7 +185,7 @@ AND (@DivisionID is null OR CharIndex(',' + convert(varchar,JRD.DivisionID) +','
 AND (@Status IS NULL OR CharIndex(',' + convert(varchar,SC.StaffCalendarStatusID) +',' ,  ',' + @Status + ',') > 0)
 AND ((@StartDate IS NULL AND @EndDate IS NULL) OR (CAST(SB.Date as date) >= CAST(@StartDate as date) AND CAST(SB.Date as date) <= CAST(@EndDate as date)))
 AND (@BookingIDs IS NULL OR CharIndex(',' + convert(varchar,SC.StaffCalendarID) +',' ,  ',' + @BookingIDs + ',') > 0)
-AND (@JobRoles is null OR CharIndex(',' + convert(varchar,SC.JobRoleID) +',' ,  ',' + @JobRoles + ',') > 0)
+AND (@JobRoles is null OR CharIndex(',' + convert(varchar,sbj.JobRoleID) +',' ,  ',' + @JobRoles + ',') > 0)
 AND (@Departments is null OR (@Departments is not null AND tmp.StaffCalendarID IS NOT NULL))
 AND (@Reference IS NULL OR @Reference = '' OR SB.Reference LIKE '%'+@Reference+'%')
 AND (SB.StatusID = @PayrollStaffStatus)
@@ -181,7 +199,6 @@ SC.StaffCalendarID,
 	SC.StartDate,
 	SC.EndDate,
 	ISNULL(SS.Value,'None'),
-	ISNULL(ST.Value,'None'),
 	SB.ChargeRate,
 	SB.[TotalHours],
 	SB.[Hours],
@@ -194,6 +211,7 @@ SC.StaffCalendarID,
 	S.Firstname,
 	S.Surname,
 	ISNULL(SHT.Value,'None'),
+	ISNULL(sjr.Value,'None'),
 	SB.Payrate,
 	SB.StatusID,
 	SHT.info,
@@ -203,7 +221,8 @@ SC.StaffCalendarID,
 	T.TimesheetID,
 	ED.TotalDoc,
 	EC.Email,
-	dateDoc.TotalDateDoc
+	dateDoc.TotalDateDoc,
+	jr.JobRoles
 
 select * from #BookingList q
 order by

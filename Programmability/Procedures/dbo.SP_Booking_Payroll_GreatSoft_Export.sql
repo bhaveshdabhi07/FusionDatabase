@@ -14,8 +14,8 @@ AS
 --Created By		:   
 --Created Date		:  
 --Modified by		:  Bhavesh Dabhi  
---Modified Date		:  04/10/2024  
---Comments			:  Changed join for the module.
+--Modified Date		:  18/10/2024  
+--Comments			:  removed unwanted join of jobrole
 --------------------------------------------  
 
 DECLARE @PostedStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'POSTED_STATUS_FOR_TIMESHEET_CREATE')
@@ -40,8 +40,6 @@ join Entity E
 ON SC.EntityID = E.EntityID
 Join Lookup ST
 ON SBD.ShiftTypeID = ST.LookupID
-join Lookup jr
-ON SC.JobRoleID = jr.LookupID
 Join Modules M
 ON M.ModuleID = SBD.ModuleID
 JOIN Timesheet T
