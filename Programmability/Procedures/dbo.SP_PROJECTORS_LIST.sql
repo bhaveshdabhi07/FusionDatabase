@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE PROCEDURE [dbo].[SP_PROJECTORS_LIST](
 @Start AS BIGINT,    
 @Length AS BIGINT,    
@@ -62,8 +59,20 @@ IsShipToCustomer bit,
 IsProjectorDetail bit,
 Additional9String varchar(5000), 
 Additional5String varchar(5000)
-)    
-    
+)
+
+Declare @IsClientUser bit=(select top 1 isnull(IsClientUser,'false') from Users where UserID=@UserID)
+Declare @DefaultClient int=(select top 1 Default_Customer from Users where UserID=@UserID)
+DECLARE @tblEntityIDs TABLE  
+(  
+ EntityID int  
+)
+IF @IsClientUser='true'
+BEGIN
+	Insert into @tblEntityIDs Values(@DefaultClient)
+	Insert into @tblEntityIDs
+	select ClientID from UserClientMapping where UserID=@UserID
+END
     
 IF(@ContainerId IS NOT NULL)    
 BEGIN    
@@ -81,6 +90,7 @@ BEGIN
  Values (@CalD)    
  Set @CalD = @CalD + 1    
  END    
+
 
  INSERT INTO @ProjectorList(StockID,[RowCount],ChannelID,StockName,LineID,LinkedCompany,EntityName,ProjectName,FromContainerID,ToContainerID,ToContainer,Additional1,Additional2,Additional3,    
  Additional4,Additional5,Additional6,Additional7,Additional8,Additional9,Additional10,Additional11,Additional12,SerialNumber,TodaysActivity,Status,IsShipToCustomer,IsProjectorDetail,Additional9String,Additional5String)    
@@ -100,15 +110,17 @@ BEGIN
  LEFT JOIN LinkLookup ll on s.ToContainerID = ll.LinkLookupID    
  LEFT JOIN Entity e on ll.LocationID = e.EntityID   
  LEFT JOIN Entity ee on s.EntityID = ee.EntityID 
- LEFT JOIN Projects p on s.ProjectID = p.ProjectID 
+ LEFT JOIN Projects p on s.ProjectID = p.ProjectID
+ left join @tblEntityIDs UCM on s.EntityID=UCM.EntityID
  where (@StatusID IS NULL OR @StatusID = '' OR s.Additional10 = @StatusID)    
  and (@LocationID IS NULL OR @LocationID = '' OR ll.LinkedTo5 = @LocationID)    
  and (@SourceNo IS NULL OR @SourceNo = '' OR s.Additional4 LIKE '%'+@SourceNo+'%')    
  and (@PigtailNo IS NULL OR @PigtailNo = '' OR s.Additional2 LIKE '%'+@PigtailNo+'%')    
- and (@LinkedCompany IS NULL OR @LinkedCompany = '' OR e.Company LIKE '%' + @LinkedCompany + '%')    
+ and (@LinkedCompany IS NULL OR @LinkedCompany = '' OR (e.Company+' - ' +e.accountnum) LIKE '%' + @LinkedCompany + '%')    
  and (@IsotopeLocationID IS NULL OR @IsotopeLocationID = '' OR s.Additional9 = @IsotopeLocationID) 
  and (@IsotopeTypeID IS NULL OR @IsotopeTypeID = '' OR st.StockType = @IsotopeTypeID) 
-  
+ AND (@IsAdmin=1 OR @IsClientUser!=1 OR (UCM.EntityID is not null))
+
 END    
 ELSE     
 BEGIN    
@@ -128,6 +140,7 @@ BEGIN
  LEFT JOIN Entity e on ll.LocationID = e.EntityID    
  LEFT JOIN Entity ee on s.EntityID = ee.EntityID 
  LEFT JOIN Projects p on s.ProjectID = p.ProjectID 
+  left join @tblEntityIDs UCM on s.EntityID=UCM.EntityID
  where    
  s.Additional1 IS NOT NULL
  AND (@ContainerId IS NULL OR s.ToContainerID = @ContainerId)    
@@ -135,9 +148,10 @@ BEGIN
  and (@LocationID IS NULL OR @LocationID = '' OR ll.LinkedTo5 = @LocationID)    
  and (@SourceNo IS NULL OR @SourceNo = '' OR s.Additional4 LIKE '%'+@SourceNo+'%')    
  and (@PigtailNo IS NULL OR @PigtailNo = '' OR s.Additional2 LIKE '%'+@PigtailNo+'%')    
- and (@LinkedCompany IS NULL OR @LinkedCompany = '' OR e.Company LIKE '%' + @LinkedCompany + '%')    
+ and (@LinkedCompany IS NULL OR @LinkedCompany = '' OR (e.Company+' - ' +e.accountnum) LIKE '%' + @LinkedCompany + '%')    
  and (@IsotopeLocationID IS NULL OR @IsotopeLocationID = '' OR s.Additional9 = @IsotopeLocationID) 
  and (@IsotopeTypeID IS NULL OR @IsotopeTypeID = '' OR st.StockType = @IsotopeTypeID) 
+ AND (@IsAdmin=1 OR @IsClientUser!=1 OR (UCM.EntityID is not null))
 END   
 
 DECLARE @IsProData as bit = 0
@@ -202,5 +216,5 @@ BEGIN
  select * from @StatusViewColumn    
 END    
     
-END
+END 
 GO

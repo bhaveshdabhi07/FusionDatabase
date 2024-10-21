@@ -199,6 +199,18 @@ DECLARE @CancelledSettingName int = (Select LookupID From Lookup where LookupID 
 DECLARE @UserModuleID int
 SET @UserModuleID = (select TOP 1 UserModuleId from UserModule where ModuleName = 'TicketReport')
 
+Declare @DefaultClient int=(select top 1 Default_Customer from Users where UserID=@UserID)
+DECLARE @tblEntityIDs TABLE  
+(  
+ EntityID int  
+)
+IF @IsClientUser='true'
+BEGIN
+	Insert into @tblEntityIDs Values(@DefaultClient)
+	Insert into @tblEntityIDs
+	select ClientID from UserClientMapping where UserID=@UserID
+END
+
 IF OBJECT_ID('tempdb.dbo.#TicketList', 'U') IS NOT NULL  
   DROP TABLE #TicketList;  
 CREATE TABLE #TicketList (  
@@ -660,6 +672,8 @@ LEFT JOIN UserDivisions UD
 left join Lookup LMT
 	on T.ResolutionMethodID = LMT.LookupID 
 	AND LMT.Class = 'ResolutionMethod'
+left join @tblEntityIDs UCM 
+	on T.EntityID=UCM.EntityID
 Where ISNULL(T.IsComplete,0) = 0
 AND (@IsAdmin = 1 OR (@IsAdmin = 0 AND ISNULL(@IsClientUser,0) = 1 AND DIVENT.EntityID IS NOT NULL) OR (@IsAdmin = 0 AND ISNULL(@IsClientUser,0) = 0))
 AND (ISNULL(@search,'') = '' OR (CHARINDEX(@Search,E.Company + ' ' + CAST(T.TicketID AS VARCHAR) + ' ' + T.userID) > 0) )  
@@ -707,7 +721,7 @@ and (ISNULL(@SerialNo,'') = '' OR CharIndex(LOWER(@SerialNo),LOWER(MACHDET.Seria
 and (ISNULL(@Subject,'') = '' OR CharIndex(LOWER(@Subject),LOWER(T.tSubj)) > 0)  
 and (ISNULL(@TicketSubTypeList,'') = '' OR CharIndex(',' + convert(varchar,T.TicketSubTypeID) +',' ,  ',' + @TicketSubTypeList + ',') > 0)  
 and (ISNULL(@TicketSubSubTypeList,'') = '' OR CharIndex(',' + convert(varchar,T.TicketSubSubTypeID) +',' ,  ',' + @TicketSubSubTypeList + ',') > 0)  
-and (ISNULL(@CompanyName,'') = '' OR E.Company LIKE '%'+@CompanyName+'%' OR E.AccountNo LIKE '%'+@CompanyName+'%' OR E.SalesCons LIKE '%'+@CompanyName+'%' OR E.Switchboard LIKE '%'+@CompanyName+'%'
+and (ISNULL(@CompanyName,'') = '' OR (E.Company+' - ' +E.AccountNo) LIKE '%'+@CompanyName+'%' OR E.AccountNo LIKE '%'+@CompanyName+'%' OR E.SalesCons LIKE '%'+@CompanyName+'%' OR E.Switchboard LIKE '%'+@CompanyName+'%'
  OR E.comptel LIKE '%'+@CompanyName+'%' OR E.LegalName LIKE '%'+@CompanyName+'%' OR E.Email LIKE '%'+@CompanyName+'%' OR E.Comments LIKE '%'+@CompanyName+'%'
   OR E.DefaultContact LIKE '%'+@CompanyName+'%' OR E.Fax LIKE '%'+@CompanyName+'%' OR E.GPSDirection LIKE '%'+@CompanyName+'%'
    OR E.ReportCategory LIKE '%'+@CompanyName+'%' OR E.website LIKE '%'+@CompanyName+'%' OR E.AlternateCompany LIKE '%'+@CompanyName+'%'
@@ -726,6 +740,7 @@ and (ISNULL(@Text,'') = '' OR t.tSubj LIKE '%'+@Text+'%' OR Convert(varchar(20),
   OR t.tMessage LIKE '%'+@Text+'%' OR SEV.Value LIKE '%'+@Text+'%' OR S.Firstname LIKE '%'+@Text+'%' OR S.Surname LIKE '%'+@Text+'%' 
   OR t.AdditionalText1 LIKE '%'+@Text+'%' OR t.AdditionalText2 LIKE '%'+@Text+'%') 
 and (ISNULL(@ResolutionMethodList,'') = '' OR CharIndex(',' + convert(varchar,T.ResolutionMethodID ) +',' ,  ',' + @ResolutionMethodList + ',') > 0)  
+AND (@IsAdmin=1 OR @IsClientUser!=1 OR (UCM.EntityID is not null))
 END
 
 
@@ -967,6 +982,8 @@ LEFT JOIN UserDivisions UD
 left join Lookup LMT
 	on T.ResolutionMethodID = LMT.LookupID 
 	AND LMT.Class = 'ResolutionMethod'
+left join @tblEntityIDs UCM 
+	on T.EntityID=UCM.EntityID
 Where 
 (ISNULL(@search,'') = '' OR (CHARINDEX(@Search,E.Company + ' ' + CAST(T.TicketID AS VARCHAR) + ' ' + T.userID) > 0) )  
 AND EXTIC.TicketID IS NULL  
@@ -1013,7 +1030,7 @@ and (ISNULL(@SerialNo,'') = '' OR CharIndex(LOWER(@SerialNo),LOWER(MACHDET.Seria
 and (ISNULL(@Subject,'') = '' OR CharIndex(LOWER(@Subject),LOWER(T.tSubj)) > 0)  
 and (ISNULL(@TicketSubTypeList,'') = '' OR CharIndex(',' + convert(varchar,T.TicketSubTypeID) +',' ,  ',' + @TicketSubTypeList + ',') > 0)  
 and (ISNULL(@TicketSubSubTypeList,'') = '' OR CharIndex(',' + convert(varchar,T.TicketSubSubTypeID) +',' ,  ',' + @TicketSubSubTypeList + ',') > 0) 
-and (ISNULL(@CompanyName,'') = '' OR E.Company LIKE '%'+@CompanyName+'%' OR E.AccountNo LIKE '%'+@CompanyName+'%' OR E.SalesCons LIKE '%'+@CompanyName+'%' OR E.Switchboard LIKE '%'+@CompanyName+'%'
+and (ISNULL(@CompanyName,'') = '' OR (E.Company+' - ' +E.AccountNo) LIKE '%'+@CompanyName+'%' OR E.AccountNo LIKE '%'+@CompanyName+'%' OR E.SalesCons LIKE '%'+@CompanyName+'%' OR E.Switchboard LIKE '%'+@CompanyName+'%'
  OR E.comptel LIKE '%'+@CompanyName+'%' OR E.LegalName LIKE '%'+@CompanyName+'%' OR E.Email LIKE '%'+@CompanyName+'%' OR E.Comments LIKE '%'+@CompanyName+'%'
   OR E.DefaultContact LIKE '%'+@CompanyName+'%' OR E.Fax LIKE '%'+@CompanyName+'%' OR E.GPSDirection LIKE '%'+@CompanyName+'%'
    OR E.ReportCategory LIKE '%'+@CompanyName+'%' OR E.website LIKE '%'+@CompanyName+'%' OR E.AlternateCompany LIKE '%'+@CompanyName+'%'
@@ -1032,7 +1049,7 @@ and (ISNULL(@Text,'') = '' OR t.tSubj LIKE '%'+@Text+'%' OR Convert(varchar(20),
   OR t.tMessage LIKE '%'+@Text+'%' OR SEV.Value LIKE '%'+@Text+'%' OR S.Firstname LIKE '%'+@Text+'%' OR S.Surname LIKE '%'+@Text+'%' OR PR.Value LIKE '%'+@Text+'%'
   OR t.AdditionalText1 LIKE '%'+@Text+'%' OR t.AdditionalText2 LIKE '%'+@Text+'%')
  and (ISNULL(@ResolutionMethodList,'') = '' OR CharIndex(',' + convert(varchar,T.ResolutionMethodID ) +',' ,  ',' + @ResolutionMethodList + ',') > 0)  
-
+ AND (@IsAdmin=1 OR @IsClientUser!=1 OR (UCM.EntityID is not null))
 
 END
 
