@@ -1,7 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
 CREATE PROCEDURE [dbo].[SP_Stock_Available_Batch_List] (@StockID int,@TextSearch varchar(200),@ContainerID int,@DateCompleted datetime = NULL)
-AS
 
 ------------------------------------------------------
 --Created By : Freddy Schlechter

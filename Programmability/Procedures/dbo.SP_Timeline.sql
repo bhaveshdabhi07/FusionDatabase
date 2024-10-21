@@ -55,6 +55,8 @@ Comments		  :     Added Resolution Method
 --DECLARE @StaffID int=NULL  
 --DECLARE @Module varchar(500)=N'Ticket'  
 
+SET arithabort on
+
 if @Length = -1 Set @Length = 2147483647  
 
 print @Start
