@@ -9,7 +9,7 @@ CREATE PROCEDURE [dbo].[SP_Stock_Available_Batch_List] (@StockID int,@TextSearch
 --Modified Date :
 --Comments :
 ------------------------------------------------------
-
+AS
 --Test Params
 /*
 DECLARE @StockID bigint = 30
