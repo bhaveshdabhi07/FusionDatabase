@@ -163,7 +163,8 @@ s.ProvidentFundNumber,
 s.PanNumber,
 s.IsSexualOffender,
 s.MedicalAdditional1,
-s.MedicalAdditional2
+s.MedicalAdditional2,
+s.ForeignNationalID
 from Staff s    
 left join PerformanceMgmtKPA kpa on s.StaffID = kpa.StaffID    
 left join Users u on s.StaffID = u.StaffID    
