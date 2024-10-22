@@ -83,7 +83,7 @@ begin try
 		PDPExpiryDate,Tel,BusCell,Ext,BusinessEmail,BusinessEmail2,TaxRefNo,Maidenname,StaffDetailID,isActive,BirthDate,StaffNum,Departmentid,JobDepartment,WorkPermitExpiryDate,
 		StaffTypeID,position,OccCat,OccLevel,HRLocation,PaypointID,PositionTypeId,LeaveProfileID,UseLeaveStartDate,LeaveStartDate,CycleStart,
 		LeaveOBDate,ispermanent,IsContractor, isContract,isOther,EmploymentTypeID,DateEmployed,VisaTypeID,BloodTypeID,InternationalID,TaxFromDate,
-		WageTaxID,FathersName,ProvidentFundNumber,PanNumber)
+		WageTaxID,FathersName,ProvidentFundNumber,PanNumber,IsSexualOffender,MedicalAdditional1,MedicalAdditional2)
 		select s.Intials,s.Firstname,s.Surname,isnull(s.Firstname,'')+' '+ISNULL(s.Surname,''),s.TitleID,s.GenderID,s.IDNumber,s.NickName,s.Profile,
 		s.PassportNo,s.WorkPermitNo,s.IssuedCountryID,s.ExpiryDate,s.CitizenshipID,s.TelNumber1,s.EmailAddress,s.Disability,
 		s.NatureOfDisablility,s.MaritialStatusId,s.SpouseRelativeFirstName,s.SpouseRelativeSurname,s.SpouseRelativeTelNo1,
@@ -93,7 +93,7 @@ begin try
 		s.StaffNum,ISNULL(@DefaultDivision,s.DepartmentID),s.JobDepartment,s.WorkPermitExpiryDate,s.StaffTypeID,s.position,s.OccCat,s.OccLevel,
 		s.location,s.PaypointID,s.PositionTypeId,s.LeaveProfileID,s.UseLeaveStartDate,s.LeaveStartDate,s.CycleStart,s.LeaveOBDate,s.ispermanent,
 		s.IsContractor, s.isContract,s.isOther,s.EmploymentTypeID,o.StartDate,s.VisaTypeID,s.BloodTypeID,s.InternationalID,od.FromDate,
-		od.WageTaxID,od.FathersName,od.ProvidentFundNumber,od.PanNumber
+		od.WageTaxID,od.FathersName,od.ProvidentFundNumber,od.PanNumber,s.IsSexualOffender,s.MedicalAdditional1,s.MedicalAdditional2
 		from StaffDetails s
 		left join StaffBankDetails sb on s.StaffDetailsID=sb.StaffDetailID
 		left join OtherDetails od on s.StaffDetailsID=od.StaffDetailId
@@ -190,6 +190,9 @@ begin try
 		DECLARE @FathersName as varchar(100)
 		DECLARE @ProvidentFundNumber as varchar(50)
 		DECLARE @PanNumber as varchar(50)
+		DECLARE @IsSexualOffender as bit
+		DECLARE @MedicalAdditional1 as varchar(50)
+		DECLARE @MedicalAdditional2 as int
 
 		select @Initials=s.Intials,@Firstname = s.Firstname,@Surname = s.Surname,@FullName = isnull(s.Firstname,'')+' '+ISNULL(s.Surname,''),
 		@title = s.TitleID,@Gender = s.GenderID,@IDNum = s.IDNumber,@StaffNum = s.StaffNum,
@@ -210,7 +213,8 @@ begin try
 		@CycleStart = s.CycleStart,@LeaveOBDate = s.LeaveOBDate,@ispermanent = s.ispermanent,@isContract = s.isContract,
 		@isOther = s.isOther,@UseLeaveStartDate = s.UseLeaveStartDate,@EmploymentTypeID=s.EmploymentTypeID,@DateEmployed = o.StartDate,
 		@VisaTypeID = s.VisaTypeID,@BloodTypeID = s.BloodTypeID,@InternationalID = s.InternationalID,@FromDate = od.FromDate,
-		@WageTaxID = od.WageTaxID,@FathersName = od.FathersName,@ProvidentFundNumber = od.ProvidentFundNumber,@PanNumber = od.PanNumber
+		@WageTaxID = od.WageTaxID,@FathersName = od.FathersName,@ProvidentFundNumber = od.ProvidentFundNumber,@PanNumber = od.PanNumber,
+		@IsSexualOffender=s.IsSexualOffender,@MedicalAdditional1=s.MedicalAdditional1,@MedicalAdditional2=s.MedicalAdditional2
 		from StaffDetails s
 		left join StaffBankDetails sb on s.StaffDetailsID=sb.StaffDetailID
 		left join OtherDetails od on s.StaffDetailsID=od.StaffDetailId
@@ -234,7 +238,8 @@ begin try
 		LeaveStartDate = @LeaveStartDate,CycleStart = @CycleStart,LeaveOBDate = @LeaveOBDate,ispermanent = @ispermanent,isContract = @isContract,
 		isOther = @isOther,UseLeaveStartDate = @UseLeaveStartDate,EmploymentTypeID=@EmploymentTypeID,DateEmployed = @DateEmployed,VisaTypeID = @VisaTypeID,
 		BloodTypeID = @BloodTypeID,InternationalID = @InternationalID,TaxFromDate = @FromDate,WageTaxID = @WageTaxID,FathersName = @FathersName,
-		ProvidentFundNumber = @ProvidentFundNumber,PanNumber = @PanNumber
+		ProvidentFundNumber = @ProvidentFundNumber,PanNumber = @PanNumber, IsSexualOffender=@IsSexualOffender, MedicalAdditional1=@MedicalAdditional1,
+		MedicalAdditional2=@MedicalAdditional2
 		where CharIndex(',' + convert(varchar,StaffID) +',' ,  ',' + @StaffIDs + ',') > 0
 
 		update Notes
@@ -317,6 +322,12 @@ begin try
 			Insert into ReviewHRReviewer(StaffID,ReviewerID)
 			values(@StaffID,@ReportingTo)
 		END
+
+		--Insert Staff Permits
+		select * from StaffPermits
+		Insert into StaffPermits(PermitTypeID,PermitValue,ExpiryDate,StaffID)
+		select PermitTypeID,PermitValue,ExpiryDate,@StaffID from StaffPermits 
+		where StaffDetailId=@StaffDetailID
 		
 		--Insert Physical address & Postal Address
 		Insert into StaffAddress(AddressType,Address1,Address2,Address3,City,Region,Code,Country,StaffID)

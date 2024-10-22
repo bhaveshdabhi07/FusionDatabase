@@ -13,6 +13,9 @@
   [ApprovedDate] [datetime] NULL,
   [ApprComments] [varchar](8000) NULL,
   [ChangeDetail] [nvarchar](max) NULL,
+  [IsSexualOffender] [bit] NULL,
+  [MedicalAdditional1] [varchar](100) NULL,
+  [MedicalAdditional2] [int] NULL,
   CONSTRAINT [PK_StaffHRPendingApproval] PRIMARY KEY CLUSTERED ([HRApprovalID])
 )
 ON [PRIMARY]
