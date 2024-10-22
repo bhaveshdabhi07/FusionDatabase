@@ -136,15 +136,15 @@ WarrentySupplierImage nvarchar(max),
 SupplierDateSent datetime,  
 SupplierDateReceived datetime,  
 Scrapped bit ,
-Additional1 nvarchar(max),  
-Additional2 nvarchar(max),
-Additional3 nvarchar(max),
-Additional4 nvarchar(max),
-Additional5 nvarchar(max),
-Additional6 nvarchar(max),
-Additional7 nvarchar(max),
-Additional8 nvarchar(max) 
---Additional9 nvarchar(max),
+Additional1 nvarchar(255),  
+Additional2 nvarchar(255),
+Additional3 nvarchar(255),
+Additional4 nvarchar(255),
+Additional5 nvarchar(255),
+Additional6 nvarchar(255),
+Additional7 nvarchar(255),
+Additional8 nvarchar(255), 
+Additional9 nvarchar(255)
 --Additional10 nvarchar(max),
 --Additional11 nvarchar(max),
 --Additional12 nvarchar(max),
@@ -156,8 +156,9 @@ Additional8 nvarchar(max)
 INSERT INTO #MachineList(MachineID,[RowCount],EntityID,Company,EntityContactID,Contact,Computer,Serial,Description,StatusID,Status,StatusColor,MakeModel,Machine,  
 CDNO,ItemName,AccStockResourceType,AccStockResourceSubType,InstallDate,OS,OS_CD_KEY,CPU,RAM,HDD,Branch,WarrantyExpire,OfficeSuite,MSKey,Other1,  
 Other2,Other3,Other4,IPAddress,RentalEndDate,LinkUrl,IsMachineJob,IsLoanUnit,Installed,StaffMember,StaffMemberImage,DateReceived,CurrentUserName,  
-CurrentUserImage,DateCollected,WarrentySupplier,WarrentySupplierImage,SupplierDateSent,SupplierDateReceived,Scrapped,Additional1,Additional2,Additional3,Additional4,Additional5,Additional6,Additional7,Additional8
---,Additional9,Additional10,Additional11,Additional12,Additional13,Additional14,Additional15
+CurrentUserImage,DateCollected,WarrentySupplier,WarrentySupplierImage,SupplierDateSent,SupplierDateReceived,Scrapped,Additional1,Additional2,Additional3,
+Additional4,Additional5,Additional6,Additional7,Additional8,Additional9
+--,Additional10,Additional11,Additional12,Additional13,Additional14,Additional15
 )  
 SElect DISTINCT  
 MD.MachineConfigID,  
@@ -212,13 +213,13 @@ MD.SupplierDateReceived,
 MD.Scrapped ,
 md.Additional1,
 md.Additional2,
- md.Additional3,
- md.Additional4,
- md.Additional5,
- md.Additional6,
- md.Additional7,
- md.Additional8 
--- a9.Value  as Additional9 ,
+md.Additional3,
+md.Additional4,
+md.Additional5,
+md.Additional6,
+md.Additional7,
+md.Additional8, 
+a9.Value as Additional9
 --a10.Value as Additional10,
 --a11.Value as Additional11,
 --a12.Value as Additional12,
@@ -250,7 +251,7 @@ Left Join (Select MachineID, COUNT(*) as cnt From JobMachine Group By MachineID)
 ON MD.MachineConfigID = JMC.MachineID  
 left join @tblEntityIDs UCM
 on MD.EntityID=UCM.EntityID
---Left Join Lookup a9 on a9.LookupID = md.Additional9  
+Left Join Lookup a9 on a9.LookupID = md.Additional9  
 --Left Join Lookup a10 on a9.LookupID = md.Additional10  
 --Left Join Lookup a11 on a9.LookupID = md.Additional11  
 --Left Join Lookup a12 on a9.LookupID = md.Additional12 
@@ -468,10 +469,42 @@ CASE WHEN @SortBy = 42 AND @SortOrder = 'asc'
 THEN SupplierDateReceived END ASC,  
   CASE WHEN @SortBy = 42 AND @SortOrder = 'desc'  
 THEN SupplierDateReceived END DESC,  
-CASE WHEN @SortBy = 43 AND @SortOrder = 'asc'  
-THEN Scrapped END ASC,  
-  CASE WHEN @SortBy = 43 AND @SortOrder = 'desc'  
-THEN Scrapped END DESC  
+CASE WHEN @SortBy = 45 AND @SortOrder = 'asc'  
+	THEN Additional1 END ASC,  
+CASE WHEN @SortBy = 45 AND @SortOrder = 'desc'  
+	THEN Additional1 END DESC, 
+CASE WHEN @SortBy = 46 AND @SortOrder = 'asc'  
+	THEN Additional2 END ASC,  
+CASE WHEN @SortBy = 46 AND @SortOrder = 'desc'  
+	THEN Additional2 END DESC, 
+CASE WHEN @SortBy = 47 AND @SortOrder = 'asc'  
+	THEN Additional3 END ASC,  
+CASE WHEN @SortBy = 47 AND @SortOrder = 'desc'  
+	THEN Additional3 END DESC, 
+CASE WHEN @SortBy = 48 AND @SortOrder = 'asc'  
+	THEN Additional4 END ASC,  
+CASE WHEN @SortBy = 48 AND @SortOrder = 'desc'  
+	THEN Additional4 END DESC, 
+CASE WHEN @SortBy = 49 AND @SortOrder = 'asc'  
+	THEN Additional5 END ASC,  
+CASE WHEN @SortBy = 49 AND @SortOrder = 'desc'  
+	THEN Additional5 END DESC, 
+CASE WHEN @SortBy = 50 AND @SortOrder = 'asc'  
+	THEN Additional6 END ASC,  
+CASE WHEN @SortBy = 50 AND @SortOrder = 'desc'  
+	THEN Additional6 END DESC,
+CASE WHEN @SortBy = 51 AND @SortOrder = 'asc'  
+	THEN Additional7 END ASC,  
+CASE WHEN @SortBy = 51 AND @SortOrder = 'desc'  
+	THEN Additional7 END DESC,
+CASE WHEN @SortBy = 52 AND @SortOrder = 'asc'  
+	THEN Additional8 END ASC,  
+CASE WHEN @SortBy = 52 AND @SortOrder = 'desc'  
+	THEN Additional8 END DESC,
+CASE WHEN @SortBy = 53 AND @SortOrder = 'asc'  
+	THEN Additional9 END ASC,  
+CASE WHEN @SortBy = 53 AND @SortOrder = 'desc'  
+	THEN Additional6 END DESC
 OFFSET     @Start ROWS       -- skip 10 rows  
 FETCH NEXT @Length ROWS ONLY  
   
