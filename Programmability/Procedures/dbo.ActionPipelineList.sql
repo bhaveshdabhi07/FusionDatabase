@@ -32,9 +32,9 @@ AS
 /***************************************************************************
 Created by        :     Bhavesh	Dabhi
 Created date      :		10/02/2021
-Last modified by  :     Hemendra Vanpariya
-Last modified     :     
-Comments		  :		Added New Filters like AddedByList,OutComeList,TypeList,Comments,DateFrom,DateTo,DateAddedFrom , DateAddedTo,ShowCompleted,CompaniesContact 
+Last modified by  :     Hashir
+Last modified     :     21/10/2024
+Comments		  :		Added null check
 ***************************************************************************/
 SET ARITHABORT ON
 
@@ -93,7 +93,7 @@ A.ActivityType as ActionType,
 A.ActivityTypeID,
 A.PriorityName,
 A.DivisionID as DivID,
-(select TOP 1 DateChanged from ActivityOutcomeLog where ActivityID = A.ActivityID order by DateChanged desc) as StatusDate,
+ISNULL((select TOP 1 DateChanged from ActivityOutcomeLog where ActivityID = A.ActivityID order by DateChanged desc),a.DateAdded) as StatusDate,
 dbo.ActionHasActivity(A.ActivityID,@UserId,@IsAdmin) as ActionHasActivity
 FROM V_ACTION_LIST AS A
 WHERE
