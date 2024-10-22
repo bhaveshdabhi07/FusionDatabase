@@ -13,8 +13,8 @@ AS
 --Created by		:      Hal Fynn
 --Created date      :      2016/09/20 14:58 
 --Modified by		:      Bhavesh Dabhi
---Last modified     :      2024/09/25 12:46
---Comment			:	   Added document flow code for quote
+--Last modified     :      2024/10/22
+--Comment			:	   exclude duplication of the document flow for activities
 
 /*
 --SP Test Params
@@ -173,7 +173,8 @@ SET @DocumentFlowID =
                AND DF.TriggerStatus = DFL.TriggerDocStatus
     WHERE DF.TriggerDocument like @TriggerDocument
           AND DF.TriggerStatus like @TriggerStatus
-          AND DFL.DocumentFlowLogID is Null /*To prevent duplicates in the event of a document being reopened and recompleted*/
+          AND (DFL.DocumentFlowLogID is Null OR (DFL.DocumentFlowLogID IS NOT NULL AND DFL.NewDocument IN ('Action','Call Log')))
+		  /*To prevent duplicates in the event of a document being reopened and recompleted*/
 )
 
 
