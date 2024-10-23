@@ -15,9 +15,9 @@ as
 --Created by :
 --Created date :
 
---Modified by : Bhavesh Dabhi
---Last modified : 2024/09/23
---Comments : Added Always Display Field
+--Modified by : Hashir
+--Last modified : 2024/10/16
+--Comments : Added EntityDocumentId
 
 Declare @GroupIDs Table
 (
@@ -55,7 +55,8 @@ WITH CustomFieldTable AS
 	cffv.ImagePath,
 	cffv.[Signature],
 	cffv.tempID,
-	cffv.UserSignaturePath
+	cffv.UserSignaturePath,
+	cffv.EntityDocumentID
 	from CustomFieldValues cffv
 	where EntityID = @EntityID --does not use charindex anymore. VERY IMPORTANT, DO NOT CHANGE BACK, it will cost 10000% performance loss
 	AND (CapturedType = @FormID or @FormID is null)
@@ -70,7 +71,8 @@ select
 	ISNULL(cfv.[Signature],'') as [Signature],
 	cfv.CustomFieldValueID,
 	cfv.tempID,
-	ISNULL(cfv.UserSignaturePath,'') as UserSignaturePath
+	ISNULL(cfv.UserSignaturePath,'') as UserSignaturePath,
+	cfv.EntityDocumentID
 from
 (
 	select
