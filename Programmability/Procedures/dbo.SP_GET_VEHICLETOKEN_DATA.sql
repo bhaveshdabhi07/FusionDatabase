@@ -9,8 +9,8 @@ AS
 Created by        :     Mubin Saiyed
 Created date      :     2023/07/12
 Last modified by  :     Himanshu Sharma
-Last modified     :     2024/10/07
-Comments		  :		Added StatusID
+Last modified     :     2024/10/23
+Comments		  :		Reverted BrakesServIntvls changes
 ***************************************************************************/
 BEGIN
 Declare @VehicleTypeID int=(select Top 1 LookupID from Lookup where Class='ODODescType' and Value='Vehicle')

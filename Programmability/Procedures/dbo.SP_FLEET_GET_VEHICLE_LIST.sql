@@ -72,9 +72,9 @@ AS
 /***************************************************************************  
 Created by        :     Jignesh Patel  
 Created date      :     2022/04/04  
-Last modified by  :     Hashir
-Last modified     :     2023/10/17  
-Comments   : #LastODOHrs was not in the correct order
+Last modified by  :     Himanshu Sharma
+Last modified     :     2024/10/23 
+Comments          :     Converted BrakesServIntvls into int
 ***************************************************************************/  
 BEGIN  
 if @Length = -1 Set @Length = 9223372036854775807  
@@ -356,7 +356,7 @@ Volume decimal(18,2),
 GVM decimal(18,2),  
 Payload decimal(18,2),  
 Service varchar(5000),  
-BrakesServIntvls varchar(5000),  
+BrakesServIntvls int null,
 ShortRangeFuelTank varchar(5000),  
 LongRangeFuelTank varchar(5000),  
 ETag decimal(18,2),  
