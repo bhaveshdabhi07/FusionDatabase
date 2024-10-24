@@ -57,8 +57,8 @@ CREATE PROCEDURE [dbo].[SP_TICKET_LIST](
 @ResolutionMethodList nvarchar(max) = NULL,
 @TicketSubTypeList nvarchar(max) = null,
 @TicketSubSubTypeList nvarchar(max) = null,
-@PremiseType nvarchar(50),  
-@PremiseValueIDs nvarchar(1000) 
+@PremisesType nvarchar(50),  
+@PremisesValueIDs nvarchar(1000) 
 )  
 AS 
 --DECLARE @Start int =0  
@@ -730,16 +730,16 @@ and (ISNULL(@Text,'') = '' OR t.tSubj LIKE '%'+@Text+'%' OR Convert(varchar(20),
   OR t.tMessage LIKE '%'+@Text+'%' OR SEV.Value LIKE '%'+@Text+'%' OR S.Firstname LIKE '%'+@Text+'%' OR S.Surname LIKE '%'+@Text+'%' 
   OR t.AdditionalText1 LIKE '%'+@Text+'%' OR t.AdditionalText2 LIKE '%'+@Text+'%') 
 and (ISNULL(@ResolutionMethodList,'') = '' OR CharIndex(',' + convert(varchar,T.ResolutionMethodID ) +',' ,  ',' + @ResolutionMethodList + ',') > 0)
-and (ISNULL(@PremiseValueIDs,'') = '' 
-OR ((ISNULL(@PremiseType,'') = 'Premises' AND CharIndex(',' + convert(varchar,ATL.AddPremisesID ) +',' ,  ',' + @PremiseValueIDs + ',') > 0)
-OR (ISNULL(@PremiseType,'') = 'MDU' AND CharIndex(',' + convert(varchar,ATL.AddMultiDwellingUnitID ) +',' ,  ',' + @PremiseValueIDs + ',') > 0)
-OR (ISNULL(@PremiseType,'') = 'Pole' AND CharIndex(',' + convert(varchar,ATL.AddPoleID ) +',' ,  ',' + @PremiseValueIDs + ',') > 0)
-OR (ISNULL(@PremiseType,'') = 'Block' AND CharIndex(',' + convert(varchar,ATL.AddBlockID ) +',' ,  ',' + @PremiseValueIDs + ',') > 0)
-OR (ISNULL(@PremiseType,'') = 'City' AND CharIndex(',' + convert(varchar,ATL.AddCityID ) +',' ,  ',' + @PremiseValueIDs + ',') > 0)
-OR (ISNULL(@PremiseType,'') = 'Fibrehood' AND CharIndex(',' + convert(varchar,ATL.AddFibreHoodID ) +',' ,  ',' + @PremiseValueIDs + ',') > 0)
-OR (ISNULL(@PremiseType,'') = 'Aggregation' AND CharIndex(',' + convert(varchar,ATL.AddAggregationID ) +',' ,  ',' + @PremiseValueIDs + ',') > 0)
-OR (ISNULL(@PremiseType,'') = 'Province' AND CharIndex(',' + convert(varchar,ATL.AddProvinceID ) +',' ,  ',' + @PremiseValueIDs + ',') > 0)
-OR (ISNULL(@PremiseType,'') = 'Country' AND CharIndex(',' + convert(varchar,ATL.AddCountryID ) +',' ,  ',' + @PremiseValueIDs + ',') > 0)))
+and (ISNULL(@PremisesValueIDs,'') = '' 
+OR ((ISNULL(@PremisesType,'') = 'Premises' AND CharIndex(',' + convert(varchar,ATL.AddPremisesID ) +',' ,  ',' + @PremisesValueIDs + ',') > 0)
+OR (ISNULL(@PremisesType,'') = 'MDU' AND CharIndex(',' + convert(varchar,ATL.AddMultiDwellingUnitID ) +',' ,  ',' + @PremisesValueIDs + ',') > 0)
+OR (ISNULL(@PremisesType,'') = 'Pole' AND CharIndex(',' + convert(varchar,ATL.AddPoleID ) +',' ,  ',' + @PremisesValueIDs + ',') > 0)
+OR (ISNULL(@PremisesType,'') = 'Block' AND CharIndex(',' + convert(varchar,ATL.AddBlockID ) +',' ,  ',' + @PremisesValueIDs + ',') > 0)
+OR (ISNULL(@PremisesType,'') = 'City' AND CharIndex(',' + convert(varchar,ATL.AddCityID ) +',' ,  ',' + @PremisesValueIDs + ',') > 0)
+OR (ISNULL(@PremisesType,'') = 'Fibrehood' AND CharIndex(',' + convert(varchar,ATL.AddFibreHoodID ) +',' ,  ',' + @PremisesValueIDs + ',') > 0)
+OR (ISNULL(@PremisesType,'') = 'Aggregation' AND CharIndex(',' + convert(varchar,ATL.AddAggregationID ) +',' ,  ',' + @PremisesValueIDs + ',') > 0)
+OR (ISNULL(@PremisesType,'') = 'Province' AND CharIndex(',' + convert(varchar,ATL.AddProvinceID ) +',' ,  ',' + @PremisesValueIDs + ',') > 0)
+OR (ISNULL(@PremisesType,'') = 'Country' AND CharIndex(',' + convert(varchar,ATL.AddCountryID ) +',' ,  ',' + @PremisesValueIDs + ',') > 0)))
 END
 
 
