@@ -6,8 +6,8 @@ as
 /***************************************************************************  
 Created by        :       
 Created date      :       
-Last modified by  :     Hemendra Vanpariya
-Last modified     :     05/10/2024
+Last modified by  :     Bhavesh Dabhi
+Last modified     :     24/10/2024
 Comments    :			Added ABCCat,EntityType,ProspectStage Fields 
 ***************************************************************************/  
   
@@ -30,9 +30,9 @@ LF.Value AS LeadFromName,
 LD.LeadDocument as LeadImageName,  
 LD.SalesConsID AS SalesRepID,   
 SALREP.FirstName + ' ' + SALREP.Surname AS SalesRepname,  
-SALREP1.FirstName + ' ' + SALREP1.Surname AS SalesPresalesName,  
-SALREP2.FirstName + ' ' + SALREP2.Surname AS SaleLeadName,  
-SALREP3.FirstName + ' ' + SALREP3.Surname AS SalesTeleName,  
+SALREPUSR1.FirstName + ' ' + SALREPUSR1.Surname AS SalesPresalesName,  
+SALREPUSR2.FirstName + ' ' + SALREPUSR2.Surname AS SaleLeadName,  
+SALREPUSR3.FirstName + ' ' + SALREPUSR3.Surname AS SalesTeleName,  
 EC.JobTitle AS JobTitle,   
 JD.Value AS JobTileName,   
 EC.Email AS Email,   
@@ -59,18 +59,18 @@ Case ISNULL(EN.InActive,0) when 0 then Convert(bit,0) else Convert(bit,1) end as
 Case ISNULL(EC.InActive,1) when 0 then Convert(bit,0) else Convert(bit,1) end as isEntityContactActive,  
 LD.InitialAmount as Value,   
   
-    ISNULL((SELECT        STUFF  
+    ISNULL(LD.ProductTypes,(SELECT        STUFF  
                                     ((SELECT DISTINCT ', ' + Convert(varchar(100),StockType)  
                                         FROM            AccStock  
                                         WHERE        StockID IN (select Distinct CED.StockID from COST_ESTIMATE_DETAIL CED join COST_ESTIMATE_MASTER CEM on CED.DocID = CEM.DocID where CEM.PipelineLeadFromId = LD.LeadID)  
            FOR XML PATH(''), TYPE ).value('.',   
-                                                                 'NVARCHAR(MAX)'), 1, 2, '')),LD.ProductTypes) ProductTypeList,  
-    ISNULL((SELECT        STUFF  
+                                                                 'NVARCHAR(MAX)'), 1, 2, ''))) ProductTypeList,  
+    ISNULL(LD.Products,(SELECT        STUFF  
                                       ((SELECT DISTINCT ', ' + Convert(varchar(100),StockID)  
                                         FROM            AccStock  
                                         WHERE        StockID IN (select Distinct CED.StockID from COST_ESTIMATE_DETAIL CED join COST_ESTIMATE_MASTER CEM on CED.DocID = CEM.DocID where CEM.PipelineLeadFromId = LD.LeadID)  
            FOR XML PATH(''), TYPE ).value('.',   
-                                                                 'NVARCHAR(MAX)'), 1, 2, '')),LD.Products) Products, LD.SalesPresalesID, LD.SaleLeadID, LD.SalesTeleID, LD.ExpectedCloseDate,  
+                                                                 'NVARCHAR(MAX)'), 1, 2, ''))) Products, LD.SalesPresalesID, LD.SaleLeadID, LD.SalesTeleID, LD.ExpectedCloseDate,  
                  ISNULL(LD.Qty,0) as Qty,  
                  P.ProjectID,  
                  P.ProjectName,  
@@ -85,8 +85,11 @@ LD.InitialAmount as Value,
                                 dbo.Entity AS EN ON LD.EntityID = EN.EntityID LEFT OUTER JOIN  
                                 dbo.Staff AS SALREP ON LD.SalesConsID = SALREP.StaffID LEFT OUTER JOIN  
         dbo.Staff AS SALREP1 ON LD.SalesPresalesID = SALREP1.StaffID LEFT OUTER JOIN  
+		dbo.Users AS SALREPUSR1 ON SALREP1.StaffID = SALREPUSR1.StaffID LEFT OUTER JOIN  
         dbo.Staff AS SALREP2 ON LD.SaleLeadID = SALREP2.StaffID LEFT OUTER JOIN  
+		dbo.Users AS SALREPUSR2 ON SALREP2.StaffID = SALREPUSR2.StaffID LEFT OUTER JOIN  
         dbo.Staff AS SALREP3 ON LD.SalesTeleID = SALREP3.StaffID LEFT OUTER JOIN  
+		dbo.Users AS SALREPUSR3 ON SALREP3.StaffID = SALREPUSR3.StaffID LEFT OUTER JOIN  
                                 dbo.EntityContact AS EC ON LD.EntityContactID = EC.EntityContactID LEFT OUTER JOIN  
                                 dbo.Lookup AS L ON LD.StatusID = L.LookupID LEFT OUTER JOIN  
                                 dbo.Lookup AS Probability ON LD.ProbabilityID = Probability.LookupID LEFT OUTER JOIN  
