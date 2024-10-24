@@ -12,9 +12,9 @@ AS
 
 --Created by		:      Hal Fynn
 --Created date      :      2016/09/20 14:58 
---Modified by		:      Bhavesh Dabhi
---Last modified     :      2024/09/25 12:46
---Comment			:	   Added document flow code for quote
+--Modified by		:      Dylan
+--Last modified     :      2024/10/24 08:46
+--Comment			:	   
 
 /*
 --SP Test Params
@@ -167,10 +167,10 @@ SET @DocumentFlowID =
 (
     SELECT Min(DF.DocumentFlowID)
     FROM DocumentFlow DF
-        LEFT JOIN
-        (SELECT * FROM DocumentFlowLog where TriggerDocID = @TriggerDocID) DFL
+        LEFT JOIN (SELECT * FROM DocumentFlowLog where TriggerDocID = @TriggerDocID) DFL
             ON DF.TriggerDocument = DFL.TriggerDocument
                AND DF.TriggerStatus = DFL.TriggerDocStatus
+			   AND ISNULL(DF.Duplicate,0) = 0
     WHERE DF.TriggerDocument like @TriggerDocument
           AND DF.TriggerStatus like @TriggerStatus
           AND DFL.DocumentFlowLogID is Null /*To prevent duplicates in the event of a document being reopened and recompleted*/
