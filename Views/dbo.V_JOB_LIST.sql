@@ -15,12 +15,12 @@ STUFF((SELECT Distinct ', ' + CAST(s.Firstname+' '+s.Surname AS VARCHAR(max)) [t
          FROM JobTechnician jt
 join Staff s
 ON jt.StaffID = s.StaffID
-         WHERE ProjectID = proj.ProjectID
+         WHERE ProjectID = proj.ProjectID and jt.IsEngineer is null
          FOR XML PATH(''), TYPE)
         .value('.','NVARCHAR(MAX)'),1,2,' ') as JobTechnicians,
 STUFF((SELECT Distinct ',' + CAST(jt.StaffID AS nvarchar(max)) [text()]
          FROM JobTechnician jt
-         WHERE ProjectID = proj.ProjectID
+         WHERE ProjectID = proj.ProjectID and jt.IsEngineer is null
          FOR XML PATH(''), TYPE)
         .value('.','NVARCHAR(MAX)'),1,1,'') as TechnicianIDS,
 proj.EntityID,
@@ -111,8 +111,18 @@ proj.Vehicle,
 proj.InvoiceEntityID,
 IE.Company as InvoiceEntity,
 cb.FirstName +' '+cb.Surname as CreatedBy,
-proj.EngineerID,
-je.FirstName +' '+je.Surname as JobEngineer,
+STUFF((SELECT Distinct ',' + CAST(jt.StaffID AS nvarchar(max)) [text()]
+         FROM JobTechnician jt
+         WHERE ProjectID = proj.ProjectID and jt.IsEngineer='true'
+         FOR XML PATH(''), TYPE)
+        .value('.','NVARCHAR(MAX)'),1,1,'') as EngineerIDS,
+STUFF((SELECT Distinct ', ' + CAST(s.Firstname+' '+s.Surname AS VARCHAR(max)) [text()]
+         FROM JobTechnician jt
+join Staff s
+ON jt.StaffID = s.StaffID
+         WHERE ProjectID = proj.ProjectID and jt.IsEngineer='true'
+         FOR XML PATH(''), TYPE)
+        .value('.','NVARCHAR(MAX)'),1,2,' ') as JobEngineers,
 proj.CreatedFromProjectID,
 hc.Company as HoldingCompany,
 proj.ProjPriority,
@@ -124,7 +134,6 @@ proj.AdditionalDate3
 from Projects proj
 left join Staff stf on proj.ProjectManagerID = stf.StaffID
 left join Users cb on proj.CreatedBy = cb.UserID
-left join Users je on proj.EngineerID = je.UserID
 left join lookup st on proj.ProjectStateID = st.LookupID
 left join Entity comp on proj.EntityID = comp.EntityID
 left join Entity IE on proj.InvoiceEntityID = IE.EntityID

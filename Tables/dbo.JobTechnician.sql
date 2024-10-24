@@ -2,6 +2,7 @@
   [JobTechnicianID] [int] IDENTITY,
   [ProjectID] [int] NULL,
   [StaffID] [int] NULL,
+  [IsEngineer] [bit] NULL,
   CONSTRAINT [PK_JobTechnician] PRIMARY KEY CLUSTERED ([JobTechnicianID])
 )
 ON [PRIMARY]
@@ -15,4 +16,12 @@ GO
 CREATE INDEX [PK_StaffID_JobTech]
   ON [dbo].[JobTechnician] ([StaffID])
   ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[JobTechnician]
+  ADD CONSTRAINT [FK_JobTechnician_Projects] FOREIGN KEY ([ProjectID]) REFERENCES [dbo].[Projects] ([ProjectID])
+GO
+
+ALTER TABLE [dbo].[JobTechnician]
+  ADD CONSTRAINT [FK_JobTechnician_Staff] FOREIGN KEY ([StaffID]) REFERENCES [dbo].[Staff] ([StaffID])
 GO

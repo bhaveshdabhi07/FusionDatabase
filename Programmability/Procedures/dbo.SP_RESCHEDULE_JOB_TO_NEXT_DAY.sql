@@ -45,7 +45,7 @@ FROM Projects P
 LEFT JOIN @ProjIDs PS
 	ON P.ProjectID = PS.ID
 WHERE PS.ID IS NOT NULL
-	AND NOT EXISTS(Select 1 From JobTechnician Where ProjectID = P.projectID)
+	AND NOT EXISTS(Select 1 From JobTechnician Where ProjectID = P.projectID and IsEngineer is null)
 
 --insert call log
 INSERT INTO CallLog([CallCreatorID], [CallDate], [EntityContactID], [DivID], [UserID], [CallDescription], [ApptDate], [AdvCall], 
@@ -71,5 +71,4 @@ FROM Projects P
 LEFT JOIN @ProjIDs PS
 	ON P.ProjectID = PS.ID
 WHERE PS.ID IS NOT NULL
-
 GO

@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE PROCEDURE [dbo].[SP_Get_ToDoList]  
+CREATE PROCEDURE [dbo].[SP_Get_ToDoList]
 (  
  @UserID int,  
  @StartDate datetime,  
@@ -166,7 +166,9 @@ join (
    'Job' as DocType,  
    [Staff] = JSON_VALUE(  
         REPLACE(  
-         (Select _ = CAST(s.Firstname +' '+ s.Surname +'~'+ ISNULL(s.StaffPicture,'') Collate database_default AS VARCHAR(max) )  From JobTechnician JT Left Join Staff S ON JT.StaffID = S.StaffID Where JT.ProjectID = T.JobID FOR JSON PATH)  
+         (Select _ = CAST(s.Firstname +' '+ s.Surname +'~'+ ISNULL(s.StaffPicture,'') Collate database_default AS VARCHAR(max) )  From JobTechnician JT 
+		 Left Join Staff S ON JT.StaffID = S.StaffID 
+		 Where JT.ProjectID = T.JobID and JT.IsEngineer is null FOR JSON PATH)  
          ,'"},{"_":"',', '),'$[0]._'),  
    T.JobID as RecordID,  
    T.ProjectName as [Subject],  
@@ -194,7 +196,7 @@ join (
    ON AA.StaffID = S.StaffID  
    Left Join Users U  
    ON S.StaffID = U.StaffID  
-   where CHARINDEX(','+ convert(varchar,AA.StaffID) + ',' , ',' + @AssigneeIDs + ',',0) > 0))  
+   where AA.IsEngineer is null and CHARINDEX(','+ convert(varchar,AA.StaffID) + ',' , ',' + @AssigneeIDs + ',',0) > 0))  
    union  
   Select  
    (select  top 1 UserModuleId from UserModule where ModuleName='Projects') UserModuleId,  

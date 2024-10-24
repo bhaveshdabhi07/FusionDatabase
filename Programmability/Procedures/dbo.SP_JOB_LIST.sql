@@ -231,7 +231,12 @@ Declare @EntityIDs Table
 Declare @DivEntityIDs Table      
 (      
   EntityID int      
-)      
+)    
+
+Declare @EngineerJobIDs Table      
+(      
+  JobID int      
+)   
       
 if(@IsAdminParam != 1 AND @CanSeeAllJobs != 'TRUE')      
 Begin      
@@ -243,7 +248,7 @@ End
 if(@JobTechniciansParam is not null and @JobTechniciansParam != '')      
 Begin      
   Insert into @JobIDs      
-  select ProjectID from JobTechnician jt where       
+  select ProjectID from JobTechnician jt where jt.IsEngineer is null and      
   CharIndex(',' + convert(varchar,jt.StaffID ) +',' ,  ',' + @JobTechniciansParam + ',') > 0      
 End   
       
@@ -275,7 +280,14 @@ Begin
   Insert into @JobIDs      
   select am.ProjectID from AccMANUFACTURE_MATERIALS amm join AccMANUFACTURE am on amm.DocID = am.DocID      
   where (amm.StockCode LIKE '%'+@RNSParam+'%' OR amm.StockDescription LIKE '%'+@RNSParam+'%' OR amm.Serialno LIKE '%'+@RNSParam+'%')      
-End      
+End   
+
+if(@JobEngineerIDParam is not null and @JobEngineerIDParam != '')      
+Begin      
+  Insert into @EngineerJobIDs      
+  select ProjectID from JobTechnician jt where jt.IsEngineer='true' and      
+  CharIndex(',' + convert(varchar,jt.StaffID ) +',' ,  ',' + @JobEngineerIDParam + ',') > 0      
+End  
       
 Declare @tblJobTypes Table      
 (      
@@ -357,9 +369,6 @@ CREATE TABLE #TEMP
     QuoteDescription NVARCHAR(MAX),      
     QuoteStatus NVARCHAR(MAX),      
     CreatedBy VARCHAR(4000),      
-    JobEngineerID int,      
-    JobEngineer VARCHAR(4000),      
-    JobEngineerPicture VARCHAR(4000), 
 	EngineerIDs VARCHAR(4000), 
 	EngineersWithImages VARCHAR(4000), 
     [Address] NVARCHAR(MAX),      
@@ -426,15 +435,20 @@ Select
  JMAN.StaffPicture as [JobManagerPicture],      
  [JobTechnicians] = JSON_VALUE(      
        REPLACE(      
-        (Select _ = CONVERT(varchar,JT.StaffID) From JobTechnician JT Where JT.ProjectID = P.ProjectID FOR JSON PATH)      
+        (Select _ = CONVERT(varchar,JT.StaffID) From JobTechnician JT 
+		Where JT.ProjectID = P.ProjectID AND JT.IsEngineer IS NULL FOR JSON PATH)      
         ,'"},{"_":"',','),'$[0]._'),      
  [Technicians] = JSON_VALUE(      
       REPLACE(      
-       (Select _ = ISNULL(S.FirstName,'') + ISNULL(' ' + S.Surname,'') From JobTechnician JT Left Join Staff S ON JT.StaffID = S.StaffID Where JT.ProjectID = P.ProjectID FOR JSON PATH)      
+       (Select _ = ISNULL(S.FirstName,'') + ISNULL(' ' + S.Surname,'') From JobTechnician JT 
+	   Left Join Staff S ON JT.StaffID = S.StaffID 
+	   Where JT.ProjectID = P.ProjectID AND JT.IsEngineer IS NULL FOR JSON PATH)      
        ,'"},{"_":"',', '),'$[0]._'),      
  [TechnicianWithImages1] = JSON_VALUE(      
         REPLACE(      
-         (Select _ = CAST(s.Firstname +' '+ s.Surname +'~'+ ISNULL(s.StaffPicture,'') + '~' + CAST(JT.StaffID as varchar(10)) AS VARCHAR(max)) From JobTechnician JT Left Join Staff S ON JT.StaffID = S.StaffID Where JT.ProjectID = P.ProjectID FOR JSON PATH)      
+         (Select _ = CAST(s.Firstname +' '+ s.Surname +'~'+ ISNULL(s.StaffPicture,'') + '~' + CAST(JT.StaffID as varchar(10)) AS VARCHAR(max)) From JobTechnician JT 
+		 Left Join Staff S ON JT.StaffID = S.StaffID 
+		 Where JT.ProjectID = P.ProjectID AND JT.IsEngineer IS NULL FOR JSON PATH)      
          ,'"},{"_":"',', '),'$[0]._'),      
  E.Company as [Company],      
  E.Email as [Email],      
@@ -486,20 +500,16 @@ P.Vehicle,
  ISNULL(CEM.DocID,CEMP.DocID)  as [QuoteNo],      
  CEM.Descr as [QuoteDescription],      
  CEM.DocStatus as QuoteStatus,      
- ISNULL(CRB.FirstName,'') + ISNULL(' ' + CRB.Surname,'') as [CreatedBy],      
- JENG.UserID as [JobEngineerID],      
- ISNULL(JENG.FirstName,'') + ISNULL(' ' + JENG.Surname,'') as [JobEngineer],      
- JENGS.StaffPicture as [JobEngineerPicture], 
+ ISNULL(CRB.FirstName,'') + ISNULL(' '+CRB.Surname,'') as [CreatedBy],
   [JobEngineers] = JSON_VALUE(      
        REPLACE(      
-        (Select _ = CONVERT(varchar,JT.UserID) From JobEngineer JT Where JT.ProjectID = P.ProjectID FOR JSON PATH)      
+        (Select _ = CONVERT(varchar,JT.StaffID) From JobTechnician JT Where JT.ProjectID = P.ProjectID AND IsEngineer='true' FOR JSON PATH)      
         ,'"},{"_":"',','),'$[0]._'),     
  [EngineersWithImages] = JSON_VALUE(      
         REPLACE(      
-         (Select _ = CAST(s.Firstname +' '+ s.Surname +'~'+ ISNULL(s.StaffPicture,'') + '~' + CAST(JT.UserID as varchar(10)) AS VARCHAR(max)) From JobEngineer JT
-		 Join Users U ON JT.UserID = U.UserID 
-		 Join Staff S ON U.StaffID = S.StaffID 
-		 Where JT.ProjectID = P.ProjectID FOR JSON PATH)      
+         (Select _ = CAST(s.Firstname +' '+ s.Surname +'~'+ ISNULL(s.StaffPicture,'') + '~' + CAST(JT.StaffID as varchar(10)) AS VARCHAR(max)) From JobTechnician JT
+		 Join Staff S ON JT.StaffID = S.StaffID 
+		 Where JT.ProjectID = P.ProjectID AND IsEngineer='true' FOR JSON PATH)      
          ,'"},{"_":"',', '),'$[0]._'), 
  (select top 1 ISNULL(Address1,'')+' '+ISNULL(Address2,'')+' '+ISNULL(Address3,'')+' '+ISNULL(City,'')      
   +' '+ISNULL(Region,'')+' ' +ISNULL(Code,'')+' '+ISNULL(Country,'')+' '+ISNULL(Address4,'')      
@@ -632,11 +642,7 @@ Left Join COST_ESTIMATE_MASTER CEMP
 Left Join Users CRB      
  ON P.CreatedBy = CRB.UserID      
 Left Join Staff CRBS      
- ON CRB.StaffID = CRBS.StaffID      
-Left Join Users JENG      
- ON P.EngineerID = JENG.UserID      
-Left Join Staff JENGS      
- ON JENG.StaffID = JENGS.StaffID      
+ ON CRB.StaffID = CRBS.StaffID           
 Left Join Entity HOLENT      
  ON E.AlternateCompanyID = HOLENT.EntityID      
 Left Join Lookup PRIO      
@@ -710,7 +716,7 @@ and (@CreatedByParam is null or @CreatedByParam = '' OR CharIndex(',' + convert(
       
 and (@SalesRegionIDParam is null or @SalesRegionIDParam = '' OR CharIndex(',' + convert(varchar,P.SalesRegionID) +',' ,  ',' + @SalesRegionIDParam + ',') > 0)      
       
-and (@JobEngineerIDParam is null or @JobEngineerIDParam = '' OR CharIndex(',' + convert(varchar,P.EngineerID) +',' ,  ',' + @JobEngineerIDParam + ',') > 0)      
+and (@JobEngineerIDParam is null or @JobEngineerIDParam = ''  OR P.ProjectID IN (select DISTINCT JobID from @EngineerJobIDs))      
       
 and (@JobTypeIDParam is null or @JobTypeIDParam = '' OR CharIndex(',' + convert(varchar,P.ProjectTypeID ) +',' ,  ',' + @JobTypeIDParam + ',') > 0)      
       
@@ -778,8 +784,7 @@ and (@ProjectNameParam IS NULL OR Convert(varchar(50), p.ProjectID) LIKE '%'+@Pr
       
 and (@Text is null or @Text = '' OR P.ProjectNotes LIKE '%'+@Text+'%' OR P.ClientPO LIKE '%'+@Text+'%' OR P.ProjectName LIKE '%'+@Text+'%'      
  OR E.Company LIKE '%'+@Text+'%' OR LSTAT.Value LIKE '%'+@Text+'%' OR typ.Value LIKE '%'+@Text+'%' OR styp.Value LIKE '%'+@Text+'%'      
-  OR JTYPE.Value LIKE '%'+@Text+'%' OR JMAN.Firstname LIKE '%'+@Text+'%' OR JMAN.Surname LIKE '%'+@Text+'%' OR JENGS.Firstname LIKE '%'+@Text+'%'      
-   OR JENGS.Surname LIKE '%'+@Text+'%' OR JSTYPE.Value LIKE '%'+@Text+'%')      
+  OR JTYPE.Value LIKE '%'+@Text+'%' OR JMAN.Firstname LIKE '%'+@Text+'%' OR JMAN.Surname LIKE '%'+@Text+'%' OR JSTYPE.Value LIKE '%'+@Text+'%')      
       
 DECLARE @DynamicSQL AS NVARCHAR (1000)      
 DECLARE @Colname AS VARCHAR(100)      

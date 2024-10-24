@@ -71,6 +71,11 @@ Declare @DivEntityIDs Table
   EntityID int
 )
 
+Declare @EngineerJobIDs Table
+(
+  JobID int
+)
+
 if(@IsAdmin != 1)
 Begin
        Insert into @DivEntityIDs
@@ -99,6 +104,13 @@ Begin
 		Insert into @JobIDs
 		select am.ProjectID from AccMANUFACTURE_MATERIALS amm join AccMANUFACTURE am on amm.DocID = am.DocID
 		where (amm.StockCode LIKE '%'+@RNS+'%' OR amm.StockDescription LIKE '%'+@RNS+'%' OR amm.Serialno LIKE '%'+@RNS+'%')
+End
+
+if(@JobEngineerID is not null and @JobEngineerID != '')
+Begin
+		Insert into @EngineerJobIDs
+		select ProjectID from JobTechnician jt where jt.IsEngineer='true' and
+		CharIndex(',' + convert(varchar,jt.StaffID ) +',' ,  ',' + @JobEngineerID + ',') > 0
 End
 
 Declare @tblJobTypes Table
@@ -279,7 +291,7 @@ ON jm.MachineID = md.MachineConfigID
          FROM JobTechnician jt
 		join Staff s
 		ON jt.StaffID = s.StaffID
-         WHERE ProjectID = V.JobID
+         WHERE ProjectID = V.JobID AND jt.IsEngineer is null
          FOR XML PATH(''), TYPE)
         .value('.','NVARCHAR(MAX)'),1,2,' ') as TechnicianWithImages,
 dbo.JobHasActivity(V.JobID,@UserID,@IsAdmin) as JobHasActivity,
@@ -302,7 +314,7 @@ where
 
 AND (@IsAdmin = 1 OR V.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))
 
-AND ((select TOP 1 StaffID from JobTechnician where ProjectID = V.JobID) IS NULL OR (V.DateStart is null AND V.DateEnd is null))
+AND ((select TOP 1 StaffID from JobTechnician where ProjectID = V.JobID and IsEngineer is null) IS NULL OR (V.DateStart is null AND V.DateEnd is null))
 
 and (@DateFrom is null or @DateFrom = '' OR CAST(V.DateStart as Date) >= CAST(@DateFrom as Date))
 
@@ -331,7 +343,7 @@ and (@Zones is null or @Zones = '' OR V.EntityID IN (select DISTINCT EntityID fr
 
 and (@JobManagerID is null or @JobManagerID = '' OR CharIndex(',' + convert(varchar,V.JobManagerID) +',' ,  ',' + @JobManagerID + ',') > 0)
 
-and (@JobEngineerID is null or @JobEngineerID = '' OR CharIndex(',' + convert(varchar,V.EngineerID) +',' ,  ',' + @JobEngineerID + ',') > 0)
+and (@JobEngineerID is null or @JobEngineerID = '' OR V.JobID IN (select DISTINCT JobID from @EngineerJobIDs))
 
 and (@JobSubTypeID is null or @JobSubTypeID = '' OR CharIndex(',' + convert(varchar,V.JobSubTypeID ) +',' ,  ',' + @JobSubTypeID + ',') > 0)
 

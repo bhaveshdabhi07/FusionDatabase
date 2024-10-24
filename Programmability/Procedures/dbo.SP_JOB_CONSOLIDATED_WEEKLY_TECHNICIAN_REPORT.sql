@@ -47,7 +47,7 @@ stf.StaffPicture as TechnicianImage,
 ISNULL(p.IsComplete,0) as IsCompleted,
 @DateType as Type
 from Projects p
-left join JobTechnician t on p.ProjectID = t.ProjectID
+left join JobTechnician t on p.ProjectID = t.ProjectID and t.IsEngineer is null
 left join Staff stf on t.StaffID = stf.StaffID
 where P.isJob = 1 
 AND t.JobTechnicianID IS NOT NULL

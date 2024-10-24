@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_Escalation_Trigger] 
 AS
 
@@ -91,7 +90,7 @@ LEFT JOIN (SELECT * FROM ProjContacts ) PEC
 	ON P.ProjectID = PEC.ProjectID 
 LEFT JOIN (SELECT UserID, StaffID FROM Users) USR
 	ON P.SalesRepID = USR.StaffID 
-LEFT JOIN (SELECT * FROM JobTechnician ) JT
+LEFT JOIN (SELECT * FROM JobTechnician where IsEngineer is null ) JT
 	ON P.ProjectID = JT.ProjectID 
 LEFT JOIN (SELECT StaffID, UserID FROM Users) UJT
 	ON JT.StaffID = UJT.StaffID
@@ -285,4 +284,5 @@ LEFT JOIN (SELECT * FROM  @Escalation) E
 LEFT JOIN (SELECT * FROM ProcessFlow) PF
 	ON E.ProcessFlowID = PF.ProcessFlowID 
 WHERE TRG.DocNo is not null
+
 GO

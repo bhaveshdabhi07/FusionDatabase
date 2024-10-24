@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE Procedure [dbo].[SP_SkipProcessUpdate]
 AS
 
@@ -29,7 +28,7 @@ ProjectID int
 UPDATE P Set ProjectStateID = @PendingID
 FROM Projects P
 LEFT JOIN JobTechnician JT
-On Jt.ProjectID = P.ProjectID
+On Jt.ProjectID = P.ProjectID and JT.IsEngineer IS NULL
 LEFT JOIN Staff S
 On S.StaffID = JT.StaffID
 WHERE ISNULL(P.IsjOB,0) = 1
@@ -47,7 +46,7 @@ And @PendingID Is Not NULL
 UPDATE P Set ProjectStateID = @InProcessID
 FROM Projects P
 LEFT JOIN JobTechnician JT
-On Jt.ProjectID = P.ProjectID
+On Jt.ProjectID = P.ProjectID and JT.IsEngineer IS NULL
 WHERE ISNULL(P.IsjOB,0) = 1
 AND ISNULL(P.Archived,0)  = 0
 AND P.ProjectStateID = @PendingID
@@ -62,7 +61,7 @@ DateStart = DATEADD(Day, 1, Datestart),
 DateEnd = DATEADD(Day, 1, DateEnd)
 FROM Projects P
 LEFT JOIN JobTechnician JT
-On Jt.ProjectID = P.ProjectID
+On Jt.ProjectID = P.ProjectID and JT.IsEngineer IS NULL
 WHERE ISNULL(P.IsjOB,0) = 1
 AND ISNULL(P.Archived,0)  = 0
 AND P.ProjectStateID = @InProcessID
@@ -321,7 +320,7 @@ LEFT JOIN Lookup L
 LEFT JOIN JobAddress JA
 	ON JA.ProjectID = P.ProjectID
 LEFT JOIN JobTechnician JT
-	On Jt.ProjectID = P.ProjectID
+	On Jt.ProjectID = P.ProjectID and JT.IsEngineer IS NULL
 LEFT JOIN Staff S
 	On S.StaffID = JT.StaffID
 GO

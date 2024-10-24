@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE procedure [dbo].[SP_Job_App_Tech_Detail] (@UserID INT,@ProjectID INT)
 AS
 /***************************************************************************
@@ -61,8 +60,7 @@ LEFT JOIN Users U
 ON U.UserID = @UserID
 LEFT JOIN Staff ST
 ON S.StaffID = U.StaffID
-LEFT JOIN JobTechnician JT
-ON JT.ProjectID = P.ProjectID AND JT.StaffID = U.StaffID
-
+LEFT JOIN  JobTechnician JT
+ON JT.ProjectID = P.ProjectID AND JT.StaffID = U.StaffID AND JT.IsEngineer IS NULL
 WHERE P.ProjectID = @ProjectID
 GO

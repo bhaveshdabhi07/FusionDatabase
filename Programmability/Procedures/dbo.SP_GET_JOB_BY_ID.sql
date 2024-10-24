@@ -54,12 +54,12 @@ p.DeveloperID,
 p.CEDocID,      
 STUFF((SELECT Distinct ',' + CAST(jt.StaffID AS nvarchar(max)) [text()]        
          FROM JobTechnician jt        
-         WHERE ProjectID = p.ProjectID        
+         WHERE ProjectID = p.ProjectID AND IsEngineer is null      
          FOR XML PATH(''), TYPE)        
         .value('.','NVARCHAR(MAX)'),1,1,'') as technicianList,       
   STUFF((SELECT Distinct ',' + CAST(jt.StaffID AS nvarchar(max)) [text()]        
          FROM JobTechnician jt        
-         WHERE ProjectID = p.ProjectID        
+         WHERE ProjectID = p.ProjectID AND IsEngineer is null           
          FOR XML PATH(''), TYPE)        
         .value('.','NVARCHAR(MAX)'),1,1,'') as AllTechnicians,      
 STUFF((SELECT Distinct ',' + CAST(pc.EntityContactID AS nvarchar(max)) [text()]        
@@ -77,9 +77,9 @@ CAST(p.ManufacturingTime as varchar) as ManufacturingTime,
 CONVERT(varchar,p.DateManufactured,105) as ManufacturingDate,        
 p.DateAdded,        
 p.MasterAssetID,        
-STUFF((SELECT Distinct ',' + CAST(jt.UserID AS nvarchar(max)) [text()]        
-         FROM JobEngineer jt        
-         WHERE ProjectID = p.ProjectID        
+STUFF((SELECT Distinct ',' + CAST(jt.StaffID AS nvarchar(max)) [text()]        
+         FROM JobTechnician jt        
+         WHERE ProjectID = p.ProjectID and IsEngineer='true'    
          FOR XML PATH(''), TYPE)        
         .value('.','NVARCHAR(MAX)'),1,1,'') as EngineerList,
 en.FirstName + ' ' + en.Surname as Engineer,

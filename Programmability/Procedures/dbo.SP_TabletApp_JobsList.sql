@@ -1,7 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
 CREATE procedure [dbo].[SP_TabletApp_JobsList] (@StaffID INT, @IsAdmin INT)
 AS
 /***************************************************************************
@@ -62,7 +60,7 @@ LEFT JOIN EntityAddress ea
 ON e.EntityID = ea.EntityID
 
 LEFT JOIN JobTechnician JT
-ON JT.ProjectID = P.ProjectID
+ON JT.ProjectID = P.ProjectID AND JT.IsEngineer IS NULL
 AND JT.StaffID = @StaffID
 LEFT JOIN Users SU 
 ON SU.StaffID = @StaffID
@@ -76,4 +74,5 @@ AND ISNULL(P.IsInActive,0) = 0
 AND (JT.JobTechnicianID IS NOT NULL OR @ISAdmin = 1)
 AND LU.LookupUserID IS NOT NULL
 AND (ea.AddressType='Physical' or ea.AddressType='Physical Address')
+
 GO
