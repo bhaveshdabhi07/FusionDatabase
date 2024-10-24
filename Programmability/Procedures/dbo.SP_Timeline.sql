@@ -37,9 +37,9 @@ AS
 /***************************************************************************  
 Created by        :      
 Created date      :      
-Last modified by  :     Hashir
-Last modified     :     2024/10/08  
-Comments		  :     Added Resolution Method
+Last modified by  :     Bhavesh Dabhi
+Last modified     :     2024/10/23  
+Comments		  :     Changed code to load the leads status log only for Leads and Deals
 ***************************************************************************/  
 --DECLARE @IsDeal bit=NULL  
 --DECLARE @LeadId int=NULL  
@@ -547,11 +547,8 @@ END as ModuleDetails,
    on u.StaffID = s.StaffID  
   left join (select * from Lookup where Class = 'LeadStatus' OR Class= 'DealStatus') ll  
    on l.StatusID = ll.LookupID  
-  WHERE ISNULL(@IsJob,0) != 1 AND (@EntityId is not null or @LeadId is not null)
-   and ( @EntityId IS NULL OR ISNULL(l.EntityID, 0) = @EntityId)  
-   AND (@IsDeal Is NUll OR  
-((@IsDeal = 0 AND l.LeadID = @LeadId) OR (@IsDeal = 1 AND l.LeadID = @LeadId)))
-AND ISNULL(@TicketID,0) = 0
+  WHERE
+l.LeadID = @LeadId
   
   UNION ALL  
   
