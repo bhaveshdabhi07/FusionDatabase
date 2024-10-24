@@ -783,9 +783,12 @@ and (@ProjectNameParam IS NULL OR Convert(varchar(50), p.ProjectID) LIKE '%'+@Pr
 AND (@IsAdmin=1 OR @IsClientUser!=1 OR (UCM.EntityID is not null))
 
 and (@Text is null or @Text = '' OR P.ProjectNotes LIKE '%'+@Text+'%' OR P.ClientPO LIKE '%'+@Text+'%' OR P.ProjectName LIKE '%'+@Text+'%'      
- OR E.Company LIKE '%'+@Text+'%' OR LSTAT.Value LIKE '%'+@Text+'%' OR typ.Value LIKE '%'+@Text+'%' OR styp.Value LIKE '%'+@Text+'%'      
-  OR JTYPE.Value LIKE '%'+@Text+'%' OR JMAN.Firstname LIKE '%'+@Text+'%' OR JMAN.Surname LIKE '%'+@Text+'%' OR JENGS.Firstname LIKE '%'+@Text+'%'      
-   OR JENGS.Surname LIKE '%'+@Text+'%' OR JSTYPE.Value LIKE '%'+@Text+'%' )      
+OR E.Company LIKE '%'+@Text+'%' OR LSTAT.Value LIKE '%'+@Text+'%' OR typ.Value LIKE '%'+@Text+'%' OR styp.Value LIKE '%'+@Text+'%'      
+OR JTYPE.Value LIKE '%'+@Text+'%' OR JMAN.Firstname LIKE '%'+@Text+'%' OR JMAN.Surname LIKE '%'+@Text+'%' OR JENGS.Firstname LIKE '%'+@Text+'%'      
+OR JENGS.Surname LIKE '%'+@Text+'%' OR JSTYPE.Value LIKE '%'+@Text+'%'   
+OR   CONCAT(ED.Address1,' ',ED.Address2,' ',ED.Address3,' ',ED.city,' ',ED.country,' ',ED.code) LIKE '%'+@Text+'%'
+OR Convert(varchar(50), P.ProjectID) LIKE '%'+@Text+'%' OR Convert(varchar(50), P.ProjectNum) LIKE '%'+@Text+'%' OR Convert(varchar(50), P.JobCode) LIKE '%'+@Text+'%'
+OR (E.Company+' - ' +E.accountnum) LIKE '%'+@Text+'%' OR INVENT.Company LIKE '%'+@Text+'%')     
       
 DECLARE @DynamicSQL AS NVARCHAR (1000)      
 DECLARE @Colname AS VARCHAR(100)      
