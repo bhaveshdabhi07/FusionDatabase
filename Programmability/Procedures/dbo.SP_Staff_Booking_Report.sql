@@ -48,16 +48,18 @@ Left Join Users SU
 ON S.StaffID = SU.StaffID
 Left Join Entity E
 ON SC.EntityID = E.EntityID
-Left Join Lookup ST
-ON SC.JobRoleID = ST.LookupID
 Left Join Lookup SS
 ON SB.StatusID = SS.LookupID
 Left Join Users U
 ON SC.CreatedBy = U.UserID
 Left Join Lookup BST
 ON SC.StaffCalendarStatusID = BST.LookupID
+ left join StaffBookingJobRole sbj
+ ON sbj.StaffCalendarID = SC.StaffCalendarID AND sbj.JobRoleID = ISNULL(SB.JobRoleID,sbj.JobRoleID)
+Left Join Lookup ST
+ON ISNULL(SB.JobRoleID,sbj.JobRoleID) = ST.LookupID
 Left Join LookupDivision JRD
-ON SC.JobRoleID = JRD.LookupID
+ON ISNULL(SB.JobRoleID,sbj.JobRoleID) = JRD.LookupID
 Left Join Lookup DIV 
 ON JRD.DivisionID = DIV.LookupID
 Left Join Lookup SHT

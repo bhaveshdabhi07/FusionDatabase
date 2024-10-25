@@ -4,9 +4,9 @@ CREATE PROCEDURE [dbo].[SP_GET_AVAILABLE_BOOKING_STAFF]
 (@Start AS BIGINT,
 @Length AS BIGINT,
 @SortColumn as int ,
-@SortDir as Nvarchar(max),
-@BasicData as Nvarchar(max),
-@JobRoleID as int,
+@SortDir as varchar(10),
+@BasicData  as varchar(8000),
+@JobRoleIDs as varchar(8000),
 @StartDate as datetime = null,
 @EndDate as datetime = null,
 @EntityID as int,
@@ -18,8 +18,8 @@ BEGIN
 --Created by :		BHAVESH DABHI
 --Created date :	2023/10/02	
 --Modified by : 	Bhavesh Dabhi
---Last modified :	2024/05/16
---Comments    :		Added not available condition
+--Last modified :	2024/10/17
+--Comments    :		Changed job Role filter
 
 if @Length = -1 Set @Length = 9223372036854775807 
 
@@ -136,7 +136,7 @@ CREATE TABLE #StaffIDs
 )
 
 insert into #StaffIDs(StaffID)
-select StaffID from StaffJobRoleMapping where JobRoleID = @JobRoleID
+select StaffID from StaffJobRoleMapping where CharIndex(',' + convert(varchar,JobRoleID) +',' ,  ',' + @JobRoleIDs + ',') > 0
 
 select StaffID into #PrefferedStaffIDs from EntityPreferredStaff where EntityID=@EntityID
 select StaffID into #NotBookStaffIDs from EntityNotBookStaff where EntityID=@EntityID
@@ -186,7 +186,7 @@ STUFF((SELECT ', ' + CAST(ISNULL(l.Value,'') AS VARCHAR(max)) [text()]
          FROM StaffJobRoleMapping sjm
 join Lookup l
 ON sjm.JobRoleID = l.LookupID
-         WHERE sjm.StaffID = s.StaffID AND sjm.JobRoleID = @JobRoleID
+         WHERE sjm.StaffID = s.StaffID AND  CharIndex(',' + convert(varchar,sjm.JobRoleID) +',' ,  ',' + @JobRoleIDs + ',') > 0
          FOR XML PATH(''), TYPE) 
         .value('.','NVARCHAR(MAX)'),1,2,' ') as JobRoles,
 (CASE WHEN al.StaffID IS NOT NULL AND (al.AvailCount - ISNULL(bl.BookingDays,0)) >= @DayCount THEN 'Available'
@@ -222,7 +222,7 @@ left join #PrefferedStaffIDs ps on s.StaffID = ps.StaffID
 left join #StaffLastBookedDate lbd on s.StaffID = lbd.StaffID
 where ISNULL(s.isActive,0) = 1 AND (s.StaffID NOT IN (select StaffID from #NotBookStaffIDs)) AND
 (@BasicData IS NULL OR s.Firstname LIKE '%'+@BasicData+'%' OR s.Surname LIKE '%'+@BasicData+'%' OR s.StaffNum LIKE '%'+@BasicData+'%') AND
-(@JobRoleID IS NULL OR s.StaffID IN (select StaffID from #StaffIDs)) AND
+(@JobRoleIDs IS NULL OR s.StaffID IN (select StaffID from #StaffIDs)) AND
 (isnull(@IsPrefefferedStaff,0)=0 or ps.StaffID is not null)
 
 

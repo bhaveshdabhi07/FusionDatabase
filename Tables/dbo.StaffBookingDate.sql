@@ -26,6 +26,7 @@
   [ModuleID] [int] NULL,
   [InvoiceID] [bigint] NULL,
   [DateCreated] [datetime] NULL,
+  [JobRoleID] [int] NULL,
   CONSTRAINT [PK_StaffBookingDate] PRIMARY KEY CLUSTERED ([BookingDateID])
 )
 ON [PRIMARY]

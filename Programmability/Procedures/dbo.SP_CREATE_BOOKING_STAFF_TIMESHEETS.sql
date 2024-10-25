@@ -42,11 +42,10 @@ select @EntityID = sc.EntityID,
 @EntityContactID = sc.EntityContactID,  
 @StartDate = sc.StartDate,  
 @EndDate = sc.EndDate,  
-@Description = sc.Description,  
-@JobRoleID = sc.JobRoleID,
+@Description = sc.Description, 
 @ProjectID = sc.ProjectID
 from StaffCalendar sc join Entity e on sc.EntityID = e.EntityID where StaffCalendarID = @StaffCalendarID  
-  
+set @JobRoleID = (select Top 1 JobRoleID from StaffBookingJobRole where StaffCalendarID = @StaffCalendarID)
 set @DivisionID = (select Top 1 Value from SubLinkLookup where Class = 'StaffJobRoleDivisions' AND LinkedTo = @JobRoleID)  
   
 IF(@ProjectID IS NULL)  
@@ -93,12 +92,13 @@ CREATE TABLE #BookingDatesList
  Subject varchar(max),  
  PayRate decimal(18,2),  
  ChargeRate decimal(18,2),
- ModuleID int
+ ModuleID int,
+ StaffJobRoleID int
 )  
 
 insert into #BookingDatesList  
 select sbd.BookingDateID,sbd.StaffID,sbd.Date,sbd.StartTime,sbd.EndTime,sbd.ShiftTypeID,l.Value,ISNULL(sbd.TotalHours,sbd.Hours),sbd.Notes,  
-sbd.Reference,sbd.Payrate,sbd.ChargeRate,sbd.ModuleID
+sbd.Reference,sbd.Payrate,sbd.ChargeRate,sbd.ModuleID,sbd.JobRoleID
 from StaffBookingDate sbd  
 join StaffCalendar sc on sbd.StaffCalendarID = sc.StaffCalendarID  
 left join Lookup l on sbd.ShiftTypeID = LookupID  
@@ -119,19 +119,20 @@ Declare @Subject varchar(max)
 Declare @PayRate decimal(18,2)  
 Declare @ChargeRate decimal(18,2)
 DECLARE @ModuleID int
+DECLARE @StaffJobRoleID int
   
 DECLARE db_cursor CURSOR FOR   
-SELECT BookingDateID,StaffID,Date,StartTime,EndTime,ShiftTypeID,ShiftType,Hours,Notes,Subject,PayRate,ChargeRate,ModuleID
+SELECT BookingDateID,StaffID,Date,StartTime,EndTime,ShiftTypeID,ShiftType,Hours,Notes,Subject,PayRate,ChargeRate,ModuleID,StaffJobRoleID
 FROM #BookingDatesList   
   
 OPEN db_cursor    
-FETCH NEXT FROM db_cursor INTO @BookingDateID,@StaffID,@Date,@StartTime,@EndTime,@ShiftTypeID,@ShiftType,@Hours,@Notes,@Subject,@PayRate,@ChargeRate,@ModuleID 
+FETCH NEXT FROM db_cursor INTO @BookingDateID,@StaffID,@Date,@StartTime,@EndTime,@ShiftTypeID,@ShiftType,@Hours,@Notes,@Subject,@PayRate,@ChargeRate,@ModuleID,@StaffJobRoleID 
   
 WHILE @@FETCH_STATUS = 0    
 BEGIN    
   
    DECLARE @ForUserID int = (select top 1 UserID from Users where StaffID = @StaffID)  
-   Declare @RoleName nvarchar(100)=(select  top 1 Value from Lookup where LookupID=@JobRoleID) 
+   Declare @RoleName nvarchar(100)= (select  top 1 Value from Lookup where LookupID=ISNULL(@StaffJobRoleID,@JobRoleID)) 
    Declare @PayrollItemID int
    Declare @BillingCodeID int
    select @PayrollItemID=Hierarchy,@BillingCodeID= (CASE WHEN ISNULL(info,'') = '' THEN null ELSE CONVERT(int,info) END) from Lookup where LookupID=@ShiftTypeID
@@ -206,7 +207,7 @@ BEGIN
    
    exec SP_Timesheet_Save @DevApptID,@EntityID,@ProjectID,@moduleID,@Date,@Hours,@Subject,@Notes,@ForUserID,@UserID,0,@DevApptStatusID,null,null,@TimeTicks,@StaffCalendarID  
 
-   FETCH NEXT FROM db_cursor INTO @BookingDateID,@StaffID,@Date,@StartTime,@EndTime,@ShiftTypeID,@ShiftType,@Hours,@Notes,@Subject,@PayRate,@ChargeRate,@ModuleID
+   FETCH NEXT FROM db_cursor INTO @BookingDateID,@StaffID,@Date,@StartTime,@EndTime,@ShiftTypeID,@ShiftType,@Hours,@Notes,@Subject,@PayRate,@ChargeRate,@ModuleID,@StaffJobRoleID
 END   
   
 CLOSE db_cursor    
