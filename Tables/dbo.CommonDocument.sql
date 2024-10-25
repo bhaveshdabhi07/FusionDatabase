@@ -11,6 +11,7 @@
   [IsSigned] [bit] NULL,
   [DocumentTemplateID] [int] NULL,
   [IsApproved] [bit] NULL,
+  [ExpiryDate] [datetime] NULL,
   CONSTRAINT [PK_CommonDocument] PRIMARY KEY CLUSTERED ([CommonDocId])
 )
 ON [PRIMARY]

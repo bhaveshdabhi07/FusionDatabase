@@ -14,6 +14,7 @@
   [IsPreviewTemplate] [bit] NULL,
   [IsRemoveAttachment] [bit] NULL,
   [IsPushToMiDocs] [bit] NULL,
+  [RequiresExpiryDate] [bit] NULL,
   CONSTRAINT [PK_DocumentConfigSubDetails] PRIMARY KEY CLUSTERED ([DocConfigSubDetailID])
 )
 ON [PRIMARY]
