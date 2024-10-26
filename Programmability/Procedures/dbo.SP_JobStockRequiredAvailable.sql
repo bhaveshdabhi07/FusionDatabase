@@ -59,7 +59,7 @@ From Job_Stock JS
 Left Join Projects P
 ON JS.ProjectID = P.ProjectID
 Left Join JobTechnician JT
-ON P.ProjectID = JT.ProjectID AND JT.IsEngineer IS NULL
+ON P.ProjectID = JT.ProjectID AND JT.IsTechnician='true'
 Left Join Users u
 ON JT.StaffID = u.StaffID
 Left Join (Select SUM(QTY * ISNULL(Ratio,1)) as QTY, StockID, ContainerID From AccStockControl where AdjustDate <= @EndDate Group By StockID,ContainerID) UQA
@@ -75,6 +75,4 @@ AND (@Statuses IS NULL OR CharIndex(','+convert(varchar,P.ProjectStateID)+',',',
 AND (@Types IS NULL OR CharIndex(','+convert(varchar,P.ProjectTypeID)+',',','+@Types+',')>0)
 AND (@Search IS NULL OR P.ProjectID LIKE '%' + @Search + '%')
 ) A
-
-
 GO

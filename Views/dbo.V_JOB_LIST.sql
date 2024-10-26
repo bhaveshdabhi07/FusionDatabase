@@ -15,12 +15,12 @@ STUFF((SELECT Distinct ', ' + CAST(s.Firstname+' '+s.Surname AS VARCHAR(max)) [t
          FROM JobTechnician jt
 join Staff s
 ON jt.StaffID = s.StaffID
-         WHERE ProjectID = proj.ProjectID and jt.IsEngineer is null
+         WHERE ProjectID = proj.ProjectID and jt.IsTechnician='true'
          FOR XML PATH(''), TYPE)
         .value('.','NVARCHAR(MAX)'),1,2,' ') as JobTechnicians,
 STUFF((SELECT Distinct ',' + CAST(jt.StaffID AS nvarchar(max)) [text()]
          FROM JobTechnician jt
-         WHERE ProjectID = proj.ProjectID and jt.IsEngineer is null
+         WHERE ProjectID = proj.ProjectID and jt.IsTechnician='true'
          FOR XML PATH(''), TYPE)
         .value('.','NVARCHAR(MAX)'),1,1,'') as TechnicianIDS,
 proj.EntityID,

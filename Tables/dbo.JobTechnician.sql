@@ -3,6 +3,7 @@
   [ProjectID] [int] NULL,
   [StaffID] [int] NULL,
   [IsEngineer] [bit] NULL,
+  [IsTechnician] [bit] NULL,
   CONSTRAINT [PK_JobTechnician] PRIMARY KEY CLUSTERED ([JobTechnicianID])
 )
 ON [PRIMARY]

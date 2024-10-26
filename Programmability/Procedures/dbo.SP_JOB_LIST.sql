@@ -248,7 +248,7 @@ End
 if(@JobTechniciansParam is not null and @JobTechniciansParam != '')      
 Begin      
   Insert into @JobIDs      
-  select ProjectID from JobTechnician jt where jt.IsEngineer is null and      
+  select ProjectID from JobTechnician jt where jt.IsTechnician='true' and      
   CharIndex(',' + convert(varchar,jt.StaffID ) +',' ,  ',' + @JobTechniciansParam + ',') > 0      
 End   
       
@@ -436,19 +436,19 @@ Select
  [JobTechnicians] = JSON_VALUE(      
        REPLACE(      
         (Select _ = CONVERT(varchar,JT.StaffID) From JobTechnician JT 
-		Where JT.ProjectID = P.ProjectID AND JT.IsEngineer IS NULL FOR JSON PATH)      
+		Where JT.ProjectID = P.ProjectID AND JT.IsTechnician='true' FOR JSON PATH)      
         ,'"},{"_":"',','),'$[0]._'),      
  [Technicians] = JSON_VALUE(      
       REPLACE(      
        (Select _ = ISNULL(S.FirstName,'') + ISNULL(' ' + S.Surname,'') From JobTechnician JT 
 	   Left Join Staff S ON JT.StaffID = S.StaffID 
-	   Where JT.ProjectID = P.ProjectID AND JT.IsEngineer IS NULL FOR JSON PATH)      
+	   Where JT.ProjectID = P.ProjectID AND JT.IsTechnician='true' FOR JSON PATH)      
        ,'"},{"_":"',', '),'$[0]._'),      
  [TechnicianWithImages1] = JSON_VALUE(      
         REPLACE(      
          (Select _ = CAST(s.Firstname +' '+ s.Surname +'~'+ ISNULL(s.StaffPicture,'') + '~' + CAST(JT.StaffID as varchar(10)) AS VARCHAR(max)) From JobTechnician JT 
 		 Left Join Staff S ON JT.StaffID = S.StaffID 
-		 Where JT.ProjectID = P.ProjectID AND JT.IsEngineer IS NULL FOR JSON PATH)      
+		 Where JT.ProjectID = P.ProjectID AND JT.IsTechnician='true' FOR JSON PATH)      
          ,'"},{"_":"',', '),'$[0]._'),      
  E.Company as [Company],      
  E.Email as [Email],      

@@ -114,7 +114,7 @@ End
 if(@JobTechnicians is not null and @JobTechnicians != '')
 Begin
 		Insert into @JobIDs
-		select ProjectID from JobTechnician jt where IsEngineer is null and
+		select ProjectID from JobTechnician jt where IsTechnician='true' and
 		CharIndex(',' + convert(varchar,jt.StaffID ) +',' ,  ',' + @JobTechnicians + ',') > 0
 End
 
@@ -201,7 +201,7 @@ FROM
 	FROM JobTechnician t1
 	join Staff t2
 	on t1.StaffID =t2.StaffID
-	where t1.ProjectID = P.ProjectID and t1.IsEngineer is null
+	where t1.ProjectID = P.ProjectID and t1.IsTechnician='true'
 	order by t2.Firstname,t2.Surname
 	FOR XML PATH ('')), 1, 1, '') as TechnicianWithImage,
 	LS.Value as JobStatus,

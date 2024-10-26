@@ -60,7 +60,7 @@ LEFT JOIN EntityAddress ea
 ON e.EntityID = ea.EntityID
 
 LEFT JOIN JobTechnician JT
-ON JT.ProjectID = P.ProjectID AND JT.IsEngineer IS NULL
+ON JT.ProjectID = P.ProjectID AND JT.IsTechnician='true'
 AND JT.StaffID = @StaffID
 LEFT JOIN Users SU 
 ON SU.StaffID = @StaffID
@@ -74,5 +74,4 @@ AND ISNULL(P.IsInActive,0) = 0
 AND (JT.JobTechnicianID IS NOT NULL OR @ISAdmin = 1)
 AND LU.LookupUserID IS NOT NULL
 AND (ea.AddressType='Physical' or ea.AddressType='Physical Address')
-
 GO

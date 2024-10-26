@@ -34,7 +34,7 @@ Declare @JobIDs Table
 if(@TechnicianIDs is not null and @TechnicianIDs != '')
 Begin
 		Insert into @JobIDs
-		select ProjectID from JobTechnician jt where jt.IsEngineer is null and
+		select ProjectID from JobTechnician jt where jt.IsTechnician='true' and
 		CharIndex(',' + convert(varchar,jt.StaffID ) +',' ,  ',' + @TechnicianIDs + ',') > 0
 End
 

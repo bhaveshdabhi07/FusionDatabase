@@ -19,7 +19,7 @@ P.CustomerDueDate AS [DueDate],
 P.DateStart AS [ScheduleDate],
 (select StatusColor from StatusViewColumn where ClassType = 'ProjectState' AND isListStatus = 1 AND StatusID = P.ProjectStateID AND (UserID = u.UserID OR RoleID = u.UserlevelID)) as [StatusColor]
 FROM Projects P 
-LEFT JOIN (SELECT * FROM JobTechnician WHERE StaffID = @StaffID and IsEngineer is null) PM 
+LEFT JOIN (SELECT * FROM JobTechnician WHERE StaffID = @StaffID and IsTechnician='true') PM 
 ON P.ProjectID = PM.ProjectID 
 Left Join Entity E
 ON P.EntityID = E.EntityID
@@ -33,5 +33,4 @@ AND P.isJob = 1
 AND L.Value NOT LIKE '%Complete%'
 AND L.Value NOT LIKE '%Cancel%'
 END
-
 GO

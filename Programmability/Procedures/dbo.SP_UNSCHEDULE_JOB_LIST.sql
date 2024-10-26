@@ -291,7 +291,7 @@ ON jm.MachineID = md.MachineConfigID
          FROM JobTechnician jt
 		join Staff s
 		ON jt.StaffID = s.StaffID
-         WHERE ProjectID = V.JobID AND jt.IsEngineer is null
+         WHERE ProjectID = V.JobID AND jt.IsTechnician='true'
          FOR XML PATH(''), TYPE)
         .value('.','NVARCHAR(MAX)'),1,2,' ') as TechnicianWithImages,
 dbo.JobHasActivity(V.JobID,@UserID,@IsAdmin) as JobHasActivity,
@@ -314,7 +314,7 @@ where
 
 AND (@IsAdmin = 1 OR V.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))
 
-AND ((select TOP 1 StaffID from JobTechnician where ProjectID = V.JobID and IsEngineer is null) IS NULL OR (V.DateStart is null AND V.DateEnd is null))
+AND ((select TOP 1 StaffID from JobTechnician where ProjectID = V.JobID and IsTechnician='true') IS NULL OR (V.DateStart is null AND V.DateEnd is null))
 
 and (@DateFrom is null or @DateFrom = '' OR CAST(V.DateStart as Date) >= CAST(@DateFrom as Date))
 

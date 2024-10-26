@@ -101,7 +101,7 @@ Select
 	'Surname: ' + S.Surname
 From Projects P
 Left Join JobTechnician JT
-ON P.ProjectID = JT.ProjectID AND JT.IsEngineer IS NULL
+ON P.ProjectID = JT.ProjectID AND JT.IsTechnician='true'
 Left Join Staff S
 ON JT.StaffID = S.StaffID
 Where (@CreatedStart IS NULL OR P.DateAdded BETWEEN @CreatedStart AND @CreatedEnd)

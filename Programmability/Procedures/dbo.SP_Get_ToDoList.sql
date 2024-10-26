@@ -168,7 +168,7 @@ join (
         REPLACE(  
          (Select _ = CAST(s.Firstname +' '+ s.Surname +'~'+ ISNULL(s.StaffPicture,'') Collate database_default AS VARCHAR(max) )  From JobTechnician JT 
 		 Left Join Staff S ON JT.StaffID = S.StaffID 
-		 Where JT.ProjectID = T.JobID and JT.IsEngineer is null FOR JSON PATH)  
+		 Where JT.ProjectID = T.JobID and JT.IsTechnician='true' FOR JSON PATH)  
          ,'"},{"_":"',', '),'$[0]._'),  
    T.JobID as RecordID,  
    T.ProjectName as [Subject],  
@@ -196,7 +196,7 @@ join (
    ON AA.StaffID = S.StaffID  
    Left Join Users U  
    ON S.StaffID = U.StaffID  
-   where AA.IsEngineer is null and CHARINDEX(','+ convert(varchar,AA.StaffID) + ',' , ',' + @AssigneeIDs + ',',0) > 0))  
+   where AA.IsTechnician='true' and CHARINDEX(','+ convert(varchar,AA.StaffID) + ',' , ',' + @AssigneeIDs + ',',0) > 0))  
    union  
   Select  
    (select  top 1 UserModuleId from UserModule where ModuleName='Projects') UserModuleId,  

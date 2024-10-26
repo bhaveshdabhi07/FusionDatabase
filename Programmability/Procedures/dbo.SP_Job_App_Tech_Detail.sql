@@ -61,6 +61,6 @@ ON U.UserID = @UserID
 LEFT JOIN Staff ST
 ON S.StaffID = U.StaffID
 LEFT JOIN  JobTechnician JT
-ON JT.ProjectID = P.ProjectID AND JT.StaffID = U.StaffID AND JT.IsEngineer IS NULL
+ON JT.ProjectID = P.ProjectID AND JT.StaffID = U.StaffID AND JT.IsTechnician='true'
 WHERE P.ProjectID = @ProjectID
 GO
