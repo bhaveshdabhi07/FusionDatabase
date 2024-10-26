@@ -370,6 +370,7 @@ CREATE TABLE #TEMP
     QuoteStatus NVARCHAR(MAX),      
     CreatedBy VARCHAR(4000),      
 	EngineerIDs VARCHAR(4000), 
+	Engineers VARCHAR(4000),
 	EngineersWithImages VARCHAR(4000), 
     [Address] NVARCHAR(MAX),      
   [AddressID] int,      
@@ -504,7 +505,13 @@ P.Vehicle,
   [JobEngineers] = JSON_VALUE(      
        REPLACE(      
         (Select _ = CONVERT(varchar,JT.StaffID) From JobTechnician JT Where JT.ProjectID = P.ProjectID AND IsEngineer='true' FOR JSON PATH)      
-        ,'"},{"_":"',','),'$[0]._'),     
+        ,'"},{"_":"',','),'$[0]._'),   
+ [Engineers] = JSON_VALUE(      
+      REPLACE(      
+       (Select _ = ISNULL(S.FirstName,'') + ISNULL(' ' + S.Surname,'') From JobTechnician JT 
+	   Left Join Staff S ON JT.StaffID = S.StaffID 
+	   Where JT.ProjectID = P.ProjectID AND JT.IsEngineer='true' FOR JSON PATH)      
+       ,'"},{"_":"',', '),'$[0]._'), 
  [EngineersWithImages] = JSON_VALUE(      
         REPLACE(      
          (Select _ = CAST(s.Firstname +' '+ s.Surname +'~'+ ISNULL(s.StaffPicture,'') + '~' + CAST(JT.StaffID as varchar(10)) AS VARCHAR(max)) From JobTechnician JT

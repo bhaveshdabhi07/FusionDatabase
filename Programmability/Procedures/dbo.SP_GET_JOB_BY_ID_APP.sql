@@ -82,7 +82,11 @@ CAST(p.ManufacturingTime as varchar) as ManufacturingTime,
 CONVERT(varchar,p.DateManufactured,105) as ManufacturingDate,  
 p.DateAdded as DateCreated,  
 p.MasterAssetID,  
-p.EngineerID,  
+STUFF((SELECT Distinct ',' + CAST(jt.StaffID AS nvarchar(max)) [text()]        
+         FROM JobTechnician jt        
+         WHERE ProjectID = p.ProjectID and jt.IsEngineer='true'    
+         FOR XML PATH(''), TYPE)        
+        .value('.','NVARCHAR(MAX)'),1,1,'') as EngineerList,
 p.ClientPO as PONumber,  
 p.Vehicle,  
 p.CustomerDueDate,  
