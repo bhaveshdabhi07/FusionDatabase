@@ -35,7 +35,7 @@ P.DateCreated,
 P.Company,
 P.JobStatus,
 STUFF((Select ','+CAST(s.Firstname +' '+ s.Surname  AS VARCHAR(max)) From JobTechnician JT 
-		Left Join Staff S ON JT.StaffID = S.StaffID Where JT.ProjectID = P.JobID and JT.IsTechnician='true'   
+		Left Join Staff S ON JT.StaffID = S.StaffID Where JT.ProjectID = P.JobID and JT.IsTechnician=1  
         FOR XML PATH('')),1,1,'') JobTechnicians,
 P.CreatedBy,
 ET.Value EntityTypeName,
@@ -55,7 +55,7 @@ AND (@Technician IS NULL OR P.JobID in (select AA.ProjectID from JobTechnician A
 			ON AA.StaffID = S.StaffID
 			Left Join Users U
 			ON S.StaffID = U.StaffID
-			where AA.StaffID=@Technician and AA.IsTechnician='true'))
+			where AA.StaffID=@Technician and AA.IsTechnician=1))
 AND (@Statuses IS NULL OR CharIndex(','+convert(varchar,P.JobStatusID)+',',','+@Statuses+',')>0)
 AND (@EntityID IS NULL OR P.EntityID=@EntityID)
 AND (@JobTypeID IS NULL OR P.JobTypeID=@JobTypeID)

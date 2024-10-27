@@ -76,7 +76,7 @@ SELECT
          FROM JobTechnician jt
 		join Staff s
 		ON jt.StaffID = s.StaffID
-         WHERE ProjectID = V.JobID AND jt.IsTechnician='true'
+         WHERE ProjectID = V.JobID AND jt.IsTechnician=1
          FOR XML PATH(''), TYPE)
         .value('.','NVARCHAR(MAX)'),1,2,' ') as TechnicianWithImages,
        V.Company,

@@ -34,7 +34,7 @@ FROM Projects P
 LEFT JOIN Entity E ON E.EntityID = P.EntityID
 LEFT JOIN Lookup L ON L.LookupID = P.ProjectStateID
 LEFT JOIN Users U ON U.UserID = @UserID
-LEFT JOIN JobTechnician JT ON JT.StaffID = U.Userid AND JT.ProjectID = P.ProjectID AND JT.IsTechnician='true'
+LEFT JOIN JobTechnician JT ON JT.StaffID = U.Userid AND JT.ProjectID = P.ProjectID AND JT.IsTechnician=1
 
 WHERE ISNULL(P.isJob,0) = 1
 AND ISNULL(P.IsComplete,0) = 0

@@ -17,7 +17,7 @@ SET @Line = CURSOR FAST_FORWARD FOR SELECT
 FROM Staff S
 LEFT JOIN JobTechnician JT
   ON JT.StaffID = S.StaffID
-WHERE JT.ProjectID = @JobID AND JT.IsTechnician='true'
+WHERE JT.ProjectID = @JobID AND JT.IsTechnician=1
 
 OPEN @Line
 
@@ -39,5 +39,4 @@ END
 
 RETURN @Return
 END
-
 GO

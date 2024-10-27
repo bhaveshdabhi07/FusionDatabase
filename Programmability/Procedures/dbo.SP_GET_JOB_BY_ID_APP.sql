@@ -65,7 +65,7 @@ p.DeveloperID,
 p.CEDocID,
 STUFF((SELECT Distinct ',' + CAST(jt.StaffID AS nvarchar(max)) [text()]  
          FROM JobTechnician jt  
-         WHERE ProjectID = p.ProjectID and jt.IsTechnician='true'  
+         WHERE ProjectID = p.ProjectID and jt.IsTechnician=1  
          FOR XML PATH(''), TYPE)  
         .value('.','NVARCHAR(MAX)'),1,1,'') as TechIDS, 
 STUFF((SELECT Distinct ',' + CAST(pc.EntityContactID AS nvarchar(max)) [text()]  
@@ -84,7 +84,7 @@ p.DateAdded as DateCreated,
 p.MasterAssetID,  
 STUFF((SELECT Distinct ',' + CAST(jt.StaffID AS nvarchar(max)) [text()]        
          FROM JobTechnician jt        
-         WHERE ProjectID = p.ProjectID and jt.IsEngineer='true'    
+         WHERE ProjectID = p.ProjectID and jt.IsEngineer=1    
          FOR XML PATH(''), TYPE)        
         .value('.','NVARCHAR(MAX)'),1,1,'') as EngineerList,
 p.ClientPO as PONumber,  
@@ -134,13 +134,13 @@ ISNULL(jt.Colour,'#000000') as JobTypeColor,
       REPLACE(    
        (Select _ = ISNULL(S.FirstName,'') + ISNULL(' ' + S.Surname,'') From JobTechnician JT 
 	   Left Join Staff S ON JT.StaffID = S.StaffID 
-	   Where JT.ProjectID = P.ProjectID and JT.IsTechnician='true' FOR JSON PATH)    
+	   Where JT.ProjectID = P.ProjectID and JT.IsTechnician=1 FOR JSON PATH)    
        ,'"},{"_":"',', '),'$[0]._'),    
  [TechnicianWithImages] = JSON_VALUE(    
         REPLACE(    
          (Select _ = CAST(s.Firstname +' '+ s.Surname +'~'+ ISNULL(s.StaffPicture,'') + '~' + CAST(JT.StaffID as varchar(10)) AS VARCHAR(max)) From JobTechnician JT 
 		 Left Join Staff S ON JT.StaffID = S.StaffID 
-		 Where JT.ProjectID = P.ProjectID and JT.IsTechnician='true' FOR JSON PATH)    
+		 Where JT.ProjectID = P.ProjectID and JT.IsTechnician=1 FOR JSON PATH)    
          ,'"},{"_":"',', '),'$[0]._'),    
  JSL.[Date] as [DateChange],   
  SUPPL.Company as [Supplier],  

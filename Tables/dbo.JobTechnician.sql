@@ -2,8 +2,8 @@
   [JobTechnicianID] [int] IDENTITY,
   [ProjectID] [int] NULL,
   [StaffID] [int] NULL,
-  [IsEngineer] [bit] NULL,
-  [IsTechnician] [bit] NULL,
+  [IsTechnician] [bit] NOT NULL DEFAULT (1),
+  [IsEngineer] [bit] NOT NULL DEFAULT (0),
   CONSTRAINT [PK_JobTechnician] PRIMARY KEY CLUSTERED ([JobTechnicianID])
 )
 ON [PRIMARY]

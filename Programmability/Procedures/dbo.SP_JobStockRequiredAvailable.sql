@@ -59,7 +59,7 @@ From Job_Stock JS
 Left Join Projects P
 ON JS.ProjectID = P.ProjectID
 Left Join JobTechnician JT
-ON P.ProjectID = JT.ProjectID AND JT.IsTechnician='true'
+ON P.ProjectID = JT.ProjectID AND JT.IsTechnician=1
 Left Join Users u
 ON JT.StaffID = u.StaffID
 Left Join (Select SUM(QTY * ISNULL(Ratio,1)) as QTY, StockID, ContainerID From AccStockControl where AdjustDate <= @EndDate Group By StockID,ContainerID) UQA

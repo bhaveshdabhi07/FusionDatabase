@@ -71,7 +71,7 @@ End
 if(@JobTechnicians is not null and @JobTechnicians != '')
 Begin
 		Insert into @JobIDs
-		select ProjectID from JobTechnician jt where jt.IsTechnician='true' and
+		select ProjectID from JobTechnician jt where jt.IsTechnician=1 and
 		CharIndex(',' + convert(varchar,jt.StaffID ) +',' ,  ',' + @JobTechnicians + ',') > 0
 End
 

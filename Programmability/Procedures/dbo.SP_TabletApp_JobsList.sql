@@ -60,7 +60,7 @@ LEFT JOIN EntityAddress ea
 ON e.EntityID = ea.EntityID
 
 LEFT JOIN JobTechnician JT
-ON JT.ProjectID = P.ProjectID AND JT.IsTechnician='true'
+ON JT.ProjectID = P.ProjectID AND JT.IsTechnician=1
 AND JT.StaffID = @StaffID
 LEFT JOIN Users SU 
 ON SU.StaffID = @StaffID
