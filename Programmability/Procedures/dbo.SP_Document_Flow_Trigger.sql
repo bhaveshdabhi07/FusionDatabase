@@ -13,8 +13,8 @@ AS
 --Created by		:      Hal Fynn
 --Created date      :      2016/09/20 14:58 
 --Modified by		:      Bhavesh Dabhi
---Last modified     :      2024/09/25 12:46
---Comment			:	   Added document flow code for quote
+--Last modified     :      2024/10/25
+--Comment			:	   Separated Project Document flow
 
 /*
 --SP Test Params
@@ -167,10 +167,10 @@ SET @DocumentFlowID =
 (
     SELECT Min(DF.DocumentFlowID)
     FROM DocumentFlow DF
-        LEFT JOIN
-        (SELECT * FROM DocumentFlowLog where TriggerDocID = @TriggerDocID) DFL
+        LEFT JOIN (SELECT * FROM DocumentFlowLog where TriggerDocID = @TriggerDocID) DFL
             ON DF.TriggerDocument = DFL.TriggerDocument
                AND DF.TriggerStatus = DFL.TriggerDocStatus
+			   AND ISNULL(DF.Duplicate,0) = 0
     WHERE DF.TriggerDocument like @TriggerDocument
           AND DF.TriggerStatus like @TriggerStatus
           AND DFL.DocumentFlowLogID is Null /*To prevent duplicates in the event of a document being reopened and recompleted*/
@@ -436,7 +436,7 @@ Get the trigger documents details and put it into a generic Master table:
               AND ISNULL(DD.ComponentOfLineID, 0) = 0
     END
 
-    IF @TriggerDocument in ( 'Job', 'Project' )
+    IF @TriggerDocument in ('Job')
     BEGIN
         INSERT INTO #MasterTable
         (
@@ -518,7 +518,7 @@ Get the trigger documents details and put it into a generic Master table:
                [AddToExisting],
                DF.NamedFrom,
                DF.FutureDated
-        FROM PROJECTS DM
+        FROM PROJECTS DM WITH(NOLOCK)
             LEFT JOIN Lookup LPS
                 ON DM.ProjectStateID = LPS.LookupID
             LEFT JOIN
@@ -532,7 +532,79 @@ Get the trigger documents details and put it into a generic Master table:
             LEFT JOIN
             (SELECT EntityID, Company, InvoiceTO FROM Entity) ES
                 ON DD.SupplierID = ES.EntityID
-        WHERE DM.ProjectID = @TriggerDocID
+        WHERE ISNULL(DM.isJob,0) = 1 AND DM.ProjectID = @TriggerDocID
+              AND DF.DocumentFlowID is not null
+              AND (
+                      DM.DivId = @DivID
+                      or isnull(@DivID, 0) = 0
+                  )
+    END
+
+	IF @TriggerDocument in ('Project')
+    BEGIN
+        INSERT INTO #MasterTable
+        (
+            DocID,
+            DocNo,
+            DocType,
+            DocStatus,
+            CreatedBy,
+            SalesRepID,
+            DateCreated,
+            LastUpdated,
+            Notes,
+            Ref,
+            EntityID,
+            EntityContactID,
+            SupplierEntityID,
+            SupplierEntityContactID,
+            ProjectID,
+            DivisionID,
+            Currency,
+            Roe,
+            TaxTypeID,
+            Tax,
+            LineID,
+            [AddToExisting],
+            BasedOnField,
+            FutureDated
+        )
+        SELECT DM.ProjectID,
+               DM.ProjectID,
+               @TriggerDocument as [DocType],
+               LPS.ProjectState as [DocStatus],
+               @CreatedBy as [CreatedBy],
+               @CreatedBy as [SalesRepiID],
+               getdate() as [DateCreated],
+               getdate() as [LastUpdated],
+			   DM.ProjectName AS [Notes],
+               ISNULL(DM.ClientPo, '') as [Ref],
+               isnull(DM.InvoiceEntityID, DM.EntityID),
+               DM.EntityContactID as [EntityContactID],
+               DM.EntityID,
+               DM.InvoiceEntityID,
+               DM.ProjectID,
+               DM.DivID,
+               DM.Currency,
+               DM.ROE,
+               DM.TaxTypeID,
+               Dm.Tax,
+               DD.ModuleID,
+               [AddToExisting],
+               DF.NamedFrom,
+               DF.FutureDated
+        FROM PROJECTS DM WITH(NOLOCK)
+            LEFT JOIN ProjectState LPS
+                ON DM.ProjectStateID = LPS.ProjectStateID
+            LEFT JOIN
+            (SELECT * FROM DocumentFlow WHERE DocumentFlowID = @DocumentFlowID) DF
+                ON @TriggerDocument = DF.TriggerDocument
+                   AND LPS.[ProjectState] like DF.TriggerStatus
+            LEFT JOIN
+            (SELECT ProjectID, ModuleID FROM Modules) DD
+                ON DM.ProjectID = DD.ProjectID
+                   AND DF.ForEach = 'Line Item'
+        WHERE ISNULL(DM.isJob,0) = 0 AND DM.ProjectID = @TriggerDocID
               AND DF.DocumentFlowID is not null
               AND (
                       DM.DivId = @DivID
@@ -1268,7 +1340,6 @@ Get the trigger documents details and put it into a generic Master table:
     END
 
 
-
     /*******************************************************************************************************      
 Get the trigger document's line item details and put it into a generic line table:
 *******************************************************************************************************/
@@ -1505,7 +1576,7 @@ Get the trigger document's line item details and put it into a generic line tabl
         WHERE DD.DocID = @TriggerDocID
     END
 
-    IF @TriggerDocument in ( 'Job', 'Project' )
+    IF @TriggerDocument in ('Job')
     BEGIN
         INSERT INTO #DetailTable
         (
@@ -3167,12 +3238,11 @@ Use the generic MASTER  tables to insert data into the target section's MASTER t
                    @CreatedBy,
                    0,
                    (
-                       SELECT min(LookupID)
-                       FROM Lookup
-                       where class like 'ProjectState'
-                             and (
-                                     ltrim(rtrim(value)) like 'New'
-                                     OR ltrim(rtrim(value)) like 'Open'
+                       SELECT min(ProjectStateID)
+                       FROM ProjectState
+                       where  (
+                                     ltrim(rtrim([ProjectState])) like 'Active'
+                                     OR ltrim(rtrim([ProjectState])) like 'Pending'
                                  )
                    )
             FROM #MasterTable MT
@@ -3722,7 +3792,7 @@ Update the original document.
                             )
                   AND @NewDocumentType in ( 'Project', 'Job' )
         END
-        IF @TriggerDocument in ( 'Project', 'Job' )
+        IF @TriggerDocument in ('Job' )
         BEGIN
             UPDATE JOB_Stock
             SET AssetID = @NewPKID
