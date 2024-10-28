@@ -50,26 +50,26 @@ BEGIN
 	set @entity_id = (Select Top 1 EntityID From Entity Where Company = @Company)
 	IF (ISNULL(@entity_id,0) = 0)
 	BEGIN
-		INSERT INTO Entity(Company,Email, InActive, DateAdded, DateModified) 
-			VALUES (@Company,@Email, @InActive, @date, @date) 
+		INSERT INTO Entity(Company,LegalName,Email,Switchboard,comptel, InActive, DateAdded, DateModified) 
+			VALUES (@Company,@Company,@Email,@CellNo,@CellNo, @InActive, @date, @date) 
 
 		SET @entity_id = SCOPE_IDENTITY()
 	END
 	ELSE
 	BEGIN
-		UPDATE Entity SET Email=@Email,Switchboard=@CellNo,DateModified=@date where EntityID=@entity_id
+		UPDATE Entity SET Email=@Email,Switchboard=@CellNo,DateModified=@date,InActive='false' where EntityID=@entity_id
 	END
 
-	DECLARE @entity_contact_id INT = (select Top 1 EntityContactID from EntityContact where FirstName=@FirstName and Surname=@Surname)
+	DECLARE @entity_contact_id INT = (select Top 1 EntityContactID from EntityContact where FirstName=@FirstName and Surname=@Surname and EntityID=@entity_id)
 	IF ISNULL(@entity_contact_id, 0) = 0 
 	BEGIN
 		INSERT INTO EntityContact(EntityID, FirstName, Surname, Phone1,Cell, Email, InActive, DateAdded, DateModified)
-			VALUES (@entity_id, @FirstName, @Surname, @CellNo,@CellNo, @Email, 'true', @date, @date)
+			VALUES (@entity_id, @FirstName, @Surname, @CellNo,@CellNo, @Email, 'false', @date, @date)
 		set @entity_contact_id = SCOPE_IDENTITY()
 	END
 	ELSE
 	BEGIN
-		UPDATE EntityContact SET Phone1=@CellNo,Cell=@CellNo,Email=@Email,DateModified=@date where EntityContactID=@entity_contact_id
+		UPDATE EntityContact SET Phone1=@CellNo,Cell=@CellNo,Email=@Email,DateModified=@date,InActive='false' where EntityContactID=@entity_contact_id
 	END
 
 	DECLARE @lead_id INT = (select Top 1 LeadID from LeadDetails where EntityContactID=@entity_contact_id)
