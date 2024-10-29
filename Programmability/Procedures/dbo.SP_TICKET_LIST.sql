@@ -56,7 +56,9 @@ CREATE PROCEDURE [dbo].[SP_TICKET_LIST](
 @ReportedProblemSubType nvarchar(max) = null,
 @ResolutionMethodList nvarchar(max) = NULL,
 @TicketSubTypeList nvarchar(max) = null,
-@TicketSubSubTypeList nvarchar(max) = null
+@TicketSubSubTypeList nvarchar(max) = null,
+@PremisesType nvarchar(50),  
+@PremisesValueIDs nvarchar(1000) 
 )  
 AS 
 --DECLARE @Start int =0  
@@ -674,6 +676,8 @@ left join Lookup LMT
 	AND LMT.Class = 'ResolutionMethod'
 left join @tblEntityIDs UCM 
 	on T.EntityID=UCM.EntityID
+LEFT JOIN AddTicketLink ATL
+	ON T.ticketID = ATL.TicketID 
 Where ISNULL(T.IsComplete,0) = 0
 AND (@IsAdmin = 1 OR (@IsAdmin = 0 AND ISNULL(@IsClientUser,0) = 1 AND DIVENT.EntityID IS NOT NULL) OR (@IsAdmin = 0 AND ISNULL(@IsClientUser,0) = 0))
 AND (ISNULL(@search,'') = '' OR (CHARINDEX(@Search,E.Company + ' ' + CAST(T.TicketID AS VARCHAR) + ' ' + T.userID) > 0) )  
@@ -739,8 +743,18 @@ and (ISNULL(@Text,'') = '' OR t.tSubj LIKE '%'+@Text+'%' OR Convert(varchar(20),
  OR t.Reference LIKE '%'+@Text+'%' OR TT.Value LIKE '%'+@Text+'%' OR TS.Value LIKE '%'+@Text+'%' OR T.ProbType LIKE '%'+@Text+'%' OR PST.Value LIKE '%'+@Text+'%'
   OR t.tMessage LIKE '%'+@Text+'%' OR SEV.Value LIKE '%'+@Text+'%' OR S.Firstname LIKE '%'+@Text+'%' OR S.Surname LIKE '%'+@Text+'%' 
   OR t.AdditionalText1 LIKE '%'+@Text+'%' OR t.AdditionalText2 LIKE '%'+@Text+'%') 
-and (ISNULL(@ResolutionMethodList,'') = '' OR CharIndex(',' + convert(varchar,T.ResolutionMethodID ) +',' ,  ',' + @ResolutionMethodList + ',') > 0)  
+and (ISNULL(@ResolutionMethodList,'') = '' OR CharIndex(',' + convert(varchar,T.ResolutionMethodID ) +',' ,  ',' + @ResolutionMethodList + ',') > 0)
 AND (@IsAdmin=1 OR @IsClientUser!=1 OR (UCM.EntityID is not null))
+and (ISNULL(@PremisesValueIDs,'') = '' 
+OR ((ISNULL(@PremisesType,'') = 'Premises' AND CharIndex(',' + convert(varchar,ATL.AddPremisesID ) +',' ,  ',' + @PremisesValueIDs + ',') > 0)
+OR (ISNULL(@PremisesType,'') = 'MDU' AND CharIndex(',' + convert(varchar,ATL.AddMultiDwellingUnitID ) +',' ,  ',' + @PremisesValueIDs + ',') > 0)
+OR (ISNULL(@PremisesType,'') = 'Pole' AND CharIndex(',' + convert(varchar,ATL.AddPoleID ) +',' ,  ',' + @PremisesValueIDs + ',') > 0)
+OR (ISNULL(@PremisesType,'') = 'Block' AND CharIndex(',' + convert(varchar,ATL.AddBlockID ) +',' ,  ',' + @PremisesValueIDs + ',') > 0)
+OR (ISNULL(@PremisesType,'') = 'City' AND CharIndex(',' + convert(varchar,ATL.AddCityID ) +',' ,  ',' + @PremisesValueIDs + ',') > 0)
+OR (ISNULL(@PremisesType,'') = 'Fibrehood' AND CharIndex(',' + convert(varchar,ATL.AddFibreHoodID ) +',' ,  ',' + @PremisesValueIDs + ',') > 0)
+OR (ISNULL(@PremisesType,'') = 'Aggregation' AND CharIndex(',' + convert(varchar,ATL.AddAggregationID ) +',' ,  ',' + @PremisesValueIDs + ',') > 0)
+OR (ISNULL(@PremisesType,'') = 'Province' AND CharIndex(',' + convert(varchar,ATL.AddProvinceID ) +',' ,  ',' + @PremisesValueIDs + ',') > 0)
+OR (ISNULL(@PremisesType,'') = 'Country' AND CharIndex(',' + convert(varchar,ATL.AddCountryID ) +',' ,  ',' + @PremisesValueIDs + ',') > 0)))
 END
 
 
