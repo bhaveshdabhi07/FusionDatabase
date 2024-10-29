@@ -38,5 +38,5 @@ Left Join (select * from TechTimesheet where RowNo = 1) STAT
 ON JT.ProjectID = STAT.ProjectID AND JT.StaffID = STAT.StaffID
 Left Join Staff S
 ON JT.StaffID = S.StaffID
-Where JT.ProjectID = @ProjectID
+Where JT.ProjectID = @ProjectID AND JT.IsTechnician=1
 GO

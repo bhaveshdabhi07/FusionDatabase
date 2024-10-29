@@ -703,7 +703,7 @@ INSERT INTO @Notifications  ([MessageType],[Message],[URL],[ListCount],[IsOverdu
 SELECT 'Jobs','You have ' + convert(varchar,count(P.ProjectID)) +  ' assigned Job(s)','/JobReport/Report',
 count(P.ProjectID)  as [ActiveProjects],0,1
 FROM Projects P 
-LEFT JOIN (SELECT * FROM JobTechnician WHERE StaffID = @StaffID) PM 
+LEFT JOIN (SELECT * FROM JobTechnician WHERE StaffID = @StaffID and IsTechnician=1) PM 
 ON P.ProjectID = PM.ProjectID 
 Left Join Entity E
 ON P.EntityID = E.EntityID

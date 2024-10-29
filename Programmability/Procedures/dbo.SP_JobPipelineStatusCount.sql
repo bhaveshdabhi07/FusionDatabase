@@ -87,6 +87,11 @@ Declare @DivEntityIDs Table
   EntityID int
 )
 
+Declare @EngineerJobIDs Table
+(
+  JobID int
+)
+
 if(@IsAdmin != 1 AND ISNULL(@IsClientUser,0) = 0)
 Begin
        Insert into @DivEntityIDs
@@ -103,7 +108,7 @@ End
 if(@JobTechnicians is not null and @JobTechnicians != '')
 Begin
 		Insert into @JobIDs
-		select ProjectID from JobTechnician jt where 
+		select ProjectID from JobTechnician jt where jt.IsTechnician=1 and
 		CharIndex(',' + convert(varchar,jt.StaffID ) +',' ,  ',' + @JobTechnicians + ',') > 0
 End
 
@@ -127,6 +132,13 @@ Begin
 		Insert into @JobIDs
 		select am.ProjectID from AccMANUFACTURE_MATERIALS amm join AccMANUFACTURE am on amm.DocID = am.DocID
 		where (amm.StockCode LIKE '%'+@RNS+'%' OR amm.StockDescription LIKE '%'+@RNS+'%' OR amm.Serialno LIKE '%'+@RNS+'%')
+End
+
+if(@JobEngineerID is not null and @JobEngineerID != '')
+Begin
+		Insert into @JobIDs
+		select ProjectID from JobTechnician jt where jt.IsEngineer=1 and
+		CharIndex(',' + convert(varchar,jt.StaffID ) +',' ,  ',' + @JobEngineerID + ',') > 0
 End
 
 Declare @tblJobTypes Table
@@ -215,7 +227,7 @@ Declare @StatusViewColumn Table
 			and (@AllEntityID is null or @AllEntityID = '' OR CharIndex(',' + convert(varchar,P.EntityID ) +',' ,  ',' + @AllEntityID + ',') > 0)
 			and (@EntityID IS NULL OR P.EntityID = @EntityID)
 			and (@JobManagerID is null or @JobManagerID = '' OR CharIndex(',' + convert(varchar,P.ProjectManagerID) +',' ,  ',' + @JobManagerID + ',') > 0)
-			and (@JobEngineerID is null or @JobEngineerID = '' OR CharIndex(',' + convert(varchar,P.EngineerID) +',' ,  ',' + @JobEngineerID + ',') > 0)
+			and (@JobEngineerID is null or @JobEngineerID = '' OR P.ProjectID IN (select DISTINCT JobID from @EngineerJobIDs))
 			and (@JobTypeID is null or @JobTypeID = '' OR CharIndex(',' + convert(varchar,P.ProjectTypeID ) +',' ,  ',' + @JobTypeID + ',') > 0)
 			and ((select COUNT(*) from @UserJobTypeIDs) = 0 OR P.ProjectTypeID IN (select JobTypeID from @UserJobTypeIDs))
 			and (@JobSubTypeID is null or @JobSubTypeID = '' OR CharIndex(',' + convert(varchar,P.ProjectSubTypeID ) +',' ,  ',' + @JobSubTypeID + ',') > 0)

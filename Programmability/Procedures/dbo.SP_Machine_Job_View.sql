@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE PROCEDURE [dbo].[SP_Machine_Job_View] (
 @Start int,
 @Length int,
@@ -79,7 +76,7 @@ SELECT
          FROM JobTechnician jt
 		join Staff s
 		ON jt.StaffID = s.StaffID
-         WHERE ProjectID = V.JobID
+         WHERE ProjectID = V.JobID AND jt.IsTechnician=1
          FOR XML PATH(''), TYPE)
         .value('.','NVARCHAR(MAX)'),1,2,' ') as TechnicianWithImages,
        V.Company,

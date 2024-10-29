@@ -93,6 +93,11 @@ Declare @DivEntityIDs Table
   EntityID int
 )
 
+Declare @EngineerJobIDs Table
+(
+  JobID int
+)
+
 if(@IsAdmin != 1 AND ISNULL(@IsClientUser,0) = 0 AND @IsJobManager != 1)
 Begin
        Insert into @DivEntityIDs
@@ -109,7 +114,7 @@ End
 if(@JobTechnicians is not null and @JobTechnicians != '')
 Begin
 		Insert into @JobIDs
-		select ProjectID from JobTechnician jt where 
+		select ProjectID from JobTechnician jt where IsTechnician=1 and
 		CharIndex(',' + convert(varchar,jt.StaffID ) +',' ,  ',' + @JobTechnicians + ',') > 0
 End
 
@@ -133,6 +138,13 @@ Begin
 		Insert into @JobIDs
 		select am.ProjectID from AccMANUFACTURE_MATERIALS amm join AccMANUFACTURE am on amm.DocID = am.DocID
 		where (amm.StockCode LIKE '%'+@RNS+'%' OR amm.StockDescription LIKE '%'+@RNS+'%' OR amm.Serialno LIKE '%'+@RNS+'%')
+End
+
+if(@JobEngineerID is not null and @JobEngineerID != '')
+Begin
+		Insert into @EngineerJobIDs
+		select ProjectID from JobTechnician jt where IsEngineer=1 and
+		CharIndex(',' + convert(varchar,jt.StaffID ) +',' ,  ',' + @JobEngineerID + ',') > 0
 End
 
 Declare @tblJobTypes Table
@@ -201,7 +213,7 @@ FROM
 	FROM JobTechnician t1
 	join Staff t2
 	on t1.StaffID =t2.StaffID
-	where t1.ProjectID = P.ProjectID
+	where t1.ProjectID = P.ProjectID and t1.IsTechnician=1
 	order by t2.Firstname,t2.Surname
 	FOR XML PATH ('')), 1, 1, '') as TechnicianWithImage,
 	LS.Value as JobStatus,
@@ -235,7 +247,7 @@ FROM
 	and (@AllEntityID is null or @AllEntityID = '' OR CharIndex(',' + convert(varchar,P.EntityID ) +',' ,  ',' + @AllEntityID + ',') > 0)
 	and (@EntityID IS NULL OR P.EntityID = @EntityID)
 	and (@JobManagerID is null or @JobManagerID = '' OR CharIndex(',' + convert(varchar,P.ProjectManagerID) +',' ,  ',' + @JobManagerID + ',') > 0)
-	and (@JobEngineerID is null or @JobEngineerID = '' OR CharIndex(',' + convert(varchar,P.EngineerID) +',' ,  ',' + @JobEngineerID + ',') > 0)
+	and (@JobEngineerID is null or @JobEngineerID = '' OR P.ProjectID IN (select DISTINCT JobID from @EngineerJobIDs))
 	and (@JobTypeID is null or @JobTypeID = '' OR CharIndex(',' + convert(varchar,P.ProjectTypeID ) +',' ,  ',' + @JobTypeID + ',') > 0)
 	and ((select COUNT(*) from @UserJobTypeIDs) = 0 OR P.ProjectTypeID IN (select JobTypeID from @UserJobTypeIDs))
 	AND (@Status IS NULL OR P.ProjectStateID = @Status)

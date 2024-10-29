@@ -173,7 +173,7 @@ BEGIN
 		ON P.ProjectID = PEC.ProjectID 
 	LEFT JOIN (SELECT UserID, StaffID FROM Users) USR
 		ON P.SalesRepID = USR.StaffID 
-	LEFT JOIN (SELECT * FROM JobTechnician ) JT
+	LEFT JOIN (SELECT * FROM JobTechnician where IsTechnician=1) JT
 		ON P.ProjectID = JT.ProjectID 
 	LEFT JOIN (SELECT StaffID, UserID FROM Users) UJT
 		ON JT.StaffID = UJT.StaffID

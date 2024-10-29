@@ -634,7 +634,7 @@ ON P.EntityContactID = EC.EntityContactID
 Left Join Lookup LJ
 ON P.ProjectTypeID = LJ.LookupID
 Left Join JobTechnician JT
-ON P.ProjectID = JT.ProjectID
+ON P.ProjectID = JT.ProjectID AND JT.IsTechnician=1
 Left Join Users U
 ON JT.StaffID = U.StaffID
 Left Join Staff s

@@ -58,7 +58,7 @@ ON pc.EntityContactID = ec.EntityContactID
          FROM JobTechnician jt
 		join Staff s
 		ON jt.StaffID = s.StaffID
-         WHERE ProjectID = p.ProjectID
+         WHERE ProjectID = p.ProjectID AND jt.IsTechnician=1
          FOR XML PATH(''), TYPE)
         .value('.','NVARCHAR(MAX)'),1,2,' ') as TechnicianWithImages,
 p.DateStart,
