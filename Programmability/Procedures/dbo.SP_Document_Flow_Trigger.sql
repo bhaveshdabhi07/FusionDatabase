@@ -518,7 +518,7 @@ Get the trigger documents details and put it into a generic Master table:
                [AddToExisting],
                DF.NamedFrom,
                DF.FutureDated
-        FROM PROJECTS DM WITH(NOLOCK)
+        FROM PROJECTS DM
             LEFT JOIN Lookup LPS
                 ON DM.ProjectStateID = LPS.LookupID
             LEFT JOIN
@@ -593,7 +593,7 @@ Get the trigger documents details and put it into a generic Master table:
                [AddToExisting],
                DF.NamedFrom,
                DF.FutureDated
-        FROM PROJECTS DM WITH(NOLOCK)
+        FROM PROJECTS DM
             LEFT JOIN ProjectState LPS
                 ON DM.ProjectStateID = LPS.ProjectStateID
             LEFT JOIN
