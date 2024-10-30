@@ -9,6 +9,8 @@
   [IsHidden] [bit] NULL,
   [ModuleID] [int] NULL,
   [StatusID] [int] NULL,
+  [TypeID] [int] NULL,
+  [SubTypeID] [int] NULL,
   CONSTRAINT [PK_UDFPermission] PRIMARY KEY CLUSTERED ([UDFPermissionID])
 )
 ON [PRIMARY]

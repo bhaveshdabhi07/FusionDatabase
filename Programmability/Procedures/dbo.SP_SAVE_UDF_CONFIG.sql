@@ -6,20 +6,23 @@ CREATE Procedure [dbo].[SP_SAVE_UDF_CONFIG]
 @UserID INT = null,
 @ModuleID int = null,
 @StatusID int = null,
+@TypeID int = null,
+@SubTypeID int = null,
 @GroupID INT = null,
 @SubGroupID INT = null,
 @Position INT = null,
 @formID INT = null,
 @isHidden BIT = null,
+@saveType varchar(10) = null,
 @UDFields UDFArray readonly
 
 as
 
 --Created by	: Harsh Mehta
 --Created date	: 18-11-2022
---Modified by	: dylan	
---Last modified : 2023/02/09
---Comments		: fixed so it actaully saves any data at all
+--Modified by	: Bhavesh Dabhi	
+--Last modified : 2024/10/29
+--Comments		: Added conditions for type and sub types
 
 DECLARE @UDFPermissionList Table
 (
@@ -48,7 +51,9 @@ BEGIN
 		select UDFPermissionID 
 		from UDFPermission 
 		where (UserID IN (select UserID from @UserIDs) OR RoleID = @RoleID) 
-					AND ((@StatusID IS NULL AND StatusID IS NULL) OR (StatusID = @StatusID)) 
+					AND ((@saveType = 'status' AND ((@StatusID IS NULL AND StatusID IS NULL) OR (StatusID = @StatusID))) OR
+					(@saveType = 'type' AND ((@TypeID IS NULL AND TypeID IS NULL) OR (TypeID = @TypeID))) OR
+					(@saveType = 'subtype' AND ((@SubTypeID IS NULL AND SubTypeID IS NULL) OR (SubTypeID = @SubTypeID))))
 					AND ModuleID = @ModuleID 
 					AND GroupID = @GroupID 
 					AND SubGroupID = @SubGroupID 
@@ -57,9 +62,9 @@ BEGIN
 		delete from UDFPermissionFields where UDFPermissionID IN (select PermissionID from @UDFPermissionList)
 		delete from UDFPermission where UDFPermissionID IN (select PermissionID from @UDFPermissionList)
 
-		insert into UDFPermission(GroupID,Position,RoleID,SubGroupID,FormID,IsHidden,ModuleID,StatusID)
+		insert into UDFPermission(GroupID,Position,RoleID,SubGroupID,FormID,IsHidden,ModuleID,StatusID,TypeID,SubTypeID)
 		OUTPUT inserted.UDFPermissionID INTO @PermID
-		values(@GroupID,@Position,@RoleID,@SubGroupID,@formID,@isHidden,@ModuleID,@StatusID)
+		values(@GroupID,@Position,@RoleID,@SubGroupID,@formID,@isHidden,@ModuleID,@StatusID,@TypeID,@SubTypeID)
 
 		DECLARE @PermIDI INT
 		SET @PermIDI = (SELECT MAX(PermissionID) FROM @PermID)
@@ -75,7 +80,9 @@ BEGIN
 		insert into @UDFPermissionList
 		select UDFPermissionID 
 		from UDFPermission 
-		where ((@StatusID IS NULL AND StatusID IS NULL) OR (StatusID = @StatusID)) 
+		where ((@saveType = 'status' AND ((@StatusID IS NULL AND StatusID IS NULL) OR (StatusID = @StatusID)))
+				OR (@saveType = 'type' AND ((@TypeID IS NULL AND TypeID IS NULL) OR (TypeID = @TypeID))) 
+				OR (@saveType = 'subtype' AND ((@SubTypeID IS NULL AND SubTypeID IS NULL) OR (SubTypeID = @SubTypeID))))
 				AND ModuleID = @ModuleID 
 				AND GroupID = @GroupID 
 				AND SubGroupID = @SubGroupID 
@@ -94,9 +101,9 @@ BEGIN
 		 
 		WHILE @@FETCH_STATUS = 0
 		BEGIN
-			insert into UDFPermission(GroupID,Position,RoleID,SubGroupID,FormID,IsHidden,ModuleID,StatusID)
+			insert into UDFPermission(GroupID,Position,RoleID,SubGroupID,FormID,IsHidden,ModuleID,StatusID,TypeID,SubTypeID)
 			OUTPUT inserted.UDFPermissionID INTO @PermID
-			values(@GroupID,@Position,@ULevelID,@SubGroupID,@formID,@isHidden,@ModuleID,@StatusID)
+			values(@GroupID,@Position,@ULevelID,@SubGroupID,@formID,@isHidden,@ModuleID,@StatusID,@TypeID,@SubTypeID)
 
 			DECLARE @PermID2 INT
 			SET @PermID2 = (SELECT MAX(PermissionID) FROM @PermID)
@@ -112,9 +119,9 @@ BEGIN
 		CLOSE DDCursor
 		DEALLOCATE DDCursor
 
-		insert into UDFPermission(GroupID,Position,RoleID,SubGroupID,FormID,IsHidden,ModuleID,StatusID)
+		insert into UDFPermission(GroupID,Position,RoleID,SubGroupID,FormID,IsHidden,ModuleID,StatusID,TypeID,SubTypeID)
 		OUTPUT inserted.UDFPermissionID INTO @PermID
-		values(@GroupID,@Position,null,@SubGroupID,@formID,@isHidden,@ModuleID,@StatusID)
+		values(@GroupID,@Position,null,@SubGroupID,@formID,@isHidden,@ModuleID,@StatusID,@TypeID,@SubTypeID)
 
 		DECLARE @PermID3 INT
 		SET @PermID3 = (SELECT MAX(PermissionID) FROM @PermID)
@@ -129,14 +136,18 @@ END
 ELSE
 BEGIN
 	insert into @UDFPermissionList
-	select UDFPermissionID from UDFPermission where UserID = @UserID AND StatusID = @StatusID AND ModuleID = @ModuleID AND GroupID = @GroupID AND SubGroupID = @SubGroupID AND FormID = @formID
+	select UDFPermissionID from UDFPermission where UserID = @UserID 
+	AND ((@saveType = 'status' AND StatusID = @StatusID)
+				OR (@saveType = 'type' AND TypeID = @TypeID) 
+				OR (@saveType = 'subtype' AND SubTypeID = @SubTypeID))
+	AND ModuleID = @ModuleID AND GroupID = @GroupID AND SubGroupID = @SubGroupID AND FormID = @formID
 
 	delete from UDFPermissionFields where UDFPermissionID IN (select UDFPermissionID from @UDFPermissionList)
 	delete from UDFPermission where UDFPermissionID IN (select UDFPermissionID from @UDFPermissionList)
 
-	insert into UDFPermission(GroupID,Position,UserID,SubGroupID,FormID,IsHidden,ModuleID,StatusID)
+	insert into UDFPermission(GroupID,Position,UserID,SubGroupID,FormID,IsHidden,ModuleID,StatusID,TypeID,SubTypeID)
 	OUTPUT inserted.UDFPermissionID INTO @PermID
-	values(@GroupID,@Position,@UserID,@SubGroupID,@formID,@isHidden,@ModuleID,@StatusID)
+	values(@GroupID,@Position,@UserID,@SubGroupID,@formID,@isHidden,@ModuleID,@StatusID,@TypeID,@SubTypeID)
 
 	SET @PermIDI = (SELECT MAX(PermissionID) FROM @PermID)
 
