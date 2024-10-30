@@ -38,6 +38,7 @@
   [QRHeight] [int] NULL,
   [HeaderSP] [varchar](500) NULL,
   [ContentSP] [varchar](500) NULL,
+  [IncludeAttachments] [bit] NULL,
   CONSTRAINT [PK_DocumentTemplate] PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
