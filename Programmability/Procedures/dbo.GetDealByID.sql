@@ -7,13 +7,13 @@ as
 Created by        :       
 Created date      :       
 Last modified by  :     Bhavesh Dabhi
-Last modified     :     24/10/2024
-Comments    :			Added ABCCat,EntityType,ProspectStage Fields 
+Last modified     :     28/10/2024
+Comments    :			Added Machine Details in list
 ***************************************************************************/  
   
 DECLARE @DisplayAccountNumber varchar(10) = (select SettingValue from SystemSetting where SettingName = 'DISPLAY_ACCOUNT_NUMBER_WITH_COMPANY')  
   
-SELECT   
+SELECT TOP 1
 	LD.LeadID AS LeadID,   
 	EN.Company + (CASE WHEN @DisplayAccountNumber = 'TRUE' THEN ISNULL(' - ' + EN.accountnum,'') ELSE '' END) as Company,  
 	EC.FirstName AS Firstname,   
@@ -57,51 +57,51 @@ SELECT
 	CM.DocID,  
 	Case ISNULL(EN.InActive,0) when 0 then Convert(bit,0) else Convert(bit,1) end as isEntityActive,  
 	Case ISNULL(EC.InActive,1) when 0 then Convert(bit,0) else Convert(bit,1) end as isEntityContactActive,  
-	LD.InitialAmount as Value,   
-  
-    ISNULL(LD.ProductTypes,(SELECT        STUFF  
-                                    ((SELECT DISTINCT ', ' + Convert(varchar(100),StockType)  
-                                        FROM            AccStock  
-                                        WHERE        StockID IN (select Distinct CED.StockID from COST_ESTIMATE_DETAIL CED join COST_ESTIMATE_MASTER CEM on CED.DocID = CEM.DocID where CEM.PipelineLeadFromId = LD.LeadID)  
-           FOR XML PATH(''), TYPE ).value('.',   
-                                                                 'NVARCHAR(MAX)'), 1, 2, ''))) ProductTypeList,  
-    ISNULL(LD.Products,(SELECT        STUFF  
-                                      ((SELECT DISTINCT ', ' + Convert(varchar(100),StockID)  
-                                        FROM            AccStock  
-                                        WHERE        StockID IN (select Distinct CED.StockID from COST_ESTIMATE_DETAIL CED join COST_ESTIMATE_MASTER CEM on CED.DocID = CEM.DocID where CEM.PipelineLeadFromId = LD.LeadID)  
-           FOR XML PATH(''), TYPE ).value('.',   
-                                                                 'NVARCHAR(MAX)'), 1, 2, ''))) Products, LD.SalesPresalesID, LD.SaleLeadID, LD.SalesTeleID, LD.ExpectedCloseDate,  
-                 ISNULL(LD.Qty,0) as Qty,  
-                 P.ProjectID,  
-                 P.ProjectName,  
-                 u.FirstName + ' ' + u.Surname as CreatedByName,  
-                 LD.DateCreated ,
-				 LABC.value as ABCCat,
-				 LE.value as EntityType,
-				 LP.value as ProspectStage
-
-
-FROM LeadDetails AS LD 
+	LD.InitialAmount as Value, 
+	ISNULL(LD.ProductTypes,(SELECT STUFF ((SELECT DISTINCT ', ' + Convert(varchar(100),StockType)  
+		FROM AccStock  
+		WHERE StockID IN (select Distinct CED.StockID from COST_ESTIMATE_DETAIL CED join COST_ESTIMATE_MASTER CEM on CED.DocID = CEM.DocID where CEM.PipelineLeadFromId = LD.LeadID)  
+		FOR XML PATH(''), TYPE ).value('.',   
+	'NVARCHAR(MAX)'), 1, 2, ''))) ProductTypeList,  
+	ISNULL(LD.Products,(SELECT STUFF  
+		((SELECT DISTINCT ', ' + Convert(varchar(100),StockID)  
+		  FROM AccStock  
+		  WHERE StockID IN (select Distinct CED.StockID from COST_ESTIMATE_DETAIL CED join COST_ESTIMATE_MASTER CEM on CED.DocID = CEM.DocID where CEM.PipelineLeadFromId = LD.LeadID)  
+		  FOR XML PATH(''), TYPE ).value('.','NVARCHAR(MAX)'), 1, 2, ''))) Products, 
+	LD.SalesPresalesID,
+	LD.SaleLeadID,
+	LD.SalesTeleID,
+	LD.ExpectedCloseDate,  
+	ISNULL(LD.Qty,0) as Qty,  
+	P.ProjectID,  
+	P.ProjectName,  
+	u.FirstName + ' ' + u.Surname as CreatedByName,  
+	LD.DateCreated ,
+	LABC.value as ABCCat,
+	LE.value as EntityType,
+	LP.value as ProspectStage,
+	ISNULL(md.MachineNumber + ' - ','') + md.MachineDescription as MachineName
+FROM LeadDetails AS LD   
 LEFT JOIN Entity AS EN 
-	ON LD.EntityID = EN.EntityID 
+	ON LD.EntityID = EN.EntityID   
 LEFT JOIN Staff AS SALREP 
-	ON LD.SalesConsID = SALREP.StaffID 
+	ON LD.SalesConsID = SALREP.StaffID  
 LEFT JOIN Staff AS SALREP1 
 	ON LD.SalesPresalesID = SALREP1.StaffID 
 LEFT JOIN Users AS SALREPUSR1 
-	ON SALREP1.StaffID = SALREPUSR1.StaffID 
+	ON SALREP1.StaffID = SALREPUSR1.StaffID  
 LEFT JOIN Staff AS SALREP2 
 	ON LD.SaleLeadID = SALREP2.StaffID 
 LEFT JOIN Users AS SALREPUSR2 
 	ON SALREP2.StaffID = SALREPUSR2.StaffID 
 LEFT JOIN Staff AS SALREP3 
-	ON LD.SalesTeleID = SALREP3.StaffID 
+	ON LD.SalesTeleID = SALREP3.StaffID
 LEFT JOIN Users AS SALREPUSR3 
 	ON SALREP3.StaffID = SALREPUSR3.StaffID 
 LEFT JOIN EntityContact AS EC 
-	ON LD.EntityContactID = EC.EntityContactID 
+	ON LD.EntityContactID = EC.EntityContactID   
 LEFT JOIN Lookup AS L 
-	ON LD.StatusID = L.LookupID 
+	ON LD.StatusID = L.LookupID
 LEFT JOIN Lookup AS Probability 
 	ON LD.ProbabilityID = Probability.LookupID 
 LEFT JOIN Lookup AS LF 
@@ -109,22 +109,26 @@ LEFT JOIN Lookup AS LF
 LEFT JOIN Lookup AS IND 
 	ON EC.IndustryID = IND.LookupID 
 LEFT JOIN Lookup AS REG 
-	ON LD.Sales_Region = REG.LookupID 
+	ON LD.Sales_Region = REG.LookupID
 LEFT JOIN Lookup AS JD 
 	ON EC.JobTitle = JD.LookupID 
 LEFT JOIN COST_ESTIMATE_MASTER CM 
-	ON LD.LeadID = CM.PipelineLeadFromId 
+	ON LD.LeadID = CM.PipelineLeadFromId
 LEFT JOIN Lookup as SALBRD 
-	ON LD.SalesboardID = SALBRD.LookupID 
+	ON LD.SalesboardID = SALBRD.LookupID
 LEFT JOIN Projects as P 
 	ON LD.LeadID = P.LeadID 
-LEFT join users u 
-	on LD.CreatedBy = u.UserID  
+LEFT JOIN users u 
+	ON LD.CreatedBy = u.UserID  
 LEFT JOIN Lookup AS LABC 
 	ON LD.ABCCatID = LABC.LookupID
 LEFT JOIN Lookup AS LE 
 	ON LD.EntityTypeID = LE.LookupID
 LEFT JOIN Lookup AS LP 
 	ON LD.ProspectStageID = LP.LookupID
+LEFT JOIN LeadMachine lm 
+	ON lm.LeadMachineMappingID = (select MIN(LeadMachineMappingID) from LeadMachine where LeadID = @DealID Group by LeadID)
+LEFT JOIN MachineDetails md 
+	ON lm.MachineID = md.MachineConfigID
 where LD.LeadID = @DealID
 GO
