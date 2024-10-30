@@ -16,8 +16,8 @@ as
 --Created date :
 
 --Modified by : Bhavesh Dabhi
---Last modified : 2024/09/23
---Comments : Added Always Display Field
+--Last modified : 2024/10/30
+--Comments : Added Join for Entity Documents
 
 Declare @GroupIDs Table
 (
@@ -70,7 +70,9 @@ select
 	ISNULL(cfv.[Signature],'') as [Signature],
 	cfv.CustomFieldValueID,
 	cfv.tempID,
-	ISNULL(cfv.UserSignaturePath,'') as UserSignaturePath
+	ISNULL(cfv.UserSignaturePath,'') as UserSignaturePath,
+	ed.PublicID as ImageDocPublicID,
+	ed.EntityDocumentID as ImageDocID
 from
 (
 	select
@@ -114,6 +116,8 @@ from
 )ss
 Left join CustomFieldTable cfv
 	on ss.CustomFieldID = cfv.CustomFieldID
+Left join EntityDocument ed
+	on cfv.CustomFieldValueID = ed.CustomFieldValueID
 where
 (
 (@EnableWebForms = 1 AND @IsCustomize = 0 AND cfv.CustomFieldValueID IS NOT NULL)
