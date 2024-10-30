@@ -9,50 +9,37 @@ CREATE PROCEDURE [dbo].[SP_New_Staff_Report]
 )
 AS
 --------------------------------------------  
---Created By		:  Bhavesh Dabhi  
---Created Date		:  30/05/2024  
---Modified by		:  Bhavesh Dabhi
---Modified Date		:  18/10/2024
---Comments			:  Changed join for job role
+--Created By :  Bhavesh Dabhi  
+--Created Date :  30/05/2024  
+--Modified by :  Freddy
+--Modified Date :  2024/10/30
+--Comments :  Changed logic to only display earliest Booking date
 --------------------------------------------  
 
+
+--DECLARe @StartDate datetime = '2024-10-01 00:00:00'
+--DECLARe @EndDate datetime = '2024-10-05 00:00:00'
+--DECLARe @DivisionID nvarchar(max) = null
+--DECLARe @Status nvarchar(max) = null
+
 Select
-	SB.StaffID,
-	ISNULL(S.StaffNum,'') as StaffNum,
-	ISNULL(S.Firstname,'') + ISNULL(' ' + S.Surname,'') as StaffName,
-	SC.StaffCalendarID,
-	ISNULL(U.FirstName,'') + ISNULL(' ' + U.Surname,'') as CreatedBy
-From StaffBookingDate SB
+SB.StaffID,
+ISNULL(S.StaffNum,'') as StaffNum,
+ISNULL(S.Firstname,'') + ISNULL(' ' + S.Surname,'') as StaffName,
+SC.StaffCalendarID,
+ISNULL(U.FirstName,'') + ISNULL(' ' + U.Surname,'') as CreatedBy,
+SB.[Date]
+From (Select StaffID, MIN([Date]) as [Date], MIN(StaffCalendarID) as [StaffCalendarID] From StaffBookingDate Group By StaffID) SB
 Left Join StaffCalendar SC
 ON SB.StaffCalendarID = SC.StaffCalendarID
 LEFT JOIN Staff S
 ON SB.StaffID = S.StaffID
-LEFT JOIN Users devUser
-ON SB.StaffID = devUser.StaffID
-Left Join Entity E
-ON SC.EntityID = E.EntityID
-Left Join EntityContact EC
-ON SC.EntityContactID = EC.EntityContactID
 Left Join Users U
 ON SC.CreatedBy = U.UserID
- Left Join StaffBookingJobRole sbj
-on sbj.StaffCalendarID = SC.StaffCalendarID
-Left Join LookupDivision JRD 
-on JRD.LookupID = sbj.JobRoleID
-Left JOIN Timesheet T  
- ON T.TimesheetDate = CONVERT(DATETIME, CONVERT(CHAR(8), SB.Date, 112) + ' ' + CONVERT(CHAR(8), SB.StartTime, 108)) AND T.DeveloperID = devUser.UserID   
- AND T.DocID = SC.StaffCalendarID AND T.ModuleID = SB.ModuleID AND T.ProjectID = SC.ProjectID AND T.EntityID = E.EntityID
-where T.TimesheetID IS NULL
-AND SC.StaffCalendarID IS NOT NULL
+Left Join LookupDivision JRD
+on JRD.LookupID = SC.JobRoleID
+where SC.StaffCalendarID IS NOT NULL
 AND (@DivisionID is null OR CharIndex(',' + convert(varchar,JRD.DivisionID) +',' ,  ',' + @DivisionID + ',') > 0)
 AND (@Status IS NULL OR CharIndex(',' + convert(varchar,SC.StaffCalendarStatusID) +',' ,  ',' + @Status + ',') > 0)
-AND ((@StartDate IS NULL AND @EndDate IS NULL) OR (CAST(SB.Date as date) >= CAST(@StartDate as date) AND CAST(SB.Date as date) <= CAST(@EndDate as date)))
-group by 
-SB.StaffID,
-S.StaffNum,
-S.Firstname,
-S.Surname,
-SC.StaffCalendarID,
-U.FirstName,
-U.Surname
+AND SB.Date BETWEEN @StartDate AND @EndDate
 GO
