@@ -7,3 +7,8 @@
 )
 ON [PRIMARY]
 GO
+
+CREATE INDEX [IX_TicketMachine_ticketID]
+  ON [dbo].[TicketMachine] ([TicketID])
+  ON [PRIMARY]
+GO

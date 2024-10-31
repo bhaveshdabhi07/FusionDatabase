@@ -43,6 +43,11 @@
 ON [PRIMARY]
 GO
 
+CREATE INDEX [IX_JobChecklist_ticketID]
+  ON [dbo].[JobChecklist] ([TicketID])
+  ON [PRIMARY]
+GO
+
 ALTER TABLE [dbo].[JobChecklist]
   ADD CONSTRAINT [FK_JobChecklist_Users] FOREIGN KEY ([AnsweredByID]) REFERENCES [dbo].[Users] ([UserID])
 GO

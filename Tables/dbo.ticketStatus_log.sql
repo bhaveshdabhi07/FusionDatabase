@@ -19,3 +19,8 @@
 ON [PRIMARY]
 TEXTIMAGE_ON [PRIMARY]
 GO
+
+CREATE INDEX [IX_ticketStatus_log_ticketID]
+  ON [dbo].[ticketStatus_log] ([TicketID])
+  ON [PRIMARY]
+GO

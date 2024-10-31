@@ -217,6 +217,12 @@ CREATE INDEX [IX_Projects_ProjectTypeID]
   ON [PRIMARY]
 GO
 
+CREATE INDEX [IX_Projects_ticketID]
+  ON [dbo].[Projects] ([TicketID])
+  INCLUDE ([ProjectName])
+  ON [PRIMARY]
+GO
+
 ALTER TABLE [dbo].[Projects]
   ADD FOREIGN KEY ([PositionID]) REFERENCES [dbo].[Lookup] ([LookupID])
 GO
