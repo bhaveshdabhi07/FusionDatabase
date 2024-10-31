@@ -66,6 +66,11 @@ CREATE INDEX [IX_Notes_ProjectID]
   ON [PRIMARY]
 GO
 
+CREATE INDEX [IX_Notes_ticketID]
+  ON [dbo].[Notes] ([TicketID])
+  ON [PRIMARY]
+GO
+
 CREATE INDEX [IX_NoteTypeID]
   ON [dbo].[Notes] ([NoteTypeID])
   ON [PRIMARY]

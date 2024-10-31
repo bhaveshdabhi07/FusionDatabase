@@ -7,3 +7,8 @@
 )
 ON [PRIMARY]
 GO
+
+CREATE INDEX [IX_UserDivisions_UserID]
+  ON [dbo].[UserDivisions] ([UserID], [DivisionID])
+  ON [PRIMARY]
+GO

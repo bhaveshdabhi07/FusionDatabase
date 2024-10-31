@@ -7,3 +7,8 @@
 )
 ON [PRIMARY]
 GO
+
+CREATE INDEX [IX_TicketContact_TicketID]
+  ON [dbo].[TicketContacts] ([TicketID])
+  ON [PRIMARY]
+GO

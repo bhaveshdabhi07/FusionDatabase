@@ -10,3 +10,9 @@
 ON [PRIMARY]
 TEXTIMAGE_ON [PRIMARY]
 GO
+
+CREATE INDEX [IX_TicketEmailMap_ticketID]
+  ON [dbo].[TicketEmailMap] ([ticketID])
+  INCLUDE ([ReplySent])
+  ON [PRIMARY]
+GO

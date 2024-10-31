@@ -86,6 +86,11 @@
 ON [PRIMARY]
 GO
 
+CREATE INDEX [IX_EntityDocument_TicketID]
+  ON [dbo].[EntityDocument] ([TicketID])
+  ON [PRIMARY]
+GO
+
 ALTER TABLE [dbo].[EntityDocument]
   ADD CONSTRAINT [FK_EntityDocument_AddPremises] FOREIGN KEY ([PremiseID]) REFERENCES [dbo].[AddPremises] ([ID])
 GO
