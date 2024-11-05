@@ -141,7 +141,19 @@ ISNULL(jt.Colour,'#000000') as JobTypeColor,
          (Select _ = CAST(s.Firstname +' '+ s.Surname +'~'+ ISNULL(s.StaffPicture,'') + '~' + CAST(JT.StaffID as varchar(10)) AS VARCHAR(max)) From JobTechnician JT 
 		 Left Join Staff S ON JT.StaffID = S.StaffID 
 		 Where JT.ProjectID = P.ProjectID and JT.IsTechnician=1 FOR JSON PATH)    
-         ,'"},{"_":"',', '),'$[0]._'),    
+         ,'"},{"_":"',', '),'$[0]._'),   
+ [Engineers] = JSON_VALUE(    
+      REPLACE(    
+       (Select _ = ISNULL(S.FirstName,'') + ISNULL(' ' + S.Surname,'') From JobTechnician JT 
+	   Left Join Staff S ON JT.StaffID = S.StaffID 
+	   Where JT.ProjectID = P.ProjectID and JT.IsEngineer=1 FOR JSON PATH)    
+       ,'"},{"_":"',', '),'$[0]._'),    
+ [EngineerWithImages] = JSON_VALUE(    
+        REPLACE(    
+         (Select _ = CAST(s.Firstname +' '+ s.Surname +'~'+ ISNULL(s.StaffPicture,'') + '~' + CAST(JT.StaffID as varchar(10)) AS VARCHAR(max)) From JobTechnician JT 
+		 Left Join Staff S ON JT.StaffID = S.StaffID 
+		 Where JT.ProjectID = P.ProjectID and JT.IsEngineer=1 FOR JSON PATH)    
+         ,'"},{"_":"',', '),'$[0]._'),  
  JSL.[Date] as [DateChange],   
  SUPPL.Company as [Supplier],  
  SUPPLCONT.FirstName + ' ' + SUPPLCONT.Surname as SupplierContactName,

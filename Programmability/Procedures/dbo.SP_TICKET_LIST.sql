@@ -57,8 +57,8 @@ CREATE PROCEDURE [dbo].[SP_TICKET_LIST](
 @ResolutionMethodList nvarchar(max) = NULL,
 @TicketSubTypeList nvarchar(max) = null,
 @TicketSubSubTypeList nvarchar(max) = null,
-@PremisesType nvarchar(50),  
-@PremisesValueIDs nvarchar(1000) 
+@PremisesType nvarchar(50) = null, 
+@PremisesValueIDs nvarchar(1000) = null 
 ) with recompile
 AS 
 
