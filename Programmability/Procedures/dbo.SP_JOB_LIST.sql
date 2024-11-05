@@ -52,8 +52,8 @@ CREATE PROCEDURE [dbo].[SP_JOB_LIST](
 @Text nvarchar(max) = null,      
 @CreatedBy nvarchar(max) = null,      
 @Additional3 nvarchar(max) = null,
-@PremisesType nvarchar(50),  
-@PremisesValueIDs nvarchar(1000) 
+@PremisesType nvarchar(50) = NULL,  
+@PremisesValueIDs nvarchar(1000) = NULL 
 ) WITH RECOMPILE
       
 AS      
