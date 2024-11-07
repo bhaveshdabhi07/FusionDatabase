@@ -7,8 +7,10 @@ a.ticketID as TicketID ,
 a.EntityID as EntityID,
 a.userID as [AssigneeID],
 ISNULL(a.EntityTypeID,ent.EntityTypeID) as EntityTypeID,
+t.Value EntityTypeName,
 a.IsMiTask,
 ISNULL(a.EntitySubtypeID,ent.entitysubtypeid) as EntitySubtypeID,
+st.Value EntitySubtypeName,
 tc.EntityContactID as EntityContactID,
 stf.StaffID as UserID,
 a.LogByID as LogByID,
@@ -113,9 +115,11 @@ a.PriorityID,
 pr.Value as [Priority],
 ISNULL(pr.Colour,'#000000') as PriorityColor,
 a.projectID as ProjectID,
+P.ProjectName,
 a.SubStatusID,
 a.SubSubStatusID,
 a.DepartmentID,
+dep.Value as DepartmentName,
 a.IsArchived,
 a.ReportedProblemType,
 a.ReportedProblemSubType,
@@ -125,6 +129,7 @@ a.AdditionalText1,
 a.AdditionalText2,
 ent.Fax CompanyFax,
 a.FleetInsuranceClaimID,
+iif(fln.FleetInsuranceClaimID is not null,fln.ClaimDescription +' (Fleet ID: ' + cast(fln.FleetID as nvarchar(10)) + ')','') FleetInsuranceClaimName,
 a.TicketSubTypeID,
  tst.Value as TicketSubType,
   ISNULL(tst.Colour,'#000000') as TicketSubTypeColor,
@@ -191,4 +196,10 @@ left join LinkLookup tst
 on a.TicketSubTypeID = tst.LinkLookupID
 left join LinkLookup tsst
 on a.TicketSubSubTypeID = tsst.LinkLookupID
+Left Join (SELECT ProjectID,ProjectName FROM Projects) p
+ON a.projectID = p.ProjectID
+left join Lookup dep
+on a.DepartmentID = dep.LookupID AND dep.Class = 'jobdepartment'
+left join FleetInsuranceClaim fln
+on a.FleetInsuranceClaimID = fln.FleetInsuranceClaimID
 GO
