@@ -434,6 +434,7 @@ CASE WHEN ISNULL(OVDUE.Overdue,0) = 0 AND ISNULL(FUT.Future,0) = 0 THEN 'Orange'
 CB.FirstName + ' ' + CB.Surname as CreatedByName,
 CBS.StaffPicture as CreatedByPicture,
 EC.FirstName + ' ' + EC.Surname AS ContactName,
+machine.MachineConfigID MachineID,
 ISNULL(machine.MachineNumber + ' - ','') + machine.MachineDescription as MachineName
 FROM LeadDetails AS LD
 LEFT JOIN (Select EntityID, Company, Email From Entity) EN ON LD.EntityID = EN.EntityID

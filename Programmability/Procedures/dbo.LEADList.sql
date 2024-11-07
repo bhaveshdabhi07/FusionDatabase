@@ -427,6 +427,7 @@ LD.SalesboardID,
 ISNULL(sb.Colour,'#373b3c') as SalesboardColor,
 proj.ProjectID,
 proj.ProjectName,
+machine.MachineConfigID MachineID,
 ISNULL(machine.MachineNumber + ' - ','') + machine.MachineDescription as MachineName
 	FROM LeadDetails AS LD
 	LEFT JOIN (Select EntityID, VATNum, Email, Switchboard, Company From Entity) EN 

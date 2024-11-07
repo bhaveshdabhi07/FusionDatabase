@@ -80,6 +80,7 @@ SELECT TOP 1
 	LABC.value as ABCCat,
 	LE.value as EntityType,
 	LP.value as ProspectStage,
+	md.MachineConfigID MachineID,
 	ISNULL(md.MachineNumber + ' - ','') + md.MachineDescription as MachineName
 FROM LeadDetails AS LD   
 LEFT JOIN Entity AS EN 
