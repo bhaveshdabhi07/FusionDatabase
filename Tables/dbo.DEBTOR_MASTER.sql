@@ -86,6 +86,7 @@
   [OrderSourceID] [int] NULL,
   [OrderTypeID] [int] NULL,
   [SupplierID] [bigint] NULL,
+  [InternalNotes] [varchar](1000) NULL,
   CONSTRAINT [PK_DEBTOR_MASTER] PRIMARY KEY CLUSTERED ([DocID])
 )
 ON [PRIMARY]

@@ -18,6 +18,7 @@
   [Exported] [bit] NULL,
   [ExportedDocNo] [varchar](100) NULL,
   [ReportCategoryID] [int] NULL,
+  [OnHold] [bit] NULL,
   CONSTRAINT [PK_AccStockTakeMaster] PRIMARY KEY CLUSTERED ([DocID])
 )
 ON [PRIMARY]
