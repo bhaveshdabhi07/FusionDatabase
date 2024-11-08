@@ -2236,7 +2236,7 @@ FROM (
         UNION ALL
         
         --Stock brought in at zero cost
-        SELECT NULL, CreatedBy, SC.AdjustDate  ,SC.DocID, SC.DocType, DM.DocNo, STK.StockDescription, 
+        SELECT NULL, DM.CreatedBy, SC.AdjustDate  ,SC.DocID, SC.DocType, DM.DocNo, STK.StockDescription, 
         ''Stock Item '' + STK.StockDescription + '' has been brought into stock with a unit cost of '' + convert(varchar,isnull(SC.LastUnitPrice,0)) + ''. Stock Valuation Report and COST OF SALES account could be under-valued.'' as [Possible Problem],
         ''Ensure that there is a cost price captured for this resource, division, and date-range. Re-open the document and adjust the cost price if necessary.'' as [Possible Solution], '''' as ReportCategory
         FROM AccStockControlValuation SC 
@@ -2446,7 +2446,7 @@ UNION ALL
 {where}
 
 
-', 0, '2023-04-25 10:37:55.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
+', 0, '2024-10-30 12:53:56.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (22, N'cv_Custom_Content_WAD_Multi_Billing', N'', N'--This is a Custom view for WA Davidson and it pivots on Assets displaying the Stock Description in columns
 SET NOCOUNT ON
 SET ANSI_WARNINGS ON
@@ -15735,7 +15735,10 @@ SET ANSI_WARNINGS OFF
 
 
 --Temp table to provide details of transaction
-DECLARE @DocDetails as table
+IF OBJECT_ID(''tempdb..#DocDetails'') IS NOT NULL
+DROP TABLE #DocDetails
+CREATE TABLE #DocDetails
+--DECLARE @DocDetails as table
 (
 DocID bigint,
 DocNo bigint,
@@ -15743,7 +15746,7 @@ DocType Varchar(500),
 DateCompleted datetime,
 ClientPO varchar(5000)
 )
-INSERT INTO @DocDetails 
+INSERT INTO #DocDetails
 SELECT DocID, DocNo, DocType, DateCompleted,ClientPO FROM DEBTOR_MASTER
 UNION ALL 
 SELECT DocID, DocNo, DocType,DateCompleted,ClientPO FROM CREDITOR_MASTER
@@ -15769,10 +15772,10 @@ SELECT ProjectID, ProjectID, ''Job'', DateCompleted, ProjectNum  from Projects
 
 --Actual Report
 SELECT Max(G.AccGLId) as [ID],
-G.Doc as [Document],
+LD.Value as [Division], 
 convert(varchar,G.DateCompleted,111) as [Date], 
 convert(varchar,cm.DeferralDate,111) as [Deferral Date],
-LD.Value as [Division], 
+G.Doc as [Document],
 DD.DocNo as [Doc. No.],
 TT.TaxTypeName as [Tax Type], 
 GC.GLCode as [GL Code], 
@@ -15806,7 +15809,7 @@ LEFT JOIN (SELECT    DocID, Doc, TaxTypeId, isnull(IsOutputTax,0) as [IsOutputTa
 		   left join LEDGER_ADJUST_Master il
            on AccGL.DocID = il.DocID 
 		   WHERE  isnull(istax,0) =0
-And ((isnull(il.IsInterLedgerTransfer,0)=0 OR (il.IsInterLedgerTransfer=1 AND AccGL.EntityID is not null) ))
+And ((isnull(il.IsInterLedgerTransfer,0)=0 OR (il.IsInterLedgerTransfer=1 AND AccGL.EntityID IN (-1,-9)) ))
 		   AND Doc = ''General Ledger Adjustment''
 		   AND DateCompleted BETWEEN @StartDate AND @EndDate
 		   AND isnull(Ignore,0) = 0
@@ -15836,7 +15839,7 @@ LEFT JOIN (SELECT  * FROM  AccTaxType) TT
 	ON G.TaxTypeID = TT.TaxTypeID
 LEFT JOIN Lookup LD
 	ON G.DivisionID = LD.LookupID
-LEFT JOIN (SELECT  * FROM @DocDetails) DD
+LEFT JOIN (SELECT  * FROM #DocDetails) DD
 	ON G.Doc = DD.DocType AND G.DocID = DD.DocID 
 LEFT JOIN creditor_master AS cm ON cm.DocID = G.DocID AND cm.DocType = ''Supplier Invoice''
 Left Join (Select DocID, DocType, BankAccountID From Debtor_Master Where DocType = ''Payment Receipt''
@@ -15877,7 +15880,7 @@ ORDER BY convert(varchar,G.DateCompleted,111),G.Doc,G.DocID,Cr,Dr
 
 
 SET NOCOUNT OFF
-SET ANSI_WARNINGS ON', 0, '2024-09-23 14:48:48.000', 0, 0, 1, 'FUSIONDEV', 'AbhishekR')
+SET ANSI_WARNINGS ON', 0, '2024-11-07 15:15:05.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (346, N'cv_ContractNotes', N'', N'select n.NoteID, n.Subject, n.Description, [Note Type], [Creator], [Modified By] 
 From contractnotes n
 Left Join (select lookupid, value as [Note Type] from lookup) l on l.lookupid = n.NoteTypeID
@@ -26336,7 +26339,7 @@ SET @StartDate =  ''{startdate}''
 SET @EndDate =  ''{enddate}''
 
 SELECT isnull(convert(varchar,DocID),'''') + ''|'' + isnull(Doc,'''') + ''|'' + convert(varchar(100),NewID()) +  CASE OrderRank WHEN 5 THEN '''' ELSE ''#BOLD'' END, convert(varchar,[Date],111) as [Date], [Description],
-Doc as [Doc.], DocNo as [Doc. No.],[Report Category], [Ref], [Notes],
+Doc as [Doc.], DocNo as [Doc. No.],[Report Category], [Ref], [Doc. Full Description], [Notes],
 convert(varchar,Cast([DR] as money),1) as [DR], 
 convert(varchar,Cast([CR] as money),1) as [CR]
 FROM (
@@ -26356,7 +26359,8 @@ FROM (
 	null as [Project],
 	Null as [Asset No],
 	Null as [Division],
-	null as [DocNo]
+	null as [DocNo],
+	null as [Doc. Full Description]
 	FROM AccGL
 	LEFT JOIN (SELECT ProjectID, ProjectName, ProjectNum FROM Projects ) P ON AccGL.ProjectID = P.ProjectID
 	LEFT JOIN (SELECT * FROM AccGLCode) GC ON (AccGL.Divisionid = GC.Divisionid OR GC.Divisionid = 0) and upper(AccGL.[Type]) = upper(GC.GLType) AND AccGL.JournalID = GC.GLCateGoryID
@@ -26425,7 +26429,8 @@ FROM (
 	null as [ProjectName],
 	Null as [AssetNo],
 	Null as [Division],
-	null as [DocNo]
+	null as [DocNo],
+	null as [Doc. Full Description]
 	FROM AccGL
 	LEFT JOIN (SELECT ProjectID, ProjectName, ProjectNum FROM Projects ) P ON AccGL.ProjectID = P.ProjectID
 	LEFT JOIN (SELECT * FROM AccGLCode) GC ON (AccGL.Divisionid = GC.Divisionid OR GC.Divisionid = 0) and upper(AccGL.[Type]) = upper(GC.GLType) AND AccGL.JournalID = GC.GLCateGoryID
@@ -26457,7 +26462,9 @@ FROM (
 	P.ProjectName as [ProjectName],
 	SerialNo as [AssetNo],
 	LD.Value as [Division],
-	isnull(M.DocNo, ACCGL.DocID) as [DocNo]
+	isnull(M.DocNo, ACCGL.DocID) as [DocNo],
+	convert(varchar,(ACCGL.DateCompleted),111) + '' - '' + ACCGL.Doc + '' '' + left(''00000000'', 8- len((ISNULL(M.DocNo, ISNULL(ACCGL.DocID,0)) ))) + convert(varchar,(ISNULL(M.DocNo, ISNULL(ACCGL.DocID,0)) ))
+ as [Doc. Full Description]
 	FROM AccGL
 	LEFT JOIN (SELECT ProjectID, ProjectName, ProjectNum FROM Projects ) P ON AccGL.ProjectID = P.ProjectID
 	LEFT JOIN (SELECT * FROM AccGLCode) GC ON (AccGL.Divisionid = GC.Divisionid OR GC.Divisionid = 0) and upper(AccGL.[Type]) = upper(GC.GLType) AND AccGL.JournalID = GC.GLCateGoryID
@@ -26497,7 +26504,8 @@ FROM (
 	null as [ProjectName],
 	Null as [AssetNo],
 	Null as [Division],
-	null as [DocNo]
+	null as [DocNo],
+	null as [Doc. Full Description]
 	FROM AccGL
 	LEFT JOIN (SELECT ProjectID, ProjectName, ProjectNum FROM Projects ) P ON AccGL.ProjectID = P.ProjectID
 	LEFT JOIN (SELECT * FROM AccGLCode) GC ON (AccGL.Divisionid = GC.Divisionid OR GC.Divisionid = 0) and upper(AccGL.[Type]) = upper(GC.GLType) AND AccGL.JournalID = GC.GLCateGoryID
@@ -26530,7 +26538,8 @@ FROM (
 	null as [ProjectName],
 	Null as [AssetNo],
 	Null as [Division],
-	null as [DocNo]
+	null as [DocNo],
+	null as [Doc. Full Description]
 	FROM AccGL
 	LEFT JOIN (SELECT ProjectID, ProjectName, ProjectNum FROM Projects ) P ON AccGL.ProjectID = P.ProjectID
 	LEFT JOIN (SELECT * FROM AccGLCode) GC ON (AccGL.Divisionid = GC.Divisionid OR GC.Divisionid = 0) and upper(AccGL.[Type]) = upper(GC.GLType) AND AccGL.JournalID = GC.GLCateGoryID
@@ -26563,7 +26572,8 @@ FROM (
 	null as [ProjectName],
 	Null as [AssetNo],
 	Null as [Division],
-	null as [DocNo]
+	null as [DocNo],
+	null as [Doc. Full Description]
 	FROM AccGL
 	LEFT JOIN (SELECT ProjectID, ProjectName, ProjectNum FROM Projects ) P ON AccGL.ProjectID = P.ProjectID
 	LEFT JOIN (SELECT * FROM AccGLCode) GC ON (AccGL.Divisionid = GC.Divisionid OR GC.Divisionid = 0) and upper(AccGL.[Type]) = upper(GC.GLType) AND AccGL.JournalID = GC.GLCateGoryID
@@ -26577,7 +26587,7 @@ FROM (
 	Group by JournalID,Type , GC.GLCode
 ) A
 
-ORDER BY GLRank, OrderRank, [Date]', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
+ORDER BY GLRank, OrderRank, [Date]', 0, '2024-10-24 08:05:41.000', 0, 0, 1, 'FUSIONDEV', 'YogeshA')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (492, N'cv_debtornote_report', N'', N'  SELECT    distinct  Notes.NoteId,e.company as [Client], ec.firstname + '' '' + ec.surname as [Contact]  ,{recent} u.username as [Created By],mod.username as [Modified By],   Subject, [Description]  FROM entity e  
  {join} 
  <%where%>  
@@ -40394,12 +40404,11 @@ LEFT JOIN (SELECT StockID, SerialNumber, SUM(QTY) AS [QTY] FROM Accstockcontrol 
 
 LEFT JOIN AccStockControlValuation AS scv 
        ON scv.StockControlID = SC.StockControlID 
-
-WHERE isnull(SC.SerialNumber,'''') <> ''''
---{where}
+WHERE isnull(sc.serialNumber,'''')<>'''' 
+{where}
 ORDER BY STK.StockCode, SC.SerialNumber, SC.AdjustDate
 
-', 0, '2024-09-29 19:16:45.000', 0, 0, 1, 'FUSIONDEV', 'AbhishekR')
+', 0, '2024-10-30 11:20:27.000', 0, 0, 1, 'FUSIONDEV', 'YogeshA')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (721, N'cv_Contact_Search_with_company_Schuttebkj', N'', N'select EntityContactID, 
 [Contact ID], Company,
 [Business Category], 
@@ -80856,7 +80865,7 @@ SET @StartDate =  ''{startdate}''
 SET @EndDate =  ''{enddate}''
 
 SELECT isnull(convert(varchar,DocID),'''') + ''|'' + isnull(Doc,'''') + ''|'' + convert(varchar(100),NewID()) +  CASE OrderRank WHEN 5 THEN '''' ELSE ''#BOLD'' END, convert(varchar,[Date],111) as [Date], [Description],
-Doc as [Doc.], DocNo as [Doc. No.], [Division],[Account No],[Debtor/Creditor],[Project No], [Project],[Asset No],[Report Category], [Type],[Ref], [Notes],
+Doc as [Doc.], DocNo as [Doc. No.], [Division],[Account No],[Debtor/Creditor],[Project No], [Project],[Asset No],[Report Category], [Type],[Ref], [Doc. Full Description], [Notes],
 convert(varchar,Cast([DR] as money),1) as [DR], 
 convert(varchar,Cast([CR] as money),1) as [CR]
 FROM (
@@ -80879,7 +80888,8 @@ FROM (
 	Null as [Asset No],
 	Null as [Division],
 	Null as [Type],
-	null as [DocNo]
+	null as [DocNo],
+	null as [Doc. Full Description]
 	FROM AccGL
 	LEFT JOIN (SELECT ProjectID, ProjectName, ProjectNum FROM Projects ) P ON AccGL.ProjectID = P.ProjectID
 	LEFT JOIN (SELECT * FROM AccGLCode) GC ON (AccGL.Divisionid = GC.Divisionid OR GC.Divisionid = 0) and upper(AccGL.[Type]) = upper(GC.GLType) AND AccGL.JournalID = GC.GLCateGoryID
@@ -80952,7 +80962,8 @@ FROM (
 	Null as [AssetNo],
 	Null as [Division],
 	Null as [Type],
-	null as [DocNo]
+	null as [DocNo],
+	null as [Doc. Full Description]
 	FROM AccGL
 	LEFT JOIN (SELECT ProjectID, ProjectName, ProjectNum FROM Projects ) P ON AccGL.ProjectID = P.ProjectID
 	LEFT JOIN (SELECT * FROM AccGLCode) GC ON (AccGL.Divisionid = GC.Divisionid OR GC.Divisionid = 0) and upper(AccGL.[Type]) = upper(GC.GLType) AND AccGL.JournalID = GC.GLCateGoryID
@@ -80988,7 +80999,9 @@ FROM (
 	SerialNo as [AssetNo],
 	LD.Value as [Division],
 	LET.Value as [Type],
-	isnull(M.DocNo, AccGL.DocID) as [DocNo]
+	isnull(M.DocNo, AccGL.DocID) as [DocNo],
+	convert(varchar,(ACCGL.DateCompleted),111) + '' - '' + ACCGL.Doc + '' '' + left(''00000000'', 8- len((ISNULL(M.DocNo, ISNULL(ACCGL.DocID,0)) ))) + convert(varchar,(ISNULL(M.DocNo, ISNULL(ACCGL.DocID,0)) ))
+ as [Doc. Full Description]
 	FROM AccGL
 	LEFT JOIN (SELECT ProjectID, ProjectName, ProjectNum FROM Projects ) P ON AccGL.ProjectID = P.ProjectID
 	LEFT JOIN (SELECT * FROM AccGLCode) GC ON (AccGL.Divisionid = GC.Divisionid OR GC.Divisionid = 0) and upper(AccGL.[Type]) = upper(GC.GLType) AND AccGL.JournalID = GC.GLCateGoryID
@@ -81032,7 +81045,8 @@ FROM (
 	Null as [AssetNo],
 	Null as [Division],
 	Null as [Type],
-	null as [DocNo]
+	null as [DocNo],
+	null as [Doc. Full Description]
 	FROM AccGL
 	LEFT JOIN (SELECT ProjectID, ProjectName, ProjectNum FROM Projects ) P ON AccGL.ProjectID = P.ProjectID
 	LEFT JOIN (SELECT * FROM AccGLCode) GC ON (AccGL.Divisionid = GC.Divisionid OR GC.Divisionid = 0) and upper(AccGL.[Type]) = upper(GC.GLType) AND AccGL.JournalID = GC.GLCateGoryID
@@ -81069,7 +81083,8 @@ FROM (
 	Null as [AssetNo],
 	Null as [Division],
 	Null as [Type],
-	null as [DocNo]
+	null as [DocNo],
+	null as [Doc. Full Description]
 	FROM AccGL
 	LEFT JOIN (SELECT ProjectID, ProjectName, ProjectNum FROM Projects ) P ON AccGL.ProjectID = P.ProjectID
 	LEFT JOIN (SELECT * FROM AccGLCode) GC ON (AccGL.Divisionid = GC.Divisionid OR GC.Divisionid = 0) and upper(AccGL.[Type]) = upper(GC.GLType) AND AccGL.JournalID = GC.GLCateGoryID
@@ -81106,7 +81121,8 @@ FROM (
 	Null as [AssetNo],
 	Null as [Division],
 	Null as [Type],
-	null as [DocNo]
+	null as [DocNo],
+	null as [Doc. Full Description]
 	FROM AccGL
 	LEFT JOIN (SELECT ProjectID, ProjectName, ProjectNum FROM Projects ) P ON AccGL.ProjectID = P.ProjectID
 	LEFT JOIN (SELECT * FROM AccGLCode) GC ON (AccGL.Divisionid = GC.Divisionid OR GC.Divisionid = 0) and upper(AccGL.[Type]) = upper(GC.GLType) AND AccGL.JournalID = GC.GLCateGoryID
@@ -81123,7 +81139,7 @@ FROM (
 
 ORDER BY GLRank, OrderRank, [Date]
 
-', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
+', 0, '2024-10-24 08:09:30.000', 0, 0, 1, 'FUSIONDEV', 'YogeshA')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1344, N'cv_Leave_Calculation_HRBalance', N'', N'--cv_Leave_Calculation_HRBalance
 
 DECLARE @CurrentDay as datetime
@@ -156136,9 +156152,10 @@ FROM AccStockControl
 WHERE StockControlID = @StockControlID
 
 SELECT TOP 1
-    SC.BinID
+       BI.[Value]
+    --SC.BinID
 FROM AccStockContainer SC
-LEFT JOIN (SELECT LinkLookupID, [Value], Class, LinkedTo from LinkLookup WHERE Class = ''StockBin'') BI
+INNER JOIN (SELECT LinkLookupID, [Value], Class, LinkedTo from LinkLookup WHERE Class = ''StockBin'') BI
     ON SC.BinID = BI.LinkLookupID
 LEFT JOIN AccStockControlGroup SCG
     ON SC.StockID = SCG.StockID
@@ -156153,9 +156170,9 @@ OR    (SCG.Width <= BA.Height AND SCG.Height <= BA.Width AND SCG.[length] <= BA.
 OR    (SCG.Width <= BA.Height AND SCG.Height <= BA.[length] AND SCG.[length] <= BA.Width) 
 OR    (SCG.Width <= BA.[length] AND SCG.Height <= BA.Width AND SCG.[length] <= BA.Height) 
 OR    (SCG.Width <= BA.[length] AND SCG.Height <= BA.Height AND SCG.[length] <= BA.Width)
-GROUP BY SC.BinID, BinRank
+GROUP BY SC.BinID, BinRank, BI.[Value]
 HAVING COUNT(SC.StockID) <> 0
-ORDER BY BinRank ASC', 0, '2024-10-07 13:50:43.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
+ORDER BY BinRank ASC', 0, '2024-10-20 20:29:34.000', 0, 0, 1, 'FUSIONDEV', 'AbhishekR')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1994, N'cv_ExportStaffStatus', N'', N'
  
 --cv_ExportStaffStatus
@@ -161160,12 +161177,36 @@ AND ContainerID = {containerid}
 {adjustdate}
 AND NOT (DocType = ''{doctype}'' AND DocID = {docid} )
 AND (SCB.BinID = {binid})', 0, '2024-10-10 15:42:30.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2064, N'cv_KnowQuarantineStock', N'', N'SELECT 
+
+GO
+SET IDENTITY_INSERT dbo.Views OFF
+GO
+SET IDENTITY_INSERT dbo.Views ON
+GO
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1949, N'cv_KnowIsReceivingBay', N'', N'
+SELECT CSA.StockControlID, 
+(SELECT TOP 1 LinkLookUpID FROM BinAdditional WHERE LinkLookupID IN(SELECT LinklookupID FROM LinkLookup WHERE LinkedTo = CD.ContainerID) AND IsReceivingBay = 1) AS [BinID], 
+CSA.Qty AS [QtyAllocated] 
+FROM Creditor_detail AS CD 
+LEFT JOIN AccStockControl AS CSA ON CSA.LineID = CD.LineID AND CSA.DocID = CD.DocID AND CSA.StockID = CD.StockID
+WHERE CD.DocID = {docid} 
+
+', 0, '2024-10-23 14:51:30.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2024, N'cv_KnowQuarantineStock', N'', N'SELECT 
 Count(sa.StockID)
 FROM AccStock AS sa LEFT JOIN accstockbatch AS asb ON asb.StockID = sa.StockID 
 WHERE dateadd(day, isnull(sa.QuarantineDays, 0), isnull(asb.DateCreated, ''1901/01/01'')) >= getdate() AND sa.StockID = {stockid}
 AND sa.RequiresBatchNo = 1
 ', 0, '2024-10-10 20:14:26.000', 0, 0, 1, 'FUSIONDEV', 'AbhishekR')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2053, N'cv_LimitedAssetOfContainer', N'', N'
+SELECT DISTINCT SSA.AssetID, 
+ISNULL(SSA.SerialNo + '' - '','''') + SA.StockDescription AS [Asset] FROM AccASSET AS SSA
+LEFT JOIN AccStock AS SA ON SA.StockID = SSA.StockID  
+LEFT JOIN AccStockcontainer AS CSA ON SSA.StockID = CSA.StockID
+LEFT JOIN linklookup AS LL ON LL.LinkLookupID = CSA.ContainerID 
+WHERE 1=1 {containerid} {where}
+
+', 0, '2024-11-07 12:14:30.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 GO
 SET IDENTITY_INSERT dbo.Views OFF
 GO

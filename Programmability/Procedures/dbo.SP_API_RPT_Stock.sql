@@ -197,6 +197,6 @@ GROUP BY
 [Bin],
 [Location]
 HAVING  abs(sum([Closing Qty])) + abs(sum([Closing Value])) + abs(sum([Qty In])) + abs(sum([Qty Out])) <> 0
-) t WHERE isnull(CAST([Qty] AS BIGINT),0) NOT IN (@Value)
+) t WHERE (@value=0 AND isnull(CAST([Qty] AS BIGINT),0)<>0) OR (@Value <> 0 AND  isnull(CAST([Qty] AS BIGINT),0) NOT IN (@Value))
 ORDER BY [Date], [ID]
 GO
