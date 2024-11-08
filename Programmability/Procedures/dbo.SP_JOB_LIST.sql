@@ -53,7 +53,7 @@ CREATE PROCEDURE [dbo].[SP_JOB_LIST](
 @CreatedBy nvarchar(max) = null,      
 @Additional3 nvarchar(max) = null,
 @PremisesType nvarchar(50) = NULL,  
-@PremisesValueIDs nvarchar(1000) = NULL 
+@PremisesValueIDs nvarchar(1000) = NULL
 ) WITH RECOMPILE
       
 AS      
@@ -640,7 +640,7 @@ Left Join (
 		group by jl.JobID,jb.DateAdded
 	 ) jd
 	 on P.ProjectID = jd.JobID
-Left Join EntityAddress Ed      
+Left Join (Select EntityID, MAX(Address1) as Address1, MAX(Address2) as Address2, MAX(Address3) as Address3, MAX(City) as City, MAX(Region) as Region, MAX(Country) as Country, MAX(Address5) as Address5, MAX(Code) as Code From EntityAddress Where AddressType LIKE '%Physical%' Group By EntityId) Ed      
 	ON E.EntityID = Ed.EntityID
 LEFT JOIN AddProjectLink APL
 	ON p.ProjectID = APL.ProjectID 
