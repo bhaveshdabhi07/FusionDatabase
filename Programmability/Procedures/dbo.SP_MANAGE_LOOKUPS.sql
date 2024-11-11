@@ -81,10 +81,21 @@ ISNULL(ll.IsLinkedLookup,0) as IsLinkedLookup
 from LinkedLookupModules ll    
 left join Lookup l on ll.LookupClass = l.Class    
 left join LinkLookup lll on ll.LookupClass = lll.class  
-where (l.LookupID IS NOT NULL OR lll.LinkLookupID IS NOT NULL)    
+where l.Class != 'ProjectStatus' and (l.LookupID IS NOT NULL OR lll.LinkLookupID IS NOT NULL)    
 AND (@ModuleID IS NULL OR ll.ModuleID = @ModuleID)    
 AND (@Class IS NULL OR ll.DisplayName LIKE '%'+@Class+'%' OR l.Class LIKE '%'+@Class+'%' OR lll.class LIKE '%'+@Class+'%')    
-AND (@Value IS NULL OR l.Value LIKE '%'+@Value+'%' OR lll.Value LIKE '%'+@Value+'%')    
+AND (@Value IS NULL OR l.Value LIKE '%'+@Value+'%' OR lll.Value LIKE '%'+@Value+'%')   
+Union
+select ll.ProjectStateID LookupID ,  
+  'Class' ='ProjectStatus',
+LL.ProjectState as Name,    
+ll.ProjectStateID as ID,    
+null ModuleID,    
+'' as Info,    
+0 as Info2,    
+'false' as IsLinkedLookup    
+from ProjectState ll   
+where 'ProjectStatus' LIKE '%'+@Class+'%'
 ) B    
 ) outtbl    
     
