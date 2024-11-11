@@ -10,11 +10,11 @@ CREATE PROCEDURE [dbo].[SP_Process_Flow_Trigger_Online]
 )
 AS
 
---Created by :      Bhavesh Dabhi
+--Created by		:	   Bhavesh Dabhi
 --Created date      :      2021/06/24 13:10
 --Modified by		:      Bhavesh Dabhi
---Last modified     :      2024/10/15
---Comment			:	   added document process flow
+--Last modified     :      2024/11/11
+--Comment			:	   Changed Assigned To function for onboarding 
 
 /*
 --SP Test Params
@@ -1335,7 +1335,7 @@ BEGIN
 INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes])
 SELECT DISTINCT @TriggerArea, O.StaffDetailID, @TriggerField, @TriggerValue, @TriggerUserID,
 O.DivID , NULL , NULL , null , null,
-O.StaffDetailID as [AssigneeID],null as [CreatorUserID], UM.UserID  as [ManagerUserID],
+O.AssignedTo as [AssigneeID],O.StaffDetailID as [CreatorUserID], UM.UserID  as [ManagerUserID],
 (CASE WHEN @EnableProject = 'TRUE' THEN sm.UserID ELSE nu.UserID END) as [ClientManagerUserID],
 'frmStaffOnboarding', NULL, LS.Value as [Status], LT.Value as [Type], NULL
 FROM Onboarding O
@@ -1632,17 +1632,17 @@ LEFT JOIN ( SELECT UserID,isnull( Firstname,'') + ' ' + isnull(surname,'') as [U
 FROM Users U
 LEFT JOIN (SELECT StaffID, Cell , isnull(BusinessEmail,Email) Email FROM Staff) S
 ON U.StaffID = S.StaffID
-WHERE lower(@TriggerArea) <> 'onboarding'
-
---ugly hack for onboarding
-UNION ALL
-SELECT StaffDetailsID, isnull( Firstname,'') + ' ' + isnull(surname,'') as [User], EmailAddress ,TelNumber1 FROM StaffDetails WHERE lower(@TriggerArea) = 'onboarding'  
 ) UA
 ON T.AssigneeUserID = UA.UserID
 LEFT JOIN ( SELECT UserID,isnull( Firstname,'') + ' ' + isnull(surname,'') as [User], S.Email, S.Cell
 FROM Users U
 LEFT JOIN (SELECT StaffID, Cell , isnull(BusinessEmail,Email) Email FROM Staff) S
 ON U.StaffID = S.StaffID
+WHERE lower(@TriggerArea) <> 'onboarding'
+
+--ugly hack for onboarding
+UNION ALL
+SELECT StaffDetailsID, isnull( Firstname,'') + ' ' + isnull(surname,'') as [User], EmailAddress ,TelNumber1 FROM StaffDetails WHERE lower(@TriggerArea) = 'onboarding' 
 ) CR
 ON T.CreatorUserID  = CR.UserID
 LEFT JOIN ( SELECT UserID,isnull( Firstname,'') + ' ' + isnull(surname,'') as [User], S.Email, S.Cell
