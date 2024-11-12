@@ -14,7 +14,7 @@ AS
 BEGIN
 	SELECT * FROM (
 		SELECT ROW_NUMBER() OVER (ORDER BY [Date] DESC) [RowNumber], * FROM (
-			SELECT	DISTINCT AC.CashupID, AC.CashupDate AS [Date], U.[User], LDiv.[Value] AS [Division], AC.[Status],
+			SELECT	DISTINCT AC.CashupID, AC.CashupDate AS [Date], U.[User], LDiv.[Value] AS [Division], AC.[Status], SP.[StaffPicture] as UserPic,
 					dbo.fnFormatNumber(SUM(ISNULL([C].[System Cash], 0))) AS [SystemCash], dbo.fnFormatNumber(SUM(ISNULL([CC].[System CC], 0))) AS [SystemCC],
 					dbo.fnFormatNumber(SUM(ISNULL([EFT].[System EFT], 0))) AS [SystemEFT],dbo.fnFormatNumber(ISNULL(AC.Cash, 0)) AS [ActualCash],
 					dbo.fnFormatNumber(ISNULL(AC.CreditCard, 0)) AS [ActualCC], dbo.fnFormatNumber(ISNULL(AC.EFT, 0)) AS [ActualEFT],
@@ -56,8 +56,10 @@ BEGIN
 																					   WHERE Class LIKE 'PaymentType' AND Value LIKE 'EFT')
 					   GROUP BY DM.CreatedBy, DM.DateCompleted) EFT	ON CONVERT(VARCHAR, EFT.DateCompleted, 111) = CONVERT(VARCHAR, AC.CashupDate, 111) AND EFT.CreatedBy = AC.UserID
 	
-			LEFT JOIN (SELECT UserID, ISNULL(FirstName, '') + ' ' + ISNULL(Surname, '') AS [User]
-					   FROM Users) U ON U.UserID = AC.UserID
+			LEFT JOIN (SELECT UserID, StaffID, ISNULL(FirstName, '') + ' ' + ISNULL(Surname, '') AS [User]
+								FROM Users) U ON U.UserID = AC.UserID
+
+			LEFT JOIN (Select StaffID, FirstName, Surname, StaffPicture From Staff) SP ON U.StaffID = SP.StaffID
 	
 			LEFT JOIN Lookup LDiv ON LDiv.LookupID = AC.DivisionID
 
@@ -67,14 +69,14 @@ BEGIN
 					(CONVERT(DATE, AC.CashupDate) <= @ToDate OR @ToDate IS NULL) AND
 					(@CashupIds = '0' OR  CharIndex(',' + convert(varchar,AC.CashupID) +',' ,  ',' + @CashupIds + ',') > 0)
 
-			GROUP BY	AC.CashupID, AC.CashupDate, U.[User], LDiv.[Value], AC.[Status], AC.Cash, AC.CreditCard, AC.Disburcement, AC.cFloat, AC.EFT,
+			GROUP BY	AC.CashupID, AC.CashupDate, U.[User],SP.StaffPicture, LDiv.[Value], AC.[Status], AC.Cash, AC.CreditCard, AC.Disburcement, AC.cFloat, AC.EFT,
 						AC.Suppliers, AC.StaffLoan
 		)A
 	)B
 	WHERE RowNumber > @Start AND (RowNumber <= (@length+@Start) OR @Length = -1)
 
 	SELECT COUNT(CashupID) FROM (
-		SELECT	DISTINCT AC.CashupID, AC.CashupDate AS [Date], U.[User], LDiv.[Value] AS [Division], AC.[Status],
+		SELECT	DISTINCT AC.CashupID, AC.CashupDate AS [Date], U.[User], LDiv.[Value] AS [Division], AC.[Status], SP.[StaffPicture] as UserPic,
 				dbo.fnFormatNumber(SUM(ISNULL([C].[System Cash], 0))) AS [System Cash], dbo.fnFormatNumber(SUM(ISNULL([CC].[System CC], 0))) AS [System CC],
 				dbo.fnFormatNumber(SUM(ISNULL([EFT].[System EFT], 0))) AS [System EFT],dbo.fnFormatNumber(ISNULL(AC.Cash, 0)) AS [Actual Cash],
 				dbo.fnFormatNumber(ISNULL(AC.CreditCard, 0)) AS [Actual CC], dbo.fnFormatNumber(ISNULL(AC.EFT, 0)) AS [Actual EFT],
@@ -116,8 +118,10 @@ BEGIN
 																					WHERE Class LIKE 'PaymentType' AND Value LIKE 'EFT')
 					GROUP BY DM.CreatedBy, DM.DateCompleted) EFT	ON CONVERT(VARCHAR, EFT.DateCompleted, 111) = CONVERT(VARCHAR, AC.CashupDate, 111) AND EFT.CreatedBy = AC.UserID
 	
-		LEFT JOIN (SELECT UserID, ISNULL(FirstName, '') + ' ' + ISNULL(Surname, '') AS [User]
+		LEFT JOIN (SELECT UserID, StaffID, ISNULL(FirstName, '') + ' ' + ISNULL(Surname, '') AS [User]
 					FROM Users) U ON U.UserID = AC.UserID
+
+		LEFT JOIN (Select StaffID, FirstName, Surname, StaffPicture From Staff) SP ON U.StaffID = SP.StaffID
 	
 		LEFT JOIN Lookup LDiv ON LDiv.LookupID = AC.DivisionID
 
@@ -127,7 +131,7 @@ BEGIN
 				(CONVERT(DATE, AC.CashupDate) <= @ToDate OR @ToDate IS NULL) AND
 				(@CashupIds = '0' OR  CharIndex(',' + convert(varchar,AC.CashupID) +',' ,  ',' + @CashupIds + ',') > 0)
 
-		GROUP BY	AC.CashupID, AC.CashupDate, U.[User], LDiv.[Value], AC.[Status], AC.Cash, AC.CreditCard, AC.Disburcement, AC.cFloat, AC.EFT,
+		GROUP BY	AC.CashupID, AC.CashupDate, U.[User],SP.StaffPicture, LDiv.[Value], AC.[Status], AC.Cash, AC.CreditCard, AC.Disburcement, AC.cFloat, AC.EFT,
 					AC.Suppliers, AC.StaffLoan
 	)A
 END
