@@ -1,7 +1,7 @@
 ﻿CREATE TABLE [dbo].[AccCashup] (
   [CashupID] [int] IDENTITY,
   [CashupDate] [datetime] NULL,
-  [Status] [varchar](50) NULL,
+  [Status] [int] NULL,
   [Cash] [money] NULL,
   [CreditCard] [money] NULL,
   [Disburcement] [money] NULL,
@@ -18,4 +18,8 @@
   CONSTRAINT [PK_AccCashup] PRIMARY KEY CLUSTERED ([CashupID])
 )
 ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[AccCashup]
+  ADD CONSTRAINT [FK_AccCashup_Lookup] FOREIGN KEY ([Status]) REFERENCES [dbo].[Lookup] ([LookupID])
 GO
