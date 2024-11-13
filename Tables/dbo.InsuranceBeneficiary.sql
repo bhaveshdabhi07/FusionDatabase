@@ -12,6 +12,7 @@
   [Province] [varchar](250) NULL,
   [Country] [varchar](250) NULL,
   [InsuranceID] [int] NULL,
+  [IsMedicalAid] [bit] NULL DEFAULT (0),
   CONSTRAINT [PK_InsuranceBeneficiary] PRIMARY KEY CLUSTERED ([BeneficiaryID])
 )
 ON [PRIMARY]
