@@ -38,8 +38,8 @@ AS
 Created by        :      
 Created date      :      
 Last modified by  :     Bhavesh Dabhi
-Last modified     :     2024/10/23  
-Comments		  :     Changed code to load the leads status log only for Leads and Deals
+Last modified     :     2024/11/13  
+Comments		  :     Resolved the issue of displaying the email log for onboarding
 ***************************************************************************/  
 --DECLARE @IsDeal bit=NULL  
 --DECLARE @LeadId int=NULL  
@@ -2021,7 +2021,7 @@ UNION ALL
    (@Module = 'Job' AND e.ModuleName = 'Job' AND e.DocID = @ProjectID) OR  
    (@Module = 'Action' AND e.ModuleName = 'Action' AND e.DocID = @ActionID) OR  
    (@Module = 'Company' AND e.ModuleName = 'CRMCompanies' AND e.DocID = @EntityId) OR  
-   (@Module = 'Onboard' AND e.ModuleName = 'Onboard' AND e.DocID = @StaffDetailID) OR  
+   (@Module = 'Onboard' AND (e.ModuleName = 'Onboard' OR e.ModuleName = 'Onboarding') AND e.DocID = @StaffDetailID) OR  
    (@Module = 'Disciplinary' AND e.ModuleName = 'Disciplinary' AND e.DocID = @StaffDisciplinaryID) OR  
       (@Module = 'Staff' AND e.ModuleName = 'Staff' AND e.DocID = @StaffID) OR  
    (@Module = 'Machine' AND e.ModuleName = 'Machine' AND e.DocID = @MachineID)  OR
@@ -2073,7 +2073,7 @@ UNION ALL
    (@Module = 'Job' AND s.Module = 'Job' AND s.DocID = @ProjectID) OR  
    (@Module = 'Action' AND s.Module = 'Action' AND s.DocID = @ActionID) OR  
    (@Module = 'Company' AND s.Module = 'CRMCompanies' AND s.DocID = @EntityId) OR  
-   (@Module = 'Onboard' AND s.Module = 'Onboard' AND s.DocID = @StaffDetailID) OR  
+   (@Module = 'Onboard' AND (LOWER(s.Module) = 'onboard' OR LOWER(s.Module) = 'onboarding') AND s.DocID = @StaffDetailID) OR  
    (@Module = 'Disciplinary' AND s.Module = 'Disciplinary' AND s.DocID = @StaffDisciplinaryID) OR  
    ((@Module = 'Staff' AND s.Module = 'Staff' AND s.DocID = @StaffID) OR
 (@Module = 'Staff' AND s.Module = 'StaffBooking' AND S.StaffID=@StaffID AND S.StaffID is not null)) OR  
