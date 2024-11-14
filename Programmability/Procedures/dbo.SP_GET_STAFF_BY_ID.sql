@@ -8,8 +8,8 @@ AS
 /***************************************************************************    
 Created by        :    Bhavesh Dabhi    
 Created date      :    20/03/2024    
-Last modified by  :    Mubin Saiyed
-Last modified     :    07/10/2024
+Last modified by  :    Hemendra Vanpariya
+Last modified     :    14/11/2024
 Comments		  :	   Added new columns in the SP 
 ***************************************************************************/    
 select     
@@ -164,7 +164,22 @@ s.PanNumber,
 s.IsSexualOffender,
 s.MedicalAdditional1,
 s.MedicalAdditional2,
-s.ForeignNationalID
+s.ForeignNationalID,
+lg.Value as GenderName,
+lms.Value as MaritalStatusName,
+lpd.Value as PhysicallyDisabledName,
+lcr.Value as CriminalRecordName,
+le.Value as EthnicityName,
+lemp.Value as EmploymentTypeName,
+lc.Value as CitizenshipName,
+lpl1.Value as PrefferedLanguage1Name,
+lpl2.Value as PrefferedLanguage2Name,
+lbt.Value as BloodTypeName,
+lwt.Value as WageTaxName,
+lfn.Value as ForeignNationalName,
+lci.Value as CountryOfIssueName,
+lvt.Value as VisaTypeName
+
 from Staff s    
 left join PerformanceMgmtKPA kpa on s.StaffID = kpa.StaffID    
 left join Users u on s.StaffID = u.StaffID    
@@ -174,5 +189,20 @@ left join Staff appr3 on s.Appr3 = appr3.StaffID
 left join Staff clappr1 on s.ClaimAppr1 = clappr1.StaffID    
 left join Staff clappr2 on s.ClaimAppr2 = clappr2.StaffID    
 left join Staff clappr3 on s.ClaimAppr3 = clappr3.StaffID 
+
+left join Lookup lg on lg.LookupID = s.Gender
+left join Lookup lms on lms.LookupID = s.MaritalStatus
+left join Lookup lpd on lpd.LookupID = s.PhysicallyDisabled
+left join Lookup lcr on lcr.LookupID = s.CriminalRecord
+left join Lookup le on le.LookupID = s.Ethnicity
+left join Lookup lemp on lemp.LookupID = s.EmploymentTypeID
+left join Lookup lc on lc.LookupID = s.Citizenship
+left join Lookup lpl1 on lpl1.LookupID = s.PrefferedLanguage1
+left join Lookup lpl2 on lpl2.LookupID = s.PrefferedLanguage2
+left join Lookup lbt on lbt.LookupID = s.BloodTypeID
+left join Lookup lwt on lwt.LookupID = s.WageTaxID
+left join Lookup lfn on lfn.LookupID = s.ForeignNationalID
+left join Lookup lci on lci.LookupID = s.CountryOfIssue
+left join Lookup lvt on lvt.LookupID = s.VisaTypeID
 where s.StaffID = @StaffID
 GO
