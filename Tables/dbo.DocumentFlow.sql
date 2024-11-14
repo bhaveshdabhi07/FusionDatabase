@@ -9,6 +9,7 @@
   [FutureDated] [float] NULL,
   [DivisionID] [int] NULL,
   [Duplicate] [bit] NULL,
+  [IsInActive] [bit] NULL,
   CONSTRAINT [PK_DocumentFlow] PRIMARY KEY CLUSTERED ([DocumentFlowID])
 )
 ON [PRIMARY]
