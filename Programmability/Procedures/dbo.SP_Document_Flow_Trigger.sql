@@ -13,8 +13,8 @@ AS
 --Created by		:      Hal Fynn
 --Created date      :      2016/09/20 14:58 
 --Modified by		:      Bhavesh Dabhi
---Last modified     :      2024/11/14
---Comment			:	   Added In Active columns in the document flow table
+--Last modified     :      2024/11/15
+--Comment			:	   Added Active condition in the document flow
 
 /*
 --SP Test Params
@@ -171,7 +171,7 @@ SET @DocumentFlowID =
             ON DF.TriggerDocument = DFL.TriggerDocument
                AND DF.TriggerStatus = DFL.TriggerDocStatus
 			   AND ISNULL(DF.Duplicate,0) = 0
-    WHERE ISNULL(DF.IsInActive,0) = 0 AND DF.TriggerDocument like @TriggerDocument
+    WHERE ISNULL(DF.IsActive,0) = 1 AND DF.TriggerDocument like @TriggerDocument
           AND DF.TriggerStatus like @TriggerStatus
           AND DFL.DocumentFlowLogID is Null /*To prevent duplicates in the event of a document being reopened and recompleted*/
 )
@@ -3858,7 +3858,7 @@ Move to the next template
     (
         SELECT Min(DocumentFlowID)
         FROM DocumentFlow
-        WHERE ISNULL(IsInActive,0) = 0 AND TriggerDocument like @TriggerDocument
+        WHERE ISNULL(IsActive,0) = 1 AND TriggerDocument like @TriggerDocument
               AND TriggerStatus like @TriggerStatus
               AND DocumentFlowID > @DocumentFlowID
     )
