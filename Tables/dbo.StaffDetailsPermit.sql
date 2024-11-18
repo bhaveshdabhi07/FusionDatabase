@@ -1,7 +1,7 @@
 ﻿CREATE TABLE [dbo].[StaffDetailsPermit] (
   [ID] [int] IDENTITY,
   [PermitID] [int] NOT NULL,
-  [StaffID] [int] NOT NULL,
+  [StaffDetailID] [int] NOT NULL,
   PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
@@ -12,5 +12,5 @@ ALTER TABLE [dbo].[StaffDetailsPermit]
 GO
 
 ALTER TABLE [dbo].[StaffDetailsPermit]
-  ADD CONSTRAINT [FK_StaffDetailsID_StaffDetailsPermit] FOREIGN KEY ([StaffID]) REFERENCES [dbo].[StaffDetails] ([StaffDetailsID])
+  ADD CONSTRAINT [FK_StaffDetailsID_StaffDetailsPermit] FOREIGN KEY ([StaffDetailID]) REFERENCES [dbo].[StaffDetails] ([StaffDetailsID])
 GO
