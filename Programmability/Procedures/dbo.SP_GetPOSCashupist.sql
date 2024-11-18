@@ -59,7 +59,7 @@ BEGIN
 			LEFT JOIN (SELECT UserID, StaffID, ISNULL(FirstName, '') + ' ' + ISNULL(Surname, '') AS [User]
 								FROM Users) U ON U.UserID = AC.UserID
 
-			LEFT JOIN (Select StaffID, FirstName, Surname, StaffPicture From Staff) SP ON U.StaffID = SP.StaffID
+			LEFT JOIN (Select StaffID, StaffPicture From Staff) SP ON U.StaffID = SP.StaffID
 	
 			LEFT JOIN Lookup LDiv ON LDiv.LookupID = AC.DivisionID
 
@@ -121,7 +121,7 @@ BEGIN
 		LEFT JOIN (SELECT UserID, StaffID, ISNULL(FirstName, '') + ' ' + ISNULL(Surname, '') AS [User]
 					FROM Users) U ON U.UserID = AC.UserID
 
-		LEFT JOIN (Select StaffID, FirstName, Surname, StaffPicture From Staff) SP ON U.StaffID = SP.StaffID
+		LEFT JOIN (Select StaffID, StaffPicture From Staff) SP ON U.StaffID = SP.StaffID
 	
 		LEFT JOIN Lookup LDiv ON LDiv.LookupID = AC.DivisionID
 
