@@ -82,6 +82,7 @@
   [LeaveID] [int] NULL,
   [PremiseID] [int] NULL,
   [CustomFieldValueID] [int] NULL,
+  [PermitID] [int] NULL,
   CONSTRAINT [PK_EntityDocuments] PRIMARY KEY CLUSTERED ([EntityDocumentID])
 )
 ON [PRIMARY]
@@ -98,4 +99,8 @@ GO
 
 ALTER TABLE [dbo].[EntityDocument]
   ADD CONSTRAINT [FK_EntityDocument_Leave] FOREIGN KEY ([LeaveID]) REFERENCES [dbo].[Leave] ([LeaveID])
+GO
+
+ALTER TABLE [dbo].[EntityDocument]
+  ADD CONSTRAINT [FK_PermitID_EntityDocument] FOREIGN KEY ([PermitID]) REFERENCES [dbo].[Permit] ([ID])
 GO
