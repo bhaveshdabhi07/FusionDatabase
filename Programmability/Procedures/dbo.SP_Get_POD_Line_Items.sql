@@ -25,5 +25,5 @@ Left Join DEBTOR_DETAIL DD
 ON DM.DocID = DD.DocID
 Left Join Entity E
 ON DM.EntityID = E.EntityID
-Where DM.DocID = 42310
+Where DM.DocID = @DocID
 GO
