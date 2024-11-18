@@ -236,7 +236,8 @@ CREATE TABLE #TEMP
 	   AdditionalDate1 datetime,
 	   AdditionalDate2 datetime,
 	   AdditionalDate3 datetime,
-	   DateCreated datetime
+	   DateCreated datetime,
+	   HoldingCompany VARCHAR(4000)
 )
 
 INSERT INTO #TEMP
@@ -304,7 +305,8 @@ STUFF((SELECT ', ' + CAST(pc.EntityContactID AS VARCHAR(max)) [text()]
 		V.AdditionalDate1,
 		V.AdditionalDate2,
 		V.AdditionalDate3,
-		V.DateCreated
+		V.DateCreated,
+		V.HoldingCompany
 from V_JOB_LIST V
 Left join @StatusViewColumn svc on V.JobStatusID = svc.StatusID
 left join Projects p on V.CreatedFromProjectID = p.ProjectID
