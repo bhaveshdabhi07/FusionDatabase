@@ -2033,7 +2033,8 @@ UNION ALL
    (@Module = 'Invoice' AND e.ModuleName = 'Invoice' AND e.DocID = @InvoiceID) OR
    (@Module = 'Stock' AND e.ModuleName = 'Stock' AND e.DocID = @EntityId) OR
    (@Module = 'Project' AND e.ModuleName = 'Project' AND e.DocID = @ProjectID) OR
-   (@Module = 'Fleet' AND e.ModuleName = 'Fleet' AND e.DocID = @fleetID) 
+   (@Module = 'Fleet' AND e.ModuleName = 'Fleet' AND e.DocID = @fleetID) OR
+   (@Module = 'Client' AND e.ModuleName = 'Client' AND e.DocID = @EntityId)
   UNION ALL  
   
   select  
@@ -2089,7 +2090,8 @@ AND s.Module = 'StaffBooking' AND s.DocID = @StaffCalendarID) OR
    (@Module = 'Invoice' AND s.Module = 'Invoice' AND s.DocID = @InvoiceID) OR
    (@Module = 'Stock' AND e.ModuleName = 'Stock' AND e.DocID = @EntityId) OR
    (@Module = 'Project' AND e.ModuleName = 'Project' AND e.DocID = @ProjectID) OR
-   (@Module = 'Fleet' AND e.ModuleName = 'Fleet' AND e.DocID = @fleetID)
+   (@Module = 'Fleet' AND e.ModuleName = 'Fleet' AND e.DocID = @fleetID) OR
+   (@Module = 'Client' AND e.ModuleName = 'Client' AND e.DocID = @EntityId)
   
   UNION ALL --ONBOARD STATUS LOG--  
   
