@@ -143,5 +143,5 @@ left join LinkLookup ll on proj.ProjectSubTypeID = ll.LinkLookupID
 left join (select * from Entity sup where IsSupplier=1) supplier on proj.SupplierID = supplier.EntityID
 left join V_VEHICLE_LIST v on proj.Vehicle = v.ID
 left join lookup pp on proj.ProjPriority = pp.LookupID
-where proj.isJob = 1
+where proj.isJob = 1 AND ISNULL(proj.IsTemplate,0) = 0
 GO
