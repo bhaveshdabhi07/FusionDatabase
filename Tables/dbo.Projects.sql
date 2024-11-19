@@ -181,6 +181,7 @@
   [SalesRegionID] [int] NULL,
   [BillingStockCodeID] [int] NULL,
   [PositionID] [int] NULL,
+  [IsTemplate] [bit] NULL,
   CONSTRAINT [PK_Projects_1] PRIMARY KEY CLUSTERED ([ProjectID])
 )
 ON [PRIMARY]
