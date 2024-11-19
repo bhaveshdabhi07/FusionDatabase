@@ -126,9 +126,9 @@ AS
 ------------------------------------------------
 --created by    : 
 --created date  :
---modified by   : Freddy
---date modified : 2024/10/30
---comment		: Major changes for temporary optimization
+--modified by   : Bhavesh Dabhi
+--date modified : 12/11/2024   
+--comment		: Exclude template tickets in list
 --				:
 ------------------------------------------------
 
@@ -410,7 +410,7 @@ Where ISNULL(T.IsComplete,0) = @ShowCompleted
 AND (@IsAdmin = 1 OR (@IsAdmin = 0 AND ISNULL(@IsClientUser,0) = 1 AND DIVENT.EntityID IS NOT NULL) OR (@IsAdmin = 0 AND ISNULL(@IsClientUser,0) = 0))
 AND (ISNULL(@search,'') = '' OR (CHARINDEX(@Search,E.Company + ' ' + CAST(T.TicketID AS VARCHAR) + ' ' + T.userID) > 0) )  
 AND EXTIC.TicketID IS NULL  
-AND ISNULL(T.IsMiTask,0) = 0  
+AND ISNULL(T.IsMiTask,0) = 0 AND ISNULL(T.IsTemplate,0) = 0
 AND (@IsAdmin = 1 OR (select COUNT(*) from @tblTicketTypes) = 0 OR WTT.TicketTypeID IS NOT NULL)  
 AND (@IsAdmin = 1 OR (select COUNT(*) from @tblTicketStatus) = 0 OR WTS.TicketStatusID IS NOT NULL) 
 AND ((@ShowCompleted = 1 AND ((T.isComplete = 1 AND ISNULL(ts.Value,'') LIKE '%complete%') OR ISNULL(ts.Value,'') LIKE '%close%'))  
@@ -737,7 +737,7 @@ Where ISNULL(T.IsComplete,0) = @ShowCompleted
 AND (@IsAdmin = 1 OR (@IsAdmin = 0 AND ISNULL(@IsClientUser,0) = 1 AND DIVENT.EntityID IS NOT NULL) OR (@IsAdmin = 0 AND ISNULL(@IsClientUser,0) = 0))
 AND (ISNULL(@search,'') = '' OR (CHARINDEX(@Search,E.Company + ' ' + CAST(T.TicketID AS VARCHAR) + ' ' + T.userID) > 0) )  
 AND EXTIC.TicketID IS NULL  
-AND ISNULL(T.IsMiTask,0) = 0  
+AND ISNULL(T.IsMiTask,0) = 0  AND ISNULL(T.IsTemplate,0) = 0
 AND (@IsAdmin = 1 OR (select COUNT(*) from @tblTicketTypes) = 0 OR WTT.TicketTypeID IS NOT NULL)  
 AND (@IsAdmin = 1 OR (select COUNT(*) from @tblTicketStatus) = 0 OR WTS.TicketStatusID IS NOT NULL) 
 AND ((@ShowCompleted = 1 AND ((T.isComplete = 1 AND ISNULL(ts.Value,'') LIKE '%complete%') OR ISNULL(ts.Value,'') LIKE '%close%'))  
