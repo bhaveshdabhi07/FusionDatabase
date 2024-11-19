@@ -90,6 +90,7 @@
   [FleetInsuranceClaimID] [int] NULL,
   [TicketSubTypeID] [int] NULL,
   [TicketSubSubTypeID] [int] NULL,
+  [IsTemplate] [bit] NULL,
   CONSTRAINT [PK_Tickets] PRIMARY KEY CLUSTERED ([ticketID])
 )
 ON [PRIMARY]
