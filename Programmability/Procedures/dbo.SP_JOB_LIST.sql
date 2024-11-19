@@ -65,9 +65,9 @@ Initially Created date      :     2019/06/17
 Recreated By      : Freddy       
 Recreated Date    : 27/08/2021      
       
-Last modified by   : DYLAN       
-Last modified      : 31/10/2024      
-Comments           : unfucked this
+Last modified by   : Bhavesh Dabhi       
+Last modified      : 12/11/2024      
+Comments           : Exclude template tickets in list
 ***************************************************************************/      
       
       
