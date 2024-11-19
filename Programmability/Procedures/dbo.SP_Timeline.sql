@@ -38,8 +38,8 @@ AS
 Created by        :      
 Created date      :      
 Last modified by  :     Himanshu Sharma
-Last modified     :     2024/11/18  
-Comments		  :     Added Condition for other Modules
+Last modified     :     2024/11/19  
+Comments		  :     Fixed SMSLog  errors
 ***************************************************************************/  
 --DECLARE @IsDeal bit=NULL  
 --DECLARE @LeadId int=NULL  
@@ -2088,10 +2088,10 @@ AND s.Module = 'StaffBooking' AND s.DocID = @StaffCalendarID) OR
 (@Module = 'Leave' AND s.Module = 'Leave' AND s.DocID = @LeaveID) OR
    (@Module = 'Claim' AND s.Module = 'Claim' AND s.DocID = @ClaimID)  OR
    (@Module = 'Invoice' AND s.Module = 'Invoice' AND s.DocID = @InvoiceID) OR
-   (@Module = 'Stock' AND e.ModuleName = 'Stock' AND e.DocID = @EntityId) OR
-   (@Module = 'Project' AND e.ModuleName = 'Project' AND e.DocID = @ProjectID) OR
-   (@Module = 'Fleet' AND e.ModuleName = 'Fleet' AND e.DocID = @fleetID) OR
-   (@Module = 'Client' AND e.ModuleName = 'Client' AND e.DocID = @EntityId)
+   (@Module = 'Stock' AND s.Module = 'Stock' AND s.DocID = @EntityId) OR
+   (@Module = 'Project' AND s.Module = 'Project' AND s.DocID = @ProjectID) OR
+   (@Module = 'Fleet' AND s.Module = 'Fleet' AND s.DocID = @fleetID) OR
+   (@Module = 'Client' AND s.Module = 'Client' AND s.DocID = @EntityId)
   
   UNION ALL --ONBOARD STATUS LOG--  
   
