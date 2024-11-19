@@ -18,8 +18,8 @@ AS
 --Created By		:   
 --Created Date		:  
 --Modified by		:  Bhavesh Dabhi  
---Modified Date		:  16/05/2024  
---Comments			:  Resolved Assignee comma issue
+--Modified Date		:  19/11/2024  
+--Comments			:  Added PO Number in the SP
 --------------------------------------------  
 Select 
 	DIV.Value as [Division],
@@ -38,7 +38,8 @@ Select
 	Convert(decimal(18,2),ISNULL(SB.ChargeRate,0) * ISNULL(SB.[TotalHours],ISNULL(SB.[Hours],0))) as [TotalCharge],
 	Convert(decimal(18,2),(ISNULL(SB.ChargeRate,0) * ISNULL(SB.[TotalHours],ISNULL(SB.[Hours],0))) - (ISNULL(SB.Payrate,0) * ISNULL(SB.[TotalHours],ISNULL(SB.[Hours],0)))) as [GM],
 	 sca.Assignee,
-	 BST.Value as ShiftCalendarStatus
+	 BST.Value as ShiftCalendarStatus,
+	 SB.TimesheetPONumber
 From StaffBookingDate SB
 Left Join StaffCalendar SC
 ON SB.StaffCalendarID = SC.StaffCalendarID
@@ -104,5 +105,6 @@ SB.Payrate,
 SB.ChargeRate,
 SB.[Hours],
  sca.Assignee,
- BST.Value
+ BST.Value,
+ SB.TimesheetPONumber
 GO
