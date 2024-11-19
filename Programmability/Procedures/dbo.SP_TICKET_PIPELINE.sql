@@ -35,6 +35,17 @@ CREATE PROCEDURE [dbo].[SP_TICKET_PIPELINE]
 	@ProblemSubTypeList nvarchar(max),
 	@TicketNo nvarchar(max)
 )
+/***************************************************************************      
+Initially Created by        :     Bhavesh Dabhi      
+Initially Created date      :     2019/06/17      
+      
+Recreated By      : Freddy       
+Recreated Date    : 27/08/2021      
+      
+Last modified by   : Bhavesh Dabhi       
+Last modified      : 12/11/2024      
+Comments           : Exclude template tickets in list
+***************************************************************************/ 
 AS
 BEGIN
 Declare @UserModuleID int= (select top 1 UserModuleId from UserModule where ModuleName='TicketReport') --.Where(d => d.ModuleName == "TicketReport").Select(d => d.UserModuleId).FirstOrDefault();
@@ -207,7 +218,7 @@ left join #MachineTicketIDs mtd on tt.ticketID=mtd.TicketID
 left join #ResolutionTypeIDs rid on tt.ResolutionType=rid.ResolutionTypeID
 left join #ProblemSubTypeIDs psd on tt.ProbSubType=psd.ProblemSubTypeID
 left join @tblEntityIDs UCM on P.EntityID=UCM.EntityID
-where tt.IsMiTask is null AND tt.tStatus is not null
+where tt.IsMiTask is null AND tt.tStatus is not null AND ISNULL(tt.IsTemplate,0) = 0
 AND (@IsAdmin=1 or ((@TempTicketTypeCount=0 OR ttid.TicketTypeID is not null) 
 AND (@TempTicketStatusCount=0 OR tsid.TicketStatusID is not null)
 AND (@IsTechnician!=1 OR tt.userID=@UserID)
