@@ -51,9 +51,9 @@ AS
 /***************************************************************************
 Created by        :     Bhavesh Dabhi
 Created date      :     11/02/2022
-Last modified by  :     
-Last modified     :     
-Comments		  :		
+Last modified by  :     Bhavesh Dabhi
+Last modified     :     19-11-2024
+Comments		  :		Added condition to not load templates
 ***************************************************************************/
 SET ARITHABORT ON
 BEGIN
@@ -239,7 +239,7 @@ FROM
 	ON P.EntityID = EA.EntityID
 	left join @tblEntityIDs UCM 
 	on P.EntityID=UCM.EntityID
-	where P.IsJob = 1 AND P.ProjectStateID IS NOT NULL AND
+	where P.IsJob = 1 AND ISNULL(P.IsTemplate,0) = 0 AND P.ProjectStateID IS NOT NULL AND
 	(@IsAdmin = 1 OR @IsJobManager = 1 OR P.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))
 	and (@JobNo IS NULL OR Convert(varchar(50), P.ProjectID) LIKE '%'+@JobNo+'%' OR Convert(varchar(50), P.JobCode) LIKE '%'+@JobNo+'%')
 	and (@QuoteDescription IS NULL OR Convert(varchar(50), ISNULL(cem.DocID,'')) LIKE '%'+@QuoteDescription+'%' OR Convert(varchar(50), cem.Descr) LIKE '%'+@QuoteDescription+'%')
