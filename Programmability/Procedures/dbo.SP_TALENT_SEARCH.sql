@@ -27,15 +27,16 @@ CREATE Procedure [dbo].[SP_TALENT_SEARCH](
  @JobRolesList as Nvarchar(max) = null,
  @RaceList as Nvarchar(max) = null,
  @DivisionList as Nvarchar(max) = null, 
- @RegionList as Nvarchar(max) = null  
+ @RegionList as Nvarchar(max) = null  ,
+ @StaffNum as Nvarchar(max)= null
  )  
  AS  
  BEGIN  
 --Created by : Mubin Saiyed  
 --Created date : 2022/03/21  
---Modified by :  Bhavesh Dabhi
+--Modified by :  hHemednra Vanpariya
 --Last modified :  2024/07/04
---Comments    :   Added Division and Region filters
+--Comments    :   Added Type filters
  Declare @HisStaffDetailIDs table  
  (  
   StaffDetailID int  
@@ -174,14 +175,15 @@ CREATE Procedure [dbo].[SP_TALENT_SEARCH](
  and (@IDNumber is null or ISNULL(sf.IDNum,'') like '%'+ @IDNumber + '%')  
  and (@GenderList is null or CharIndex(',' + convert(varchar,sf.Gender) +',' ,  ',' + @GenderList + ',') > 0)  
   and (@DivisionList is null or CharIndex(',' + convert(varchar,sf.DepartmentId) +',' ,  ',' + @DivisionList + ',') > 0)  
-   and (@RegionList is null or CharIndex(',' + convert(varchar,sa.Region) +',' ,  ',' + @RegionList + ',') > 0)  
+and (@RegionList is null or CharIndex(',' + convert(varchar,sa.Region) +',' ,  ',' + @RegionList + ',') > 0)  
  and ((@ContactDetails is null or ISNULL(sf.Cell,'') like '%'+ @ContactDetails + '%')  
  or (@ContactDetails is null or ISNULL(sf.Tel,'') like '%'+ @ContactDetails + '%')  
  or (@ContactDetails is null or ISNULL(sf.Email,'') like '%'+ @ContactDetails + '%'))  
  and (@City is null or ISNULL(sa.City,'') like '%'+ @City + '%')  
  and (@Suburb is null or ISNULL(sa.Address3,'') like '%'+ @Suburb + '%')  
  and (@Country is null or ISNULL(sa.Country,'') like '%'+ @Country + '%')  
- and (@Type is null or @Type='Staff')  
+ and (@Type is null or CharIndex(',' + convert(varchar,'Staff') +',' ,  ',' + @Type + ',') > 0)
+ and (@StaffNum is null or ISNULL(sf.StaffNum,'') like '%'+ @StaffNum + '%')  
  and ((isnull(@Company,'') = '' and isnull(@Position,'') = '') or (hsf.StaffID is not null))  
  and ((isnull(@EducationDetails,'') = '' and isnull(@OtherSkills,'') = '') or (esf.StaffID is not null)) 
  and (isnull(@PreferredLanguageList,'')='' or (CharIndex(',' + convert(varchar,sf.PrefferedLanguage1) +',' ,  ',' + @PreferredLanguageList + ',') > 0
@@ -211,7 +213,9 @@ CREATE Procedure [dbo].[SP_TALENT_SEARCH](
  and (@City is null or ISNULL(sa.City,'') like '%'+ @City + '%')  
  and (@Suburb is null or ISNULL(sa.Address3,'') like '%'+ @Suburb + '%')  
  and (@Country is null or ISNULL(sa.Country,'') like '%'+ @Country + '%')  
- and (@Type is null or @Type='Onboarding')  
+ --and (@Type is null or @Type='Onboarding')  
+ and (@Type is null or CharIndex(',' + convert(varchar,'Onboarding') +',' ,  ',' + @Type + ',') > 0)
+ and (@StaffNum is null or ISNULL(sf.StaffNum,'') like '%'+ @StaffNum + '%')  
  and ((isnull(@Company,'') = '' and isnull(@Position,'') = '') or (hsf.StaffDetailID is not null))  
  and ((isnull(@EducationDetails,'') = '' and isnull(@OtherSkills,'') = '') or (esf.StaffDetailID is not null)) 
  and (isnull(@PreferredLanguageList,'')='' or @PreferredLanguageList='-1')
