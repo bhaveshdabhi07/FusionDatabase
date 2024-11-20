@@ -11,11 +11,11 @@ CREATE PROCEDURE [dbo].[SP_Booking_Payroll_GreatSoft_Export]
 AS
 
 --------------------------------------------  
---Created By		:   
---Created Date		:  
---Modified by		:  Bhavesh Dabhi  
---Modified Date		:  18/10/2024  
---Comments			:  removed unwanted join of jobrole
+--Created By :  
+--Created Date :  
+--Modified by :  Bhavesh Dabhi  
+--Modified Date :  19/11/2024  
+--Comments :  Changed the date filter
 --------------------------------------------  
 
 DECLARE @PostedStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'POSTED_STATUS_FOR_TIMESHEET_CREATE')
@@ -49,7 +49,7 @@ left join Users cb
 ON sc.CreatedBy = cb.UserID
 Left Join AccPayrollItem AP
 ON M.PayrollItemID = AP.PayrollItemID
-Where ((@StartDate IS NULL AND @EndDate IS NULL) OR (CAST(TimesheetDate as date) >= CAST(@StartDate as date) AND CAST(TimesheetDate as date) <= CAST(@EndDate as date)))
+Where ((@StartDate IS NULL AND @EndDate IS NULL) OR (CAST(SBD.Date as date) >= CAST(@StartDate as date) AND CAST(SBD.Date as date) <= CAST(@EndDate as date)))
 AND S.StaffNum IS NOT NULL
 AND (@BookingIDs IS NULL OR CharIndex(',' + convert(varchar,SC.StaffCalendarID) +',' ,  ',' + @BookingIDs + ',') > 0)
 AND ((@TimesheetCreatedStartDate IS NULL AND @TimesheetCreatedEndDate IS NULL) OR (CAST(T.CapturedDate as date) >= CAST(@TimesheetCreatedStartDate as date) AND CAST(T.CapturedDate as date) <= CAST(@TimesheetCreatedEndDate as date)))
