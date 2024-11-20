@@ -18,8 +18,8 @@ BEGIN
 --Created by :		BHAVESH DABHI
 --Created date :	2023/10/02	
 --Modified by : 	Bhavesh Dabhi
---Last modified :	2024/10/17
---Comments    :		Changed job Role filter
+--Last modified :	2024/11/19
+--Comments    :		Increased length of cell no field
 
 if @Length = -1 Set @Length = 9223372036854775807 
 
@@ -161,7 +161,7 @@ StaffPicture varchar(5000),
 JobRoles varchar(5000),
 Status varchar(100),
 Suburb varchar(100),
-Cell varchar(10),
+Cell varchar(50),
 Email varchar(50),
 LastBookedDate datetime,
 IsPreferred bit,
