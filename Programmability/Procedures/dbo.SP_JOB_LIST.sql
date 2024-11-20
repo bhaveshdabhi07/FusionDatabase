@@ -544,7 +544,7 @@ Select   DISTINCT
 	P.TechReceived,  
 	Additional3 = JSON_VALUE(      
          REPLACE(      
-          (Select _ = ISNULL(addval.Value,'') From SubLinkLookup ad Left Join Lookup addval ON Cast(ad.Value as int) = addval.LookupID Where ad.Class = 'JobAdditional3' AND ad.LinkedTo = P.ProjectID FOR JSON PATH)      
+          (Select _ = ISNULL(addval.Value,'') From SubLinkLookup ad Left Join Lookup addval ON ad.Class = 'JobAdditional3' AND Cast(ad.Value as int) = addval.LookupID Where ad.Class = 'JobAdditional3' AND ad.LinkedTo = P.ProjectID FOR JSON PATH)      
           ,'"},{"_":"',', '),'$[0]._'),  
 	Additional3IDs = JSON_VALUE(      
          REPLACE(      
