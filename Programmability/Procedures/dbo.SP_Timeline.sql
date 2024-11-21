@@ -31,15 +31,16 @@ CREATE PROCEDURE [dbo].[SP_Timeline]
 @IsotopeItemID Int = null,
 @InvoiceID Int = null,
 @Start int = 0,
-@Length int = -1
+@Length int = -1,
+@StockTransferID int = null
 )  
 AS  
 /***************************************************************************  
 Created by        :      
 Created date      :      
-Last modified by  :     Himanshu Sharma
-Last modified     :     2024/11/19  
-Comments		  :     Fixed SMSLog  errors
+Last modified by  :     Bhavesh Dabhi
+Last modified     :     2024/10/23  
+Comments		  :     Changed code to load the leads status log only for Leads and Deals
 ***************************************************************************/  
 --DECLARE @IsDeal bit=NULL  
 --DECLARE @LeadId int=NULL  
@@ -977,6 +978,43 @@ l.LeadID = @LeadId
   LEFt JOIn Users ur  
    on prj.UserID= ur.UserID  
   WHERE prj.Type='ClaimCreated' and prj.DocID=@ClaimID
+
+  UNION ALL --STOCK TRANSFER CREATED--  
+  
+  select  
+   CONVERT(varchar, prj.DocID) + '##StockTransferCreated' AS [key],  
+   prj.UserID as UserID,  
+   null as EntityID,  
+   '' as Company,
+   null as EntityContactID,  
+   '' AS EntityContactIDStr,  
+   'StockTransferCreated' AS Expr1,  
+   '' as Looup,
+   '' AS SubSubType,
+   ur.UserID as CreatedBy,  
+   'Created StockTransfer('+CONVERT(varchar, prj.DocID)+')' AS Description,  
+   '' AS Subject,  
+   prj.Date as DateCreated,  
+   prj.Date as Expr4,    
+   '' AS Expr6,  
+   null as DivID,  
+   ur.Firstname + ' ' + ur.Surname AS  Created_By,  
+   null as AssignedTo,  
+   0 AS Perc,  
+   CONVERT(int, prj.DocID) AS ID,  
+   prj.Date AS StartDate,  
+   prj.Date AS EndDate,  
+   '' as LeadName,  
+   '' as DealName,  
+   '' as Location,  
+   '' as Comments,
+   '' as ModifiedBy,
+   '' as ModuleDetails,
+'' as ResolutionMethod
+  from ClaimStatus_Log prj  
+  LEFt JOIn Users ur  
+   on prj.UserID= ur.UserID  
+  WHERE prj.Type='StockTransferCreated' and prj.DocID=@StockTransferID
 
   UNION ALL  
   
@@ -2021,20 +2059,16 @@ UNION ALL
    (@Module = 'Job' AND e.ModuleName = 'Job' AND e.DocID = @ProjectID) OR  
    (@Module = 'Action' AND e.ModuleName = 'Action' AND e.DocID = @ActionID) OR  
    (@Module = 'Company' AND e.ModuleName = 'CRMCompanies' AND e.DocID = @EntityId) OR  
-   (@Module = 'Onboard' AND (e.ModuleName = 'Onboard' OR e.ModuleName = 'Onboarding') AND e.DocID = @StaffDetailID) OR  
+   (@Module = 'Onboard' AND e.ModuleName = 'Onboard' AND e.DocID = @StaffDetailID) OR  
    (@Module = 'Disciplinary' AND e.ModuleName = 'Disciplinary' AND e.DocID = @StaffDisciplinaryID) OR  
-   (@Module = 'Staff' AND e.ModuleName = 'Staff' AND e.DocID = @StaffID) OR  
+      (@Module = 'Staff' AND e.ModuleName = 'Staff' AND e.DocID = @StaffID) OR  
    (@Module = 'Machine' AND e.ModuleName = 'Machine' AND e.DocID = @MachineID)  OR
    (@Module = 'Quote' AND e.ModuleName = 'Quote' AND e.DocID = @QuoteID)  OR
    ((@Module = 'StaffBooking' OR @Module = 'STAFF' OR @Module = 'DETAILS')
    AND (((e.ModuleName = 'StaffBooking' OR e.ModuleName = 'BookingInvoice') AND e.DocID = @StaffCalendarID) OR (e.ModuleName = 'Invoice' AND e.DocID IN (select InvoiceID from @InvoiceIDs)))) OR
    (@Module = 'Leave' AND e.ModuleName = 'Leave' AND e.DocID = @LeaveID) OR
    (@Module = 'Claim' AND e.ModuleName = 'Claim' AND e.DocID = @ClaimID) OR
-   (@Module = 'Invoice' AND e.ModuleName = 'Invoice' AND e.DocID = @InvoiceID) OR
-   (@Module = 'Stock' AND e.ModuleName = 'Stock' AND e.DocID = @EntityId) OR
-   (@Module = 'Project' AND e.ModuleName = 'Project' AND e.DocID = @ProjectID) OR
-   (@Module = 'Fleet' AND e.ModuleName = 'Fleet' AND e.DocID = @fleetID) OR
-   (@Module = 'Client' AND e.ModuleName = 'Client' AND e.DocID = @EntityId)
+   (@Module = 'Invoice' AND e.ModuleName = 'Invoice' AND e.DocID = @InvoiceID)
   UNION ALL  
   
   select  
@@ -2077,7 +2111,7 @@ UNION ALL
    (@Module = 'Job' AND s.Module = 'Job' AND s.DocID = @ProjectID) OR  
    (@Module = 'Action' AND s.Module = 'Action' AND s.DocID = @ActionID) OR  
    (@Module = 'Company' AND s.Module = 'CRMCompanies' AND s.DocID = @EntityId) OR  
-(@Module = 'Onboard' AND (LOWER(s.Module) = 'onboard' OR LOWER(s.Module) = 'onboarding') AND s.DocID = @StaffDetailID) OR  
+   (@Module = 'Onboard' AND s.Module = 'Onboard' AND s.DocID = @StaffDetailID) OR  
    (@Module = 'Disciplinary' AND s.Module = 'Disciplinary' AND s.DocID = @StaffDisciplinaryID) OR  
    ((@Module = 'Staff' AND s.Module = 'Staff' AND s.DocID = @StaffID) OR
 (@Module = 'Staff' AND s.Module = 'StaffBooking' AND S.StaffID=@StaffID AND S.StaffID is not null)) OR  
@@ -2087,11 +2121,7 @@ UNION ALL
 AND s.Module = 'StaffBooking' AND s.DocID = @StaffCalendarID) OR
 (@Module = 'Leave' AND s.Module = 'Leave' AND s.DocID = @LeaveID) OR
    (@Module = 'Claim' AND s.Module = 'Claim' AND s.DocID = @ClaimID)  OR
-   (@Module = 'Invoice' AND s.Module = 'Invoice' AND s.DocID = @InvoiceID) OR
-   (@Module = 'Stock' AND s.Module = 'Stock' AND s.DocID = @EntityId) OR
-   (@Module = 'Project' AND s.Module = 'Project' AND s.DocID = @ProjectID) OR
-   (@Module = 'Fleet' AND s.Module = 'Fleet' AND s.DocID = @fleetID) OR
-   (@Module = 'Client' AND s.Module = 'Client' AND s.DocID = @EntityId)
+   (@Module = 'Invoice' AND s.Module = 'Invoice' AND s.DocID = @InvoiceID)
   
   UNION ALL --ONBOARD STATUS LOG--  
   
@@ -2957,8 +2987,7 @@ AND s.Module = 'StaffBooking' AND s.DocID = @StaffCalendarID) OR
    on l.UserID = u.UserID  
   left join Staff s  
    on u.StaffID = s.StaffID  
-  WHERE l.Type ='Status' and l.DocID = @ClaimID
-  
+  WHERE l.Type ='Status' and l.DocID = (case when @StockTransferID is null then @ClaimID else @StockTransferID end)
 ) AS A_1  
 LEFT JOIN Lookup LD  
   ON A_1.DivID = LD.LookupID  
