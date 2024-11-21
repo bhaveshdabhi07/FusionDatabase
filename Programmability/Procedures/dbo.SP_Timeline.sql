@@ -38,8 +38,8 @@ AS
 Created by        :      
 Created date      :      
 Last modified by  :     Himanshu Sharma
-Last modified     :     2024/11/19  
-Comments		  :     Fixed SMSLog  errors
+Last modified     :     2024/11/21
+Comments		  :     Added Condition for CRM Company
 ***************************************************************************/  
 --DECLARE @IsDeal bit=NULL  
 --DECLARE @LeadId int=NULL  
@@ -2034,7 +2034,8 @@ UNION ALL
    (@Module = 'Stock' AND e.ModuleName = 'Stock' AND e.DocID = @EntityId) OR
    (@Module = 'Project' AND e.ModuleName = 'Project' AND e.DocID = @ProjectID) OR
    (@Module = 'Fleet' AND e.ModuleName = 'Fleet' AND e.DocID = @fleetID) OR
-   (@Module = 'Client' AND e.ModuleName = 'Client' AND e.DocID = @EntityId)
+   (@Module = 'Client' AND e.ModuleName = 'Client' AND e.DocID = @EntityId) OR
+   ((@Module = 'Client' OR @Module = 'CRMCompanies') AND (e.ModuleName = 'Client' OR e.ModuleName = 'CRMCompanies') AND e.DocID = @EntityId)
   UNION ALL  
   
   select  
@@ -2091,7 +2092,8 @@ AND s.Module = 'StaffBooking' AND s.DocID = @StaffCalendarID) OR
    (@Module = 'Stock' AND s.Module = 'Stock' AND s.DocID = @EntityId) OR
    (@Module = 'Project' AND s.Module = 'Project' AND s.DocID = @ProjectID) OR
    (@Module = 'Fleet' AND s.Module = 'Fleet' AND s.DocID = @fleetID) OR
-   (@Module = 'Client' AND s.Module = 'Client' AND s.DocID = @EntityId)
+   (@Module = 'Client' AND s.Module = 'Client' AND s.DocID = @EntityId) OR
+   ((@Module = 'Client' OR @Module = 'CRMCompanies') AND (s.Module = 'Client' OR s.Module = 'CRMCompanies') AND s.DocID = @EntityId)
   
   UNION ALL --ONBOARD STATUS LOG--  
   
