@@ -13,8 +13,8 @@ AS
 --Created by		:	   Bhavesh Dabhi
 --Created date      :      2021/06/24 13:10
 --Modified by		:      Bhavesh Dabhi
---Last modified     :      2024/11/11
---Comment			:	   Changed Assigned To function for onboarding 
+--Last modified     :      2024/11/21
+--Comment			:	   Added AlwaysEmail field data to send emails
 
 /*
 --SP Test Params
@@ -1492,9 +1492,10 @@ ID bigint,
 ModuleID int,
 [NotifyLinkedTicket] bit,
 TriggerArea varchar(200),
-TriggerID bigint
+TriggerID bigint,
+AllwaysEmail varchar(5000)
 )
-INSERT INTO @ProcessFlow (ProcessFlowID, ID, [MessageSubject],[MessageContent], MessageBody,SMSBody,WhatsAppBody, ActionComments, AttachDocument ,BCCTo,ModuleID,NotifyLinkedTicket)
+INSERT INTO @ProcessFlow (ProcessFlowID, ID, [MessageSubject],[MessageContent], MessageBody,SMSBody,WhatsAppBody, ActionComments, AttachDocument ,BCCTo,ModuleID,NotifyLinkedTicket,AllwaysEmail)
 SELECT
 PF.ProcessFlowID,
 T.ID,
@@ -1506,7 +1507,8 @@ CASE WHEN PF.Iswhatsapp = 1 THEN WT.Data ELSE NULL END,
 CASE WHEN PF.SendAction = 1 THEN  PF.ActionComments  ELSE null END,
 isnull(PF.AttachDocument ,0),
 DT.Bcc,ISNULL(DT.ModuleID,ISNULL(ST.ModuleID,WT.ModuleID)) as ModuleID,
-isnull(PF.NotifyLinkedTicket ,0)
+isnull(PF.NotifyLinkedTicket ,0),
+PF.AllwaysEmail
 FROM @Trigger T
 JOIN ProcessFlow PF
 ON T.TriggerArea = PF.TriggerArea
@@ -1798,23 +1800,27 @@ ON PF.EmailTemplateID = DT.ID
 LEFT JOIN (SELECT EntityID, replace(replace(replace(replace(Company,' ','_'), '/', ''),'\',''),'.','') as [Company] FROM Entity) E
 ON isnull(T.ClientID, T.SupplierID) = E.EntityID
 LEFT JOIN (
-SELECT 1 [Type],ID, CreatorEmail as [Email], CreatorCell as [Cell], 1 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
+SELECT 1 [Type],ID, CreatorEmail as [Email], CreatorCell as [Cell], 1 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [EmailTo]  FROM @ProcessFlow
 UNION ALL
-SELECT 2 [Type],ID, ClientEmail as [Email], ClientCell as [Cell], 0 as [SendToCreator], 1 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
+SELECT 2 [Type],ID, ClientEmail as [Email], ClientCell as [Cell], 0 as [SendToCreator], 1 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [EmailTo]  FROM @ProcessFlow
 UNION ALL
-SELECT 3 [Type],ID, SupplierEmail as [Email], SupplierCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  1 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
+SELECT 3 [Type],ID, SupplierEmail as [Email], SupplierCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  1 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [EmailTo]  FROM @ProcessFlow
 UNION ALL
-SELECT 4 [Type],ID, AssigneeEmail  as [Email], AssigneeCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  0 as [SendToSupplier], 1 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
+SELECT 4 [Type],ID, AssigneeEmail  as [Email], AssigneeCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  0 as [SendToSupplier], 1 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [EmailTo]  FROM @ProcessFlow
 UNION ALL
-SELECT 5 [Type],ID, ManagerEmail as [Email], ManagerCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 1 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
+SELECT 5 [Type],ID, ManagerEmail as [Email], ManagerCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 1 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [EmailTo]  FROM @ProcessFlow
 UNION ALL
-SELECT 6 [Type],ID, ClientManagerEmail as [Email], ClientManagerCell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 1 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
+SELECT 6 [Type],ID, ClientManagerEmail as [Email], ClientManagerCell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 1 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [EmailTo]  FROM @ProcessFlow
 UNION ALL
-SELECT 7 [Type],ID, isnull(TRAS.BusinessEmail,TRAS.Email) as [Email], TRAS.Cell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],1 as [SendToNotifyUsers]  
+SELECT 7 [Type],ID, isnull(TRAS.BusinessEmail,TRAS.Email) as [Email], TRAS.Cell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],1 as [SendToNotifyUsers],0 as [EmailTo]  
 FROM @ProcessFlow PFF
 JOIN TicketReportAssignee TRA ON PFF.TriggerID = TRA.TicketID
 JOIN Staff TRAS ON TRA.AssigneeID = TRAS.StaffID
 where PFF.TriggerArea = 'Ticket'
+UNION ALL
+SELECT 8 [Type],ID, Item as [Email], null as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],1 as [EmailTo] 
+FROM @ProcessFlow PFF
+CROSS APPLY SplitString(AllwaysEmail, ';')
 ) ST
 ON  ST.ID  = T.ID
 AND (
@@ -1831,6 +1837,8 @@ OR
 (isnull(PF.[SendToClientManager],0) =1 AND isnull(ST.[SendToClientManager],0) =1)
 OR
 (isnull(PF.[SendToNotifyUsers],0) =1 AND isnull(ST.[SendToNotifyUsers],0) =1)
+OR
+(isnull(PF.AllwaysEmail,'') != '' AND isnull(ST.[EmailTo],0) =1)
 )
 WHERE PF.SendEmail = 1
 AND isnull(ST.Email,'') like '%@%.%' OR P.BCCTo LIKE '%@%.%'
@@ -1963,7 +1971,7 @@ AND  len(isnull(ST.Cell,'')) > 9
 INSERT INTO @MessageList (SendAPI, SendTo)
 SELECT
 1 AS SendAPI,
-PF.AllwaysEmail as [SendTo]
+PF.ApiURL as [SendTo]
 FROM @Trigger T
 JOIN @ProcessFlow P
 ON T.ID = P.ID

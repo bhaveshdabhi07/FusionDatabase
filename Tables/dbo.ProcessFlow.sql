@@ -51,6 +51,7 @@
   [EscalationCountry] [int] NULL,
   [SendToNotifyUsers] [bit] NULL,
   [SendAPI] [bit] NULL,
+  [ApiURL] [varchar](500) NULL,
   CONSTRAINT [PK_ProcessFlow] PRIMARY KEY CLUSTERED ([ProcessFlowID])
 )
 ON [PRIMARY]
