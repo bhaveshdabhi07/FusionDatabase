@@ -4,7 +4,7 @@ CREATE PROCEDURE [dbo].[SP_Get_POD_MASTER_LIST]
 (  
  @StartDate datetime = NULL,  
  @EndDate datetime = NULL ,
- @CompanyName nvarchar(MAX) = NULL , 
+ @CompanyName nvarchar(200) = NULL , 
  @DocNo int = NULL  
 )  
   
