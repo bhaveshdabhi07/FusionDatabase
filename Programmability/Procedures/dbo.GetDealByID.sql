@@ -132,7 +132,7 @@ LEFT JOIN LeadMachine lm
 	ON lm.LeadMachineMappingID = (select MIN(LeadMachineMappingID) from LeadMachine where LeadID = @DealID Group by LeadID)
 LEFT JOIN MachineDetails md 
 	ON lm.MachineID = md.MachineConfigID
-	LEFT JOIN Lookup AS SBT 
-	ON LD.EntitySubTypeID = SBT.LookupID
+	LEFT JOIN LinkLookup AS SBT 
+	ON LD.EntitySubTypeID = SBT.LinkLookupID
 where LD.LeadID = @DealID
 GO
