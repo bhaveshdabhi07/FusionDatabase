@@ -6,9 +6,9 @@ as
 /***************************************************************************  
 Created by        :       
 Created date      :       
-Last modified by  :     Bhavesh Dabhi
-Last modified     :     28/10/2024
-Comments    :			Added Machine Details in list
+Last modified by  :     Hemendra
+Last modified     :     22/11/2024
+Comments    :			Added sub type in list
 ***************************************************************************/  
   
 DECLARE @DisplayAccountNumber varchar(10) = (select SettingValue from SystemSetting where SettingName = 'DISPLAY_ACCOUNT_NUMBER_WITH_COMPANY')  
@@ -81,7 +81,8 @@ SELECT TOP 1
 	LE.value as EntityType,
 	LP.value as ProspectStage,
 	md.MachineConfigID MachineID,
-	ISNULL(md.MachineNumber + ' - ','') + md.MachineDescription as MachineName
+	ISNULL(md.MachineNumber + ' - ','') + md.MachineDescription as MachineName,
+	SBT.Value as SubTypeName
 FROM LeadDetails AS LD   
 LEFT JOIN Entity AS EN 
 	ON LD.EntityID = EN.EntityID   
@@ -131,5 +132,7 @@ LEFT JOIN LeadMachine lm
 	ON lm.LeadMachineMappingID = (select MIN(LeadMachineMappingID) from LeadMachine where LeadID = @DealID Group by LeadID)
 LEFT JOIN MachineDetails md 
 	ON lm.MachineID = md.MachineConfigID
+	LEFT JOIN Lookup AS SBT 
+	ON LD.EntitySubTypeID = SBT.LookupID
 where LD.LeadID = @DealID
 GO
