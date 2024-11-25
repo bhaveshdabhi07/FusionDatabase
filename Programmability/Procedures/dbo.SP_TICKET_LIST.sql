@@ -58,7 +58,8 @@ CREATE PROCEDURE [dbo].[SP_TICKET_LIST](
 @TicketSubTypeList nvarchar(max) = null,
 @TicketSubSubTypeList nvarchar(max) = null,
 @PremisesType nvarchar(50) = null, 
-@PremisesValueIDs nvarchar(1000) = null 
+@PremisesValueIDs nvarchar(1000) = null,
+@IsTemplate bit = 0 
 ) with recompile
 AS 
 
@@ -126,9 +127,9 @@ AS
 ------------------------------------------------
 --created by    : 
 --created date  :
---modified by   : Freddy
---date modified : 2024/10/30
---comment		: Major changes for temporary optimization
+--modified by   : Bhavesh Dabhi
+--date modified : 2024/11/22
+--comment		: Added Sales Region in List
 --				:
 ------------------------------------------------
 
@@ -406,7 +407,8 @@ left join @tblEntityIDs UCM
 	on T.EntityID=UCM.EntityID
 LEFT JOIN AddTicketLink ATL
 	ON T.ticketID = ATL.TicketID 
-Where ISNULL(T.IsComplete,0) = @ShowCompleted
+Left join (select tm.ID,tm.TemplateRecordID from RecordTemplate tm JOIN UserModule um on tm.UserModuleID = um.UserModuleId AND um.ModuleName = 'TicketReport') temp on T.ticketID = temp.TemplateRecordID
+Where ISNULL(T.IsComplete,0) = @ShowCompleted AND ((ISNULL(@IsTemplate,0) = 1 AND temp.ID IS NOT NULL) OR (ISNULL(@IsTemplate,0) = 0 AND temp.ID IS NULL))
 AND (@IsAdmin = 1 OR (@IsAdmin = 0 AND ISNULL(@IsClientUser,0) = 1 AND DIVENT.EntityID IS NOT NULL) OR (@IsAdmin = 0 AND ISNULL(@IsClientUser,0) = 0))
 AND (ISNULL(@search,'') = '' OR (CHARINDEX(@Search,E.Company + ' ' + CAST(T.TicketID AS VARCHAR) + ' ' + T.userID) > 0) )  
 AND EXTIC.TicketID IS NULL  
@@ -733,7 +735,8 @@ left join @tblEntityIDs UCM
 	on T.EntityID=UCM.EntityID
 LEFT JOIN AddTicketLink ATL
 	ON T.ticketID = ATL.TicketID 
-Where ISNULL(T.IsComplete,0) = @ShowCompleted
+Left join (select tm.ID,tm.TemplateRecordID from RecordTemplate tm JOIN UserModule um on tm.UserModuleID = um.UserModuleId AND um.ModuleName = 'TicketReport') temp on T.ticketID = temp.TemplateRecordID
+Where ISNULL(T.IsComplete,0) = @ShowCompleted AND ((ISNULL(@IsTemplate,0) = 1 AND temp.ID IS NOT NULL) OR (ISNULL(@IsTemplate,0) = 0 AND temp.ID IS NULL))
 AND (@IsAdmin = 1 OR (@IsAdmin = 0 AND ISNULL(@IsClientUser,0) = 1 AND DIVENT.EntityID IS NOT NULL) OR (@IsAdmin = 0 AND ISNULL(@IsClientUser,0) = 0))
 AND (ISNULL(@search,'') = '' OR (CHARINDEX(@Search,E.Company + ' ' + CAST(T.TicketID AS VARCHAR) + ' ' + T.userID) > 0) )  
 AND EXTIC.TicketID IS NULL  

@@ -27,7 +27,8 @@ CREATE PROCEDURE [dbo].[SP_UNSCHEDULE_JOB_LIST](
 @DueStartDate DateTime,
 @DueEndDate DateTime,
 @ProjectName nvarchar(max) = null,
-@FilterJobsFor varchar(100) = null
+@FilterJobsFor varchar(100) = null,
+@SalesRegionID nvarchar(max) = null
 )
 
 AS
@@ -36,8 +37,8 @@ AS
 Created by        :     Bhavesh Dabhi
 Created date      :     2019/06/17
 Last modified by  :     Bhavesh Dabhi	
-Last modified     :     2024/08/20
-Comments          :     Added Date Created Field 
+Last modified     :     2024/11/23
+Comments          :     Added Sales Region Field
 ***************************************************************************/
 
 
@@ -237,7 +238,8 @@ CREATE TABLE #TEMP
 	   AdditionalDate2 datetime,
 	   AdditionalDate3 datetime,
 	   DateCreated datetime,
-	   HoldingCompany VARCHAR(4000)
+	   HoldingCompany VARCHAR(4000),
+	   SalesRegion varchar(2000)
 )
 
 INSERT INTO #TEMP
@@ -306,7 +308,8 @@ STUFF((SELECT ', ' + CAST(pc.EntityContactID AS VARCHAR(max)) [text()]
 		V.AdditionalDate2,
 		V.AdditionalDate3,
 		V.DateCreated,
-		V.HoldingCompany
+		V.HoldingCompany,
+		V.SalesRegion
 from V_JOB_LIST V
 Left join @StatusViewColumn svc on V.JobStatusID = svc.StatusID
 left join Projects p on V.CreatedFromProjectID = p.ProjectID
@@ -342,6 +345,8 @@ AND (@IsAdmin = 1 OR (select COUNT(*) from @tblJobTypes) = 0 OR V.JobTypeID IN (
 AND (@IsAdmin = 1 OR (select COUNT(*) from @tblJobStatus) = 0 OR V.JobStatusID IN (select JobStatusID from @tblJobStatus))
 
 and (@Zones is null or @Zones = '' OR V.EntityID IN (select DISTINCT EntityID from @EntityIDs))
+
+and (@SalesRegionID is null or @SalesRegionID = '' OR CharIndex(',' + convert(varchar,V.SalesRegionID ) +',' ,  ',' + @SalesRegionID + ',') > 0)
 
 and (@JobManagerID is null or @JobManagerID = '' OR CharIndex(',' + convert(varchar,V.JobManagerID) +',' ,  ',' + @JobManagerID + ',') > 0)
 

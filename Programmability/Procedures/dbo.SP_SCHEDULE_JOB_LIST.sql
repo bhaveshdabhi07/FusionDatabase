@@ -25,7 +25,8 @@ CREATE PROCEDURE [dbo].[SP_SCHEDULE_JOB_LIST](
 @MachineDetails nvarchar(max),
 @RNS nvarchar(max),
 @ProjectName nvarchar(max) = null,
-@FilterJobsFor varchar(100) = null
+@FilterJobsFor varchar(100) = null,
+@SalesRegionID nvarchar(max) = null
 )
 
 AS
@@ -34,8 +35,8 @@ AS
 Created by        :     Bhavesh Dabhi
 Created date      :     2019/06/18
 Last modified by  :     Bhavesh Dabhi
-Last modified     :     2024/08/20
-Comments          :     Added Date Created Field
+Last modified     :     2024/11/23
+Comments          :     Added Sales Region Field
 ***************************************************************************/
 
 Declare @IsJobManager bit
@@ -220,7 +221,8 @@ V.EntityID,
 V.AdditionalDate1,
 V.AdditionalDate2,
 V.AdditionalDate3,
-V.DateCreated
+V.DateCreated,
+V.SalesRegion
 from V_JOB_LIST V
 left join Projects p on V.CreatedFromProjectID = p.ProjectID
 where ISNULL(V.TechnicianIDS,'') != '' AND
@@ -246,6 +248,7 @@ and (V.DateStart is not null AND V.DateEnd is not null AND
 (CAST(V.DateEnd as Date) >= CAST(@StartDate as Date) AND CAST(V.DateEnd as Date) < CAST(@EndDate as Date)) OR
 (CAST(@StartDate as Date) >= CAST(V.DateStart as Date) AND CAST(@EndDate as Date) <= CAST(V.DateEnd as Date))))
 and (@Zones is null or @Zones = '' OR V.EntityID IN (select DISTINCT EntityID from @EntityIDs))
+and (@SalesRegionID is null or @SalesRegionID = '' OR CharIndex(',' + convert(varchar,V.SalesRegionID) +',' ,  ',' + @SalesRegionID + ',') > 0)
 and (@JobManagerID is null or @JobManagerID = '' OR CharIndex(',' + convert(varchar,V.JobManagerID) +',' ,  ',' + @JobManagerID + ',') > 0)
 and (@JobEngineerID is null or @JobEngineerID = '' OR V.JobID IN (select DISTINCT JobID from @EngineerJobIDs))
 and (@JobSubTypeID is null or @JobSubTypeID = '' OR CharIndex(',' + convert(varchar,V.JobSubTypeID ) +',' ,  ',' + @JobSubTypeID + ',') > 0)

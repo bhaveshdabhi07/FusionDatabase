@@ -53,7 +53,8 @@ CREATE PROCEDURE [dbo].[SP_JOB_LIST](
 @CreatedBy nvarchar(max) = null,      
 @Additional3 nvarchar(max) = null,
 @PremisesType nvarchar(50) = NULL,  
-@PremisesValueIDs nvarchar(1000) = NULL
+@PremisesValueIDs nvarchar(1000) = NULL,
+@IsTemplate bit = 0
 ) WITH RECOMPILE
       
 AS      
@@ -65,9 +66,9 @@ Initially Created date      :     2019/06/17
 Recreated By      : Freddy       
 Recreated Date    : 27/08/2021      
       
-Last modified by   : DYLAN       
-Last modified      : 31/10/2024      
-Comments           : unfucked this
+Last modified by   : Bhavesh Dabhi       
+Last modified      : 23/11/2024      
+Comments           : Added condition to not load templates
 ***************************************************************************/      
       
       
@@ -606,7 +607,7 @@ Left Join Staff CRBS
 Left Join Entity HOLENT      
 	ON E.AlternateCompanyID = HOLENT.EntityID      
 Left Join Lookup PRIO      
-	ON P.ProjPriority = PRIO.LookupID      
+	ON P.ProjPriority = PRIO.LookupID 
 Left Join (Select MAX(DATE) as [Date], JobID From JobStatus_Log Group By JobID) JSL      
 	ON P.ProjectID = JSL.JobID      
 Left Join Entity SUPPL      
@@ -644,7 +645,8 @@ Left Join (Select EntityID, MAX(Address1) as Address1, MAX(Address2) as Address2
 	ON E.EntityID = Ed.EntityID
 LEFT JOIN AddProjectLink APL
 	ON p.ProjectID = APL.ProjectID 
-where P.isJob = 1       
+Left join (select tm.ID,tm.TemplateRecordID from RecordTemplate tm JOIN UserModule um on tm.UserModuleID = um.UserModuleId AND um.ModuleName = 'JOBS') temp on p.ProjectID = temp.TemplateRecordID
+where P.isJob = 1 AND ((ISNULL(@IsTemplate,0) = 1 AND temp.ID IS NOT NULL) OR (ISNULL(@IsTemplate,0) = 0 AND temp.ID IS NULL)) 
 AND (@IsAdmin = 1 OR @CanSeeAllJobs = 'TRUE' OR E.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))          
 AND ((@ShowCompleted = 1 AND @ShowCanceled = 1 AND (ISNULL(LSTAT.Value,'') LIKE '%complete%' OR ISNULL(LSTAT.Value,'') LIKE '%cancel%'))       
 	OR ((@ShowCompleted = 1 AND @ShowCanceled = 0 AND ISNULL(LSTAT.Value,'') LIKE '%complete%'))      
