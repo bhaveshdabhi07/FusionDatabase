@@ -90,7 +90,8 @@ GroupNames = JSON_VALUE(
 REPLACE(
 (Select _ = CONVERT(varchar,L.Value) From EntityContactGroup JT Left Join Lookup L ON JT.GroupID = L.LookupID Where JT.EntityContactID = EC.EntityContactID FOR JSON PATH)
 ,'"},{"_":"',', '),'$[0]._'),
-GPS.GPS as GPSLocation
+GPS.GPS as GPSLocation,
+E.TypeID as EntityTypeID
 From Entity E
 Left Join EntityContact EC
 ON E.EntityID = EC.EntityId
@@ -196,7 +197,8 @@ GroupNames = JSON_VALUE(
 REPLACE(
 (Select _ = CONVERT(varchar,L.Value) From EntityContactGroup JT Left Join Lookup L ON JT.GroupID = L.LookupID Where JT.EntityContactID = EC.EntityContactID FOR JSON PATH)
 ,'"},{"_":"',', '),'$[0]._'),
-GPS.GPS as GPSLocation
+GPS.GPS as GPSLocation,
+E.TypeID as EntityTypeID
 From Entity E
 Left Join EntityContact EC
 ON E.EntityID = EC.EntityId
