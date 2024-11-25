@@ -435,7 +435,10 @@ CB.FirstName + ' ' + CB.Surname as CreatedByName,
 CBS.StaffPicture as CreatedByPicture,
 EC.FirstName + ' ' + EC.Surname AS ContactName,
 machine.MachineConfigID MachineID,
-ISNULL(machine.MachineNumber + ' - ','') + machine.MachineDescription as MachineName
+ISNULL(machine.MachineNumber + ' - ','') + machine.MachineDescription as MachineName,
+DIV.Value as [Division],
+PROJ.ProjectID,
+PROJ.ProjectName
 FROM LeadDetails AS LD
 LEFT JOIN (Select EntityID, Company, Email From Entity) EN ON LD.EntityID = EN.EntityID
 
@@ -492,6 +495,12 @@ Left Join (Select SUM(Future) as Future, DealID From (
 		ON LD.LeadID = P.LeadID
 Left Join (Select LeadID, MAX(Date) as [Date] From LeadStatusLog Group By LeadID) LDS
 	ON LD.LeadID = LDS.LeadID
+Left Join Lookup DIV
+	ON LD.DivisionID = DIV.LookupID
+Left Join (Select LeadID, MAX(ProjectID) as [ProjectID] From Projects Where LeadID IS NOT NULL Group By LeadID) MPROJ
+	ON LD.LeadID = MPROJ.LeadID
+Left Join Projects PROJ
+	ON MPROJ.ProjectID = PROJ.ProjectID
 WHERE ISNULL(LD.isDeal,0) = 1
 AND (ISNULL(@isQuotelinkParam, 0) = 0 OR
 (@isQuotelinkParam = 1
@@ -783,7 +792,11 @@ CASE WHEN ISNULL(OVDUE.Overdue,0) = 0 AND ISNULL(FUT.Future,0) = 0 THEN 'Orange'
 CB.FirstName + ' ' + CB.Surname as CreatedByName,
 CBS.StaffPicture as CreatedByPicture,
 EC.FirstName + ' ' + EC.Surname AS ContactName,
-ISNULL(machine.MachineNumber + ' - ','') + machine.MachineDescription as MachineName
+ISNULL(machine.MachineNumber + ' - ','') + machine.MachineDescription as MachineName,
+DIV.Value as [Division],
+PROJ.ProjectID,
+PROJ.ProjectName
+
 FROM LeadDetails AS LD
 LEFT JOIN (Select EntityID, Company, Email From Entity) EN ON LD.EntityID = EN.EntityID
 
@@ -840,6 +853,12 @@ Left Join (Select SUM(Future) as Future, DealID From (
 		ON LD.LeadID = P.LeadID
 Left Join (Select LeadID, MAX(Date) as [Date] From LeadStatusLog Group By LeadID) LDS
 	ON LD.LeadID = LDS.LeadID
+Left Join Lookup DIV
+	ON LD.DivisionID = DIV.LookupID
+Left Join (Select LeadID, MAX(ProjectID) as [ProjectID] From Projects Where LeadID IS NOT NULL Group By LeadID) MPROJ
+	ON LD.LeadID = MPROJ.LeadID
+Left Join Projects PROJ
+	ON MPROJ.ProjectID = PROJ.ProjectID
 WHERE ISNULL(LD.isDeal,0) = 1
 -- AND (LD.LeadID NOT IN (SELECT PipelineLeadFromId FROM COST_ESTIMATE_MASTER WHERE PipelineLeadFromId IS NOT NULL))
 AND ((ISNULL(@IsAdminParam, 0) = 1) OR (LD.DivisionID IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserIdParam)))
