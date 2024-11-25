@@ -6,7 +6,7 @@ as
 --Created date :      
 --Last modified by : Bhavesh Dabhi    
 --Last modified :   2024/11/22 15:00    
---Comments : Added Sales region in the SP
+--Comments : 
 DECLARE @UserModuleID int    
 SET @UserModuleID = (select TOP 1 UserModuleId from UserModule where ModuleName = 'TicketReport')    
 DECLARE @ToDoCount int    

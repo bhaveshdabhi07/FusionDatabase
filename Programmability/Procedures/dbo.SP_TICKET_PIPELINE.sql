@@ -215,7 +215,7 @@ left join #MachineTicketIDs mtd on tt.ticketID=mtd.TicketID
 left join #ResolutionTypeIDs rid on tt.ResolutionType=rid.ResolutionTypeID
 left join #ProblemSubTypeIDs psd on tt.ProbSubType=psd.ProblemSubTypeID
 left join @tblEntityIDs UCM on P.EntityID=UCM.EntityID
-Left Join (select tm.ID,tm.TemplateRecordID from Template tm JOIN UserModule um on tm.UserModuleID = um.UserModuleId AND um.ModuleName = 'TicketReport') temp on tt.ticketID = temp.TemplateRecordID
+Left Join (select tm.ID,tm.TemplateRecordID from RecordTemplate tm JOIN UserModule um on tm.UserModuleID = um.UserModuleId AND um.ModuleName = 'TicketReport') temp on tt.ticketID = temp.TemplateRecordID
 where tt.IsMiTask is null AND tt.tStatus is not null AND temp.ID IS NULL
 AND (@IsAdmin=1 or ((@TempTicketTypeCount=0 OR ttid.TicketTypeID is not null) 
 AND (@TempTicketStatusCount=0 OR tsid.TicketStatusID is not null)

@@ -219,7 +219,7 @@ Declare @StatusViewColumn Table
 			ON P.InvoiceEntityID = INVE.EntityID
 			left join @tblEntityIDs UCM 
 			on P.EntityID=UCM.EntityID
-			Left join (select tm.ID,tm.TemplateRecordID from Template tm JOIN UserModule um on tm.UserModuleID = um.UserModuleId AND um.ModuleName = 'JOBS') temp on P.ProjectID = temp.TemplateRecordID
+			Left join (select tm.ID,tm.TemplateRecordID from RecordTemplate tm JOIN UserModule um on tm.UserModuleID = um.UserModuleId AND um.ModuleName = 'JOBS') temp on P.ProjectID = temp.TemplateRecordID
 			where P.IsJob = 1 AND P.ProjectStateID IS NOT NULL AND temp.ID IS NULL
 			AND (@IsAdmin = 1 OR P.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))
 			and (@JobNo IS NULL OR Convert(varchar(50), P.ProjectID) LIKE '%'+@JobNo+'%' OR Convert(varchar(50), P.JobCode) LIKE '%'+@JobNo+'%')

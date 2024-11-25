@@ -265,7 +265,7 @@ Left Join Entity HOLENT
  ON E.AlternateCompanyID = HOLENT.EntityID  
 Left Join Entity INVENT  
  ON P.InvoiceEntityID = INVENT.EntityID  
- Left join (select tm.ID,tm.TemplateRecordID from Template tm JOIN UserModule um on tm.UserModuleID = um.UserModuleId AND um.ModuleName = 'JOBS') temp on P.ProjectID = temp.TemplateRecordID
+ Left join (select tm.ID,tm.TemplateRecordID from RecordTemplate tm JOIN UserModule um on tm.UserModuleID = um.UserModuleId AND um.ModuleName = 'JOBS') temp on P.ProjectID = temp.TemplateRecordID
 where P.IsJob = 1   AND temp.ID IS NULL
 AND (@IsAdmin = 1 OR @CanSeeAllJobs = 'TRUE' OR E.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))  
   
