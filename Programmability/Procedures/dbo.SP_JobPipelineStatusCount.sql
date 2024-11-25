@@ -44,15 +44,16 @@ CREATE PROCEDURE [dbo].[SP_JobPipelineStatusCount]
  @PriorityID nvarchar(max) = null,
  @CreatedStartDate DateTime,
  @CreatedEndDate DateTime,
- @ShowCanceled as BIT = 0
+ @ShowCanceled as BIT = 0,
+ @SalesRegionID nvarchar(max)
 )
 AS
 /***************************************************************************
 Created by        :     Bhavesh Dabhi
 Created date      :     11/02/2022
 Last modified by  :     Bhavesh Dabhi
-Last modified     :     23/11/2024
-Comments		  :		Added condition to not load templates
+Last modified     :     25/11/2024
+Comments		  :		Added Sales region filter
 ***************************************************************************/
 SET ARITHABORT ON
 BEGIN
@@ -251,6 +252,7 @@ Declare @StatusViewColumn Table
 			and (@RNS is null or @RNS = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))
 			and (@Vehicle is null or @Vehicle = '' OR CharIndex(',' + convert(varchar,P.Vehicle ) +',' ,  ',' + @Vehicle + ',') > 0)
 			and (@PriorityID is null or @PriorityID = '' OR CharIndex(',' + convert(varchar,P.ProjPriority ) +',' ,  ',' + @PriorityID + ',') > 0)
+			and (@SalesRegionID is null or @SalesRegionID = '' OR CharIndex(',' + convert(varchar,P.SalesRegionID ) +',' ,  ',' + @SalesRegionID + ',') > 0)
 			and (@CreatedStartDate is null or @CreatedStartDate = '' OR CAST(P.DateAdded as Date) >= CAST(@CreatedStartDate as Date))
 			and (@CreatedEndDate is null or @CreatedEndDate = '' OR CAST(P.DateAdded as Date) <= CAST(@CreatedEndDate as Date))
 			and (@DueStartDate is null or @DueStartDate = '' OR CAST(P.CustomerDueDate as Date) >= CAST(@DueStartDate as Date))

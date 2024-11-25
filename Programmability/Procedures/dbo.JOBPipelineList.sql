@@ -53,8 +53,8 @@ AS
 Created by        :     Bhavesh Dabhi
 Created date      :     11/02/2022
 Last modified by  :     Bhavesh Dabhi
-Last modified     :     23/11/2024
-Comments		  :		Added condition to not load templates
+Last modified     :     25/11/2024
+Comments		  :		Added Sales region filter
 ***************************************************************************/
 SET ARITHABORT ON
 BEGIN
@@ -199,7 +199,9 @@ CASE WHEN @Order = 2 AND @Column = 'description' THEN X.Description END desc,
 CASE WHEN @Order = 1 AND @Column = 'datecreated' THEN X.CreatedDate END,
 CASE WHEN @Order = 2 AND @Column = 'datecreated' THEN X.CreatedDate END desc,
 CASE WHEN @Order = 1 AND @Column = 'jobtechnician' THEN X.TechnicianWithImage END,
-CASE WHEN @Order = 2 AND @Column = 'jobtechnician' THEN X.TechnicianWithImage END desc
+CASE WHEN @Order = 2 AND @Column = 'jobtechnician' THEN X.TechnicianWithImage END desc,
+CASE WHEN @Order = 1 AND @Column = 'salesregion' THEN X.SalesRegionName END,
+CASE WHEN @Order = 2 AND @Column = 'salesregion' THEN X.SalesRegionName END desc
 ) AS [Key],*
 FROM 
 (
@@ -224,12 +226,15 @@ FROM
 	P.DateAdded as CreatedDate,
 	E.Email,
 	(select TOP 1 Date from JobStatus_Log where JobID = P.ProjectID order by Date desc) as StatusDate,
-	ISNULL(EA.Address1,'') + ISNULL(', ' + EA.Address2,'') + ISNULL(', ' + EA.City,'') + ISNULL(', ' + EA.Province, '') + ISNULL(', ' + EA.Country,'') as [CompanyAddress]
+	ISNULL(EA.Address1,'') + ISNULL(', ' + EA.Address2,'') + ISNULL(', ' + EA.City,'') + ISNULL(', ' + EA.Province, '') + ISNULL(', ' + EA.Country,'') as [CompanyAddress],
+	SR.Value as SalesRegionName
 	From Projects P
 	Left Join COST_ESTIMATE_MASTER CEM
 	ON P.CEDocID = CEM.DocID
 	Left Join Lookup LS
 	ON P.ProjectStateID = LS.LookupID
+	Left Join Lookup SR
+	ON P.SalesRegionID = SR.LookupID
 	Left Join Entity E
 	ON P.EntityID = E.EntityID
 	left join Staff stf
@@ -272,6 +277,7 @@ FROM
 	and (@MachineDetails is null or @MachineDetails = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))
 	and (@RNS is null or @RNS = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))
 	and (@Vehicle is null or @Vehicle = '' OR CharIndex(',' + convert(varchar,P.Vehicle ) +',' ,  ',' + @Vehicle + ',') > 0)
+	and (@SalesRegionID is null or @SalesRegionID = '' OR CharIndex(',' + convert(varchar,P.SalesRegionID) +',' ,  ',' + @SalesRegionID + ',') > 0)
 	and (@PriorityID is null or @PriorityID = '' OR CharIndex(',' + convert(varchar,P.ProjPriority ) +',' ,  ',' + @PriorityID + ',') > 0)
 	and (@CreatedStartDate is null or @CreatedStartDate = '' OR CAST(P.DateAdded as Date) >= CAST(@CreatedStartDate as Date))
 	and (@CreatedEndDate is null or @CreatedEndDate = '' OR CAST(P.DateAdded as Date) <= CAST(@CreatedEndDate as Date))

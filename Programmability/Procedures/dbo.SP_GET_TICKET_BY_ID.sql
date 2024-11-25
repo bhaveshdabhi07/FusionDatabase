@@ -4,9 +4,9 @@ CREATE PROCEDURE [dbo].[SP_GET_TICKET_BY_ID](@TicketID int,@UserID int)
 as     
  --Created by :       
 --Created date :      
---Last modified by : Bhavesh Dabhi    
---Last modified :   2024/11/22 15:00    
---Comments : 
+--Last modified by : Bhavesh Dabhi   
+--Last modified :   2024/11/25 15:00    
+--Comments : Added sales region
 DECLARE @UserModuleID int    
 SET @UserModuleID = (select TOP 1 UserModuleId from UserModule where ModuleName = 'TicketReport')    
 DECLARE @ToDoCount int    
@@ -79,7 +79,9 @@ ReportedProblemTypeName,
 Client,
 Severity as SeverityName,
 LDepartment.Value as DepartmentName,
-TicketSubType as TicketSubTypeName
+TicketSubType as TicketSubTypeName,
+SalesRegionID,
+SalesRegionName
 from V_TICKET_LIST 
 Left join Lookup LDepartment on LDepartment.LookupID = V_TICKET_LIST.DepartmentID  where TicketID=@TicketID    
     

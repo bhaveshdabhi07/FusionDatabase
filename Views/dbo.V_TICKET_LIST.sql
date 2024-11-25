@@ -137,7 +137,7 @@ a.TicketSubSubTypeID,
    tsst.Value as TicketSubSubType,
   ISNULL(tsst.Colour,'#000000') as TicketSubSubTypeColor,
 a.SalesRegionID,
-SRG.Value as [SalesRegionName]
+SRG.Value as SalesRegionName
 from Tickets a
 left join TicketMachine tm
    on a.ticketID = tm.TicketID

@@ -59,7 +59,8 @@ CREATE PROCEDURE [dbo].[SP_TICKET_LIST](
 @TicketSubSubTypeList nvarchar(max) = null,
 @PremisesType nvarchar(50) = null, 
 @PremisesValueIDs nvarchar(1000) = null,
-@IsTemplate bit = 0 
+@IsTemplate bit = 0,
+@SalesRegion varchar(8000) = null 
 ) with recompile
 AS 
 
@@ -128,7 +129,7 @@ AS
 --created by    : 
 --created date  :
 --modified by   : Bhavesh Dabhi
---date modified : 2024/11/22
+--date modified : 2024/11/25
 --comment		: Added Sales Region in List
 --				:
 ------------------------------------------------
@@ -441,6 +442,7 @@ and (ISNULL(@TicketConfig,'') = '' OR WT.TicketID IS NOT NULL)
 and (ISNULL(@SelectedIDs,'') = '' OR CharIndex(',' + convert(varchar,T.ticketID ) +',' ,  ',' + @SelectedIDs + ',') > 0)  
 and (ISNULL(@TypeList,'') = '' OR CharIndex(',' + convert(varchar,T.EntityTypeID ) +',' ,  ',' + @TypeList + ',') > 0)  
 and (ISNULL(@TicketSource,'') = '' OR CharIndex(',' + convert(varchar,T.TicketSourceID ) +',' ,  ',' + @TicketSource + ',') > 0)  
+and (ISNULL(@SalesRegion,'') = '' OR CharIndex(',' + convert(varchar,T.SalesRegionID ) +',' ,  ',' + @SalesRegion + ',') > 0)  
 and (ISNULL(@SubTypeList,'') = '' OR CharIndex(',' + convert(varchar,T.EntitySubtypeID ) +',' ,  ',' + @SubTypeList + ',') > 0)  
 and (ISNULL(@ProblemTypeListItems,'') = '' OR CharIndex(',' + convert(varchar,T.ProbType ) +',' ,  ',' + @ProblemTypeListItems + ',') > 0)  
 and (ISNULL(@DateCaptured_StartDate,'') = '' OR CAST(T.DateCaptured as Date) >= CAST(@DateCaptured_StartDate as Date))  
@@ -619,7 +621,9 @@ where TicketID=T.ticketID
 	ISNULL(TST.Colour,'#000000') as TicketSubTypeColor,
 	TSST.Value as TicketSubSubType,
 	ISNULL(TSST.Colour,'#000000') as TicketSubSubTypeColor,
-	0 as IsLoad
+	0 as IsLoad,
+	T.SalesRegionID,
+	SR.Value as SalesRegionName
 From Tickets T WITH(NOLOCK)
 Left Join (Select MAX(EntityContactID) as EntityContactID, TicketID From TicketContacts Group By TicketID) TC
 	ON T.TicketID = TC.TicketID
@@ -731,6 +735,8 @@ LEFT JOIN UserDivisions UD
 left join Lookup LMT
 	on T.ResolutionMethodID = LMT.LookupID 
 	AND LMT.Class = 'ResolutionMethod'
+left join Lookup SR
+	on T.SalesRegionID = SR.LookupID 
 left join @tblEntityIDs UCM 
 	on T.EntityID=UCM.EntityID
 LEFT JOIN AddTicketLink ATL
@@ -769,6 +775,7 @@ and (ISNULL(@TicketConfig,'') = '' OR WT.TicketID IS NOT NULL)
 and (ISNULL(@SelectedIDs,'') = '' OR CharIndex(',' + convert(varchar,T.ticketID ) +',' ,  ',' + @SelectedIDs + ',') > 0)  
 and (ISNULL(@TypeList,'') = '' OR CharIndex(',' + convert(varchar,T.EntityTypeID ) +',' ,  ',' + @TypeList + ',') > 0)  
 and (ISNULL(@TicketSource,'') = '' OR CharIndex(',' + convert(varchar,T.TicketSourceID ) +',' ,  ',' + @TicketSource + ',') > 0)  
+and (ISNULL(@SalesRegion,'') = '' OR CharIndex(',' + convert(varchar,T.SalesRegionID ) +',' ,  ',' + @SalesRegion + ',') > 0)  
 and (ISNULL(@SubTypeList,'') = '' OR CharIndex(',' + convert(varchar,T.EntitySubtypeID ) +',' ,  ',' + @SubTypeList + ',') > 0)  
 and (ISNULL(@ProblemTypeListItems,'') = '' OR CharIndex(',' + convert(varchar,T.ProbType ) +',' ,  ',' + @ProblemTypeListItems + ',') > 0)  
 and (ISNULL(@DateCaptured_StartDate,'') = '' OR CAST(T.DateCaptured as Date) >= CAST(@DateCaptured_StartDate as Date))  

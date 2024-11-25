@@ -67,8 +67,8 @@ Recreated By      : Freddy
 Recreated Date    : 27/08/2021      
       
 Last modified by   : Bhavesh Dabhi       
-Last modified      : 23/11/2024      
-Comments           : Added condition to not load templates
+Last modified      : 25/11/2024      
+Comments           : Added sales region in the list
 ***************************************************************************/      
       
       
@@ -368,7 +368,8 @@ CREATE TABLE #TEMP
 	JobDurationDate datetime,
 	JobResponseDate datetime,
 	JobDuration NVARCHAR(50),
-	JobResponse NVARCHAR(50)
+	JobResponse NVARCHAR(50),
+	SalesRegionName VARCHAR(200)
 )      
       
 Insert Into #TEMP      
@@ -556,7 +557,8 @@ Select   DISTINCT
 	jd.JobDurationDate,
 	jd.JobResponseDate,
 	jd.JobDuration,
-	jd.JobResponse
+	jd.JobResponse,
+	SR.Value as SalesRegionName
 From Projects P      
 LEFT JOIN JobTechnician JT
 	ON JT.ProjectID = P.ProjectID
@@ -608,6 +610,8 @@ Left Join Entity HOLENT
 	ON E.AlternateCompanyID = HOLENT.EntityID      
 Left Join Lookup PRIO      
 	ON P.ProjPriority = PRIO.LookupID 
+	Left Join Lookup SR      
+	ON P.SalesRegionID = SR.LookupID 
 Left Join (Select MAX(DATE) as [Date], JobID From JobStatus_Log Group By JobID) JSL      
 	ON P.ProjectID = JSL.JobID      
 Left Join Entity SUPPL      

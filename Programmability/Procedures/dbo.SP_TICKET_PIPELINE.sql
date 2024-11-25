@@ -33,16 +33,16 @@ CREATE PROCEDURE [dbo].[SP_TICKET_PIPELINE]
 	@DueDate_StartDate DateTime,  
 	@DueDate_EndDate DateTime,
 	@ProblemSubTypeList nvarchar(max),
-	@TicketNo nvarchar(max)
+	@TicketNo nvarchar(max),
+	@SalesRegionList varchar(8000)
 )
 AS
 ------------------------------------------------
 --created by    : 
 --created date  :
 --modified by   : Bhavesh Dabhi
---date modified : 2024/11/23
---comment		: Added condition to not load templates
---				:
+--date modified : 2024/11/25
+--comment		: Added Sales Region in List
 ------------------------------------------------
 BEGIN
 Declare @UserModuleID int= (select top 1 UserModuleId from UserModule where ModuleName='TicketReport') --.Where(d => d.ModuleName == "TicketReport").Select(d => d.UserModuleId).FirstOrDefault();
@@ -115,6 +115,7 @@ SELECT iif(value='',null,value) ModifiedByID into #ModifiedByIDs FROM STRING_SPL
 SELECT iif(value='',null,value) NotifyUserID into #NotifyUserIDs FROM STRING_SPLIT(@NotifyUsers,',')
 SELECT iif(value='',null,value) EntityTypeID into #EntityTypeIDs FROM STRING_SPLIT(@TypeList,',')
 SELECT iif(value='',null,value) TicketSourceID into #TicketSourceIDs FROM STRING_SPLIT(@TicketSource,',')
+SELECT iif(value='',null,value) SalesRegionID into #SalesRegionIDs FROM STRING_SPLIT(@SalesRegionList,',')
 SELECT iif(value='',null,value) EntitySubTypeID into #EntitySubTypeIDs FROM STRING_SPLIT(@SubTypeList,',')
 SELECT iif(value='',null,value) ProblemTypeID into #ProblemTypeIDs FROM STRING_SPLIT(@ProblemTypeListItems,',')
 SELECT iif(value='',null,value) ResolutionTypeID into #ResolutionTypeIDs FROM STRING_SPLIT(@ResolutionTypeList,',')
@@ -157,6 +158,7 @@ PST.Value ProblemSubTypeName,P.ProjectName,rpt.Value ReportedProblemTypeName,
 rst.Value ReportProblemSubTypeName,tt.tSubj Subject,
 TSS.Value TicketSubStatusName,ISNULL(TSS.Colour,'#000000') as TicketSubStatusColor,
 TSSS.Value TicketSubSubStatusName,ISNULL(TSSS.Colour,'#000000') as TicketSubSubStatusColor,
+salreg.Value SalesRegionName,
 STUFF((
     select  ', '+isnull(stf.Firstname,'')+' '+isnull(stf.Surname,'') from TicketReportAssignee ta
 left join Staff stf on ta.AssigneeID=stf.StaffID  
@@ -187,6 +189,7 @@ Left Join LinkLookup PST ON tt.ProbSubType = PST.LinkLookupID AND PST.Class = 'P
 Left Join LinkLookup EST on ISNULL(tt.EntitySubtypeID,et.entitysubtypeid) = EST.LinkLookupID 
 Left Join Lookup ETYP on ISNULL(tt.EntityTypeID,et.EntityTypeID) = ETYP.LookupID 
 left join Lookup dep on tt.DepartmentID = dep.LookupID AND dep.Class = 'jobdepartment'
+left join Lookup salreg on tt.SalesRegionID = salreg.LookupID AND salreg.Class = 'salesregions'
 Left Join Lookup DIV ON tt.DivID = DIV.LookupID AND DIV.Class = 'divisions'
 Left Join FleetInsuranceClaim incl on incl.FleetInsuranceClaimID = tt.FleetInsuranceClaimID
 Left Join (SELECT TicketID,MachineID FROM TicketMachine where TicketID is not null) TICMACH on tt.ticketID = TICMACH.TicketID
@@ -209,6 +212,7 @@ left join #ModifiedByIDs mid on tt.LastModifiedBy=mid.ModifiedByID
 left join #NotifyTicketIDs nid on tt.ticketID=nid.TicketID
 left join #EntityTypeIDs etd on tt.EntityTypeID=etd.EntityTypeID
 left join #TicketSourceIDs tsd on tt.TicketSourceID=tsd.TicketSourceID
+left join #SalesRegionIDs sr on tt.SalesRegionID=sr.SalesRegionID
 left join #EntitySubTypeIDs esd on tt.EntitySubtypeID=esd.EntitySubTypeID
 left join #ProblemTypeIDs ptd on tt.ProbType=ptd.ProblemTypeID
 left join #MachineTicketIDs mtd on tt.ticketID=mtd.TicketID
@@ -233,6 +237,7 @@ AND (isnull(@EmployeeList,'') = '' OR eid.EmployeeID is not null)
 AND (isnull(@ModifiedByList,'') = '' OR mid.ModifiedByID is not null)
 AND (isnull(@NotifyUsers,'') = '' OR nid.TicketID is not null)
 AND (isnull(@TypeList,'') = '' OR etd.EntityTypeID is not null)
+AND (isnull(@SalesRegionList,'') = '' OR sr.SalesRegionID is not null)
 AND (isnull(@TicketSource,'') = '' OR tsd.TicketSourceID is not null)
 AND (isnull(@SubTypeList,'') = '' OR esd.EntitySubTypeID is not null)
 AND (isnull(@ProblemTypeListItems,'') = '' OR ptd.ProblemTypeID is not null)
