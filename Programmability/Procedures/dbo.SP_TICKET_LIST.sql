@@ -58,7 +58,9 @@ CREATE PROCEDURE [dbo].[SP_TICKET_LIST](
 @TicketSubTypeList nvarchar(max) = null,
 @TicketSubSubTypeList nvarchar(max) = null,
 @PremisesType nvarchar(50) = null, 
-@PremisesValueIDs nvarchar(1000) = null 
+@PremisesValueIDs nvarchar(1000) = null,
+@IsTemplate bit = 0,
+@SalesRegion varchar(8000) = null 
 ) with recompile
 AS 
 
@@ -126,9 +128,9 @@ AS
 ------------------------------------------------
 --created by    : 
 --created date  :
---modified by   : Freddy
---date modified : 2024/10/30
---comment		: Major changes for temporary optimization
+--modified by   : Bhavesh Dabhi
+--date modified : 2024/11/25
+--comment		: Added Sales Region in List
 --				:
 ------------------------------------------------
 
@@ -406,7 +408,8 @@ left join @tblEntityIDs UCM
 	on T.EntityID=UCM.EntityID
 LEFT JOIN AddTicketLink ATL
 	ON T.ticketID = ATL.TicketID 
-Where ISNULL(T.IsComplete,0) = @ShowCompleted
+Left join (select tm.ID,tm.TemplateRecordID from RecordTemplate tm JOIN UserModule um on tm.UserModuleID = um.UserModuleId AND um.ModuleName = 'TicketReport') temp on T.ticketID = temp.TemplateRecordID
+Where ISNULL(T.IsComplete,0) = @ShowCompleted AND ((ISNULL(@IsTemplate,0) = 1 AND temp.ID IS NOT NULL) OR (ISNULL(@IsTemplate,0) = 0 AND temp.ID IS NULL))
 AND (@IsAdmin = 1 OR (@IsAdmin = 0 AND ISNULL(@IsClientUser,0) = 1 AND DIVENT.EntityID IS NOT NULL) OR (@IsAdmin = 0 AND ISNULL(@IsClientUser,0) = 0))
 AND (ISNULL(@search,'') = '' OR (CHARINDEX(@Search,E.Company + ' ' + CAST(T.TicketID AS VARCHAR) + ' ' + T.userID) > 0) )  
 AND EXTIC.TicketID IS NULL  
@@ -439,6 +442,7 @@ and (ISNULL(@TicketConfig,'') = '' OR WT.TicketID IS NOT NULL)
 and (ISNULL(@SelectedIDs,'') = '' OR CharIndex(',' + convert(varchar,T.ticketID ) +',' ,  ',' + @SelectedIDs + ',') > 0)  
 and (ISNULL(@TypeList,'') = '' OR CharIndex(',' + convert(varchar,T.EntityTypeID ) +',' ,  ',' + @TypeList + ',') > 0)  
 and (ISNULL(@TicketSource,'') = '' OR CharIndex(',' + convert(varchar,T.TicketSourceID ) +',' ,  ',' + @TicketSource + ',') > 0)  
+and (ISNULL(@SalesRegion,'') = '' OR CharIndex(',' + convert(varchar,T.SalesRegionID ) +',' ,  ',' + @SalesRegion + ',') > 0)  
 and (ISNULL(@SubTypeList,'') = '' OR CharIndex(',' + convert(varchar,T.EntitySubtypeID ) +',' ,  ',' + @SubTypeList + ',') > 0)  
 and (ISNULL(@ProblemTypeListItems,'') = '' OR CharIndex(',' + convert(varchar,T.ProbType ) +',' ,  ',' + @ProblemTypeListItems + ',') > 0)  
 and (ISNULL(@DateCaptured_StartDate,'') = '' OR CAST(T.DateCaptured as Date) >= CAST(@DateCaptured_StartDate as Date))  
@@ -617,7 +621,9 @@ where TicketID=T.ticketID
 	ISNULL(TST.Colour,'#000000') as TicketSubTypeColor,
 	TSST.Value as TicketSubSubType,
 	ISNULL(TSST.Colour,'#000000') as TicketSubSubTypeColor,
-	0 as IsLoad
+	0 as IsLoad,
+	T.SalesRegionID,
+	SR.Value as SalesRegionName
 From Tickets T WITH(NOLOCK)
 Left Join (Select MAX(EntityContactID) as EntityContactID, TicketID From TicketContacts Group By TicketID) TC
 	ON T.TicketID = TC.TicketID
@@ -729,11 +735,14 @@ LEFT JOIN UserDivisions UD
 left join Lookup LMT
 	on T.ResolutionMethodID = LMT.LookupID 
 	AND LMT.Class = 'ResolutionMethod'
+left join Lookup SR
+	on T.SalesRegionID = SR.LookupID 
 left join @tblEntityIDs UCM 
 	on T.EntityID=UCM.EntityID
 LEFT JOIN AddTicketLink ATL
 	ON T.ticketID = ATL.TicketID 
-Where ISNULL(T.IsComplete,0) = @ShowCompleted
+Left join (select tm.ID,tm.TemplateRecordID from RecordTemplate tm JOIN UserModule um on tm.UserModuleID = um.UserModuleId AND um.ModuleName = 'TicketReport') temp on T.ticketID = temp.TemplateRecordID
+Where ISNULL(T.IsComplete,0) = @ShowCompleted AND ((ISNULL(@IsTemplate,0) = 1 AND temp.ID IS NOT NULL) OR (ISNULL(@IsTemplate,0) = 0 AND temp.ID IS NULL))
 AND (@IsAdmin = 1 OR (@IsAdmin = 0 AND ISNULL(@IsClientUser,0) = 1 AND DIVENT.EntityID IS NOT NULL) OR (@IsAdmin = 0 AND ISNULL(@IsClientUser,0) = 0))
 AND (ISNULL(@search,'') = '' OR (CHARINDEX(@Search,E.Company + ' ' + CAST(T.TicketID AS VARCHAR) + ' ' + T.userID) > 0) )  
 AND EXTIC.TicketID IS NULL  
@@ -766,6 +775,7 @@ and (ISNULL(@TicketConfig,'') = '' OR WT.TicketID IS NOT NULL)
 and (ISNULL(@SelectedIDs,'') = '' OR CharIndex(',' + convert(varchar,T.ticketID ) +',' ,  ',' + @SelectedIDs + ',') > 0)  
 and (ISNULL(@TypeList,'') = '' OR CharIndex(',' + convert(varchar,T.EntityTypeID ) +',' ,  ',' + @TypeList + ',') > 0)  
 and (ISNULL(@TicketSource,'') = '' OR CharIndex(',' + convert(varchar,T.TicketSourceID ) +',' ,  ',' + @TicketSource + ',') > 0)  
+and (ISNULL(@SalesRegion,'') = '' OR CharIndex(',' + convert(varchar,T.SalesRegionID ) +',' ,  ',' + @SalesRegion + ',') > 0)  
 and (ISNULL(@SubTypeList,'') = '' OR CharIndex(',' + convert(varchar,T.EntitySubtypeID ) +',' ,  ',' + @SubTypeList + ',') > 0)  
 and (ISNULL(@ProblemTypeListItems,'') = '' OR CharIndex(',' + convert(varchar,T.ProbType ) +',' ,  ',' + @ProblemTypeListItems + ',') > 0)  
 and (ISNULL(@DateCaptured_StartDate,'') = '' OR CAST(T.DateCaptured as Date) >= CAST(@DateCaptured_StartDate as Date))  

@@ -135,7 +135,9 @@ a.TicketSubTypeID,
   ISNULL(tst.Colour,'#000000') as TicketSubTypeColor,
 a.TicketSubSubTypeID,
    tsst.Value as TicketSubSubType,
-  ISNULL(tsst.Colour,'#000000') as TicketSubSubTypeColor
+  ISNULL(tsst.Colour,'#000000') as TicketSubSubTypeColor,
+a.SalesRegionID,
+SRG.Value as SalesRegionName
 from Tickets a
 left join TicketMachine tm
    on a.ticketID = tm.TicketID
@@ -202,4 +204,6 @@ left join Lookup dep
 on a.DepartmentID = dep.LookupID AND dep.Class = 'jobdepartment'
 left join FleetInsuranceClaim fln
 on a.FleetInsuranceClaimID = fln.FleetInsuranceClaimID
+Left Join Lookup SRG
+	ON a.SalesRegionID = SRG.LookupID
 GO

@@ -44,15 +44,16 @@ CREATE PROCEDURE [dbo].[SP_JobPipelineStatusCount]
  @PriorityID nvarchar(max) = null,
  @CreatedStartDate DateTime,
  @CreatedEndDate DateTime,
- @ShowCanceled as BIT = 0
+ @ShowCanceled as BIT = 0,
+ @SalesRegionID nvarchar(max)
 )
 AS
 /***************************************************************************
 Created by        :     Bhavesh Dabhi
 Created date      :     11/02/2022
-Last modified by  :     
-Last modified     :     
-Comments		  :		
+Last modified by  :     Bhavesh Dabhi
+Last modified     :     25/11/2024
+Comments		  :		Added Sales region filter
 ***************************************************************************/
 SET ARITHABORT ON
 BEGIN
@@ -219,8 +220,9 @@ Declare @StatusViewColumn Table
 			ON P.InvoiceEntityID = INVE.EntityID
 			left join @tblEntityIDs UCM 
 			on P.EntityID=UCM.EntityID
-			where P.IsJob = 1 AND P.ProjectStateID IS NOT NULL AND
-			(@IsAdmin = 1 OR P.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))
+			Left join (select tm.ID,tm.TemplateRecordID from RecordTemplate tm JOIN UserModule um on tm.UserModuleID = um.UserModuleId AND um.ModuleName = 'JOBS') temp on P.ProjectID = temp.TemplateRecordID
+			where P.IsJob = 1 AND P.ProjectStateID IS NOT NULL AND temp.ID IS NULL
+			AND (@IsAdmin = 1 OR P.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))
 			and (@JobNo IS NULL OR Convert(varchar(50), P.ProjectID) LIKE '%'+@JobNo+'%' OR Convert(varchar(50), P.JobCode) LIKE '%'+@JobNo+'%')
 			and (@QuoteDescription IS NULL OR Convert(varchar(50), ISNULL(cem.DocID,'')) LIKE '%'+@QuoteDescription+'%' OR Convert(varchar(50), cem.Descr) LIKE '%'+@QuoteDescription+'%')
 			and (@ProjectName IS NULL OR Convert(varchar(50), p.ProjectID) LIKE '%'+@ProjectName+'%' OR p.ProjectNum LIKE '%'+@ProjectName+'%')
@@ -250,6 +252,7 @@ Declare @StatusViewColumn Table
 			and (@RNS is null or @RNS = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))
 			and (@Vehicle is null or @Vehicle = '' OR CharIndex(',' + convert(varchar,P.Vehicle ) +',' ,  ',' + @Vehicle + ',') > 0)
 			and (@PriorityID is null or @PriorityID = '' OR CharIndex(',' + convert(varchar,P.ProjPriority ) +',' ,  ',' + @PriorityID + ',') > 0)
+			and (@SalesRegionID is null or @SalesRegionID = '' OR CharIndex(',' + convert(varchar,P.SalesRegionID ) +',' ,  ',' + @SalesRegionID + ',') > 0)
 			and (@CreatedStartDate is null or @CreatedStartDate = '' OR CAST(P.DateAdded as Date) >= CAST(@CreatedStartDate as Date))
 			and (@CreatedEndDate is null or @CreatedEndDate = '' OR CAST(P.DateAdded as Date) <= CAST(@CreatedEndDate as Date))
 			and (@DueStartDate is null or @DueStartDate = '' OR CAST(P.CustomerDueDate as Date) >= CAST(@DueStartDate as Date))
