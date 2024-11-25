@@ -55,9 +55,9 @@ AS
 /***************************************************************************  
 Created by        :     Bhavesh Dabhi  
 Created date      :     2019/06/17  
-Last modified by  :  Freddy Schlechter  
-Last modified     :  2021/09/02  
-Comments          :      
+Last modified by  :  Bhavesh Dabhi 
+Last modified     :  2024/11/23  
+Comments          :      Added condition to not load templates
 ***************************************************************************/  
 --DECLARE @RoleID INT = 1  
 --DECLARE @UserID INT = 1  
@@ -265,7 +265,8 @@ Left Join Entity HOLENT
  ON E.AlternateCompanyID = HOLENT.EntityID  
 Left Join Entity INVENT  
  ON P.InvoiceEntityID = INVENT.EntityID  
-where P.IsJob = 1  
+ Left join (select tm.ID,tm.TemplateRecordID from Template tm JOIN UserModule um on tm.UserModuleID = um.UserModuleId AND um.ModuleName = 'JOBS') temp on P.ProjectID = temp.TemplateRecordID
+where P.IsJob = 1   AND temp.ID IS NULL
 AND (@IsAdmin = 1 OR @CanSeeAllJobs = 'TRUE' OR E.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))  
   
 AND ((@ShowCompleted = 1 AND @ShowCanceled = 1 AND (ISNULL(LS.Value,'') LIKE '%complete%' OR ISNULL(LS.Value,'') LIKE '%cancel%'))  

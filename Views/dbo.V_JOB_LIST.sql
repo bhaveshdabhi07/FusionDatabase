@@ -130,7 +130,9 @@ pp.Value as PriorityName,
 proj.LeadID,
 proj.AdditionalDate1,
 proj.AdditionalDate2,
-proj.AdditionalDate3
+proj.AdditionalDate3,
+proj.SalesRegionID,
+sr.Value as SalesRegion
 from Projects proj
 left join Staff stf on proj.ProjectManagerID = stf.StaffID
 left join Users cb on proj.CreatedBy = cb.UserID
@@ -143,5 +145,7 @@ left join LinkLookup ll on proj.ProjectSubTypeID = ll.LinkLookupID
 left join (select * from Entity sup where IsSupplier=1) supplier on proj.SupplierID = supplier.EntityID
 left join V_VEHICLE_LIST v on proj.Vehicle = v.ID
 left join lookup pp on proj.ProjPriority = pp.LookupID
-where proj.isJob = 1
+left join lookup sr on proj.SalesRegionID = sr.LookupID
+Left join (select tm.ID,tm.TemplateRecordID from Template tm JOIN UserModule um on tm.UserModuleID = um.UserModuleId AND um.ModuleName = 'JOBS') temp on proj.ProjectID = temp.TemplateRecordID
+where proj.isJob = 1 AND temp.ID IS NULL
 GO

@@ -36,6 +36,14 @@ CREATE PROCEDURE [dbo].[SP_TICKET_PIPELINE]
 	@TicketNo nvarchar(max)
 )
 AS
+------------------------------------------------
+--created by    : 
+--created date  :
+--modified by   : Bhavesh Dabhi
+--date modified : 2024/11/23
+--comment		: Added condition to not load templates
+--				:
+------------------------------------------------
 BEGIN
 Declare @UserModuleID int= (select top 1 UserModuleId from UserModule where ModuleName='TicketReport') --.Where(d => d.ModuleName == "TicketReport").Select(d => d.UserModuleId).FirstOrDefault();
 Declare @StatusViewColumn Table  
@@ -207,7 +215,8 @@ left join #MachineTicketIDs mtd on tt.ticketID=mtd.TicketID
 left join #ResolutionTypeIDs rid on tt.ResolutionType=rid.ResolutionTypeID
 left join #ProblemSubTypeIDs psd on tt.ProbSubType=psd.ProblemSubTypeID
 left join @tblEntityIDs UCM on P.EntityID=UCM.EntityID
-where tt.IsMiTask is null AND tt.tStatus is not null
+Left Join (select tm.ID,tm.TemplateRecordID from Template tm JOIN UserModule um on tm.UserModuleID = um.UserModuleId AND um.ModuleName = 'TicketReport') temp on tt.ticketID = temp.TemplateRecordID
+where tt.IsMiTask is null AND tt.tStatus is not null AND temp.ID IS NULL
 AND (@IsAdmin=1 or ((@TempTicketTypeCount=0 OR ttid.TicketTypeID is not null) 
 AND (@TempTicketStatusCount=0 OR tsid.TicketStatusID is not null)
 AND (@IsTechnician!=1 OR tt.userID=@UserID)
