@@ -15,8 +15,8 @@ AS
 --Created By : Bhavesh Dabhi    
 --Created Date : 2021-05-06    
 --Modified By : Bhavesh Dabhi    
---Modified Date : 2024-10-08    
---Comments : Removed salesboard name before status    
+--Modified Date : 2024-11-22    
+--Comments : changed nullable class to blank space when comparing    
 ----------------------------------------------------------    
     
 BEGIN    
@@ -81,7 +81,7 @@ ISNULL(ll.IsLinkedLookup,0) as IsLinkedLookup
 from LinkedLookupModules ll    
 left join Lookup l on ll.LookupClass = l.Class    
 left join LinkLookup lll on ll.LookupClass = lll.class  
-where l.Class != 'ProjectStatus' and (l.LookupID IS NOT NULL OR lll.LinkLookupID IS NOT NULL)    
+where ISNULL(l.Class,'') != 'ProjectStatus' and (l.LookupID IS NOT NULL OR lll.LinkLookupID IS NOT NULL)    
 AND (@ModuleID IS NULL OR ll.ModuleID = @ModuleID)    
 AND (@Class IS NULL OR ll.DisplayName LIKE '%'+@Class+'%' OR l.Class LIKE '%'+@Class+'%' OR lll.class LIKE '%'+@Class+'%')    
 AND (@Value IS NULL OR l.Value LIKE '%'+@Value+'%' OR lll.Value LIKE '%'+@Value+'%')   
