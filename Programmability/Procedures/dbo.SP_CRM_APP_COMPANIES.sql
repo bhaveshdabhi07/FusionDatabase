@@ -122,6 +122,7 @@ ON EC.buscatid = BUSCAT.LookupID
 Left Join Lookup ACSTAT
 ON E.AccStatID = ACSTAT.LookupID
 Where E.Company LIKE '%' + @TextSearch + '%' OR EC.FirstName LIKE '%' + @TextSearch + '%' OR EC.Surname LIKE '%' + @TextSearch + '%'
+AND (E.InActive = 0 OR E.InActive IS NULL) AND (EC.InActive = 0 OR EC.InActive = NULL)
 Order By E.Company
 END
 
@@ -234,5 +235,6 @@ Left Join Lookup ACSTAT
 ON E.AccStatID = ACSTAT.LookupID
 Where (E.Company LIKE '%' + @TextSearch + '%' OR EC.FirstName LIKE '%' + @TextSearch + '%' OR EC.Surname LIKE '%' + @TextSearch + '%')
 AND U.DivisionID = ED.DivisionID AND ED.EntityID = E.EntityID
+AND (E.InActive = 0 OR E.InActive IS NULL) AND (EC.InActive = 0 OR EC.InActive = NULL)
 END
 GO
