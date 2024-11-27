@@ -35,8 +35,8 @@ AS
 Created by        :     Bhavesh Dabhi
 Created date      :     2019/06/18
 Last modified by  :     Bhavesh Dabhi
-Last modified     :     2024/11/23
-Comments          :     Added Sales Region Field
+Last modified     :     2024/11/27
+Comments          :     Added holding company in list
 ***************************************************************************/
 
 Declare @IsJobManager bit
@@ -222,7 +222,8 @@ V.AdditionalDate1,
 V.AdditionalDate2,
 V.AdditionalDate3,
 V.DateCreated,
-V.SalesRegion
+V.SalesRegion,
+V.HoldingCompany
 from V_JOB_LIST V
 left join Projects p on V.CreatedFromProjectID = p.ProjectID
 where ISNULL(V.TechnicianIDS,'') != '' AND
