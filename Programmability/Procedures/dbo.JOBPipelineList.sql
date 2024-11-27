@@ -53,8 +53,8 @@ AS
 Created by        :     Bhavesh Dabhi
 Created date      :     11/02/2022
 Last modified by  :     Bhavesh Dabhi
-Last modified     :     25/11/2024
-Comments		  :		Added Sales region filter
+Last modified     :     27/11/2024
+Comments		  :		Removed Job Linked Activities
 ***************************************************************************/
 SET ARITHABORT ON
 BEGIN
@@ -292,7 +292,7 @@ FROM
 ) outtbl
 
 
-SELECT C.*, dbo.JobHasActivity(C.ID,@UserId,(CASE WHEN @IsAdmin = 1 OR @IsJobManager = 1 THEN CAST(1 as bit) ELSE @IsAdmin END)) as JobHasActivity,
+SELECT C.*,
 (CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = C.ID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
 FROM #tmptbl C
 WHERE C.[Key] > @Start AND (C.[Key] <= (@end + @Start) OR @end = -1)
