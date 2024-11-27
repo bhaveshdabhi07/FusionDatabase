@@ -2059,7 +2059,7 @@ UNION ALL
    (@Module = 'Job' AND e.ModuleName = 'Job' AND e.DocID = @ProjectID) OR  
    (@Module = 'Action' AND e.ModuleName = 'Action' AND e.DocID = @ActionID) OR  
    (@Module = 'Company' AND e.ModuleName = 'CRMCompanies' AND e.DocID = @EntityId) OR  
-   (@Module = 'Onboard' AND e.ModuleName = 'Onboard' AND e.DocID = @StaffDetailID) OR  
+   (@Module = 'Onboard' AND (e.ModuleName = 'Onboard' OR e.ModuleName = 'Onboarding') AND e.DocID = @StaffDetailID) OR  
    (@Module = 'Disciplinary' AND e.ModuleName = 'Disciplinary' AND e.DocID = @StaffDisciplinaryID) OR  
       (@Module = 'Staff' AND e.ModuleName = 'Staff' AND e.DocID = @StaffID) OR  
    (@Module = 'Machine' AND e.ModuleName = 'Machine' AND e.DocID = @MachineID)  OR
@@ -2068,7 +2068,11 @@ UNION ALL
    AND (((e.ModuleName = 'StaffBooking' OR e.ModuleName = 'BookingInvoice') AND e.DocID = @StaffCalendarID) OR (e.ModuleName = 'Invoice' AND e.DocID IN (select InvoiceID from @InvoiceIDs)))) OR
    (@Module = 'Leave' AND e.ModuleName = 'Leave' AND e.DocID = @LeaveID) OR
    (@Module = 'Claim' AND e.ModuleName = 'Claim' AND e.DocID = @ClaimID) OR
-   (@Module = 'Invoice' AND e.ModuleName = 'Invoice' AND e.DocID = @InvoiceID)
+   (@Module = 'Invoice' AND e.ModuleName = 'Invoice' AND e.DocID = @InvoiceID) OR
+   (@Module = 'Stock' AND e.ModuleName = 'Stock' AND e.DocID = @EntityId) OR
+   (@Module = 'Project' AND e.ModuleName = 'Project' AND e.DocID = @ProjectID) OR
+   (@Module = 'Fleet' AND e.ModuleName = 'Fleet' AND e.DocID = @fleetID) OR
+   (@Module = 'Client' AND e.ModuleName = 'Client' AND e.DocID = @EntityId)
   UNION ALL  
   
   select  
@@ -2111,7 +2115,7 @@ UNION ALL
    (@Module = 'Job' AND s.Module = 'Job' AND s.DocID = @ProjectID) OR  
    (@Module = 'Action' AND s.Module = 'Action' AND s.DocID = @ActionID) OR  
    (@Module = 'Company' AND s.Module = 'CRMCompanies' AND s.DocID = @EntityId) OR  
-   (@Module = 'Onboard' AND s.Module = 'Onboard' AND s.DocID = @StaffDetailID) OR  
+   (@Module = 'Onboard' AND (LOWER(s.Module) = 'onboard' OR LOWER(s.Module) = 'onboarding') AND s.DocID = @StaffDetailID) OR  
    (@Module = 'Disciplinary' AND s.Module = 'Disciplinary' AND s.DocID = @StaffDisciplinaryID) OR  
    ((@Module = 'Staff' AND s.Module = 'Staff' AND s.DocID = @StaffID) OR
 (@Module = 'Staff' AND s.Module = 'StaffBooking' AND S.StaffID=@StaffID AND S.StaffID is not null)) OR  
@@ -2121,7 +2125,11 @@ UNION ALL
 AND s.Module = 'StaffBooking' AND s.DocID = @StaffCalendarID) OR
 (@Module = 'Leave' AND s.Module = 'Leave' AND s.DocID = @LeaveID) OR
    (@Module = 'Claim' AND s.Module = 'Claim' AND s.DocID = @ClaimID)  OR
-   (@Module = 'Invoice' AND s.Module = 'Invoice' AND s.DocID = @InvoiceID)
+   (@Module = 'Invoice' AND s.Module = 'Invoice' AND s.DocID = @InvoiceID) OR
+   (@Module = 'Stock' AND s.Module = 'Stock' AND s.DocID = @EntityId) OR
+   (@Module = 'Project' AND s.Module = 'Project' AND s.DocID = @ProjectID) OR
+   (@Module = 'Fleet' AND s.Module = 'Fleet' AND s.DocID = @fleetID) OR
+   (@Module = 'Client' AND s.Module = 'Client' AND s.DocID = @EntityId)
   
   UNION ALL --ONBOARD STATUS LOG--  
   
