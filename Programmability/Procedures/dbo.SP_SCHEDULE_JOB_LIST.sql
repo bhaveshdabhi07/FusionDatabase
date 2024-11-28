@@ -36,7 +36,7 @@ Created by        :     Bhavesh Dabhi
 Created date      :     2019/06/18
 Last modified by  :     Bhavesh Dabhi
 Last modified     :     2024/11/27
-Comments          :     Added holding company in list
+Comments          :     Removed Job Linked Activity
 ***************************************************************************/
 
 Declare @IsJobManager bit
@@ -215,7 +215,6 @@ SELECT
 	   (CASE WHEN V.JobAddress is not null AND RTRIM(LTRIM(V.JobAddress)) != '' THEN V.JobAddress ELSE V.Address END) as Address,
        V.DueDate as CustomerDueDate,
       (CASE WHEN @JobID is not null AND V.JobID = @JobID THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsDefault,
-	  dbo.JobHasActivity(V.JobID,@UserID,(CASE WHEN @IsAdmin = 1 OR @IsJobManager = 1 THEN CAST(1 as bit) ELSE @IsAdmin END)) as JobHasActivity,
 V.EntityID,
 (SELECT TOP 1 pc.EntityContactID FROM ProjContacts pc WHERE ProjectID = V.JobID) as EntityContactID,
 V.AdditionalDate1,

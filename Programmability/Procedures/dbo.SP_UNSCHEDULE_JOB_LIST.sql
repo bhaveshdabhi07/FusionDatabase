@@ -37,8 +37,8 @@ AS
 Created by        :     Bhavesh Dabhi
 Created date      :     2019/06/17
 Last modified by  :     Bhavesh Dabhi	
-Last modified     :     2024/11/23
-Comments          :     Added Sales Region Field
+Last modified     :     2024/11/27
+Comments          :     Removed Job Linked activities
 ***************************************************************************/
 
 
@@ -231,7 +231,6 @@ CREATE TABLE #TEMP
 	   MachineSerialNumber VARCHAR(4000),
 	   MachineNumber VARCHAR(4000),
 	   TechnicianWithImages nvarchar(max),
-	   JobHasActivity VARCHAR(4000),
 	   EntityID int,
 	   EntityContactIDs nvarchar(max),
 	   AdditionalDate1 datetime,
@@ -297,7 +296,6 @@ ON jm.MachineID = md.MachineConfigID
          WHERE ProjectID = V.JobID AND jt.IsTechnician=1
          FOR XML PATH(''), TYPE)
         .value('.','NVARCHAR(MAX)'),1,2,' ') as TechnicianWithImages,
-dbo.JobHasActivity(V.JobID,@UserID,@IsAdmin) as JobHasActivity,
 V.EntityID,
 STUFF((SELECT ', ' + CAST(pc.EntityContactID AS VARCHAR(max)) [text()]
          FROM ProjContacts pc

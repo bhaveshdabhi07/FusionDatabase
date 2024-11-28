@@ -67,8 +67,8 @@ Recreated By      : Freddy
 Recreated Date    : 27/08/2021      
       
 Last modified by   : Bhavesh Dabhi       
-Last modified      : 25/11/2024      
-Comments           : Added sales region in the list
+Last modified      : 27/11/2024      
+Comments           : Removed job linked activity
 ***************************************************************************/      
       
       
@@ -340,8 +340,7 @@ CREATE TABLE #TEMP
     JobTypeColor NVARCHAR(MAX),      
     JobSubTypeColor NVARCHAR(MAX),      
     CreatedByPicture NVARCHAR(MAX),      
-    PriorityColor NVARCHAR(MAX),      
-    JobHasActivity NVARCHAR(MAX),      
+    PriorityColor NVARCHAR(MAX),    
     ClientAvailableDays NVARCHAR(MAX),      
     StatusColour nvarchar(Max),      
     ReleaseDate Datetime,      
@@ -506,8 +505,7 @@ Select   DISTINCT
 	JTYPE.Colour as [JobTypeColor],      
 	isnull(JSTYPE.Colour,'#000000') as [JobSubTypeColor],      
 	CRBS.StaffPicture as [CreatedByPicture],      
-	PRIO.Colour as [PriorityColor],      
-	dbo.JobHasActivity(P.ProjectID,@UserID, @IsAdmin) as [JobHasActivity],      
+	PRIO.Colour as [PriorityColor],  
 	 STUFF((SELECT '~ ' +       
 	  STUFF(      
 	   ISNULL(',' + (case when Monday=1 then 'Mon' else null end), '') +       
