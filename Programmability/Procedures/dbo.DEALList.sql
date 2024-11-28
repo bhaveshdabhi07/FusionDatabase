@@ -426,11 +426,6 @@ ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserIdPar
 LD.Converted as IsConverted,
 ps.Value as ProspectStage,
 LD.ProspectStageID,
-CASE WHEN ISNULL(OVDUE.Overdue,0) = 0 AND ISNULL(FUT.Future,0) = 0 THEN 'Orange'
-	WHEN ISNULL(OVDUE.Overdue,0) > 0 AND ISNULL(FUT.Future,0) > 0 THEN 'Purple'
-	WHEN ISNULL(OVDUE.Overdue,0) = 0 AND ISNULL(FUT.Future,0) > 0 THEN 'Green'
-	WHEN ISNULL(OVDUE.Overdue,0) > 0 AND ISNULL(FUT.Future,0) = 0 THEN 'Red'
-	ELSE 'Orange' END as LeadHasActivity,
 CB.FirstName + ' ' + CB.Surname as CreatedByName,
 CBS.StaffPicture as CreatedByPicture,
 EC.FirstName + ' ' + EC.Surname AS ContactName,
@@ -474,24 +469,7 @@ LEFT JOIN (Select LeadID,MAX(MachineID) as MachineID From LeadMachine group by L
 LEFT JOIN (Select MachineConfigID,MachineNumber,MachineDescription From MachineDetails) machine ON lm.MachineID = machine.MachineConfigID
 LEFT JOIN (Select EntityID, MAX(Address1) as [Address1], MAX(Address2) as Address2, MAX(City) as City, MAX(Region) as Province, MAX(Country) as Country From EntityAddress Where AddressType LIKE '%Physical%' Group By EntityID) EA
 ON LD.EntityID = EA.EntityID
-Left Join (Select SUM(OverDue) as OverDue, DealID From (
-			Select COUNT(*) as [OverDue], DealID From CallLog Where ISNULL(IsComplete,0) = 0 AND ApptDate <= GetDate() AND (@IsAdmin = 1 OR UserID = @UserId) Group By DealID
-			UNION ALL
-			Select COUNT(*), DealID From Appointment Where ISNULL(Held,0) = 0 AND [Date] <= GetDate() AND (@IsAdmin = 1 OR ForUserID = @UserID) Group By DealID
-			UNION ALL
-			Select Count(*), DealID From Activity Where ISNULL(isComplete,0) = 0 AND [DateAction] <= GetDate() AND (@IsAdmin = 1 OR UserID = @UserID) Group By DealID)A
-			Group By A.DealID) OVDUE
-	ON LD.LEadID = OVDUE.DealID
-Left Join (Select SUM(Future) as Future, DealID From (
-			Select COUNT(*) as Future, DealID From CallLog Where ISNULL(isComplete,0) = 0 AND Apptdate > GetDate() AND (@IsAdmin = 1 OR UserID = @UserID) Group By DealID
-			UNION ALL
-			Select COUNT(*) as Future, DealID From Appointment Where ISNULL(Held,0) = 0 AND [Date] > GetDate() AND (@IsAdmin = 1 OR ForUserID = @UserID) Group By DealID
-			UNION ALL
-			Select COUNT(*) as Future, DealID From Activity Where ISNULL(isComplete,0) = 0 AND [DateAction] > GetDate() AND (@IsAdmin = 1 OR UserID = @UserID) Group By DealID
-			)A
-			Group By A.DealID) FUT
-	ON  LD.LeadID = FUT.DealID
-	Left Join @ProductLists P
+Left Join @ProductLists P
 		ON LD.LeadID = P.LeadID
 Left Join (Select LeadID, MAX(Date) as [Date] From LeadStatusLog Group By LeadID) LDS
 	ON LD.LeadID = LDS.LeadID
@@ -556,11 +534,6 @@ AND (@TextParam IS NULL OR LD.LeadName like '%'+ @TextParam + '%' OR CAST(LD.Lea
  OR EN.Company like '%' + @TextParam + '%' OR EC.Cell like '%' + @TextParam + '%' OR EC.Phone1 like '%' + @TextParam + '%' OR (EC.FirstName +' '+EC.Surname) like '%' + @TextParam + '%' OR EC.Email like '%' + @TextParam + '%'
  OR L.Value LIKE '%'+@TextParam+'%' OR LF.Value LIKE '%'+@TextParam+'%' OR PS.Value LIKE '%'+@TextParam+'%' )
  AND (ISNULL(@MachineDetails,'') = '' OR LD.LeadID IN (select LeadID from @LeadIDs))
---AND ((@TimelineStatusParam ='0' AND @TimelineDateFromParam IS NULL AND @TimelineDateToParam IS NULL) OR
---(@TimelineStatusParam !='0' AND @TimelineDateFromParam IS NULL AND @TimelineDateToParam IS NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatusParam+',')>0)) OR
---(@TimelineStatusParam ='0' AND @TimelineDateFromParam IS NOT NULL AND @TimelineDateToParam IS NOT NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CAST(lst.Date as DATE) >= CAST(@TimelineDateFromParam as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateToParam as DATE))) OR
---(@TimelineStatusParam !='0' AND @TimelineDateFromParam IS NOT NULL AND @TimelineDateToParam IS NOT NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where  CAST(lst.Date as DATE) >= CAST(@TimelineDateFromParam as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateToParam as DATE) AND  CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatusParam+',')>0))
---)
 
 ) B
 ) outtbl
@@ -569,7 +542,6 @@ AND (@TextParam IS NULL OR LD.LeadName like '%'+ @TextParam + '%' OR CAST(LD.Lea
 
 SELECT C.*,
 (CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = C.LeadID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
---, dbo.LeadHasActivity(c.LeadID, 1,@UserIdParam,@IsAdminParam) as LeadHasActivity
 FROM #tmptbl C
 ORDER BY C.[Key]      
 OFFSET @Start ROWS FETCH NEXT @Length ROWS ONLY 
@@ -784,11 +756,6 @@ ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserIdPar
 LD.Converted as IsConverted,
 ps.Value as ProspectStage,
 LD.ProspectStageID,
-CASE WHEN ISNULL(OVDUE.Overdue,0) = 0 AND ISNULL(FUT.Future,0) = 0 THEN 'Orange'
-	WHEN ISNULL(OVDUE.Overdue,0) > 0 AND ISNULL(FUT.Future,0) > 0 THEN 'Purple'
-	WHEN ISNULL(OVDUE.Overdue,0) = 0 AND ISNULL(FUT.Future,0) > 0 THEN 'Green'
-	WHEN ISNULL(OVDUE.Overdue,0) > 0 AND ISNULL(FUT.Future,0) = 0 THEN 'Red'
-	ELSE 'Orange' END as LeadHasActivity,
 CB.FirstName + ' ' + CB.Surname as CreatedByName,
 CBS.StaffPicture as CreatedByPicture,
 EC.FirstName + ' ' + EC.Surname AS ContactName,
@@ -832,24 +799,7 @@ LEFT JOIN (Select LeadID,MAX(MachineID) as MachineID From LeadMachine group by L
 LEFT JOIN (Select MachineConfigID,MachineNumber,MachineDescription From MachineDetails) machine ON lm.MachineID = machine.MachineConfigID
 LEFT JOIN (Select EntityID, MAX(Address1) as [Address1], MAX(Address2) as Address2, MAX(City) as City, MAX(Region) as Province, MAX(Country) as Country From EntityAddress Where AddressType LIKE '%Physical%' Group By EntityID) EA
 ON LD.EntityID = EA.EntityID
-Left Join (Select SUM(OverDue) as OverDue, DealID From (
-			Select COUNT(*) as [OverDue], DealID From CallLog Where ISNULL(IsComplete,0) = 0 AND ApptDate <= GetDate() AND (@IsAdmin = 1 OR UserID = @UserId) Group By DealID
-			UNION ALL
-			Select COUNT(*), DealID From Appointment Where ISNULL(Held,0) = 0 AND [Date] <= GetDate() AND (@IsAdmin = 1 OR ForUserID = @UserID) Group By DealID
-			UNION ALL
-			Select Count(*), DealID From Activity Where ISNULL(isComplete,0) = 0 AND [DateAction] <= GetDate() AND (@IsAdmin = 1 OR UserID = @UserID) Group By DealID)A
-			Group By A.DealID) OVDUE
-	ON LD.LEadID = OVDUE.DealID
-Left Join (Select SUM(Future) as Future, DealID From (
-			Select COUNT(*) as Future, DealID From CallLog Where ISNULL(isComplete,0) = 0 AND Apptdate > GetDate() AND (@IsAdmin = 1 OR UserID = @UserID) Group By DealID
-			UNION ALL
-			Select COUNT(*) as Future, DealID From Appointment Where ISNULL(Held,0) = 0 AND [Date] > GetDate() AND (@IsAdmin = 1 OR ForUserID = @UserID) Group By DealID
-			UNION ALL
-			Select COUNT(*) as Future, DealID From Activity Where ISNULL(isComplete,0) = 0 AND [DateAction] > GetDate() AND (@IsAdmin = 1 OR UserID = @UserID) Group By DealID
-			)A
-			Group By A.DealID) FUT
-	ON  LD.LeadID = FUT.DealID
-	Left Join @ProductLists P
+Left Join @ProductLists P
 		ON LD.LeadID = P.LeadID
 Left Join (Select LeadID, MAX(Date) as [Date] From LeadStatusLog Group By LeadID) LDS
 	ON LD.LeadID = LDS.LeadID
@@ -916,11 +866,6 @@ AND (@TextParam IS NULL OR LD.LeadName like '%'+ @TextParam + '%' OR CAST(LD.Lea
  OR EN.Company like '%' + @TextParam + '%' OR EC.Cell like '%' + @TextParam + '%' OR EC.Phone1 like '%' + @TextParam + '%' OR (EC.FirstName +' '+EC.Surname) like '%' + @TextParam + '%' OR EC.Email like '%' + @TextParam + '%'
  OR L.Value LIKE '%'+@TextParam+'%' OR LF.Value LIKE '%'+@TextParam+'%' OR PS.Value LIKE '%'+@TextParam+'%' )
   AND (ISNULL(@MachineDetails,'') = '' OR LD.LeadID IN (select LeadID from @LeadIDs))
---AND ((@TimelineStatusParam ='0' AND @TimelineDateFromParam IS NULL AND @TimelineDateToParam IS NULL) OR
---(@TimelineStatusParam !='0' AND @TimelineDateFromParam IS NULL AND @TimelineDateToParam IS NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatusParam+',')>0)) OR
---(@TimelineStatusParam ='0' AND @TimelineDateFromParam IS NOT NULL AND @TimelineDateToParam IS NOT NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where CAST(lst.Date as DATE) >= CAST(@TimelineDateFromParam as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateToParam as DATE))) OR
---(@TimelineStatusParam !='0' AND @TimelineDateFromParam IS NOT NULL AND @TimelineDateToParam IS NOT NULL AND LD.LeadID IN (select lst.LeadID from LeadStatusLog lst where  CAST(lst.Date as DATE) >= CAST(@TimelineDateFromParam as DATE) AND CAST(lst.Date as DATE) <= CAST(@TimelineDateToParam as DATE) AND  CHARINDEX(','+ convert(varchar,lst.StatusID)+',',','+@TimelineStatusParam+',')>0))
---)
 AND ((@IsSalesManager = 0 AND SALREP1.UserId = @UserIdParam) OR (@IsSalesManager = 1 AND LD.DivisionID IN (select DivisionID from @DivisionIDs)))
 ) B
 ) outtbl
@@ -929,7 +874,6 @@ AND ((@IsSalesManager = 0 AND SALREP1.UserId = @UserIdParam) OR (@IsSalesManager
 
 SELECT C.*,
 (CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = C.LeadID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
---, dbo.LeadHasActivity(c.LeadID, 1,@UserIdParam,@IsAdminParam) as LeadHasActivity
 FROM #tmptbl2 C
 ORDER BY C.[Key]      
 OFFSET @Start ROWS FETCH NEXT @Length ROWS ONLY 
