@@ -7,8 +7,8 @@ as
 Created by        :       
 Created date      :       
 Last modified by  :     Hemendra
-Last modified     :     22/11/2024
-Comments    :			Added sub type in list
+Last modified     :     28/11/2024
+Comments    :			Changed logic to get Project ID and Project Name
 ***************************************************************************/  
   
 DECLARE @DisplayAccountNumber varchar(10) = (select SettingValue from SystemSetting where SettingName = 'DISPLAY_ACCOUNT_NUMBER_WITH_COMPANY')  
@@ -73,8 +73,8 @@ SELECT TOP 1
 	LD.SalesTeleID,
 	LD.ExpectedCloseDate,  
 	ISNULL(LD.Qty,0) as Qty,  
-	P.ProjectID,  
-	P.ProjectName,  
+	PROJ.ProjectID,  
+	PROJ.ProjectName,  
 	u.FirstName + ' ' + u.Surname as CreatedByName,  
 	LD.DateCreated ,
 	LABC.value as ABCCat,
@@ -118,8 +118,10 @@ LEFT JOIN COST_ESTIMATE_MASTER CM
 	ON LD.LeadID = CM.PipelineLeadFromId
 LEFT JOIN Lookup as SALBRD 
 	ON LD.SalesboardID = SALBRD.LookupID
-LEFT JOIN Projects as P 
-	ON LD.LeadID = P.LeadID 
+Left Join (Select LeadID, MAX(ProjectID) as [ProjectID] From Projects Where LeadID IS NOT NULL Group By LeadID) MPROJ
+	ON LD.LeadID = MPROJ.LeadID
+Left Join Projects PROJ
+	ON MPROJ.ProjectID = PROJ.ProjectID
 LEFT JOIN users u 
 	ON LD.CreatedBy = u.UserID  
 LEFT JOIN Lookup AS LABC 
