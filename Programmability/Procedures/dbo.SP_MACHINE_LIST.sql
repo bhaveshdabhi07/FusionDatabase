@@ -25,7 +25,8 @@ CREATE PROCEDURE [dbo].[SP_MACHINE_LIST]
 @StaffMemberList as Nvarchar(max),  
 @ProjectID as int,  
 @IsLoanUnit as bit = 0,  
-@Installed as bit = 0,  
+@Installed as bit = 0,
+@IsRentedOut as bit = 0,
 @Details as Nvarchar(max),  
 @CurrentUserList as Nvarchar(max),  
 @WarrentySupplierList as Nvarchar(max),  
@@ -136,6 +137,7 @@ WarrentySupplierImage nvarchar(max),
 SupplierDateSent datetime,  
 SupplierDateReceived datetime,  
 Scrapped bit ,
+IsRentedOut bit,
 Additional1 nvarchar(255),  
 Additional2 nvarchar(255),
 Additional3 nvarchar(255),
@@ -156,7 +158,7 @@ Additional9 nvarchar(255)
 INSERT INTO #MachineList(MachineID,[RowCount],EntityID,Company,EntityContactID,Contact,Computer,Serial,Description,StatusID,Status,StatusColor,MakeModel,Machine,  
 CDNO,ItemName,AccStockResourceType,AccStockResourceSubType,InstallDate,OS,OS_CD_KEY,CPU,RAM,HDD,Branch,WarrantyExpire,OfficeSuite,MSKey,Other1,  
 Other2,Other3,Other4,IPAddress,RentalEndDate,LinkUrl,IsMachineJob,IsLoanUnit,Installed,StaffMember,StaffMemberImage,DateReceived,CurrentUserName,  
-CurrentUserImage,DateCollected,WarrentySupplier,WarrentySupplierImage,SupplierDateSent,SupplierDateReceived,Scrapped,Additional1,Additional2,Additional3,
+CurrentUserImage,DateCollected,WarrentySupplier,WarrentySupplierImage,SupplierDateSent,SupplierDateReceived,Scrapped,IsRentedOut,Additional1,Additional2,Additional3,
 Additional4,Additional5,Additional6,Additional7,Additional8,Additional9
 --,Additional10,Additional11,Additional12,Additional13,Additional14,Additional15
 )  
@@ -211,6 +213,7 @@ NULL as WarrentySupplierImage,
 MD.SupplierDateSent,  
 MD.SupplierDateReceived,  
 MD.Scrapped ,
+MD.IsRentedOut,
 md.Additional1,
 md.Additional2,
 md.Additional3,
@@ -284,6 +287,7 @@ AND (@JobDetails IS NULL OR MD.MachineConfigID IN (select MachineID from #tblMac
 AND (@IsLoanUnit = 0 OR (@IsLoanUnit = 1 AND ISNULL(MD.IsLoanUnit,0) = 1))  
 AND (@Installed = 0 OR (@Installed = 1 AND ISNULL(MD.Installed,0) = 1))  
 AND (@Scrapped = 0 OR (@Scrapped = 1 AND ISNULL(MD.Scrapped,0) = 1))  
+AND (@IsRentedOut = 0 OR (@IsRentedOut = 1 AND ISNULL(MD.IsRentedOut,0) = 1))
 AND (@Details IS NULL OR E.Company LIKE '%'+@Details+'%' OR (EC.FirstName +' ' +Ec.Surname) LIKE '%'+@Details+'%' OR MD.Framalink LIKE '%'+@Details+'%'  
 OR MD.MachineNumber LIKE '%'+@Details+'%'OR MD.MachineDescription LIKE '%'+@Details+'%' OR AST.StockCode LIKE '%'+@Details+'%' OR MM.Value LIKE '%'+@Details+'%'  
  OR MD.Serialno LIKE '%'+@Details+'%' OR MD.Licenceno LIKE '%'+@Details+'%' OR MD.CDNo LIKE '%'+@Details+'%' OR MD.Notes LIKE '%'+@Details+'%'  

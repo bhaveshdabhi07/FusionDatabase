@@ -126,6 +126,7 @@
   [Additional13] [int] NULL,
   [Additional14] [int] NULL,
   [Additional15] [int] NULL,
+  [IsRentedOut] [bit] NULL,
   CONSTRAINT [PK_MachineDetails] PRIMARY KEY CLUSTERED ([MachineConfigID])
 )
 ON [PRIMARY]
