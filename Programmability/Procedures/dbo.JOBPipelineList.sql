@@ -53,8 +53,8 @@ AS
 Created by        :     Bhavesh Dabhi
 Created date      :     11/02/2022
 Last modified by  :     Bhavesh Dabhi
-Last modified     :     25/11/2024
-Comments		  :		Added Sales region filter
+Last modified      : 28/11/2024      
+Comments           : Changed join to load jobs for invoice entity as well
 ***************************************************************************/
 SET ARITHABORT ON
 BEGIN
@@ -244,7 +244,7 @@ FROM
 	LEFT JOIN (Select EntityID, MAX(Address1) as [Address1], MAX(Address2) as Address2, MAX(City) as City, MAX(Region) as Province, MAX(Country) as Country From EntityAddress Where AddressType LIKE '%Physical%' Group By EntityID) EA
 	ON P.EntityID = EA.EntityID
 	left join @tblEntityIDs UCM 
-	on P.EntityID=UCM.EntityID
+	on P.EntityID=UCM.EntityID OR P.InvoiceEntityID = UCM.EntityID
 	Left join (select tm.ID,tm.TemplateRecordID from RecordTemplate tm JOIN UserModule um on tm.UserModuleID = um.UserModuleId AND um.ModuleName = 'JOBS') temp on P.ProjectID = temp.TemplateRecordID
 	where P.IsJob = 1 AND P.ProjectStateID IS NOT NULL  AND temp.ID IS NULL AND
 	(@IsAdmin = 1 OR @IsJobManager = 1 OR P.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))
@@ -273,7 +273,7 @@ FROM
 	and (@StartDate is null or @StartDate = '' OR CAST(P.CustomerDueDate as Date) >= CAST(@StartDate as Date))
 	and (@EndDate is null or @EndDate = '' OR CAST(P.CustomerDueDate as Date) <= CAST(@EndDate as Date))
 	and (@Zones is null or @Zones = '' OR P.EntityID IN (select DISTINCT EntityID from @EntityIDs))
-	and (@ClientName is Null OR @ClientName = '' OR (E.Company+' - ' +E.accountnum) LIKE '%'+@ClientName+'%' OR INVE.Company LIKE '%'+@ClientName+'%')
+	and (@ClientName is Null OR @ClientName = '' OR (E.Company+' - ' +E.accountnum) LIKE '%'+@ClientName+'%' OR (INVE.Company+' - ' +INVE.accountnum) LIKE '%'+@ClientName+'%')
 	and (@MachineDetails is null or @MachineDetails = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))
 	and (@RNS is null or @RNS = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))
 	and (@Vehicle is null or @Vehicle = '' OR CharIndex(',' + convert(varchar,P.Vehicle ) +',' ,  ',' + @Vehicle + ',') > 0)
@@ -292,7 +292,7 @@ FROM
 ) outtbl
 
 
-SELECT C.*, dbo.JobHasActivity(C.ID,@UserId,(CASE WHEN @IsAdmin = 1 OR @IsJobManager = 1 THEN CAST(1 as bit) ELSE @IsAdmin END)) as JobHasActivity,
+SELECT C.*,
 (CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = C.ID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
 FROM #tmptbl C
 WHERE C.[Key] > @Start AND (C.[Key] <= (@end + @Start) OR @end = -1)

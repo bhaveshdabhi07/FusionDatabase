@@ -56,8 +56,8 @@ AS
 Created by        :     Bhavesh Dabhi  
 Created date      :     2019/06/17  
 Last modified by  :  Bhavesh Dabhi 
-Last modified     :  2024/11/23  
-Comments          :      Added condition to not load templates
+Last modified      : 28/11/2024      
+Comments           : Changed join to load jobs for invoice entity as well
 ***************************************************************************/  
 --DECLARE @RoleID INT = 1  
 --DECLARE @UserID INT = 1  
@@ -357,7 +357,7 @@ and (@CreatedEndDate is null or @CreatedEndDate = '' OR CAST(P.DateAdded as Date
   
 and (@Zones is null or @Zones = '' OR P.EntityID IN (select DISTINCT EntityID from @EntityIDs))  
   
-and (@EntityName is Null OR @EntityName = '' OR E.Company LIKE '%'+@EntityName+'%' OR INVENT.Company LIKE '%'+@EntityName+'%')  
+and (@EntityName is Null OR @EntityName = '' OR (E.Company+' - ' +E.accountnum) LIKE '%'+@EntityName+'%' OR (INVENT.Company+' - ' +INVENT.accountnum) LIKE '%'+@EntityName+'%')  
   
 and (@HoldingCompany is Null OR @HoldingCompany = '' OR HOLENT.Company LIKE '%'+@HoldingCompany+'%')  
   

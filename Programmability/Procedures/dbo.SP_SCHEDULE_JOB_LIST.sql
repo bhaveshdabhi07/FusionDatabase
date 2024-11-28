@@ -35,8 +35,8 @@ AS
 Created by        :     Bhavesh Dabhi
 Created date      :     2019/06/18
 Last modified by  :     Bhavesh Dabhi
-Last modified     :     2024/11/23
-Comments          :     Added Sales Region Field
+Last modified      : 28/11/2024      
+Comments           : Changed join to load jobs for invoice entity as well
 ***************************************************************************/
 
 Declare @IsJobManager bit
@@ -215,14 +215,14 @@ SELECT
 	   (CASE WHEN V.JobAddress is not null AND RTRIM(LTRIM(V.JobAddress)) != '' THEN V.JobAddress ELSE V.Address END) as Address,
        V.DueDate as CustomerDueDate,
       (CASE WHEN @JobID is not null AND V.JobID = @JobID THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsDefault,
-	  dbo.JobHasActivity(V.JobID,@UserID,(CASE WHEN @IsAdmin = 1 OR @IsJobManager = 1 THEN CAST(1 as bit) ELSE @IsAdmin END)) as JobHasActivity,
 V.EntityID,
 (SELECT TOP 1 pc.EntityContactID FROM ProjContacts pc WHERE ProjectID = V.JobID) as EntityContactID,
 V.AdditionalDate1,
 V.AdditionalDate2,
 V.AdditionalDate3,
 V.DateCreated,
-V.SalesRegion
+V.SalesRegion,
+V.HoldingCompany
 from V_JOB_LIST V
 left join Projects p on V.CreatedFromProjectID = p.ProjectID
 where ISNULL(V.TechnicianIDS,'') != '' AND
@@ -253,7 +253,7 @@ and (@JobManagerID is null or @JobManagerID = '' OR CharIndex(',' + convert(varc
 and (@JobEngineerID is null or @JobEngineerID = '' OR V.JobID IN (select DISTINCT JobID from @EngineerJobIDs))
 and (@JobSubTypeID is null or @JobSubTypeID = '' OR CharIndex(',' + convert(varchar,V.JobSubTypeID ) +',' ,  ',' + @JobSubTypeID + ',') > 0)
 and (@Description is null or @Description = '' OR V.Description LIKE '%'+@Description+'%' OR V.ClientPO LIKE '%'+@Description+'%')
-and (@EntityName is Null OR @EntityName = '' OR V.Company LIKE '%'+@EntityName+'%' OR V.InvoiceEntity LIKE '%'+@EntityName+'%')
+and (@EntityName is Null OR @EntityName = '' OR (V.Company+' - ' +V.CompanyAccountNo) LIKE '%'+@EntityName+'%' OR (V.InvoiceEntity+' - ' +V.InvoiceEntityAccountNo) LIKE '%'+@EntityName+'%')
 and (@MachineDetails is null or @MachineDetails = '' OR V.JobID IN (select DISTINCT JobID from @JobIDs))
 and (@RNS is null or @RNS = '' OR V.JobID IN (select DISTINCT JobID from @JobIDs))
 GO
