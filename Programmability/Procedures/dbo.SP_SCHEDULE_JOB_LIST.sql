@@ -35,8 +35,8 @@ AS
 Created by        :     Bhavesh Dabhi
 Created date      :     2019/06/18
 Last modified by  :     Bhavesh Dabhi
-Last modified     :     2024/11/27
-Comments          :     Removed Job Linked Activity
+Last modified      : 28/11/2024      
+Comments           : Changed join to load jobs for invoice entity as well
 ***************************************************************************/
 
 Declare @IsJobManager bit
@@ -253,7 +253,7 @@ and (@JobManagerID is null or @JobManagerID = '' OR CharIndex(',' + convert(varc
 and (@JobEngineerID is null or @JobEngineerID = '' OR V.JobID IN (select DISTINCT JobID from @EngineerJobIDs))
 and (@JobSubTypeID is null or @JobSubTypeID = '' OR CharIndex(',' + convert(varchar,V.JobSubTypeID ) +',' ,  ',' + @JobSubTypeID + ',') > 0)
 and (@Description is null or @Description = '' OR V.Description LIKE '%'+@Description+'%' OR V.ClientPO LIKE '%'+@Description+'%')
-and (@EntityName is Null OR @EntityName = '' OR V.Company LIKE '%'+@EntityName+'%' OR V.InvoiceEntity LIKE '%'+@EntityName+'%')
+and (@EntityName is Null OR @EntityName = '' OR (V.Company+' - ' +V.CompanyAccountNo) LIKE '%'+@EntityName+'%' OR (V.InvoiceEntity+' - ' +V.InvoiceEntityAccountNo) LIKE '%'+@EntityName+'%')
 and (@MachineDetails is null or @MachineDetails = '' OR V.JobID IN (select DISTINCT JobID from @JobIDs))
 and (@RNS is null or @RNS = '' OR V.JobID IN (select DISTINCT JobID from @JobIDs))
 GO

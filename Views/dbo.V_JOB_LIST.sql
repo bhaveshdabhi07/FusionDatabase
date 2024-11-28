@@ -25,6 +25,7 @@ STUFF((SELECT Distinct ',' + CAST(jt.StaffID AS nvarchar(max)) [text()]
         .value('.','NVARCHAR(MAX)'),1,1,'') as TechnicianIDS,
 proj.EntityID,
 comp.Company,
+comp.accountnum as CompanyAccountNo,
 comp.Email,
 comp.Switchboard as MobileNo,
 proj.ProjectManagerID as JobManagerID,
@@ -110,6 +111,7 @@ v.VehicleRegNo + ISNULL(' - ' + v.VehicleMake,'') + ISNULL(' - ' + v.VehicleMode
 proj.Vehicle,
 proj.InvoiceEntityID,
 IE.Company as InvoiceEntity,
+IE.accountnum as InvoiceEntityAccountNo,
 cb.FirstName +' '+cb.Surname as CreatedBy,
 STUFF((SELECT Distinct ',' + CAST(jt.StaffID AS nvarchar(max)) [text()]
          FROM JobTechnician jt
