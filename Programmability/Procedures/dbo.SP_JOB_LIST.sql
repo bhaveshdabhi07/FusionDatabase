@@ -67,8 +67,8 @@ Recreated By      : Freddy
 Recreated Date    : 27/08/2021      
       
 Last modified by   : Bhavesh Dabhi       
-Last modified      : 25/11/2024      
-Comments           : Added sales region in the list
+Last modified      : 28/11/2024      
+Comments           : Changed join to load jobs for invoice entity as well
 ***************************************************************************/      
       
       
@@ -340,8 +340,7 @@ CREATE TABLE #TEMP
     JobTypeColor NVARCHAR(MAX),      
     JobSubTypeColor NVARCHAR(MAX),      
     CreatedByPicture NVARCHAR(MAX),      
-    PriorityColor NVARCHAR(MAX),      
-    JobHasActivity NVARCHAR(MAX),      
+    PriorityColor NVARCHAR(MAX),    
     ClientAvailableDays NVARCHAR(MAX),      
     StatusColour nvarchar(Max),      
     ReleaseDate Datetime,      
@@ -506,8 +505,7 @@ Select   DISTINCT
 	JTYPE.Colour as [JobTypeColor],      
 	isnull(JSTYPE.Colour,'#000000') as [JobSubTypeColor],      
 	CRBS.StaffPicture as [CreatedByPicture],      
-	PRIO.Colour as [PriorityColor],      
-	dbo.JobHasActivity(P.ProjectID,@UserID, @IsAdmin) as [JobHasActivity],      
+	PRIO.Colour as [PriorityColor],  
 	 STUFF((SELECT '~ ' +       
 	  STUFF(      
 	   ISNULL(',' + (case when Monday=1 then 'Mon' else null end), '') +       
@@ -627,7 +625,7 @@ Left Join Entity INVENT
 Left Join Projects PROJ      
 	ON P.CreatedFromProjectID = PROJ.ProjectID
 left join @tblEntityIDs UCM 
-	on e.EntityID=UCM.EntityID
+	on e.EntityID=UCM.EntityID OR P.InvoiceEntityID = UCM.EntityID
 Left Join (
 	 select 
 		JobID,
@@ -696,7 +694,7 @@ and (@ManufactureEndDate is null or @ManufactureEndDate = '' OR CAST(P.DateManuf
 and (@CreatedStartDate is null or @CreatedStartDate = '' OR CAST(P.DateAdded as Date) >= CAST(@CreatedStartDate as Date))      
 and (@CreatedEndDate is null or @CreatedEndDate = '' OR CAST(P.DateAdded as Date) <= CAST(@CreatedEndDate as Date))      
 and (@Zones is null or @Zones = '' OR P.EntityID IN (select DISTINCT EntityID from @EntityIDs))      
-and (@EntityName is Null OR @EntityName = '' OR (E.Company+' - ' +E.accountnum) LIKE '%'+@EntityName+'%' OR INVENT.Company LIKE '%'+@EntityName+'%')      
+and (@EntityName is Null OR @EntityName = '' OR (E.Company+' - ' +E.accountnum) LIKE '%'+@EntityName+'%' OR (INVENT.Company+' - ' +INVENT.accountnum) LIKE '%'+@EntityName+'%')      
 and (@HoldingCompany is Null OR @HoldingCompany = '' OR HOLENT.Company LIKE '%'+@HoldingCompany+'%')      
 and (@MachineDetails is null or @MachineDetails = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))      
 and (@RNS is null or @RNS = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs) OR   CONCAT(ED.Address1,' ',ED.Address2,' ',ED.Address3,' ',ED.city,' ',ED.country,' ',ED.code) LIKE '%'+@RNS+'%')      
