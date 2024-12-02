@@ -210,7 +210,6 @@ ISNULL(jt.Colour,'#000000') as JobTypeColor,
   (CASE WHEN @SignedOffStatusID IS NOT NULL     
   THEN ISNULL((select TOP 1 Date from JobStatus_Log where StatusID = @SignedOffStatusID AND JobID = P.ProjectID order by Date desc),P.SignOffDate)    
   ELSE P.SignOffDate END) as SignedOff, 
-   dbo.JobHasActivity(P.ProjectID,@UserID, @IsAdmin) as [JobHasActivity],    
  STUFF((SELECT '~ ' +     
   STUFF(    
    ISNULL(',' + (case when Monday=1 then 'Mon' else null end), '') +     
