@@ -405,11 +405,6 @@ FROM
 		ISNULL(EA.Address1,'') + ISNULL(', ' + EA.Address2,'') + ISNULL(', ' + EA.City,'') + ISNULL(', ' + EA.Province, '') + ISNULL(', ' + EA.Country,'') as [Address],
 		ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserId AND StatusID = LD.StatusID AND isListStatus = 1 AND ClassType = 'leadstatus' AND ((@EnableSalesboard = 'FALSE' AND LinkTo IS NULL) OR (@EnableSalesboard = 'TRUE' AND LinkTo = LD.SalesboardID))),
 					ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLevel AND StatusID = LD.StatusID AND isListStatus = 1 AND ClassType = 'leadstatus' AND ((@EnableSalesboard = 'FALSE' AND LinkTo IS NULL) OR (@EnableSalesboard = 'TRUE' AND LinkTo = LD.SalesboardID))),'#000000')) as StatusColor,
-		CASE WHEN ISNULL(OVDUE.Overdue,0) = 0 AND ISNULL(FUT.Future,0) = 0 THEN 'Orange'
-			WHEN ISNULL(OVDUE.Overdue,0) > 0 AND ISNULL(FUT.Future,0) > 0 THEN 'Purple'
-			WHEN ISNULL(OVDUE.Overdue,0) = 0 AND ISNULL(FUT.Future,0) > 0 THEN 'Green'
-			WHEN ISNULL(OVDUE.Overdue,0) > 0 AND ISNULL(FUT.Future,0) = 0 THEN 'Red'
-			ELSE 'Orange' END as LeadHasActivity,
 		CB.FirstName + ' ' + CB.Surname as CreatedByName,
 		CBS.StaffPicture as CreatedByPicture,
 		EN.VATnum as VatNo,
@@ -487,24 +482,6 @@ LEFT JOIN (Select MachineConfigID,MachineNumber,MachineDescription From MachineD
 		ON LD.EntityID = EA.EntityID
 	LEFT JOIN (Select EntityID,MAX(AddressType) as AddressType, MAX(Address1) as [Address1], MAX(Address2) as Address2, MAX(City) as City, MAX(Region) as Province, MAX(Country) as Country, MAX(Code) as Code, MAX(Address3) as Address3, MAX(Address4) as Address4 From EntityAddress Group By EntityID) EAA
 		ON LD.EntityID = EAA.EntityID
-	Left Join (Select SUM(OverDue) as OverDue, LeadID From (
-				Select COUNT(*) as [OverDue], LeadID From CallLog Where ISNULL(IsComplete,0) = 0 AND ApptDate <= GetDate() AND (@IsAdmin = 1 OR UserID = @UserId) Group By LeadID
-				UNION ALL
-				Select COUNT(*), LeadID From Appointment Where ISNULL(Held,0) = 0 AND [Date] <= GetDate() AND (@IsAdmin = 1 OR ForUserID = @UserID) Group By LeadID
-				UNION ALL
-				Select Count(*), LeadID From Activity Where ISNULL(isComplete,0) = 0 AND [DateAction] <= GetDate() AND (@IsAdmin = 1 OR UserID = @UserID) Group By LeadID)A
-				Group By A.LeadID) OVDUE
-		ON LD.LeadID = OVDUE.LeadID
-	Left Join (Select SUM(Future) as Future, LeadID From (
-				Select COUNT(*) as Future, LeadID From CallLog Where ISNULL(isComplete,0) = 0 AND Apptdate > GetDate() AND (@IsAdmin = 1 OR UserID = @UserID) Group By LeadID
-				UNION ALL
-				Select COUNT(*) as Future, LeadID From Appointment Where ISNULL(Held,0) = 0 AND [Date] > GetDate() AND (@IsAdmin = 1 OR ForUserID = @UserID) Group By LeadID
-				UNION ALL
-				Select COUNT(*) as Future, LeadID From Activity Where ISNULL(isComplete,0) = 0 AND [DateAction] > GetDate() AND (@IsAdmin = 1 OR UserID = @UserID) Group By LeadID
-				)A
-				Group By A.LeadID) FUT
-		ON LD.LeadID = FUT.LeadID
-
 	LEFT JOIN (SELECT LEADID,MAX([Date]) as Date FROM LeadStatusLog GROUP BY LeadID) TopStatLog
 		ON TopStatLog.LeadID = LD.LeadID
 	Left Join @ProductLists P
@@ -732,11 +709,6 @@ SELECT
 	ISNULL(EA.Address1,'') + ISNULL(', ' + EA.Address2,'') + ISNULL(', ' + EA.City,'') + ISNULL(', ' + EA.Province, '') + ISNULL(', ' + EA.Country,'') as [Address],
 	ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserId AND StatusID = LD.StatusID AND isListStatus = 1 AND ClassType = 'leadstatus' AND ((@EnableSalesboard = 'FALSE' AND LinkTo IS NULL) OR (@EnableSalesboard = 'TRUE' AND LinkTo = LD.SalesboardID))),
 				ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLevel AND StatusID = LD.StatusID AND isListStatus = 1 AND ClassType = 'leadstatus' AND ((@EnableSalesboard = 'FALSE' AND LinkTo IS NULL) OR (@EnableSalesboard = 'TRUE' AND LinkTo = LD.SalesboardID))),'#000000')) as StatusColor,
-	CASE WHEN ISNULL(OVDUE.Overdue,0) = 0 AND ISNULL(FUT.Future,0) = 0 THEN 'Orange'
-		WHEN ISNULL(OVDUE.Overdue,0) > 0 AND ISNULL(FUT.Future,0) > 0 THEN 'Purple'
-		WHEN ISNULL(OVDUE.Overdue,0) = 0 AND ISNULL(FUT.Future,0) > 0 THEN 'Green'
-		WHEN ISNULL(OVDUE.Overdue,0) > 0 AND ISNULL(FUT.Future,0) = 0 THEN 'Red'
-		ELSE 'Orange' END as LeadHasActivity,
 	CB.FirstName + ' ' + CB.Surname as CreatedByName,
 	CBS.StaffPicture as CreatedByPicture,
 	ISNULL(sb.Value,'') as Salesboard,
@@ -801,23 +773,6 @@ LEFT JOIN (Select LeadID,MAX(MachineID) as MachineID From LeadMachine group by L
 LEFT JOIN (Select MachineConfigID,MachineNumber,MachineDescription From MachineDetails) machine ON lm.MachineID = machine.MachineConfigID
 LEFT JOIN (Select EntityID, MAX(Address1) as [Address1], MAX(Address2) as Address2, MAX(City) as City, MAX(Region) as Province, MAX(Country) as Country From EntityAddress Where AddressType LIKE '%Physical%' Group By EntityID) EA
 	ON LD.EntityID = EA.EntityID
-Left Join (Select SUM(OverDue) as OverDue, LeadID From (
-			Select COUNT(*) as [OverDue], LeadID From CallLog Where ISNULL(IsComplete,0) = 0 AND ApptDate <= GetDate() AND (@IsAdmin = 1 OR UserID = @UserId) Group By LeadID
-			UNION ALL
-			Select COUNT(*), LeadID From Appointment Where ISNULL(Held,0) = 0 AND [Date] <= GetDate() AND (@IsAdmin = 1 OR ForUserID = @UserID) Group By LeadID
-			UNION ALL
-			Select Count(*), LeadID From Activity Where ISNULL(isComplete,0) = 0 AND [DateAction] <= GetDate() AND (@IsAdmin = 1 OR UserID = @UserID) Group By LeadID)A
-			Group By A.LeadID) OVDUE
-	ON LD.LeadID = OVDUE.LeadID
-Left Join (Select SUM(Future) as Future, LeadID From (
-			Select COUNT(*) as Future, LeadID From CallLog Where ISNULL(isComplete,0) = 0 AND Apptdate > GetDate() AND (@IsAdmin = 1 OR UserID = @UserID) Group By LeadID
-			UNION ALL
-			Select COUNT(*) as Future, LeadID From Appointment Where ISNULL(Held,0) = 0 AND [Date] > GetDate() AND (@IsAdmin = 1 OR ForUserID = @UserID) Group By LeadID
-			UNION ALL
-			Select COUNT(*) as Future, LeadID From Activity Where ISNULL(isComplete,0) = 0 AND [DateAction] > GetDate() AND (@IsAdmin = 1 OR UserID = @UserID) Group By LeadID
-			)A
-			Group By A.LeadID) FUT
-	ON LD.LeadID = FUT.LeadID
 LEFT JOIN (SELECT LEADID,MAX([Date]) as Date FROM LeadStatusLog GROUP BY LeadID) TopStatLog
 	ON TopStatLog.LeadID = LD.LeadID
 Left Join @ProductLists P
