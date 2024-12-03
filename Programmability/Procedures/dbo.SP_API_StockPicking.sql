@@ -14,7 +14,9 @@ CREATE PROCEDURE [dbo].[SP_API_StockPicking]
 @FilterPickerUserID int = 0,
 @FilterCheckerUserID int = 0,
 @FilterAvailableOnly bit = 1,
-@Zone varchar(1000) = ''
+@Zone varchar(1000) = '',
+@DateFrom datetime = NULL,
+@DateTo datetime = NULL
 )
 
 AS
@@ -36,6 +38,9 @@ AS
 --DECLARE @FilterPickerUserID int = 0
 --DECLARE @FilterCheckerUserID int = 0
 --DECLARE @FilterAvailableOnly bit = 1
+--DECLARE @Zone varchar(1000) = ''
+--DECLARE @DateFrom datetime = NULL
+--DECLARE @DateTo datetime = NULL
 
 
 --cv_Acc_PickingSlip_Man
@@ -115,6 +120,7 @@ AND DM.DocStatus in ('Accepted', 'Completed')
 AND isnull(DD.ComponentOfLineID ,0) = 0
 AND isnull(STK.IsTangible,0) = 1
 AND isnull(DM.Archived,0) = 0
+AND ((@DateFrom IS NULL OR @DateTo IS NULL) OR DM.DateCompleted BETWEEN @DateFrom AND @DateTo)
 GROUP BY DD.DocID , isnull(DM.DueDate,DM.DateCreated),DD.StockID, DD.ContainerID,DM.DocNo, DM.DocType, DM.ClientPO,DM.Descr, DM.Memo, ISNULL(DM.Delivery, 0),
 DM.Address, EZ.ZoneName, DM.City, DM.Region, DM.Country, DM.Code,ISNULL(DM.DueDate, DM.DateCompleted), DM.ETA, DM.SalesRepID, DM.DateCreated, DM.EntityID,DM.DivisionID
 
@@ -158,6 +164,7 @@ AND isnull(DD.ComponentOfLineID ,0) = 0
 AND isnull(STK.IsTangible,0) = 1
 AND (DMi.DocType = 'Sales Order' OR DMii.DocType = 'Sales Order')
 AND CASE WHEN DMii.DocType = 'Sales Order' THEN isnull(DMii.Archived,0) ELSE CASE WHEN DMi.DocType = 'Sales Order' THEN isnull(DMi.Archived,0) END END = 0
+AND ((@DateFrom IS NULL OR @DateTo IS NULL) OR DM.DateCompleted BETWEEN @DateFrom AND @DateTo)
 GROUP BY CASE WHEN DMii.DocType = 'Sales Order' THEN DMii.DocID ELSE CASE WHEN DMi.DocType = 'Sales Order' THEN DMi.DocID END END  , isnull(DM.DueDate,DM.DateCreated),DD.StockID, DD.ContainerID, DM.EntityID,DM.DivisionID
 ) A
 GROUP BY DocID, StockID,  ContainerID,EntityID,DivisionID
