@@ -1,5 +1,6 @@
-﻿
-ALTER   PROCEDURE [dbo].[SP_Document_Flow_Trigger]
+﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
+GO
+CREATE PROCEDURE [dbo].[SP_Document_Flow_Trigger]
 (
     @TriggerDocument varchar(255),
     @TriggerDocID Bigint,
