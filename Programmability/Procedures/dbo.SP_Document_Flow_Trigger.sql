@@ -1,6 +1,5 @@
-﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
-GO
-CREATE PROCEDURE [dbo].[SP_Document_Flow_Trigger]
+﻿
+ALTER   PROCEDURE [dbo].[SP_Document_Flow_Trigger]
 (
     @TriggerDocument varchar(255),
     @TriggerDocID Bigint,
@@ -12,9 +11,9 @@ AS
 
 --Created by		:      Hal Fynn
 --Created date      :      2016/09/20 14:58 
---Modified by		:      Bhavesh Dabhi
---Last modified     :      2024/11/15
---Comment			:	   Added Active condition in the document flow
+--Modified by		:      Freddy Schlechter
+--Last modified     :      2024/12/04
+--Comment			:	   Fixed Doc Type on B2BQuotes
 
 /*
 --SP Test Params
@@ -375,7 +374,7 @@ Get the trigger documents details and put it into a generic Master table:
         )
         SELECT DM.DocID,
                DM.DocID,
-               'Quote' as [DocType],
+               @TriggerDocument as [DocType],
                DM.DocStatus,
                @CreatedBy as [CreatedBy],
                @CreatedBy as [SalesRepiID],
@@ -412,7 +411,7 @@ Get the trigger documents details and put it into a generic Master table:
         FROM COST_ESTIMATE_MASTER DM
             LEFT JOIN
             (SELECT * FROM DocumentFlow WHERE DocumentFlowID = @DocumentFlowID) DF
-                ON 'Quote' like DF.TriggerDocument
+                ON @TriggerDocument like DF.TriggerDocument
                    AND DM.DocStatus = DF.TriggerStatus
             LEFT JOIN
             (
@@ -3868,4 +3867,3 @@ END
 
 --SET ANSI_WARNINGS ON
 SET NOCOUNT OFF
-GO
