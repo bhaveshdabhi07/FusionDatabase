@@ -24,7 +24,8 @@ AS
 --Created by : Hal Fynn
 --Created date : 2018/10/11 14:48
 --Last modified by : Freddy Schlechter
---Last modified : 2020/06/18 11:35
+--Last modified : 2024/12/04 13:07
+--Comments : Added DateCompleted
 
 --DECLARE @UserID int = 1
 --DECLARE @DisplaySummary bit = 1
@@ -194,7 +195,6 @@ CONVERT(VARCHAR,E.Company) AS [Client],
 CONVERT(VARCHAR,DD.[DeliveryAddress]) AS [DeliveryAddress],
 CONVERT(VARCHAR,DD.[Zone]) as [Zone],
 CONVERT(VARCHAR,DD.[DeliveryDate]) AS [DeliveryDate],
-CONVERT(VARCHAR,DD.[DateCompleted]) as [DocumentDate],
 CONVERT(VARCHAR,U.[SalesRep]) AS [SalesRep],
 stf.[StaffPicture] as [SalesRepPic],
 CONVERT(VARCHAR,DD.[DateCreated]) AS [DateCreated],
@@ -205,7 +205,8 @@ sum(isnull(SC.[Qty In Container],0)) AS [QtyInContainer],
 CONVERT(DECIMAL,sum(DD.[TotalExVAT])) as [TotalExVAT],
 CONVERT(DECIMAL,sum(DD.[TotalInclVAT])) as [TotalInclVAT],
 ISNULL(STK.RequiresBatchNo,0) as RequiresBatchNo,
-ISNULL(STK.RequiresScanning,0) as RequiresScanning
+ISNULL(STK.RequiresScanning,0) as RequiresScanning,
+CONVERT(VARCHAR,DD.[DateCompleted]) as [DocumentDate]
 FROM #OnSalesOrder DD
 LEFT JOIN (SELECT StockID,StockCode,StockDescription,SoldBy,StockType,SubTypeID,IsTangible,IsHidden,RequiresScanning,RequiresBatchNo  FROM AccStock) STK
 ON DD.StockID = STK.StockID
@@ -316,7 +317,8 @@ DD.[SalesOrderQtyOutstanding] AS [QtyToPick],
 ISNULL([Qty In Container], 0) - sum(ISNULL(SO.[SalesOrderQtyOutstanding], 0)) AS [Available],
 isnull(SC.[Qty In Container],0) AS [QtyInContainer],
 ISNULL(STK.RequiresBatchNo,0) as RequiresBatchNo,
-ISNULL(STK.RequiresScanning,0) as RequiresScanning
+ISNULL(STK.RequiresScanning,0) as RequiresScanning,
+CONVERT(VARCHAR,DD.[DateCompleted]) as [DocumentDate]
 FROM #OnSalesOrder DD
 LEFT JOIN (SELECT StockID, CASE WHEN isnull(Barcode,'') ='' THEN StockCode ELSE Barcode END as [StockCode],StockDescription,SoldBy,StockType,SubTypeID,IsTangible,IsHidden, DefaultBinName,RequiresScanning,RequiresBatchNo  FROM AccStock) STK
 ON DD.StockID = STK.StockID
@@ -401,7 +403,8 @@ SB.BatchNumber,
 STK.DefaultBinName ,
 DD.[SalesOrderQtyOutstanding],
 STK.RequiresBatchNo,
-STK.RequiresScanning
+STK.RequiresScanning,
+DD.[DateCompleted]
 HAVING SUM(ISNULL(DD.[SalesOrderQtyOutstanding], 0)) > 0
 ORDER BY DD.DueDate , DD.DocNo, STK.StockCode
 
