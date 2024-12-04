@@ -24,7 +24,8 @@ AS
 --Created by : Hal Fynn
 --Created date : 2018/10/11 14:48
 --Last modified by : Freddy Schlechter
---Last modified : 2020/06/18 11:35
+--Last modified : 2024/12/04 13:07
+--Comments : Added DateCompleted
 
 --DECLARE @UserID int = 1
 --DECLARE @DisplaySummary bit = 1
@@ -67,6 +68,7 @@ CREATE Table #OnSalesOrder
 [CollectDeliver] varchar(50),
 [DeliveryAddress] varchar(8000),
 [DeliveryDate] varchar(20),
+[DateCompleted] varchar(20),
 [Zone] varchar(1000),
 [SalesRepID] int,
 [DateCreated] varchar(20),
@@ -82,7 +84,7 @@ CREATE NONCLUSTERED INDEX [IX_PickingContainer] ON #OnSalesOrder ([ContainerID] 
 INSERT INTO #OnSalesOrder
 SELECT DocID, max(LineID),DivisionID, StockID,max(BatchID),  ContainerID, sum(isnull([SOQty],0) - isnull([DNQty],0))  as [SalesOrderQtyOutstanding],
 max([DocType]), EntityID,max([DocNo]), max([ClientOrder]),MAx([OrderDescription]),max([Notes]),max([CollectDeliver]),
-max([DeliveryAddress]),max([Delivery Date]),max([Zone]),max([SalesRepID]),max([DateCreated]),max([DueDate]),max([TotalExVAT]), max([TotalInclVAT])
+max([DeliveryAddress]),max([Delivery Date]),max([DateCompleted]),max([Zone]),max([SalesRepID]),max([DateCreated]),max([DueDate]),max([TotalExVAT]), max([TotalInclVAT])
 FROM
 (
 SELECT DD.DocID,
@@ -103,6 +105,7 @@ CASE WHEN ISNULL(DM.Delivery, 0) = 0 THEN 'Collection' ELSE 'Delivery'END AS [Co
 REPLACE(ISNULL(DM.[Address],'') + ', ' + ISNULL(DM.City,'') + ', ' + ISNULL(DM.Region,'') + ', ' + ISNULL(DM.Country,'') + ', ' + ISNULL(DM.Code,''), ', , ', '') AS [DeliveryAddress],
 ISNULL(EZ.ZoneName,'') as [Zone],
 CONVERT(VARCHAR, DM.ETA, 120) AS [Delivery Date],
+CONVERT(VARCHAR, DM.DateCompleted,120) as [DateCompleted],
 DM.SalesRepID,
 CONVERT(VARCHAR, ISNULL(DM.DateCreated, getdate()),111) AS [DateCreated],
 CONVERT(VARCHAR, ISNULL(DM.DueDate, DM.DateCompleted), 111) AS [DueDate],
@@ -122,7 +125,7 @@ AND isnull(STK.IsTangible,0) = 1
 AND isnull(DM.Archived,0) = 0
 AND ((@DateFrom IS NULL OR @DateTo IS NULL) OR DM.DateCompleted BETWEEN @DateFrom AND @DateTo)
 GROUP BY DD.DocID , isnull(DM.DueDate,DM.DateCreated),DD.StockID, DD.ContainerID,DM.DocNo, DM.DocType, DM.ClientPO,DM.Descr, DM.Memo, ISNULL(DM.Delivery, 0),
-DM.Address, EZ.ZoneName, DM.City, DM.Region, DM.Country, DM.Code,ISNULL(DM.DueDate, DM.DateCompleted), DM.ETA, DM.SalesRepID, DM.DateCreated, DM.EntityID,DM.DivisionID
+DM.Address, EZ.ZoneName, DM.City, DM.Region, DM.Country, DM.Code,ISNULL(DM.DueDate, DM.DateCompleted), DM.ETA, DM.SalesRepID, DM.DateCreated, DM.EntityID,DM.DivisionID, DM.DateCompleted
 
 UNION ALL
 
@@ -144,6 +147,7 @@ null AS [CollectDeliver],
 null AS [DeliveryAddress],
 null as [Zone],
 null AS [Delivery Date],
+null as [DateCompleted],
 null as [SalesRepID],
 null AS [DateCreated],
 null AS [DueDate],
@@ -201,7 +205,8 @@ sum(isnull(SC.[Qty In Container],0)) AS [QtyInContainer],
 CONVERT(DECIMAL,sum(DD.[TotalExVAT])) as [TotalExVAT],
 CONVERT(DECIMAL,sum(DD.[TotalInclVAT])) as [TotalInclVAT],
 ISNULL(STK.RequiresBatchNo,0) as RequiresBatchNo,
-ISNULL(STK.RequiresScanning,0) as RequiresScanning
+ISNULL(STK.RequiresScanning,0) as RequiresScanning,
+CONVERT(VARCHAR,DD.[DateCompleted]) as [DocumentDate]
 FROM #OnSalesOrder DD
 LEFT JOIN (SELECT StockID,StockCode,StockDescription,SoldBy,StockType,SubTypeID,IsTangible,IsHidden,RequiresScanning,RequiresBatchNo  FROM AccStock) STK
 ON DD.StockID = STK.StockID
@@ -268,7 +273,8 @@ DD.[DeliveryAddress],
 DD.[Zone],
 DD.DeliveryDate,
 STK.RequiresBatchNo,
-STK.RequiresScanning
+STK.RequiresScanning,
+DD.[DateCompleted]
 HAVING SUM(ISNULL(DD.[SalesOrderQtyOutstanding], 0)) > 0
 --{having}
 ORDER BY  DD.DueDate , DD.DocNo
@@ -311,7 +317,8 @@ DD.[SalesOrderQtyOutstanding] AS [QtyToPick],
 ISNULL([Qty In Container], 0) - sum(ISNULL(SO.[SalesOrderQtyOutstanding], 0)) AS [Available],
 isnull(SC.[Qty In Container],0) AS [QtyInContainer],
 ISNULL(STK.RequiresBatchNo,0) as RequiresBatchNo,
-ISNULL(STK.RequiresScanning,0) as RequiresScanning
+ISNULL(STK.RequiresScanning,0) as RequiresScanning,
+CONVERT(VARCHAR,DD.[DateCompleted]) as [DocumentDate]
 FROM #OnSalesOrder DD
 LEFT JOIN (SELECT StockID, CASE WHEN isnull(Barcode,'') ='' THEN StockCode ELSE Barcode END as [StockCode],StockDescription,SoldBy,StockType,SubTypeID,IsTangible,IsHidden, DefaultBinName,RequiresScanning,RequiresBatchNo  FROM AccStock) STK
 ON DD.StockID = STK.StockID
@@ -396,7 +403,8 @@ SB.BatchNumber,
 STK.DefaultBinName ,
 DD.[SalesOrderQtyOutstanding],
 STK.RequiresBatchNo,
-STK.RequiresScanning
+STK.RequiresScanning,
+DD.[DateCompleted]
 HAVING SUM(ISNULL(DD.[SalesOrderQtyOutstanding], 0)) > 0
 ORDER BY DD.DueDate , DD.DocNo, STK.StockCode
 
