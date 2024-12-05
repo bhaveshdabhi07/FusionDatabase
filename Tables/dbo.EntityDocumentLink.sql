@@ -2,6 +2,12 @@
   [ID] [int] IDENTITY,
   [EntityDocumentID] [int] NOT NULL,
   [LinkEntityDocumentID] [int] NULL,
+  [DebtorMasterID] [bigint] NULL,
+  [DebtorDetailID] [bigint] NULL,
+  [CreditorMasterID] [bigint] NULL,
+  [CreditorDetailID] [bigint] NULL,
+  [CostEstimateMasterID] [bigint] NULL,
+  [CostEstimateDetailID] [bigint] NULL,
   PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
@@ -13,4 +19,28 @@ GO
 
 ALTER TABLE [dbo].[EntityDocumentLink]
   ADD CONSTRAINT [FK_EntityDocumentGroup_EntityDocument2] FOREIGN KEY ([LinkEntityDocumentID]) REFERENCES [dbo].[EntityDocument] ([EntityDocumentID])
+GO
+
+ALTER TABLE [dbo].[EntityDocumentLink]
+  ADD CONSTRAINT [FK_EntityDocumentID_CostEstimateDetailID] FOREIGN KEY ([CostEstimateDetailID]) REFERENCES [dbo].[COST_ESTIMATE_DETAIL] ([LineID])
+GO
+
+ALTER TABLE [dbo].[EntityDocumentLink]
+  ADD CONSTRAINT [FK_EntityDocumentID_CostEstimateMasterID] FOREIGN KEY ([CostEstimateMasterID]) REFERENCES [dbo].[COST_ESTIMATE_MASTER] ([DocID])
+GO
+
+ALTER TABLE [dbo].[EntityDocumentLink]
+  ADD CONSTRAINT [FK_EntityDocumentID_CreditorDetailID] FOREIGN KEY ([CreditorDetailID]) REFERENCES [dbo].[CREDITOR_DETAIL] ([LineID])
+GO
+
+ALTER TABLE [dbo].[EntityDocumentLink]
+  ADD CONSTRAINT [FK_EntityDocumentID_CreditorMasterID] FOREIGN KEY ([CreditorMasterID]) REFERENCES [dbo].[CREDITOR_MASTER] ([DocID])
+GO
+
+ALTER TABLE [dbo].[EntityDocumentLink]
+  ADD CONSTRAINT [FK_EntityDocumentID_DebtorDetailID] FOREIGN KEY ([DebtorDetailID]) REFERENCES [dbo].[DEBTOR_DETAIL] ([LineID])
+GO
+
+ALTER TABLE [dbo].[EntityDocumentLink]
+  ADD CONSTRAINT [FK_EntityDocumentID_DebtorMasterID] FOREIGN KEY ([DebtorMasterID]) REFERENCES [dbo].[DEBTOR_MASTER] ([DocID])
 GO
