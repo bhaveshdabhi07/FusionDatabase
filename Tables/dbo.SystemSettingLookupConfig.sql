@@ -1,8 +1,8 @@
 ﻿CREATE TABLE [dbo].[SystemSettingLookupConfig] (
   [ID] [int] IDENTITY,
-  [SystemSettingID] [int] NULL,
-  [LookupID] [int] NULL,
-  [Value] [nvarchar](max) NULL,
+  [SystemSettingID] [int] NOT NULL,
+  [LookupID] [int] NOT NULL,
+  [SettingValue] [nvarchar](max) NULL,
   CONSTRAINT [PK_OnboardDivisionStatusSettingMapping] PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]

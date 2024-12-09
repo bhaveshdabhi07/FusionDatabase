@@ -58,7 +58,7 @@ begin try
 
 	IF(@EnableDivisionUserlevellink = 'TRUE')
 	BEGIN
-		set @ConvertInterviewStatus = (select TOP 1 dss.[Value] from SystemSettingLookupConfig dss 
+		set @ConvertInterviewStatus = (select TOP 1 dss.SettingValue from SystemSettingLookupConfig dss 
 		join SystemSetting ss on dss.SystemSettingID = ss.Id where ss.SettingName = 'STATUS_FOR_CONVERT' AND dss.LookupID = @DefaultDivision)
 	END
 
