@@ -11,8 +11,8 @@ as
 Created by        :     
 Created date      :     
 Last modified by  :     Bhavesh Dabhi 
-Last modified     :     2024/09/17
-Comments		  :		Added division condition for system setting
+Last modified     :     2024/12/09
+Comments		  :		Changed Table name
 ***************************************************************************/
 Begin
 Declare @StaffID int
@@ -58,8 +58,8 @@ begin try
 
 	IF(@EnableDivisionUserlevellink = 'TRUE')
 	BEGIN
-		set @ConvertInterviewStatus = (select TOP 1 SettingValue from OnboardDivisionStatusSettingMapping dss 
-		join SystemSetting ss on dss.SystemSettingID = ss.Id where ss.SettingName = 'STATUS_FOR_CONVERT' AND dss.DivisionID = @DefaultDivision)
+		set @ConvertInterviewStatus = (select TOP 1 dss.[Value] from SystemSettingLookupConfig dss 
+		join SystemSetting ss on dss.SystemSettingID = ss.Id where ss.SettingName = 'STATUS_FOR_CONVERT' AND dss.LookupID = @DefaultDivision)
 	END
 
 	IF(ISNULL(@ConvertInterviewStatus,'') = '')
