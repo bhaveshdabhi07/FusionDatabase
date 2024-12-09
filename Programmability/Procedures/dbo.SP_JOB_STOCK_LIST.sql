@@ -158,7 +158,9 @@ Qty float,
 PriceEx float,
 Status varchar(500),
 JobName varchar(500),
-CompanyName varchar(500)
+CompanyName varchar(500),
+StockDescription varchar(500),
+Comments varchar(500)
 )
 
 Insert Into #JobsView
@@ -171,7 +173,9 @@ js.Qty as Qty,
 js.PriceEx as PriceEx,
 st.Value as JobStatus,
 proj.ProjectName as JobName,
-comp.Company as CompanyName
+comp.Company as CompanyName,
+js.StockDescription,
+js.Comments
 from Projects proj
 LEFT JOIN Job_Stock js on proj.ProjectID = js.ProjectID
 left join lookup st on proj.ProjectStateID = st.LookupID
