@@ -6,9 +6,9 @@ AS
 --/***************************************************************************                  
 --Created by        :     Bhavesh Dabhi                  
 --Created date      :     2024/03/15                  
---Last modified by  :     Mubin Saiyed  
---Last modified     :     2024/08/27                 
---Comments   :     Added BirthDate and Mobile Number in ContactDetails Name for only B2B     
+--Last modified by  :     Hemendra
+--Last modified     :     2024/12/06                 
+--Comments   :            Added ContactName    
 --***************************************************************************/          
 --DECLARE @DocID int = 83388    
 DECLARE @DisplayAccountNumber varchar(50)= (select SettingValue from SystemSetting where SettingName = 'DISPLAY_ACCOUNT_NUMBER_WITH_COMPANY')    
@@ -144,9 +144,11 @@ quotefor.Value as QuoteFor,
 ot.Value  as OrderType,
 ot1.Value  as OrderType2,
 qsl.Value  as QuoteSource,
-concat(cr.FirstName , ' ' , cr.Surname) as CreatedByName
+concat(cr.FirstName , ' ' , cr.Surname) as CreatedByName,
+(ent_cont.FirstName + ' ' + ent_cont.Surname) as ContactName
 from COST_ESTIMATE_MASTER d                
 join Entity cl on d.EntityID = cl.EntityID      
+left join EntityContact ent_cont on d.AttentionOf = ent_cont.EntityContactID  
 left join AccASSET ass on d.MasterAssetID = ass.AssetID    
 left join AccStock assstk on ass.StockID = assstk.StockID    
 LEFT join COST_ESTIMATE_DETAIL qi on d.DocID = qi.DocID      
