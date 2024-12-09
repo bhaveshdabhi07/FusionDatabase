@@ -14,6 +14,7 @@
   [isDocUploadRequired] [bit] NULL,
   [UseCustomColor] [bit] NULL,
   [Label] [nvarchar](1000) NULL,
+  [IsDisabled] [bit] NULL,
   CONSTRAINT [PK_LeadStatusViewColumn] PRIMARY KEY CLUSTERED ([StatusViewColumnID])
 )
 ON [PRIMARY]
