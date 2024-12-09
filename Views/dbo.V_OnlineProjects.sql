@@ -69,7 +69,9 @@ P.PositionID,
 pp.Value as PositionName,
 ISNULL(pp.Colour,'#000000') as ProjectPositionColor,
 p.SalesRegionID,
-en.LastContactedDate
+en.LastContactedDate,
+p.ProjectSubTypeID,
+psp.Value as ProjectSubType
 FROM Projects P
 LEFT JOIN Entity EN ON P.EntityID = EN.EntityID
 LEFT JOIN EntityContact EC ON P.EntityContactID = EC.EntityContactID
@@ -82,6 +84,6 @@ LEFT JOIN Lookup prc on P.ProjectReportCategoryID = prc.LookupID
 LEFT JOIN Lookup pp on P.PositionID = pp.LookupID
 Left Join (Select SUM(HoursDone) as NonBill, ProjectID From Timesheet Where NeedInvoice IN (1,4) Group By ProjectID) NB
 ON P.ProjectID = NB.ProjectID
-
+LEFT JOIN Lookup psp on P.ProjectSubTypeID = psp.LookupID
 where ISNULL(P.isJob,0) = 0
 GO
