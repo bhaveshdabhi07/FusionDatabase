@@ -208,7 +208,7 @@ ISNULL(STK.RequiresBatchNo,0) as RequiresBatchNo,
 ISNULL(STK.RequiresScanning,0) as RequiresScanning,
 CONVERT(VARCHAR,DD.[DateCompleted]) as [DocumentDate]
 FROM #OnSalesOrder DD
-LEFT JOIN (SELECT StockID,StockCode,StockDescription,SoldBy,StockType,SubTypeID,IsTangible,IsHidden,RequiresScanning,RequiresBatchNo  FROM AccStock) STK
+LEFT JOIN (SELECT StockID,StockCode,StockDescription,SoldBy,StockType,SubTypeID,IsTangible,IsHidden,ISNULL(RequiresScanning,0) as [RequiresScanning],ISNULL(RequiresBatchNo,0) as [RequiresBatchNo]  FROM AccStock) STK
 ON DD.StockID = STK.StockID
 LEFT JOIN (SELECT accountnum,EntityID,Company FROM Entity) E
 ON DD.EntityID = E.EntityID
@@ -320,7 +320,7 @@ ISNULL(STK.RequiresBatchNo,0) as RequiresBatchNo,
 ISNULL(STK.RequiresScanning,0) as RequiresScanning,
 CONVERT(VARCHAR,DD.[DateCompleted]) as [DocumentDate]
 FROM #OnSalesOrder DD
-LEFT JOIN (SELECT StockID, CASE WHEN isnull(Barcode,'') ='' THEN StockCode ELSE Barcode END as [StockCode],StockDescription,SoldBy,StockType,SubTypeID,IsTangible,IsHidden, DefaultBinName,RequiresScanning,RequiresBatchNo  FROM AccStock) STK
+LEFT JOIN (SELECT StockID, CASE WHEN isnull(Barcode,'') ='' THEN StockCode ELSE Barcode END as [StockCode],StockDescription,SoldBy,StockType,SubTypeID,IsTangible,IsHidden, DefaultBinName,ISNULL(RequiresScanning,0) as [RequiresScanning],ISNULL(RequiresBatchNo,0) as RequiresBatchNo  FROM AccStock) STK
 ON DD.StockID = STK.StockID
 LEFT JOIN (SELECT accountnum,EntityID,Company FROM Entity) E
 ON DD.EntityID = E.EntityID
