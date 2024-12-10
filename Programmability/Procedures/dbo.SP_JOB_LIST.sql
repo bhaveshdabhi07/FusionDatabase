@@ -66,9 +66,9 @@ Initially Created date      :     2019/06/17
 Recreated By      : Freddy       
 Recreated Date    : 27/08/2021      
       
-Last modified by   : Bhavesh Dabhi 
-Last modified      : 28/11/2024      
-Comments           : Changed join to load jobs for invoice entity as well
+Last modified by   : Bhavesh Dabhi       
+Last modified      : 10/12/2024      
+Comments           : Added job type condition to load job statuses
 ***************************************************************************/      
       
       
@@ -629,17 +629,19 @@ left join @tblEntityIDs UCM
 Left Join (
 	 select 
 		JobID,
-		MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END) AS JobStartDate,
-		MAX(CASE WHEN jl.StatusID = @StopStatusID THEN Date END) AS JobStopDate,
-		(MAX(CASE WHEN jl.StatusID = @StopStatusID THEN Date END)-MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END)) AS JobDurationDate,
-		(MAX(CASE WHEN jl.StatusID = @StopStatusID THEN Date END)-MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END)) AS JobResponseDate,
-		CAST(DATEDIFF(HOUR, MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END), MAX(CASE WHEN jl.StatusID = @StopStatusID THEN Date END)) AS VARCHAR(10)) + ' hrs ' +
-			CAST(DATEDIFF(MINUTE, MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END), MAX(CASE WHEN jl.StatusID = @StopStatusID THEN Date END)) % 60 AS VARCHAR(10)) + ' min' AS JobDuration,
-		CAST(DATEDIFF(HOUR, jb.DateAdded, MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END)) AS VARCHAR(10)) + ' hrs ' +
-			CAST(DATEDIFF(MINUTE, jb.DateAdded, MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END)) % 60 AS VARCHAR(10)) + ' min' AS JobResponse
+		MIN(CASE WHEN jl.StatusID = (CASE WHEN @EnableJobTypeConfig != 'TRUE' THEN @StartStatusID ELSE ISNULL(strtstat.SettingValue,@StartStatusID) END) THEN Date END) AS JobStartDate,
+		MAX(CASE WHEN jl.StatusID = (CASE WHEN @EnableJobTypeConfig != 'TRUE' THEN @StopStatusID ELSE ISNULL(stopstat.SettingValue,@StopStatusID) END) THEN Date END) AS JobStopDate,
+		(MAX(CASE WHEN jl.StatusID = (CASE WHEN @EnableJobTypeConfig != 'TRUE' THEN @StopStatusID ELSE ISNULL(stopstat.SettingValue,@StopStatusID) END) THEN Date END)-MIN(CASE WHEN jl.StatusID = (CASE WHEN @EnableJobTypeConfig != 'TRUE' THEN @StartStatusID ELSE ISNULL(strtstat.SettingValue,@StartStatusID) END) THEN Date END)) AS JobDurationDate,
+		(MAX(CASE WHEN jl.StatusID = (CASE WHEN @EnableJobTypeConfig != 'TRUE' THEN @StopStatusID ELSE ISNULL(stopstat.SettingValue,@StopStatusID) END) THEN Date END)-MIN(CASE WHEN jl.StatusID = (CASE WHEN @EnableJobTypeConfig != 'TRUE' THEN @StartStatusID ELSE ISNULL(strtstat.SettingValue,@StartStatusID) END) THEN Date END)) AS JobResponseDate,
+		CAST(DATEDIFF(HOUR, MIN(CASE WHEN jl.StatusID = (CASE WHEN @EnableJobTypeConfig != 'TRUE' THEN @StartStatusID ELSE ISNULL(strtstat.SettingValue,@StartStatusID) END) THEN Date END), MAX(CASE WHEN jl.StatusID = (CASE WHEN @EnableJobTypeConfig != 'TRUE' THEN @StopStatusID ELSE ISNULL(stopstat.SettingValue,@StopStatusID) END) THEN Date END)) AS VARCHAR(10)) + ' hrs ' +
+			CAST(DATEDIFF(MINUTE, MIN(CASE WHEN jl.StatusID = (CASE WHEN @EnableJobTypeConfig != 'TRUE' THEN @StartStatusID ELSE ISNULL(strtstat.SettingValue,@StartStatusID) END) THEN Date END), MAX(CASE WHEN jl.StatusID = (CASE WHEN @EnableJobTypeConfig != 'TRUE' THEN @StopStatusID ELSE ISNULL(stopstat.SettingValue,@StopStatusID) END) THEN Date END)) % 60 AS VARCHAR(10)) + ' min' AS JobDuration,
+		CAST(DATEDIFF(HOUR, jb.DateAdded, MIN(CASE WHEN jl.StatusID = (CASE WHEN @EnableJobTypeConfig != 'TRUE' THEN @StartStatusID ELSE ISNULL(strtstat.SettingValue,@StartStatusID) END) THEN Date END)) AS VARCHAR(10)) + ' hrs ' +
+			CAST(DATEDIFF(MINUTE, jb.DateAdded, MIN(CASE WHEN jl.StatusID = (CASE WHEN @EnableJobTypeConfig != 'TRUE' THEN @StartStatusID ELSE ISNULL(strtstat.SettingValue,@StartStatusID) END) THEN Date END)) % 60 AS VARCHAR(10)) + ' min' AS JobResponse
 		from JobStatus_Log jl
 		join Projects jb on jl.JobID=jb.ProjectID
-		where (jl.StatusID=@StartStatusID or jl.StatusID=@StopStatusID) and jb.isJob=1
+		left join (select slc.LookupID,slc.SettingValue from SystemSettingLookupConfig slc join SystemSetting ss on SystemSettingID = ss.Id where SettingName = 'TECHNICIAN_JOBSTART_STATUS') strtstat on jb.projTypeID = strtstat.LookupID
+		left join (select slc.LookupID,slc.SettingValue from SystemSettingLookupConfig slc join SystemSetting ss on SystemSettingID = ss.Id where SettingName = 'TECHNICIAN_JOBSTOP_STATUS') stopstat on jb.projTypeID = stopstat.LookupID
+		where (jl.StatusID=(CASE WHEN @EnableJobTypeConfig != 'TRUE' THEN @StartStatusID ELSE ISNULL(strtstat.SettingValue,@StartStatusID) END) or jl.StatusID=(CASE WHEN @EnableJobTypeConfig != 'TRUE' THEN @StopStatusID ELSE ISNULL(stopstat.SettingValue,@StopStatusID) END)) and jb.isJob=1
 		group by jl.JobID,jb.DateAdded
 	 ) jd
 	 on P.ProjectID = jd.JobID

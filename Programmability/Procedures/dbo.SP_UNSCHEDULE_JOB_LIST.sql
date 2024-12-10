@@ -37,8 +37,8 @@ AS
 Created by        :     Bhavesh Dabhi
 Created date      :     2019/06/17
 Last modified by  :     Bhavesh Dabhi	
-Last modified      : 28/11/2024      
-Comments           : Changed join to load jobs for invoice entity as well
+Last modified      : 10/12/2024      
+Comments           : Adde config condition to load job status
 ***************************************************************************/
 
 
@@ -195,7 +195,7 @@ where RoleID=@RoleID and ClassType='ProjectState' and isListStatus=1 and ((@Enab
 END
 
 DECLARE @CancelID int
-set @CancelID = (select LookupID from Lookup where Class = 'ProjectState' AND Value = 'Cancelled')
+set @CancelID = (select top 1 SettingValue from SystemSetting where SettingName = 'JOB_CANCELLED_STATUS')
 
 IF OBJECT_ID('tempdb.dbo.#TEMP', 'U') IS NOT NULL
   DROP TABLE #TEMP;
@@ -311,9 +311,10 @@ STUFF((SELECT ', ' + CAST(pc.EntityContactID AS VARCHAR(max)) [text()]
 from V_JOB_LIST V
 Left join @StatusViewColumn svc on V.JobStatusID = svc.StatusID
 left join Projects p on V.CreatedFromProjectID = p.ProjectID
+left join (select slc.LookupID,slc.SettingValue from SystemSettingLookupConfig slc join SystemSetting ss on SystemSettingID = ss.Id where SettingName = 'JOB_CANCELLED_STATUS') canstat on V.JobTypeID = canstat.LookupID
 
 where
-(@CancelID is null OR ISNULL(V.JobStatusID,0) != @CancelID)
+(@CancelID is null OR ISNULL(V.JobStatusID,0) != (CASE WHEN @EnableJobTypeConfig != 'TRUE' THEN @CancelID ELSE ISNULL(canstat.SettingValue,@CancelID) END))
 
 AND (@IsAdmin = 1 OR V.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))
 
