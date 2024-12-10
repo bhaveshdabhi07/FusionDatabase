@@ -35,8 +35,8 @@ AS
 Created by        :     Bhavesh Dabhi
 Created date      :     2019/06/18
 Last modified by  :     Bhavesh Dabhi
-Last modified      : 28/11/2024      
-Comments           : Changed join to load jobs for invoice entity as well
+Last modified      : 10/12/2024      
+Comments           : Adde config condition to load job status
 ***************************************************************************/
 
 Declare @IsJobManager bit
@@ -190,7 +190,7 @@ BEGIN
 END
 
 DECLARE @CancelID int
-set @CancelID = (select LookupID from Lookup where Class = 'ProjectState' AND Value = 'Cancelled')
+set @CancelID = (select top 1 SettingValue from SystemSetting where SettingName = 'JOB_CANCELLED_STATUS')
 
 SELECT
        JobID,
@@ -225,9 +225,10 @@ V.SalesRegion,
 V.HoldingCompany
 from V_JOB_LIST V
 left join Projects p on V.CreatedFromProjectID = p.ProjectID
+left join (select slc.LookupID,slc.SettingValue from SystemSettingLookupConfig slc join SystemSetting ss on SystemSettingID = ss.Id where SettingName = 'JOB_CANCELLED_STATUS') canstat on p.projTypeID = canstat.LookupID
 where ISNULL(V.TechnicianIDS,'') != '' AND
 ((select count(*) from @SecurityJobTechnician) = 0 or V.JobID in (select JobID from @SecurityJobTechnician))
-AND (@CancelID is null OR ISNULL(V.JobStatusID,0) != @CancelID)
+AND (@CancelID is null OR ISNULL(V.JobStatusID,0) != (CASE WHEN @EnableJobTypeConfig != 'TRUE' THEN @CancelID ELSE ISNULL(canstat.SettingValue,@CancelID) END))
 AND (@IsAdmin = 1 OR @IsJobManager = 1 OR V.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))
 and (@DateFrom is null or @DateFrom = '' OR CAST(V.DateStart as Date) >= CAST(@DateFrom as Date))
 and (@DateTo is null or @DateTo = '' OR CAST(V.DateEnd as Date) <= CAST(@DateTo as Date))
