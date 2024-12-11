@@ -18,8 +18,8 @@ AS
 --Created By		:   
 --Created Date		:  
 --Modified by		:  Bhavesh Dabhi  
---Modified Date		:  19/11/2024  
---Comments			:  Added PO Number in the SP
+--Modified Date		:  11/12/2024  
+--Comments			:  Resolved client search issue
 --------------------------------------------  
 Select 
 	DIV.Value as [Division],
@@ -81,7 +81,7 @@ Left Join Users UU ON SCAA.StaffID = UU.UserID
 FROM StaffCalendarAssignee t
 GROUP BY StaffCalendarID) sca ON sca.StaffCalendarID = SC.StaffCalendarID
 Where SC.StaffCalendarID IS NOT NULL
-AND (@ClientName IS NULL OR E.Company LIKE '%'+E.Company+'%')
+AND (@ClientName IS NULL OR E.Company LIKE '%'+@ClientName+'%')
 AND (@CreatedBy is null OR CharIndex(',' + convert(varchar,SC.CreatedBy) +',' ,  ',' + @CreatedBy + ',') > 0)
 AND (@DivisionID is null OR CharIndex(',' + convert(varchar,S.DepartmentID) +',' ,  ',' + @DivisionID + ',') > 0)
 AND (@Status IS NULL OR CharIndex(',' + convert(varchar,SC.StaffCalendarStatusID) +',' ,  ',' + @Status + ',') > 0)
