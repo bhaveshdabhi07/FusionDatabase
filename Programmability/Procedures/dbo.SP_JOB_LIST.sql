@@ -54,7 +54,8 @@ CREATE PROCEDURE [dbo].[SP_JOB_LIST](
 @Additional3 nvarchar(max) = null,
 @PremisesType nvarchar(50) = NULL,  
 @PremisesValueIDs nvarchar(1000) = NULL,
-@IsTemplate bit = 0
+@IsTemplate bit = 0,
+@Additional2 nvarchar(max) = null
 ) WITH RECOMPILE
       
 AS      
@@ -67,8 +68,8 @@ Recreated By      : Freddy
 Recreated Date    : 27/08/2021      
       
 Last modified by   : Bhavesh Dabhi       
-Last modified      : 10/12/2024      
-Comments           : Added job type condition to load job statuses
+Last modified      : 11/12/2024      
+Comments           : Added Additional 2 field in list and search
 ***************************************************************************/      
       
       
@@ -680,6 +681,7 @@ and (@ClientTypeID is null or @ClientTypeID = '' OR CharIndex(',' + convert(varc
 and (@ClientSubTypeID is null or @ClientSubTypeID = '' OR CharIndex(',' + convert(varchar,E.entitysubtypeid ) +',' ,  ',' + @ClientSubTypeID + ',') > 0)      
 and (@Divisions is null or @Divisions = '' OR CharIndex(',' + convert(varchar,P.DivID ) +',' ,  ',' + @Divisions + ',') > 0)      
 and (@Description is null or @Description = '' OR P.ProjectNotes LIKE '%'+@Description+'%' OR P.ClientPO LIKE '%'+@Description+'%' OR P.ProjectName LIKE '%'+@Description+'%')      
+and (@Additional2 is null or @Additional2 = '' OR P.Additional2 LIKE '%'+@Additional2+'%')      
 and (@FilterStatus is null or @FilterStatus = '' OR LOWER(LSTAT.Value) = LOWER(@FilterStatus))          
 and (@Additional3 is null or @Additional3 = '' OR P.ProjectID IN (select DISTINCT JobID from @JobIDs))      
 and (@AssetID is null or @AssetID = '' OR CharIndex(',' + convert(varchar,P.MasterAssetID ) +',' ,  ',' + @AssetID + ',') > 0)      
@@ -778,13 +780,14 @@ CASE ISNULL(@SortColumn,0)
         WHEN 49 THEN 'JobID'      
         WHEN 50 THEN 'JobID'      
         WHEN 51 THEN 'JobID'      
-        WHEN 52 THEN 'JobID'      
-        WHEN 53 THEN 'AccountNumber'      
-        WHEN 54 THEN 'QuoteForName'
-		WHEN 57 THEN 'JobStartDate'
-		WHEN 58 THEN 'JobStopDate'
-		WHEN 59 THEN 'JobDurationDate'
-		WHEN 60 THEN 'JobResponseDate'
+        WHEN 52 THEN 'AccountNumber'      
+        WHEN 53 THEN 'QuoteForName'      
+        WHEN 54 THEN 'JobStartDate'
+		WHEN 57 THEN 'JobStopDate'
+		WHEN 58 THEN 'JobDurationDate'
+		WHEN 59 THEN 'JobResponseDate'
+		WHEN 60 THEN 'SalesRegion'
+		WHEN 61 THEN 'Additional2'
                      WHEN 0 THEN 'JobID' END      
       
 SET @DynamicSQL = 'UPDATE #Temp SET [RowNumber] = R FROM(SELECT JOBID, ROW_NUMBER() OVER (ORDER BY ' + @Colname + ' ' + ISNULL(@SortDir,'desc') + ') AS R FROM #TEMP) AS A WHERE A.JobID = #TEMP.JobID'      
