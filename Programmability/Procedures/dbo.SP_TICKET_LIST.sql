@@ -388,8 +388,6 @@ Left Join @DivEntityIDs DIVENT
 	ON E.EntityID = DIVENT.EntityID
 Left Join @ExistingTicketIDs EXTIC
 	ON T.TicketID = EXTIC.TicketID
-Left Join (SELECT ProjectID,TicketID,ProjectName FROM Projects) P
-	ON T.ticketID = P.TicketID
 LEFT JOIN @tblTicketTypes WTT
 	ON WTT.TicketTypeID = TT.LookupID
 LEFT JOIN @tblTicketStatus WTS
@@ -468,7 +466,7 @@ and (ISNULL(@CompanyName,'') = '' OR (E.Company+' - ' +E.AccountNo) LIKE '%'+@Co
 and (ISNULL(@MachineID,'') = '' OR MACHDET.MachineConfigID = @MachineID)  
 and (@ShowArchived = 0 OR (@ShowArchived = 1 AND ISNULL(T.IsArchived,0) = 1))
 and (@EntityID is Null OR E.EntityID = @EntityID) 
-and (@ProjectID is Null OR T.projectID = @ProjectID OR p.ProjectID = @ProjectID) 
+and (@ProjectID is Null OR T.projectID = @ProjectID OR T.ticketID in (SELECT TicketID FROM Projects where ProjectID=@ProjectID and ticketID is not null)) 
 and (@ResolutionTypeList is null or @ResolutionTypeList = '' OR CharIndex(',' + convert(varchar,T.ResolutionType) +',' ,  ',' + @ResolutionTypeList + ',') > 0)
 AND (@FilterTicketsDivision = 'FALSE' OR UD.UserDivisionID IS NOT NULL)
 and (ISNULL(@Text,'') = '' OR t.tSubj LIKE '%'+@Text+'%' OR Convert(varchar(20),t.ticketID) LIKE '%'+@Text+'%' OR E.Company LIKE '%'+@Text+'%' OR EC.FirstName LIKE '%'+@Text+'%' OR EC.Surname LIKE '%'+@Text+'%' OR t.tResults LIKE '%'+@Text+'%'
@@ -595,8 +593,6 @@ where TicketID=T.ticketID
 	Convert(bit,CASE WHEN N.[Notes] > 0 THEN 1 ELSE 0 END) as isNoteCaptured,
 	Convert(bit,CASE WHEN CHECKLIST.CheckList > 0 THEN 1 ELSE 0 END) as isChecklistCaptured,
 	(CASE WHEN T.DateCompleted IS NULL THEN DATEDIFF(d,TLD.[DateChange],GETDATE()) ELSE DATEDIFF(d,T.DateCaptured,T.DateCompleted) END) as DaysInStatus,
-	T.projectID,
-	P.ProjectName,
 	(CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = T.ticketID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded,
 	Convert(bit,T.IsArchived) as IsArchived,
 	TSS.Value as SubStatus,
@@ -719,8 +715,6 @@ Left Join @DivEntityIDs DIVENT
 	ON E.EntityID = DIVENT.EntityID
 Left Join @ExistingTicketIDs EXTIC
 	ON T.TicketID = EXTIC.TicketID
-Left Join (SELECT ProjectID,TicketID,ProjectName FROM Projects) P
-	ON T.ticketID = P.TicketID
 LEFT JOIN @tblTicketTypes WTT
 	ON WTT.TicketTypeID = TT.LookupID
 LEFT JOIN @tblTicketStatus WTS
@@ -801,7 +795,7 @@ and (ISNULL(@CompanyName,'') = '' OR (E.Company+' - ' +E.AccountNo) LIKE '%'+@Co
 and (ISNULL(@MachineID,'') = '' OR MACHDET.MachineConfigID = @MachineID)  
 and (@ShowArchived = 0 OR (@ShowArchived = 1 AND ISNULL(T.IsArchived,0) = 1))
 and (@EntityID is Null OR E.EntityID = @EntityID) 
-and (@ProjectID is Null OR T.projectID = @ProjectID OR p.ProjectID = @ProjectID) 
+and (@ProjectID is Null OR T.projectID = @ProjectID OR T.ticketID in (SELECT TicketID FROM Projects where ProjectID=@ProjectID and ticketID is not null)) 
 and (@ResolutionTypeList is null or @ResolutionTypeList = '' OR CharIndex(',' + convert(varchar,T.ResolutionType) +',' ,  ',' + @ResolutionTypeList + ',') > 0)
 AND (@FilterTicketsDivision = 'FALSE' OR UD.UserDivisionID IS NOT NULL)
 and (ISNULL(@Text,'') = '' OR t.tSubj LIKE '%'+@Text+'%' OR Convert(varchar(20),t.ticketID) LIKE '%'+@Text+'%' OR E.Company LIKE '%'+@Text+'%' OR EC.FirstName LIKE '%'+@Text+'%' OR EC.Surname LIKE '%'+@Text+'%' OR t.tResults LIKE '%'+@Text+'%'
