@@ -49,8 +49,8 @@ BEGIN
 Created by        :  Mubin Saiyed       
 Created date      :        
 Last modified by  :  Bhavesh Dabhi    
-Last modified     :  2024/08/28    
-Comments          :  Added Wildcard search
+Last modified     :  2024/12/12    
+Comments          :  Changed Created by to Register ID
     
 ***************************************************************************/    
   
@@ -319,7 +319,7 @@ s.WorkPermitNo,
  left join LookupDetails ib    
  on ob.InterviewBoardID=ib.LookupID    
  left join Register r    
- on s.CreatedBy=r.ID     
+ on s.RegisterID=r.ID     
  left join LookupDetails hh    
  on r.HowDidYouHereAboutUs=hh.LookupID     
  left join Users iv    
