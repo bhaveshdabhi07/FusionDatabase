@@ -47,7 +47,8 @@ CREATE PROCEDURE [dbo].[SP_JOB_STATUS_TOTALS](
 @IncludeCompleted as BIT = 0,  
 @IncludeCancelled as BIT = 0,  
 @CreatedBy nvarchar(max) = null,  
-@Additional3 nvarchar(max) = null  
+@Additional3 nvarchar(max) = null,
+@Additional2 nvarchar(max) = null
 )  
   
 AS  
@@ -56,8 +57,8 @@ AS
 Created by        :     Bhavesh Dabhi  
 Created date      :     2019/06/17  
 Last modified by  :  Bhavesh Dabhi 
-Last modified      : 28/11/2024      
-Comments           : Changed join to load jobs for invoice entity as well
+Last modified      : 11/12/2024      
+Comments           : Added Additional 2 search in the SP
 ***************************************************************************/  
 --DECLARE @RoleID INT = 1  
 --DECLARE @UserID INT = 1  
@@ -322,6 +323,8 @@ and (@ClientSubTypeID is null or @ClientSubTypeID = '' OR CharIndex(',' + conver
 and (@Divisions is null or @Divisions = '' OR CharIndex(',' + convert(varchar,P.DivID ) +',' ,  ',' + @Divisions + ',') > 0)  
   
 and (@Description is null or @Description = '' OR P.ProjectNotes LIKE '%'+@Description+'%' OR P.ClientPO LIKE '%'+@Description+'%' OR P.ProjectName LIKE '%'+@Description+'%')  
+
+and (@Additional2 is null or @Additional2 = '' OR P.Additional2 LIKE '%'+@Additional2+'%')  
   
 and (@FilterStatus is null or @FilterStatus = '' OR LOWER(LS.Value) = LOWER(@FilterStatus))  
   
