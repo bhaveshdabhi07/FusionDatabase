@@ -126,7 +126,8 @@ IIF(jd.JobStopDate IS NULL,'',FORMAT(jd.JobStopDate, 'dd/MM/yyyy hh:mm tt')) AS 
 jd.JobDuration,
 jd.JobResponse,
 ISNULL(ast.SerialNo + ' - ','') + stk.StockDescription as AssetName,
-e.PriceListID as PriceCategoryID
+e.PriceListID as PriceCategoryID,
+p.TicketID
 from Projects p         
 left join Entity e on p.EntityID = e.EntityID        
 left join Entity hc on e.AlternateCompanyID = hc.EntityID        

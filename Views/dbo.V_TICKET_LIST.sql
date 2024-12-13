@@ -114,7 +114,7 @@ a.DateCompleted,
 a.PriorityID,
 pr.Value as [Priority],
 ISNULL(pr.Colour,'#000000') as PriorityColor,
-a.projectID as ProjectID,
+P.projectID as ProjectID,
 P.ProjectName,
 a.SubStatusID,
 a.SubSubStatusID,
@@ -198,8 +198,8 @@ left join LinkLookup tst
 on a.TicketSubTypeID = tst.LinkLookupID
 left join LinkLookup tsst
 on a.TicketSubSubTypeID = tsst.LinkLookupID
-Left Join (SELECT ProjectID,ProjectName FROM Projects) p
-ON a.projectID = p.ProjectID
+Left Join (SELECT ProjectID,TicketID,ProjectName FROM Projects) p
+ON a.projectID=P.ProjectID or a.ticketID=p.TicketID
 left join Lookup dep
 on a.DepartmentID = dep.LookupID AND dep.Class = 'jobdepartment'
 left join FleetInsuranceClaim fln
