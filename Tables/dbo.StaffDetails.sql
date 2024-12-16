@@ -77,3 +77,7 @@
 ON [PRIMARY]
 TEXTIMAGE_ON [PRIMARY]
 GO
+
+ALTER TABLE [dbo].[StaffDetails]
+  ADD FOREIGN KEY ([RegisterID]) REFERENCES [dbo].[Register] ([ID])
+GO
