@@ -49,8 +49,8 @@ BEGIN
 Created by        :  Mubin Saiyed       
 Created date      :        
 Last modified by  :  Bhavesh Dabhi    
-Last modified     :  2024/08/28    
-Comments          :  Added Wildcard search
+Last modified     :  2024/12/16    
+Comments          :  displayed the department based on the division selected for staff
     
 ***************************************************************************/    
   
@@ -319,7 +319,7 @@ s.WorkPermitNo,
  left join LookupDetails ib    
  on ob.InterviewBoardID=ib.LookupID    
  left join Register r    
- on s.CreatedBy=r.ID     
+ on s.RegisterID=r.ID     
  left join LookupDetails hh    
  on r.HowDidYouHereAboutUs=hh.LookupID     
  left join Users iv    
@@ -330,8 +330,10 @@ s.WorkPermitNo,
  on ob.AssignedTo=ass.UserID    
   left join Staff assstf    
  on ass.StaffID=assstf.StaffID  
+ left join (Select MIN(OnboardJobDepID) as [DepartmentID], DivisionID From OnboardJobDeparment Group by DivisionID) ojdd    
+  on s.DepartmentID = ojdd.DivisionID 
  left join OnboardJobDeparment ojd    
- on ob.DepartmentID = ojd.OnboardJobDepID    
+ on ob.DepartmentID = ojd.OnboardJobDepID OR ojdd.DepartmentID = ojd.OnboardJobDepID
  left join Entity en    
  on ojd.EntityID=en.EntityID    
  left join Projects pr    
