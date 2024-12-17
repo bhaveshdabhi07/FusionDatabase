@@ -44,9 +44,9 @@ AS
 /***************************************************************************
 Created by        :     Hemendra Vanpariya
 Created date      :     12/03/2019
-Last modified by  :     Miren Patel
-Last modified     :     2024/08/21
-Comments		  :		Add New Fields
+Last modified by  :     Hashir
+Last modified     :     2024/12/17
+Comments		  :		Added ProductTypeList
 ***************************************************************************/
 SET ARITHABORT ON
 BEGIN
@@ -189,6 +189,12 @@ FROM AccStock
 WHERE StockID IN (SELECT Split.a.value('.', 'VARCHAR(100)') AS CVS
 FROM (SELECT CAST('<M>' + REPLACE(LD.Products, ',', '</M><M>') + '</M>' AS XML) AS CVS) AS A CROSS APPLY CVS.nodes('/M') AS Split(a)) FOR XML PATH(''), TYPE ).value('.',
 'NVARCHAR(MAX)'), 1, 2, '')) ProductList,
+(SELECT STUFF
+((SELECT DISTINCT ', ' + Value
+FROM Lookup
+WHERE LookupID IN (SELECT Split.a.value('.', 'VARCHAR(100)') AS CVS
+FROM (SELECT CAST('<M>' + REPLACE(LD.ProductTypes, ',', '</M><M>') + '</M>' AS XML) AS CVS) AS A CROSS APPLY CVS.nodes('/M') AS Split(a)) FOR XML PATH(''), TYPE ).value('.',
+'NVARCHAR(MAX)'), 1, 2, '')) as ProductTypeList, 
 LD.ExpectedCloseDate,
 (select TOP 1 Date from LeadStatusLog where LeadID = LD.LeadID order by Date desc) as StatusDate,
 EN.Email as CompanyEmail,
