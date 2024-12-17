@@ -46,7 +46,7 @@ Created by        :     Hemendra Vanpariya
 Created date      :     12/03/2019
 Last modified by  :     Hashir
 Last modified     :     2024/12/17
-Comments		  :		Added ProductTypeList
+Comments		  :		Added ProductTypeList column
 ***************************************************************************/
 SET ARITHABORT ON
 BEGIN
