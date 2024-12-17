@@ -71,7 +71,7 @@ ISNULL(pp.Colour,'#000000') as ProjectPositionColor,
 p.SalesRegionID,
 en.LastContactedDate,
 p.ProjectSubTypeID,
-psp.Value as ProjectSubType
+psp.Value as ProjectSubType,
 [StakeHolder2IDS] = JSON_VALUE(  
        REPLACE(  
         (Select _ = CONVERT(varchar,JT.StaffID) From ProjectManagers JT Where JT.ProjectID = P.ProjectID and isStakeHolder2=1 FOR JSON PATH)  
