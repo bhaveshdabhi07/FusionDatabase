@@ -256,9 +256,9 @@
   [Rehire] [int] NULL,
   [StaffSiloID] [int] NULL,
   [PositionTypeId] [int] NULL,
-  [ExportTimesheetReportsToCSV] [bit] NULL CONSTRAINT [DF__Staff__ExportTim__6FD7BE62] DEFAULT (1),
+  [ExportTimesheetReportsToCSV] [bit] NULL DEFAULT (1),
   [CanOverrideSOQty] [bit] NULL,
-  [IsOverrideGoodsReceivedNotes] [bit] NULL CONSTRAINT [DF__Staff__IsOverrid__70CBE29B] DEFAULT (0),
+  [IsOverrideGoodsReceivedNotes] [bit] NULL DEFAULT (0),
   [Additional1] [varchar](500) NULL,
   [Additional2] [varchar](500) NULL,
   [Additional3] [varchar](500) NULL,
@@ -293,6 +293,11 @@
   [IsSexualOffender] [bit] NULL,
   [MedicalAdditional1] [varchar](100) NULL,
   [MedicalAdditional2] [int] NULL,
+  [isStakeHolder1] [bit] NULL,
+  [isStakeHolder2] [bit] NULL,
+  [isStakeHolder3] [bit] NULL,
+  [isStakeHolder4] [bit] NULL,
+  [isStakeHolder5] [bit] NULL,
   CONSTRAINT [PK_Staff] PRIMARY KEY CLUSTERED ([StaffID])
 )
 ON [PRIMARY]
