@@ -1,8 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
 CREATE PROCEDURE [dbo].[SP_ONBOARD_REGISTRATION_LIST](
 @Start AS BIGINT,
 @Length AS BIGINT,
@@ -18,9 +15,9 @@ CREATE PROCEDURE [dbo].[SP_ONBOARD_REGISTRATION_LIST](
 AS 
 --Created by : BHAVESH DABHI
 --Created date : 2020/10/22
---Modified by : MUBIN SAIYED
---Last modified : Added two column hascriminalrecord,allowcriminial record
---Comments    : 
+--Modified by : BHAVESH DABHI
+--Last modified : 2020/12/12
+--Comments    : Changed Created By To Register ID
 BEGIN
 set @HasCriminalRecord=REPLACE(@HasCriminalRecord, 'Yes', '1');
 set @HasCriminalRecord=REPLACE(@HasCriminalRecord, 'No', '0');
@@ -50,7 +47,7 @@ INSERT INTO @RegList(ID,[RowCount],Firstname,Surname,Email,MobileNo,CreatedDate,
 select r.ID,0,r.Firstname,r.Surname,r.Email,r.MobileNo,r.CreatedDate,r.HasCriminalRecord,
 r.AllowCriminialRecord, sd.StaffPicture as StaffPic
 from Register r
-left join StaffDetails sd on r.ID = sd.CreatedBy
+left join StaffDetails sd on r.ID = sd.RegisterID
 where
 (@StartDate IS NULL OR CAST(r.CreatedDate as DATE) >= CAST(@StartDate as DATE))
 and (@EndDate IS NULL OR CAST(r.CreatedDate as DATE) <= CAST(@EndDate as DATE))

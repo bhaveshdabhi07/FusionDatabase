@@ -14,6 +14,14 @@ CREATE Procedure [dbo].[SP_ONBOARD_ACTIVITY_REPORT]
 )
 AS
 Begin
+/***************************************************************************    
+Created by        :        
+Created date      :        
+Last modified by  :  Bhavesh Dabhi    
+Last modified     :  2024/12/12    
+Comments          :  Changed Created by to Register ID
+    
+***************************************************************************/   
 
 Declare @OnboardActivityReport table
 (
@@ -120,7 +128,7 @@ r.CreatedDate as DateCreated,
 sd.StaffPicture StaffImage,
 r.Firstname+' '+r.Surname CreatedByName
 from Register r
-LEFt JOIn StaffDetails AS sd on (r.ID = sd.CreatedBy)
+LEFt JOIn StaffDetails AS sd on (r.ID = sd.RegisterID)
 ) AS A_1
 LEFT OUTER JOIN (SELECT  UserID, ISNULL(Users_1.FirstName, '') + ' ' + ISNULL(Users_1.Surname, '') AS Assignee,Users_1.Firstname, Users_1.Surname,Users_1.StaffID, Staffs_1.JobDepartment, Staffs_1.StaffPicture
                                FROM            dbo.Users  AS Users_1 JOIN dbo.Staff  AS Staffs_1 on  Users_1.StaffID = Staffs_1.StaffID) AS U_1 ON A_1.CreatedBy = U_1.UserID

@@ -37,8 +37,8 @@ AS
 Created by        :     Mubin Saiyed
 Created date      :     23/09/2020
 Last modified by  :     Bhavesh Dabhi
-Last modified     :     28/08/2024
-Comments		  :		Added wildcard search
+Last modified     :     12/12/2024
+Comments		  :		Changed Created by To Register ID
 ***************************************************************************/
 SET ARITHABORT ON
 BEGIN
@@ -138,7 +138,7 @@ AS
  left join LookupDetails ib    
  on ob.InterviewBoardID=ib.LookupID    
  left join Register r    
- on s.CreatedBy=r.ID     
+ on s.RegisterID=r.ID     
  left join LookupDetails hh    
  on r.HowDidYouHereAboutUs=hh.LookupID   
  left join Users iv    

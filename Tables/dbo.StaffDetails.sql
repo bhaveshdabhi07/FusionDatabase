@@ -71,8 +71,13 @@
   [IsSexualOffender] [bit] NULL,
   [MedicalAdditional1] [varchar](100) NULL,
   [MedicalAdditional2] [int] NULL,
+  [RegisterID] [int] NULL,
   CONSTRAINT [PK_StaffDetails] PRIMARY KEY CLUSTERED ([StaffDetailsID])
 )
 ON [PRIMARY]
 TEXTIMAGE_ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[StaffDetails]
+  ADD FOREIGN KEY ([RegisterID]) REFERENCES [dbo].[Register] ([ID])
 GO
