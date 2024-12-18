@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE         VIEW [dbo].[V_OnlineProjects]
+CREATE           VIEW [dbo].[V_OnlineProjects]
 AS
 
 WITH SetVal
@@ -52,7 +52,7 @@ STUFF((SELECT Distinct ', ' + CAST(s.Firstname +' '+ s.Surname +'~'+ ISNULL(s.St
          FROM ProjectManagers jt
 join Staff s
 ON jt.StaffID = s.StaffID
-         WHERE ProjectID = P.ProjectID
+         WHERE ProjectID = P.ProjectID and jt.isProjectManager=1
          FOR XML PATH(''), TYPE)
         .value('.','NVARCHAR(MAX)'),1,2,' ') as ManagerWithImages,
 P.ProjectReportCategoryID,
@@ -63,7 +63,7 @@ P.AdditionalDate3,
 P.ProjectNotes,
 [ManagerIDS] = JSON_VALUE(  
        REPLACE(  
-        (Select _ = CONVERT(varchar,JT.StaffID) From ProjectManagers JT Where JT.ProjectID = P.ProjectID FOR JSON PATH)  
+        (Select _ = CONVERT(varchar,JT.StaffID) From ProjectManagers JT Where JT.ProjectID = P.ProjectID and isProjectManager=1 FOR JSON PATH)  
         ,'"},{"_":"',','),'$[0]._'),
 P.PositionID,
 pp.Value as PositionName,
@@ -71,7 +71,63 @@ ISNULL(pp.Colour,'#000000') as ProjectPositionColor,
 p.SalesRegionID,
 en.LastContactedDate,
 p.ProjectSubTypeID,
-psp.Value as ProjectSubType
+psp.Value as ProjectSubType,
+[StakeHolder2IDS] = JSON_VALUE(  
+       REPLACE(  
+        (Select _ = CONVERT(varchar,JT.StaffID) From ProjectManagers JT Where JT.ProjectID = P.ProjectID and isStakeHolder2=1 FOR JSON PATH)  
+        ,'"},{"_":"',','),'$[0]._'),
+
+STUFF((SELECT Distinct ', ' + CAST(s.Firstname +' '+ s.Surname +'~'+ ISNULL(s.StaffPicture,'') AS VARCHAR(max)) [text()]
+         FROM ProjectManagers jt
+join Staff s
+ON jt.StaffID = s.StaffID
+         WHERE ProjectID = P.ProjectID and jt.isStakeHolder2=1
+         FOR XML PATH(''), TYPE)
+        .value('.','NVARCHAR(MAX)'),1,2,' ') as StakeHolder2WithImages,
+[StakeHolder1IDS] = JSON_VALUE(  
+REPLACE(  
+(Select _ = CONVERT(varchar,JT.StaffID) From ProjectManagers JT Where JT.ProjectID = P.ProjectID and isStakeHolder1=1 FOR JSON PATH)  
+,'"},{"_":"',','),'$[0]._'),
+STUFF((SELECT Distinct ', ' + CAST(s.Firstname +' '+ s.Surname +'~'+ ISNULL(s.StaffPicture,'') AS VARCHAR(max)) [text()]
+         FROM ProjectManagers jt
+join Staff s
+ON jt.StaffID = s.StaffID
+         WHERE ProjectID = P.ProjectID and jt.isStakeHolder1=1
+         FOR XML PATH(''), TYPE)
+        .value('.','NVARCHAR(MAX)'),1,2,' ') as StakeHolder1WithImages,
+[StakeHolder3IDS] = JSON_VALUE(  
+REPLACE(  
+(Select _ = CONVERT(varchar,JT.StaffID) From ProjectManagers JT Where JT.ProjectID = P.ProjectID and isStakeHolder3=1 FOR JSON PATH)  
+,'"},{"_":"',','),'$[0]._'),
+STUFF((SELECT Distinct ', ' + CAST(s.Firstname +' '+ s.Surname +'~'+ ISNULL(s.StaffPicture,'') AS VARCHAR(max)) [text()]
+         FROM ProjectManagers jt
+join Staff s
+ON jt.StaffID = s.StaffID
+         WHERE ProjectID = P.ProjectID and jt.isStakeHolder3=1
+         FOR XML PATH(''), TYPE)
+        .value('.','NVARCHAR(MAX)'),1,2,' ') as StakeHolder3WithImages,
+[StakeHolder4IDS] = JSON_VALUE(  
+REPLACE(  
+(Select _ = CONVERT(varchar,JT.StaffID) From ProjectManagers JT Where JT.ProjectID = P.ProjectID and isStakeHolder4=1 FOR JSON PATH)  
+,'"},{"_":"',','),'$[0]._'),
+STUFF((SELECT Distinct ', ' + CAST(s.Firstname +' '+ s.Surname +'~'+ ISNULL(s.StaffPicture,'') AS VARCHAR(max)) [text()]
+         FROM ProjectManagers jt
+join Staff s
+ON jt.StaffID = s.StaffID
+         WHERE ProjectID = P.ProjectID and jt.isStakeHolder4=1
+         FOR XML PATH(''), TYPE)
+        .value('.','NVARCHAR(MAX)'),1,2,' ') as StakeHolder4WithImages,
+[StakeHolder5IDS] = JSON_VALUE(  
+REPLACE(  
+(Select _ = CONVERT(varchar,JT.StaffID) From ProjectManagers JT Where JT.ProjectID = P.ProjectID and isStakeHolder5=1 FOR JSON PATH)  
+,'"},{"_":"',','),'$[0]._'),
+STUFF((SELECT Distinct ', ' + CAST(s.Firstname +' '+ s.Surname +'~'+ ISNULL(s.StaffPicture,'') AS VARCHAR(max)) [text()]
+         FROM ProjectManagers jt
+join Staff s
+ON jt.StaffID = s.StaffID
+         WHERE ProjectID = P.ProjectID and jt.isStakeHolder5=1
+         FOR XML PATH(''), TYPE)
+        .value('.','NVARCHAR(MAX)'),1,2,' ') as StakeHolder5WithImages
 FROM Projects P
 LEFT JOIN Entity EN ON P.EntityID = EN.EntityID
 LEFT JOIN EntityContact EC ON P.EntityContactID = EC.EntityContactID
