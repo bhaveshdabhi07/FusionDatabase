@@ -281,17 +281,13 @@ DECLARE @StatusTotals as Table
 ID int IDENTITY(1,1),
 [StatusID] INT,  
 [Value] Decimal(18,2),  
-[Status] varchar(8000),  
-[Count] int,  
-[Color] varchar(100),  
-[Position] int  
+[Count] int 
 )  
 
-Insert Into @StatusTotals (StatusID, [Value], [Status], [Count])
+Insert Into @StatusTotals (StatusID, [Value],  [Count])
 Select
 	T.tStatus,
 	0 as [Value],
-	TS.Value,
 	COUNT(T.tStatus) as [RecCount]
 From Tickets T WITH(NOLOCK)
 Left Join (Select MAX(EntityContactID) as EntityContactID, TicketID From TicketContacts Group By TicketID) TC
@@ -487,15 +483,14 @@ OR (ISNULL(@PremisesType,'') = 'Province' AND CharIndex(',' + convert(varchar,AT
 OR (ISNULL(@PremisesType,'') = 'Country' AND CharIndex(',' + convert(varchar,ATL.AddCountryID ) +',' ,  ',' + @PremisesValueIDs + ',') > 0)))
 Group By T.tStatus, TS.Value
 
-Insert Into @StatusTotals (StatusID, [Value], [Status], [Count])
+Insert Into @StatusTotals (StatusID, [Value],  [Count])
 Select
 0,
 0,
-'TOTAL TICKETS',
 SUM([Count]) 
 From @StatusTotals S
   
-Declare @total int = (Select [Count] From @StatusTotals Where [Status] = 'TOTAL TICKETS')
+Declare @total int = (Select [Count] From @StatusTotals Where StatusID = 0)
 
 Select 
 	Null as [RowNumber],
@@ -884,33 +879,38 @@ OFFSET @Start ROWS FETCH NEXT @Length ROWS ONLY
 
 Declare @StatusViewColumn Table  
 (  
-StatusID int,  
-Color nvarchar(max),  
-Position int  
+[StatusID] int,  
+[Status] varchar(8000),
+[Color] nvarchar(max),  
+[Position] int,
+[Value] Decimal(18,2),  
+[Count] int
 )  
 
  
 insert into @StatusViewColumn  
-select StatusID,StatusColor,Position from StatusViewColumn  
-where RoleID=@RoleID 
-and ClassType=@PageType 
-and isListStatus=1 
-AND ISNULL(isHidden,0)<>1  
+select SVC.StatusID,iif(SVC.StatusID=0,'TOTAL TICKETS',TS.Value),SVC.StatusColor,SVC.Position,0,0 from StatusViewColumn  SVC 
+Left Join Lookup TS
+	ON SVC.StatusID = TS.LookupID
+	AND TS.Class = 'TicketStatus'
+where SVC.RoleID=@RoleID 
+and SVC.ClassType=@PageType 
+and SVC.isListStatus=1 
+AND ISNULL(SVC.isHidden,0)<>1  
 and ((@EnableTicketTypeConfig = 'TRUE' 
 AND @PageType='TicketStatus' 
-AND CharIndex(',' + convert(varchar,LinkTo) +',' ,  ',' + @TicketTypeList + ',') > 0) 
-OR ((@EnableTicketTypeConfig = 'FALSE' OR @PageType!='TicketStatus') AND LinkTo IS NULL))  
+AND CharIndex(',' + convert(varchar,SVC.LinkTo) +',' ,  ',' + @TicketTypeList + ',') > 0) 
+OR ((@EnableTicketTypeConfig = 'FALSE' OR @PageType!='TicketStatus') AND SVC.LinkTo IS NULL))  
 
-
---Set colours and positions:  
-UPDATE @StatusTotals SET  
-Position = isnull(SVC.Position,-10 ),  
-Color = isnull(SVC.Color ,'#000000')  
-FROM @StatusTotals ST  
-LEFT JOIN @StatusViewColumn SVC  
+--Set cound and value  
+UPDATE @StatusViewColumn SET  
+Value = isnull(ST.Value,0),  
+Count = isnull(ST.Count ,0)  
+FROM @StatusViewColumn SVC   
+LEFT JOIN @StatusTotals ST
 ON ST.StatusID = SVC.StatusID  
 
-DELETE FROM @StatusTotals where Position = -10  
+--DELETE FROM @StatusTotals where Position = -10  
 
-SELECT * FROM @StatusTotals ORDER BY Position
+SELECT * FROM @StatusViewColumn ORDER BY Position
 GO
