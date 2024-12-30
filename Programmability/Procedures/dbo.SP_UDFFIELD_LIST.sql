@@ -12,12 +12,29 @@ CREATE Procedure [dbo].[SP_UDFFIELD_LIST]
 @SubGroup as int  
 )    
 as    
+/***************************************************************************
+Created by        :     ??
+Created date      :     ??
+Last modified by  :     Hashir
+Last modified     :     2024/12/24
+Comments		  :		Fixed Count Issue
+***************************************************************************/
+
 Begin    
 Declare @Count int=0    
 if @Length = -1 Set @Length = 2147483647    
-    
- select @Count=COUNT(CustomFieldID)     
- from CustomFields     
+
+-- Count Query    
+SELECT @Count = COUNT(cf.CustomFieldID)
+FROM CustomFields cf
+LEFT JOIN CustomFieldForms cff ON cf.FormName = cff.formID
+LEFT JOIN (SELECT LookupID, Value FROM Lookup WHERE Class = 'udGroups') ug ON cf.GroupID = ug.LookupID
+LEFT JOIN (SELECT LinkLookupID, Value FROM LinkLookup WHERE Class = 'udfsubgroup') usg ON cf.SubGroupID = usg.LinkLookupID
+WHERE 
+    (usg.LinkLookupID = @SubGroup OR @SubGroup IS NULL)
+    AND (cff.formID = @FormID OR @FormID IS NULL)
+    AND (ug.LookupID = @Group OR @Group IS NULL)
+    AND (cf.Fieldname LIKE '%' + @FieldText + '%' OR @FieldText IS NULL);   
     
     
  select @Count AS 'RowCount',cf.CustomFieldID,cff.DisplayName FormName,ug.Value 'Group',usg.Value SubGroup,cf.Fieldname,cf.FieldType,cf.ControlType,
@@ -31,8 +48,7 @@ if @Length = -1 Set @Length = 2147483647
  and (cff.formID=@FormID or @FormID is null)  
  and ( ug.LookupID=@Group or @Group is null)  
  and (cf.Fieldname like '%'+@FieldText+'%' or @FieldText is null)  
-  
-  
+   
  order by    
 CASE WHEN @SortBy = 1 AND @SortOrder = 'ASC'    
             THEN cf.FormName END ASC,    
@@ -70,5 +86,7 @@ CASE WHEN @SortBy = 0
             THEN cf.CustomFieldID END DESC    
 OFFSET     @Start ROWS       -- skip 10 rows    
 FETCH NEXT @Length ROWS ONLY    
+
+ 
 end
 GO
