@@ -268,76 +268,26 @@ from (
 SELECT
 COUNT (*) OVER () AS ROW_COUNT,
 ROW_NUMBER() OVER (ORDER BY
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 0 THEN B.LeadID END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 0 THEN B.LeadID END desc,
 CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 1 THEN B.Company END,
 CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 1 THEN B.Company END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 2 THEN B.Firstname END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 2 THEN B.Firstname END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 3 THEN B.Surname END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 3 THEN B.Surname END desc,
 CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 4 THEN B.Status END,
 CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 4 THEN B.Status END desc,
 CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 5 THEN B.Probability END,
 CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 5 THEN B.Probability END desc,
 CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 6 THEN B.Value END,
 CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 6 THEN B.Value END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 7 THEN B.Email END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 7 THEN B.Email END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 8 THEN B.Cell END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 8 THEN B.Cell END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 9 THEN B.Tel END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 9 THEN B.Tel END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 10 THEN B.JobTitle END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 10 THEN B.JobTitle END desc,
 CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 11 THEN B.SalesRepname END,
 CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 11 THEN B.SalesRepname END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 12 THEN B.LeadFromName END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 12 THEN B.LeadFromName END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 13 THEN B.IndustryName END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 13 THEN B.IndustryName END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 14 THEN B.ProductList END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 14 THEN B.ProductList END desc,
 CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 15 THEN B.DateCreated END,
 CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 15 THEN B.DateCreated END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 17 THEN B.DocID END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 17 THEN B.DocID END desc,
 CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 18 THEN B.RegionName END,
 CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 18 THEN B.RegionName END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 19 THEN B.EntityType END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 19 THEN B.EntityType END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 20 THEN B.EntitySubType END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 20 THEN B.EntitySubType END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 21 THEN B.LeadName END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 21 THEN B.LeadName END desc,
 CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 23 THEN B.ExpectedCloseDate END,
 CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 23 THEN B.ExpectedCloseDate END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 24 THEN B.Notes END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 24 THEN B.Notes END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 25 THEN B.ProductTypeList END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 25 THEN B.ProductTypeList END desc,
 CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 26 THEN B.Salesboard END,
 CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 26 THEN B.Salesboard END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 27 THEN B.Qty END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 27 THEN B.Qty END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 16 OR @SortColumnParam = 22 THEN B.DateCreated END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 16 OR @SortColumnParam = 22 THEN B.DateCreated END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 28 THEN B.PreSalesName END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 28 THEN B.PreSalesName END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 29 THEN B.TeleSalesName END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 29 THEN B.TeleSalesName END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 30 THEN B.LeadGeneratorName END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 30 THEN B.LeadGeneratorName END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 33 THEN B.LeadID END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 33 THEN B.LeadID END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 34 THEN B.ProspectStage END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 34 THEN B.ProspectStage END desc,
 CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 35 THEN B.CreatedByName END,
 CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 35 THEN B.CreatedByName END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 41 THEN B.ContactName END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 41 THEN B.ContactName END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 43 THEN B.MachineName END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 43 THEN B.MachineName END desc,
 CASE WHEN @SortDirParam is null AND @SortColumnParam = 0 THEN B.DateCreated END desc
 --DateCreated
 ) AS [Key], *
@@ -396,26 +346,11 @@ CEM.QuoteType,
 LD.LeadName,
 LD.Notes,
 LD.LeadDocument as DealDocument,
---(select top 1 [Date] from LeadStatusLog ls
---where ls.LeadID = LD.LeadID
---order by [Date] desc) as StatusDate,
 LDS.[Date] as StatusDate,
---(SELECT STUFF
---((SELECT DISTINCT ', ' + StockDescription
---FROM AccStock
---WHERE StockID IN (SELECT Split.a.value('.', 'VARCHAR(100)') AS CVS
---FROM (SELECT CAST('<M>' + REPLACE(LD.Products, ',', '</M><M>') + '</M>' AS XML) AS CVS) AS A CROSS APPLY CVS.nodes('/M') AS Split(a)) FOR XML PATH(''), TYPE ).value('.',
---'NVARCHAR(MAX)'), 1, 2, '')) ProductList,
 P.Products as ProductList,
 LD.ExpectedCloseDate,
 EN.Email as CompanyEmail,
 (',' + ISNULL(LD.ProductTypes,'') + ',') AS ProductTypesAll,
---(SELECT STUFF
---((SELECT DISTINCT ', ' + pt.Value
---FROM Lookup pt
---WHERE LookupID IN (SELECT Split.a.value('.', 'VARCHAR(100)') AS CVS
---FROM (SELECT CAST('<M>' + REPLACE(LD.ProductTypes, ',', '</M><M>') + '</M>' AS XML) AS CVS) AS A CROSS APPLY CVS.nodes('/M') AS Split(a)) FOR XML PATH(''), TYPE ).value('.',
---'NVARCHAR(MAX)'), 1, 2, '')) ProductTypeList,
 P.ProductTypes as ProductTypeList,
 ISNULL(sb.Value,'') as Salesboard,
 LD.SalesboardID,
@@ -601,76 +536,26 @@ from (
 SELECT
 COUNT (*) OVER () AS ROW_COUNT,
 ROW_NUMBER() OVER (ORDER BY
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 0 THEN B.LeadID END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 0 THEN B.LeadID END desc,
 CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 1 THEN B.Company END,
 CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 1 THEN B.Company END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 2 THEN B.Firstname END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 2 THEN B.Firstname END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 3 THEN B.Surname END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 3 THEN B.Surname END desc,
 CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 4 THEN B.Status END,
 CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 4 THEN B.Status END desc,
 CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 5 THEN B.Probability END,
 CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 5 THEN B.Probability END desc,
 CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 6 THEN B.Value END,
 CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 6 THEN B.Value END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 7 THEN B.Email END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 7 THEN B.Email END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 8 THEN B.Cell END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 8 THEN B.Cell END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 9 THEN B.Tel END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 9 THEN B.Tel END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 10 THEN B.JobTitle END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 10 THEN B.JobTitle END desc,
 CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 11 THEN B.SalesRepname END,
 CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 11 THEN B.SalesRepname END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 12 THEN B.LeadFromName END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 12 THEN B.LeadFromName END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 13 THEN B.IndustryName END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 13 THEN B.IndustryName END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 14 THEN B.ProductList END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 14 THEN B.ProductList END desc,
 CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 15 THEN B.DateCreated END,
 CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 15 THEN B.DateCreated END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 17 THEN B.DocID END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 17 THEN B.DocID END desc,
 CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 18 THEN B.RegionName END,
 CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 18 THEN B.RegionName END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 19 THEN B.EntityType END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 19 THEN B.EntityType END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 20 THEN B.EntitySubType END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 20 THEN B.EntitySubType END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 21 THEN B.LeadName END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 21 THEN B.LeadName END desc,
 CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 23 THEN B.ExpectedCloseDate END,
 CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 23 THEN B.ExpectedCloseDate END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 24 THEN B.Notes END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 24 THEN B.Notes END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 25 THEN B.ProductTypeList END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 25 THEN B.ProductTypeList END desc,
 CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 26 THEN B.Salesboard END,
 CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 26 THEN B.Salesboard END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 27 THEN B.Qty END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 27 THEN B.Qty END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 16 OR @SortColumnParam = 22 THEN B.DateCreated END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 16 OR @SortColumnParam = 22 THEN B.DateCreated END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 28 THEN B.PreSalesName END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 28 THEN B.PreSalesName END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 29 THEN B.TeleSalesName END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 29 THEN B.TeleSalesName END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 30 THEN B.LeadGeneratorName END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 30 THEN B.LeadGeneratorName END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 33 THEN B.LeadID END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 33 THEN B.LeadID END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 34 THEN B.ProspectStage END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 34 THEN B.ProspectStage END desc,
 CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 35 THEN B.CreatedByName END,
 CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 35 THEN B.CreatedByName END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 41 THEN B.ContactName END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 41 THEN B.ContactName END desc,
-CASE WHEN @SortDirParam = 'asc' AND @SortColumnParam = 43 THEN B.MachineName END,
-CASE WHEN @SortDirParam = 'desc' AND @SortColumnParam = 43 THEN B.MachineName END desc,
 CASE WHEN @SortDirParam is null AND @SortColumnParam = 0 THEN B.DateCreated END desc
 --DateCreated
 ) AS [Key], *
@@ -726,26 +611,11 @@ CEM.QuoteType,
 LD.LeadName,
 LD.Notes,
 LD.LeadDocument as DealDocument,
---(select top 1 [Date] from LeadStatusLog ls
---where ls.LeadID = LD.LeadID
---order by [Date] desc) as StatusDate,
 LDS.[Date] as StatusDate,
---(SELECT STUFF
---((SELECT DISTINCT ', ' + StockDescription
---FROM AccStock
---WHERE StockID IN (SELECT Split.a.value('.', 'VARCHAR(100)') AS CVS
---FROM (SELECT CAST('<M>' + REPLACE(LD.Products, ',', '</M><M>') + '</M>' AS XML) AS CVS) AS A CROSS APPLY CVS.nodes('/M') AS Split(a)) FOR XML PATH(''), TYPE ).value('.',
---'NVARCHAR(MAX)'), 1, 2, '')) ProductList,
 P.Products as ProductList,
 LD.ExpectedCloseDate,
 EN.Email as CompanyEmail,
 (',' + ISNULL(LD.ProductTypes,'') + ',') AS ProductTypesAll,
---(SELECT STUFF
---((SELECT DISTINCT ', ' + pt.Value
---FROM Lookup pt
---WHERE LookupID IN (SELECT Split.a.value('.', 'VARCHAR(100)') AS CVS
---FROM (SELECT CAST('<M>' + REPLACE(LD.ProductTypes, ',', '</M><M>') + '</M>' AS XML) AS CVS) AS A CROSS APPLY CVS.nodes('/M') AS Split(a)) FOR XML PATH(''), TYPE ).value('.',
---'NVARCHAR(MAX)'), 1, 2, '')) ProductTypeList,
 P.ProductTypes as ProductTypeList,
 ISNULL(sb.Value,'') as Salesboard,
 LD.SalesboardID,
@@ -810,7 +680,6 @@ Left Join (Select LeadID, MAX(ProjectID) as [ProjectID] From Projects Where Lead
 Left Join Projects PROJ
 	ON MPROJ.ProjectID = PROJ.ProjectID
 WHERE ISNULL(LD.isDeal,0) = 1
--- AND (LD.LeadID NOT IN (SELECT PipelineLeadFromId FROM COST_ESTIMATE_MASTER WHERE PipelineLeadFromId IS NOT NULL))
 AND ((ISNULL(@IsAdminParam, 0) = 1) OR (LD.DivisionID IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserIdParam)))
 AND (ISNULL(@isQuotelinkParam, 0) = 0 OR
 (@isQuotelinkParam = 1
@@ -925,11 +794,6 @@ FROM #tmptbl2 a
 GROUP BY a.StatusID,a.Value, a.Status,a.Probability,a.Qty
 Drop Table #tmptbl2
 END
-
---If (OBJECT_ID('tempdb..#tmptbl') Is Not Null)
---Begin
---Drop Table #tmptbl
---End
 
 END
 
