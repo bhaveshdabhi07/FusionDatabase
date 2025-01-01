@@ -549,8 +549,10 @@ where TicketID=T.ticketID
 	ISNULL(TT.Colour,'#000000') as TicketTypeColor,
 	TT.LookupID as TicketTypeID,
 	TS.Value as CurrentStatus,
-	ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = T.tStatus AND isListStatus = 1 and ClassType = 'TicketStatus'),
-			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleID AND StatusID = T.tStatus AND isListStatus = 1and ClassType = 'TicketStatus'),'#000000')) as StatusColor,
+	ISNULL((select TOP 1 StatusColor from StatusViewColumn 
+	where RoleID = @RoleID AND StatusID = T.tStatus AND isListStatus = 1and ClassType = 'TicketStatus' 
+	AND ((@EnableTicketTypeConfig = 'TRUE' AND @PageType='TicketStatus' AND CharIndex(',' + convert(varchar,LinkTo) +',' ,  ',' + @TicketTypeList + ',') > 0) 
+	OR ((@EnableTicketTypeConfig = 'FALSE' OR @PageType!='TicketStatus') AND LinkTo IS NULL))),'#000000') as StatusColor,
 	T.ProbType as ProblemType,  
 	Convert(varchar,T.ProbSubType) as ProblemSubType,
 	PST.Value as ProblemSubTypeName,
@@ -809,73 +811,44 @@ OR (ISNULL(@PremisesType,'') = 'Fibrehood' AND CharIndex(',' + convert(varchar,A
 OR (ISNULL(@PremisesType,'') = 'Aggregation' AND CharIndex(',' + convert(varchar,ATL.AddAggregationID ) +',' ,  ',' + @PremisesValueIDs + ',') > 0)
 OR (ISNULL(@PremisesType,'') = 'Province' AND CharIndex(',' + convert(varchar,ATL.AddProvinceID ) +',' ,  ',' + @PremisesValueIDs + ',') > 0)
 OR (ISNULL(@PremisesType,'') = 'Country' AND CharIndex(',' + convert(varchar,ATL.AddCountryID ) +',' ,  ',' + @PremisesValueIDs + ',') > 0)))
-ORDER BY T.ticketID
---row_number() OVER 
---(ORDER BY 
---case ISNULL(@SortBy,0)
---WHEN 1 THEN t.TicketID  
---WHEN 2 THEN T.DateCaptured
---WHEN 3 THEN T.TicketID 
---WHEN 4 THEN E.Company  
---WHEN 5 THEN EC.FirstName  
---WHEN 6 THEN TT.Value  
---WHEN 7 THEN TS.Value  
---WHEN 8 THEN T.ProbType  
---WHEN 9 THEN TIM.HoursDone  
---WHEN 10 THEN ET.Value  
---WHEN 11 THEN EST.Value  
---WHEN 12 THEN T.ReminderDateTime  
---WHEN 13 THEN MACHDET.MacDetails  
---WHEN 14 THEN T.Reference  
---WHEN 15 THEN T.ProbSubType  
---WHEN 16 THEN DIV.Value  
---WHEN 17 THEN t.TicketID  
---WHEN 18 THEN t.TicketID 
---WHEN 19 THEN t.TicketID  
---WHEN 20 THEN MACHDET.Serialno  
---WHEN 21 THEN MACHDET.MachineNumber  
---WHEN 22 THEN MACHDET.MachineDescription  
---WHEN 23 THEN SEV.Value  
---WHEN 24 THEN T.tResults
---WHEN 25 THEN CREAS.FirstName  
---WHEN 26 THEN CREAS.FirstName  
---WHEN 27 THEN EC.Additional2  
---WHEN 28 THEN T.LastModifiedDate  
---WHEN 29 THEN MODIS.FirstName  
---WHEN 30 THEN t.TicketID  
---WHEN 31 THEN t.TicketID   
---WHEN 32 THEN t.TicketID  
---WHEN 33 THEN t.TicketID  
---WHEN 34 THEN t.TicketID  
---WHEN 35 THEN S.FirstName  
---WHEN 36 THEN PR.Value 
---WHEN 37 THEN t.TicketID 
---WHEN 38 THEN t.TicketID 
---WHEN 39 THEN t.TicketID 
---WHEN 40 THEN t.TicketID 
---WHEN 41 THEN t.TicketID 
---WHEN 42 THEN t.TicketID 
---WHEN 43 THEN TSS.Value 
---WHEN 44 THEN TSSS.Value 
---WHEN 45 THEN dep.Value 
---WHEN 46 THEN T.IsArchived
---WHEN 47 THEN RPT.Value
---WHEN 48 THEN RPST.Value
---WHEN 49 THEN t.TicketID
---WHEN 50 THEN t.TicketID
---WHEN 51 THEN t.TicketID
---WHEN 52 THEN t.TicketID
---WHEN 53 THEN t.TicketID
---WHEN 54 THEN T.DateCompleted
---WHEN 55 THEN T.tResults
---WHEN 56 THEN t.TicketID
---WHEN 57 THEN T.TicketDescription
---WHEN 58 THEN TST.Value
---WHEN 59 THEN TSST.Value
---WHEN 0 THEN t.TicketID END ASC)
-
+order by row_number() OVER 
+(ORDER BY 
+CASE WHEN @SortBy = 0 THEN t.TicketID END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 1 THEN T.TicketID END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 1 THEN T.TicketID END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 2 THEN T.DateCaptured END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 2 THEN T.DateCaptured END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 4 THEN E.Company END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 4 THEN E.Company END desc, 
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 6 THEN TT.Value END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 6 THEN TT.Value END desc, 
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 7 THEN TS.Value END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 7 THEN TS.Value END desc, 
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 8 THEN T.ProbType END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 8 THEN T.ProbType END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 12 THEN T.ReminderDateTime END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 12 THEN T.ReminderDateTime END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 13 THEN MACHDET.MacDetails END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 13 THEN MACHDET.MacDetails END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 16 THEN DIV.Value END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 16 THEN DIV.Value END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 23 THEN SEV.Value END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 23 THEN SEV.Value END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 25 THEN CREAS.FirstName END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 25 THEN CREAS.FirstName END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 26 THEN CREAS.FirstName END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 26 THEN CREAS.FirstName END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 36 THEN PR.Value END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 36 THEN PR.Value END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 45 THEN dep.Value END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 45 THEN dep.Value END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 47 THEN RPT.Value END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 47 THEN RPT.Value END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 53 THEN LRT.Value END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 53 THEN LRT.Value END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 54 THEN T.DateCompleted END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 54 THEN T.DateCompleted END desc)
 OFFSET @Start ROWS FETCH NEXT @Length ROWS ONLY 
-
 
 Declare @StatusViewColumn Table  
 (  
@@ -909,8 +882,6 @@ Count = isnull(ST.Count ,0)
 FROM @StatusViewColumn SVC   
 LEFT JOIN @StatusTotals ST
 ON ST.StatusID = SVC.StatusID  
-
---DELETE FROM @StatusTotals where Position = -10  
 
 SELECT * FROM @StatusViewColumn ORDER BY Position
 GO
