@@ -189,18 +189,10 @@ CREATE PROCEDURE [dbo].[SP_CLAIM_LIST](
 				THEN StockDescription END ASC,
 		  CASE WHEN @SortBy = 12 AND @SortOrder = 'DESC'
 				THEN StockDescription END DESC,
-	CASE WHEN @SortBy = 13 AND @SortOrder = 'ASC'
-				THEN ApprComments END ASC,
-		  CASE WHEN @SortBy = 13 AND @SortOrder = 'DESC'
-				THEN ApprComments END DESC,
 		CASE WHEN @SortBy = 15 AND @SortOrder = 'ASC'
 				THEN EmployeeNo END ASC,
 		CASE WHEN @SortBy = 15 AND @SortOrder = 'DESC'
 				THEN EmployeeNo END DESC,
-		CASE WHEN @SortBy = 16 AND @SortOrder = 'ASC'
-				THEN Memo END ASC,
-		  CASE WHEN @SortBy = 16 AND @SortOrder = 'DESC'
-				THEN Memo END DESC,
 		CASE WHEN @SortBy = 17 AND @SortOrder = 'ASC'
 				THEN ProjectName END ASC,
 		  CASE WHEN @SortBy = 17 AND @SortOrder = 'DESC'
@@ -221,34 +213,6 @@ CREATE PROCEDURE [dbo].[SP_CLAIM_LIST](
 				THEN SubTask END ASC,
 		  CASE WHEN @SortBy = 21 AND @SortOrder = 'DESC'
 				THEN SubTask END DESC,
-	CASE WHEN @SortBy = 22 AND @SortOrder = 'ASC'
-				THEN Qty END ASC,
-		  CASE WHEN @SortBy = 22 AND @SortOrder = 'DESC'
-				THEN Qty END DESC,
-	CASE WHEN @SortBy = 23 AND @SortOrder = 'ASC'
-				THEN CostPriceEx END ASC,
-		  CASE WHEN @SortBy = 23 AND @SortOrder = 'DESC'
-				THEN CostPriceEx END DESC,
-	CASE WHEN @SortBy = 24 AND @SortOrder = 'ASC'
-				THEN TotalExVAT END ASC,
-		  CASE WHEN @SortBy = 24 AND @SortOrder = 'DESC'
-				THEN TotalExVAT END DESC,
-	CASE WHEN @SortBy = 25 AND @SortOrder = 'ASC'
-				THEN TotalIncVAT END ASC,
-		  CASE WHEN @SortBy = 25 AND @SortOrder = 'DESC'
-				THEN TotalIncVAT END DESC,
-	CASE WHEN @SortBy = 26 AND @SortOrder = 'ASC'
-				THEN ReferenceName END ASC,
-		  CASE WHEN @SortBy = 26 AND @SortOrder = 'DESC'
-				THEN ReferenceName END DESC,
-	CASE WHEN @SortBy = 27 AND @SortOrder = 'ASC'
-				THEN OnlineAuthorize END ASC,
-		  CASE WHEN @SortBy = 27 AND @SortOrder = 'DESC'
-				THEN OnlineAuthorize END DESC,
-				CASE WHEN @SortBy = 28 AND @SortOrder = 'ASC'
-				THEN ProjectID END ASC,
-		  CASE WHEN @SortBy = 28 AND @SortOrder = 'DESC'
-				THEN ProjectID END DESC,
 	CASE WHEN @SortBy = 0  
 				THEN DocNo END DESC
 	OFFSET     @Start ROWS       -- skip 10 rows

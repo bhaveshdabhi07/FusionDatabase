@@ -296,15 +296,7 @@ CASE WHEN @SortBy = 9 AND @SortOrder = 'ASC'
 CASE WHEN @SortBy = 10 AND @SortOrder = 'ASC'  
             THEN ActualLeaveDays END ASC,  
       CASE WHEN @SortBy = 10 AND @SortOrder = 'DESC'  
-            THEN ActualLeaveDays END DESC,  
-CASE WHEN @SortBy = 11 AND @SortOrder = 'ASC'  
-            THEN Comments END ASC,  
-      CASE WHEN @SortBy = 11 AND @SortOrder = 'DESC'  
-            THEN Comments END DESC,  
-CASE WHEN @SortBy = 12 AND @SortOrder = 'ASC'  
-            THEN ApproveComments END ASC,  
-      CASE WHEN @SortBy = 12 AND @SortOrder = 'DESC'  
-            THEN ApproveComments END DESC,  
+            THEN ActualLeaveDays END DESC,
 CASE WHEN @SortBy = 13 AND @SortOrder = 'ASC'  
             THEN DateApproved END ASC,  
       CASE WHEN @SortBy = 13 AND @SortOrder = 'DESC'  
