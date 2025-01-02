@@ -3,7 +3,8 @@ GO
 CREATE PROCEDURE [dbo].[SP_CREATE_BOOKING_STAFF_TIMESHEETS]  
 (  
 @StaffCalendarID int,  
-@UserID int  
+@UserID int,
+@StaffBookingDateID int
 )  
 AS 
 
@@ -11,8 +12,8 @@ AS
 --Created By		:   
 --Created Date		:  
 --Modified by		:  Bhavesh Dabhi  
---Modified Date		:  25/07/2024  
---Comments			:  Changed the moduleID condition and also updated rate amount if updated from front
+--Modified Date		:  01/01/2024  
+--Comments			:  Added StaffBookingDateID filter
 --------------------------------------------  
   
 DECLARE @StatusForTimesheetCreate varchar(10) = (select top 1 SettingValue from SystemSetting where SettingName = 'TIMESHEET_CREATE_CALENDAR_STATUS')
@@ -104,6 +105,7 @@ join StaffCalendar sc on sbd.StaffCalendarID = sc.StaffCalendarID
 left join Lookup l on sbd.ShiftTypeID = LookupID  
 where sbd.StaffCalendarID = @StaffCalendarID AND ReplaceTo IS NULL AND ReplaceReasonID IS NULL 
 AND (ISNULL(@PostedStatusForCreatingTimesheet,'') != '' AND CharIndex(',' + convert(varchar,sbd.StatusID) +',' ,  ',' + @PostedStatusForCreatingTimesheet + ',') > 0)
+AND (@StaffBookingDateID IS NULL OR sbd.BookingDateID = @StaffBookingDateID)
 
 
 Declare @BookingDateID int
