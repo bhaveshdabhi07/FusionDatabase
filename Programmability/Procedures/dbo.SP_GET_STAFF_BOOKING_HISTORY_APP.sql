@@ -35,7 +35,8 @@ bs.Value as BookingStatus,
 ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = sc.StaffCalendarStatusID AND isListStatus = 1 AND ClassType = 'BookingStatus'),
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLevelID AND StatusID = sc.StaffCalendarStatusID AND isListStatus = 1 AND ClassType = 'BookingStatus'),'#000000')) as BookingStatusColor,
 sbd.TimesheetPONumber,
-sbd.ImagePath
+sbd.ImagePath,
+(CASE WHEN T.TimesheetID IS NULL THEN CAST(0 as bit) ELSE CAST(1 as bit) END) as isCaptured
 from StaffBookingDate sbd
 join Staff ss on sbd.StaffID = ss.StaffID
 join Users u on sbd.StaffID = u.StaffID
@@ -49,6 +50,9 @@ left join Lookup rr on sbd.ReplaceReasonID = rr.LookupID
 left join Lookup st on sbd.ShiftTypeID = st.LookupID
 left join Staff stf on sbd.ReplaceTo = stf.StaffID
 left join Lookup div on ss.Departmentid = div.LookupID
+Left JOIN Timesheet T  
+ ON T.TimesheetDate = CONVERT(DATETIME, CONVERT(CHAR(8), sbd.Date, 112) + ' ' + CONVERT(CHAR(8), sbd.StartTime, 108)) AND T.DeveloperID = u.UserID   
+ AND T.DocID = sc.StaffCalendarID AND T.ModuleID = sbd.ModuleID AND T.ProjectID = sc.ProjectID AND T.EntityID = e.EntityID
 where u.UserID = @UserID
 AND (@JobRole IS NULL OR l.Value LIKE '%'+ @JobRole +'%')
 AND (@Status IS NULL OR sbd.StatusID = @Status)
