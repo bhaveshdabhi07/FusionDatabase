@@ -10,6 +10,7 @@
   [AddAggregationID] [int] NULL,
   [AddProvinceID] [int] NULL,
   [AddCountryID] [int] NULL,
+  [IsComplete] [bit] NULL DEFAULT (0),
   PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]

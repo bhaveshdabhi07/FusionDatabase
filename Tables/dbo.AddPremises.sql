@@ -12,7 +12,6 @@
   [CityID] [int] NULL,
   [ProvinceID] [int] NULL,
   [CountryID] [int] NULL,
-  [IsComplete] [bit] NULL,
   PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
