@@ -217,10 +217,6 @@ CASE WHEN @SortBy = 7 AND @SortOrder = 'ASC'
             THEN BillingStatus  END ASC,        
       CASE WHEN @SortBy = 7 AND @SortOrder = 'DESC'        
             THEN BillingStatus END DESC,        
-CASE WHEN @SortBy = 8 AND @SortOrder = 'ASC'        
-            THEN Description END ASC,        
-      CASE WHEN @SortBy = 8 AND @SortOrder = 'DESC'        
-            THEN Description END DESC,        
 CASE WHEN @SortBy = 9 AND @SortOrder = 'ASC'        
             THEN Status END ASC,        
       CASE WHEN @SortBy = 9 AND @SortOrder = 'DESC'        
@@ -247,36 +243,20 @@ CASE WHEN @SortBy = 15 AND @SortOrder = 'ASC'
             THEN ProjectManagers END DESC,        
 CASE WHEN @SortBy = 16 AND @SortOrder = 'ASC'        
             THEN StaffPosition END ASC,        
-      CASE WHEN @SortBy = 16 AND @SortOrder = 'DESC'        
+CASE WHEN @SortBy = 16 AND @SortOrder = 'DESC'        
             THEN StaffPosition END DESC, 
 CASE WHEN @SortBy = 17 AND @SortOrder = 'ASC'        
             THEN EmployeeNo  END ASC,        
-      CASE WHEN @SortBy = 17 AND @SortOrder = 'DESC'        
-            THEN EmployeeNo END DESC,        
-CASE WHEN @SortBy = 18 AND @SortOrder = 'ASC'        
-            THEN OnlineAuthorize  END ASC,        
-      CASE WHEN @SortBy = 18 AND @SortOrder = 'DESC'        
-            THEN OnlineAuthorize END DESC,        
-CASE WHEN @SortBy = 19 AND @SortOrder = 'ASC'        
-            THEN Location  END ASC,        
-      CASE WHEN @SortBy = 19 AND @SortOrder = 'DESC'        
-            THEN Location END DESC,    
-			CASE WHEN @SortBy = 20 AND @SortOrder = 'ASC'        
-            THEN ProjectID  END ASC,        
-      CASE WHEN @SortBy = 20 AND @SortOrder = 'DESC'        
-            THEN ProjectID END DESC, 
+CASE WHEN @SortBy = 17 AND @SortOrder = 'DESC'        
+            THEN EmployeeNo END DESC,               
+CASE WHEN @SortBy = 20 AND @SortOrder = 'ASC'        
+            THEN ProjectNum  END ASC,        
+CASE WHEN @SortBy = 20 AND @SortOrder = 'DESC'        
+            THEN ProjectNum END DESC, 
 CASE WHEN @SortBy = 22 AND @SortOrder = 'ASC'        
             THEN  CapturedDate END ASC,        
       CASE WHEN @SortBy = 22 AND @SortOrder = 'DESC'        
             THEN CapturedDate END DESC, 
-CASE WHEN @SortBy = 23 AND @SortOrder = 'ASC'        
-            THEN StartTime  END ASC,        
-      CASE WHEN @SortBy = 23 AND @SortOrder = 'DESC'        
-            THEN StartTime END DESC, 
-CASE WHEN @SortBy = 24 AND @SortOrder = 'ASC'        
-            THEN EndTime  END ASC,        
-      CASE WHEN @SortBy = 24 AND @SortOrder = 'DESC'        
-            THEN EndTime END DESC, 
 CASE WHEN @SortBy = 25 AND @SortOrder = 'ASC'        
             THEN TimesheetID  END ASC,        
       CASE WHEN @SortBy = 25 AND @SortOrder = 'DESC'        
