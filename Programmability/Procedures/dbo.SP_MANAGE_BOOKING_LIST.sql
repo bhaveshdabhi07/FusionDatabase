@@ -33,9 +33,9 @@ CREATE Procedure [dbo].[SP_MANAGE_BOOKING_LIST](
  BEGIN    
 --Created by : Bhavesh Dabhi    
 --Created date : 2023/09/20    
---Modified by :  Bhavesh Dabhi
---Last modified : 2024/10/17
---Comments    :  Changed Job Role to mapping table.
+--Modified by :  Hashir
+--Last modified : 2025/01/06
+--Comments    :  Add Created Date Column
     
 if @Length = -1 Set @Length = 2147483647      
     
@@ -125,11 +125,12 @@ DECLARE @BookedStatusID varchar(10) = (select SettingValue from SystemSetting wh
   CompanyAddress varchar(1000),    
   Description varchar(1000),    
   TotalStaff int,    
-  IsBooked bit    
+  IsBooked bit,
+  CreatedDate datetime
  )    
     
  Insert into #BookingList(StaffCalendarID,EntityID,Company,EntityContactID,ContactName,AssigneeWithImage,StaffCalendarStatusID,StatusName,StatusColor,StaffCalendarType,StaffCalendarTypeColor,    
- FromDate,ToDate,JobRole,DepartmentContact,JobName,Departments,CompanyAddress,Description,TotalStaff,IsBooked)    
+ FromDate,ToDate,JobRole,DepartmentContact,JobName,Departments,CompanyAddress,Description,TotalStaff,IsBooked,CreatedDate)    
  select     
  sc.StaffCalendarID, 
  e.EntityID,
@@ -164,7 +165,8 @@ DECLARE @BookedStatusID varchar(10) = (select SettingValue from SystemSetting wh
   where ja.EntityAddressID= sc.AddressID) as [Address],    
   sc.Description,    
   (select COUNT(*) from StaffBookingMapping where StaffCalendarID = sc.StaffCalendarID) as TotalStaff,    
-  (CASE WHEN CAST(@BookedStatusID as int) = sc.StaffCalendarStatusID THEN 1 ELSE 0 END) as IsBooked    
+  (CASE WHEN CAST(@BookedStatusID as int) = sc.StaffCalendarStatusID THEN 1 ELSE 0 END) as IsBooked,
+  sc.DateCreated as CreatedDate
  from StaffCalendar sc    
  left join Entity e on sc.EntityID= e.EntityID    
  left join EntityContact ec on sc.EntityContactID = ec.EntityContactID    
@@ -203,7 +205,7 @@ DECLARE @BookedStatusID varchar(10) = (select SettingValue from SystemSetting wh
  --SP    
  select @Count [RowCount],ts.StaffCalendarID,ts.EntityID,ts.Company,ts.ContactName,ts.EntityContactID,ts.AssigneeWithImage,ts.StaffCalendarStatusID,ts.StatusName,    
  ts.StatusColor,ts.StaffCalendarType,ts.StaffCalendarTypeColor,ts.FromDate,ts.ToDate,ts.JobRole,ts.DepartmentContact,ts.JobName,    
- ts.Departments,ts.CompanyAddress,ts.Description,ts.TotalStaff    
+ ts.Departments,ts.CompanyAddress,ts.Description,ts.TotalStaff, ts.CreatedDate    
  from #BookingList ts    
  order by    
  CASE WHEN @SortBy = 1 AND @SortOrder = 'ASC'    
