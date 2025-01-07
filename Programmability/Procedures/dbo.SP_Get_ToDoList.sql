@@ -7,8 +7,13 @@ CREATE PROCEDURE [dbo].[SP_Get_ToDoList]
  @EndDate datetime,  
  @AssigneeIDs nvarchar(max)  
 )  
-  
 AS  
+--created date  :  
+--created by    :   
+--modified by   : Bhavesh Dabhi 
+--date modified : 2025/01/07   
+--Comments		: resolved condition of to do list for projects
+
 DECLARE @UserLeveID int   
 DECLARE @IsTicketManager bit   
 DECLARE @IsJobManager bit   
@@ -223,7 +228,7 @@ join (
    ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = T.StatusID AND isListStatus = 1 and ClassType = 'projectstatus'),  
    ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLeveID AND StatusID = T.StatusID AND isListStatus = 1and ClassType = 'projectstatus'),'#000000')) as StatusColor  
   From V_OnlineProjects T  
-  where @EnableJobToDoList='true' and (@StartDate IS NULL OR CAST(T.DateAdded as Date) >= CAST(@StartDate as date))  
+  where @EnableProjectToDoList='true' and (@StartDate IS NULL OR CAST(T.DateAdded as Date) >= CAST(@StartDate as date))  
   AND (@EndDate IS NULL OR CAST(T.DateAdded as Date) <= CAST(@EndDate as date))  
   AND (@AssigneeIDs IS NULL OR T.ProjectNo in (select AA.ProjectID from ProjectManagers AA  
    Left Join Staff S  

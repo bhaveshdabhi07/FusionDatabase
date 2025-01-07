@@ -10,15 +10,16 @@ CREATE PROCEDURE [dbo].[SP_GetPageLabels]
 AS 
 --created date  : fuck knows  
 --created by    :   
---modified by   : Mubin Saiyed  
---date modified : 2024/08/20   
---Comments		: added bg color for controlf
+--modified by   : Bhavesh Dabhi 
+--date modified : 2025/01/07   
+--Comments		: added condition for project type
  
  SELECT iif(value='',null,value) ModulePage into #Pages FROM STRING_SPLIT(@Pages,',')
 DECLARE @EnableJobTypeConfig varchar(50) = (select SettingValue from SystemSetting where SettingName = 'LOAD_JOBS_BASED_ON_JOB_TYPES')  
 DECLARE @EnableTicketTypeConfig varchar(50) = (select SettingValue from SystemSetting where SettingName = 'ENABLE_TICKET_TYPE_CONFIGURATION') 
+DECLARE @EnableProjectTypeConfig varchar(50) = (select SettingValue from SystemSetting where SettingName = 'ENABLE_PROJECT_TYPE_CONFIGURATION') 
 
-IF((@EnableJobTypeConfig = 'FALSE' AND @Module = 'JOBS') OR (@EnableTicketTypeConfig = 'FALSE' AND @Module = 'TICKETREPORT'))
+IF((@EnableJobTypeConfig = 'FALSE' AND @Module = 'JOBS') OR (@EnableTicketTypeConfig = 'FALSE' AND @Module = 'TICKETREPORT') OR (@EnableProjectTypeConfig = 'FALSE' AND @Module = 'Projects'))
 BEGIN
 	set @TypeID = null
 END
