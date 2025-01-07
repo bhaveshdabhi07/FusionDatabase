@@ -8,8 +8,8 @@ CREATE PROCEDURE [dbo].[SP_Timeline]
 @EntityId int,  
 @ProjectID int,  
 @IsJob bit,  
-@TicketID int,  
-@ActionID Int,  
+@TicketID int,
+@ActionID Int,   
 @Type varchar(500),  
 @FromDate datetime = null,  
 @ToDate datetime = null,  
@@ -39,8 +39,8 @@ AS
 Created by        :      
 Created date      :      
 Last modified by  :     Bhavesh Dabhi
-Last modified     :     2024/10/23  
-Comments		  :     Changed code to load the leads status log only for Leads and Deals
+Last modified     :     2025/01/07  
+Comments		  :     Added To Do List Timeline
 ***************************************************************************/  
 --DECLARE @IsDeal bit=NULL  
 --DECLARE @LeadId int=NULL  
@@ -63,6 +63,8 @@ if @Length = -1 Set @Length = 2147483647
 print @Start
 
 print @Length
+
+DECLARE @EntityType NVARCHAR(50);
   
 DECLARE @AudioDocType int = (select TOP 1 LookupID from Lookup where Class = 'documenttype' AND Value = 'Call Recording')  
   
@@ -71,7 +73,7 @@ DECLARE @LinkedTicketID int  = (select TOP 1 ticketIDLink from Tickets where tic
 IF @EntityID IS NULL AND @TicketID IS NOT NULL  
 BEGIN  
 SET @EntityID = (Select EntityID From Tickets Where TicketID = @TicketID)  
-END  
+END 
   
 IF @EntityId IS NULL AND @ProjectID IS NOT NULL  
 BEGIN  
@@ -552,7 +554,63 @@ END as ModuleDetails,
 l.LeadID = @LeadId
   
   UNION ALL  
-  
+
+  -- Handling To DO List
+SELECT  
+   CONVERT(varchar, td.ToDoID) + '##ToDo' AS [key],  
+   td.UserID,  
+   NULL AS EntityID,  
+   '' AS Company,  
+   NULL AS EntityContactID,  
+   '' AS EntityContactIDStr,  
+   (CASE 
+      WHEN td.IsComplete = 1 THEN 'ToDoRemoved'
+      ELSE 'ToDoAdded'                        
+   END) AS Expr1,  
+   NULL AS Looup,  
+   '' AS SubSubType,  
+   u.UserID AS CreatedBy,  
+   CASE 
+      WHEN td.IsComplete = 1 THEN 'Task Removed from To-Do List'  
+      ELSE 'Task Added to To-Do List'                       
+   END AS Description,  
+   '' AS Subject,  
+   td.CreatedDate AS DateCreated,  
+   td.CreatedDate AS Expr4,  
+   CASE 
+      WHEN td.IsComplete = 1 THEN 'Task Added to To-Do List' 
+      ELSE 'Task Removed from To-Do List'                        
+   END AS Expr6,  
+   NULL AS DivID,  
+   U.FirstName + ' ' + U.Surname AS Created_By,  
+   td.UserID AS AssignedTo,  
+   0 AS Perc,  
+   CONVERT(int, td.ToDoID) AS ID,  
+   td.CreatedDate AS StartDate,  
+   td.CreatedDate AS EndDate,  
+   '' AS LeadName,  
+   '' AS DealName,  
+   '' AS Location,  
+   '' AS Comments,  
+   '' AS ModifiedBy,  
+   '' AS ModuleDetails,  
+   '' AS ResolutionMethod  
+FROM ToDoList td  
+JOIN UserModule um on td.UserModuleID = td.UserModuleID
+LEFT JOIN Users u ON td.UserID = u.UserID
+WHERE 
+	(td.IsComplete IS NULL OR td.IsComplete = 0 OR td.IsComplete = 1)
+AND td.RecordID = (CASE WHEN um.ModuleName = 'MiLeads' THEN @LeadId
+WHEN um.ModuleName = 'MiDeals' THEN @LeadId
+WHEN um.ModuleName = 'Quote' THEN @QuoteID
+WHEN um.ModuleName = 'JOBS' THEN @ProjectID
+WHEN um.ModuleName = 'TicketReport' THEN @TicketID
+WHEN um.ModuleName = 'Projects' THEN @ProjectID
+WHEN um.ModuleName = 'Action' THEN @ActionID
+ELSE 0 END)
+
+UNION ALL
+
   select  
    CONVERT(varchar, l.TASK_BILLING_MASTER_STATUS_LOG_ID) + '##StatusLog' AS [key],  
    l.UserID,  
@@ -560,7 +618,7 @@ l.LeadID = @LeadId
    '' as Company,  
    null as EntityContactID,  
    '' AS EntityContactIDStr,  
-   'StatusLog' AS Expr1,  
+   '' AS Expr1,  
    null as Looup,  
    '' AS SubSubType,
    u.UserID as CreatedBy,  
