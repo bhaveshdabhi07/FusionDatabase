@@ -4,7 +4,25 @@
   [MaxValue] [money] NULL,
   [UserList] [varchar](2000) NULL,
   [MinValue] [money] NULL,
+  [Approver1ID] [int] NULL,
+  [Approver1Status] [varchar](50) NULL,
+  [Approver2ID] [int] NULL,
+  [Approver2Status] [varchar](50) NULL,
+  [Approver3ID] [int] NULL,
+  [Approver3Status] [varchar](50) NULL,
   CONSTRAINT [PK__AccSecur__9F8B095040110E2A] PRIMARY KEY CLUSTERED ([SecurityID])
 )
 ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[AccSecurity]
+  ADD CONSTRAINT [FK_Approver1_User] FOREIGN KEY ([Approver1ID]) REFERENCES [dbo].[Users] ([UserID])
+GO
+
+ALTER TABLE [dbo].[AccSecurity]
+  ADD CONSTRAINT [FK_Approver2_User] FOREIGN KEY ([Approver2ID]) REFERENCES [dbo].[Users] ([UserID])
+GO
+
+ALTER TABLE [dbo].[AccSecurity]
+  ADD CONSTRAINT [FK_Approver3_User] FOREIGN KEY ([Approver3ID]) REFERENCES [dbo].[Users] ([UserID])
 GO
