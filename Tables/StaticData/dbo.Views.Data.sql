@@ -7948,58 +7948,14 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 	WHERE CD.DocID = {docid} 
 ) A
 ', 0, NULL, NULL, NULL, 1, 'DYLAN-LAPTOP', 'dylana')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (230, N'cv_Acc_ManufactureMan', N'', N'SELECT Distinct 
-	M.DocID, 
-	M.DocID as [Job No.],
-	ExtJobNo as [Ext. Job No.], 
-	LD.Value as [Division],
-	STK.StockCode as [Code], 
-	STK.StockDescription as [Description],
-	LL.Value as [Manufacture Into],
-	convert(varchar,cast((MO.Sellingqty) as money),1) + '' '' + LS.Value as [Qty. to Manufacture],
-	convert(varchar,cast((MO.splitqty) as money),1) +'' x '' + convert(varchar,cast((MO.splitLength) as money),1) + '' '' + LS.value  as [Split],
-	LS.Value as [Unit],
-	Case When M.Entityid is null then ''Stock'' ELSE
-		Case when isnull(M.UseEc,0) = 0 then Company ELSE Contact End
-	End as [Manufactured For], 
-	isnull(P.ProjectName,'''') as [Project],
-	CAST( t2.CompletedProcess AS VARCHAR) + ''/'' + CAST( t1.TotalProcess AS VARCHAR) [Steps Completed],
-	case when isnull(Demanufactured,0) =1 then ''De-Manufactured'' else case  isnull(Completed,0) When 1 then ''Completed'' else ''Open'' end End as [Status],
-	CONVERT(varchar,DateCreated,111) + '' '' + CONVERT(varchar,DateCreated,108) as [Date Created],
-	CONVERT(varchar,ReleaseDate,111) + '' '' + CONVERT(varchar,ReleaseDate,108)  as [Date Released],
-	CONVERT(varchar,DateManufactured,111) + '' '' + CONVERT(varchar,DateManufactured,108)  as [Date Manufactured],
-	CASE WHEN M.ISComplete = 1 THEN CONVERT(varchar,M.DateCompleted,111) + '' '' + CONVERT(varchar,M.DateCompleted,108) END  as [Date Completed],
-	--convert(varchar,(SELECT Min(StartTime) as [Start] FROM AccMANUFACTURE_SCHEDULE WHERE DocID = M.DocID),111) + '' '' + convert(varchar,(SELECT Min(StartTime) as [Start] FROM AccMANUFACTURE_PROCESS WHERE DocID = M.DocID),108) as [Start],
-	--convert(varchar,(SELECT max(EndTime) as [Start] FROM AccMANUFACTURE_SCHEDULE WHERE DocID = M.DocID),111) + '' '' + convert(varchar,(SELECT max(EndTime) as [Start] FROM AccMANUFACTURE_PROCESS WHERE DocID = M.DocID),108) as [End],
-	ManufacturingTime as [Manufacturing Time]
-from AccMANUFACTURE M
-LEFT JOIN Lookup LD 
-	ON M.DivisionID = LD.LookupID
-LEFT JOIN (SELECT Entityid, Company FROM Entity) E
-	ON M.Entityid = E.Entityid and isnull(M.UseEc,0) = 0
-LEFT JOIN (SELECT EntityContactID, isnull(firstname,'''') + '' '' + isnull(Surname,'''') as [Contact] From EntityContact) EC
-	ON M.EntityId = EC.EntityContactid and isnull(M.UseEc,0) = 1
-LEFT JOIN (SELECT DocID, min(LineID) as [LineID] FROM  AccMANUFACTURE_MATERIALS where isnull(ComponentOfLineID,0) = 0  Group By Docid) MOL
-	ON M.DocID = Mol.DocID
-LEFT JOIN (SELECT LineID, DocID, StockID, ToContainerID, (qty) as[Sellingqty] , splitQty, SplitLength FROM AccManuFacture_Materials ) MO
-	ON MOl.LineID = MO.LineID
-LEFT JOIN (SELECT StockID, StockCode, StockDescription,PurchasedBy FROM AccStock) STK
-	ON MO.Stockid = STK.StockID 
-LEFT JOIN Lookup LS 
-	ON STK.PurchasedBy = LS.LookupID
-LEFT JOIN (SELECT ProjectID, ProjectName FROM Projects)P
-	ON M.ProjectID = P.Projectid
-LEFT JOIN LinkLookup LL 
-	On MO.toContainerID = LL.LinkLookupID
---Added for in-depth querying
-LEFT JOIN AccManufacture_Process MP 
-	On M.docID = MP.DocID
-LEFT JOIN (SELECT docid, count(IsNull(isComplete, 0)) TotalProcess FROM AccManufacture_Process GROUP BY DocID) AS t1 ON m.DocId = t1.DocID
-LEFT JOIN (SELECT docid, count(isComplete) CompletedProcess FROM AccManufacture_Process WHERE isComplete = 1 GROUP BY DocID) AS t2 ON t1.DocId = t2.DocId
-
-{where}
-ORDER BY M.DocID Desc
-', 0, '2021-09-22 07:38:03.000', NULL, 0, 1, 'FUSIONDEV', 'VishalS')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (230, N'cv_Acc_ManufactureMan', N'', N'SELECT Distinct    M.DocID,    M.DocID as [Job No.],   ExtJobNo as [Ext. Job No.],    LD.Value as [Division],   STK.StockCode as [Code],    STK.StockDescription as [Description],   LL.Value as [Manufacture Into],   convert(varchar,cast((MO.Sellingqty) as money),1) + '' '' + LS.Value as [Qty. to Manufacture],   convert(varchar,cast((MO.splitqty) as money),1) +'' x '' + convert(varchar,cast((MO.splitLength) as money),1) + '' '' + LS.value  as [Split],   LS.Value as [Unit],   Case When M.Entityid is null then ''Stock'' ELSE    Case when isnull(M.UseEc,0) = 0 then Company + ISNULL('' - '' + E.accountnum,'''') ELSE Contact End   End as [Manufactured For],    isnull(P.ProjectName,'''') as [Project],   CAST( t2.CompletedProcess AS VARCHAR) + ''/'' + CAST( t1.TotalProcess AS VARCHAR) [Steps Completed],   case when isnull(Demanufactured,0) =1 then ''De-Manufactured'' else case  isnull(Completed,0) When 1 then ''Completed'' else ''Open'' end End as [Status],   CONVERT(varchar,DateCreated,111) + '' '' + CONVERT(varchar,DateCreated,108) as [Date Created],   CONVERT(varchar,ReleaseDate,111) + '' '' + CONVERT(varchar,ReleaseDate,108)  as [Date Released],   CONVERT(varchar,DateManufactured,111) + '' '' + CONVERT(varchar,DateManufactured,108)  as [Date Manufactured],   CASE WHEN M.ISComplete = 1 THEN CONVERT(varchar,M.DateCompleted,111) + '' '' + CONVERT(varchar,M.DateCompleted,108) END  as [Date Completed],   
+ --convert(varchar,(SELECT Min(StartTime) as [Start] FROM AccMANUFACTURE_SCHEDULE WHERE DocID = M.DocID),111) + '' '' + convert(varchar,(SELECT Min(StartTime) as [Start] FROM AccMANUFACTURE_PROCESS WHERE DocID = M.DocID),108) as [Start],   
+ --convert(varchar,(SELECT max(EndTime) as [Start] FROM AccMANUFACTURE_SCHEDULE WHERE DocID = M.DocID),111) + '' '' + convert(varchar,(SELECT max(EndTime) as [Start] FROM AccMANUFACTURE_PROCESS WHERE DocID = M.DocID),108) as [End],  
+ ManufacturingTime as [Manufacturing Time],m.Notes,lt.Value as [type], CONVERT(varchar,m.CustomerDueDate ,111) + '' '' + CONVERT(varchar,m.CustomerDueDate ,108)  as CustomerDueDate,lst.Value as [OverallStatus] ,m.ProjectID,m.OverallStatus as OverallStatusId,M.DivisionID,m.EntityID,m.ManufType,M.ReleaseDate as EDateReleased,M.DateManufactured as EDateManufactured,M.DateCreated as EDateCreated,m.CustomerDueDate as EClientDueDate  from AccMANUFACTURE M  LEFT JOIN Lookup LD    ON M.DivisionID = LD.LookupID  LEFT JOIN (SELECT Entityid, Company,accountnum FROM Entity) E   ON M.Entityid = E.Entityid and isnull(M.UseEc,0) = 0  LEFT JOIN (SELECT EntityContactID, isnull(firstname,'''') + '' '' + isnull(Surname,'''') as [Contact] From EntityContact) EC   ON M.EntityId = EC.EntityContactid and isnull(M.UseEc,0) = 1  LEFT JOIN (SELECT DocID, min(LineID) as [LineID] FROM  AccMANUFACTURE_MATERIALS where isnull(ComponentOfLineID,0) = 0  Group By Docid) MOL   ON M.DocID = Mol.DocID  LEFT JOIN (SELECT LineID, DocID, StockID, ToContainerID, (qty) as[Sellingqty] , splitQty, SplitLength FROM AccManuFacture_Materials ) MO   ON MOl.LineID = MO.LineID  LEFT JOIN (SELECT StockID, StockCode, StockDescription,PurchasedBy FROM AccStock) STK   ON MO.Stockid = STK.StockID   LEFT JOIN Lookup LS    ON STK.PurchasedBy = LS.LookupID left join Lookup lt on lt.LookupID = m.ManufType 
+ left join Lookup lst on lst.LookupID = m.OverallStatus  
+	LEFT JOIN (SELECT ProjectID, ProjectName FROM Projects)P   ON M.ProjectID = P.Projectid  LEFT JOIN LinkLookup LL    On MO.toContainerID = LL.LinkLookupID  
+ --Added for in-depth querying  
+ LEFT JOIN AccManufacture_Process MP    On M.docID = MP.DocID  LEFT JOIN (SELECT docid, count(IsNull(isComplete, 0)) TotalProcess FROM AccManufacture_Process GROUP BY DocID) AS t1 ON m.DocId = t1.DocID  LEFT JOIN (SELECT docid, count(isComplete) CompletedProcess FROM AccManufacture_Process WHERE isComplete = 1 GROUP BY DocID) AS t2 ON t1.DocId = t2.DocId    {where}  ORDER BY M.DocID Desc', 0, '2021-09-22 07:38:03.000', NULL, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (231, N'cv_Acc_ManufRequest', N'', N'SELECT Distinct Convert(varchar,LineID) + ''#'' + DD.DocType as [LineID] , DD.StockCode as [Code], dd.stockdescription as [Description],QTY, [Job No.] as [Last Job No.] 
 
 FROM (
@@ -22900,24 +22856,14 @@ LEFT JOIN (SELECT * FROM AccStockBatch) SB ON MO.StockBatchID = SB.StockBatchid
 WHERE MO.DocID = @docid
 ORDER BY STEP desc,OutputID
 ', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (446, N'cv_Acc_Manufacture_QC', N'', N'SELECT 
- convert(varchar,isnull( SC.StockControlID,0)) + ''#''  + convert(varchar,QC.ManufQCID)  + ''#'' + convert(varchar,isnull(QCMR.StockChecklistID,0)) as [ID] ,
-MM.StockDescription as [Material], SB.BatchNumber as [Batch No.],SC.Serialnumber as [Serial No.] ,QC.TestName as [Test], MinVal, TypVal, MaxVal, UOM,
-isnull(QCMR.CapturedResult,'''') as [Reading],
-CASE WHEN isnull(QCMR.QCPass,0) = 0 AND isnull(QCMR.QCFail,0) = 0  THEN '''' ELSE CASE WHEN QCMR.QCFail = 1 THEN ''Failed'' ELSE ''Passed'' END END as [Result]
- 
-FROM AccMANUFACTURE_QC QC
-LEFT JOIN (SELECT * FROM AccMANUFACTURE_MATERIALS ) MM
-	ON QC.ComponentOfLineID = MM.LineID 
-LEFT JOIN (SELECT StockControlID, DocID,LineID, StockID, StockBatchID, SerialNumber   FROM AccStockControl WHERE DocType = ''Manufacturing'' AND Qty > 0 ) SC
-	ON QC.DocID =SC.DocID AND QC.ComponentOfLineID = SC.LineID 
-LEFT JOIN (SELECT * FROM AccStockBatch ) SB
-	ON SC.StockBatchID = SB.StockBatchID 
-LEFT JOIN (SELECT * FROM AccStockChecklist ) QCMR
-	ON QC.ManufQCID = QCMR.ManufQCID AND SC.StockControlID = QCMR.StockControlID
-{where}
-ORDER BY   SC.StockControlID,QC.ManufQCID
-', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (446, N'cv_Acc_Manufacture_QC', N'', N'SELECT    convert(varchar,isnull( SC.StockControlID,0)) + ''#''  + convert(varchar,QC.ManufQCID)  + ''#'' + convert(varchar,isnull(QCMR.StockChecklistID,0)) as [ID] ,  MM.StockDescription as [Material], SB.BatchNumber as [Batch No.],SC.Serialnumber as [Serial No.] ,QC.TestName as [Test], MinVal, TypVal, MaxVal, UOM,  isnull(QCMR.CapturedResult,'''') as [Reading],  CASE WHEN isnull(QCMR.QCPass,0) = 0 AND isnull(QCMR.QCFail,0) = 0  THEN '''' ELSE CASE WHEN QCMR.QCFail = 1 THEN ''Failed'' ELSE ''Passed'' END END as [Result],QC.ComponentOfLineID ,QC.ManufQCID,qc.Results as [QC Result],qc.Comments     
+FROM AccMANUFACTURE_QC QC  
+LEFT JOIN (SELECT * FROM AccMANUFACTURE_MATERIALS ) MM   ON QC.ComponentOfLineID = MM.LineID 
+LEFT JOIN (SELECT StockControlID, DocID,LineID, StockID, StockBatchID, SerialNumber   FROM AccStockControl WHERE DocType = ''Manufacturing'' AND Qty > 0 ) SC   ON QC.DocID =SC.DocID AND QC.ComponentOfLineID = SC.LineID   
+LEFT JOIN (SELECT * FROM AccStockBatch ) SB   ON SC.StockBatchID = SB.StockBatchID   
+LEFT JOIN (SELECT * FROM AccStockChecklist ) QCMR   ON QC.ManufQCID = QCMR.ManufQCID AND SC.StockControlID = QCMR.StockControlID  
+{where}  
+ORDER BY   SC.StockControlID,QC.ManufQCID', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (447, N'cv_Acc_Print_Manufacture_QC', N'', N'DECLARE @DocID as bigint
 SET @DocID ={docid}
 
@@ -110622,15 +110568,11 @@ WHERE (MS.SchedStartTime BETWEEN @StartDate AND @EndDate OR dateadd(n, isnull(Sh
 {where}
 ORDER BY MA.[Descr]
 ', 0, '2020-01-08 15:16:49.000', NULL, 0, 1, 'HAL-LAPTOP', 'half')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1618, N'cv_Acc_Manufacture_Schedule_Details', N'', N'SELECT StockManufSchedID,convert(varchar,SchedStartTime,111) + '' '' +convert(varchar,SchedStartTime,108) as [Start],
-convert(varchar,SchedendTime,111) + '' '' +convert(varchar,SchedendTime,108) as [End],
-MA.Descr as [Machine],S.Operator
- FROM AccMANUFACTURE_SCHEDULE MS
-LEFT JOIN AccMANUFACTURE_MACHAREA MA
-ON MS.MAchineAreaid = MA.MachineAreaid
-LEFT JOIN (SELECT StaffID, isnull(Firstname,'''') + '' '' + isnull(surname,'''') as [Operator] FROM Staff) S
-ON MS.OperatorStaffID = S.StaffiD
-{where}
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1618, N'cv_Acc_Manufacture_Schedule_Details', N'', N'SELECT StockManufSchedID,convert(varchar,SchedStartTime,111) + '' '' +convert(varchar,SchedStartTime,108) as [Start],  convert(varchar,SchedendTime,111) + '' '' +convert(varchar,SchedendTime,108) as [End],  MA.Descr as [Machine],S.Operator,MS.OperatorStaffID,MS.StockManufTypeID,MS.MAchineAreaid
+FROM AccMANUFACTURE_SCHEDULE MS  
+LEFT JOIN AccMANUFACTURE_MACHAREA MA  ON MS.MAchineAreaid = MA.MachineAreaid  
+LEFT JOIN (SELECT StaffID, isnull(Firstname,'''') + '' '' + isnull(surname,'''') as [Operator] FROM Staff) S  ON MS.OperatorStaffID = S.StaffiD 
+{where}  
 ORDER BY SchedStartTime desc', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1619, N'cv_Acc_Manufacture_Batches', N'', N'/*
 SELECT Lineid, SB.BatchNumber as [Batch No.], Qty as [Qty Required], Remaining
