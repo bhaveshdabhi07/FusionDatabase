@@ -35,7 +35,7 @@ bs.Value as BookingStatus,
 ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = sc.StaffCalendarStatusID AND isListStatus = 1 AND ClassType = 'BookingStatus'),  
    ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLevelID AND StatusID = sc.StaffCalendarStatusID AND isListStatus = 1 AND ClassType = 'BookingStatus'),'#000000')) as BookingStatusColor,  
 sbd.TimesheetPONumber,  
-sbd.ImagePath  ,sc.PONumber as PONumber,sbd.Reference  as ReferenceNo
+sbd.ImagePath
 from StaffBookingDate sbd  
 join Staff ss on sbd.StaffID = ss.StaffID  
 join Users u on sbd.StaffID = u.StaffID  
