@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE PROCEDURE [dbo].[SP_QUOTE_LIST](      
+CREATE PROCEDURE [dbo].[SP_QUOTE_LIST](
 @Start AS BIGINT,      
 @Length AS BIGINT,      
 @SortBy as int ,      
@@ -438,53 +438,6 @@ q.AccountNumber,q.SalesOrderStatus,q.RejectReasonID,q.RejectReason,q.EntityType,
 from #QuoteView q      
 LEFT JOIN Users u on q.SalesRepID = u.UserID      
 LEFT JOIN Staff s on u.StaffID = s.StaffID      
---where      
---(@HideQuoteType = 0 OR (ISNULL(q.QuoteType,2) != @HideQuoteType))      
---AND (@FromDate IS NULL OR CAST(q.DateCompleted as DATE) >= CAST(@FromDate as DATE))      
---and (@ToDate IS NULL OR CAST(q.DateCompleted as DATE) <= CAST(@ToDate as DATE))      
---and (@CFromDate IS NULL OR CAST(q.DateCreated as DATE) >= CAST(@CFromDate as DATE))      
---and (@CToDate IS NULL OR CAST(q.DateCreated as DATE) <= CAST(@CToDate as DATE))      
---and (@CreatedBy IS NULL OR q.CreatedBy = @CreatedBy)      
---and (@AttentionOf IS NULL OR q.AttentionOf = @AttentionOf)      
---and (@ContactName IS NULL OR ((q.EntFirstName + ' ' + q.EntSurname) LIKE '%'+@ContactName+'%') OR (q.Email LIKE '%'+@ContactName+'%'))      
---and (@JobNumber IS NULL OR convert(varchar,q.ProjectID) LIKE '%'+@JobNumber+'%')      
---and (@Descr IS NULL OR q.Descr LIKE '%' + @Descr + '%' OR q.DocNo LIKE '%' + @Descr + '%')      
---and (@EntityName IS NULL OR q.Company LIKE '%' + @EntityName + '%')      
---AND (@AreaCountry IS NULL OR q.EntityID IN (select EntityID from EntityAddress where Region LIKE '%'+@AreaCountry+'%' OR Country LIKE '%'+@AreaCountry+'%'))      
---and (@EntityIDs is null or @EntityIDs = '' OR CharIndex(',' + convert(varchar,q.EntityID ) +',' ,  ',' + @EntityIDs + ',') > 0)      
---and (@DocIDs is null or @DocIDs = '' OR CharIndex(',' + convert(varchar,q.DocID ) +',' ,  ',' + @DocIDs + ',') > 0)      
---and (@StatusList is null or @StatusList = '' OR CharIndex(',' + convert(varchar,q.DocStatus ) +',' ,  ',' + @StatusList + ',') > 0)      
---and (@SalesConsultantList is null or @SalesConsultantList = '' OR CharIndex(',' + convert(varchar,q.SalesRepID ) +',' ,  ',' + @SalesConsultantList + ',') > 0)      
---and (@DivisionList is null or @DivisionList = '' OR CharIndex(',' + convert(varchar,q.DivisionID ) +',' ,  ',' + @DivisionList + ',') > 0)      
---and (@AssetList is null or @AssetList = '' OR CharIndex(',' + convert(varchar,q.MasterAssetID ) +',' ,  ',' + @AssetList + ',') > 0)      
---and (@QuoteForList is null or @QuoteForList = '' OR CharIndex(',' + convert(varchar,q.QuoteForID ) +',' ,  ',' + @QuoteForList + ',') > 0)      
---and (@QuoteSourceList is null or @QuoteSourceList = '' OR CharIndex(',' + convert(varchar,q.QuoteSourceID ) +',' ,  ',' + @QuoteSourceList + ',') > 0)      
---AND ((@isHideOldRivised = 1 and (q.DocID in (select DOCID from COST_ESTIMATE_MASTER where Revision is null) OR      
---q.DocID IN (select MAX(DOCID) from COST_ESTIMATE_MASTER where RevisedToDoc is not null group by RevisedToDoc)))      
---OR ISNULL(@isHideOldRivised,0) = 0)    
---AND ((@FilterClientSettingVal = 'TRUE' AND ent.SalesConsID = @StaffID) OR @FilterClientSettingVal != 'TRUE')  
---AND ((ISNULL(@IsDeallink, 0) = 0 AND (@DocID IS NULL OR q.DocID = @DocID OR q.RevisedToDoc = @DocID)) OR      
---(@IsDeallink = 1      
---AND      
---(      
---q.DocID = ISNULL(@DocID, 0)      
---OR      
---(q.DocID NOT IN (SELECT DocID FROM COST_ESTIMATE_MASTER WHERE PipelineLeadFromId IS NOT NULL))      
---)      
---))      
-      
---AND (@QuoteTypeList IS NULL OR      
---CharIndex(',' + (CASE WHEN q.QuoteType =1 THEN IIF(q.B2BDealerClientID is not null,'B2C Quote','B2B Order') WHEN q.QuoteType = 3 THEN 'Roller Blinds' WHEN q.QuoteType = 4 THEN 'Pricing Calculation' ELSE 'Standard Quote' END) +',' ,  ',' + @QuoteTypeList + ',') > 0)      
-      
---AND ((@TimelineStatusList IS NULL AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL) OR      
---(@TimelineStatusList IS NOT NULL AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL AND q.DocID IN (select lst.DocID from COST_ESTIMATE_STATUS_LOG lst where CHARINDEX(','+ convert(varchar,lst.NewDocStatus)+',',','+@TimelineStatusList+',')>0)) OR 
- 
-    
-    
---(@TimelineStatusList IS NULL AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND q.DocID IN (select lst.DocID from COST_ESTIMATE_STATUS_LOG lst where CAST(lst.DateChanged as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.DateChanged as DATE) <= CAST(@TimelineDateTo as DATE))) OR      
---(@TimelineStatusList IS NOT NULL AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND q.DocID IN (select lst.DocID from COST_ESTIMATE_STATUS_LOG lst where  CAST(lst.DateChanged as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.DateChanged as DATE) <= CAST(@TimelineDateTo as DATE) AND  CHARINDEX(','+ convert(varchar,lst.NewDocStatus)+',',','+@TimelineStatusList+',')>0))      
---)      
-      
       
 set @Count = (select COUNT(DocID) from #QuoteList)      
       
@@ -523,151 +476,88 @@ select *,
 (CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID =q.DocID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded  
 from #QuoteList q      
 order by      
-CASE WHEN @SortBy = 0 AND @SortOrder is null      
-THEN DocID END DESC,      
+CASE WHEN @SortBy = 0      
+	THEN DocID END DESC,      
 CASE WHEN @SortBy = 1 AND @SortOrder = 'asc'      
-THEN DocID END ASC,      
-  CASE WHEN @SortBy = 1 AND @SortOrder = 'desc'      
-THEN DocID END DESC,      
+	THEN DocID END ASC,      
+CASE WHEN @SortBy = 1 AND @SortOrder = 'desc'      
+	THEN DocID END DESC,      
 CASE WHEN @SortBy = 2 AND @SortOrder = 'asc'      
-THEN EntityName END ASC,        CASE WHEN @SortBy = 2 AND @SortOrder = 'desc'      
-THEN EntityName END DESC,      
+	THEN EntityName END ASC,        
+CASE WHEN @SortBy = 2 AND @SortOrder = 'desc'      
+	THEN EntityName END DESC,      
 CASE WHEN @SortBy = 3 AND @SortOrder = 'asc'      
-THEN Status END ASC,      
-  CASE WHEN @SortBy = 3 AND @SortOrder = 'desc'      
-THEN Status END DESC,      
+	THEN Status END ASC,      
+CASE WHEN @SortBy = 3 AND @SortOrder = 'desc'      
+	THEN Status END DESC,      
 CASE WHEN @SortBy = 4 AND @SortOrder = 'asc'      
-THEN DocDate END ASC,      
-  CASE WHEN @SortBy = 4 AND @SortOrder = 'desc'      
-THEN DocDate END DESC,      
-CASE WHEN @SortBy = 5 AND @SortOrder = 'asc'      
-THEN TotalExcl END ASC,      
-  CASE WHEN @SortBy = 5 AND @SortOrder = 'desc'      
-THEN TotalExcl END DESC,      
-CASE WHEN @SortBy = 6 AND @SortOrder = 'asc'      
-THEN TotalIncl END ASC,      
-  CASE WHEN @SortBy = 6 AND @SortOrder = 'desc'      
-THEN TotalIncl END DESC,      
+	THEN DocDate END ASC,      
+CASE WHEN @SortBy = 4 AND @SortOrder = 'desc'      
+	THEN DocDate END DESC,          
 CASE WHEN @SortBy = 7 AND @SortOrder = 'asc'      
-THEN SalesRepName END ASC,      
-  CASE WHEN @SortBy = 7 AND @SortOrder = 'desc'      
-THEN SalesRepName END DESC,      
-CASE WHEN @SortBy = 9 AND @SortOrder = 'asc'      
-THEN Description END ASC,      
-  CASE WHEN @SortBy = 9 AND @SortOrder = 'desc'      
-THEN Description END DESC,      
+	THEN SalesRepName END ASC,      
+CASE WHEN @SortBy = 7 AND @SortOrder = 'desc'      
+	THEN SalesRepName END DESC,
 CASE WHEN @SortBy = 10 AND @SortOrder = 'asc'      
-THEN Division END ASC,      
-  CASE WHEN @SortBy = 10 AND @SortOrder = 'desc'      
-THEN Division END DESC,      
-CASE WHEN @SortBy = 11 AND @SortOrder = 'asc'      
-THEN ROE END ASC,      
-  CASE WHEN @SortBy = 11 AND @SortOrder = 'desc'      
-THEN ROE END DESC,      
-CASE WHEN @SortBy = 12 AND @SortOrder = 'asc'      
-THEN Revision END ASC,      
-  CASE WHEN @SortBy = 12 AND @SortOrder = 'desc'      
-THEN Revision END DESC,      
-CASE WHEN @SortBy = 13 AND @SortOrder = 'asc'      
-THEN ClientPO END ASC,      
-  CASE WHEN @SortBy = 13 AND @SortOrder = 'desc'      
-THEN ClientPO END DESC,      
+	THEN Division END ASC,      
+CASE WHEN @SortBy = 10 AND @SortOrder = 'desc'      
+	THEN Division END DESC,  
 CASE WHEN @SortBy = 14 AND @SortOrder = 'asc'      
-THEN CreatedBy END ASC,      
-  CASE WHEN @SortBy = 14 AND @SortOrder = 'desc'      
-THEN CreatedBy END DESC,      
+	THEN CreatedBy END ASC,      
+CASE WHEN @SortBy = 14 AND @SortOrder = 'desc'      
+	THEN CreatedBy END DESC,      
 CASE WHEN @SortBy = 15 AND @SortOrder = 'asc'      
-THEN Currency END ASC,      
-  CASE WHEN @SortBy = 15 AND @SortOrder = 'desc'      
-THEN Currency END DESC,      
+	THEN Currency END ASC,      
+CASE WHEN @SortBy = 15 AND @SortOrder = 'desc'      
+	THEN Currency END DESC,      
 CASE WHEN @SortBy = 16 AND @SortOrder = 'asc'      
-THEN DateCreated END ASC,      
-  CASE WHEN @SortBy = 16 AND @SortOrder = 'desc'      
-THEN DateCreated END DESC,      
-CASE WHEN @SortBy = 17 AND @SortOrder = 'asc'      
-THEN StatusID END ASC,      
-CASE WHEN @SortBy = 17 AND @SortOrder = 'desc'      
-THEN StatusID END DESC,      
-CASE WHEN @SortBy = 19 AND @SortOrder = 'asc'      
-THEN DealerClient END ASC,      
-CASE WHEN @SortBy = 19 AND @SortOrder = 'desc'      
-THEN DealerClient END DESC,      
-CASE WHEN @SortBy = 20 AND @SortOrder = 'asc'      
-THEN DealerContact END ASC,      
-  CASE WHEN @SortBy = 20 AND @SortOrder = 'desc'      
-THEN DealerContact END DESC,      
+	THEN DateCreated END ASC,      
+CASE WHEN @SortBy = 16 AND @SortOrder = 'desc'      
+	THEN DateCreated END DESC,      
 CASE WHEN @SortBy = 21 AND @SortOrder = 'asc'      
-THEN ModifiedBy END ASC,      
-  CASE WHEN @SortBy = 21 AND @SortOrder = 'desc'      
-THEN ModifiedBy END DESC,      
+	THEN ModifiedBy END ASC,      
+CASE WHEN @SortBy = 21 AND @SortOrder = 'desc'      
+	THEN ModifiedBy END DESC,      
 CASE WHEN @SortBy = 22 AND @SortOrder = 'asc'      
-THEN Contactname END ASC,      
-  CASE WHEN @SortBy = 22 AND @SortOrder = 'desc'      
-THEN Contactname END DESC,      
-CASE WHEN @SortBy = 23 AND @SortOrder = 'asc'      
-THEN Email END ASC,      
-  CASE WHEN @SortBy = 23 AND @SortOrder = 'desc'      
-THEN Email END DESC,      
+	THEN Contactname END ASC,      
+CASE WHEN @SortBy = 22 AND @SortOrder = 'desc'      
+	THEN Contactname END DESC,     
 CASE WHEN @SortBy = 24 AND @SortOrder = 'asc'      
-THEN JobNumber END ASC,      
-  CASE WHEN @SortBy = 24 AND @SortOrder = 'desc'      
-THEN JobNumber END DESC,      
+	THEN JobNumber END ASC,      
+CASE WHEN @SortBy = 24 AND @SortOrder = 'desc'      
+	THEN JobNumber END DESC,      
 CASE WHEN @SortBy = 25 AND @SortOrder = 'asc'      
-THEN DocNo END ASC,      
-  CASE WHEN @SortBy = 25 AND @SortOrder = 'desc'      
-THEN DocNo END DESC,      
-CASE WHEN @SortBy = 26 AND @SortOrder = 'asc'      
-THEN DocID END ASC,      
-  CASE WHEN @SortBy = 26 AND @SortOrder = 'desc'      
-THEN DocID END DESC,      
-  CASE WHEN @SortBy = 27 AND @SortOrder = 'asc'      
-THEN QuoteTypeName END ASC,      
-  CASE WHEN @SortBy = 27 AND @SortOrder = 'desc'      
-THEN QuoteTypeName END DESC,      
+	THEN DocNo END ASC,      
+CASE WHEN @SortBy = 25 AND @SortOrder = 'desc'      
+	THEN DocNo END DESC,   
+CASE WHEN @SortBy = 27 AND @SortOrder = 'asc'      
+	THEN QuoteTypeName END ASC,      
+CASE WHEN @SortBy = 27 AND @SortOrder = 'desc'      
+	THEN QuoteTypeName END DESC,      
 CASE WHEN @SortBy = 28 AND @SortOrder = 'asc'      
-THEN OnlineAuthorize END ASC,      
-  CASE WHEN @SortBy = 28 AND @SortOrder = 'desc'      
-THEN OnlineAuthorize END DESC,      
+	THEN OnlineAuthorize END ASC,      
+CASE WHEN @SortBy = 28 AND @SortOrder = 'desc'      
+	THEN OnlineAuthorize END DESC,      
 CASE WHEN @SortBy = 29 AND @SortOrder = 'asc'      
-THEN SalesOrderNumber END ASC,      
-  CASE WHEN @SortBy = 29 AND @SortOrder = 'desc'      
-THEN SalesOrderNumber END DESC,      
+	THEN SalesOrderNumber END ASC,      
+CASE WHEN @SortBy = 29 AND @SortOrder = 'desc'      
+	THEN SalesOrderNumber END DESC,      
 CASE WHEN @SortBy = 30 AND @SortOrder = 'asc'      
-THEN QuoteFor END ASC,      
-  CASE WHEN @SortBy = 30 AND @SortOrder = 'desc'      
-THEN QuoteFor END DESC,      
+	THEN QuoteFor END ASC,      
+CASE WHEN @SortBy = 30 AND @SortOrder = 'desc'      
+	THEN QuoteFor END DESC,      
 CASE WHEN @SortBy = 31 AND @SortOrder = 'asc'      
-THEN QuoteSource END ASC,      
-  CASE WHEN @SortBy = 31 AND @SortOrder = 'desc'      
-THEN QuoteSource END DESC,  
-CASE WHEN @SortBy = 32 AND @SortOrder = 'asc'      
-THEN TotalProfit END ASC,      
-  CASE WHEN @SortBy = 32 AND @SortOrder = 'desc'      
-THEN TotalProfit END DESC,  
-CASE WHEN @SortBy = 33 AND @SortOrder = 'asc'      
-THEN TotalGPPerc END ASC,      
-  CASE WHEN @SortBy = 33 AND @SortOrder = 'desc'      
-THEN TotalGPPerc END DESC,  
+	THEN QuoteSource END ASC,      
+CASE WHEN @SortBy = 31 AND @SortOrder = 'desc'      
+	THEN QuoteSource END DESC,
 CASE WHEN @SortBy = 34 AND @SortOrder = 'asc'      
 THEN AccountNumber END ASC,      
   CASE WHEN @SortBy = 34 AND @SortOrder = 'desc'      
 THEN AccountNumber END DESC,  
-CASE WHEN @SortBy = 35 AND @SortOrder = 'asc'      
-THEN SalesOrderStatus END ASC,      
-  CASE WHEN @SortBy = 35 AND @SortOrder = 'desc'      
-THEN SalesOrderStatus END DESC,  
 CASE WHEN @SortBy = 36 AND @SortOrder = 'asc'      
 THEN RejectReason END ASC,      
   CASE WHEN @SortBy = 36 AND @SortOrder = 'desc'      
-THEN RejectReason END DESC,  
-CASE WHEN @SortBy = 37 AND @SortOrder = 'asc'      
-THEN EntityType END ASC,      
-  CASE WHEN @SortBy = 37 AND @SortOrder = 'desc'      
-THEN EntityType END DESC,  
-CASE WHEN @SortBy = 38 AND @SortOrder = 'asc'      
-THEN EntitySubType END ASC,      
-  CASE WHEN @SortBy = 38 AND @SortOrder = 'desc'      
-THEN EntitySubType END DESC  
+THEN RejectReason END DESC  
 OFFSET     @Start ROWS       -- skip 10 rows      
 FETCH NEXT @Length ROWS ONLY      
       
