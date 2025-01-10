@@ -12,9 +12,9 @@ AS
 
 --Created by		:	   Bhavesh Dabhi
 --Created date      :      2021/06/24 13:10
---Modified by		:      Bhavesh Dabhi
---Last modified     :      2024/11/21
---Comment			:	   Added AlwaysEmail field data to send emails
+--Modified by		:      Dylan Auton
+--Last modified     :      2025/01/10
+--Comment			:	   added docid and type on messaging records
 
 /*
 --SP Test Params
@@ -1786,10 +1786,26 @@ set @FromDisplayName = (select SettingValue from SystemSetting where SettingName
 
 --EMAILS
 INSERT INTO @MessageList (MessageType,SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService, CreatedByUserID, AttachDocument, AttachmentFiles,BccTo,ModuleID,TemplateName,TemplateID,DocID,DocType)
-SELECT DISTINCT ST.[Type],1 as [SendEmail],  0 as [SendSMS],  0 as [SendWhatsApp], ST.Email  as [SendTo], @FromDisplayName as [SentFrom],
-P.MessageSubject as MessageSubject, P.MessageBody, @CUrrentDate as DateCreated, PF.SendViaService,@TriggerUserID as CreatedByUserID, P.AttachDocument as AttachDocument,
-'' as AttachmentFiles,
-P.BCCTo,P.ModuleID,DT.UniqueTemplateName as TemplateName,DT.ID,T.TriggerID,T.TriggerArea
+SELECT DISTINCT 
+	ST.[Type],
+	1 as [SendEmail],  
+	0 as [SendSMS],  
+	0 as [SendWhatsApp], 
+	ST.Email  as [SendTo], 
+	@FromDisplayName as [SentFrom],
+	P.MessageSubject as MessageSubject, 
+	P.MessageBody,
+	@CUrrentDate as DateCreated, 
+	PF.SendViaService,
+	@TriggerUserID as CreatedByUserID, 
+	P.AttachDocument as AttachDocument,
+	'' as AttachmentFiles,
+	P.BCCTo,
+	P.ModuleID,
+	DT.UniqueTemplateName as TemplateName,
+	DT.ID,
+	T.TriggerID,
+	T.TriggerArea
 FROM @Trigger T
 JOIN (SELECT * FROM @ProcessFlow) P
 ON T.ID = P.ID
