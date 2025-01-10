@@ -20,6 +20,7 @@
   [DocID] [bigint] NULL,
   [QtyConfirmed] [float] NULL,
   [BinID] [int] NULL,
+  [OnHold] [bit] NULL,
   CONSTRAINT [PK_AccStockTake] PRIMARY KEY CLUSTERED ([AccStockTakeID])
 )
 ON [PRIMARY]
