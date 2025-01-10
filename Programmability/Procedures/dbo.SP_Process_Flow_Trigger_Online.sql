@@ -13,8 +13,8 @@ AS
 --Created by		:	   Bhavesh Dabhi
 --Created date      :      2021/06/24 13:10
 --Modified by		:      Bhavesh Dabhi
---Last modified     :      2024/11/21
---Comment			:	   Added AlwaysEmail field data to send emails
+--Last modified     :      2025/01/10
+--Comment			:	   Added StakeHolder field data to send emails
 
 /*
 --SP Test Params
@@ -1800,27 +1800,57 @@ ON PF.EmailTemplateID = DT.ID
 LEFT JOIN (SELECT EntityID, replace(replace(replace(replace(Company,' ','_'), '/', ''),'\',''),'.','') as [Company] FROM Entity) E
 ON isnull(T.ClientID, T.SupplierID) = E.EntityID
 LEFT JOIN (
-SELECT 1 [Type],ID, CreatorEmail as [Email], CreatorCell as [Cell], 1 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [EmailTo]  FROM @ProcessFlow
+SELECT 1 [Type],ID, CreatorEmail as [Email], CreatorCell as [Cell], 1 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [EmailTo],0 as [SendToUser1],0 as [SendToUser2],0 as [SendToUser3],0 as [SendToUser4],0 as [SendToUser5]  FROM @ProcessFlow
 UNION ALL
-SELECT 2 [Type],ID, ClientEmail as [Email], ClientCell as [Cell], 0 as [SendToCreator], 1 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [EmailTo]  FROM @ProcessFlow
+SELECT 2 [Type],ID, ClientEmail as [Email], ClientCell as [Cell], 0 as [SendToCreator], 1 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [EmailTo],0 as [SendToUser1],0 as [SendToUser2],0 as [SendToUser3],0 as [SendToUser4],0 as [SendToUser5]  FROM @ProcessFlow
 UNION ALL
-SELECT 3 [Type],ID, SupplierEmail as [Email], SupplierCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  1 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [EmailTo]  FROM @ProcessFlow
+SELECT 3 [Type],ID, SupplierEmail as [Email], SupplierCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  1 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [EmailTo],0 as [SendToUser1],0 as [SendToUser2],0 as [SendToUser3],0 as [SendToUser4],0 as [SendToUser5]  FROM @ProcessFlow
 UNION ALL
-SELECT 4 [Type],ID, AssigneeEmail  as [Email], AssigneeCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  0 as [SendToSupplier], 1 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [EmailTo]  FROM @ProcessFlow
+SELECT 4 [Type],ID, AssigneeEmail  as [Email], AssigneeCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  0 as [SendToSupplier], 1 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [EmailTo],0 as [SendToUser1],0 as [SendToUser2],0 as [SendToUser3],0 as [SendToUser4],0 as [SendToUser5]  FROM @ProcessFlow
 UNION ALL
-SELECT 5 [Type],ID, ManagerEmail as [Email], ManagerCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 1 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [EmailTo]  FROM @ProcessFlow
+SELECT 5 [Type],ID, ManagerEmail as [Email], ManagerCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 1 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [EmailTo],0 as [SendToUser1],0 as [SendToUser2],0 as [SendToUser3],0 as [SendToUser4],0 as [SendToUser5]  FROM @ProcessFlow
 UNION ALL
-SELECT 6 [Type],ID, ClientManagerEmail as [Email], ClientManagerCell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 1 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [EmailTo]  FROM @ProcessFlow
+SELECT 6 [Type],ID, ClientManagerEmail as [Email], ClientManagerCell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 1 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [EmailTo],0 as [SendToUser1],0 as [SendToUser2],0 as [SendToUser3],0 as [SendToUser4],0 as [SendToUser5]  FROM @ProcessFlow
 UNION ALL
-SELECT 7 [Type],ID, isnull(TRAS.BusinessEmail,TRAS.Email) as [Email], TRAS.Cell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],1 as [SendToNotifyUsers],0 as [EmailTo]  
+SELECT 7 [Type],ID, isnull(TRAS.BusinessEmail,TRAS.Email) as [Email], TRAS.Cell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],1 as [SendToNotifyUsers],0 as [EmailTo],0 as [SendToUser1],0 as [SendToUser2],0 as [SendToUser3],0 as [SendToUser4],0 as [SendToUser5]  
 FROM @ProcessFlow PFF
 JOIN TicketReportAssignee TRA ON PFF.TriggerID = TRA.TicketID
 JOIN Staff TRAS ON TRA.AssigneeID = TRAS.StaffID
 where PFF.TriggerArea = 'Ticket'
 UNION ALL
-SELECT 8 [Type],ID, Item as [Email], null as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],1 as [EmailTo] 
+SELECT 8 [Type],ID, Item as [Email], null as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],1 as [EmailTo],0 as [SendToUser1],0 as [SendToUser2],0 as [SendToUser3],0 as [SendToUser4],0 as [SendToUser5] 
 FROM @ProcessFlow PFF
 CROSS APPLY SplitString(AllwaysEmail, ';')
+UNION ALL
+SELECT 9 [Type],ID, isnull(S.BusinessEmail,S.Email) as [Email], S.Cell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [EmailTo],1 as [SendToUser1],0 as [SendToUser2],0 as [SendToUser3],0 as [SendToUser4],0 as [SendToUser5]  
+FROM @ProcessFlow PFF
+JOIN (select ProjectID,StaffID from ProjectManagers where ISNULL(isStakeHolder1,0) = 1) PM ON PFF.TriggerID = PM.ProjectID
+JOIN Staff S ON PM.StaffID = S.StaffID
+where PFF.TriggerArea = 'Project'
+UNION ALL
+SELECT 10 [Type],ID, isnull(S.BusinessEmail,S.Email) as [Email], S.Cell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [EmailTo],0 as [SendToUser1],1 as [SendToUser2],0 as [SendToUser3],0 as [SendToUser4],0 as [SendToUser5]  
+FROM @ProcessFlow PFF
+JOIN (select ProjectID,StaffID from ProjectManagers where ISNULL(isStakeHolder2,0) = 1) PM ON PFF.TriggerID = PM.ProjectID
+JOIN Staff S ON PM.StaffID = S.StaffID
+where PFF.TriggerArea = 'Project'
+UNION ALL
+SELECT 11 [Type],ID, isnull(S.BusinessEmail,S.Email) as [Email], S.Cell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [EmailTo],0 as [SendToUser1],0 as [SendToUser2],1 as [SendToUser3],0 as [SendToUser4],0 as [SendToUser5]  
+FROM @ProcessFlow PFF
+JOIN (select ProjectID,StaffID from ProjectManagers where ISNULL(isStakeHolder3,0) = 1) PM ON PFF.TriggerID = PM.ProjectID
+JOIN Staff S ON PM.StaffID = S.StaffID
+where PFF.TriggerArea = 'Project'
+UNION ALL
+SELECT 12 [Type],ID, isnull(S.BusinessEmail,S.Email) as [Email], S.Cell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [EmailTo],0 as [SendToUser1],0 as [SendToUser2],0 as [SendToUser3],1 as [SendToUser4],0 as [SendToUser5]  
+FROM @ProcessFlow PFF
+JOIN (select ProjectID,StaffID from ProjectManagers where ISNULL(isStakeHolder4,0) = 1) PM ON PFF.TriggerID = PM.ProjectID
+JOIN Staff S ON PM.StaffID = S.StaffID
+where PFF.TriggerArea = 'Project'
+UNION ALL
+SELECT 13 [Type],ID, isnull(S.BusinessEmail,S.Email) as [Email], S.Cell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [EmailTo],0 as [SendToUser1],0 as [SendToUser2],0 as [SendToUser3],0 as [SendToUser4],1 as [SendToUser5]  
+FROM @ProcessFlow PFF
+JOIN (select ProjectID,StaffID from ProjectManagers where ISNULL(isStakeHolder5,0) = 1) PM ON PFF.TriggerID = PM.ProjectID
+JOIN Staff S ON PM.StaffID = S.StaffID
+where PFF.TriggerArea = 'Project'
 ) ST
 ON  ST.ID  = T.ID
 AND (
@@ -1839,6 +1869,16 @@ OR
 (isnull(PF.[SendToNotifyUsers],0) =1 AND isnull(ST.[SendToNotifyUsers],0) =1)
 OR
 (isnull(PF.AllwaysEmail,'') != '' AND isnull(ST.[EmailTo],0) =1)
+OR
+(isnull(PF.[SendToUser1],0) =1 AND isnull(ST.[SendToUser1],0) =1)
+OR
+(isnull(PF.[SendToUser2],0) =1 AND isnull(ST.[SendToUser2],0) =1)
+OR
+(isnull(PF.[SendToUser3],0) =1 AND isnull(ST.[SendToUser3],0) =1)
+OR
+(isnull(PF.[SendToUser4],0) =1 AND isnull(ST.[SendToUser4],0) =1)
+OR
+(isnull(PF.[SendToUser5],0) =1 AND isnull(ST.[SendToUser5],0) =1)
 )
 WHERE PF.SendEmail = 1
 AND isnull(ST.Email,'') like '%@%.%' OR P.BCCTo LIKE '%@%.%'
@@ -1878,23 +1918,53 @@ ON P.ProcessFlowID = PF.ProcessFlowID
 LEFT JOIN DocumentTemplate SST
 ON PF.SMSTemplateID = SST.ID
 LEFT JOIN (
-SELECT DISTINCT 1 [Type],ID, CreatorEmail as [Email], CreatorCell as [Cell], 1 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
+SELECT DISTINCT 1 [Type],ID, CreatorEmail as [Email], CreatorCell as [Cell], 1 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [SendToUser1],0 as [SendToUser2],0 as [SendToUser3],0 as [SendToUser4],0 as [SendToUser5]  FROM @ProcessFlow
 UNION ALL
-SELECT DISTINCT 2 [Type],ID, ClientEmail as [Email], ClientCell as [Cell], 0 as [SendToCreator], 1 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
+SELECT DISTINCT 2 [Type],ID, ClientEmail as [Email], ClientCell as [Cell], 0 as [SendToCreator], 1 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [SendToUser1],0 as [SendToUser2],0 as [SendToUser3],0 as [SendToUser4],0 as [SendToUser5]  FROM @ProcessFlow
 UNION ALL
-SELECT DISTINCT 3 [Type],ID, SupplierEmail as [Email], SupplierCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  1 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
+SELECT DISTINCT 3 [Type],ID, SupplierEmail as [Email], SupplierCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  1 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [SendToUser1],0 as [SendToUser2],0 as [SendToUser3],0 as [SendToUser4],0 as [SendToUser5]  FROM @ProcessFlow
 UNION ALL
-SELECT DISTINCT 4 [Type],ID, AssigneeEmail  as [Email], AssigneeCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  0 as [SendToSupplier], 1 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
+SELECT DISTINCT 4 [Type],ID, AssigneeEmail  as [Email], AssigneeCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  0 as [SendToSupplier], 1 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [SendToUser1],0 as [SendToUser2],0 as [SendToUser3],0 as [SendToUser4],0 as [SendToUser5]  FROM @ProcessFlow
 UNION ALL
-SELECT DISTINCT 5 [Type],ID, ManagerEmail as [Email], ManagerCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 1 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
+SELECT DISTINCT 5 [Type],ID, ManagerEmail as [Email], ManagerCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 1 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [SendToUser1],0 as [SendToUser2],0 as [SendToUser3],0 as [SendToUser4],0 as [SendToUser5]  FROM @ProcessFlow
 UNION ALL
-SELECT DISTINCT 6 [Type],ID, ClientManagerEmail as [Email], ClientManagerCell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 1 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
+SELECT DISTINCT 6 [Type],ID, ClientManagerEmail as [Email], ClientManagerCell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 1 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [SendToUser1],0 as [SendToUser2],0 as [SendToUser3],0 as [SendToUser4],0 as [SendToUser5]  FROM @ProcessFlow
 UNION ALL
-SELECT DISTINCT 7 [Type],ID, isnull(TRAS.BusinessEmail,TRAS.Email) as [Email], TRAS.Cell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],1 as [SendToNotifyUsers]  
+SELECT DISTINCT 7 [Type],ID, isnull(TRAS.BusinessEmail,TRAS.Email) as [Email], TRAS.Cell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],1 as [SendToNotifyUsers],0 as [SendToUser1],0 as [SendToUser2],0 as [SendToUser3],0 as [SendToUser4],0 as [SendToUser5]  
 FROM @ProcessFlow PFF
 JOIN TicketReportAssignee TRA ON PFF.TriggerID = TRA.TicketID
 JOIN Staff TRAS ON TRA.AssigneeID = TRAS.StaffID
 where PFF.TriggerArea = 'Ticket'
+UNION ALL
+SELECT 9 [Type],ID, isnull(S.BusinessEmail,S.Email) as [Email], S.Cell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],1 as [SendToUser1],0 as [SendToUser2],0 as [SendToUser3],0 as [SendToUser4],0 as [SendToUser5]  
+FROM @ProcessFlow PFF
+JOIN (select ProjectID,StaffID from ProjectManagers where ISNULL(isStakeHolder1,0) = 1) PM ON PFF.TriggerID = PM.ProjectID
+JOIN Staff S ON PM.StaffID = S.StaffID
+where PFF.TriggerArea = 'Project'
+UNION ALL
+SELECT 10 [Type],ID, isnull(S.BusinessEmail,S.Email) as [Email], S.Cell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [SendToUser1],1 as [SendToUser2],0 as [SendToUser3],0 as [SendToUser4],0 as [SendToUser5]  
+FROM @ProcessFlow PFF
+JOIN (select ProjectID,StaffID from ProjectManagers where ISNULL(isStakeHolder2,0) = 1) PM ON PFF.TriggerID = PM.ProjectID
+JOIN Staff S ON PM.StaffID = S.StaffID
+where PFF.TriggerArea = 'Project'
+UNION ALL
+SELECT 11 [Type],ID, isnull(S.BusinessEmail,S.Email) as [Email], S.Cell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [SendToUser1],0 as [SendToUser2],1 as [SendToUser3],0 as [SendToUser4],0 as [SendToUser5]  
+FROM @ProcessFlow PFF
+JOIN (select ProjectID,StaffID from ProjectManagers where ISNULL(isStakeHolder3,0) = 1) PM ON PFF.TriggerID = PM.ProjectID
+JOIN Staff S ON PM.StaffID = S.StaffID
+where PFF.TriggerArea = 'Project'
+UNION ALL
+SELECT 12 [Type],ID, isnull(S.BusinessEmail,S.Email) as [Email], S.Cell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [SendToUser1],0 as [SendToUser2],0 as [SendToUser3],1 as [SendToUser4],0 as [SendToUser5]  
+FROM @ProcessFlow PFF
+JOIN (select ProjectID,StaffID from ProjectManagers where ISNULL(isStakeHolder4,0) = 1) PM ON PFF.TriggerID = PM.ProjectID
+JOIN Staff S ON PM.StaffID = S.StaffID
+where PFF.TriggerArea = 'Project'
+UNION ALL
+SELECT 13 [Type],ID, isnull(S.BusinessEmail,S.Email) as [Email], S.Cell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [SendToUser1],0 as [SendToUser2],0 as [SendToUser3],0 as [SendToUser4],1 as [SendToUser5]  
+FROM @ProcessFlow PFF
+JOIN (select ProjectID,StaffID from ProjectManagers where ISNULL(isStakeHolder5,0) = 1) PM ON PFF.TriggerID = PM.ProjectID
+JOIN Staff S ON PM.StaffID = S.StaffID
+where PFF.TriggerArea = 'Project'
 ) ST
 ON  ST.ID  = T.ID
 AND (
@@ -1911,6 +1981,16 @@ OR
 (isnull(PF.[SendToClientManager],0) =1 AND isnull(ST.[SendToClientManager],0) =1)
 OR
 (isnull(PF.[SendToNotifyUsers],0) =1 AND isnull(ST.[SendToNotifyUsers],0) =1)
+OR
+(isnull(PF.[SendToUser1],0) =1 AND isnull(ST.[SendToUser1],0) =1)
+OR
+(isnull(PF.[SendToUser2],0) =1 AND isnull(ST.[SendToUser2],0) =1)
+OR
+(isnull(PF.[SendToUser3],0) =1 AND isnull(ST.[SendToUser3],0) =1)
+OR
+(isnull(PF.[SendToUser4],0) =1 AND isnull(ST.[SendToUser4],0) =1)
+OR
+(isnull(PF.[SendToUser5],0) =1 AND isnull(ST.[SendToUser5],0) =1)
 )
 WHERE PF.SendSMS  = 1
 AND  len(isnull(ST.Cell,'')) > 9
@@ -1930,23 +2010,53 @@ ON P.ProcessFlowID = PF.ProcessFlowID
 LEFT JOIN DocumentTemplate WT
 ON PF.WhatsAppTemplateID = WT.ID
 LEFT JOIN (
-SELECT DISTINCT 1 [Type],ID, CreatorEmail as [Email], CreatorCell as [Cell], 1 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
+SELECT DISTINCT 1 [Type],ID, CreatorEmail as [Email], CreatorCell as [Cell], 1 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [SendToUser1],0 as [SendToUser2],0 as [SendToUser3],0 as [SendToUser4],0 as [SendToUser5]  FROM @ProcessFlow
 UNION ALL
-SELECT DISTINCT 2 [Type],ID, ClientEmail as [Email], ClientCell as [Cell], 0 as [SendToCreator], 1 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
+SELECT DISTINCT 2 [Type],ID, ClientEmail as [Email], ClientCell as [Cell], 0 as [SendToCreator], 1 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [SendToUser1],0 as [SendToUser2],0 as [SendToUser3],0 as [SendToUser4],0 as [SendToUser5]  FROM @ProcessFlow
 UNION ALL
-SELECT DISTINCT 3 [Type],ID, SupplierEmail as [Email], SupplierCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  1 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
+SELECT DISTINCT 3 [Type],ID, SupplierEmail as [Email], SupplierCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  1 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [SendToUser1],0 as [SendToUser2],0 as [SendToUser3],0 as [SendToUser4],0 as [SendToUser5]  FROM @ProcessFlow
 UNION ALL
-SELECT DISTINCT 4 [Type],ID, AssigneeEmail  as [Email], AssigneeCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  0 as [SendToSupplier], 1 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
+SELECT DISTINCT 4 [Type],ID, AssigneeEmail  as [Email], AssigneeCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  0 as [SendToSupplier], 1 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [SendToUser1],0 as [SendToUser2],0 as [SendToUser3],0 as [SendToUser4],0 as [SendToUser5]  FROM @ProcessFlow
 UNION ALL
-SELECT DISTINCT 5 [Type],ID, ManagerEmail as [Email], ManagerCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 1 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
+SELECT DISTINCT 5 [Type],ID, ManagerEmail as [Email], ManagerCell as [Cell], 0 as [SendToCreator], 0 as[SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 1 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [SendToUser1],0 as [SendToUser2],0 as [SendToUser3],0 as [SendToUser4],0 as [SendToUser5]  FROM @ProcessFlow
 UNION ALL
-SELECT DISTINCT 6 [Type],ID, ClientManagerEmail as [Email], ClientManagerCell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 1 as [SendToClientManager],0 as [SendToNotifyUsers]  FROM @ProcessFlow
+SELECT DISTINCT 6 [Type],ID, ClientManagerEmail as [Email], ClientManagerCell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 1 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [SendToUser1],0 as [SendToUser2],0 as [SendToUser3],0 as [SendToUser4],0 as [SendToUser5]  FROM @ProcessFlow
 UNION ALL
-SELECT DISTINCT 7 [Type],ID, isnull(TRAS.BusinessEmail,TRAS.Email) as [Email], TRAS.Cell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],1 as [SendToNotifyUsers]  
+SELECT DISTINCT 7 [Type],ID, isnull(TRAS.BusinessEmail,TRAS.Email) as [Email], TRAS.Cell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],1 as [SendToNotifyUsers],0 as [SendToUser1],0 as [SendToUser2],0 as [SendToUser3],0 as [SendToUser4],0 as [SendToUser5]  
 FROM @ProcessFlow PFF
 JOIN TicketReportAssignee TRA ON PFF.TriggerID = TRA.TicketID
 JOIN Staff TRAS ON TRA.AssigneeID = TRAS.StaffID
 where PFF.TriggerArea = 'Ticket'
+UNION ALL
+SELECT 9 [Type],ID, isnull(S.BusinessEmail,S.Email) as [Email], S.Cell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],1 as [SendToUser1],0 as [SendToUser2],0 as [SendToUser3],0 as [SendToUser4],0 as [SendToUser5]  
+FROM @ProcessFlow PFF
+JOIN (select ProjectID,StaffID from ProjectManagers where ISNULL(isStakeHolder1,0) = 1) PM ON PFF.TriggerID = PM.ProjectID
+JOIN Staff S ON PM.StaffID = S.StaffID
+where PFF.TriggerArea = 'Project'
+UNION ALL
+SELECT 10 [Type],ID, isnull(S.BusinessEmail,S.Email) as [Email], S.Cell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [SendToUser1],1 as [SendToUser2],0 as [SendToUser3],0 as [SendToUser4],0 as [SendToUser5]  
+FROM @ProcessFlow PFF
+JOIN (select ProjectID,StaffID from ProjectManagers where ISNULL(isStakeHolder2,0) = 1) PM ON PFF.TriggerID = PM.ProjectID
+JOIN Staff S ON PM.StaffID = S.StaffID
+where PFF.TriggerArea = 'Project'
+UNION ALL
+SELECT 11 [Type],ID, isnull(S.BusinessEmail,S.Email) as [Email], S.Cell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [SendToUser1],0 as [SendToUser2],1 as [SendToUser3],0 as [SendToUser4],0 as [SendToUser5]  
+FROM @ProcessFlow PFF
+JOIN (select ProjectID,StaffID from ProjectManagers where ISNULL(isStakeHolder3,0) = 1) PM ON PFF.TriggerID = PM.ProjectID
+JOIN Staff S ON PM.StaffID = S.StaffID
+where PFF.TriggerArea = 'Project'
+UNION ALL
+SELECT 12 [Type],ID, isnull(S.BusinessEmail,S.Email) as [Email], S.Cell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [SendToUser1],0 as [SendToUser2],0 as [SendToUser3],1 as [SendToUser4],0 as [SendToUser5]  
+FROM @ProcessFlow PFF
+JOIN (select ProjectID,StaffID from ProjectManagers where ISNULL(isStakeHolder4,0) = 1) PM ON PFF.TriggerID = PM.ProjectID
+JOIN Staff S ON PM.StaffID = S.StaffID
+where PFF.TriggerArea = 'Project'
+UNION ALL
+SELECT 13 [Type],ID, isnull(S.BusinessEmail,S.Email) as [Email], S.Cell as [Cell], 0 as [SendToCreator], 0 as [SendToClient],  0 as [SendToSupplier], 0 as [SendToAssignee], 0 as [SendToManager], 0 as [SendToClientManager],0 as [SendToNotifyUsers],0 as [SendToUser1],0 as [SendToUser2],0 as [SendToUser3],0 as [SendToUser4],1 as [SendToUser5]  
+FROM @ProcessFlow PFF
+JOIN (select ProjectID,StaffID from ProjectManagers where ISNULL(isStakeHolder5,0) = 1) PM ON PFF.TriggerID = PM.ProjectID
+JOIN Staff S ON PM.StaffID = S.StaffID
+where PFF.TriggerArea = 'Project'
 ) ST
 ON  ST.ID  = T.ID
 AND (
@@ -1963,6 +2073,16 @@ OR
 (isnull(PF.[SendToClientManager],0) =1 AND isnull(ST.[SendToClientManager],0) =1)
 OR
 (isnull(PF.[SendToNotifyUsers],0) =1 AND isnull(ST.[SendToNotifyUsers],0) =1)
+OR
+(isnull(PF.[SendToUser1],0) =1 AND isnull(ST.[SendToUser1],0) =1)
+OR
+(isnull(PF.[SendToUser2],0) =1 AND isnull(ST.[SendToUser2],0) =1)
+OR
+(isnull(PF.[SendToUser3],0) =1 AND isnull(ST.[SendToUser3],0) =1)
+OR
+(isnull(PF.[SendToUser4],0) =1 AND isnull(ST.[SendToUser4],0) =1)
+OR
+(isnull(PF.[SendToUser5],0) =1 AND isnull(ST.[SendToUser5],0) =1)
 )
 WHERE PF.Iswhatsapp = 1
 AND  len(isnull(ST.Cell,'')) > 9
