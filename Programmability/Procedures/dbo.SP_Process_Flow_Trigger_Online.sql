@@ -14,7 +14,7 @@ AS
 --Created date      :      2021/06/24 13:10
 --Modified by		:      Dylan Auton
 --Last modified     :      2025/01/10
---Comment			:	   added docid and type on messaging records
+--Comment			:	   fixed godforsaken formatting, it burned my eyes, and correct use of triggerID field
 
 /*
 --SP Test Params
@@ -1805,7 +1805,7 @@ SELECT DISTINCT
 	DT.UniqueTemplateName as TemplateName,
 	DT.ID,
 	T.TriggerID,
-	T.TriggerArea
+	T.DocType
 FROM @Trigger T
 JOIN (SELECT * FROM @ProcessFlow) P
 ON T.ID = P.ID
