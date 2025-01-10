@@ -1786,10 +1786,26 @@ set @FromDisplayName = (select SettingValue from SystemSetting where SettingName
 
 --EMAILS
 INSERT INTO @MessageList (MessageType,SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService, CreatedByUserID, AttachDocument, AttachmentFiles,BccTo,ModuleID,TemplateName,TemplateID,DocID,DocType)
-SELECT DISTINCT ST.[Type],1 as [SendEmail],  0 as [SendSMS],  0 as [SendWhatsApp], ST.Email  as [SendTo], @FromDisplayName as [SentFrom],
-P.MessageSubject as MessageSubject, P.MessageBody, @CUrrentDate as DateCreated, PF.SendViaService,@TriggerUserID as CreatedByUserID, P.AttachDocument as AttachDocument,
-'' as AttachmentFiles,
-P.BCCTo,P.ModuleID,DT.UniqueTemplateName as TemplateName,DT.ID,T.TriggerID,T.TriggerArea
+SELECT DISTINCT 
+	ST.[Type],
+	1 as [SendEmail],  
+	0 as [SendSMS],  
+	0 as [SendWhatsApp], 
+	ST.Email  as [SendTo], 
+	@FromDisplayName as [SentFrom],
+	P.MessageSubject as MessageSubject, 
+	P.MessageBody,
+	@CUrrentDate as DateCreated, 
+	PF.SendViaService,
+	@TriggerUserID as CreatedByUserID, 
+	P.AttachDocument as AttachDocument,
+	'' as AttachmentFiles,
+	P.BCCTo,
+	P.ModuleID,
+	DT.UniqueTemplateName as TemplateName,
+	DT.ID,
+	T.TriggerID,
+	T.DocType
 FROM @Trigger T
 JOIN (SELECT * FROM @ProcessFlow) P
 ON T.ID = P.ID

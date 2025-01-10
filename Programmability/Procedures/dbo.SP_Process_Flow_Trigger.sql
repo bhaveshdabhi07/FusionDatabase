@@ -6,8 +6,8 @@ AS
 --Created by		:      Hal Fynn
 --Created date      :      2019/04/12 13:10
 --Modified by		:      Dylan Auton
---Last modified     :      2024/08/27 15:30
---Comment			:	   added default for client and supplier to use entity email of no contact email exists
+--Last modified     :      2025/01/10
+--Comment			:	   added docid and type on messaging records
 
 /*
 --SP Test Params
@@ -1410,10 +1410,21 @@ WHERE isnull(P.AttachDocument,0) = 1
 --Finally, save to the ServiceMessage table for collection by the Fusion Unified Service:
 *************************************************************************************************************************************************************************/
 --EMAILS
-INSERT INTO Messaging (SendEmail, SendSMS, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService, CreatedByUserID, AttachDocument, AttachmentFiles )
-SELECT distinct  1 as [SendEmail],  0 as [SendSMS], ST.Email  as [SendTo], null as [SentFrom],
-P.EmailMessageSubject, P.EmailMessageBody, getdate(), PF.SendViaService,@TriggerUserID, P.AttachDocument,
-CASE WHEN isnull(P.AttachDocument ,0) = 1 THEN @DocPath + '\' + E.Company   + '_' + replace(@TriggerArea,' ','_') + '_' + convert(varchar,T.DocNo) + '_'  + convert(varchar,getdate(),112)  + '.pdf'   END
+INSERT INTO Messaging (SendEmail, SendSMS, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService, CreatedByUserID, AttachDocument, AttachmentFiles, FromDocID, FromDocType)
+SELECT distinct  
+	1 as [SendEmail],  
+	0 as [SendSMS], 
+	ST.Email  as [SendTo], 
+	null as [SentFrom],
+	P.EmailMessageSubject, 
+	P.EmailMessageBody, 
+	getdate(), 
+	PF.SendViaService,
+	@TriggerUserID, 
+	P.AttachDocument,
+	CASE WHEN isnull(P.AttachDocument ,0) = 1 THEN @DocPath + '\' + E.Company   + '_' + replace(@TriggerArea,' ','_') + '_' + convert(varchar,T.DocNo) + '_'  + convert(varchar,getdate(),112)  + '.pdf'   END,
+	T.TriggerID,
+	T.DocType
 FROM @Trigger T
 LEFT JOIN (SELECT * FROM @ProcessFlow) P
 	ON T.ID = P.ID
