@@ -1,7 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
 CREATE PROCEDURE [dbo].[GetEndDate]
 @StartDate datetime,
 @Ocurrence int = null, 
@@ -340,7 +338,7 @@ BEGIN
 	END
 	DELETE FROM @CalDay WHERE ID NOT IN
 	(
-		SELECT ID FROM @CalDay WHERE DATENAME(dw, CalDay) = @IncrementDayName AND ceiling(DAY(CalDay) / 7.) = CASE @IncrementDay WHEN 'Fisrt' THEN 1 WHEN 'Second' THEN 2 WHEN 'Third' THEN 3 WHEN 'Fourth' THEN 4 WHEN 'Fith' THEN 5 END
+		SELECT ID FROM @CalDay WHERE DATENAME(dw, CalDay) = @IncrementDayName AND ceiling(DAY(CalDay) / 7.) = CASE @IncrementDay WHEN 'First' THEN 1 WHEN 'Second' THEN 2 WHEN 'Third' THEN 3 WHEN 'Fourth' THEN 4 WHEN 'Fith' THEN 5 END
 	)
 END
 
@@ -352,8 +350,6 @@ FROM @CalDay C
 LEFT JOIN (SELECT Calday, max(UnavailableReason) as [UnavailableReason]   FROM @UnavailableDay GROUP BY Calday) UD
 	ON cast(C.CalDay as date) = cast(UD.CalDay  as date)
 WHERE UD.Calday IS NOT NULL
-
-
 
 /*************************************************************************************************************************************
 STEP 4 : Shift any dates that are unavailable to the next available day
