@@ -56,6 +56,17 @@
   [FleetID] [int] NULL,
   [Overtime] [int] NULL,
   [AdditionalCrew] [int] NULL,
+  [AODNAME] [varchar](50) NULL,
+  [AODDATE] [datetime] NULL,
+  [DRIVERNAME] [varchar](50) NULL,
+  [AODVALUEPERSION1] [varchar](50) NULL,
+  [AODSIGNED1] [bit] NULL,
+  [CREWMEMBER1] [varchar](50) NULL,
+  [AODVALUEPERSION2] [varchar](50) NULL,
+  [AODSIGNED2] [bit] NULL,
+  [CREWMEMBER2] [varchar](50) NULL,
+  [AODVALUEPERSION3] [varchar](50) NULL,
+  [AODSIGNED3] [bit] NULL,
   CONSTRAINT [PK_TRIP_DETAIL] PRIMARY KEY CLUSTERED ([DocID])
 )
 ON [PRIMARY]
