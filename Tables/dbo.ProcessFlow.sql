@@ -52,6 +52,11 @@
   [SendToNotifyUsers] [bit] NULL,
   [SendAPI] [bit] NULL,
   [ApiURL] [varchar](500) NULL,
+  [SendToUser1] [bit] NULL DEFAULT (0),
+  [SendToUser2] [bit] NULL DEFAULT (0),
+  [SendToUser3] [bit] NULL DEFAULT (0),
+  [SendToUser4] [bit] NULL DEFAULT (0),
+  [SendToUser5] [bit] NULL DEFAULT (0),
   CONSTRAINT [PK_ProcessFlow] PRIMARY KEY CLUSTERED ([ProcessFlowID])
 )
 ON [PRIMARY]
