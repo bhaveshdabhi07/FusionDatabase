@@ -15,6 +15,7 @@
   [UseCustomColor] [bit] NULL,
   [Label] [nvarchar](1000) NULL,
   [IsDisabled] [bit] NOT NULL CONSTRAINT [DF_StatusViewColumn_IsDisabled] DEFAULT (0),
+  [IsHiddenInList] [bit] NULL DEFAULT (0),
   CONSTRAINT [PK_LeadStatusViewColumn] PRIMARY KEY CLUSTERED ([StatusViewColumnID])
 )
 ON [PRIMARY]
