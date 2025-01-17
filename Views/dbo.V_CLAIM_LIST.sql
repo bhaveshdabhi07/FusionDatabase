@@ -122,5 +122,5 @@ left join Staff Ap3
 on clm.Appr3 = ap3.StaffID
  left join  Lookup l
  on clm.ReferenceID = l.LookupID
-where  DocType = 'Expense Claim'
+where  DocType in ('Expense Claim' ,'Purchase')
 GO
