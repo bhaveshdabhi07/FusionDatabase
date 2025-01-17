@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE Procedure [dbo].[SP_SAVE_UDF_CONFIG]
+Create Procedure [dbo].[SP_SAVE_UDF_CONFIG]
 @RoleID int = null,
 @IsAdmin BIT = null,
 @UserID INT = null,
@@ -69,8 +69,8 @@ BEGIN
 		DECLARE @PermIDI INT
 		SET @PermIDI = (SELECT MAX(PermissionID) FROM @PermID)
 
-		insert into UDFPermissionFields(CustomFieldID,UDFPermissionID,IsRequired,FieldPosition)
-		select uf.FieldID,@PermIDI,uf.IsRequired,uf.FieldPosition from
+		insert into UDFPermissionFields(CustomFieldID,UDFPermissionID,IsRequired,FieldPosition,IsDisabled)
+		select uf.FieldID,@PermIDI,uf.IsRequired,uf.FieldPosition,uf.IsDisabled from
 		@UDFields uf
 
 		DELETE FROM @PermID
@@ -108,8 +108,8 @@ BEGIN
 			DECLARE @PermID2 INT
 			SET @PermID2 = (SELECT MAX(PermissionID) FROM @PermID)
 
-			insert into UDFPermissionFields(CustomFieldID,UDFPermissionID,IsRequired,FieldPosition)
-			select uf.FieldID,@PermID2,uf.IsRequired,uf.FieldPosition from
+			insert into UDFPermissionFields(CustomFieldID,UDFPermissionID,IsRequired,FieldPosition,IsDisabled)
+			select uf.FieldID,@PermID2,uf.IsRequired,uf.FieldPosition,uf.IsDisabled from
 			@UDFields uf
 
 			DELETE FROM @PermID
@@ -126,8 +126,8 @@ BEGIN
 		DECLARE @PermID3 INT
 		SET @PermID3 = (SELECT MAX(PermissionID) FROM @PermID)
 
-		insert into UDFPermissionFields(CustomFieldID,UDFPermissionID,IsRequired,FieldPosition)
-		select uf.FieldID,@PermID3,uf.IsRequired,uf.FieldPosition from
+		insert into UDFPermissionFields(CustomFieldID,UDFPermissionID,IsRequired,FieldPosition,IsDisabled)
+		select uf.FieldID,@PermID3,uf.IsRequired,uf.FieldPosition,uf.IsDisabled from
 		@UDFields uf
 
 		DELETE FROM @PermID
@@ -151,8 +151,8 @@ BEGIN
 
 	SET @PermIDI = (SELECT MAX(PermissionID) FROM @PermID)
 
-	insert into UDFPermissionFields(CustomFieldID,UDFPermissionID,IsRequired,FieldPosition)
-	select uf.FieldID,@PermIDI,uf.IsRequired,uf.FieldPosition from
+	insert into UDFPermissionFields(CustomFieldID,UDFPermissionID,IsRequired,FieldPosition,IsDisabled)
+	select uf.FieldID,@PermIDI,uf.IsRequired,uf.FieldPosition,uf.IsDisabled from
 	@UDFields uf
 
 	DELETE FROM @PermID

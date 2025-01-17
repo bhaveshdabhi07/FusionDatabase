@@ -4,6 +4,7 @@
   [CustomFieldID] [int] NULL,
   [IsRequired] [bit] NULL,
   [FieldPosition] [int] NULL,
+  [IsDisabled] [bit] NOT NULL CONSTRAINT [DF_UDFPermissionFields_IsDisabled] DEFAULT (0),
   CONSTRAINT [PK_UDFPermissionFields] PRIMARY KEY CLUSTERED ([FieldPermissionID])
 )
 ON [PRIMARY]
