@@ -4,16 +4,16 @@ CREATE PROCEDURE [dbo].[SP_CREATE_BOOKING_STAFF_TIMESHEETS]
 (  
 @StaffCalendarID int,  
 @UserID int,
-@StaffBookingDateID int
+@StaffBookingDateID int = null
 )  
 AS 
 
 --------------------------------------------  
 --Created By		:   
 --Created Date		:  
---Modified by		:  Bhavesh Dabhi  
---Modified Date		:  01/01/2024  
---Comments			:  Added StaffBookingDateID filter
+--Modified by		:  Hashir  
+--Modified Date		:  17/01/2025  
+--Comments			:  Added null in StaffBookingDateID 
 --------------------------------------------  
   
 DECLARE @StatusForTimesheetCreate varchar(10) = (select top 1 SettingValue from SystemSetting where SettingName = 'TIMESHEET_CREATE_CALENDAR_STATUS')
