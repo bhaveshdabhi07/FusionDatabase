@@ -39,8 +39,8 @@ AS
 Created by        :      
 Created date      :      
 Last modified by  :     Bhavesh Dabhi
-Last modified     :     2025/01/07  
-Comments		  :     Added To Do List Timeline
+Last modified     :     2025/01/20  
+Comments		  :     Changed function to load To Do List in Timeline
 ***************************************************************************/  
 --DECLARE @IsDeal bit=NULL  
 --DECLARE @LeadId int=NULL  
