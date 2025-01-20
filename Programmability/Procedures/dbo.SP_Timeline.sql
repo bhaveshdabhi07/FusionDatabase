@@ -562,25 +562,16 @@ SELECT
    NULL AS EntityID,  
    '' AS Company,  
    NULL AS EntityContactID,  
-   '' AS EntityContactIDStr,  
-   (CASE 
-      WHEN td.IsComplete = 1 THEN 'ToDoRemoved'
-      ELSE 'ToDoAdded'                        
-   END) AS Expr1,  
+   '' AS EntityContactIDStr, 
+   'ToDoAdded' AS Expr1,  
    NULL AS Looup,  
    '' AS SubSubType,  
-   u.UserID AS CreatedBy,  
-   CASE 
-      WHEN td.IsComplete = 1 THEN 'Task Removed from To-Do List'  
-      ELSE 'Task Added to To-Do List'                       
-   END AS Description,  
+   u.UserID AS CreatedBy, 
+   'Task Added to To-Do List' AS Description,  
    '' AS Subject,  
    td.CreatedDate AS DateCreated,  
    td.CreatedDate AS Expr4,  
-   CASE 
-      WHEN td.IsComplete = 1 THEN 'Task Added to To-Do List' 
-      ELSE 'Task Removed from To-Do List'                        
-   END AS Expr6,  
+   'Task Added to To-Do List' AS Expr6,  
    NULL AS DivID,  
    U.FirstName + ' ' + U.Surname AS Created_By,  
    td.UserID AS AssignedTo,  
@@ -598,8 +589,52 @@ SELECT
 FROM ToDoList td  
 JOIN UserModule um on td.UserModuleID = td.UserModuleID
 LEFT JOIN Users u ON td.UserID = u.UserID
-WHERE 
-	(td.IsComplete IS NULL OR td.IsComplete = 0 OR td.IsComplete = 1)
+where td.RecordID = (CASE WHEN um.ModuleName = 'MiLeads' THEN @LeadId
+WHEN um.ModuleName = 'MiDeals' THEN @LeadId
+WHEN um.ModuleName = 'Quote' THEN @QuoteID
+WHEN um.ModuleName = 'JOBS' THEN @ProjectID
+WHEN um.ModuleName = 'TicketReport' THEN @TicketID
+WHEN um.ModuleName = 'Projects' THEN @ProjectID
+WHEN um.ModuleName = 'Action' THEN @ActionID
+ELSE 0 END)
+
+UNION ALL  
+
+  -- Handling Completed To DO List
+SELECT  
+   CONVERT(varchar, td.ToDoID) + '##ToDo' AS [key],  
+   td.UserID,  
+   NULL AS EntityID,  
+   '' AS Company,  
+   NULL AS EntityContactID,  
+   '' AS EntityContactIDStr,
+   'ToDoRemoved' AS Expr1,  
+   NULL AS Looup,  
+   '' AS SubSubType,  
+   u.UserID AS CreatedBy, 
+   'Task Removed from To-Do List' AS Description,  
+   '' AS Subject,  
+   td.CompletedDate AS DateCreated,  
+   td.CompletedDate AS Expr4, 
+   'Task Removed from To-Do List' AS Expr6,  
+   NULL AS DivID,  
+   U.FirstName + ' ' + U.Surname AS Created_By,  
+   td.UserID AS AssignedTo,  
+   0 AS Perc,  
+   CONVERT(int, td.ToDoID) AS ID,  
+   td.CompletedDate AS StartDate,  
+   td.CompletedDate AS EndDate,  
+   '' AS LeadName,  
+   '' AS DealName,  
+   '' AS Location,  
+   '' AS Comments,  
+   '' AS ModifiedBy,  
+   '' AS ModuleDetails,  
+   '' AS ResolutionMethod  
+FROM ToDoList td  
+JOIN UserModule um on td.UserModuleID = td.UserModuleID
+LEFT JOIN Users u ON td.UserID = u.UserID
+WHERE ISNULL(td.IsComplete,0) = 1
 AND td.RecordID = (CASE WHEN um.ModuleName = 'MiLeads' THEN @LeadId
 WHEN um.ModuleName = 'MiDeals' THEN @LeadId
 WHEN um.ModuleName = 'Quote' THEN @QuoteID
