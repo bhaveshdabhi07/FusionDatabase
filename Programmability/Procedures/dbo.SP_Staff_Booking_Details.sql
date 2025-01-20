@@ -8,9 +8,9 @@ AS
 /***************************************************************************
 Created by        :     Mubin Saiyed
 Created date      :     2022/02/05
-Last modified by  :     
-Last modified     :     
-Note			  :	   
+Last modified by  :     Bhavesh Dabhi
+Last modified     :     2025/01/20
+Note			  :	    Changed order by of list to booking id
 
 ***************************************************************************/
 BEGIN
@@ -41,6 +41,6 @@ stf.Firstname + ' ' + stf.Surname as ReplaceToName
  left join Lookup rr on sbd.ReplaceReasonID = rr.LookupID
 left join Staff stf on sbd.ReplaceTo = stf.StaffID
  where sbd.StaffID = @StaffID
- order by sbd.Date
+ order by sbd.StaffCalendarID desc
 END
 GO
