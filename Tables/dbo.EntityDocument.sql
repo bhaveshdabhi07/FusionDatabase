@@ -83,6 +83,8 @@
   [PremiseID] [int] NULL,
   [CustomFieldValueID] [int] NULL,
   [PermitID] [int] NULL,
+  [AccAssetID] [int] NULL,
+  [AccStockID] [bigint] NULL,
   CONSTRAINT [PK_EntityDocuments] PRIMARY KEY CLUSTERED ([EntityDocumentID])
 )
 ON [PRIMARY]
@@ -94,7 +96,15 @@ CREATE INDEX [IX_EntityDocument_TicketID]
 GO
 
 ALTER TABLE [dbo].[EntityDocument]
+  ADD CONSTRAINT [FK_EntityDocument_AccASSET] FOREIGN KEY ([AccAssetID]) REFERENCES [dbo].[AccASSET] ([AssetID])
+GO
+
+ALTER TABLE [dbo].[EntityDocument]
   ADD CONSTRAINT [FK_EntityDocument_AddPremises] FOREIGN KEY ([PremiseID]) REFERENCES [dbo].[AddPremises] ([ID])
+GO
+
+ALTER TABLE [dbo].[EntityDocument]
+  ADD CONSTRAINT [FK_EntityDocument_EntityDocument] FOREIGN KEY ([AccStockID]) REFERENCES [dbo].[AccStock] ([StockID])
 GO
 
 ALTER TABLE [dbo].[EntityDocument]
