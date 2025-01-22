@@ -589,14 +589,13 @@ SELECT
 FROM ToDoList td  
 JOIN UserModule um on td.UserModuleID = td.UserModuleID
 LEFT JOIN Users u ON td.UserID = u.UserID
-where td.RecordID = (CASE WHEN um.ModuleName = 'MiLeads' THEN @LeadId
-WHEN um.ModuleName = 'MiDeals' THEN @LeadId
-WHEN um.ModuleName = 'Quote' THEN @QuoteID
-WHEN um.ModuleName = 'JOBS' THEN @ProjectID
-WHEN um.ModuleName = 'TicketReport' THEN @TicketID
-WHEN um.ModuleName = 'Projects' THEN @ProjectID
-WHEN um.ModuleName = 'Action' THEN @ActionID
-ELSE 0 END)
+where (um.ModuleName = 'MiLeads' AND td.RecordID = @LeadId) OR
+	(um.ModuleName = 'MiDeals' AND td.RecordID = @LeadId) OR
+	(um.ModuleName = 'Quote' AND td.RecordID = @QuoteID) OR
+	(um.ModuleName = 'JOBS' AND td.RecordID = @ProjectID) OR
+	(um.ModuleName = 'TicketReport' AND td.RecordID = @TicketID) OR
+	(um.ModuleName = 'Projects' AND td.RecordID = @ProjectID) OR
+	(um.ModuleName = 'Action' AND td.RecordID = @ActionID)
 
 UNION ALL  
 
@@ -635,14 +634,14 @@ FROM ToDoList td
 JOIN UserModule um on td.UserModuleID = td.UserModuleID
 LEFT JOIN Users u ON td.UserID = u.UserID
 WHERE ISNULL(td.IsComplete,0) = 1
-AND td.RecordID = (CASE WHEN um.ModuleName = 'MiLeads' THEN @LeadId
-WHEN um.ModuleName = 'MiDeals' THEN @LeadId
-WHEN um.ModuleName = 'Quote' THEN @QuoteID
-WHEN um.ModuleName = 'JOBS' THEN @ProjectID
-WHEN um.ModuleName = 'TicketReport' THEN @TicketID
-WHEN um.ModuleName = 'Projects' THEN @ProjectID
-WHEN um.ModuleName = 'Action' THEN @ActionID
-ELSE 0 END)
+AND ((um.ModuleName = 'MiLeads' AND td.RecordID = @LeadId) OR
+	(um.ModuleName = 'MiDeals' AND td.RecordID = @LeadId) OR
+	(um.ModuleName = 'Quote' AND td.RecordID = @QuoteID) OR
+	(um.ModuleName = 'JOBS' AND td.RecordID = @ProjectID) OR
+	(um.ModuleName = 'TicketReport' AND td.RecordID = @TicketID) OR
+	(um.ModuleName = 'Projects' AND td.RecordID = @ProjectID) OR
+	(um.ModuleName = 'Action' AND td.RecordID = @ActionID)
+)
 
 UNION ALL
 
