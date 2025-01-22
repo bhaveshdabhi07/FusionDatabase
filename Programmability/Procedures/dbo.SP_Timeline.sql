@@ -32,15 +32,16 @@ CREATE PROCEDURE [dbo].[SP_Timeline]
 @InvoiceID Int = null,
 @Start int = 0,
 @Length int = -1,
-@StockTransferID int = null
+@StockTransferID int = null,
+@AppointmentID int = null
 )  
 AS  
 /***************************************************************************  
 Created by        :      
 Created date      :      
 Last modified by  :     Bhavesh Dabhi
-Last modified     :     2025/01/20  
-Comments		  :     Changed function to load To Do List in Timeline
+Last modified     :     2025/01/22  
+Comments		  :     Added appointment logs.
 ***************************************************************************/  
 --DECLARE @IsDeal bit=NULL  
 --DECLARE @LeadId int=NULL  
@@ -416,6 +417,56 @@ END as ModuleDetails,
    AND(@IsotopeItemID is NUll OR @IsotopeItemID = -1)
 AND(@fleetID is NUll OR @fleetID = -1)
   AND(@InvoiceID is NUll OR @InvoiceID = -1)
+
+  UNION ALL  
+                            
+  SELECT          
+   CONVERT(varchar, A.AppointmentID) + '##' + A.[key] AS [key],  
+   A.CreateUserID,  
+   ISNULL(A.EntityID, 0) AS Expr4,  
+   E.Company,  
+   null AS EntityContactID,  
+   '' AS EntityContactIDStr,  
+   A.[key] AS Expr1,  
+   CONVERT(nvarchar, L.Value) AS Expr5,
+   '' AS SubSubType,
+   CONVERT(nvarchar, A.ForUserID) AS Asignee,  
+   A.Notes,  
+   A.Subject,  
+   A.CreatedDate as DateCreated,  
+   A.Date,  
+   '' AS Expr3,  
+    '' AS Expr6,  
+     UN.FirstName + ' ' + UN.Surname AS [Created By],  
+     '' AS Expr7,  
+     '' AS Perc,  
+     A.AppointmentID AS ID,  
+     A.Date AS StartDate,  
+     A.EndDate,  
+     '' as LeadName,  
+     '' as DealName,  
+     A.Location as Location,  
+     '' as Comments  ,
+   '' as ModifiedBy,
+   '' as ModuleDetails,
+'' as ResolutionMethod
+  FROM 
+  (
+  select 'AppointmentCreated' as [key],AppointmentID,EntityID,CreatedDate,CreateUserID,ForUserID,Notes,Subject,Date,EndDate,ClientRelID,'' as Location from Appointment where AppointmentID = @AppointmentID
+  UNION ALL
+  select 'AppointmentCompleted' as [key],AppointmentID,EntityID,DateCompleted as CreatedDate,userid as CreateUserID,ForUserID,Notes,Subject,Date,EndDate,ClientRelID,'' as Location from Appointment where DateCompleted IS NOT NULL AND AppointmentID = @AppointmentID
+  UNION ALL
+  select 'AppointmentCheckIn' as [key],AppointmentID,EntityID,CheckInDate as CreatedDate,ForUserID as CreateUserID,ForUserID,Notes,Subject,Date,EndDate,ClientRelID,CheckInLocation as Location from Appointment where CheckInDate IS NOT NULL AND AppointmentID = @AppointmentID
+  UNION ALL
+  select 'AppointmentCheckOut' as [key],AppointmentID,EntityID,CheckOutDate as CreatedDate,ForUserID as CreateUserID,ForUserID,Notes,Subject,Date,EndDate,ClientRelID,CheckOutLocation as Location from Appointment where CheckOutDate IS NOT NULL AND AppointmentID = @AppointmentID
+  ) A  
+  LEFT JOIN Entity E  
+   ON A.EntityID = E.EntityID  
+  LEFT JOIN dbo.Lookup AS L ON A.ClientRelID = L.LookupID  
+  LEFT JOIN (SELECT UserID, FirstName, Surname FROM Users) UN  
+   ON UN.UserID = A.CreateUserID  
+  WHERE 
+  (@AppointmentID is NUll OR A.AppointmentID = @AppointmentID)
 
   UNION ALL  
                             
