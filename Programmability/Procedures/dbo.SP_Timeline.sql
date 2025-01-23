@@ -466,7 +466,7 @@ AND(@fleetID is NUll OR @fleetID = -1)
   LEFT JOIN (SELECT UserID, FirstName, Surname FROM Users) UN  
    ON UN.UserID = A.CreateUserID  
   WHERE 
-  (@AppointmentID is NUll OR A.AppointmentID = @AppointmentID)
+  A.AppointmentID = @AppointmentID
 
   UNION ALL  
                             
