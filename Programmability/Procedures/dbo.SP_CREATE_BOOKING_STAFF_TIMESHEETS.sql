@@ -11,12 +11,13 @@ AS
 --------------------------------------------  
 --Created By		:   
 --Created Date		:  
---Modified by		:  Hashir  
---Modified Date		:  17/01/2025  
---Comments			:  Added null in StaffBookingDateID 
+--Modified by		:  Bhavesh Dabhi  
+--Modified Date		:  23/01/2025  
+--Comments			:  skip inactive staff to create timesheet 
 --------------------------------------------  
   
 DECLARE @StatusForTimesheetCreate varchar(10) = (select top 1 SettingValue from SystemSetting where SettingName = 'TIMESHEET_CREATE_CALENDAR_STATUS')
+DECLARE @CancelledStatus varchar(10) = (select top 1 SettingValue from SystemSetting where SettingName = 'STATUSES_FOR_STAFF_BOOKING_CANCELLED')
 DECLARE @PostedStatusForCreatingTimesheet varchar(5000) = (select top 1 SettingValue from SystemSetting where SettingName = 'POSTED_STATUS_FOR_TIMESHEET_CREATE')  
 DECLARE @ActiveID int = (select top 1 ProjectStateID from ProjectState where ProjectState = 'Active')  
 DECLARE @DevApptStatusID int = (select top 1 LookupID from Lookup where Class = 'DevApptStatus' AND Value = 'Posted')  
@@ -133,81 +134,89 @@ FETCH NEXT FROM db_cursor INTO @BookingDateID,@StaffID,@Date,@StartTime,@EndTime
 WHILE @@FETCH_STATUS = 0    
 BEGIN    
   
-   DECLARE @ForUserID int = (select top 1 UserID from Users where StaffID = @StaffID)  
-   Declare @RoleName nvarchar(100)= (select  top 1 Value from Lookup where LookupID=ISNULL(@StaffJobRoleID,@JobRoleID)) 
-   Declare @PayrollItemID int
-   Declare @BillingCodeID int
-   select @PayrollItemID=Hierarchy,@BillingCodeID= (CASE WHEN ISNULL(info,'') = '' THEN null ELSE CONVERT(int,info) END) from Lookup where LookupID=@ShiftTypeID
-   Declare @ModuleName nvarchar(100)= @RoleName+' - '+@ShiftType  
-   IF(@ModuleID IS NULL)  
-   BEGIN  
-		insert into Modules(ProjectID,ModuleName,Status,IsActive,isOpen,PayrollItemID,StockID,StartDate,EndDate)  
-		values(@ProjectID,@ModuleName,@ModuleStatusID,1,1,@PayrollItemID,@BillingCodeID,@StartDate,@EndDate)  
-		set @ModuleID=SCOPE_IDENTITY() 
-   END  
-   ELSE
-   BEGIN
-		update Modules
-		set PayrollItemID = @PayrollItemID,
-		StockID = @BillingCodeID,
-		StartDate = @StartDate,
-		EndDate = @EndDate
-		where ModuleID = @ModuleID
+  DECLARE @IsActive bit = (select top 1 ISNULL(isActive,0) as IsActive from Staff where StaffID = @StaffID)  
+  IF(@IsActive = 1)
+  BEGIN
+		DECLARE @ForUserID int = (select top 1 UserID from Users where StaffID = @StaffID)  
+		Declare @RoleName nvarchar(100)= (select  top 1 Value from Lookup where LookupID=ISNULL(@StaffJobRoleID,@JobRoleID)) 
+		Declare @PayrollItemID int
+		Declare @BillingCodeID int
+		select @PayrollItemID=Hierarchy,@BillingCodeID= (CASE WHEN ISNULL(info,'') = '' THEN null ELSE CONVERT(int,info) END) from Lookup where LookupID=@ShiftTypeID
+		Declare @ModuleName nvarchar(100)= @RoleName+' - '+@ShiftType  
+		IF(@ModuleID IS NULL)  
+		BEGIN  
+				insert into Modules(ProjectID,ModuleName,Status,IsActive,isOpen,PayrollItemID,StockID,StartDate,EndDate)  
+				values(@ProjectID,@ModuleName,@ModuleStatusID,1,1,@PayrollItemID,@BillingCodeID,@StartDate,@EndDate)  
+				set @ModuleID=SCOPE_IDENTITY() 
+		END  
+		ELSE
+		BEGIN
+				update Modules
+				set PayrollItemID = @PayrollItemID,
+				StockID = @BillingCodeID,
+				StartDate = @StartDate,
+				EndDate = @EndDate
+				where ModuleID = @ModuleID
+		END
+
+		update StaffBookingDate
+		set ModuleID = @ModuleID
+		where BookingDateID = @BookingDateID
+
+		DECLARE @ModuleAssigneeID int = (select ModAssID from ModuleAssignees where ModuleID = @ModuleID AND StaffID = @StaffID)  
+		IF(@ModuleAssigneeID IS NULL)  
+		BEGIN  
+			insert into ModuleAssignees(ModuleID,StaffID)  
+			values(@ModuleID,@StaffID)  
+		END  
+  
+		 --Adding Project Pay Rates  
+		Declare @PayRateID int = (select top 1 RateCardAmountID from RateCardAmount   
+		where ProjectID = @ProjectID and ModuleID=@ModuleID and ConsultantID=@StaffID and ISNULL(IsCostToCompany,0)=1  
+		and ISNULL(IsFixedMonthlyRate,0)=0 and ValidFrom=@StartDate and ValidTo=@EndDate and ISNULL(IsCostPlusMarkup,0)=0 and  
+		ISNULL(IsCostPlusValue,0)=0)  
+		IF(@PayRateID IS NULL)  
+		BEGIN  
+		 insert into RateCardAmount(RateCardID,ModuleID,RateAmount,ConsultantID,ProjectID,IsCostToCompany,IsFixedMonthlyRate,IsFixedClientRate,ValidFrom,ValidTo,IsCostPlusMarkup,IsCostPlusValue)  
+		 values(0,@ModuleID,@PayRate,@StaffID, @ProjectID,1,0,0,@StartDate,@EndDate,0,0)  
+		END  
+		 ELSE
+		BEGIN
+			update RateCardAmount
+			set RateAmount = @PayRate
+			where RateCardAmountID = @PayRateID
+		END
+  
+		 --Adding Project Charge Rates  
+		Declare @SellRateID int = (select top 1 RateCardAmountID from RateCardAmount   
+		where ProjectID = @ProjectID and ModuleID=@ModuleID and ConsultantID=@StaffID and IsCostToCompany=0  
+		and IsFixedMonthlyRate=0 and ValidFrom=@StartDate and ValidTo=@EndDate and IsCostPlusMarkup=0 and  
+		IsCostPlusValue=0)  
+		IF(@SellRateID IS NULL)  
+		BEGIN  
+		 insert into RateCardAmount(RateCardID,ModuleID,RateAmount,ConsultantID,ProjectID,IsCostToCompany,IsFixedMonthlyRate,IsFixedClientRate,ValidFrom,ValidTo,IsCostPlusMarkup,IsCostPlusValue)  
+		 values(0,@ModuleID,@ChargeRate,@StaffID, @ProjectID,0,0,0,@StartDate,@EndDate,0,0)  
+		END  
+		ELSE
+		BEGIN
+			update RateCardAmount
+			set RateAmount = @ChargeRate
+			where RateCardAmountID = @SellRateID
+		END
+  
+		set @Date = CONVERT(DATETIME, CONVERT(CHAR(8), @Date, 112) + ' ' + CONVERT(CHAR(8), @StartTime, 108))  
+  
+		DECLARE @DevApptID int = ISNULL((select DevApptID from Timesheet where ProjectID = @ProjectID AND   
+		ModuleID = @ModuleID AND TimesheetDate=@Date AND DeveloperID=@ForUserID AND DocID = @StaffCalendarID),0)  
+
+		exec SP_Timesheet_Save @DevApptID,@EntityID,@ProjectID,@moduleID,@Date,@Hours,@Subject,@Notes,@ForUserID,@UserID,0,@DevApptStatusID,null,null,@TimeTicks,@StaffCalendarID  
    END
-
-   update StaffBookingDate
-   set ModuleID = @ModuleID
-   where BookingDateID = @BookingDateID
-
-   DECLARE @ModuleAssigneeID int = (select ModAssID from ModuleAssignees where ModuleID = @ModuleID AND StaffID = @StaffID)  
-   IF(@ModuleAssigneeID IS NULL)  
-   BEGIN  
-  insert into ModuleAssignees(ModuleID,StaffID)  
-  values(@ModuleID,@StaffID)  
-   END  
-  
-   --Adding Project Pay Rates  
-  Declare @PayRateID int = (select top 1 RateCardAmountID from RateCardAmount   
-  where ProjectID = @ProjectID and ModuleID=@ModuleID and ConsultantID=@StaffID and ISNULL(IsCostToCompany,0)=1  
-  and ISNULL(IsFixedMonthlyRate,0)=0 and ValidFrom=@StartDate and ValidTo=@EndDate and ISNULL(IsCostPlusMarkup,0)=0 and  
-  ISNULL(IsCostPlusValue,0)=0)  
-  IF(@PayRateID IS NULL)  
-  BEGIN  
-   insert into RateCardAmount(RateCardID,ModuleID,RateAmount,ConsultantID,ProjectID,IsCostToCompany,IsFixedMonthlyRate,IsFixedClientRate,ValidFrom,ValidTo,IsCostPlusMarkup,IsCostPlusValue)  
-   values(0,@ModuleID,@PayRate,@StaffID, @ProjectID,1,0,0,@StartDate,@EndDate,0,0)  
-  END  
-   ELSE
-  BEGIN
-	update RateCardAmount
-	set RateAmount = @PayRate
-	where RateCardAmountID = @PayRateID
-  END
-  
-   --Adding Project Charge Rates  
-  Declare @SellRateID int = (select top 1 RateCardAmountID from RateCardAmount   
-  where ProjectID = @ProjectID and ModuleID=@ModuleID and ConsultantID=@StaffID and IsCostToCompany=0  
-  and IsFixedMonthlyRate=0 and ValidFrom=@StartDate and ValidTo=@EndDate and IsCostPlusMarkup=0 and  
-  IsCostPlusValue=0)  
-  IF(@SellRateID IS NULL)  
-  BEGIN  
-   insert into RateCardAmount(RateCardID,ModuleID,RateAmount,ConsultantID,ProjectID,IsCostToCompany,IsFixedMonthlyRate,IsFixedClientRate,ValidFrom,ValidTo,IsCostPlusMarkup,IsCostPlusValue)  
-   values(0,@ModuleID,@ChargeRate,@StaffID, @ProjectID,0,0,0,@StartDate,@EndDate,0,0)  
-  END  
-  ELSE
-  BEGIN
-	update RateCardAmount
-	set RateAmount = @ChargeRate
-	where RateCardAmountID = @SellRateID
-  END
-  
-   set @Date = CONVERT(DATETIME, CONVERT(CHAR(8), @Date, 112) + ' ' + CONVERT(CHAR(8), @StartTime, 108))  
-  
-   DECLARE @DevApptID int = ISNULL((select DevApptID from Timesheet where ProjectID = @ProjectID AND   
-   ModuleID = @ModuleID AND TimesheetDate=@Date AND DeveloperID=@ForUserID AND DocID = @StaffCalendarID),0)  
-
-   print @Hours
-   
-   exec SP_Timesheet_Save @DevApptID,@EntityID,@ProjectID,@moduleID,@Date,@Hours,@Subject,@Notes,@ForUserID,@UserID,0,@DevApptStatusID,null,null,@TimeTicks,@StaffCalendarID  
+   ELSE 
+   BEGIN
+		update StaffBookingDate
+		set StatusID = @CancelledStatus
+		where BookingDateID = @BookingDateID
+   END
 
    FETCH NEXT FROM db_cursor INTO @BookingDateID,@StaffID,@Date,@StartTime,@EndTime,@ShiftTypeID,@ShiftType,@Hours,@Notes,@Subject,@PayRate,@ChargeRate,@ModuleID,@StaffJobRoleID
 END   
