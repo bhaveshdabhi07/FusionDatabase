@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_Create_Credit_From_Job] (@ProjectID bigint, @CMDocID bigint, @LineIDs varchar(8000), @JobLineIDs varchar(8000))
 AS
 
@@ -140,7 +139,7 @@ CostPriceEx, PriceEx, DiscPerc, TaxTypeID, Tax,
 Comments, ContainerId, ComponentOfLineID, Rank, ProjectID, DivisionID, UseLandedCost,HandlingFeePerc,
 ReportCategoryID,AssetID, JobDepartmentID) 
 
-SELECT Top 1 @CMDocID, MM.StockID, MM.StockCode,StockDescription, MM.Qty / isnull(STK.SoldByToPurchasedByRatio,1) , MM.splitQty, MM.SplitLength, MM.SplitWidth, MM.SplitHeight, MM.PriceCategoryID  as [PriceCategoryID], 
+SELECT Top 0 @CMDocID, MM.StockID, MM.StockCode,StockDescription, MM.Qty / isnull(STK.SoldByToPurchasedByRatio,1) , MM.splitQty, MM.SplitLength, MM.SplitWidth, MM.SplitHeight, MM.PriceCategoryID  as [PriceCategoryID], 
 MM.CostPriceEx  as [CostPrice], MM.CostPriceEx   as [SellingPrice], MM.DiscPerc  as [DiscPerc], E.TaxTypeID, MM.Tax ,
 MM.Comments  as [Comments], MM.ContainerID  as [ContainerID], 
 null as [ComponentOfLineID], MM.Rank, M.ProjectID, M.DivID, MM.UseLandedCost  as [UseLandedCost],0 as [HandlingFeePerc],

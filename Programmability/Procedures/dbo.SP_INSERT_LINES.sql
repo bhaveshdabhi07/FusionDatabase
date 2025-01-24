@@ -122,7 +122,7 @@ ISNULL(case when isnull(ED.DiscountFixed,0) <>0 and isnull(ASP.SellingPriceEx,0)
 (Select Top 1 TaxTypeID From AccTaxType Where IsDefault = 1),
 (Select Top 1 TaxPercentage From AccTaxType Where IsDefault = 1),
 ASP.Markup,
-U.DefaultContainerID,
+IsNull(@ContainerID, U.DefaultContainerID),
 DM.DivisionID
 From AccStock AST
 Left Join CREDITOR_DETAIL DM
