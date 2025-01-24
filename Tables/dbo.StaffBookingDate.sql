@@ -27,8 +27,13 @@
   [InvoiceID] [bigint] NULL,
   [DateCreated] [datetime] NULL,
   [JobRoleID] [int] NULL,
+  [DepartmentID] [int] NULL,
   CONSTRAINT [PK_StaffBookingDate] PRIMARY KEY CLUSTERED ([BookingDateID])
 )
 ON [PRIMARY]
 TEXTIMAGE_ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[StaffBookingDate]
+  ADD CONSTRAINT [FK_StaffBookingDate_Lookup_DepartmentID] FOREIGN KEY ([DepartmentID]) REFERENCES [dbo].[Lookup] ([LookupID])
 GO
