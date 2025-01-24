@@ -44,9 +44,9 @@ AS
 /***************************************************************************
 Created by        :     Bhavesh	Dabhi
 Created date      :		13/03/2019
-Last modified by  :     Himanshu Sharma
-Last modified     :     2024/08/20
-Comments		  :		Added New Fields
+Last modified by  :     Bhavesh Dabhi
+Last modified     :     2025/01/24
+Comments		  :		Added Condition for to do list
 ***************************************************************************/
 SET ARITHABORT ON
 
@@ -277,7 +277,7 @@ AND (@StatusList IS NULL or CHARINDEX(','+ convert(varchar,LD.StatusID)+',',','+
 
 
 SELECT C.*,
-(CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = C.LeadID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
+(CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND RemovedDate IS NULL AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = C.LeadID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
 FROM #tmptbl C
 WHERE C.[Key] > @Start AND (C.[Key] <= (@end + @Start) OR @end = -1)
 

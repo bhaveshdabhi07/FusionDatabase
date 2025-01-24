@@ -614,15 +614,15 @@ SELECT
    '' AS Company,  
    NULL AS EntityContactID,  
    '' AS EntityContactIDStr, 
-   'ToDoAdded' AS Expr1,  
+   [key] AS Expr1,  
    NULL AS Looup,  
    '' AS SubSubType,  
    u.UserID AS CreatedBy, 
-   'Task Added to To-Do List' AS Description,  
+   '' AS Description,  
    '' AS Subject,  
    td.CreatedDate AS DateCreated,  
    td.CreatedDate AS Expr4,  
-   'Task Added to To-Do List' AS Expr6,  
+   '' AS Expr6,  
    NULL AS DivID,  
    U.FirstName + ' ' + U.Surname AS Created_By,  
    td.UserID AS AssignedTo,  
@@ -637,7 +637,14 @@ SELECT
    '' AS ModifiedBy,  
    '' AS ModuleDetails,  
    '' AS ResolutionMethod  
-FROM ToDoList td  
+FROM 
+(
+select 'ToDoAdded' as [key],ToDoID,CreatedDate,UserID,UserModuleID,RecordID from ToDoList
+UNION ALL
+select 'ToDoRemoved' as [key],ToDoID,RemovedDate as CreatedDate,UserID,UserModuleID,RecordID from ToDoList where RemovedDate IS NOT NULL
+UNION ALL
+select 'ToDoCompleted' as [key],ToDoID,CompletedDate as CreatedDate,UserID,UserModuleID,RecordID from ToDoList where ISNULL(IsComplete,0) = 1 AND CompletedDate IS NOT NULL
+)td  
 JOIN UserModule um on td.UserModuleID = td.UserModuleID
 LEFT JOIN Users u ON td.UserID = u.UserID
 where (um.ModuleName = 'MiLeads' AND td.RecordID = @LeadId) OR
@@ -647,52 +654,6 @@ where (um.ModuleName = 'MiLeads' AND td.RecordID = @LeadId) OR
 	(um.ModuleName = 'TicketReport' AND td.RecordID = @TicketID) OR
 	(um.ModuleName = 'Projects' AND td.RecordID = @ProjectID) OR
 	(um.ModuleName = 'Action' AND td.RecordID = @ActionID)
-
-UNION ALL  
-
-  -- Handling Completed To DO List
-SELECT  
-   CONVERT(varchar, td.ToDoID) + '##ToDo' AS [key],  
-   td.UserID,  
-   NULL AS EntityID,  
-   '' AS Company,  
-   NULL AS EntityContactID,  
-   '' AS EntityContactIDStr,
-   'ToDoRemoved' AS Expr1,  
-   NULL AS Looup,  
-   '' AS SubSubType,  
-   u.UserID AS CreatedBy, 
-   'Task Removed from To-Do List' AS Description,  
-   '' AS Subject,  
-   td.CompletedDate AS DateCreated,  
-   td.CompletedDate AS Expr4, 
-   'Task Removed from To-Do List' AS Expr6,  
-   NULL AS DivID,  
-   U.FirstName + ' ' + U.Surname AS Created_By,  
-   td.UserID AS AssignedTo,  
-   0 AS Perc,  
-   CONVERT(int, td.ToDoID) AS ID,  
-   td.CompletedDate AS StartDate,  
-   td.CompletedDate AS EndDate,  
-   '' AS LeadName,  
-   '' AS DealName,  
-   '' AS Location,  
-   '' AS Comments,  
-   '' AS ModifiedBy,  
-   '' AS ModuleDetails,  
-   '' AS ResolutionMethod  
-FROM ToDoList td  
-JOIN UserModule um on td.UserModuleID = td.UserModuleID
-LEFT JOIN Users u ON td.UserID = u.UserID
-WHERE ISNULL(td.IsComplete,0) = 1
-AND ((um.ModuleName = 'MiLeads' AND td.RecordID = @LeadId) OR
-	(um.ModuleName = 'MiDeals' AND td.RecordID = @LeadId) OR
-	(um.ModuleName = 'Quote' AND td.RecordID = @QuoteID) OR
-	(um.ModuleName = 'JOBS' AND td.RecordID = @ProjectID) OR
-	(um.ModuleName = 'TicketReport' AND td.RecordID = @TicketID) OR
-	(um.ModuleName = 'Projects' AND td.RecordID = @ProjectID) OR
-	(um.ModuleName = 'Action' AND td.RecordID = @ActionID)
-)
 
 UNION ALL
 

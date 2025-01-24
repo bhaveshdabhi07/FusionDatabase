@@ -129,8 +129,8 @@ AS
 --created by    : 
 --created date  :
 --modified by   : Bhavesh Dabhi
---date modified : 2024/11/25
---comment		: Added Sales Region in List
+--date modified : 2025/01/24
+--comment		: Added Condition For ToDo List
 --				:
 ------------------------------------------------
 
@@ -590,7 +590,7 @@ where TicketID=T.ticketID
 	Convert(bit,CASE WHEN N.[Notes] > 0 THEN 1 ELSE 0 END) as isNoteCaptured,
 	Convert(bit,CASE WHEN CHECKLIST.CheckList > 0 THEN 1 ELSE 0 END) as isChecklistCaptured,
 	(CASE WHEN T.DateCompleted IS NULL THEN DATEDIFF(d,TLD.[DateChange],GETDATE()) ELSE DATEDIFF(d,T.DateCaptured,T.DateCompleted) END) as DaysInStatus,
-	(CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = T.ticketID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded,
+	(CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND RemovedDate IS NULL AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = T.ticketID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded,
 	Convert(bit,T.IsArchived) as IsArchived,
 	TSS.Value as SubStatus,
 	ISNULL(TSS.Colour,'#000000') as SubStatusColor,

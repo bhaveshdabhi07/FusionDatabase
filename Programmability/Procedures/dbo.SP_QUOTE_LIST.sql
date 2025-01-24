@@ -43,9 +43,9 @@ CREATE PROCEDURE [dbo].[SP_QUOTE_LIST](
 AS      
 --Created by : BHAVESH DABHI      
 --Created date : 2019/07/26      
---Modified by : Freddy Schlechter    
---Last modified : 2021/07/28      
---Comments    : Increased Currency varchar value    
+--Modified by : Bhavesh Dabhi    
+--Last modified : 2025/01/24      
+--Comments    : Added condition for to do list
 BEGIN      
       
 if @Length = -1 Set @Length = 9223372036854775807      
@@ -473,7 +473,7 @@ DECLARE @UserModuleID int
 SET @UserModuleID = (select TOP 1 UserModuleId from UserModule where ModuleName = 'Quote')  
   
 select *,  
-(CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID =q.DocID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded  
+(CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND RemovedDate IS NULL AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID =q.DocID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded  
 from #QuoteList q      
 order by      
 CASE WHEN @SortBy = 0      

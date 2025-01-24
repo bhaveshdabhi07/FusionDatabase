@@ -4,13 +4,13 @@ CREATE PROCEDURE [dbo].[SP_GET_TICKET_BY_ID](@TicketID int,@UserID int)
 as     
  --Created by :       
 --Created date :      
---Last modified by : Bhavesh Dabhi   
---Last modified :   2024/11/25 15:00    
---Comments : Added sales region
+--Last modified by : Bhavesh Dabhi    
+--Last modified :   2025/01/24 15:00    
+--Comments : Added condition for to do list
 DECLARE @UserModuleID int    
 SET @UserModuleID = (select TOP 1 UserModuleId from UserModule where ModuleName = 'TicketReport')    
 DECLARE @ToDoCount int    
-set @ToDoCount = (select COUNT(*) from ToDoList where UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = @TicketID)    
+set @ToDoCount = (select COUNT(*) from ToDoList where UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = @TicketID AND ISNULL(IsComplete,0) != 1 AND RemovedDate IS NULL)    
     
 DECLARE @DisplayAccountNumber varchar(10) = (select SettingValue from SystemSetting where SettingName = 'DISPLAY_ACCOUNT_NUMBER_WITH_COMPANY')    
     
