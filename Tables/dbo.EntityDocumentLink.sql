@@ -8,6 +8,8 @@
   [CreditorDetailID] [bigint] NULL,
   [CostEstimateMasterID] [bigint] NULL,
   [CostEstimateDetailID] [bigint] NULL,
+  [AccAssetID] [int] NULL,
+  [AccStockID] [bigint] NULL,
   PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
@@ -43,4 +45,12 @@ GO
 
 ALTER TABLE [dbo].[EntityDocumentLink]
   ADD CONSTRAINT [FK_EntityDocumentID_DebtorMasterID] FOREIGN KEY ([DebtorMasterID]) REFERENCES [dbo].[DEBTOR_MASTER] ([DocID])
+GO
+
+ALTER TABLE [dbo].[EntityDocumentLink]
+  ADD CONSTRAINT [FK_EntityDocumentLink_AccASSET] FOREIGN KEY ([AccAssetID]) REFERENCES [dbo].[AccASSET] ([AssetID])
+GO
+
+ALTER TABLE [dbo].[EntityDocumentLink]
+  ADD CONSTRAINT [FK_EntityDocumentLink_AccStock] FOREIGN KEY ([AccStockID]) REFERENCES [dbo].[AccStock] ([StockID])
 GO
