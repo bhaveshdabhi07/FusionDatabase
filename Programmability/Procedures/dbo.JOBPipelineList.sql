@@ -53,9 +53,8 @@ AS
 Created by        :     Bhavesh Dabhi
 Created date      :     11/02/2022
 Last modified by  :     Bhavesh Dabhi
-
-Last modified      : 28/11/2024      
-Comments           : Changed join to load jobs for invoice entity as well
+Last modified      : 24/01/2025      
+Comments           : Added condition for to do list
 ***************************************************************************/
 SET ARITHABORT ON
 BEGIN
@@ -294,7 +293,7 @@ FROM
 
 
 SELECT C.*,
-(CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = C.ID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
+(CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND ISNULL(IsRemoved,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = C.ID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
 FROM #tmptbl C
 WHERE C.[Key] > @Start AND (C.[Key] <= (@end + @Start) OR @end = -1)
 

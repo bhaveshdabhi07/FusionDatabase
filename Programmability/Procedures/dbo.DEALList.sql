@@ -56,8 +56,8 @@ AS
 Created by        :    
 Created date      :    
 Last modified by  :     Bhavesh Dabhi
-Last modified     :     2024/08/28
-Comments		  :		Corrected Ordering in pagination
+Last modified     :     2025/01/24
+Comments		  :		Added condition for to do list
 ***************************************************************************/
 SET ARITHABORT ON
 if @Start IS NULL Set @Start = 0
@@ -476,7 +476,7 @@ AND (@TextParam IS NULL OR LD.LeadName like '%'+ @TextParam + '%' OR CAST(LD.Lea
 
 
 SELECT C.*,
-(CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = C.LeadID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
+(CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND ISNULL(IsRemoved,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = C.LeadID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
 FROM #tmptbl C
 ORDER BY C.[Key]      
 OFFSET @Start ROWS FETCH NEXT @Length ROWS ONLY 
@@ -742,7 +742,7 @@ AND ((@IsSalesManager = 0 AND SALREP1.UserId = @UserIdParam) OR (@IsSalesManager
 
 
 SELECT C.*,
-(CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = C.LeadID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
+(CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND ISNULL(IsRemoved,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = C.LeadID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
 FROM #tmptbl2 C
 ORDER BY C.[Key]      
 OFFSET @Start ROWS FETCH NEXT @Length ROWS ONLY 

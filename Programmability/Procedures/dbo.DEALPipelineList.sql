@@ -44,9 +44,9 @@ AS
 /***************************************************************************
 Created by        :     Hemendra Vanpariya
 Created date      :     12/03/2019
-Last modified by  :     Hashir
-Last modified     :     2024/12/17
-Comments		  :		Added ProductTypeList column
+Last modified by  :     Bhavesh Dabhi
+Last modified     :     2025/01/24
+Comments		  :		Added condition for to do list
 ***************************************************************************/
 SET ARITHABORT ON
 BEGIN
@@ -279,7 +279,7 @@ AND (@StatusList IS NULL or CHARINDEX(','+ convert(varchar,LD.StatusID)+',',','+
 
 
 SELECT C.*,
-(CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = C.LeadID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
+(CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND ISNULL(IsRemoved,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = C.LeadID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
 FROM #tmptbl C
 WHERE C.[Key] > @Start AND (C.[Key] <= (@end + @Start) OR @end = -1)
 

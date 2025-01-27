@@ -11,8 +11,8 @@ AS
 --created date  :  
 --created by    :   
 --modified by   : Bhavesh Dabhi 
---date modified : 2025/01/07   
---Comments		: resolved condition of to do list for projects
+--date modified : 2025/01/24   
+--Comments		: Added condition to check removed date
 
 DECLARE @UserLeveID int   
 DECLARE @IsTicketManager bit   
@@ -360,6 +360,6 @@ left join ToDoSubModule USP
 ON T.SubModuleID = USP.UserSubModuleID  
 where T.UserID =  (CASE WHEN @IsTicketManager = 1 THEN T.UserID WHEN @IsHRManager = 1 THEN T.UserID WHEN @IsSalesManager = 1 THEN T.UserID WHEN @IsHRManager = 1 THEN T.UserID ELSE @UserID END)  
 AND UMP.ModuleURL IS NULL  
-AND ISNULL(T.IsComplete,0) = 0  
+AND ISNULL(T.IsComplete,0) = 0 AND ISNULL(T.IsRemoved,0) = 0 
 order by t.Priority
 GO
