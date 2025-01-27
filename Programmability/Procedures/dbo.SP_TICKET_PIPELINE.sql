@@ -198,7 +198,7 @@ left join Lookup PR on tt.PriorityID = PR.LookupID AND PR.Class = 'TicketPriorit
 Left Join Projects P ON tt.projectID = P.ProjectID
 Left Join Lookup rpt ON tt.ReportedProblemType = rpt.LookupID AND rpt.Class = 'ReportedProblemType'
 Left Join LinkLookup rst ON tt.ReportedProblemSubType = rst.LinkLookupID AND rst.Class = 'ReportedProblemSubType'
-left join (select RecordID,UserModuleID,UserID from ToDoList where Isnull(IsComplete,'false') != 'true' AND RemovedDate IS NULL) td on tt.ticketID=td.RecordID and td.UserID=@UserID and td.UserModuleID=@UserModuleID
+left join (select RecordID,UserModuleID,UserID from ToDoList where ISNULL(IsComplete,0) != 1 AND ISNULL(IsRemoved,0) != 1) td on tt.ticketID=td.RecordID and td.UserID=@UserID and td.UserModuleID=@UserModuleID
 left join @StatusViewColumn svc on tt.tStatus=svc.ID
 left join #TempTicketTypeIDs ttid on tt.TicketType=ttid.TicketTypeID
 left join #TempTicketStatusIDs tsid on tt.tStatus=tsid.TicketStatusID

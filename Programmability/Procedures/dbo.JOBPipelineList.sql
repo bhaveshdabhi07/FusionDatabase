@@ -293,7 +293,7 @@ FROM
 
 
 SELECT C.*,
-(CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND RemovedDate IS NULL AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = C.ID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
+(CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND ISNULL(IsRemoved,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID = C.ID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded
 FROM #tmptbl C
 WHERE C.[Key] > @Start AND (C.[Key] <= (@end + @Start) OR @end = -1)
 

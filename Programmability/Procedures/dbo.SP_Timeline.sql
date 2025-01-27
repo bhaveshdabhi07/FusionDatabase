@@ -641,7 +641,7 @@ FROM
 (
 select 'ToDoAdded' as [key],ToDoID,CreatedDate,UserID,UserModuleID,RecordID from ToDoList
 UNION ALL
-select 'ToDoRemoved' as [key],ToDoID,RemovedDate as CreatedDate,UserID,UserModuleID,RecordID from ToDoList where RemovedDate IS NOT NULL
+select 'ToDoRemoved' as [key],ToDoID,RemovedDate as CreatedDate,UserID,UserModuleID,RecordID from ToDoList where ISNULL(IsRemoved,0) = 1 AND RemovedDate IS NOT NULL
 UNION ALL
 select 'ToDoCompleted' as [key],ToDoID,CompletedDate as CreatedDate,UserID,UserModuleID,RecordID from ToDoList where ISNULL(IsComplete,0) = 1 AND CompletedDate IS NOT NULL
 )td  

@@ -360,6 +360,6 @@ left join ToDoSubModule USP
 ON T.SubModuleID = USP.UserSubModuleID  
 where T.UserID =  (CASE WHEN @IsTicketManager = 1 THEN T.UserID WHEN @IsHRManager = 1 THEN T.UserID WHEN @IsSalesManager = 1 THEN T.UserID WHEN @IsHRManager = 1 THEN T.UserID ELSE @UserID END)  
 AND UMP.ModuleURL IS NULL  
-AND ISNULL(T.IsComplete,0) = 0 AND T.RemovedDate IS NULL 
+AND ISNULL(T.IsComplete,0) = 0 AND ISNULL(T.IsRemoved,0) = 0 
 order by t.Priority
 GO

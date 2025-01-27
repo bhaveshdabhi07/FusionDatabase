@@ -473,7 +473,7 @@ DECLARE @UserModuleID int
 SET @UserModuleID = (select TOP 1 UserModuleId from UserModule where ModuleName = 'Quote')  
   
 select *,  
-(CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND RemovedDate IS NULL AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID =q.DocID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded  
+(CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND ISNULL(IsRemoved,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID =q.DocID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded  
 from #QuoteList q      
 order by      
 CASE WHEN @SortBy = 0      
