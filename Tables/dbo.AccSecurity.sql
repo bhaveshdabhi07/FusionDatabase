@@ -10,6 +10,7 @@
   [Approver2Status] [varchar](50) NULL,
   [Approver3ID] [int] NULL,
   [Approver3Status] [varchar](50) NULL,
+  [FlowStartStatus] [varchar](50) NULL,
   CONSTRAINT [PK__AccSecur__9F8B095040110E2A] PRIMARY KEY CLUSTERED ([SecurityID])
 )
 ON [PRIMARY]
