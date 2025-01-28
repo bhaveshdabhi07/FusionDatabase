@@ -16,11 +16,11 @@ CREATE PROCEDURE [dbo].[SP_API_StockReceiving]
 AS
 
 
-
 --Created by		:	Hal Fynn
 --Created date		:	2017/09/12 16:47
 --Last modified by	:	Freddy Schlechter
 --Last modified	:	2020/06/18 13:24 
+
 /*
 DECLARE @UserID int = 1
 DECLARE @DisplaySummary bit = 0
@@ -69,6 +69,7 @@ BEGIN
 		Cast(SUM([A].[Qty Expected]) as decimal(18,4))  AS [QtyOnPO],
 		Cast(SUM([A].[Received]) as decimal(18,4))  AS [QtyReceived],
 		Cast(SUM([A].[Qty Expected]) - SUM([A].[Received]) as decimal(18,4)) AS [Variance],
+		Cast(COUNT([A].StockID) as int) as [ItemCount],
 		ISNULL(A.RequiresBatchNo,0) as RequiresBatchNo,
 		ISNULL(A.RequiresScanning,0) as RequiresScanning,
 		A.DivisionID
@@ -221,6 +222,7 @@ BEGIN
 		Cast(SUM([A].[Qty Expected]) as decimal(18,4))  AS [QtyOnPO],
 		Cast(SUM([A].[Received]) as decimal(18,4))  AS [QtyReceived],
 		Cast(SUM([A].[Qty Expected]) - SUM([A].[Received]) as decimal(18,4)) AS [Variance],
+		1 as [ItemCount],
 		ISNULL(A.RequiresBatchNo,0) as RequiresBatchNo,
 		ISNULL(A.RequiresScanning,0) as RequiresScanning,
 		A.DivisionID
