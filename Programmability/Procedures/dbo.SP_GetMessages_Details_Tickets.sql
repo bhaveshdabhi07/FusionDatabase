@@ -1,11 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
-
-
-
 CREATE PROCEDURE [dbo].[SP_GetMessages_Details_Tickets]
 (@UserID int,
 @Type int)
@@ -13,10 +7,13 @@ as
 
 --Created by	:      Freddy Schlechter
 --Created date       :      2019/07/16 18:30
---Last modified by   :      Freddy Schlechter
---Last modified      :      2020/07/03 10:47
+--Last modified by   :      Bhavesh Dabhi
+--Last modified      :      2025/01/29 12:30
 
-DECLARE @StaffID int = (Select StaffID From Users Where UserID = @UserID)
+DECLARE @StaffID int
+DECLARE @RoleID int
+Select top 1 @StaffID = StaffID,@RoleID = UserlevelID From Users Where UserID = @UserID
+
 
 IF @Type = 1
 BEGIN
@@ -27,7 +24,7 @@ T.TicketID AS [TicketNo],
 T.ReminderDateTime AS [DueDate],
 L.Value AS [TicketStatus],
 T.tSubj AS [TicketSubject],
-(select StatusColor from StatusViewColumn where ClassType = 'TicketStatus' AND isListStatus = 1 AND StatusID = t.tStatus AND (UserID = u.UserID OR RoleID = u.UserlevelID)) as [StatusColor]
+(select top 1 StatusColor from StatusViewColumn where ClassType = 'TicketStatus' AND isListStatus = 1 AND StatusID = t.tStatus AND (UserID = @USERID OR RoleID = @RoleID)) as [StatusColor]
 FROM Tickets T
 Left Join Users U
 ON T.USerID = U.UserID
@@ -53,7 +50,7 @@ T.TicketID AS [TicketNo],
 T.ReminderDateTime AS [DueDate],
 L.Value AS [TicketStatus],
 T.tSubj AS [TicketSubject],
-(select StatusColor from StatusViewColumn where ClassType = 'TicketStatus' AND isListStatus = 1 AND StatusID = t.tStatus AND (UserID = u.UserID OR RoleID = u.UserlevelID)) as [StatusColor]
+(select top 1 StatusColor from StatusViewColumn where ClassType = 'TicketStatus' AND isListStatus = 1 AND StatusID = t.tStatus AND (UserID = @UserID OR RoleID = @RoleID)) as [StatusColor]
 
 FROM Tickets T
 Left Join TicketReportAssignee TA
@@ -83,7 +80,7 @@ T.TicketID AS [TicketNo],
 T.ReminderDateTime AS [DueDate],
 L.Value AS [TicketStatus],
 T.tSubj AS [TicketSubject],
-(select StatusColor from StatusViewColumn where ClassType = 'TicketStatus' AND isListStatus = 1 AND StatusID = t.tStatus AND (UserID = u.UserID OR RoleID = u.UserlevelID)) as [StatusColor]
+(select top 1 StatusColor from StatusViewColumn where ClassType = 'TicketStatus' AND isListStatus = 1 AND StatusID = t.tStatus AND (UserID = @UserID OR RoleID = @RoleID)) as [StatusColor]
 
 FROM Tickets T
 Left Join TicketReportAssignee TA

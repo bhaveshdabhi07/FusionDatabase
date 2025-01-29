@@ -17,8 +17,8 @@ as
 --Created by         :      Hal Fynn
 --Created date       :      2018/08/16 17:26
 --Last modified by   :      Bhavesh Dabhi
---Last modified      :      2024/09/09
---Comments           :      Added Messages For Staff Booking
+--Last modified      :      2025/01/29
+--Comments           :      Resolved the count issues
 
 
 DECLARE @PageAccessDate AS DateTime
@@ -60,33 +60,49 @@ IF @IsTimesheet = 1
 BEGIN
 INSERT INTO @Notifications  ([MessageType],[Message],[URL],[ListCount],[IsOverdue],[TempID])
 SELECT 
-'TIME', 
-CASE CC.MSGType  
-WHEN 1 THEN 'You have ' + convert(varchar,[TimeForApproval]) + ' Timesheet(s) to approve' 
-WHEN 2 THEN 'You have ' + convert(varchar,[TimeUnposted]) + ' un-posted Timesheet(s)' 
-WHEN 3 THEN 'You have ' + convert(varchar,[TimeDeclined]) + ' declined Timesheet(s)' END,
-CC.URL, 
-CASE CC.MSGType  WHEN 1 THEN [TimeForApproval] WHEN 2 THEN [TimeUnposted] WHEN 3 THEN [TimeDeclined] END,
+'TIME', 'You have ' + convert(varchar,Count(T.TimesheetID)) + ' Timesheet(s) to approve',
+'/TimeSheet/ApproveTimesheet' as [URL], 
+Count(T.TimesheetID),
 0 as [IsOverdue],
-CC.MsgType
-FROM 
-(
-SELECT 
-sum(CASE WHEN DA.ForUserID <> @UserID AND DA.DevapptStatus = @TimesheetPostedID THEN 1 ELSE 0 END) as [TimeForApproval],
-sum(CASE WHEN DA.ForUserID = @UserID AND  DA.DevApptStatus = @TimesheetOpenID THEN 1 ELSE 0 END) as [TimeUnposted],
-sum(CASE WHEN DA.ForUserID = @UserID AND  DA.DevApptStatus = @TimesheetDeclinedID THEN 1 ELSE 0 END) as [TimeDeclined]
+1
 FROM DevAppointment DA 
+Left Join Timesheet T
+ON DA.DevapptID = T.DevApptID
 WHERE DA.ForUserID IN 
 (
 SELECT UserID FROM OnlineTimesheetApproval OTA WHERE OTA.ForuserID = @UserID 
 UNION ALL
 SELECT @UserID
 )
-) A
-CROSS JOIN (SELECT 1 as [MsgType], '/TimeSheet/ApproveTimesheet' as [URL] 
-UNION ALL SELECT 2, '/TimeSheet/Capture'
-UNION ALL SELECT 3,'/TimeSheet/Capture'
-) CC
+AND DA.DevApptStatus = @TimesheetPostedID
+
+UNION ALL
+
+SELECT 
+'TIME', 'You have ' + convert(varchar,Count(T.TimesheetID)) + ' un-posted Timesheet(s)',
+'/TimeSheet/Capture' as [URL], 
+Count(T.TimesheetID),
+0 as [IsOverdue],
+2
+FROM DevAppointment DA 
+Left Join Timesheet T
+ON DA.DevapptID = T.DevApptID
+WHERE T.DeveloperID = @UserID
+AND DA.DevApptStatus = @TimesheetOpenID
+
+UNION ALL
+
+SELECT 
+'TIME', 'You have ' + convert(varchar,Count(T.TimesheetID)) + ' declined Timesheet(s)',
+'/TimeSheet/Capture' as [URL], 
+Count(T.TimesheetID),
+0 as [IsOverdue],
+3
+FROM DevAppointment DA 
+Left Join Timesheet T
+ON DA.DevapptID = T.DevApptID
+WHERE T.DeveloperID = @UserID
+AND DA.DevApptStatus = @TimesheetDeclinedID
 END
 
 /********************************************************************************************
@@ -245,7 +261,7 @@ and s.StaffID=@StaffID
 UNION ALL
 
 select 'DETAILS','You have ' + convert(varchar,count(spa.StaffID)) +  ' rejected Staff Detail update(s)',
-'/MiDetail/UpdateLog',COUNT(SPA.StaffID),0,1
+'/MiDetail/UpdateLog',COUNT(SPA.StaffID),0,2
 from   
 (
 select spa.StaffID,sas.Value
@@ -700,7 +716,7 @@ IF @IsJob = 1
 BEGIN
 INSERT INTO @Notifications  ([MessageType],[Message],[URL],[ListCount],[IsOverdue],[SubType])
 
-SELECT 'Jobs','You have ' + convert(varchar,count(P.ProjectID)) +  ' assigned Job(s)','/JobReport/Report',
+SELECT 'Jobs','You assigned to ' + convert(varchar,count(P.ProjectID)) +  ' Job(s) as technician','/JobReport/Report',
 count(P.ProjectID)  as [ActiveProjects],0,1
 FROM Projects P 
 LEFT JOIN (SELECT * FROM JobTechnician WHERE StaffID = @StaffID and IsTechnician=1) PM 
