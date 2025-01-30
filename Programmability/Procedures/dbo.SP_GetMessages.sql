@@ -716,7 +716,7 @@ IF @IsJob = 1
 BEGIN
 INSERT INTO @Notifications  ([MessageType],[Message],[URL],[ListCount],[IsOverdue],[SubType])
 
-SELECT 'Jobs','You assigned to ' + convert(varchar,count(P.ProjectID)) +  ' Job(s) as technician','/JobReport/Report',
+SELECT 'Jobs','You are assigned to ' + convert(varchar,count(P.ProjectID)) +  ' Job(s) as technician','/JobReport/Report',
 count(P.ProjectID)  as [ActiveProjects],0,1
 FROM Projects P 
 LEFT JOIN (SELECT * FROM JobTechnician WHERE StaffID = @StaffID and IsTechnician=1) PM 
