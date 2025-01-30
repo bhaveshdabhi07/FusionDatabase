@@ -41,8 +41,8 @@ AS
 --created by    : 
 --created date  :
 --modified by   : Bhavesh Dabhi
---date modified : 2025/01/24
---comment		: Added Condition For ToDo List
+--date modified : 2025/01/30
+--comment		: Resolved log date issue
 ------------------------------------------------
 BEGIN
 Declare @UserModuleID int= (select top 1 UserModuleId from UserModule where ModuleName='TicketReport') --.Where(d => d.ModuleName == "TicketReport").Select(d => d.UserModuleId).FirstOrDefault();
@@ -263,10 +263,10 @@ and isListStatus is null and ts.Class='TicketStatus'
 select * from #TicketDetails
 select * from @StatusViewColumn
 
-SELECT TicketID ID,[Date] MaxLogDate
+SELECT TicketID ID,[Date]
 FROM 
 (
-	SELECT ROW_NUMBER () OVER (PARTITION BY tl.TicketID ORDER BY tl.[Date]) Rn ,tl.TicketID,tl.[Date]
+	SELECT ROW_NUMBER () OVER (PARTITION BY tl.TicketID ORDER BY tl.[Date] desc) Rn ,tl.TicketID,tl.[Date]
 	FROM ticketStatus_log tl
 	join #TicketDetails td on tl.TicketID=td.ID
 ) P 

@@ -883,5 +883,5 @@ FROM @StatusViewColumn SVC
 LEFT JOIN @StatusTotals ST
 ON ST.StatusID = SVC.StatusID  
 
-SELECT * FROM @StatusViewColumn ORDER BY Position
+SELECT * FROM @StatusViewColumn where Status IS NOT NULL ORDER BY Position
 GO
