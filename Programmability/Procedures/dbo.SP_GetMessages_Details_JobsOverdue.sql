@@ -6,8 +6,12 @@ as
 BEGIN
 --Created by		 :      Freddy Schlechter
 --Created date       :      2020/04/28 14:30
---Last modified by   :      
---Last modified      :      
+--Last modified by   :      Bhavesh Dabhi
+--Last modified      :      2025/01/29 12:30 
+
+DECLARE @userID int
+DECLARE @roleID int 
+select top 1 @userID=UserID,@roleID = UserlevelID from Users where StaffID = @StaffID
 
 SELECT
 P.ProjectID as JobID,
@@ -17,7 +21,7 @@ P.ProjectName AS [JobName],
 L.Value AS [JobStatus],
 P.CustomerDueDate AS [DueDate],
 P.DateStart AS [ScheduleDate],
-(select StatusColor from StatusViewColumn where ClassType = 'ProjectState' AND isListStatus = 1 AND StatusID = P.ProjectStateID AND (UserID = u.UserID OR RoleID = u.UserlevelID)) as [StatusColor]
+(select top 1 StatusColor from StatusViewColumn where ClassType = 'ProjectState' AND isListStatus = 1 AND StatusID = P.ProjectStateID AND (UserID = @userID OR RoleID = @roleID)) as [StatusColor]
 FROM Projects P 
 Left Join Entity E
 ON P.EntityID = E.EntityID
@@ -31,6 +35,4 @@ AND isnull(P.IsComplete,0) = 0 AND isnull(P.IsCanceled,0) = 0
 AND L.Value NOT LIKE '%Complete%'
 AND L.Value NOT LIKE '%Cancel%'
 END
-
-
 GO
