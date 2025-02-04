@@ -9,26 +9,17 @@ CREATE procedure [dbo].[SP_Create_NightBridge_Lead_Enquiry] (@Company VARCHAR(10
 AS
 /***************************************************************************
 Created by        :     Mubin Saiyed
-Created date      :     2019/03/18
+Created date      :     2025/01/30
 Last modified by  :     Mubin Saiyed
-Last modified     :     2019/12/04
+Last modified     :     2025/02/04
 
 ***************************************************************************/
 BEGIN
-	DECLARE @date DATETIME = SYSDATETIME()
+	DECLARE @date DATETIME = GETDATE()
 	DECLARE @flag BIT = 0
-	DECLARE @DivisionID INT = 0;
 	DECLARE @lead_id INT=0
 
-	IF EXISTS (SELECT * FROM Lookup WHERE IsAllDiv = 1 AND Class = 'divisions')
-	BEGIN
-		SET @DivisionID = (SELECT TOP 1 LookupID FROM Lookup WHERE IsAllDiv = @IsAllDiv AND Class = 'divisions')
-	END
-	ELSE
-	BEGIN
-		SET @DivisionID = (SELECT TOP 1 LookupID FROM Lookup WHERE Class = 'divisions')
-	END
-
+	DECLARE @DivisionID INT = ISNULL((SELECT TOP 1 LookupID FROM Lookup WHERE IsAllDiv = @IsAllDiv AND Class = 'divisions'),(SELECT TOP 1 LookupID FROM Lookup WHERE Class = 'divisions'))
 	DECLARE @LeadStatusID INT = (SELECT LookupID From Lookup WHERE Value = @LeadStatusValue AND Class = 'Leadstatus')
 	DECLARE @LeadFromID INT = (SELECT LookupID From Lookup WHERE Value = @LeadFromValue AND Class = 'LeadFrom')
 
@@ -148,8 +139,4 @@ BEGIN
 		END
 		select @lead_id
 END
-
-
-
-
 GO
