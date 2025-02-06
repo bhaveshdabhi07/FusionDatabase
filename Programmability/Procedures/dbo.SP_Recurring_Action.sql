@@ -5,9 +5,9 @@ AS
 
 --Created by		:	Hal Fynn
 --Created date		:	2017/12/05 15:45
---Last modified by	:	Dylan Auton	
---Last modified		:	2019/11/08 16:40
---Comments			:	fixed monthly recurrances on first X day of month
+--Last modified by	:	Bhavesh Dabhi	
+--Last modified		:	2025/02/06 16:40
+--Comments			:	Added Type ID to save appointment type
 
 DECLARE @StartDate as datetime
 DECLARE @EndDate as datetime
@@ -502,9 +502,9 @@ STEP 5 : Populate the various tables based on the specified action type
 		DELETE FROM Appointment where RecurringActionID = @RecurringActionID and isnull(Held,0) = 0 and isnull(NotHeld,0) = 0 and isnull(Cancelled,0) = 0 
 
 		--Create multiple Appointments
-		INSERT INTO Appointment (EntityID, EntityContactID, Date, EndDate, ActualStartDate, ActualEndDate, IsAllDayAppt, Subject, Notes, RemindBeforeMins, CreateUserID, ForUserID, userid, RecurringActionID,Location,CreatedDate)
+		INSERT INTO Appointment (EntityID, EntityContactID, Date, EndDate, ActualStartDate, ActualEndDate, IsAllDayAppt, Subject, Notes, RemindBeforeMins, CreateUserID, ForUserID, userid, RecurringActionID,Location,CreatedDate,AppointmentType)
 
-		SELECT  RA.EntityID, RA.EntityContactID, C.CalDay, C.CalDayEnd, C.CalDay, C.CalDayEnd, 0 as [IsAllDayAppt], RA.Subject, RA.Descr , 15, ra.addedbyid, U.UserID, U.UserID, RA.RecurringActionID,RA.[Location],RA.DateAdded
+		SELECT  RA.EntityID, RA.EntityContactID, C.CalDay, C.CalDayEnd, C.CalDay, C.CalDayEnd, 0 as [IsAllDayAppt], RA.Subject, RA.Descr , 15, ra.addedbyid, U.UserID, U.UserID, RA.RecurringActionID,RA.[Location],RA.DateAdded,RA.TypeID
 		FROM RecurringActions RA
 		LEFT JOIN (SELECT StaffID,DepartmentID, JobDepartment  FROM Staff  ) S
 			ON RA.ActionForID = S.StaffID 
@@ -612,5 +612,5 @@ WHERE
 (@PreviewOnly = 1)
 OR 
 (@PreviewOnly = 0 AND Unavailable = 0)
-ORDER BY C.CalDay 
+ORDER BY C.CalDay
 GO

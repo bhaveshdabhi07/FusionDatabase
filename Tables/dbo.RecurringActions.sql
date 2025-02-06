@@ -23,6 +23,7 @@
   [ExcludePublicHoliday] [bit] NULL,
   [PriceCategoryID] [int] NULL,
   [Location] [varchar](500) NULL,
+  [TypeID] [int] NULL,
   CONSTRAINT [PK_RecurringActions] PRIMARY KEY CLUSTERED ([RecurringActionID])
 )
 ON [PRIMARY]
