@@ -1,6 +1,8 @@
-﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
+﻿SET ANSI_NULLS ON
 GO
-CREATE PROCEDURE [dbo].[SP_JOB_LIST](      
+SET QUOTED_IDENTIFIER ON
+GO
+ALTER   PROCEDURE [dbo].[SP_JOB_LIST](      
 @Start AS INT,      
 @Length AS INT,      
 @SortColumn as int ,      
@@ -545,7 +547,7 @@ Select   DISTINCT
 	P.TechReceived,  
 	Additional3 = JSON_VALUE(      
          REPLACE(      
-          (Select _ = ISNULL(addval.Value,'') From SubLinkLookup ad Left Join Lookup addval ON Cast(ad.Value as int) = addval.LookupID Where ad.Class = 'JobAdditional3' AND ad.LinkedTo = P.ProjectID FOR JSON PATH)      
+          (Select _ = ISNULL(addval.Value,'') From SubLinkLookup ad Left Join Lookup addval ON ad.Value = cast(addval.LookupID as Varchar(10)) Where ad.Class = 'JobAdditional3' AND ad.LinkedTo = P.ProjectID FOR JSON PATH)      
           ,'"},{"_":"',', '),'$[0]._'),  
 	Additional3IDs = JSON_VALUE(      
          REPLACE(      
@@ -810,4 +812,4 @@ ORDER BY [RowNumber]
 OFFSET @Start ROWS FETCH NEXT @Length ROWS ONLY 
       
 DROP TABLE #TEMP
-GO
+
