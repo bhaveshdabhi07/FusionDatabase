@@ -1,8 +1,6 @@
-﻿SET ANSI_NULLS ON
+﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-SET QUOTED_IDENTIFIER ON
-GO
-ALTER   PROCEDURE [dbo].[SP_JOB_LIST](      
+CREATE PROCEDURE [dbo].[SP_JOB_LIST](    
 @Start AS INT,      
 @Length AS INT,      
 @SortColumn as int ,      
