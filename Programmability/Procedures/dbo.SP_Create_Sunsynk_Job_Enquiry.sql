@@ -34,7 +34,8 @@ CREATE procedure [dbo].[SP_Create_Sunsynk_Job_Enquiry]
 @DocumentFile VARCHAR(500)=null,
 @ImageFile VARCHAR(500)=null,
 @NoOfBatteries VARCHAR(100)=null,
-@InstallerName VARCHAR(100)=null
+@InstallerName VARCHAR(100)=null,
+@CollectionDatetime VARCHAR(100)=null
 )
 AS
 /***************************************************************************
@@ -138,8 +139,8 @@ BEGIN
 	END
 
 	--Job Insert
-	INSERT INTO Projects(EntityID,DateAdded,ReleaseDate,Additional1,ProjectName, ProjectTypeID, ProjectSubTypeID,SalesRegionID,Additional2, ProjectNotes, isJob, DivID,ProjectStateID,Additional3)
-		VALUES (@entity_id,@DateOfEntry,@DateOfEntry,@CreatedBy,@CustomerRef, @ProductTypeID, @InvertedTypeID,@WarrantyDocumentID,@FaultCode,@FaultDescription, 1, @DivisionID,@JobStatusID,@InstallerName)
+	INSERT INTO Projects(EntityID,DateAdded,ReleaseDate,Additional1,ProjectName, ProjectTypeID, ProjectSubTypeID,QuoteForID,Additional2, ProjectNotes, isJob, DivID,ProjectStateID,Additional3,ClientPO)
+		VALUES (@entity_id,@DateOfEntry,@DateOfEntry,@CreatedBy,@CustomerRef, @ProductTypeID, @InvertedTypeID,@WarrantyDocumentID,@FaultCode,@FaultDescription, 1, @DivisionID,@JobStatusID,@InstallerName,@CollectionDatetime)
 	Declare @job_id INT = SCOPE_IDENTITY()
 	
 	--Job Contact Insert
