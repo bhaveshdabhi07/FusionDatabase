@@ -111,8 +111,8 @@ left join Lookup bt on s.BloodTypeID = bt.LookupID
 left join Lookup wt on s.WageTaxID = wt.LookupID  
 left join (select TOP 1 * from StaffAddress where AddressType = 'Physical Address')spha on s.StaffID = spha.StaffID  
 left join (select TOP 1 * from StaffAddress where AddressType = 'Postal Address') spa on s.StaffID = spa.StaffID  
-left join (select TOP 1 * from StaffAddress where AddressType = 'Next Of Kin Address1') sk1 on s.StaffID = sk1.StaffID  
-left join (select TOP 1 * from StaffAddress where AddressType = 'Next Of Kin Address2') sk2 on s.StaffID = sk2.StaffID  
+left join (select TOP 1 * from StaffAddress where AddressType = 'Next Of Kin Address') sk1 on s.StaffID = sk1.StaffID  
+left join (select TOP 1 * from StaffAddress where AddressType = 'Next Of Kin 2 Address') sk2 on s.StaffID = sk2.StaffID  
 left join (select TOP 1 * from staffMedical_ApprovalPending) sma on s.StaffID = sma.StaffID  
 left join Lookup mat on s.MaritalStatus = mat.LookupID  
 left join (select StaffID,Firstname,Surname,StaffPicture from Staff) appr1 on s.Appr1 = appr1.StaffID  

@@ -393,11 +393,11 @@ begin try
 		where stf.StaffID = @StaffID AND stf.StaffDetailID = @StaffDetailID
 		
 		Insert into StaffAddress(AddressType,Address1,Address2,Address3,City,Region,Code,Country,StaffID)
-		select 'Next Of Kin Address1',Address1,Address2,Address3,City,Province,Code,Country,@StaffID from StaffNextOfKin 
+		select 'Next Of Kin Address',Address1,Address2,Address3,City,Province,Code,Country,@StaffID from StaffNextOfKin 
 		where Type = 'Next Of Kin 1' AND StaffDetailsID=@StaffDetailID
 
 		Insert into StaffAddress(AddressType,Address1,Address2,Address3,City,Region,Code,Country,StaffID)
-		select 'Next Of Kin Address2',Address1,Address2,Address3,City,Province,Code,Country,@StaffID from StaffNextOfKin 
+		select 'Next Of Kin 2 Address',Address1,Address2,Address3,City,Province,Code,Country,@StaffID from StaffNextOfKin 
 		where Type = 'Next Of Kin 2' AND StaffDetailsID=@StaffDetailID
 	END
 	--updating IsConverted
