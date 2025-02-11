@@ -53,6 +53,8 @@ sf.Surname,
 sf.StaffID,
 sf.StaffNum,
 sf.StaffPicture,
+sf.HRLocation,
+hrloc.Value HRLocationName,
 ent.Company,
 ent.AccountNum,
 clactlistitem.ClientActivityListID,
@@ -107,8 +109,8 @@ left join ClientActivityListItem clactlistitem
 on dev.ClientActivityListItemID = clactlistitem.ClientActivityListItemID
 left join ClientActivityList clactlist
 on clactlistitem.ClientActivityListID = clactlist.ClientActivityListID
---left join Lookup billstat
---on tm.NeedInvoice = billstat.LookupID
+left join Lookup hrloc
+on sf.HRLocation = hrloc.LookupID
 LEFT JOIN (SELECT LookupID, Value FROM Lookup WHERE Class LIKE 'Billing Status' 
 UNION ALL SELECT 0, 'Billable' 
 UNION ALL SELECT 1, 'Non-Billable'

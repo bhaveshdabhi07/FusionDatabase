@@ -30,7 +30,8 @@ CREATE PROCEDURE [dbo].[SP_TIMESHEET_LIST]
 @BillPeriodEnd AS DATETime,
 @Divisions AS  Varchar(8000) = null,
 @ProjectManagerIds AS  Varchar(8000) = null,
-@SystemID as  Varchar(8000)
+@SystemID as  Varchar(8000),
+@SalesRegionIDs AS  Varchar(8000) 
 )        
 AS        
 
@@ -75,7 +76,11 @@ DECLARE @TimesheetStatus  TABLE
 
 insert into @TimesheetStatus
 select LookupID from ClientUserConfig where Type = 'TimesheetStatusFilter' AND UserID = @UserID 
-      
+   
+SELECT ud.DivisionID INTO #UserDivisions FROM UserDivisions ud
+join Lookup lk ON ud.DivisionID=lk.LookupID
+WHERE lk. Class = 'Divisions' and ud.UserID=@UserID
+Declare @UserDivisionCount int=(select count(1) from #UserDivisions)
         
 /******************************************************************************************        
 Get the timesheet details:        
@@ -140,9 +145,12 @@ T.Location,
 ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserId AND StatusID = T.DevApptStatus AND isListStatus = 1 AND ClassType = 'DevApptStatus'),
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleID AND StatusID = T.DevApptStatus AND isListStatus = 1 AND ClassType = 'DevApptStatus'),'#000000')) as StatusColor,
 T.StartTime,
-T.EndTime
-from V_TIMESHEET_LIST T        
+T.EndTime,
+T.HRLocationName
+from V_TIMESHEET_LIST T
+left join #UserDivisions UD on T.DivisionID=UD.DivisionID
 WHERE (T.TimesheetDate BETWEEN @FromDate AND @ToDate OR (@FromDate IS NULL AND @ToDate IS Null))   
+AND (@UserDivisionCount=0 OR UD.DivisionID is not null)
 AND (@BillPeriodStart IS NULL OR CAST(T.TimesheetDate as date) >= CAST(@BillPeriodStart as date))
 AND (@BillPeriodEnd IS NULL OR CAST(T.TimesheetDate as date) <= CAST(@BillPeriodEnd as date))
 AND (@EntityID IS NULL OR isnull(@EntityID,0) IN ( 0, T.EntityID))    
@@ -158,6 +166,7 @@ AND (CHARINDEX( ','+ convert(varchar,isnull(T.DivisionID,0)) + ',' , ',' + isnul
 AND (CHARINDEX( ','+ convert(varchar,isnull(T.ClientActivityName,0)) + ',' , ',' + isnull(@Tasks,'') + ',',0)  > 0 OR  isnull(@Tasks,'') = '')        
 AND (CHARINDEX( ','+ convert(varchar,isnull(T.ClientActivityItemName,0)) + ',' , ',' + isnull(@SubTasks,'') + ',',0)  > 0 OR  isnull(@SubTasks,'') = '')      
 AND (CHARINDEX( ','+ convert(varchar,isnull(T.foruserid,0)) + ',' , ',' + isnull(@UserIDArray,'') + ',',0)  > 0 OR  isnull(@UserIDArray,'') = '') 
+AND (CHARINDEX( ','+ convert(varchar,isnull(T.HRLocation,0)) + ',' , ',' + isnull(@SalesRegionIDs,'') + ',',0)  > 0 OR  isnull(@SalesRegionIDs,'') = '')  
 AND (isnull(@SystemID,'')='' OR CAST(T.TimesheetID as varchar(50)) like  '%' +isnull(@SystemID,'')  + '%') 
 --AND ((select COUNT(*) from @TimesheetStatus) = 0 OR T.DevApptStatus IN (select StatusID from @TimesheetStatus))
 AND (
