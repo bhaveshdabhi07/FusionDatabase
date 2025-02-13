@@ -22,7 +22,7 @@
   [InvoiceNo] [varchar](20) NULL,
   [CapturedDate] [datetime] NULL,
   [Declined] [bit] NULL,
-  [UniqueGroupID] [bigint] NULL,
+  [UniqueGroupID] [uniqueidentifier] NULL,
   [Location] [nvarchar](4000) NULL,
   [Signature] [image] NULL,
   [DateAuthorised] [datetime] NULL,

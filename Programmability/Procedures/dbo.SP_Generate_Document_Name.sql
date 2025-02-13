@@ -18,7 +18,7 @@ BEGIN
 
 	DECLARE @DocumentName varchar(200)
 
-	set @DocumentName = Convert(varchar(10),@DocumentID) + SUBSTRING(REPLACE(@DocumentType,' ',''), 1, 3) + convert(varchar, getdate(), 112)
+	set @DocumentName = Convert(varchar(10),@DocumentID) + '-' + SUBSTRING(REPLACE(@DocumentType,' ',''), 1, 3) +'-' + convert(varchar, getdate(), 112)
 	
 	IF(ISNULL(@DocumentName,'') != '')
 	BEGIN

@@ -34,7 +34,7 @@
   [ClientActivityListItemID] [int] NULL,
   [GeneralDescription] [varchar](1000) NULL,
   [DevApptStatus] [int] NULL,
-  [UniqueGroupID] [bigint] NULL,
+  [UniqueGroupID] [uniqueidentifier] NULL,
   [DateAuthorised] [datetime] NULL,
   [DatePosted] [datetime] NULL,
   CONSTRAINT [PK_DevAppointment] PRIMARY KEY CLUSTERED ([DevApptID])

@@ -16,7 +16,7 @@ CREATE PROCEDURE [dbo].[SP_Timesheet_Save]
 @StatusID Int,
 @ClientActivityListItemID Int=null,
 @Completed bit=null,
-@UniqueGroupID bigint=null,
+@UniqueGroupID uniqueidentifier=null,
 @DocID bigint = null
 )
 AS
