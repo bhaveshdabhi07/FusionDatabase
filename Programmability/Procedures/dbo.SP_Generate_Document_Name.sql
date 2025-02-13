@@ -6,9 +6,9 @@ AS
 /***************************************************************************
 Created by        :    Bhavesh Dabhi
 Created date      :    10/02/2025
-Last modified by  :    
-Last modified     :    
-Comments		  :	
+Last modified by  :    Bhavesh Dabhi
+Last modified     :    13/02/2025
+Comments		  :	   Added '-' to separate the content in document name
 ***************************************************************************/
 BEGIN
 	DECLARE @DocumentTypeID int
@@ -18,7 +18,7 @@ BEGIN
 
 	DECLARE @DocumentName varchar(200)
 
-	set @DocumentName = Convert(varchar(10),@DocumentID) + SUBSTRING(REPLACE(@DocumentType,' ',''), 1, 3) + convert(varchar, getdate(), 112)
+	set @DocumentName = Convert(varchar(10),@DocumentID) + '-' + SUBSTRING(REPLACE(@DocumentType,' ',''), 1, 3) + '-' + convert(varchar, getdate(), 112)
 	
 	IF(ISNULL(@DocumentName,'') != '')
 	BEGIN
