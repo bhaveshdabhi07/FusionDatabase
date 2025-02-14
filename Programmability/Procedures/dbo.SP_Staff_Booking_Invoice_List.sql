@@ -20,9 +20,9 @@ AS
 BEGIN
 --Created by	:	BHAVESH DABHI
 --Created date	:	2024/06/07	
---Modified by	: 	BHAVESH DABHI
---Last modified :	2024/07/01	
---Comments		:	Added reference search for staff booking date
+--Modified by	: 	Dylan
+--Last modified :	2025/02/14	
+--Comments		:	fixed data truncation 
 
 if @Length = -1 Set @Length = 9223372036854775807 
 
@@ -123,7 +123,7 @@ on ED.StaffCalendarID = SC.StaffCalendarID
 LEFT OUTER JOIN 
 (
 SELECT  StaffCalendarID
-       ,STUFF((SELECT DISTINCT ', ' + CAST(DIV.Value AS VARCHAR(10)) [text()]
+       ,STUFF((SELECT DISTINCT ', ' + DIV.Value [text()]
          FROM StaffBookingJobRole sbj
 		 join LookupDivision JRD ON sbj.JobRoleID = JRD.LookupID
 			Left Join Lookup DIV 
@@ -137,7 +137,7 @@ GROUP BY StaffCalendarID) jrdiv ON jrdiv.StaffCalendarID = SC.StaffCalendarID
 LEFT OUTER JOIN 
 (
 SELECT  StaffCalendarID
-       ,STUFF((SELECT ', ' + CAST(DIV.Value AS VARCHAR(10)) [text()]
+       ,STUFF((SELECT ', ' + DIV.Value [text()]
          FROM StaffBookingJobRole sbj
 			Left Join Lookup DIV 
 			ON sbj.JobRoleID = DIV.LookupID
@@ -150,7 +150,7 @@ GROUP BY StaffCalendarID) jr ON jr.StaffCalendarID = SC.StaffCalendarID
 LEFT OUTER JOIN 
 (
 SELECT  StaffCalendarID
-       ,STUFF((SELECT ', ' + CAST(l.Value AS VARCHAR(10)) [text()]
+       ,STUFF((SELECT ', ' + l.Value [text()]
          FROM BookingDepartmentMapping BDM Left Join Lookup l ON BDM.DepartmentID = l.LookupID
 		 where BDM.StaffCalendarID = t.StaffCalendarID
          FOR XML PATH(''), TYPE)
