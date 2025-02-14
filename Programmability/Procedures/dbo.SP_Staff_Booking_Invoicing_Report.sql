@@ -21,8 +21,8 @@ BEGIN
 --------------------------------------------  
 --Created By		:   
 --Created Date		:  
---Modified by	: 	BHAVESH DABHI
---Last modified :	2024/10/18	
+--Modified by	: 	dylan
+--Last modified :	2025/02/14	
 --Comments		:	Changed job role function
 --------------------------------------------  
 
@@ -143,7 +143,7 @@ on dateDoc.StaffBookingDateID = SB.BookingDateID
 LEFT OUTER JOIN 
 (
 SELECT  StaffCalendarID
-       ,STUFF((SELECT DISTINCT ', ' + CAST(DIV.Value AS VARCHAR(10)) [text()]
+       ,STUFF((SELECT DISTINCT ', ' + DIV.Value [text()]
          FROM StaffBookingJobRole sbj
 		 join LookupDivision JRD ON sbj.JobRoleID = JRD.LookupID
 			Left Join Lookup DIV 
@@ -157,7 +157,7 @@ GROUP BY StaffCalendarID) jrdiv ON jrdiv.StaffCalendarID = SC.StaffCalendarID
 LEFT OUTER JOIN 
 (
 SELECT  StaffCalendarID
-       ,STUFF((SELECT ', ' + CAST(DIV.Value AS VARCHAR(10)) [text()]
+       ,STUFF((SELECT ', ' + DIV.Value [text()]
          FROM StaffBookingJobRole sbj
 			Left Join Lookup DIV 
 			ON sbj.JobRoleID = DIV.LookupID
@@ -170,7 +170,7 @@ GROUP BY StaffCalendarID) jr ON jr.StaffCalendarID = SC.StaffCalendarID
 LEFT OUTER JOIN 
 (
 SELECT  StaffCalendarID
-       ,STUFF((SELECT ', ' + CAST(l.Value AS VARCHAR(10)) [text()]
+       ,STUFF((SELECT ', ' + l.Value [text()]
          FROM BookingDepartmentMapping BDM Left Join Lookup l ON BDM.DepartmentID = l.LookupID
 		 where BDM.StaffCalendarID = t.StaffCalendarID
          FOR XML PATH(''), TYPE)
