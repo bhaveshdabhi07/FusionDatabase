@@ -3,17 +3,6 @@ GO
 CREATE PROCEDURE [dbo].[SP_Timesheet_Workcode_Summary] (@StaffID INT,@UserID INT,@IsActiveCheck bit,@Type int,@ModuleIDs nvarchar(max)) AS
 --Created by : Mubin Saiyed
 --Created date : 2019/06/12 15:35
-SELECT 
-T.ProjectID,
-T.ModuleID,
-Convert(float,SUM(IIF(isnull(T.NeedInvoice,isnull(P.BillingStatusID,0)) = 0,isnull(T.HoursDone,0),0))) BillableHours,
-Convert(float,SUM(ISNULL(HoursDone, 0))) TotalHours into #TimesheetHours FROM Timesheet T 
-JOIN DevAppointment da on T.DevApptID = da.DevApptID 
-JOIN Modules M on M.ModuleID=T.ModuleID 
-JOIN Projects P on P.ProjectID=M.ProjectID
-WHERE da.ForUserId=@UserID and (CharIndex(',' + convert(varchar,T.ModuleID ) +',' ,  ',' + @ModuleIDs + ',') > 0)
-Group By T.ProjectID,T.ModuleID
-
 Declare @EnableTimesheet bit=(select Top 1 Cast(SettingValue as bit) from SystemSetting where SettingName='ENABLE_BILLABLE')
 
 select 
@@ -49,7 +38,16 @@ from
 	JOIN (select T.ProjectID,d.ForUserId from Timesheet t
 	join DevAppointment d
 	on t.DevApptID=d.DevApptID) TM on P.ProjectID = TM.ProjectID
-	join #TimesheetHours th
+	join (SELECT 
+	T.ProjectID,
+	T.ModuleID,
+	Convert(float,SUM(IIF(isnull(T.NeedInvoice,isnull(P.BillingStatusID,0)) = 0,isnull(T.HoursDone,0),0))) BillableHours,
+	Convert(float,SUM(ISNULL(HoursDone, 0))) TotalHours FROM Timesheet T 
+	JOIN DevAppointment da on T.DevApptID = da.DevApptID 
+	JOIN Modules M on M.ModuleID=T.ModuleID 
+	JOIN Projects P on P.ProjectID=M.ProjectID
+	WHERE da.ForUserId=@UserID and (CharIndex(',' + convert(varchar,T.ModuleID ) +',' ,  ',' + @ModuleIDs + ',') > 0)
+	Group By T.ProjectID,T.ModuleID) th
 	on th.ProjectID=P.ProjectID and th.ModuleID=M.ModuleID
 	WHERE
 	(
