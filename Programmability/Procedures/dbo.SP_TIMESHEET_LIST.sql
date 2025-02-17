@@ -87,7 +87,26 @@ Get the timesheet details:
 ******************************************************************************************/        
 SET @FromDate = convert(varchar,@FromDate ,111) + ' 00:00:00'        
 SET @ToDate = DATEADD(day,1,@ToDate)       
-        
+   
+Declare @PostedID int=(select top 1 LookupID from Lookup where Class='DevApptStatus' and Value='Posted')
+SELECT TimesheetID DevApptID,userid,Date into #PostedTimesheet
+FROM (
+    SELECT *,
+           ROW_NUMBER() OVER (PARTITION BY TimesheetID ORDER BY Date DESC) AS rn
+    FROM TimesheetStatusLog where StatusID=@PostedID
+) t
+WHERE rn = 1;
+
+Declare @AuthID int=(select top 1 LookupID from Lookup where Class='DevApptStatus' and Value='Authorised')
+Declare @DecID int=(select top 1 LookupID from Lookup where Class='DevApptStatus' and Value='Declined')
+SELECT TimesheetID DevApptID,userid,Date,OnlineApprover into #AuthTimesheet
+FROM (
+    SELECT *,
+           ROW_NUMBER() OVER (PARTITION BY TimesheetID ORDER BY Date DESC) AS rn
+    FROM TimesheetStatusLog where StatusID=@AuthID or StatusID=@DecID
+) t
+WHERE rn = 1;
+
 SELECT * INTO #TSDetails        
 FROM        
 (        
@@ -146,9 +165,22 @@ ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserId AN
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleID AND StatusID = T.DevApptStatus AND isListStatus = 1 AND ClassType = 'DevApptStatus'),'#000000')) as StatusColor,
 T.StartTime,
 T.EndTime,
-T.HRLocationName
+T.HRLocationName,
+isnull(OU.FirstName,'')+' '+isnull(OU.Surname,'') PostedByName,
+OS.StaffPicture PostedByImage,
+OT.Date PostedByDate,
+IIF(PU.UserID is null,isnull(EC.FirstName,'')+' '+isnull(EC.Surname,''),isnull(PU.FirstName,'')+' '+isnull(PU.Surname,'')) ReviewedByName,
+PS.StaffPicture ReviewedByImage,
+PT.Date ReviewedByDate
 from V_TIMESHEET_LIST T
 left join #UserDivisions UD on T.DivisionID=UD.DivisionID
+left join #PostedTimesheet OT on t.DevApptID=OT.DevApptID
+left join Users OU on OU.UserID=OT.userid
+left join Staff OS on OU.StaffID=OS.StaffID
+left join #AuthTimesheet PT on t.DevApptID=PT.DevApptID
+left join Users PU on PU.UserID=PT.userid
+left join Staff PS on PU.StaffID=PS.StaffID
+left join EntityContact EC on EC.EntityContactID=PT.OnlineApprover
 WHERE (T.TimesheetDate BETWEEN @FromDate AND @ToDate OR (@FromDate IS NULL AND @ToDate IS Null))   
 AND (@UserDivisionCount=0 OR UD.DivisionID is not null)
 AND (@BillPeriodStart IS NULL OR CAST(T.TimesheetDate as date) >= CAST(@BillPeriodStart as date))
