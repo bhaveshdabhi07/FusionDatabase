@@ -89,23 +89,8 @@ SET @FromDate = convert(varchar,@FromDate ,111) + ' 00:00:00'
 SET @ToDate = DATEADD(day,1,@ToDate)       
    
 Declare @PostedID int=(select top 1 LookupID from Lookup where Class='DevApptStatus' and Value='Posted')
-SELECT TimesheetID DevApptID,userid,Date into #PostedTimesheet
-FROM (
-    SELECT *,
-           ROW_NUMBER() OVER (PARTITION BY TimesheetID ORDER BY Date DESC) AS rn
-    FROM TimesheetStatusLog where StatusID=@PostedID
-) t
-WHERE rn = 1;
-
 Declare @AuthID int=(select top 1 LookupID from Lookup where Class='DevApptStatus' and Value='Authorised')
 Declare @DecID int=(select top 1 LookupID from Lookup where Class='DevApptStatus' and Value='Declined')
-SELECT TimesheetID DevApptID,userid,Date,OnlineApprover into #AuthTimesheet
-FROM (
-    SELECT *,
-           ROW_NUMBER() OVER (PARTITION BY TimesheetID ORDER BY Date DESC) AS rn
-    FROM TimesheetStatusLog where StatusID=@AuthID or StatusID=@DecID
-) t
-WHERE rn = 1;
 
 SELECT * INTO #TSDetails        
 FROM        
@@ -174,10 +159,24 @@ PS.StaffPicture ReviewedByImage,
 PT.Date ReviewedByDate
 from V_TIMESHEET_LIST T
 left join #UserDivisions UD on T.DivisionID=UD.DivisionID
-left join #PostedTimesheet OT on t.DevApptID=OT.DevApptID
+left join (SELECT 
+DevApptID,userid,Date
+FROM (
+    SELECT TimesheetID DevApptID,userid,Date,
+           ROW_NUMBER() OVER (PARTITION BY TimesheetID ORDER BY Date DESC) AS rn
+    FROM TimesheetStatusLog where StatusID=@PostedID
+) t
+WHERE rn = 1) OT on t.DevApptID=OT.DevApptID
 left join Users OU on OU.UserID=OT.userid
 left join Staff OS on OU.StaffID=OS.StaffID
-left join #AuthTimesheet PT on t.DevApptID=PT.DevApptID
+left join (SELECT 
+DevApptID,userid,Date,OnlineApprover
+FROM (
+    SELECT TimesheetID DevApptID,userid,Date,OnlineApprover,
+           ROW_NUMBER() OVER (PARTITION BY TimesheetID ORDER BY Date DESC) AS rn
+    FROM TimesheetStatusLog where StatusID=@AuthID or StatusID=@DecID
+) t
+WHERE rn = 1) PT on t.DevApptID=PT.DevApptID
 left join Users PU on PU.UserID=PT.userid
 left join Staff PS on PU.StaffID=PS.StaffID
 left join EntityContact EC on EC.EntityContactID=PT.OnlineApprover
