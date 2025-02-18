@@ -108,7 +108,7 @@ from
 	and cf.SubGroupID = ll.LinkLookupID
 	join CustomFieldForms ff
 	on ff.formID = cf.FormName
-	Left join EntityDocument dfed
+	Left join (Select MAX(PublicID) as PublicID, CustomFieldID From EntityDocument Group By CustomFieldID) dfed
 	on cf.CustomFieldID = dfed.CustomFieldID
 	where
 	l.Class = 'udgroups'
