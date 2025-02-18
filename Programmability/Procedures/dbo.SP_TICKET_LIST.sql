@@ -129,9 +129,8 @@ AS
 --created by    : 
 --created date  :
 --modified by   : Bhavesh Dabhi
---date modified : 2025/01/24
---comment		: Added Condition For ToDo List
---				:
+--date modified : 2025/02/18
+--comment		: Added Condition For Limit the status based on configuration
 ------------------------------------------------
 
 Declare @EnableTicketTypeConfig varchar(50)  
@@ -860,6 +859,16 @@ Declare @StatusViewColumn Table
 [Count] int
 )  
 
+Declare @SubLinkStatus Table  
+(  
+[StatusID] int
+) 
+
+IF(@EnableTicketTypeConfig = 'TRUE')
+BEGIN
+	insert into @SubLinkStatus
+	select CAST(Value as int) from SubLinkLookup where Class = 'TicketStatus' AND CharIndex(',' + convert(varchar,LinkedTo) +',' ,  ',' + @TicketTypeList + ',') > 0
+END
  
 insert into @StatusViewColumn  
 select SVC.StatusID,iif(SVC.StatusID=0,'TOTAL TICKETS',TS.Value),SVC.StatusColor,SVC.Position,0,0 from StatusViewColumn  SVC 
@@ -874,6 +883,7 @@ and ((@EnableTicketTypeConfig = 'TRUE'
 AND @PageType='TicketStatus' 
 AND CharIndex(',' + convert(varchar,SVC.LinkTo) +',' ,  ',' + @TicketTypeList + ',') > 0) 
 OR ((@EnableTicketTypeConfig = 'FALSE' OR @PageType!='TicketStatus') AND SVC.LinkTo IS NULL))  
+AND ((select COUNT(*) from @SubLinkStatus) = 0 OR SVC.StatusID IN (select StatusID from @SubLinkStatus))
 
 --Set cound and value  
 UPDATE @StatusViewColumn SET  
