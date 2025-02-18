@@ -83,6 +83,7 @@
   [PremiseID] [int] NULL,
   [CustomFieldValueID] [int] NULL,
   [PermitID] [int] NULL,
+  [CustomFieldID] [int] NULL,
   CONSTRAINT [PK_EntityDocuments] PRIMARY KEY CLUSTERED ([EntityDocumentID])
 )
 ON [PRIMARY]
@@ -95,6 +96,10 @@ GO
 
 ALTER TABLE [dbo].[EntityDocument]
   ADD CONSTRAINT [FK_EntityDocument_AddPremises] FOREIGN KEY ([PremiseID]) REFERENCES [dbo].[AddPremises] ([ID])
+GO
+
+ALTER TABLE [dbo].[EntityDocument]
+  ADD CONSTRAINT [FK_EntityDocument_CustomFields] FOREIGN KEY ([CustomFieldID]) REFERENCES [dbo].[CustomFields] ([CustomFieldID])
 GO
 
 ALTER TABLE [dbo].[EntityDocument]

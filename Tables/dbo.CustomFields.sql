@@ -23,6 +23,7 @@
   [UserLevelID] [int] NULL,
   [IsUserSignature] [bit] NULL,
   [IsRequireScan] [bit] NULL,
+  [ShowDefaultImage] [bit] NULL,
   CONSTRAINT [PK_CustomFields] PRIMARY KEY CLUSTERED ([CustomFieldID])
 )
 ON [PRIMARY]

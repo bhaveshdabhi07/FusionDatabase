@@ -96,7 +96,9 @@ from
 	ISNULL(cf.IsUserSignature,0) as [IsUserSignature],
 	cf.DefaultVal,
 	ISNULL(cf.IsRequireScan,0) as [IsRequireScan],
-	l.IsAllDiv as AlwaysDisplay
+	l.IsAllDiv as AlwaysDisplay,
+	ISNULL(cf.ShowDefaultImage,0) as [ShowDefaultImage],
+	dfed.PublicID [DefaultImagePublicID]
 	from Lookup l
 	join LinkLookup ll
 	on l.LookupID = ll.LinkedTo
@@ -106,6 +108,8 @@ from
 	and cf.SubGroupID = ll.LinkLookupID
 	join CustomFieldForms ff
 	on ff.formID = cf.FormName
+	Left join (Select MAX(PublicID) as PublicID, CustomFieldID From EntityDocument Group By CustomFieldID) dfed
+	on cf.CustomFieldID = dfed.CustomFieldID
 	where
 	l.Class = 'udgroups'
 	and ff.formName = @FormName
