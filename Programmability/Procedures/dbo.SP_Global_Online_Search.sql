@@ -12,9 +12,9 @@ AS
 -------------------------------------------------
 ----Created By : Freddy Schlechter
 ----Created Date : 21/12/2020
-----Modified By : Freddy Schlechter
-----Modified Date : 24/01/2024
-----Comments : Optimized Holding Company Tier Logic
+----Modified By : Bhavesh Dabhi
+----Modified Date : 20/02/2025
+----Comments : Added holding company column for customer list
 -------------------------------------------------
 
 
@@ -290,6 +290,7 @@ Select
 ISNULL(E.EntityID,0) as [RecordID],
 E.accountnum as [AccountNum],
 E.Company as [EntityName],
+HC.Company as [HoldingCompany],
 E.LegalName as [PersonName],
 null as ContPic,
 NULL as [RecordName],
@@ -314,6 +315,8 @@ E.IsHighPriority
 From @EntityList EL
 Left Join Entity E
 ON EL.EntityID = E.EntityId
+Left Join Entity HC
+ON E.AlternateCompanyID = HC.EntityId
 Left Join (Select EntityId, MAX(Address1) as Address1, MAX(Address2) as Address2 From EntityAddress Where AddressType LIKE '%Physical%' AND (ISNULL(Address1,'') <> '' OR ISNULL(Address2,'') <> '') Group By EntityID) EA
 ON E.EntityID = EA.EntityID
 Left Join Users U
@@ -342,6 +345,7 @@ Select Distinct TOP 15
 ISNULL(EC.EntityContactID,0) as [RecordID],
 E.accountnum as [AccountNum],
 E.Company as [EntityName],
+'' as [HoldingCompany],
 ISNULL(EC.FirstName,'') + ' ' + ISNULL(EC.Surname,'') as [PersonName],
 EC.ContactPicture as ContPic,
 NULL as [RecordName],
@@ -391,6 +395,7 @@ Select TOP 15
 ISNULL(LD.LeadID,0) as [RecordID],
 E.accountnum as [AccountNum],
 E.Company as [EntityName],
+'' as [HoldingCompany],
 EC.FirstName + ' ' + EC.Surname as [PersonName],
 EC.ContactPicture as ContPic,
 LD.LeadName as [RecordName],
@@ -443,6 +448,7 @@ Select TOP 15
 ISNULL(LD.LeadID,0) as [RecordID],
 E.accountnum as [AccountNum],
 E.Company as [EntityName],
+'' as [HoldingCompany],
 EC.FirstName + ' ' + EC.Surname as [PersonName],
 EC.ContactPicture as ContPic,
 LD.LeadName as [RecordName],
@@ -498,6 +504,7 @@ Select TOP 15
 ISNULL(A.ActivityID,0) as [RecordID],
 E.accountnum as [AccountNum],
 E.Company as [EntityName],
+'' as [HoldingCompany],
 EC.FirstName + ' ' + EC.Surname as [PersonName],
 EC.ContactPicture as ContPic,
 NULL as [RecordName],
@@ -552,6 +559,7 @@ Select TOP 15
 ISNULL(CM.DocID,0) as [RecordID],
 E.accountnum as [AccountNum],
 E.Company as [EntityName],
+'' as [HoldingCompany],
 EC.FirstName + ' ' + EC.Surname as [PersonName],
 EC.ContactPicture as ContPic,
 CM.Descr as [RecordName],
@@ -607,6 +615,7 @@ Select TOP 15
 ISNULL(P.ProjectID,0) AS [RecordID],
 E.accountnum as [AccountNum],
 E.Company as [EntityName],
+'' as [HoldingCompany],
 EC.FirstName + ' ' + EC.Surname as [PersonName],
 EC.ContactPicture as ContPic,
 P.ProjectName as [RecordName],
@@ -662,6 +671,7 @@ Select TOP 15
 ISNULL(T.TicketID,0) as [RecordID],
 E.accountnum as [AccountNum],
 E.Company as [EntityName],
+'' as [HoldingCompany],
 EC.FirstName + ' ' + EC.Surname as [PersonName],
 EC.ContactPicture as ContPic,
 T.tSubj as [RecordName],
@@ -715,6 +725,7 @@ Select TOP 15
 S.STaffID as [RecordID],
 S.StaffNum as [AccountNum],
 S.Firstname as [EntityName],
+'' as [HoldingCompany],
 S.Firstname + ' ' + S.Surname as [PersonName],
 S.StaffPicture as ContPic,
 NULL AS [RecordName],
@@ -755,6 +766,7 @@ Select Top 15
 MD.MachineConfigID,
 E.accountnum as [AccountNum],
 E.Company as [EntityName],
+'' as [HoldingCompany],
 EC.FirstName + ' ' + EC.Surname as [PersonName],
 EC.ContactPicture as ContPic,
 MD.Serialno as [RecordName],
