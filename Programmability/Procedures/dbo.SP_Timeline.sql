@@ -40,8 +40,8 @@ AS
 Created by        :      
 Created date      :      
 Last modified by  :     Bhavesh Dabhi
-Last modified     :     2025/01/22  
-Comments		  :     Added appointment logs.
+Last modified     :     2025/02/20  
+Comments		  :     Added condition for the company timeline log for module. also added lead and deal timeline log
 ***************************************************************************/  
 --DECLARE @IsDeal bit=NULL  
 --DECLARE @LeadId int=NULL  
@@ -70,6 +70,8 @@ DECLARE @EntityType NVARCHAR(50);
 DECLARE @AudioDocType int = (select TOP 1 LookupID from Lookup where Class = 'documenttype' AND Value = 'Call Recording')  
   
 DECLARE @LinkedTicketID int  = (select TOP 1 ticketIDLink from Tickets where ticketID = @TicketID AND @TicketID IS NOT NULL)  
+
+DECLARE @timelineLogModules varchar(2000) = (select SettingValue from SystemSetting where SettingName = 'TIMELINE_LOG_MODULES_FOR_COMPANY')
   
 IF @EntityID IS NULL AND @TicketID IS NOT NULL  
 BEGIN  
@@ -1759,6 +1761,42 @@ rm.Value ResolutionMethod
   WHERE (tk.ticketID =isnull(@TicketID,0) OR
   fc.FleetID=isnull(@fleetID,0))  
 
+   UNION ALL
+
+	SELECT CONVERT(varchar, l.LeadID) + '##' + IIF(ISNULL(l.IsDeal,0) = 0,'Lead','Deal') AS [key],
+	l.CreatedBy as UserID,   
+   null as EntityID,  
+   '' as Company, 
+   null as EntityContactID,  
+   '' AS EntityContactIDStr,  
+   IIF(ISNULL(l.IsDeal,0) = 0,'Lead','Deal') AS Expr1,  
+   '' as Looup,
+   '' AS SubSubType,
+   ur.UserID as CreatedBy, 
+   l.Description AS Description,   
+   l.LeadName AS Subject,   
+   l.DateCreated as DateCreated,   
+   l.DateCreated as Expr4,    
+   '' AS Expr6,   
+   null as DivID,   
+   ur.Firstname + ' ' + ur.Surname AS  Created_By,   
+   null as AssignedTo,   
+   0 AS Perc,   
+   CONVERT(int, l.LeadID) AS ID,   
+   l.DateCreated AS StartDate,   
+   l.DateCreated AS EndDate,  
+   '' as LeadName,   
+   '' as DealName,  
+   '' as Location,  
+   '' as Comments,
+   '' as ModifiedBy,
+   '' as ModuleDetails,
+'' as ResolutionMethod
+	from LeadDetails l
+	 LEFt JOIn Users ur   
+    on l.CreatedBy= ur.UserID 
+	where (CharIndex(',Quote,' ,  ',' + @timelineLogModules + ',') > 0 AND @EntityId IS NOT NULL AND l.EntityID = @EntityId)
+
     UNION ALL
 
 	SELECT CONVERT(varchar, l.DocID) + '##Quote' AS [key],
@@ -1796,6 +1834,7 @@ rm.Value ResolutionMethod
 	LEFT JOIN Tickets t 
 	on l.DocID = t.CEDocID
 	where (@TicketID IS NOT NULL AND (l.TicketID = @TicketID OR t.ticketID = @TicketID))
+	OR (CharIndex(',Quote,' ,  ',' + @timelineLogModules + ',') > 0 AND @EntityId IS NOT NULL AND l.EntityID = @EntityId)
 
 	UNION ALL
 
@@ -1835,6 +1874,7 @@ rm.Value ResolutionMethod
    left join COST_ESTIMATE_MASTER cem
    on tk.ticketID=cem.TicketID
   WHERE (@QuoteID IS NOT NULL AND (tk.CEDocID =@QuoteID OR cem.DocID = @QuoteID))
+  OR (CharIndex(',Ticket,' ,  ',' + @timelineLogModules + ',') > 0 AND @EntityId IS NOT NULL AND tk.EntityID = @EntityId)
  
   UNION ALL --ACTION STATUS LOG--  
   
