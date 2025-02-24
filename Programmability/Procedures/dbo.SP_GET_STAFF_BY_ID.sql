@@ -8,9 +8,9 @@ AS
 /***************************************************************************      
 Created by        :    Bhavesh Dabhi      
 Created date      :    20/03/2024      
-Last modified by  :    Hemendra Vanpariya  
-Last modified     :    27/01/2025  
-Comments    :     Update Join for approver
+Last modified by  :    Bhavesh Dabhi  
+Last modified     :    18/02/2025  
+Comments    :     Update Join for approver to StaffID
 ***************************************************************************/      
 select       
 s.StaffID,      
@@ -183,12 +183,12 @@ lvt.Value as VisaTypeName
 from Staff s      
 left join PerformanceMgmtKPA kpa on s.StaffID = kpa.StaffID      
 left join Users u on s.StaffID = u.StaffID      
-left join Users appr1 on s.Appr1 = appr1.UserID      
-left join Users appr2 on s.Appr2 = appr2.UserID      
-left join Users appr3 on s.Appr3 = appr3.UserID      
-left join Users clappr1 on s.ClaimAppr1 = clappr1.UserID      
-left join Users clappr2 on s.ClaimAppr2 = clappr2.UserID      
-left join Users clappr3 on s.ClaimAppr3 = clappr3.UserID   
+left join Staff appr1 on s.Appr1 = appr1.StaffID      
+left join Staff appr2 on s.Appr2 = appr2.StaffID      
+left join Staff appr3 on s.Appr3 = appr3.StaffID      
+left join Staff clappr1 on s.ClaimAppr1 = clappr1.StaffID      
+left join Staff clappr2 on s.ClaimAppr2 = clappr2.StaffID      
+left join Staff clappr3 on s.ClaimAppr3 = clappr3.StaffID   
   
 left join Lookup lg on lg.LookupID = s.Gender  
 left join Lookup lms on lms.LookupID = s.MaritalStatus  
