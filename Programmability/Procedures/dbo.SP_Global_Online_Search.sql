@@ -315,7 +315,7 @@ E.IsHighPriority
 From @EntityList EL
 Left Join Entity E
 ON EL.EntityID = E.EntityId
-Left Join Entity HC
+Left Join (select EntityID, Company from Entity) HC
 ON E.AlternateCompanyID = HC.EntityId
 Left Join (Select EntityId, MAX(Address1) as Address1, MAX(Address2) as Address2 From EntityAddress Where AddressType LIKE '%Physical%' AND (ISNULL(Address1,'') <> '' OR ISNULL(Address2,'') <> '') Group By EntityID) EA
 ON E.EntityID = EA.EntityID
