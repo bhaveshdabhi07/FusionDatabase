@@ -355,8 +355,8 @@ spa.Country POCountryID,
 s.JobDiscr,    
 s.SendEmail,    
 s.SendSMS,    
-s.title,    
-(CASE ISNUMERIC(s.location) WHEN 1 THEN (select Value from Lookup where LookupID = s.location) ELSE null END) as location,    
+s.title, 
+isnull(lc.Value,'') location,  
 (CASE ISNUMERIC(s.reviewername) WHEN 1 THEN (select Firstname +' '+Surname from Staff where StaffID = s.reviewername) ELSE null END) as reviewername,    
 ll.Value as JobDepartmentString,    
 mat.Value as MaritalStatusString,    
@@ -469,6 +469,7 @@ left join Lookup pt on s.PositionTypeId = pt.LookupID
 left join Lookup pl1 on s.PrefferedLanguage1 = pl1.LookupID    
 left join Lookup pl2 on s.PrefferedLanguage2 = pl2.LookupID    
 left join Lookup fn on s.ForeignNationalID = fn.LookupID  
+left join Lookup lc on s.HRLocation = lc.LookupID  
 left join (select StaffID, Address1, Address2, Address3, Code, City, Region, Country from StaffAddress where AddressType = 'Physical Address')spha on s.StaffID = spha.StaffID    
 left join (select StaffID, Address1, Address2, Address3, Code, City, Region, Country from StaffAddress where AddressType = 'Postal Address') spa on s.StaffID = spa.StaffID    
 left join (select * from staffMedical_ApprovalPending) sma on s.StaffID = sma.StaffID    
@@ -487,7 +488,7 @@ and (@StaffMember IS NULL OR (ISNULL(s.Firstname+' ','')+ISNULL(s.Surname,'')) l
 and (@Wildcard IS NULL OR (ISNULL(s.Firstname+' ','')+ISNULL(s.Surname,'')) like '%'+ @Wildcard + '%' OR s.StaffNum like '%'+ @Wildcard + '%'    
  OR DepName like '%'+ @Wildcard + '%' OR ll.Value like '%'+ @Wildcard + '%' OR IDNum like '%'+ @Wildcard + '%'    
   OR JobDiscr like '%'+ @Wildcard + '%' OR l.Value like '%'+ @Wildcard + '%' OR rc.Value like '%'+ @Wildcard + '%'    
-   OR ET.Value like '%'+ @Wildcard + '%' OR pp.Value like '%'+ @Wildcard + '%' OR location like '%'+ @Wildcard + '%'    
+   OR ET.Value like '%'+ @Wildcard + '%' OR pp.Value like '%'+ @Wildcard + '%' OR lc.Value like '%'+ @Wildcard + '%'    
     OR pt.Value like '%'+ @Wildcard + '%' OR ST.Value like '%'+ @Wildcard + '%')    
 and (@StaffNum IS NULL OR S.StaffNum like '%'+ @StaffNum + '%')    
 and (@JobPositionList is null or @JobPositionList = '' OR CharIndex(',' + convert(varchar,s.position ) +',' ,  ',' + @JobPositionList + ',') > 0)    
