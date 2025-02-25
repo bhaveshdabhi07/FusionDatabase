@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_Timesheet_Save_ClockIn]
 AS
 
@@ -44,9 +43,9 @@ ClockInID Bigint,
 DevApptID Bigint
 )
 
-INSERT INTO DevAppointment (EntityID,ProjectID, ModuleID, [Date], [EndDate], IsAllDayAppt, [Notes], [GeneralDescription], CreateUserId, ForUserId, NeedInvoice, DevApptStatus, UniqueGroupID,ClientActivityListItemID,Completed  )
+INSERT INTO DevAppointment (EntityID,ProjectID, ModuleID, [Date], [EndDate], IsAllDayAppt, [Notes], [GeneralDescription], CreateUserId, ForUserId, NeedInvoice, DevApptStatus, UniqueGroupID,ClientActivityListID,ClientActivityListItemID,Completed  )
 OUTPUT INSERTED.DevApptID,  INSERTED.UniqueGroupID  INTO @ResultIDs(DevApptID, ClockInID )
-SELECT P.EntityID, TT.ProjectID, TT.ModuleID, CI.ClockIn, CI.ClockOut, 0, isnull(TT.ReferenceNo,'') + CASE WHEN CI.FailedToClockOut = 1  THEN char(13)  + '(Failed to clock-out)' ELSE '' END  ,TT.[Description],CI.UserID, CI.UserID, TT.NeedInvoice  as [NeedInvoice], (SElect Top 1 LookupID FRom Lookup where Class = 'DevApptStatus' AND Value = 'Open'), CI.ID  , TT.ClientActivityListItemID, null
+SELECT P.EntityID, TT.ProjectID, TT.ModuleID, CI.ClockIn, CI.ClockOut, 0, isnull(TT.ReferenceNo,'') + CASE WHEN CI.FailedToClockOut = 1  THEN char(13)  + '(Failed to clock-out)' ELSE '' END  ,TT.[Description],CI.UserID, CI.UserID, TT.NeedInvoice  as [NeedInvoice], (SElect Top 1 LookupID FRom Lookup where Class = 'DevApptStatus' AND Value = 'Open'), CI.ID  , TT.ClientActivityListID,TT.ClientActivityListItemID, null
 FROM User_clockIn CI
 LEFT JOIN (SELECT * FROM TimesheetTemplate) TT
 	ON CI.TimeSheetTemplateID = TT.TimesheetTemplateID 

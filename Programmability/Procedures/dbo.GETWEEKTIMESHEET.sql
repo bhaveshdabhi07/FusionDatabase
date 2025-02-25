@@ -17,9 +17,9 @@ CREATE PROCEDURE [dbo].[GETWEEKTIMESHEET](
 
 --Created by : Mubin Saiyed
 --Created date : 2019/07/05 14:16
---Last modified by : Bhavesh Dabhi
---Last modified : 2021/01/21 09:25
---Comments		:	resolved the issue of 
+--Last modified by : Mubin Saiyed
+--Last modified : 2025/02/25 09:25
+--Comments		: Get ActivityListItem from its own field 
 
 
 BEGIN
@@ -90,12 +90,10 @@ WHERE T.TimesheetDate>=@StartDate and T.TimesheetDate <@EndDate and T.DeveloperI
 
 /* Getting Devappointment weekly*/
 SELECT DA.DevApptID,DA.CreateUserID,DA.ForUserID,DA.EntityID,DA.Date,DA.EndDate,DA.projectID,Da.ModuleID,DA.Notes,DA.DevApptStatus,LDS.[Status],DA.UniqueGroupID,
-DA.Completed,DA.GeneralDescription, T.NeedInvoice, CAL.ClientActivityListID, DA.ClientActivityListItemID
+DA.Completed,DA.GeneralDescription, T.NeedInvoice, DA.ClientActivityListID, DA.ClientActivityListItemID
 FROM DevAppointment DA
 LEFT JOIN (SELECT DevapptID, NeedInvoice FROM Timesheet ) T
 ON DA.DevApptID = T.DevApptID
-LEFT JOIN (SELECT ClientActivityListItemID, ClientActivityListID  FROM ClientActivityListItem ) CAL
-ON DA.ClientActivityListItemID = CAL.ClientActivityListItemID
 LEFT JOIN (SELECT LookupID, Value as [Status] FROM Lookup) LDS
 ON DA.DevApptStatus = LDS.LookupID
 WHERE Date>=@StartDate and Date <@EndDate and ForUserID=@UserID

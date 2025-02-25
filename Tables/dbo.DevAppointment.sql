@@ -37,6 +37,7 @@
   [UniqueGroupID] [bigint] NULL,
   [DateAuthorised] [datetime] NULL,
   [DatePosted] [datetime] NULL,
+  [ClientActivityListID] [int] NULL,
   CONSTRAINT [PK_DevAppointment] PRIMARY KEY CLUSTERED ([DevApptID])
 )
 ON [PRIMARY]
@@ -70,6 +71,10 @@ GO
 CREATE INDEX [IX_DevAppointment_ProjectID]
   ON [dbo].[DevAppointment] ([ProjectID])
   ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[DevAppointment]
+  ADD CONSTRAINT [FK_DevAppointment_ClientActivityList] FOREIGN KEY ([ClientActivityListID]) REFERENCES [dbo].[ClientActivityList] ([ClientActivityListID])
 GO
 
 ALTER TABLE [dbo].[DevAppointment]

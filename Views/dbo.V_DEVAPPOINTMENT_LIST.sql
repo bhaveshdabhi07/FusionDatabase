@@ -18,15 +18,11 @@ dev.UniqueGroupID,
 dev.Completed,
 dev.GeneralDescription,
 tm.NeedInvoice,
-dev.ClientActivityListItemID,
-clactitm.ClientActivityListID 
+dev.ClientActivityListID, 
+dev.ClientActivityListItemID
 from DevAppointment dev
 join Timesheet tm
 on dev.DevApptID = tm.DevApptID
-left join ClientActivityListItem clactitm
-on dev.ClientActivityListItemID = clactitm.ClientActivityListItemID
-left join ClientActivityList clact
-on clactitm.ClientActivityListID =clact.ClientActivityListID
 join Lookup devstat
 on dev.DevApptStatus = devstat.LookupID
 GO

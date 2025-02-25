@@ -87,15 +87,13 @@ WHERE T.TimesheetDate>=@StartDate and T.TimesheetDate <@EndDate and bt.BatchID=@
 
 /* Getting Devappointment weekly*/
 SELECT DA.DevApptID,DA.CreateUserID,DA.ForUserID,DA.EntityID,DA.Date,DA.EndDate,DA.projectID,Da.ModuleID,DA.Notes,DA.DevApptStatus,LDS.[Status],DA.UniqueGroupID,
-DA.Completed,DA.GeneralDescription, T.NeedInvoice, CAL.ClientActivityListID, DA.ClientActivityListItemID
+DA.Completed,DA.GeneralDescription, T.NeedInvoice, DA.ClientActivityListID, DA.ClientActivityListItemID
 FROM DevAppointment DA
 LEFT JOIN (SELECT DevapptID, NeedInvoice,UniqueGroupID FROM Timesheet ) T
 ON DA.DevApptID = T.DevApptID
 left JOIN BatchTimesheet bt on T.UniqueGroupID = bt.UniqueGroupID
 left join TimesheetBatch tb on bt.BatchID = tb.BatchID
 left join Users u on DA.ForUserId = u.UserID
-LEFT JOIN (SELECT ClientActivityListItemID, ClientActivityListID  FROM ClientActivityListItem ) CAL
-ON DA.ClientActivityListItemID = CAL.ClientActivityListItemID
 LEFT JOIN (SELECT LookupID, Value as [Status] FROM Lookup) LDS
 ON DA.DevApptStatus = LDS.LookupID
 WHERE Date>=@StartDate and Date <@EndDate and bt.BatchID=@BatchID
