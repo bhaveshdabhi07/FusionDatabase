@@ -181,6 +181,7 @@
   [SalesRegionID] [int] NULL,
   [BillingStockCodeID] [int] NULL,
   [PositionID] [int] NULL,
+  [DocID] [bigint] NULL,
   CONSTRAINT [PK_Projects_1] PRIMARY KEY CLUSTERED ([ProjectID])
 )
 ON [PRIMARY]
@@ -225,4 +226,8 @@ GO
 
 ALTER TABLE [dbo].[Projects]
   ADD FOREIGN KEY ([PositionID]) REFERENCES [dbo].[Lookup] ([LookupID])
+GO
+
+ALTER TABLE [dbo].[Projects]
+  ADD CONSTRAINT [FK_Projects_AccMANUFACTURE] FOREIGN KEY ([DocID]) REFERENCES [dbo].[AccMANUFACTURE] ([DocID])
 GO
