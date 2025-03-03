@@ -19,8 +19,8 @@ AS
 Created by        :      
 Created date      :      
 Last modified by  :     Bhavesh Dabhi
-Last modified     :     2024/09/20  
-Comments		  :     Added Status Log for staff booking status update
+Last modified     :     2025/02/21  
+Comments		  :     Changed function to set the status value only bookings that updated
 ***************************************************************************/
 Declare @JobRoleIDs Table    
 (    
@@ -51,12 +51,18 @@ DECLARE @PayrollStaffStatus int = (select Convert(int,SettingValue) from SystemS
 DECLARE @PayrollStaffBookingStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'PAYROLL_STAFF_BOOKING_STATUS')
 DECLARE @PostedStatus int = (select Convert(int,SettingValue) from SystemSetting where SettingName = 'POSTED_STATUS_FOR_TIMESHEET_CREATE')
 
+IF OBJECT_ID(N'tempdb..#tblBookingDates', 'U') IS NOT NULL BEGIN DROP TABLE #tblBookingDates END
+CREATE TABLE #tblBookingDates
+(
+	ID int Identity(1,1),
+	BookingDateID int,
+	StaffCalendarID int
+)
+
+
 IF(ISNULL(@PayrollStaffStatus,'') != '')
 BEGIN
-update SB
-set StatusID = @PayrollStaffStatus,
-DateExported = GETDATE(),
-ExportedBy = @UserID
+insert into #tblBookingDates(BookingDateID,StaffCalendarID)select SB.BookingDateID, SB.StaffCalendarID 
 From StaffBookingDate SB
 Left Join StaffCalendar SC
 ON SB.StaffCalendarID = SC.StaffCalendarID
@@ -79,12 +85,16 @@ AND (@BookingIDs IS NULL OR CharIndex(',' + convert(varchar,SC.StaffCalendarID) 
 AND (@Assignee IS NULL OR SC.StaffCalendarID IN (select StaffCalendarID from @StaffCalendarIDs))
 AND ((@TimesheetCreatedStartDate IS NULL AND @TimesheetCreatedEndDate IS NULL) OR (CAST(T.CapturedDate as date) >= CAST(@TimesheetCreatedStartDate as date) AND CAST(T.CapturedDate as date) <= CAST(@TimesheetCreatedEndDate as date)))
 AND (SB.StatusID = @PostedStatus)
+
+update StaffBookingDateset StatusID = @PayrollStaffStatus,DateExported = GETDATE(),ExportedBy = @UserID
+where BookingDateID IN (select BookingDateID from #tblBookingDates)
+
 END
-IF(@BookingIDs IS NOT NULL)
+IF((select COUNT(*) from #tblBookingDates) > 0)
 BEGIN
 	DECLARE @bookingid int
 	DECLARE booking_cursor CURSOR FOR
-	SELECT StaffCalendarID from StaffCalendar where CharIndex(',' + convert(varchar,StaffCalendarID) +',' ,  ',' + @BookingIDs + ',') > 0
+	SELECT DISTINCT StaffCalendarID from #tblBookingDates
 	
 	OPEN booking_cursor
 	
