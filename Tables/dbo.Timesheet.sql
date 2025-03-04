@@ -30,6 +30,7 @@
   [StockManufTypeID] [bigint] NULL,
   [DocID] [bigint] NULL,
   [OutookItemID] [varchar](255) NULL,
+  [GroupID] [uniqueidentifier] NULL,
   CONSTRAINT [PK_Timesheet] PRIMARY KEY CLUSTERED ([TimesheetID])
 )
 ON [PRIMARY]

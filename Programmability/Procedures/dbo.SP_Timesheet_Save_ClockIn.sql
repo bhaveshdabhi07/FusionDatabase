@@ -1,14 +1,13 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_Timesheet_Save_ClockIn]
 AS
 
 --Created by		: Hal Fynn
 --Created date		: 2019/09/18 12:24
---Last modified by	: Freddy Schlechter
---Last modified		: 2020/03/16 08:30
---Comment			: Changed DevApptStatus insert on DevAppointment to select top 1 DevApptStatus Where Value = Open
+--Last modified by	: Bhavesh Dabhi
+--Last modified		: 2025/03/03 08:30
+--Comment			: Changed to GroupID instead of UniqueGroupID for timesheet
 
 
 --STEP 1: Automatically clock-out anyone that failed to do so:
@@ -44,8 +43,8 @@ ClockInID Bigint,
 DevApptID Bigint
 )
 
-INSERT INTO DevAppointment (EntityID,ProjectID, ModuleID, [Date], [EndDate], IsAllDayAppt, [Notes], [GeneralDescription], CreateUserId, ForUserId, NeedInvoice, DevApptStatus, UniqueGroupID,ClientActivityListItemID,Completed  )
-OUTPUT INSERTED.DevApptID,  INSERTED.UniqueGroupID  INTO @ResultIDs(DevApptID, ClockInID )
+INSERT INTO DevAppointment (EntityID,ProjectID, ModuleID, [Date], [EndDate], IsAllDayAppt, [Notes], [GeneralDescription], CreateUserId, ForUserId, NeedInvoice, DevApptStatus, GroupID,ClientActivityListItemID,Completed  )
+OUTPUT INSERTED.DevApptID,  INSERTED.GroupID  INTO @ResultIDs(DevApptID, ClockInID )
 SELECT P.EntityID, TT.ProjectID, TT.ModuleID, CI.ClockIn, CI.ClockOut, 0, isnull(TT.ReferenceNo,'') + CASE WHEN CI.FailedToClockOut = 1  THEN char(13)  + '(Failed to clock-out)' ELSE '' END  ,TT.[Description],CI.UserID, CI.UserID, TT.NeedInvoice  as [NeedInvoice], (SElect Top 1 LookupID FRom Lookup where Class = 'DevApptStatus' AND Value = 'Open'), CI.ID  , TT.ClientActivityListItemID, null
 FROM User_clockIn CI
 LEFT JOIN (SELECT * FROM TimesheetTemplate) TT
@@ -58,8 +57,8 @@ AND TT.TimesheetTemplateID is not null
 AND P.ProjectID is not null
 AND TT.ModuleID is not null
 
-INSERT INTO Timesheet (DevApptID, TimesheetDate, DeveloperID, EntityID, ProjectID, ModuleID, ProjectStatus, HoursDone, NeedInvoice, CapturedDate, UniqueGroupID )
-SELECT DA.DevApptID, DA.[Date], DA.ForUserId, DA.EntityID, DA.ProjectID, DA.ModuleID, DA.[Notes], (datediff(SECOND, DA.[Date], DA.[EndDate]) / 60.0000) /60.0000 , DA.NeedInvoice, GETDATE(),DA.UniqueGroupID
+INSERT INTO Timesheet (DevApptID, TimesheetDate, DeveloperID, EntityID, ProjectID, ModuleID, ProjectStatus, HoursDone, NeedInvoice, CapturedDate,GroupID )
+SELECT DA.DevApptID, DA.[Date], DA.ForUserId, DA.EntityID, DA.ProjectID, DA.ModuleID, DA.[Notes], (datediff(SECOND, DA.[Date], DA.[EndDate]) / 60.0000) /60.0000 , DA.NeedInvoice, GETDATE(),NewID()
 FROM DevAppointment  DA
 WHERE DA.DevApptID in (SELECT DevApptID FROM @ResultIDs)
 

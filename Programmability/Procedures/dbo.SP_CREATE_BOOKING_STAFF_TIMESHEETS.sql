@@ -12,8 +12,8 @@ AS
 --Created By		:   
 --Created Date		:  
 --Modified by		:  Bhavesh Dabhi  
---Modified Date		:  23/01/2025  
---Comments			:  skip inactive staff to create timesheet 
+--Modified Date		:  03/03/2025  
+--Comments			:  Changed to GroupID instead of UniqueGroupID for timesheet
 --------------------------------------------  
   
 DECLARE @StatusForTimesheetCreate varchar(10) = (select top 1 SettingValue from SystemSetting where SettingName = 'TIMESHEET_CREATE_CALENDAR_STATUS')
@@ -27,7 +27,7 @@ DECLARE @TodayDate datetime = GETDATE()
 DECLARE @Days bigint = DATEDIFF( DAY, '00010101', cast( @TodayDate as date ) );  
 DECLARE @Seconds bigint = DATEDIFF( SECOND, '00:00', cast( @TodayDate as time( 7 ) ) );  
 DECLARE @Nanoseconds bigint = DATEPART( NANOSECOND, @TodayDate );  
-DECLARE @TimeTicks bigint =  @Days * 864000000000 + @Seconds * 10000000 + @Nanoseconds / 100;  
+DECLARE @groupID uniqueidentifier =  NEWID()  
   
 DECLARE @EntityID int  
 DECLARE @JobRoleID int  
@@ -209,7 +209,7 @@ BEGIN
 		DECLARE @DevApptID int = ISNULL((select DevApptID from Timesheet where ProjectID = @ProjectID AND   
 		ModuleID = @ModuleID AND TimesheetDate=@Date AND DeveloperID=@ForUserID AND DocID = @StaffCalendarID),0)  
 
-		exec SP_Timesheet_Save @DevApptID,@EntityID,@ProjectID,@moduleID,@Date,@Hours,@Subject,@Notes,@ForUserID,@UserID,0,@DevApptStatusID,null,null,@TimeTicks,@StaffCalendarID  
+		exec SP_Timesheet_Save @DevApptID,@EntityID,@ProjectID,@moduleID,@Date,@Hours,@Subject,@Notes,@ForUserID,@UserID,0,@DevApptStatusID,null,null,@groupID,@StaffCalendarID  
    END
    ELSE 
    BEGIN

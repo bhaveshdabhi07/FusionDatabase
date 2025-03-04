@@ -38,8 +38,8 @@ AS
 --Re-created by : Hal Fynn        
 --Re-created date : 2020/03/09 16:51        
 --Modified by : Bhavesh Dabhi
---Last modified : 10-08-2021
---Comments    : Added filter for status selected for user  
+--Last modified : 03-03-2025
+--Comments    : Changed to GroupID instead of UniqueGroupID for timesheet
 
 --DECLARE @Start AS INT = 0        
 --DECLARE @Length AS INT =1000000        
@@ -118,7 +118,7 @@ T.Billed,
 T.InvoiceNo,        
 T.CapturedDate,        
 T.Declined,        
-T.UniqueGroupID,        
+T.GroupID,        
 T.TimesheetID,        
 T.ProjectName,        
 T.ModuleName,          

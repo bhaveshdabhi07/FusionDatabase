@@ -44,7 +44,7 @@ tm.Billed,
 tm.InvoiceNo,
 tm.CapturedDate,
 tm.Declined,
-tm.UniqueGroupID,
+tm.GroupID,
 tm.TimesheetID,
 isnull(prj.ProjectName,'') as ProjectName
 ,mod.ModuleName,
