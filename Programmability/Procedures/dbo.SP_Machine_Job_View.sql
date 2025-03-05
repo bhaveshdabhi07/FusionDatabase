@@ -11,9 +11,9 @@ AS
 /***************************************************************************
 Created By		: Freddy Schlechter
 Created Date		: 21/05/2019
-Modified By		: Bhavesh Dabhi
-Modified Date		: 18/11/2019
-Reason          : Added quote number and quote description in list
+Modified By		: Hashir
+Modified Date		: 05/03/2025
+Reason          : Fixed the issue of Machine Job not pulling in DEV
 ***************************************************************************/
 
 Declare @RowCount int
@@ -31,7 +31,7 @@ CREATE TABLE #TEMP
        JobCode VARCHAR(4000),
        JobStatusID Int,
        JobStatus VARCHAR(4000),
-       JobDescription VARCHAR(4000),
+       JobDescription NVARCHAR(4000),
        DueDate Datetime,
        JobManager VARCHAR(4000),
        TechIDS VARCHAR(4000),
