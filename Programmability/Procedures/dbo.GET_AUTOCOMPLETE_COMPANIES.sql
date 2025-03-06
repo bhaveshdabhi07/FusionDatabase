@@ -15,9 +15,9 @@ AS
 /***************************************************************************
 Created by        :     
 Created date      :     
-Last modified by  :     Bhavesh Dabhi
+Last modified by  :     Mubin Saiyed
 Last modified     :     2021/02/22
-Comments		  :     Added company account number filter
+Comments		  :     Added taxtype name
 ***************************************************************************/
 
 Begin
@@ -50,8 +50,10 @@ BEGIN
 	e.Company as [Name],
 	e.PriceListID,
 	e.accountnum,
-	e.TaxTypeID
+	e.TaxTypeID,
+	act.TaxTypeName
 	FROM Entity e
+	left join AccTaxType act on e.TaxTypeID=act.TaxTypeID
 	WHERE e.Company is not null
 	AND e.InActive = (CASE WHEN @DisplayInactive = 1 THEN e.InActive ELSE 0 END)
 	AND (@IsSupplier = 1 OR (ISNULL(e.IsSupplier,0) = (CASE WHEN @NotDisplaySuppliers = 1 THEN 0 ELSE ISNULL(e.IsSupplier,0) END)))
@@ -87,11 +89,13 @@ BEGIN
 	e.Company as [Name],
 	e.PriceListID,
 	e.accountnum,
-	e.TaxTypeID
+	e.TaxTypeID,
+	act.TaxTypeName
 	FROM Entity e
 	JOIN EntityDivision ed on e.EntityID = ed.EntityID
 	JOIN UserDivisions ud on ed.DivisionID = ud.DivisionID
 	left join @tblEntityIDs UCM on e.EntityID=UCM.EntityID
+	left join AccTaxType act on e.TaxTypeID=act.TaxTypeID
 	WHERE e.Company is not null
 	AND e.InActive = (CASE WHEN @DisplayInactive = 1 THEN e.InActive ELSE 0 END)
 	AND (@IsSupplier = 1 OR (ISNULL(e.IsSupplier,0) = (CASE WHEN @NotDisplaySuppliers = 1 THEN 0 ELSE ISNULL(e.IsSupplier,0) END)))
