@@ -109,6 +109,7 @@
   [OnHold] [bit] NULL,
   [QuarantineDays] [int] NULL,
   [RequireQuarantine] [bit] NULL,
+  [EnableMultiplier] [bit] NOT NULL CONSTRAINT [DF_AccStock_EnableMultiplier] DEFAULT (0),
   CONSTRAINT [PK_AccStock] PRIMARY KEY CLUSTERED ([StockID])
 )
 ON [PRIMARY]

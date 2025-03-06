@@ -270,7 +270,8 @@ SELECT distinct TOP (@count)
  ISNULL(STK.IsHidden,0) as IsHidden,    
  (CASE WHEN usf.UserStockFavouriteID IS NULL THEN CAST(0 as bit) ELSE CAST(1 as bit) END) as isFavourite,    
  prby.Value as UOM,    
- STK.Extraspecifications    
+ STK.Extraspecifications,
+ STK.EnableMultiplier
 FROM AccStock STK      
 LEFT JOIN Lookup LT      
 ON STK.StockType  = LT.LookupID      
@@ -503,7 +504,8 @@ STK.quoteGroupID,
 ISNULL(STK.IsHidden,0) as IsHidden,    
 (CASE WHEN usf.UserStockFavouriteID IS NULL THEN CAST(0 as bit) ELSE CAST(1 as bit) END) as isFavourite,    
 prby.Value as UOM,    
-STK.Extraspecifications    
+STK.Extraspecifications,
+STK.EnableMultiplier
 FROM AccStock STK      
 LEFT JOIN Lookup LT      
 ON STK.StockType  = LT.LookupID      

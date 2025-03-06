@@ -13,6 +13,7 @@
   [Tax] [decimal](18, 2) NULL,
   [SellingPriceX] [float] NULL,
   [Currency] [varchar](500) NULL,
+  [MultiplierValue] [float] NULL,
   CONSTRAINT [PK_B2BShopCart] PRIMARY KEY CLUSTERED ([ItemID])
 )
 ON [PRIMARY]
