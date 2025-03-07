@@ -6,8 +6,8 @@ AS
 
 --Created by		:	Johan Beukes
 --Created date		:	2017/09/22 08:30
---Last modified by	:	Hal Fynn
---Last modified		:	2018/04/18 16:22
+--Last modified by	:	Johan Beukes
+--Last modified		:	2025/02/05 16:22
 
 /*
 DECLARE @ProjectID as Integer
@@ -139,7 +139,7 @@ CostPriceEx, PriceEx, DiscPerc, TaxTypeID, Tax,
 Comments, ContainerId, ComponentOfLineID, Rank, ProjectID, DivisionID, UseLandedCost,HandlingFeePerc,
 ReportCategoryID,AssetID, JobDepartmentID) 
 
-SELECT Top 0 @CMDocID, MM.StockID, MM.StockCode,StockDescription, MM.Qty / isnull(STK.SoldByToPurchasedByRatio,1) , MM.splitQty, MM.SplitLength, MM.SplitWidth, MM.SplitHeight, MM.PriceCategoryID  as [PriceCategoryID], 
+SELECT Top 1 @CMDocID, MM.StockID, MM.StockCode,StockDescription, MM.Qty / isnull(STK.SoldByToPurchasedByRatio,1) , MM.splitQty, MM.SplitLength, MM.SplitWidth, MM.SplitHeight, MM.PriceCategoryID  as [PriceCategoryID], 
 MM.CostPriceEx  as [CostPrice], MM.CostPriceEx   as [SellingPrice], MM.DiscPerc  as [DiscPerc], E.TaxTypeID, MM.Tax ,
 MM.Comments  as [Comments], MM.ContainerID  as [ContainerID], 
 null as [ComponentOfLineID], MM.Rank, M.ProjectID, M.DivID, MM.UseLandedCost  as [UseLandedCost],0 as [HandlingFeePerc],
