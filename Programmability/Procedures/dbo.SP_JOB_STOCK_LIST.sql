@@ -134,7 +134,6 @@ Begin
        select LookupID from ClientUserConfig where UserID = @UserID AND Type = 'ProjectState'
 End
 
-
 DECLARE @SupplierAssignedStatusID int
 DECLARE @SupplierAcknowledgeStatusID int
 DECLARE @TechAssignedStatusID int
@@ -145,25 +144,6 @@ set @SupplierAcknowledgeStatusID = (select TOP 1 LinkID from ViewColumn where Li
 set @TechAssignedStatusID = (select TOP 1 LinkID from ViewColumn where ListType = 'Job' AND ColumnName = 'TechAssigned')
 set @SignedOffStatusID = (select TOP 1 LinkID from ViewColumn where ListType = 'Job' AND ColumnName = 'SignedOff')
 
-IF OBJECT_ID('tempdb.dbo.#TEMP', 'U') IS NOT NULL
-  DROP TABLE #JobsView;
-
-CREATE TABLE #JobsView
-(
-JobID int,
-HoldingCompany varchar(500),
-PONumber varchar(500),
-StockCode varchar(1000),
-Qty float,
-PriceEx float,
-Status varchar(500),
-JobName varchar(500),
-CompanyName varchar(500),
-StockDescription varchar(500),
-Comments varchar(500)
-)
-
-Insert Into #JobsView
 select 
 proj.ProjectID as JobID,
 hc.Company as HoldingCompany,
@@ -175,7 +155,26 @@ st.Value as JobStatus,
 proj.ProjectName as JobName,
 comp.Company as CompanyName,
 js.StockDescription,
-js.Comments
+js.Comments,
+sr.Value SalesRegion,
+ic.Company ContractName,
+JSON_VALUE(      
+      REPLACE(      
+       (Select _ = ISNULL(S.FirstName,'') + ISNULL(' ' + S.Surname,'') From JobTechnician JT 
+	   Left Join Staff S ON JT.StaffID = S.StaffID 
+	   Where JT.ProjectID = proj.ProjectID AND JT.IsTechnician=1 FOR JSON PATH)      
+       ,'"},{"_":"',', '),'$[0]._') as Technicians,
+ct.Value Container,
+js.ActQty as ActQty,
+dv.Value Division,
+jd.Value Department,
+jt.Value JobType,
+(select top 1 ISNULL(Address1,'')+' '+ISNULL(Address2,'')+' '+ISNULL(Address3,'')+' '+ISNULL(City,'')      
+	+' '+ISNULL(Region,'')+' ' +ISNULL(Code,'')+' '+ISNULL(Country,'')+' '+ISNULL(Address4,'')      
+	from EntityAddress ja      
+	where ja.EntityID=P.EntityID AND      
+	AddressType ='Physical') as ClientAddress,
+proj.DateEnd TechCompletedDate
 from Projects proj
 LEFT JOIN Job_Stock js on proj.ProjectID = js.ProjectID
 left join lookup st on proj.ProjectStateID = st.LookupID
@@ -183,6 +182,13 @@ left join Entity comp on proj.EntityID = comp.EntityID
 left join Entity hc on comp.AlternateCompanyID = hc.EntityID
 left join COST_ESTIMATE_MASTER cem on proj.ProjectID = cem.ProjectID
 left join Projects p on proj.CreatedFromProjectID = p.ProjectID
+left join Lookup sr on proj.SalesRegionID=sr.LookupID
+left join Staff th on proj.technicianID=th.StaffID
+left join LinkLookup ct on js.ContainerID=ct.LinkLookupID
+left join Lookup dv on js.DivisionID=dv.LookupID
+left join Lookup jd on proj.JobDepartmentID=jd.LookupID
+left join Lookup jt on proj.ProjectTypeID=jt.LookupID
+left join Entity ic on proj.InvoiceEntityID=ic.EntityID
 where proj.isJob = 1 
 AND (@IsAdmin = 1 OR comp.EntityID IN (select DISTINCT EntityID from @DivEntityIDs))
 
@@ -201,10 +207,6 @@ AND (@IsAdmin = 1 OR (select COUNT(*) from @tblJobTypes) = 0 OR proj.ProjectType
 AND (@IsAdmin = 1 OR (select COUNT(*) from @tblJobStatus) = 0 OR proj.ProjectStateID IN (select JobStatusID from @tblJobStatus))
 
 and (@JobNo IS NULL OR Convert(varchar(50), proj.ProjectID) LIKE '%'+@JobNo+'%' OR Convert(varchar(50), proj.ProjectNum) LIKE '%'+@JobNo+'%')
-
---and (@QuoteDescription IS NULL OR Convert(varchar(50), cem.DocID) LIKE '%'+@QuoteDescription+'%' OR Convert(varchar(50), cem.Descr) LIKE '%'+@QuoteDescription+'%')
-
---and (@ProjectName IS NULL OR Convert(varchar(50), p.ProjectID) LIKE '%'+@ProjectName+'%' OR p.ProjectNum LIKE '%'+@ProjectName+'%')
 
 and (@AllEntityID is null or @AllEntityID = '' OR CharIndex(',' + convert(varchar,proj.EntityID ) +',' ,  ',' + @AllEntityID + ',') > 0)
 
@@ -263,6 +265,4 @@ AND(ISNULL(@search,'') = '' OR (CHARINDEX(@Search,comp.Company + ' ' + CAST(proj
 AND (@QuoteDescription IS NULL OR Convert(varchar(50), cem.DocID) LIKE '%'+@QuoteDescription+'%' OR Convert(varchar(50), cem.Descr) LIKE '%'+@QuoteDescription+'%')
 
 and (@ProjectName IS NULL OR Convert(varchar(50), p.ProjectID) LIKE '%'+@ProjectName+'%' OR p.ProjectNum LIKE '%'+@ProjectName+'%')
-
-select * from #JobsView
 GO
