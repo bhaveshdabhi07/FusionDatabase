@@ -1,20 +1,20 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_Manufacturing_LINKED_JOBS]
-(@Start AS BIGINT,
-@Length AS BIGINT,
+(@Start AS INT,
+@Length AS INT,
 @SortBy as int ,
-@SortOrder as Nvarchar(max),
+@SortOrder as Nvarchar(4),
 @DocID int,
 @RoleID AS INT,
 @UserID AS INT
+
 )
 AS
 BEGIN
 
 
-if @Length = -1 Set @Length = 9223372036854775807 
+if @Length = -1 Set @Length = 100000
 
 Declare @Count int=0
 
@@ -39,7 +39,7 @@ StatusColour varchar(5000)
 )
 
 INSERT INTO @JobList
-SElect DISTINCT
+Select 
 p.ProjectID,
 0,
 CONVERT(varchar(50),p.ProjectID) as JobNo,
@@ -66,11 +66,12 @@ st.Value as JobStatus,
 p.ProjectStateID,
 ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = P.ProjectStateID AND isListStatus = 1 AND ClassType = 'ProjectState' and ((@EnableJobTypeConfig = 'TRUE' AND LinkTo = p.ProjectTypeID ) OR (@EnableJobTypeConfig = 'FALSE' AND LinkTo IS NULL)) ),
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleID AND StatusID = P.ProjectStateID AND isListStatus = 1 AND ClassType = 'ProjectState' and ((@EnableJobTypeConfig = 'TRUE' AND LinkTo = p.ProjectTypeID) OR (@EnableJobTypeConfig = 'FALSE' AND LinkTo IS NULL)) ),'#000000')) as StatusColour
+
 From Projects p
 left join lookup jt on p.ProjectTypeID = jt.LookupID
 left join lookup st on p.ProjectStateID = st.LookupID
-left join AccMANUFACTURE t on p.ProjectID = t.ProjectID
-where (p.DocID = @DocID OR t.DocID = @DocID)
+left join AccMANUFACTURE m on p.ProjectID = m.ProjectID
+where (p.DocID = @DocID)
 AND p.isJob = 1
 
 set @Count = (select COUNT(JobID) from @JobList)
@@ -118,7 +119,7 @@ CASE WHEN @SortBy = 9 AND @SortOrder = 'asc'
 THEN JobStatus END ASC,
   CASE WHEN @SortBy = 9 AND @SortOrder = 'desc'
 THEN JobStatus END DESC
-OFFSET     @Start ROWS       -- skip 10 rows
+OFFSET     @Start ROWS
 FETCH NEXT @Length ROWS ONLY
 
 END
