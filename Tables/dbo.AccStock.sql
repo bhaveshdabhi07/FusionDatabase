@@ -110,6 +110,10 @@
   [QuarantineDays] [int] NULL,
   [RequireQuarantine] [bit] NULL,
   [EnableMultiplier] [bit] NOT NULL CONSTRAINT [DF_AccStock_EnableMultiplier] DEFAULT (0),
+  [LengthType] [varchar](10) NULL,
+  [WidthType] [varchar](10) NULL,
+  [HeightType] [varchar](10) NULL,
+  [WeightType] [varchar](10) NULL,
   CONSTRAINT [PK_AccStock] PRIMARY KEY CLUSTERED ([StockID])
 )
 ON [PRIMARY]

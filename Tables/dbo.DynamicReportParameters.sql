@@ -1,5 +1,5 @@
 ﻿CREATE TABLE [dbo].[DynamicReportParameters] (
-  [ReportParameterId] [int] NOT NULL,
+  [ReportParameterId] [int] IDENTITY,
   [ReportId] [int] NULL,
   [ParamName] [varchar](150) NULL,
   [ParamDataType] [nvarchar](30) NULL,
