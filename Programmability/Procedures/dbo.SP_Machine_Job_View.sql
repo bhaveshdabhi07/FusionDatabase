@@ -12,7 +12,7 @@ AS
 Created By		: Freddy Schlechter
 Created Date		: 21/05/2019
 Modified By		: Hashir
-Modified Date		: 05/03/2025
+Modified Date		: 07/03/2025
 Reason          : Fixed the issue of Machine Job not pulling in DEV
 ***************************************************************************/
 
@@ -31,7 +31,7 @@ CREATE TABLE #TEMP
        JobCode VARCHAR(4000),
        JobStatusID Int,
        JobStatus VARCHAR(4000),
-       JobDescription NVARCHAR(4000),
+       JobDescription VARCHAR(4000),
        DueDate Datetime,
        JobManager VARCHAR(4000),
        TechIDS VARCHAR(4000),
@@ -67,7 +67,7 @@ SELECT
        V.JobCode,
        V.JobStatusID,
        V.JobStatus,
-       V.Description as JobDescription,
+       CAST(ISNULL(V.Description, '') AS VARCHAR(4000))  as JobDescription,
        V.DueDate,
        V.JobManager,
        V.TechnicianIDS as TechIDS,
