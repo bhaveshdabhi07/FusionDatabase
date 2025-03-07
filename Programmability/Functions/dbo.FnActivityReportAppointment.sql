@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE FUNCTION [dbo].[FnActivityReportAppointment](
+CREATE   FUNCTION [dbo].[FnActivityReportAppointment](
 @UserID nvarchar(max),
  @IsAdmin INT, 
  @DivID nvarchar(max),
@@ -46,9 +46,9 @@ RETURNS @ReturnTable TABLE (
 )
 AS
 ---------------------------------------------------------------------
---Modified By	:	Bhavesh Dabhi
---Modified Date	:	2020/10/29
--- resolved report category filter issue for the normal user.
+--Modified By	:	Hemendra
+--Modified Date	:	2025/02/25
+-- resolved Status issue for completed status.
 BEGIN
 
 DECLARE @UserLevelID int
@@ -116,8 +116,8 @@ End
         A.Date,
         (CASE WHEN A.Cancelled = 1 THEN 'CANCELLED'
                   WHEN A.NotHeld = 1 THEN 'NOTHELD'
-				   WHEN A.isConfirmed = 1 THEN 'CONFIRMED'
-                  WHEN A.Held = 1 THEN 'COMPLETED'
+				  WHEN A.isConfirmed = 1 THEN 'CONFIRMED'
+                  WHEN A.Held = 1  THEN 'COMPLETED'
                   ELSE 'OPEN' END) AS Expr3, 
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND ClassType = 'AppointmentMeetingType' AND
 			StatusID = (CASE WHEN A.Cancelled = 1 THEN 4
@@ -129,7 +129,7 @@ End
 			StatusID = (CASE WHEN A.Cancelled = 1 THEN 4
                   WHEN A.NotHeld = 1 THEN 3
 				   WHEN A.isConfirmed = 1 THEN 6
-                  WHEN [EndDate] < getdate() THEN 2
+                  WHEN A.Held = 1  THEN 2
                   ELSE 1 END)),'#000000')) as StatusColor,
             CONVERT(nvarchar, U.DefaultdivisionID) AS Expr6,
         UN.FirstName + ' ' + UN.Surname AS [Created By], 
