@@ -47,10 +47,10 @@ from Timesheet tt
 join DevAppointment dv on tt.DevApptID=dv.DevApptID
 join Projects pr on tt.ProjectID=pr.ProjectID
 join Modules md on tt.ModuleID=md.ModuleID
+left join ClientActivityList clactlist
+on dv.ClientActivityListID = clactlist.ClientActivityListID
 left join ClientActivityListItem clactlistitem
 on dv.ClientActivityListItemID = clactlistitem.ClientActivityListItemID
-left join ClientActivityList clactlist
-on clactlistitem.ClientActivityListID = clactlist.ClientActivityListID
 left join #BillingStatuses bs on dv.NeedInvoice=bs.LookupID and dv.NeedInvoice is not null
 where tt.TimesheetDate>=@FromDate and tt.TimesheetDate<=@ToDate
 and tt.DeveloperID=@UserID) tm

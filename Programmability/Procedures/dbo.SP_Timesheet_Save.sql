@@ -17,7 +17,8 @@ CREATE PROCEDURE [dbo].[SP_Timesheet_Save]
 @ClientActivityListItemID Int=null,
 @Completed bit=null,
 @UniqueGroupID bigint=null,
-@DocID bigint = null
+@DocID bigint = null,
+@ClientActivityListID Int=null
 )
 AS
 --DECLARE @DevApptID Bigint = 0
@@ -35,13 +36,14 @@ AS
 --DECLARE @ClientActivityListItemID Int=null
 --DECLARE @Completed bit=null
 --DECLARE @UniqueGroupID bigint=null
+--DECLARE @ClientActivityListID Int=null
 
 
 	--Created by : Hal Fynn
 	--Created date : 2018/12/12 15:22
-	--Last modified by : Freddy Schlechter
-	--Last modified : 2020/12/10 08:48
-	--Comment		: Added more validation to ensure Timesheet record saves
+	--Last modified by : Mubin Saiyed
+	--Last modified : 2025/02/25
+	--Comment		: Added Field to ClientActivityList
 	--Do not make any changes to this SP!
 BEGIN
 	Declare @AllowZero nvarchar(10)
@@ -61,9 +63,9 @@ BEGIN
 	*************************************************************************************/
 	IF isnull(@DevApptID,0) = 0
 	BEGIN
-	INSERT INTO DevAppointment (EntityID,ProjectID, ModuleID, [Date], [EndDate], IsAllDayAppt, [Notes], [GeneralDescription], CreateUserId, ForUserId, NeedInvoice, DevApptStatus, UniqueGroupID,ClientActivityListItemID,Completed,DatePosted)
+	INSERT INTO DevAppointment (EntityID,ProjectID, ModuleID, [Date], [EndDate], IsAllDayAppt, [Notes], [GeneralDescription], CreateUserId, ForUserId, NeedInvoice, DevApptStatus, UniqueGroupID,ClientActivityListID,ClientActivityListItemID,Completed,DatePosted)
 	OUTPUT INSERTED.DevApptID INTO @Results(DevApptID)
-	SELECT @EntityID, @ProjectID, @ModuleID, @TimesheetDate, DateAdd(minute, @HoursDone * 60.00, @TimesheetDate), 0, @Comments, @ReferenceNo, @CurrentUserID, @ForUserID, @BillingStatusID, @StatusID, @UniqueGroupID,@ClientActivityListItemID, @Completed,(CASE WHEN @Status in ('Posted','Authorised') THEN getdate() ELSE NULL END)
+	SELECT @EntityID, @ProjectID, @ModuleID, @TimesheetDate, DateAdd(minute, @HoursDone * 60.00, @TimesheetDate), 0, @Comments, @ReferenceNo, @CurrentUserID, @ForUserID, @BillingStatusID, @StatusID, @UniqueGroupID,@ClientActivityListID,@ClientActivityListItemID, @Completed,(CASE WHEN @Status in ('Posted','Authorised') THEN getdate() ELSE NULL END)
 	WHERE ((@AllowZero <> 'TRUE' AND @HoursDone > 0) OR (@AllowZero = 'TRUE')) AND @HoursDone <= 24
 	
 	INSERT INTO Timesheet (DevApptID, TimesheetDate, DeveloperID, EntityID, ProjectID, ModuleID, ProjectStatus, HoursDone, NeedInvoice, CapturedDate, UniqueGroupID,DocID,DatePosted)
@@ -108,6 +110,7 @@ BEGIN
 	NeedInvoice = @BillingStatusID,
 	DevApptStatus = @StatusID,
 	Completed = 0, /*always not completed, because it is not authorised.*/
+	ClientActivityListID = @ClientActivityListID,
 	ClientActivityListItemID = @ClientActivityListItemID,
 	DatePosted = CASE WHEN DA.DatePosted is null AND @Status in ('Posted','Authorised') THEN getdate() ELSE DA.DatePosted END ,
 	DateAuthorised  = CASE WHEN DA.DateAuthorised is null AND @Status like 'Authorised' THEN getdate() ELSE DA.DateAuthorised END

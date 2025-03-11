@@ -105,10 +105,10 @@ left join Lookup lkptype
 on prj.ProjectTypeID = lkptype.LookupID
 left join Lookup rptcat
 on mod.TimesheetReportCatID = rptcat.LookupID
+left join ClientActivityList clactlist
+on dev.ClientActivityListID = clactlist.ClientActivityListID
 left join ClientActivityListItem clactlistitem
 on dev.ClientActivityListItemID = clactlistitem.ClientActivityListItemID
-left join ClientActivityList clactlist
-on clactlistitem.ClientActivityListID = clactlist.ClientActivityListID
 left join Lookup hrloc
 on sf.HRLocation = hrloc.LookupID
 LEFT JOIN (SELECT LookupID, Value FROM Lookup WHERE Class LIKE 'Billing Status' 
