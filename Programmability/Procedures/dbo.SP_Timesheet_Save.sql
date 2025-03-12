@@ -16,7 +16,8 @@ CREATE PROCEDURE [dbo].[SP_Timesheet_Save]
 @StatusID Int,
 @ClientActivityListItemID Int=null,
 @Completed bit=null,
-@UniqueGroupID bigint=null,
+
+@GroupID uniqueidentifier=null,
 @DocID bigint = null,
 @ClientActivityListID Int=null
 )
@@ -41,9 +42,9 @@ AS
 
 	--Created by : Hal Fynn
 	--Created date : 2018/12/12 15:22
-	--Last modified by : Mubin Saiyed
-	--Last modified : 2025/02/25
-	--Comment		: Added Field to ClientActivityList
+	--Last modified by : Bhavesh Dabhi
+	--Last modified : 2025/03/03 08:48
+	--Comment		: Changed to GroupID instead of UniqueGroupID for timesheet
 	--Do not make any changes to this SP!
 BEGIN
 	Declare @AllowZero nvarchar(10)
@@ -63,13 +64,13 @@ BEGIN
 	*************************************************************************************/
 	IF isnull(@DevApptID,0) = 0
 	BEGIN
-	INSERT INTO DevAppointment (EntityID,ProjectID, ModuleID, [Date], [EndDate], IsAllDayAppt, [Notes], [GeneralDescription], CreateUserId, ForUserId, NeedInvoice, DevApptStatus, UniqueGroupID,ClientActivityListID,ClientActivityListItemID,Completed,DatePosted)
+	INSERT INTO DevAppointment (EntityID,ProjectID, ModuleID, [Date], [EndDate], IsAllDayAppt, [Notes], [GeneralDescription], CreateUserId, ForUserId, NeedInvoice, DevApptStatus,ClientActivityListID,ClientActivityListItemID,Completed,DatePosted)
 	OUTPUT INSERTED.DevApptID INTO @Results(DevApptID)
-	SELECT @EntityID, @ProjectID, @ModuleID, @TimesheetDate, DateAdd(minute, @HoursDone * 60.00, @TimesheetDate), 0, @Comments, @ReferenceNo, @CurrentUserID, @ForUserID, @BillingStatusID, @StatusID, @UniqueGroupID,@ClientActivityListID,@ClientActivityListItemID, @Completed,(CASE WHEN @Status in ('Posted','Authorised') THEN getdate() ELSE NULL END)
+	SELECT @EntityID, @ProjectID, @ModuleID, @TimesheetDate, DateAdd(minute, @HoursDone * 60.00, @TimesheetDate), 0, @Comments, @ReferenceNo, @CurrentUserID, @ForUserID, @BillingStatusID, @StatusID,@ClientActivityListID,@ClientActivityListItemID, @Completed,(CASE WHEN @Status in ('Posted','Authorised') THEN getdate() ELSE NULL END)
 	WHERE ((@AllowZero <> 'TRUE' AND @HoursDone > 0) OR (@AllowZero = 'TRUE')) AND @HoursDone <= 24
 	
-	INSERT INTO Timesheet (DevApptID, TimesheetDate, DeveloperID, EntityID, ProjectID, ModuleID, ProjectStatus, HoursDone, NeedInvoice, CapturedDate, UniqueGroupID,DocID,DatePosted)
-	SELECT DA.DevApptID, DA.[Date], DA.ForUserId, DA.EntityID, DA.ProjectID, DA.ModuleID, DA.[Notes], @HoursDone, DA.NeedInvoice, GETDATE(),DA.UniqueGroupID,@DocID,(CASE WHEN @Status in ('Posted','Authorised') THEN getdate() ELSE NULL END)
+	INSERT INTO Timesheet (DevApptID, TimesheetDate, DeveloperID, EntityID, ProjectID, ModuleID, ProjectStatus, HoursDone, NeedInvoice, CapturedDate, GroupID,DocID,DatePosted)
+	SELECT DA.DevApptID, DA.[Date], DA.ForUserId, DA.EntityID, DA.ProjectID, DA.ModuleID, DA.[Notes], @HoursDone, DA.NeedInvoice, GETDATE(),@GroupID,@DocID,(CASE WHEN @Status in ('Posted','Authorised') THEN getdate() ELSE NULL END)
 	FROM DevAppointment  DA
 	WHERE DA.DevApptID in (SELECT DevApptID FROM @Results)
 

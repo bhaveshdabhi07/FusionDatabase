@@ -12,8 +12,8 @@ CREATE PROCEDURE [dbo].[GETWEEKBATCHTIMESHEET](
 --Created by : Mubin Saiyed
 --Created date : 2019/07/05 14:16
 --Last modified by : Bhavesh Dabhi
---Last modified : 2021/01/21 09:25
---Comments		:	resolved the issue of 
+--Last modified : 2025/03/03 09:25
+--Comments		:	Changed to GroupID instead of UniqueGroupID for timesheet
 
 
 BEGIN
@@ -31,7 +31,7 @@ DECLARE @isskipweek bit
 DECLARE @PreviousCount int
 
 /* Getting Timesheet weekly*/
-SELECT T.TimesheetID,T.DeveloperID as UserID,u.FirstName + ' ' + u.Surname as UserName,T.EntityID,T.DevApptID,T.NeedInvoice,T.TimesheetDate,T.DeveloperID,T.ProjectID,T.ModuleID,T.ProjectStatus,T.HoursDone,T.CapturedDate,T.UniqueGroupID,
+SELECT T.TimesheetID,T.DeveloperID as UserID,u.FirstName + ' ' + u.Surname as UserName,T.EntityID,T.DevApptID,T.NeedInvoice,T.TimesheetDate,T.DeveloperID,T.ProjectID,T.ModuleID,T.ProjectStatus,T.HoursDone,T.CapturedDate,T.GroupID,
 P.ProjectName,M.ModuleName,P.ProjectNum,M.DisableBillingStatus,
 Cast(IIF(@IsRequiredBillable = 1,1,ISNULL(P.isBillable,0)) as bit) isBillable,P.BillingStatusID,LDS.[Status],M.TMcomRequired,M.TMrefRequired,
 (Case
@@ -43,7 +43,7 @@ when  IsNull(M.UseDates,0) = 1
 then M.EndDate
 Else NULL end) as ModEndDate
 FROM Timesheet T
-JOIN BatchTimesheet bt on T.UniqueGroupID = bt.UniqueGroupID
+JOIN BatchTimesheet bt on T.GroupID = bt.GroupID
 join TimesheetBatch tb on bt.BatchID = tb.BatchID
 left join Users u on T.DeveloperID = u.UserID
 LEFT JOIN (SELECT DevapptID, DevApptStatus  FROM DevAppointment ) DA
@@ -86,12 +86,12 @@ WHERE T.TimesheetDate>=@StartDate and T.TimesheetDate <@EndDate and bt.BatchID=@
 
 
 /* Getting Devappointment weekly*/
-SELECT DA.DevApptID,DA.CreateUserID,DA.ForUserID,DA.EntityID,DA.Date,DA.EndDate,DA.projectID,Da.ModuleID,DA.Notes,DA.DevApptStatus,LDS.[Status],DA.UniqueGroupID,
-DA.Completed,DA.GeneralDescription, T.NeedInvoice, DA.ClientActivityListID, DA.ClientActivityListItemID
+SELECT DA.DevApptID,DA.CreateUserID,DA.ForUserID,DA.EntityID,DA.Date,DA.EndDate,DA.projectID,Da.ModuleID,DA.Notes,DA.DevApptStatus,LDS.[Status],T.GroupID,
+DA.Completed,DA.GeneralDescription, T.NeedInvoice, CAL.ClientActivityListID, DA.ClientActivityListItemID
 FROM DevAppointment DA
-LEFT JOIN (SELECT DevapptID, NeedInvoice,UniqueGroupID FROM Timesheet ) T
+LEFT JOIN (SELECT DevapptID, NeedInvoice,GroupID FROM Timesheet ) T
 ON DA.DevApptID = T.DevApptID
-left JOIN BatchTimesheet bt on T.UniqueGroupID = bt.UniqueGroupID
+left JOIN BatchTimesheet bt on T.GroupID = bt.GroupID
 left join TimesheetBatch tb on bt.BatchID = tb.BatchID
 left join Users u on DA.ForUserId = u.UserID
 LEFT JOIN (SELECT LookupID, Value as [Status] FROM Lookup) LDS
