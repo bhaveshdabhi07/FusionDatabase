@@ -87,7 +87,7 @@ WHERE T.TimesheetDate>=@StartDate and T.TimesheetDate <@EndDate and bt.BatchID=@
 
 /* Getting Devappointment weekly*/
 SELECT DA.DevApptID,DA.CreateUserID,DA.ForUserID,DA.EntityID,DA.Date,DA.EndDate,DA.projectID,Da.ModuleID,DA.Notes,DA.DevApptStatus,LDS.[Status],T.GroupID,
-DA.Completed,DA.GeneralDescription, T.NeedInvoice, CAL.ClientActivityListID, DA.ClientActivityListItemID
+DA.Completed,DA.GeneralDescription, T.NeedInvoice, DA.ClientActivityListID, DA.ClientActivityListItemID
 FROM DevAppointment DA
 LEFT JOIN (SELECT DevapptID, NeedInvoice,GroupID FROM Timesheet ) T
 ON DA.DevApptID = T.DevApptID
