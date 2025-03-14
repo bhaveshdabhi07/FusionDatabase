@@ -10,9 +10,9 @@ CREATE PROCEDURE [dbo].[SP_Get_ToDoList]
 AS  
 --created date  :  
 --created by    :   
---modified by   : Bhavesh Dabhi 
---date modified : 2025/01/24   
---Comments		: Added condition to check removed date
+--modified by   : Hemendra Vanpariya	
+--date modified : 2025/03/13   
+--Comments		: Added order by to show completed item first 
 
 DECLARE @UserLeveID int   
 DECLARE @IsTicketManager bit   
@@ -361,5 +361,5 @@ ON T.SubModuleID = USP.UserSubModuleID
 where T.UserID =  (CASE WHEN @IsTicketManager = 1 THEN T.UserID WHEN @IsHRManager = 1 THEN T.UserID WHEN @IsSalesManager = 1 THEN T.UserID WHEN @IsHRManager = 1 THEN T.UserID ELSE @UserID END)  
 AND UMP.ModuleURL IS NULL  
 AND ISNULL(T.IsComplete,0) = 0 AND ISNULL(T.IsRemoved,0) = 0 
-order by t.Priority
+order by  CASE WHEN dd.IsItemComplete = 1 THEN 0 ELSE 1 END  , t.Priority
 GO
