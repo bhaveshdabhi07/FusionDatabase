@@ -130,7 +130,7 @@ tb.BatchName
                                 FROM Timesheet T  
         JOIN (SELECT UserID, FirstName, Surname,StaffID From Users) U  
                                                 ON T.DeveloperID = U.UserID  
-                                JOIN (SELECT StaffID, IsActive, IsContractor, JobDepartment,StaffPicture,StaffNum,position,IDNum,PassportNum,TerminationDate FROM Staff) S  
+                                JOIN (SELECT StaffID, IsActive, IsContractor, JobDepartment,StaffPicture,StaffNum,position,IDNum,PassportNum,iif(TerminationDate<'1900/01/01',null,TerminationDate) TerminationDate FROM Staff) S  
                                                 ON U.StaffID = S.StaffID  
                                 LEFT JOIN (SELECT ProjectID, BillingStatusID, ProjectNum,ProjectName FROM Projects) P  
                                                 ON T.ProjectID = P.ProjectID  
@@ -296,7 +296,7 @@ FROM (
                                 FROM @CalDay CD  
                                 LEFT JOIN (SELECT UserID, FirstName, Surname,StaffID From Users) U  
                                                 ON CD.UserID = U.UserID  
-                                LEFT JOIN (SELECT StaffID, IsActive, IsContractor, JobDepartment,StaffPicture,StaffNum,position,TerminationDate FROM Staff) S  
+                                LEFT JOIN (SELECT StaffID, IsActive, IsContractor, JobDepartment,StaffPicture,StaffNum,position,iif(TerminationDate<'1900/01/01',null,TerminationDate) TerminationDate FROM Staff) S  
                                          ON U.StaffID = S.StaffID  
         LEFT JOIN Lookup po  
                                                 ON S.position = po.LookupID  
