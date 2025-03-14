@@ -17,7 +17,7 @@ ALTER TABLE [dbo].[OnlineAuditLog]
 GO
 
 ALTER TABLE [dbo].[OnlineAuditLog]
-  ADD FOREIGN KEY ([UserID]) REFERENCES [dbo].[Users] ([UserID])
+  ADD CONSTRAINT [FK__OnlineAud__UserI__7D128946] FOREIGN KEY ([UserID]) REFERENCES [dbo].[Users] ([UserID])
 GO
 
 ALTER TABLE [dbo].[OnlineAuditLog]
