@@ -7,9 +7,9 @@ AS
 
 --Created by : 
 --Created date : 
---Modified by : Bhavesh Dabhi
---Last modified : 2024/05/31
---Comments    : Changed the column name from DivID as DivisionID 
+--Modified by : Hemendra Vanpariya
+--Last modified : 2025/03/19
+--Comments    : Change company name
 
 DECLARE @DisplayAccountNumber varchar(10) = (select SettingValue from SystemSetting where SettingName = 'DISPLAY_ACCOUNT_NUMBER_WITH_COMPANY')
 Declare @EnableJobTypeConfig varchar(50)    
@@ -46,7 +46,7 @@ p.SupplierID,
 p.SupplierContactID,  
 p.ProjectNum as JobNo,  
 p.JobCode,  
-e.Company + (CASE WHEN @DisplayAccountNumber = 'TRUE' THEN ' - ' + e.accountnum ELSE '' END) as Company,  
+e.Company as Company,  
 hc.Company as HoldingCompany,  
 e.Switchboard as MobileNo,  
 e.Email,
