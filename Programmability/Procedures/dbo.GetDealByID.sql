@@ -16,8 +16,8 @@ DECLARE @DisplayAccountNumber varchar(10) = (select SettingValue from SystemSett
 SELECT TOP 1
 	LD.LeadID AS LeadID,   
 	EN.Company + (CASE WHEN @DisplayAccountNumber = 'TRUE' THEN ISNULL(' - ' + EN.accountnum,'') ELSE '' END) as Company,  
-	EC.FirstName AS Firstname,   
-	EC.Surname,   
+	ISNULL(EC.FirstName,'') AS Firstname,   
+	ISNULL(EC.Surname,'') AS Surname,   
 	LD.DateCreated,   
 	L.Value AS Status,   
 	Probability.Value AS Probability,   
