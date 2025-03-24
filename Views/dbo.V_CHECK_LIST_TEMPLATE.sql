@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE       View [dbo].[V_CHECK_LIST_TEMPLATE]
+CREATE         View [dbo].[V_CHECK_LIST_TEMPLATE]
 AS
 select 
 chk.JobCheckListTemplateId,
@@ -24,7 +24,8 @@ chk.FailedStatusID,
 tp.Value as TypeName,
 st.Value as StatusName,
 subtp.Value as SubTypeName,
-ab.Value as BoardName
+ab.Value as BoardName,
+chk.IsRequiresDocumentUpload
 from JobCheckListTemplate chk
 left join  (select * from Lookup where Class = 'checklisttype') chktyp
 on chk.checklistTypeID = chktyp.LookupID

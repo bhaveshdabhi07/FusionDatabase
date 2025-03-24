@@ -84,6 +84,7 @@
   [CustomFieldValueID] [int] NULL,
   [PermitID] [int] NULL,
   [CustomFieldID] [int] NULL,
+  [JobChecklistID] [int] NULL,
   CONSTRAINT [PK_EntityDocuments] PRIMARY KEY CLUSTERED ([EntityDocumentID])
 )
 ON [PRIMARY]
@@ -104,6 +105,10 @@ GO
 
 ALTER TABLE [dbo].[EntityDocument]
   ADD CONSTRAINT [FK_EntityDocument_Leave] FOREIGN KEY ([LeaveID]) REFERENCES [dbo].[Leave] ([LeaveID])
+GO
+
+ALTER TABLE [dbo].[EntityDocument]
+  ADD CONSTRAINT [FK_JobChecklistID_EntityDocument] FOREIGN KEY ([JobChecklistID]) REFERENCES [dbo].[JobChecklist] ([JobChecklistID])
 GO
 
 ALTER TABLE [dbo].[EntityDocument]
