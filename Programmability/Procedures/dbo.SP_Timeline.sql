@@ -933,6 +933,45 @@ UNION ALL
    and ((@IsDeal=1  
    and prj.LeadID=@LeadId) OR prj.ProjectID = @ProjectID)  
 
+   UNION ALL --COPY JOB CREATED--  
+  
+  select  
+   CONVERT(varchar, lnkJob.ToDocID) + '##CopyJob' AS [key],  
+   prj.CreatedBy as UserID,  
+   null as EntityID,  
+   '' as Company,
+   null as EntityContactID,  
+   '' AS EntityContactIDStr,  
+   'CopyJob' AS Expr1,  
+   '' as Looup,
+   '' AS SubSubType,
+   ur.UserID as CreatedBy,  
+   'Copied Job('+CONVERT(varchar, lnkJob.ToDocID)+')' AS Description,  
+   '' AS Subject,  
+   prj.DateAdded as DateCreated,  
+   prj.DateAdded as Expr4,    
+   '' AS Expr6,  
+   null as DivID,  
+   ur.Firstname + ' ' + ur.Surname AS  Created_By,  
+   null as AssignedTo,  
+   0 AS Perc,  
+   CONVERT(int, prj.ProjectID) AS ID,  
+   prj.DateAdded AS StartDate,  
+   prj.DateAdded AS EndDate,  
+   '' as LeadName,  
+   '' as DealName,  
+   '' as Location,  
+   '' as Comments,
+   '' as ModifiedBy,
+   '' as ModuleDetails,
+'' as ResolutionMethod
+  from (select * from LinkedActivities where FromDocType='Job' and ToDocType='Job') lnkJob
+  JOIN Projects prj  
+  ON lnkJob.ToDocID=prj.ProjectID
+  LEFt JOIn Users ur  
+   on prj.CreatedBy= ur.UserID  
+  WHERE isJob=1 and lnkJob.FromDocID = @ProjectID
+
    UNION ALL --BOOKING CREATED--  
   
   select  
