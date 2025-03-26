@@ -38,6 +38,7 @@
   [FleetInspectionHistoryID] [int] NULL,
   [AnsweredByID] [int] NULL,
   [AnsweredDate] [datetime] NULL,
+  [DocID] [int] NULL,
   CONSTRAINT [PK_JobChecklist] PRIMARY KEY CLUSTERED ([JobChecklistID])
 )
 ON [PRIMARY]
