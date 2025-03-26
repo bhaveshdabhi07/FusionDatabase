@@ -26,7 +26,8 @@ AS
 --DECLARE @FilterModule nvarchar(max) = null  
   
  --@SearchString='10827'  
-  
+ 
+Declare @SystemSearchModules varchar(2000) = (select SettingValue from SystemSetting where SettingName = 'SYSTEM_SEARCH_MODULES')
   
 DECLARE @UserLevelID int  
 set @UserLevelID = (select TOP 1 UserlevelID from Users where UserID = @UserID)  
@@ -329,7 +330,8 @@ Where ISNULL(E.EntityID,0) <> 0
 AND CharIndex(',CRM,' ,  ',' + @Modules + ',') > 0  
 AND (@IsAdmin = 1 OR (@IsCompanySR = 0 OR (@IsCompanySR = 1 AND U.UserID = @UserID)))  
 AND (@IsAdmin = 1 OR (E.EntityID IN (select EntityID from EntityDivision Where DivisionID IN (select DivisionID from @DivTable where DivisionID = (CASE WHEN @IsCompanyDiv = 1 THEN @DivisionID ELSE DivisionID END)))))  
-AND (@FilterModule IS NULL OR @FilterModule = 'Entity')  
+AND (@FilterModule IS NULL OR @FilterModule = 'Entity') 
+AND (@SystemSearchModules = '' OR CharIndex(',Company,' ,  ',' + @SystemSearchModules + ',') > 0 )
   
   
   
@@ -383,6 +385,7 @@ AND CharIndex(',CRM,' ,  ',' + @Modules + ',') > 0
 AND (@IsAdmin = 1 OR (@IsContactSR = 0 OR (@IsContactSR = 1 AND U.UserID = @UserID)))  
 AND (@IsAdmin = 1 OR (EC.EntityContactID IN (select EntityContactID from EntityContactDivision Where DivisionID IN (select DivisionID from @DivTable where DivisionID = (CASE WHEN @IsContactDiv = 1 THEN @DivisionID ELSE DivisionID END)))))  
 AND (@FilterModule IS NULL OR @FilterModule = 'Entity Contact')  
+AND (@SystemSearchModules = '' OR CharIndex(',Contact,' ,  ',' + @SystemSearchModules + ',') > 0 )
   
 UNION ALL  
   
@@ -435,6 +438,7 @@ AND (@IsAdmin = 1 OR (@IsLeadSR = 1 AND U.UserID = @UserID) OR @IsLeadSR = 0)
 AND (@IsAdmin = 1 OR (@IsLeadDiv = 1 AND D.DivisionID = @DivisionID) OR @IsLeadDiv = 0)  
 AND CharIndex(',MiLeads,' ,  ',' + @Modules + ',') > 0  
 AND (@FilterModule IS NULL OR @FilterModule = 'Lead')  
+AND (@SystemSearchModules = '' OR CharIndex(',Lead,' ,  ',' + @SystemSearchModules + ',') > 0 )
   
   
 UNION ALL  
@@ -491,7 +495,8 @@ AND ISNULL(E.EntityId,0) <> 0
 AND (@IsAdmin = 1 OR (@IsDealSR = 1 AND U.UserID = @UserID) OR @IsDealSR = 0)  
 AND (@IsAdmin = 1 OR (@IsDealDiv = 1 AND D.DivisionID = @DivisionID) OR @IsDealDiv = 0)  
 AND CharIndex(',MiDeals,' ,  ',' + @Modules + ',') > 0  
-AND (@FilterModule IS NULL OR @FilterModule = 'Deal')  
+AND (@FilterModule IS NULL OR @FilterModule = 'Deal') 
+AND (@SystemSearchModules = '' OR CharIndex(',Deal,' ,  ',' + @SystemSearchModules + ',') > 0 )
   
 UNION ALL  
   
@@ -547,6 +552,7 @@ AND (@IsAdmin = 1 OR (@IsActionSR = 1 AND U.UserID = @UserID) OR @IsActionSR = 0
 AND (@IsAdmin = 1 OR (@IsActionDiv = 1 AND D.DivisionID = @DivisionID) OR @IsActionSR = 0)  
 AND CharIndex(',MiActivities,' ,  ',' + @Modules + ',') > 0  
 AND (@FilterModule IS NULL OR @FilterModule = 'Action')  
+AND (@SystemSearchModules = '' OR CharIndex(',Action,' ,  ',' + @SystemSearchModules + ',') > 0 )
   
 UNION ALL  
   
@@ -603,6 +609,7 @@ AND (@IsAdmin = 1 OR (@IsQuoteSR = 1 AND U.UserID = @UserID) OR @IsQuoteSR = 0)
 AND (@IsAdmin = 1 OR (@IsQuoteDiv = 1 AND D.DivisionID = @DivisionID) OR @IsQuoteDiv = 0)  
 AND CharIndex(',QUOTE,' ,  ',' + @Modules + ',') > 0  
 AND (@FilterModule IS NULL OR @FilterModule = 'Quote')  
+AND (@SystemSearchModules = '' OR CharIndex(',Quote,' ,  ',' + @SystemSearchModules + ',') > 0 )
   
 UNION ALL  
   
@@ -659,6 +666,7 @@ AND (@IsAdmin = 1 OR (@IsJobSR = 1 AND U.UserID = @UserID) OR @IsJobSR = 0)
 AND (@IsAdmin = 1 OR (@IsJobDiv = 1 AND D.DivisionID = @DivisionID) OR @IsJobDiv = 0)  
 AND CharIndex(',JOBS,' ,  ',' + @Modules + ',') > 0  
 AND (@FilterModule IS NULL OR @FilterModule = 'Job')  
+AND (@SystemSearchModules = '' OR CharIndex(',Job,' ,  ',' + @SystemSearchModules + ',') > 0 )
   
 UNION ALL  
   
@@ -713,6 +721,7 @@ ON T.DivID = LDiv.LookupID
 Where D.DivisionID IS NOT NULL  
 AND CharIndex(',TICKETREPORT,' ,  ',' + @Modules + ',') > 0  
 AND (@FilterModule IS NULL OR @FilterModule = 'Ticket')  
+AND (@SystemSearchModules = '' OR CharIndex(',Ticket,' ,  ',' + @SystemSearchModules + ',') > 0 )
   
 UNION ALL  
   
@@ -754,6 +763,7 @@ OR S.Email LIKE '%' + @SearchString + '%' OR S.Tel LIKE '%' + @SearchString + '%
 AND D.DivisionID IS NOT NULL  
 AND CharIndex(',STAFF,' ,  ',' + @Modules + ',') > 0  
 AND (@FilterModule IS NULL OR @FilterModule = 'Staff')  
+AND (@SystemSearchModules = '' OR CharIndex(',Staff,' ,  ',' + @SystemSearchModules + ',') > 0 )
   
 UNION ALL  
   
@@ -801,4 +811,5 @@ Left Join EntityContact CML
 ON LCM.EntityContactID = CML.EntityContactID  
 Where ISNULL(E.EntityId,0) <> 0  
 AND (@FilterModule IS NULL OR @FilterModule = 'Machines')
+AND (@SystemSearchModules = '' OR CharIndex(',Machines,' ,  ',' + @SystemSearchModules + ',') > 0 )
 GO
