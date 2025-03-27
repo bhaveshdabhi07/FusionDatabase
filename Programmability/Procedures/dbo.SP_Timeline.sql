@@ -33,7 +33,8 @@ CREATE PROCEDURE [dbo].[SP_Timeline]
 @Start int = 0,
 @Length int = -1,
 @StockTransferID int = null,
-@AppointmentID int = null
+@AppointmentID int = null,
+@DocID bigint = null
 )  
 AS  
 /***************************************************************************  
@@ -1985,7 +1986,7 @@ rm.Value ResolutionMethod
   AND (@ClaimID is NUll OR @ClaimID = -1)
   AND (@IsotopeItemID is NUll OR @IsotopeItemID = -1)
   AND (@InvoiceID is NUll OR ed.InvoiceID = @InvoiceID)
-
+  AND (@DocID is NUll OR ed.DocID = @DocID) 
 Union All  
   
   select  
