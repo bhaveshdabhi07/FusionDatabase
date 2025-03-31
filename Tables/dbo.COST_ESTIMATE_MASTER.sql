@@ -85,6 +85,8 @@
   [ZoneID] [int] NULL,
   [IsQlinkEdit] [bit] NULL,
   [TicketID] [int] NULL,
+  [CollectionAddressID] [int] NULL,
+  [DeliveryAddressID] [int] NULL,
   CONSTRAINT [PK_COST_ESTIMATE_MASTER] PRIMARY KEY CLUSTERED ([DocID])
 )
 ON [PRIMARY]
