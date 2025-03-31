@@ -117,6 +117,7 @@
   [TypeID] [int] NULL,
   [IsHighPriority] [bit] NULL,
   [ContainerId] [bigint] NULL,
+  [DoNotOverrideDueDate] [bit] NULL,
   CONSTRAINT [PK_Entities] PRIMARY KEY CLUSTERED ([EntityID])
 )
 ON [PRIMARY]
