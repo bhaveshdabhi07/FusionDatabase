@@ -64,6 +64,8 @@
   [AssetID] [int] NULL,
   [ZoneId] [int] NULL,
   [DeferralDate] [datetime] NULL,
+  [CollectionAddressID] [int] NULL,
+  [DeliveryAddressID] [int] NULL,
   CONSTRAINT [PK_CREDITOR_MASTER] PRIMARY KEY CLUSTERED ([DocID])
 )
 ON [PRIMARY]

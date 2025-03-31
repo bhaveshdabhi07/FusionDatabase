@@ -147,6 +147,53 @@ BEGIN
 	WHERE TR.TaskReminderID = @TriggerID 
 END
 
+
+IF lower(@TriggerArea) = 'action' 
+BEGIN
+INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],
+[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes])
+	SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
+	A.DivID, E.EntityID, A.EntityContactID, null as [SupplierID], null as [SupplierContactID],
+	A.UserID as [AssigneeID], null as [ManagerUserId],  null as [ClientManagerUserID],
+	'frmActivityDetails',A.ActivityID, LTO.Value as [Status], LT.Value as [Type], A.OutcomeDetails [DocNotes]  
+	FROM Activity A	
+	LEFT JOIN (SELECT EntityContactID, EntityID FROM EntityContact) EC
+		ON A.EntityContactID = EC.EntityContactID 
+	LEFT JOIN (SELECT EntityID, SalesConsID FROM Entity) E
+		ON EC.EntityID = E.EntityID 
+	LEFT JOIN (SELECT UserID, StaffID FROM Users) U
+		ON E.SalesConsID = U.StaffID 
+	LEFT JOIN Lookup LT
+		ON A.ActivityTypeID = LT.LookupID	
+	LEFT JOIN Lookup LTO ON 
+		A.ActivityOutcomeID = LT.LookupID
+	WHERE A.ActivityID = @TriggerID 
+
+
+	INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],
+[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes])
+	SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
+	A.DivID, E.EntityID, A.EntityContactID, null as [SupplierID], null as [SupplierContactID],
+	null as [AssigneeID],  null as ManagerUserId, un.UserID as [ClientManagerUserID],
+	'frmActivityDetails',A.ActivityID, LTO.value as [Status], LT.Value as [Type], A.OutcomeDetails [DocNotes]  
+	FROM Activity A	
+	LEFT JOIN (SELECT EntityContactID, EntityID FROM EntityContact) EC
+		ON A.EntityContactID = EC.EntityContactID 
+	LEFT JOIN (SELECT EntityID, SalesConsID FROM Entity) E
+		ON EC.EntityID = E.EntityID 
+	LEFT JOIN (SELECT UserID, StaffID FROM Users) U
+		ON E.SalesConsID = U.StaffID 
+	LEFT JOIN Lookup LT
+		ON A.ActivityTypeID = LT.LookupID
+	LEFT JOIN Lookup LTO ON 
+		A.ActivityOutcomeID = LT.LookupID
+	OUTER APPLY STRING_SPLIT(A.NotifyUserIDs, ',') AS split_ids
+		LEFT JOIN Users un ON un.UserID = TRY_CAST(split_ids.value AS INT)
+	WHERE A.ActivityID = @TriggerID AND split_ids.value is not null
+END
+
+
+
 --SUB TASK
 IF lower(@TriggerArea) = 'sub task'  
 BEGIN
@@ -1007,10 +1054,11 @@ isnull(PF.AttachDocument ,0),
 ISNULL(PF.AllwaysEmail,'')
 FROM @Trigger T
 LEFT JOIN (SELECT * FROM ProcessFlow) PF
-	ON T.TriggerArea like PF.TriggerArea and T.TriggerField like PF.Triggerfield AND T.TriggerValue like PF.TriggerValue AND (T.DivisionID = PF.DivisionID  OR PF.DivisionID = 0)
+	ON T.TriggerArea like PF.TriggerArea and T.TriggerField like PF.Triggerfield AND (PF.TriggerValue is null OR T.TriggerValue like PF.TriggerValue) AND (T.DivisionID = PF.DivisionID  OR IsNull(PF.DivisionID,0) = 0)
 LEFT JOIN (SELECT * FROM Templates) HT
 	ON PF.EmailTemplateID = HT.TemplateID AND isnull(PF.SendEmail,0) = 1
 WHERE PF.ProcessFlowID is not null
+
 
 DELETE FROM @Trigger WHERE ID not in (SELECT ID FROM @ProcessFlow )
 
@@ -1339,6 +1387,8 @@ LEFT JOIN Lookup LNT
 	ON LN.NoteTypeID = LNT.LookupID 
 LEFT JOIN (SELECT StaffID AS [ID], Cell , Email FROM Staff) AS [USER] ON [USER].ID = @TriggerUserID
 
+
+
 /*************************************************************************************************************************************************************************
 --Create Actions:
 *************************************************************************************************************************************************************************/
@@ -1500,4 +1550,6 @@ LEFT JOIN (
 	)
 WHERE PF.SendSMS  = 1
 AND  len(isnull(ST.Cell,'')) > 9
+
+SELECT * From @ProcessFlow
 GO
