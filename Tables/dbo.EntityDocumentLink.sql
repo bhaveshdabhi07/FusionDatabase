@@ -10,6 +10,7 @@
   [CostEstimateDetailID] [bigint] NULL,
   [AccAssetID] [int] NULL,
   [AccStockID] [bigint] NULL,
+  [JobChecklistID] [int] NULL,
   PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
@@ -53,4 +54,8 @@ GO
 
 ALTER TABLE [dbo].[EntityDocumentLink]
   ADD CONSTRAINT [FK_EntityDocumentLink_AccStock] FOREIGN KEY ([AccStockID]) REFERENCES [dbo].[AccStock] ([StockID])
+GO
+
+ALTER TABLE [dbo].[EntityDocumentLink]
+  ADD CONSTRAINT [FK_EntityDocumentLink_JobChecklist] FOREIGN KEY ([JobChecklistID]) REFERENCES [dbo].[JobChecklist] ([JobChecklistID])
 GO
