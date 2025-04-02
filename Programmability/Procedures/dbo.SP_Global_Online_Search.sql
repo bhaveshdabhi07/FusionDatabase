@@ -285,9 +285,9 @@ Where CTE.RN > 1
   
 Select  
 'Entity' as [Section],  
-(select top 1 ISNULL(DisplayLabel,Label) from UserModulePermission where PermissionName = 'CRM_Company') as [ModuleName],  
-(select top 1 IconPath from UserModulePermission where PermissionName = 'CRM') as [Icon],  
-(select top 1 Position from UserModulePermission where PermissionName = 'CRM') as Position, 
+modPerms.[ModuleName],  
+modPerms.IconPath  as [Icon],
+modPerms.Position  as Position,  
 ISNULL(E.EntityID,0) as [RecordID],  
 E.accountnum as [AccountNum],  
 E.Company as [EntityName],  
@@ -325,6 +325,7 @@ Left Join Lookup LT
 ON E.EntityTypeID = LT.LookupID  
 Left Join Lookup LSTAT  
 ON E.AccStatID = LSTAT.LookupID  
+Cross apply (select top 1 ISNULL(DisplayLabel,Label) as ModuleName,IconPath, Position from UserModulePermission where PermissionName = 'CRM') modPerms
 Where ISNULL(E.EntityID,0) <> 0  
 AND CharIndex(',CRM,' ,  ',' + @Modules + ',') > 0  
 AND (@IsAdmin = 1 OR (@IsCompanySR = 0 OR (@IsCompanySR = 1 AND U.UserID = @UserID)))  
@@ -338,9 +339,9 @@ UNION ALL
   
 Select Distinct TOP 15  
 'Entity Contact' as [Section],  
-(select top 1 ISNULL(DisplayLabel,Label) from UserModulePermission where PermissionName = 'CRM_Contact') as [ModuleName],  
-(select top 1 IconPath from UserModulePermission where PermissionName = 'CRM') as [Icon],  
-(select top 1 Position from UserModulePermission where PermissionName = 'CRM_Contact') as Position, 
+modPerms.[ModuleName],  
+modPerms.IconPath  as [Icon],
+modPerms.Position  as Position,  
 ISNULL(EC.EntityContactID,0) as [RecordID],  
 E.accountnum as [AccountNum],  
 E.Company as [EntityName],  
@@ -378,6 +379,7 @@ Left Join Lookup LT
 ON EC.EntityTypeID = LT.LookupID  
 Left Join Lookup LSTAT  
 ON E.AccStatID = LSTAT.LookupID  
+Cross apply (select top 1 ISNULL(DisplayLabel,Label) as ModuleName,IconPath, Position from UserModulePermission where PermissionName = 'CRM') modPerms
 Where ISNULL(E.EntityID,0) <> 0  
 AND CharIndex(',CRM,' ,  ',' + @Modules + ',') > 0  
 AND (@IsAdmin = 1 OR (@IsContactSR = 0 OR (@IsContactSR = 1 AND U.UserID = @UserID)))  
@@ -388,9 +390,9 @@ UNION ALL
   
 Select TOP 15  
 'Lead' as [Section],  
-(select top 1 ISNULL(DisplayLabel,Label) from UserModulePermission where PermissionName = 'MiLeads') as [ModuleName],  
-(select top 1 IconPath from UserModulePermission where PermissionName = 'MiLeads') as [Icon],
-(select top 1 Position from UserModulePermission where PermissionName = 'MiLeads') as Position, 
+modPerms.[ModuleName],  
+modPerms.IconPath  as [Icon],
+modPerms.Position  as Position,  
 ISNULL(LD.LeadID,0) as [RecordID],  
 E.accountnum as [AccountNum],  
 E.Company as [EntityName],  
@@ -428,6 +430,7 @@ Left Join Lookup LDiv
 ON LD.DivisionID = LDiv.LookupID  
 Left Join Lookup LT  
 ON LD.EntityTypeID = LT.LookupID  
+Cross apply (select top 1 ISNULL(DisplayLabel,Label) as ModuleName,IconPath, Position from UserModulePermission where PermissionName = 'MiLeads') modPerms
 Where ISNULL(isDeal,0) = 0  
 AND D.DivisionID IS NOT NULL  
 AND ISNULL(E.EntityId,0) <> 0  
@@ -441,9 +444,9 @@ UNION ALL
   
 Select TOP 15  
 'Deal' as [Section],  
-(select top 1 ISNULL(DisplayLabel,Label) from UserModulePermission where PermissionName = 'MiDeals') as [ModuleName],  
-(select top 1 IconPath from UserModulePermission where PermissionName = 'MiDeals') as [Icon],  
-(select top 1 Position from UserModulePermission where PermissionName = 'MiDeals') as Position, 
+modPerms.[ModuleName],  
+modPerms.IconPath  as [Icon],
+modPerms.Position  as Position, 
 ISNULL(LD.LeadID,0) as [RecordID],  
 E.accountnum as [AccountNum],  
 E.Company as [EntityName],  
@@ -485,6 +488,7 @@ Left Join Lookup LT
 ON LD.EntityTypeID = LT.LookupID  
 Left Join Lookup LSB  
 ON LD.SalesboardID = LSB.LookupID  
+Cross apply (select top 1 ISNULL(DisplayLabel,Label) as ModuleName,IconPath, Position from UserModulePermission where PermissionName = 'MiDeals') modPerms
 Where ISNULL(isDeal,0) = 1  
 AND D.DivisionID IS NOT NULL  
 AND ISNULL(E.EntityId,0) <> 0  
@@ -497,9 +501,9 @@ UNION ALL
   
 Select TOP 15  
 'Action' as [Section],  
-(select top 1 ISNULL(DisplayLabel,Label) from UserModulePermission where PermissionName = 'ACTION') as [ModuleName],  
-(select top 1 IconPath from UserModulePermission where PermissionName = 'ACTION') as [Icon],  
-(select top 1 Position from UserModulePermission where PermissionName = 'ACTION') as Position, 
+modPerms.[ModuleName],  
+modPerms.IconPath  as [Icon],
+modPerms.Position  as Position,
 ISNULL(A.ActivityID,0) as [RecordID],  
 E.accountnum as [AccountNum],  
 E.Company as [EntityName],  
@@ -541,6 +545,7 @@ Left Join @DivTable D
 ON A.DivID = D.DivisionID  
 Left Join Lookup LDiv  
 ON A.DivID = LDiv.LookupID  
+Cross apply (select top 1 ISNULL(DisplayLabel,Label) as ModuleName,IconPath, Position from UserModulePermission where PermissionName = 'ACTION') modPerms
 Where D.DivisionID IS NOT NULL  
 AND ISNULL(E.EntityID,0) <> 0  
 AND (@IsAdmin = 1 OR (@IsActionSR = 1 AND U.UserID = @UserID) OR @IsActionSR = 0)  
@@ -552,9 +557,9 @@ UNION ALL
   
 Select TOP 15  
 'Quote' as [Section],  
-(select top 1 ISNULL(DisplayLabel,Label) from UserModulePermission where PermissionName = 'QUOTE') as [ModuleName],  
-(select top 1 IconPath from UserModulePermission where PermissionName = 'QUOTE') as [Icon],  
-(select top 1 Position from UserModulePermission where PermissionName = 'QUOTE') as Position, 
+modPerms.[ModuleName],  
+modPerms.IconPath  as [Icon],
+modPerms.Position  as Position, 
 ISNULL(CM.DocID,0) as [RecordID],  
 E.accountnum as [AccountNum],  
 E.Company as [EntityName],  
@@ -597,6 +602,7 @@ Left Join Lookup LDiv
 ON CM.DivisionID = LDiv.LookupID  
 Left Join (select * from Lookup where Class = 'QuoteStatus') st  
 ON CM.DocStatus = st.Value  
+Cross apply (select top 1 ISNULL(DisplayLabel,Label) as ModuleName,IconPath, Position from UserModulePermission where PermissionName = 'QUOTE') modPerms
 Where D.DivisionID IS NOT NULL  
 AND ISNULL(E.EntityId,0) <> 0  
 AND (@IsAdmin = 1 OR (@IsQuoteSR = 1 AND U.UserID = @UserID) OR @IsQuoteSR = 0)  
@@ -608,9 +614,9 @@ UNION ALL
   
 Select TOP 15  
 'Job' as [Section],  
-(select top 1 ISNULL(DisplayLabel,Label) from UserModulePermission where PermissionName = 'JOBS') as [ModuleName],  
-(select top 1 IconPath from UserModulePermission where PermissionName = 'JOBS') as [Icon],  
-(select top 1 Position from UserModulePermission where PermissionName = 'JOBS') as Position, 
+modPerms.[ModuleName],  
+modPerms.IconPath  as [Icon],
+modPerms.Position  as Position,
 ISNULL(P.ProjectID,0) AS [RecordID],  
 E.accountnum as [AccountNum],  
 E.Company as [EntityName],  
@@ -652,6 +658,7 @@ Left Join @DivTable D
 ON P.DivID = D.DivisionID  
 Left Join Lookup LDiv  
 ON P.DivID = LDiv.LookupID  
+Cross apply (select top 1 ISNULL(DisplayLabel,Label) as ModuleName,IconPath, Position from UserModulePermission where PermissionName = 'JOBS') modPerms
 Where ISNULL(P.IsJob,0) = 1  
 AND D.DivisionID IS NOT NULL  
 AND ISNULL(E.EntityID,0) <> 0  
@@ -664,9 +671,9 @@ UNION ALL
   
 Select TOP 15  
 'Ticket' as [Section],  
-(select top 1 ISNULL(DisplayLabel,Label) from UserModulePermission where PermissionName = 'TICKETREPORT') as [ModuleName],  
-(select top 1 IconPath from UserModulePermission where PermissionName = 'TICKETREPORT') as [Icon],  
-(select top 1 Position from UserModulePermission where PermissionName = 'TICKETREPORT') as Position, 
+modPerms.[ModuleName],  
+modPerms.IconPath  as [Icon],
+modPerms.Position  as Position,
 ISNULL(T.TicketID,0) as [RecordID],  
 E.accountnum as [AccountNum],  
 E.Company as [EntityName],  
@@ -710,6 +717,7 @@ Left Join @DivTable D
 ON T.DivID = D.DivisionID  
 Left Join Lookup LDiv  
 ON T.DivID = LDiv.LookupID  
+Cross apply (select top 1 ISNULL(DisplayLabel,Label) as ModuleName,IconPath, Position from UserModulePermission where PermissionName = 'TICKETREPORT') modPerms
 Where D.DivisionID IS NOT NULL  
 AND CharIndex(',TICKETREPORT,' ,  ',' + @Modules + ',') > 0  
 AND (@FilterModule IS NULL OR @FilterModule = 'Ticket')  
@@ -718,9 +726,9 @@ UNION ALL
   
 Select TOP 15  
 'Staff' as [Section],  
-(select top 1 ISNULL(DisplayLabel,Label) from UserModulePermission where PermissionName = 'STAFF') as [ModuleName],  
-(select top 1 IconPath from UserModulePermission where PermissionName = 'STAFF') as [Icon],  
-(select top 1 Position from UserModulePermission where PermissionName = 'STAFF') as Position, 
+modPerms.[ModuleName],  
+modPerms.IconPath  as [Icon],
+modPerms.Position  as Position,
 S.STaffID as [RecordID],  
 S.StaffNum as [AccountNum],  
 S.Firstname as [EntityName],  
@@ -749,6 +757,7 @@ Left Join Lookup LDiv
 ON S.DepartmentID = LDiv.LookupID  
 Left Join Lookup LBus  
 ON S.JobDepartment = LBus.LookupID  
+Cross apply (select top 1 ISNULL(DisplayLabel,Label) as ModuleName,IconPath, Position from UserModulePermission where PermissionName = 'STAFF') modPerms
 Where (S.Firstname LIKE '%' + @SearchString + '%' OR S.Surname LIKE '%' + @SearchString + '%' OR S.StaffNum LIKE + '%' + @SearchString + '%' OR S.IDNum LIKE '%' + @SearchString + '%'  
 OR S.Email LIKE '%' + @SearchString + '%' OR S.Tel LIKE '%' + @SearchString + '%')  
 AND D.DivisionID IS NOT NULL  
@@ -759,9 +768,9 @@ UNION ALL
   
 Select Top 15  
 'Machines' as [Section],  
-(Select Top 1 ISNULL(DisplayLabel,Label) From UserModulePermission where PermissionName = 'MACHINES') as [ModuleName],  
-(select top 1 IconPath from UserModulePermission where PermissionName = 'MACHINES') as [Icon],  
-(select top 1 Position from UserModulePermission where PermissionName = 'MACHINES') as Position,
+modPerms.[ModuleName],  
+modPerms.IconPath  as [Icon],
+modPerms.Position  as Position,
 MD.MachineConfigID,  
 E.accountnum as [AccountNum],  
 E.Company as [EntityName],  
@@ -799,6 +808,7 @@ Left Join LeadContactMapping LCM
 ON MD.MachineConfigID = LCM.MachineID  
 Left Join EntityContact CML  
 ON LCM.EntityContactID = CML.EntityContactID  
+Cross apply (select top 1 ISNULL(DisplayLabel,Label) as ModuleName,IconPath, Position from UserModulePermission where PermissionName = 'MACHINES') modPerms
 Where ISNULL(E.EntityId,0) <> 0  
 AND (@FilterModule IS NULL OR @FilterModule = 'Machines')
 GO
