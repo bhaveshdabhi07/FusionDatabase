@@ -18,8 +18,8 @@ AS
 Created by   :     Johan Beukes    
 Created date  :     2019/02/15    
 Last modified by :     Hemendra
-Last modified date  :     03/03/2025    
-    
+Last modified date  :     03/04/2025    
+Note : Added StockID
 ***************************************************************************/    
     
 --TEST Params    
@@ -47,7 +47,8 @@ Last modified date  :     03/03/2025
  E.Company as [ClientName],    
  convert(varchar,DM.DateCompleted,111) as [DocumentDate],    
  DM.DocStatus as [DocumentStatus] ,DM.StockCode,DM.SerialNumber,
- DM.StockDescription as Description
+ DM.StockDescription as Description,
+ DM.StockID
  FROM EXPENDITURE_MASTER DM    
  LEFT JOIN (SELECT EntityID, AccountNum, Company FROM Entity) E     ON DM.ClientID = E.EntityID    
  LEFT JOIN (SELECT AssetID, SerialNo, StockID FROM AccAsset) A     ON DM.AssetID = A.AssetID    
