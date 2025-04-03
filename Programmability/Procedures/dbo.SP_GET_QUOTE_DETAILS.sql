@@ -6,9 +6,9 @@ AS
 --/***************************************************************************                  
 --Created by        :     Bhavesh Dabhi                  
 --Created date      :     2024/03/15                  
---Last modified by  :     Hemendra
---Last modified     :     2024/12/06                 
---Comments   :            Added ContactName    
+--Last modified by  :     Mubin
+--Last modified     :     2025/04/03                 
+--Comments   :            Added Division name    
 --***************************************************************************/          
 --DECLARE @DocID int = 83388    
 DECLARE @DisplayAccountNumber varchar(50)= (select SettingValue from SystemSetting where SettingName = 'DISPLAY_ACCOUNT_NUMBER_WITH_COMPANY')    
@@ -23,7 +23,8 @@ d.ROE,
 d.TaxTypeID,                
 d.Tax,                
 d.ClientPO,                
-d.DivisionID,                  
+d.DivisionID,  
+dv.Value Division,
 d.Currency,                
 d.Descr,      
 accstat.Value as AccountStatus,    
@@ -181,6 +182,7 @@ left join Lookup quotefor on d.QuoteForID = quotefor.LookupID
 left join Lookup Ot on d.OrderTypeID = Ot.LookupID
 left join Lookup Ot1 on d.OrderTypeID2 = Ot1.LookupID
 left join Lookup qsl on d.QuoteSourceID = qsl.LookupID
+left join Lookup dv on d.DivisionID = dv.LookupID
 left join Users cr on d.CreatedBy = cr.UserID 
 where d.DocID = @DocID
 GO
