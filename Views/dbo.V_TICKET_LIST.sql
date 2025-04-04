@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE View [dbo].[V_TICKET_LIST]
+CREATE   View [dbo].[V_TICKET_LIST]
 as
 select 
 a.ticketID as TicketID ,
@@ -87,6 +87,7 @@ FOR XML PATH ('')), 1, 1, '') as AssigntoNamesWithImage,
   a.ProbSubType as ProblemSubType,
   link.Value as ProblemSubTypeName,
   ISNULL(pt.Value,a.ProbType) as ProblemTypeName,
+  ptype.LookupID as ProblemTypeID,
   t.Value  as Client,
   st.Value as SubClient,
   a.ReminderDateTime as DateR,
@@ -116,6 +117,7 @@ pr.Value as [Priority],
 ISNULL(pr.Colour,'#000000') as PriorityColor,
 P.projectID as ProjectID,
 P.ProjectName,
+ISNULL(P.isJob,0) as IsJob,
 a.SubStatusID,
 a.SubSubStatusID,
 a.DepartmentID,
@@ -137,7 +139,11 @@ a.TicketSubSubTypeID,
    tsst.Value as TicketSubSubType,
   ISNULL(tsst.Colour,'#000000') as TicketSubSubTypeColor,
 a.SalesRegionID,
-SRG.Value as SalesRegionName
+SRG.Value as SalesRegionName,
+STUFF((SELECT ',' + sll.Value
+FROM SubLinkLookup sll
+where sll.LinkedTo = a.ticketID AND sll.Class = 'TicketConfig'
+FOR XML PATH ('')), 1, 1, '') as TicketConfigStr
 from Tickets a
 left join TicketMachine tm
    on a.ticketID = tm.TicketID
@@ -180,6 +186,8 @@ left join Lookup sev
 on a.SeverityID = sev.LookupID
 left join Lookup pt
 on (CASE ISNUMERIC(a.ProbType) WHEN 1 THEN Convert(int,a.ProbType) ELSE 0 END) = pt.LookupID
+left join (select * from Lookup where Class = 'ProblemType') ptype
+on ISNULL(pt.Value,a.ProbType) = ptype.Value
 left join Lookup div
 on a.DivID = div.LookupID
 left join LinkLookup link
@@ -198,7 +206,7 @@ left join LinkLookup tst
 on a.TicketSubTypeID = tst.LinkLookupID
 left join LinkLookup tsst
 on a.TicketSubSubTypeID = tsst.LinkLookupID
-Left Join (SELECT ProjectID,TicketID,ProjectName FROM Projects) p
+Left Join (SELECT ProjectID,TicketID,ProjectName,isJob FROM Projects) p
 ON a.projectID=P.ProjectID or a.ticketID=p.TicketID
 left join Lookup dep
 on a.DepartmentID = dep.LookupID AND dep.Class = 'jobdepartment'
