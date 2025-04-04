@@ -58,9 +58,13 @@ select @CreditLimit as CreditLimit,@Balance as Balance,@PaymentTerms as PaymentT
 
 select ISNULL(e.PriceListID,0) as PriceCategoryID,
 u.UserID as SalesConsID,
+isnull(u.FirstName,'') + ' ' + isnull(u.Surname,'') as SalesConsName, 
 e.SalesTeleID,
+isnull(st.Firstname,'') + ' ' + isnull(st.Surname,'') as SalesTeleName,
 e.SalesValueID,
+isnull(sv.Firstname,'') + ' ' + isnull(sv.Surname,'') as SalesValueName, 
 e.SalesSolutionID,
+isnull(ss.Firstname,'') + ' ' + isnull(ss.Surname,'') as SalesSolutionName, 
 e.IsRequiredOrderNumber,
 e.MinimumGPPerc,
 l.Value as AccountStatus,
@@ -69,6 +73,9 @@ pt.Value as PaymentTerms,
 ISNULL(l.Colour,'#000000') as PaymentTermsColor
 from Entity e
 left join Users u on e.SalesConsID = u.StaffID
+left join Users st on e.SalesTeleID = st.StaffID
+left join Users sv on e.SalesValueID = sv.StaffID
+left join Users ss on e.SalesSolutionID = ss.StaffID
 left join Lookup l on e.AccStatID = l.LookupID
 left join Lookup pt on e.PaymentTerms = pt.LookupID
 where e.EntityID = @EntityID
