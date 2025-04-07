@@ -82,7 +82,8 @@ SELECT TOP 1
 	LP.value as ProspectStage,
 	md.MachineConfigID MachineID,
 	ISNULL(md.MachineNumber + ' - ','') + md.MachineDescription as MachineName,
-	SBT.Value as SubTypeName
+	SBT.Value as SubTypeName,
+	div.Value as Division
 FROM LeadDetails AS LD   
 LEFT JOIN Entity AS EN 
 	ON LD.EntityID = EN.EntityID   
@@ -130,6 +131,8 @@ LEFT JOIN Lookup AS LE
 	ON LD.EntityTypeID = LE.LookupID
 LEFT JOIN Lookup AS LP 
 	ON LD.ProspectStageID = LP.LookupID
+LEFT JOIN Lookup AS div 
+	ON LD.DivisionID = div.LookupID
 LEFT JOIN LeadMachine lm 
 	ON lm.LeadMachineMappingID = (select MIN(LeadMachineMappingID) from LeadMachine where LeadID = @DealID Group by LeadID)
 LEFT JOIN MachineDetails md 
