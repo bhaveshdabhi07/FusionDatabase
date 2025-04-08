@@ -298,6 +298,8 @@
   [isStakeHolder3] [bit] NULL,
   [isStakeHolder4] [bit] NULL,
   [isStakeHolder5] [bit] NULL,
+  [Additional11] [int] NULL,
+  [Additional12] [int] NULL,
   CONSTRAINT [PK_Staff] PRIMARY KEY CLUSTERED ([StaffID])
 )
 ON [PRIMARY]
@@ -326,6 +328,14 @@ GO
 
 ALTER TABLE [dbo].[Staff]
   ADD CONSTRAINT [FK_Staff_Lookup] FOREIGN KEY ([MedicalAdditional2]) REFERENCES [dbo].[Lookup] ([LookupID])
+GO
+
+ALTER TABLE [dbo].[Staff]
+  ADD CONSTRAINT [FK_Staff_Lookup1] FOREIGN KEY ([Additional11]) REFERENCES [dbo].[Lookup] ([LookupID])
+GO
+
+ALTER TABLE [dbo].[Staff]
+  ADD CONSTRAINT [FK_Staff_Lookup2] FOREIGN KEY ([Additional12]) REFERENCES [dbo].[Lookup] ([LookupID])
 GO
 
 ALTER TABLE [dbo].[Staff]
