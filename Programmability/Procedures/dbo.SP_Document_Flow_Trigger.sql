@@ -12,9 +12,9 @@ AS
 
 --Created by		:      Hal Fynn
 --Created date      :      2016/09/20 14:58 
---Modified by		:      Freddy Schlechter
---Last modified     :      2024/12/04
---Comment			:	   Fixed Doc Type on B2BQuotes
+--Modified by		:      Hemendra Vanpariya
+--Last modified     :      2025/04/07
+--Comment			:	   TicketID not saved in Job so i have  added field
 
 /*
 --SP Test Params
@@ -3015,7 +3015,8 @@ Use the generic MASTER  tables to insert data into the target section's MASTER t
                 BillingStatusID,
                 ProjectStateID,
                 FromDoc,
-                FromDocID
+                FromDocID,
+				TicketID
             )
             OUTPUT INSERTED.[ProjectID],
                    @CurrentDocID
@@ -3055,7 +3056,8 @@ Use the generic MASTER  tables to insert data into the target section's MASTER t
                                  )
                    ),
                    @TriggerDocument,
-                   MT.DocID
+                   MT.DocID,
+				   MT.TicketID
             FROM #MasterTable MT
                 LEFT JOIN
                 (
@@ -3868,3 +3870,4 @@ END
 
 --SET ANSI_WARNINGS ON
 SET NOCOUNT OFF
+GO
