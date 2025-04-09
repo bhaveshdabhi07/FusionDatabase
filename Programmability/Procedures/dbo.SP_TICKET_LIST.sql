@@ -60,7 +60,8 @@ CREATE PROCEDURE [dbo].[SP_TICKET_LIST](
 @PremisesType nvarchar(50) = null, 
 @PremisesValueIDs nvarchar(1000) = null,
 @IsTemplate bit = 0,
-@SalesRegion varchar(8000) = null 
+@SalesRegion varchar(8000) = null,
+@DocID AS INT = NULL
 ) with recompile
 AS 
 
@@ -128,9 +129,9 @@ AS
 ------------------------------------------------
 --created by    : 
 --created date  :
---modified by   : Bhavesh Dabhi
---date modified : 2025/01/24
---comment		: Added Condition For ToDo List
+--modified by   : Hemendra
+--date modified : 2025/04/09
+--comment		: Added filter DocID
 --				:
 ------------------------------------------------
 
@@ -481,6 +482,7 @@ OR (ISNULL(@PremisesType,'') = 'Fibrehood' AND CharIndex(',' + convert(varchar,A
 OR (ISNULL(@PremisesType,'') = 'Aggregation' AND CharIndex(',' + convert(varchar,ATL.AddAggregationID ) +',' ,  ',' + @PremisesValueIDs + ',') > 0)
 OR (ISNULL(@PremisesType,'') = 'Province' AND CharIndex(',' + convert(varchar,ATL.AddProvinceID ) +',' ,  ',' + @PremisesValueIDs + ',') > 0)
 OR (ISNULL(@PremisesType,'') = 'Country' AND CharIndex(',' + convert(varchar,ATL.AddCountryID ) +',' ,  ',' + @PremisesValueIDs + ',') > 0)))
+and (@DocID is Null OR T.FromDocID = @DocID)
 Group By T.tStatus, TS.Value
 
 Insert Into @StatusTotals (StatusID, [Value],  [Count])
@@ -811,6 +813,7 @@ OR (ISNULL(@PremisesType,'') = 'Fibrehood' AND CharIndex(',' + convert(varchar,A
 OR (ISNULL(@PremisesType,'') = 'Aggregation' AND CharIndex(',' + convert(varchar,ATL.AddAggregationID ) +',' ,  ',' + @PremisesValueIDs + ',') > 0)
 OR (ISNULL(@PremisesType,'') = 'Province' AND CharIndex(',' + convert(varchar,ATL.AddProvinceID ) +',' ,  ',' + @PremisesValueIDs + ',') > 0)
 OR (ISNULL(@PremisesType,'') = 'Country' AND CharIndex(',' + convert(varchar,ATL.AddCountryID ) +',' ,  ',' + @PremisesValueIDs + ',') > 0)))
+and (@DocID is Null OR T.FromDocID = @DocID)
 order by row_number() OVER 
 (ORDER BY 
 CASE WHEN @SortBy = 0 THEN t.TicketID END desc,
