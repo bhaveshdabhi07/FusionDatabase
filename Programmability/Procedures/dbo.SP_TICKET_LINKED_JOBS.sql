@@ -5,17 +5,18 @@ CREATE PROCEDURE [dbo].[SP_TICKET_LINKED_JOBS]
 @Length AS BIGINT,
 @SortBy as int ,
 @SortOrder as Nvarchar(max),
-@TicketID int,
+@TicketID int = null,
 @RoleID AS INT,
-@UserID AS INT
+@UserID AS INT,
+@DocID int = null
 )
 AS
 BEGIN
 --Created by : BHAVESH DABHI
 --Created date : 2020/04/09	
---Modified by : 	
---Last modified : 
---Comments    : 
+--Modified by : Hemendra Vanpariya
+--Last modified : 2025/04/09
+--Comments    :  added DocId Filter
 
 if @Length = -1 Set @Length = 9223372036854775807 
 
@@ -73,7 +74,9 @@ From Projects p
 left join lookup jt on p.ProjectTypeID = jt.LookupID
 left join lookup st on p.ProjectStateID = st.LookupID
 left join Tickets t on p.ProjectID = t.projectID
-where (p.TicketID = @TicketID OR t.ticketID = @TicketID)
+left join AccMANUFACTURE m on p.FromDocID = m.DocID
+where (@TicketID is Null OR p.TicketID = @TicketID OR t.ticketID = @TicketID)
+AND (@DocID is Null OR P.FromDocID = @DocID or m.DocID= @DocID)
 AND p.isJob = 1
 
 set @Count = (select COUNT(JobID) from @JobList)
