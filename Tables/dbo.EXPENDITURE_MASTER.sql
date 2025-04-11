@@ -97,6 +97,7 @@
   [BinFrom] [int] NULL,
   [BinTo] [int] NULL,
   [TempID] [int] NULL,
+  [ExpenditureReasonID] [int] NULL,
   CONSTRAINT [PK_AccExpenditure] PRIMARY KEY CLUSTERED ([DocID])
 )
 ON [PRIMARY]
