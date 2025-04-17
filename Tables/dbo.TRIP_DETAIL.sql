@@ -67,6 +67,8 @@
   [CREWMEMBER2] [varchar](50) NULL,
   [AODVALUEPERSION3] [varchar](50) NULL,
   [AODSIGNED3] [bit] NULL,
+  [TrailerEndODO] [varchar](50) NULL,
+  [TrailerStartODO] [varchar](50) NULL,
   CONSTRAINT [PK_TRIP_DETAIL] PRIMARY KEY CLUSTERED ([DocID])
 )
 ON [PRIMARY]

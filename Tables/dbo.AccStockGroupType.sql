@@ -5,6 +5,7 @@
   [Heigth] [int] NULL,
   [Width] [int] NULL,
   [Length] [int] NULL,
+  [CostPrice] [float] NULL,
   CONSTRAINT [PK_AccStockGroupType] PRIMARY KEY CLUSTERED ([StockGroupTypeID])
 )
 ON [PRIMARY]
