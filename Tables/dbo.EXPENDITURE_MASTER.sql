@@ -97,6 +97,7 @@
   [BinFrom] [int] NULL,
   [BinTo] [int] NULL,
   [TempID] [int] NULL,
+  [AddStaffID] [int] NULL,
   CONSTRAINT [PK_AccExpenditure] PRIMARY KEY CLUSTERED ([DocID])
 )
 ON [PRIMARY]
@@ -258,4 +259,8 @@ GO
 
 ALTER TABLE [dbo].[EXPENDITURE_MASTER]
   ADD CONSTRAINT [FKEMBinTo] FOREIGN KEY ([BinTo]) REFERENCES [dbo].[LinkLookup] ([LinkLookupID])
+GO
+
+ALTER TABLE [dbo].[EXPENDITURE_MASTER]
+  ADD CONSTRAINT [FK_EM_Staff] FOREIGN KEY ([AddStaffID]) REFERENCES [dbo].[staff] ([StaffID])
 GO
