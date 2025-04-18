@@ -13,9 +13,9 @@ AS
 BEGIN
 --Created by : BHAVESH DABHI
 --Created date : 2024/02/29	
---Modified by : Hashir	
---Last modified : 2024/06/12
---Comments    : Increase the length of Description column.
+--Modified by : Bhavesh Dabhi	
+--Last modified : 2025/04/10
+--Comments    : Added condition to get notes for projects.
 
 if @Length = -1 Set @Length = 9223372036854775807 
 
@@ -73,7 +73,7 @@ where
 (@Type = 'Action' AND n.ActivityID = @ID) OR
 (@Type = 'Invoice' AND n.InvoiceID = @ID) OR
 (@Type = 'Ticket' AND n.TicketID = @ID) OR
-(@Type = 'Job' AND n.ProjectID = @ID) OR
+((@Type = 'Job' OR @Type = 'Project') AND n.ProjectID = @ID) OR
 (@Type = 'Onboard' AND n.StaffDetailID = @ID) OR
 (@Type = 'Member' AND n.MemberID = @ID) OR
 (@Type = 'Liability' AND n.LiabilityID = @ID) OR
