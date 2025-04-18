@@ -14,9 +14,9 @@ AS
 ----------------------------------------------------------    
 --Created By : Bhavesh Dabhi    
 --Created Date : 2021-05-06    
---Modified By : Bhavesh Dabhi    
---Modified Date : 2024-11-22    
---Comments : changed nullable class to blank space when comparing    
+--Modified By : Hemendra Vanpariya  
+--Modified Date : 2025-04-27    
+--Comments : Add module name MiManufacturing    
 ----------------------------------------------------------    
     
 BEGIN    
@@ -40,6 +40,10 @@ END
 IF(@ModuleName = 'Creditor')    
 BEGIN    
 set @ModuleName = 'MiCreditors'    
+END  
+IF(@ModuleName = 'Manufacturing')    
+BEGIN    
+set @ModuleName = 'MiManufacturing'    
 END  
     
 set @ModuleID = (select UserModuleId from UserModule where ModuleName = @ModuleName)    
