@@ -6,10 +6,17 @@ AS
 --created by	: freddy
 --created		: 11/04/2025
 --modified by	: dylan
---modified		: 11/04/2025
+--modified		: 22/04/2025
 
 
-DECLARE @OldTaxTypeID int = (Select Top 1 TaxTypeID From AccTaxType Where IsDefault = 1 AND TaxPercentage = @CurrentTax)
+DECLARE @OldTaxTypeID int = ISNULL((Select Top 1 TaxTypeID From AccTaxType Where IsDefault = 1 AND TaxPercentage = @CurrentTax),0)
+
+--look for non default tax types
+SELECT @OldTaxTypeID = ISNULL((Select Top 1 TaxTypeID From AccTaxType Where TaxPercentage = @CurrentTax),0) 
+
+--take the first tax type 
+SELECT @OldTaxTypeID = ISNULL((Select Top 1 TaxTypeID From AccTaxType),0) WHERE @OldTaxTypeID = 0
+
 
 Insert Into AccTaxType (TaxTypeName, TaxPercentage, IsDefault, InputGLCodeID, OutputGLCodeID, InputTaxReportGroupID, OutputTaxReportGroupID)
 Select
@@ -39,10 +46,6 @@ WHERE TaxTypeID = @NewTaxTypeID
 Update AccTaxType
 Set IsDefault = 0
 Where TaxTypeID = @OldTaxTypeID
-
-Update AccTaxType
-Set IsDefault = 1
-Where TaxTypeID = @NewTaxTypeID
 
 Update Entity
 Set TaxTypeID = @NewTaxTypeID
