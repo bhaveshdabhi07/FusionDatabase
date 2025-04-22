@@ -210,7 +210,62 @@ and (@IsAdmin =1 or ((UserID in
 (select usr.STaffID  from Users usr  
 where usr.UserID IN (select UserID from OnlineLeaveApproval where ForUserID = @UserID)  
 or UserID = @UserID)))))A  
-Where (@LeaveStatus is null or @LeaveStatus = '' OR CharIndex(',' + convert(varchar,A.LeaveStatus ) +',' ,  ',' + @LeaveStatus + ',') > 0)  
+Where (@LeaveStatus is null or @LeaveStatus = '' OR CharIndex(',' + convert(varchar,A.LeaveStatus ) +',' ,  ',' + @LeaveStatus + ',') > 0) 
+
+
+Insert Into #LeaveList(LeaveID,UserID,DivID,JobDepartment,DateCreated,StartDate,NoDaysTaken,LeaveHours,Comments,
+FirstName,Surname,Username,LeaveTypeName,LeaveTypeColor,EmpNo,DivisionName,BusinessUnitName,PositionName,CountryName,StaffImage)
+select  
+lv.LeavePayoutID,  
+lv.StaffID,  
+sf.Departmentid,  
+sf.JobDepartment,  
+lv.DateCreated,  
+lv.PayoutDate, 
+ISNULL(lv.NoOfDaysPaidOut,0) as NoDaysTaken,  
+Cast(IIF(ISNULL(lv.NoOfDaysPaidOut,0)=0,0,lv.NoOfDaysPaidOut*8) as Decimal(18,2)) LeaveHours, 
+lv.PayoutReason,   
+sf.Firstname,  
+sf.Surname,  
+(sf.Firstname +' ' + sf.Surname) as UserName,  
+'Debit/Credit' as LeaveTypeName,  
+'#000000' as LeaveTypeColor, 
+sf.StaffNum as EmpNo,  
+div.Value as DivisionName,  
+bu.Value as BusinessUnitName,  
+po.Value as PositionName,  
+ctry.Value as CountryName,  
+sf.StaffPicture as StaffImage
+from LeavePayout lv  
+join Staff sf  
+on lv.StaffID = sf.StaffID  
+left join Lookup div  
+on sf.Departmentid = div.LookupID  
+left join Lookup bu  
+on sf.JobDepartment = bu.LookupID  
+left join Lookup po  
+on sf.position = po.LookupID  
+left join LeaveProfileDetails lpd  
+on sf.LeaveProfileID = lpd.LeavedefaultID  
+left join Lookup ctry  
+on lpd.CountryID = ctry.LookupID  
+left join LeaveType lvt  
+on lv.LeaveTypeID = lvt.LeaveTypeID 
+where sf.isActive='true'  
+AND (@DateFrom IS NULL OR CAST(lv.PayoutDate as date) >= CAST(@DateFrom as date))  
+and (@DateTo IS NULL OR CAST(lv.PayoutDate as date) <= CAST(@DateTo as date))  
+and (@CreatedDateFrom IS NULL OR CAST(lv.DateCreated as date) >= CAST(@CreatedDateFrom as date))  
+and (@CreatedDateTo IS NULL OR CAST(lv.DateCreated as date) <= CAST(@CreatedDateTo as date))  
+and (@StaffName IS NULL OR (ISNULL(sf.Firstname+' ','')+ISNULL(sf.Surname,'')) like '%'+ @StaffName + '%')  
+and (@LeaveTypeIDs is null or @LeaveTypeIDs = '' OR CharIndex(',' + convert(varchar,lv.LeaveTypeID ) +',' ,  ',' + @LeaveTypeIDs + ',') > 0)  
+and (@DivisionIDs is null or @DivisionIDs = '' OR CharIndex(',' + convert(varchar,sf.Departmentid ) +',' ,  ',' + @DivisionIDs + ',') > 0)  
+and (@BusinessUnit is null or @BusinessUnit = '' OR CharIndex(',' + convert(varchar,sf.JobDepartment ) +',' ,  ',' + @BusinessUnit + ',') > 0)  
+and (@LeaveIDs is null or @LeaveIDs = '' OR CharIndex(',' + convert(varchar,lv.LeavePayoutID ) +',' ,  ',' + @LeaveIDs + ',') > 0)  
+and (@StaffIDs is null or @StaffIDs = '' OR CharIndex(',' + convert(varchar,lv.StaffID ) +',' ,  ',' + @StaffIDs + ',') > 0) 
+and (@IsAdmin =1 or ((lv.StaffID in  
+(select usr.STaffID  from Users usr  
+where usr.UserID IN (select UserID from OnlineLeaveApproval where ForUserID = @UserID)  
+or UserID = @UserID))))
   
   
 if @Length = -1 Set @Length = 2147483647  
