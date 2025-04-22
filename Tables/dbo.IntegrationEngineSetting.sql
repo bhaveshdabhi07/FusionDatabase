@@ -1,8 +1,8 @@
 ﻿CREATE TABLE [dbo].[IntegrationEngineSetting] (
   [ID] [int] IDENTITY,
   [IntegrationEngineInfoID] [int] NOT NULL CONSTRAINT [DF_IntegrationEngineSetting_IntegrationEngineInfoID] DEFAULT (-1),
-  [FriendlySettingName] [varchar](50) NOT NULL CONSTRAINT [DF_IntegrationEngineSetting_FriendlySettingName] DEFAULT (''),
-  [InternalSettingName] [varchar](50) NOT NULL CONSTRAINT [DF_IntegrationEngineSetting_SettingName] DEFAULT (''),
+  [FriendlySettingName] [varchar](55) NOT NULL CONSTRAINT [DF_IntegrationEngineSetting_FriendlySettingName] DEFAULT (''),
+  [InternalSettingName] [varchar](55) NOT NULL CONSTRAINT [DF_IntegrationEngineSetting_SettingName] DEFAULT (''),
   [SettingValue] [varchar](4000) NULL CONSTRAINT [DF_IntegrationEngineSetting_SettingValue] DEFAULT (''),
   [IsEncrypted] [bit] NOT NULL CONSTRAINT [DF_IntegrationEngineSetting_IsEncrypted] DEFAULT (0),
   [EncryptionIV] [varchar](128) NOT NULL CONSTRAINT [DF_IntegrationEngineSetting_EcryptionIV] DEFAULT (''),
