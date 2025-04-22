@@ -28,7 +28,11 @@ Select
     TT.InputTaxReportGroupID,
     TT.OutputTaxReportGroupID
 From AccTaxType TT
-Where TaxTypeID = @OldTaxTypeID
+LEFT JOIN AccTaxType TT2 
+    ON TT2.TaxPercentage = @NewTax 
+WHERE TT.TaxTypeID = @OldTaxTypeID 
+    AND TT2.TaxTypeID IS NULL
+
 
 DECLARE @NewTaxTypeID int = SCOPE_IDENTITY()
 
