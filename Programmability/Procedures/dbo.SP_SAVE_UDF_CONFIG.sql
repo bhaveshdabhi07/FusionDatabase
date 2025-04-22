@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-Create Procedure [dbo].[SP_SAVE_UDF_CONFIG]
+CREATE Procedure [dbo].[SP_SAVE_UDF_CONFIG]
 @RoleID int = null,
 @IsAdmin BIT = null,
 @UserID INT = null,
@@ -51,9 +51,14 @@ BEGIN
 		select UDFPermissionID 
 		from UDFPermission 
 		where (UserID IN (select UserID from @UserIDs) OR RoleID = @RoleID) 
-					AND ((@saveType = 'status' AND ((@StatusID IS NULL AND StatusID IS NULL) OR (StatusID = @StatusID))) OR
+					AND ((@saveType!='all' AND ((@saveType = 'status' AND ((@StatusID IS NULL AND StatusID IS NULL) OR (StatusID = @StatusID))) OR
 					(@saveType = 'type' AND ((@TypeID IS NULL AND TypeID IS NULL) OR (TypeID = @TypeID))) OR
-					(@saveType = 'subtype' AND ((@SubTypeID IS NULL AND SubTypeID IS NULL) OR (SubTypeID = @SubTypeID))))
+					(@saveType = 'subtype' AND ((@SubTypeID IS NULL AND SubTypeID IS NULL) OR (SubTypeID = @SubTypeID))))) 
+					OR (@saveType='all' 
+					AND ((@StatusID IS NULL AND StatusID IS NULL) OR (StatusID = @StatusID))
+					AND ((@TypeID IS NULL AND TypeID IS NULL) OR (TypeID = @TypeID)
+					AND ((@SubTypeID IS NULL AND SubTypeID IS NULL) OR (SubTypeID = @SubTypeID))
+					)))
 					AND ModuleID = @ModuleID 
 					AND GroupID = @GroupID 
 					AND SubGroupID = @SubGroupID 
@@ -80,9 +85,14 @@ BEGIN
 		insert into @UDFPermissionList
 		select UDFPermissionID 
 		from UDFPermission 
-		where ((@saveType = 'status' AND ((@StatusID IS NULL AND StatusID IS NULL) OR (StatusID = @StatusID)))
+		where ((@saveType!='all' AND ((@saveType = 'status' AND ((@StatusID IS NULL AND StatusID IS NULL) OR (StatusID = @StatusID)))
 				OR (@saveType = 'type' AND ((@TypeID IS NULL AND TypeID IS NULL) OR (TypeID = @TypeID))) 
-				OR (@saveType = 'subtype' AND ((@SubTypeID IS NULL AND SubTypeID IS NULL) OR (SubTypeID = @SubTypeID))))
+				OR (@saveType = 'subtype' AND ((@SubTypeID IS NULL AND SubTypeID IS NULL) OR (SubTypeID = @SubTypeID)))))
+				OR (@saveType='all' 
+					AND ((@StatusID IS NULL AND StatusID IS NULL) OR (StatusID = @StatusID))
+					AND ((@TypeID IS NULL AND TypeID IS NULL) OR (TypeID = @TypeID)
+					AND ((@SubTypeID IS NULL AND SubTypeID IS NULL) OR (SubTypeID = @SubTypeID))
+					)))
 				AND ModuleID = @ModuleID 
 				AND GroupID = @GroupID 
 				AND SubGroupID = @SubGroupID 
@@ -137,9 +147,14 @@ ELSE
 BEGIN
 	insert into @UDFPermissionList
 	select UDFPermissionID from UDFPermission where UserID = @UserID 
-	AND ((@saveType = 'status' AND StatusID = @StatusID)
+	AND ((@saveType!='all'  AND ((@saveType = 'status' AND StatusID = @StatusID)
 				OR (@saveType = 'type' AND TypeID = @TypeID) 
-				OR (@saveType = 'subtype' AND SubTypeID = @SubTypeID))
+				OR (@saveType = 'subtype' AND SubTypeID = @SubTypeID)))
+				OR (@saveType='all' 
+					AND ((@StatusID IS NULL AND StatusID IS NULL) OR (StatusID = @StatusID))
+					AND ((@TypeID IS NULL AND TypeID IS NULL) OR (TypeID = @TypeID)
+					AND ((@SubTypeID IS NULL AND SubTypeID IS NULL) OR (SubTypeID = @SubTypeID))
+					)))
 	AND ModuleID = @ModuleID AND GroupID = @GroupID AND SubGroupID = @SubGroupID AND FormID = @formID
 
 	delete from UDFPermissionFields where UDFPermissionID IN (select UDFPermissionID from @UDFPermissionList)

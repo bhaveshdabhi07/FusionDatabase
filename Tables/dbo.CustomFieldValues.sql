@@ -30,6 +30,9 @@
   [ModifiedBy] [int] NULL,
   [ModifiedDate] [datetime] NULL,
   [UserSignaturePath] [varchar](1000) NULL,
+  [IsVerified] [bit] NOT NULL CONSTRAINT [DF_CustomFieldValues_IsVerified] DEFAULT (0),
+  [VerifiedDate] [datetime] NULL,
+  [VerifiedBy] [int] NULL,
   CONSTRAINT [PK_CustomFieldValues] PRIMARY KEY CLUSTERED ([CustomFieldValueID])
 )
 ON [PRIMARY]
@@ -52,4 +55,8 @@ GO
 
 ALTER TABLE [dbo].[CustomFieldValues]
   ADD CONSTRAINT [FK_CustomFieldValues_FormID] FOREIGN KEY ([CustomForm]) REFERENCES [dbo].[CustomFieldForms] ([formID])
+GO
+
+ALTER TABLE [dbo].[CustomFieldValues]
+  ADD CONSTRAINT [FK_CustomFieldValues_Users] FOREIGN KEY ([VerifiedBy]) REFERENCES [dbo].[Users] ([UserID])
 GO
