@@ -8,7 +8,8 @@ CREATE PROCEDURE [dbo].[SP_GET_CLIENT_MAP](
     @IsAdmin AS BIT,  
     @StaffID AS INT,  
     @IsLead AS BIT = 0,  
-    @IsDeal AS BIT = 0  
+    @IsDeal AS BIT = 0,
+	@Divisions AS NVARCHAR(MAX) = null
 )  
   
 AS  
@@ -29,6 +30,18 @@ Comments          :     Added EntityContactID
 --DECLARE @StaffID as int = 1  
 --DECLARE @IsLead as bit = 0  
 --DECLARE @IsDeal as bit = 0  
+
+Declare @EntityIDs Table
+(
+  EntityID int
+)
+
+if(@Divisions is not null and @Divisions != '')
+Begin
+		Insert into @EntityIDs
+		select EntityID from EntityDivision where
+		(CharIndex(',' + convert(varchar,DivisionID) +',' ,  ',' + @Divisions + ',') > 0)
+End
   
 IF OBJECT_ID('tempdb..#EntityAddress') IS NOT NULL DROP TABLE #EntityAddress  
   
@@ -68,6 +81,7 @@ WHERE
     AND (@Country IS NULL OR CONVERT(VARCHAR(500), ea.Country) LIKE '%' + @Country + '%')  
     AND (@EntityName IS NULL OR e.Company LIKE '%' + @EntityName + '%')  
     AND (@IsAdmin = 1 OR e.SalesConsID = @StaffID)  
+	AND (@Divisions IS NULL OR e.EntityID IN (select EntityID from @EntityIDs))
   
   
 INSERT INTO #EntityAddress  
@@ -117,6 +131,7 @@ WHERE
     AND (@IsAdmin = 1 OR e.SalesConsID = @StaffID)  
     AND (@IsLead = 0 OR LD.IsLead = 1)  
     AND (@IsDeal = 0 OR DD.IsDeal = 1)  
+	AND (@Divisions IS NULL OR e.EntityID IN (select EntityID from @EntityIDs))
   
   
   
