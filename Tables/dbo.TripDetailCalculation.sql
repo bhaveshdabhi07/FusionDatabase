@@ -7,7 +7,3 @@
 )
 ON [PRIMARY]
 GO
-
-ALTER TABLE [dbo].[TripDetailCalculation]
-  ADD CONSTRAINT [FK_ReasonID_Lookup] FOREIGN KEY ([ReasonID]) REFERENCES [dbo].[Lookup] ([LookupID])
-GO
