@@ -55,7 +55,14 @@ WITH CustomFieldTable AS
 	cffv.ImagePath,
 	cffv.[Signature],
 	cffv.tempID,
-	cffv.UserSignaturePath
+	cffv.UserSignaturePath,
+	cffv.CreatedBy,
+	cffv.CreatedDate,
+	cffv.ModifiedBy,
+	cffv.ModifiedDate,
+	cffv.IsVerified,
+	cffv.VerifiedDate,
+	cffv.VerifiedBy
 	from CustomFieldValues cffv
 	where EntityID = @EntityID --does not use charindex anymore. VERY IMPORTANT, DO NOT CHANGE BACK, it will cost 10000% performance loss
 	AND (CapturedType = @FormID or @FormID is null)
@@ -72,11 +79,19 @@ select
 	cfv.tempID,
 	ISNULL(cfv.UserSignaturePath,'') as UserSignaturePath,
 	ed.PublicID as ImageDocPublicID,
-	ed.EntityDocumentID as ImageDocID
+	ed.EntityDocumentID as ImageDocID,
+	cd.FirstName+' '+cd.Surname as CreatedByName,
+	cfv.CreatedDate,
+	md.FirstName+' '+md.Surname as ModifiedByName,
+	cfv.ModifiedDate,
+	isnull(cfv.IsVerified,0) as IsVerified,
+	vd.FirstName+' '+vd.Surname as VerifiedByName,
+	cfv.VerifiedDate
 from
 (
 	select
 	l.LookupID as GroupID,
+	l.IsVerificationRequired,
 	l.Value as GroupName,
 	ll.LinkLookupID as SubGroupID,
 	ll.Value as SubGroupName,
@@ -122,6 +137,12 @@ Left join CustomFieldTable cfv
 	on ss.CustomFieldID = cfv.CustomFieldID
 Left join EntityDocument ed
 	on cfv.CustomFieldValueID = ed.CustomFieldValueID
+Left join Users cd
+	on cfv.CreatedBy = cd.UserID
+Left join Users md
+	on cfv.ModifiedBy = md.UserID
+Left join Users vd
+	on cfv.VerifiedBy = vd.UserID
 where
 (
 (@EnableWebForms = 1 AND @IsCustomize = 0 AND cfv.CustomFieldValueID IS NOT NULL)
