@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE   FUNCTION [dbo].[FnActivityReportAction]
+CREATE     FUNCTION [dbo].[FnActivityReportAction]
 (@UserID INT, @IsAdmin INT, @DivID nvarchar(max),
  @AddedByID nvarchar(max), 
  @AssignedToID nvarchar(max),
@@ -48,9 +48,9 @@ RETURNS @ReturnTable TABLE (
 )
 AS
 ---------------------------------------------------------------------
---Modified By	:	Mubin Saiyed
---Modified Date	:	2024/07/26
--- Added Module and ID Details
+--Modified By	:	Hemendra
+--Modified Date	:	2025/04/23
+-- Added Subject
 BEGIN
 
 DECLARE @UserLevelID int
@@ -109,7 +109,7 @@ End
             L.Value AS SubType, 
             AA.AssigneeID AS AssignedTo,
             A.Comments AS Description, 
-            '' AS Subject, 
+            A.Subject AS Subject, 
             A.DateAdded AS DateCreated, 
             A.DateAction AS Date, 
             LO.Value AS Status, 
