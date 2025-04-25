@@ -4,7 +4,7 @@ CREATE procedure [dbo].[SP_Create_Lead_Enquiry] (@Company VARCHAR(100), @FirstNa
 										@Email VARCHAR(100), @Tel VARCHAR(100), @Notes VARCHAR(500), @IsAllDiv INT,
 										@Converted INT, @InActive INT, @Subject VARCHAR(200), @LeadStatusValue VARCHAR(50), @LeadFromValue VARCHAR(50),
 										@Address1 VARCHAR(100),@Address2 VARCHAR(100),@Area VARCHAR(100),@Province VARCHAR(100),@Code VARCHAR(100)
-										,@Country VARCHAR(100), @SendEmail bit)
+										,@Country VARCHAR(100), @SendEmail bit,@DivisionID INT)
 AS
 /***************************************************************************
 Created by        :     Mubin Saiyed
@@ -16,16 +16,20 @@ Last modified     :     2019/12/04
 BEGIN
 	DECLARE @date DATETIME = SYSDATETIME()
 	DECLARE @flag BIT = 0
-	DECLARE @DivisionID INT = 0;
+	--DECLARE @DivisionID INT = 0;
 	DECLARE @lead_id INT=0
+	
 
-	IF EXISTS (SELECT * FROM Lookup WHERE IsAllDiv = 1 AND Class = 'divisions')
+	IF @DivisionID IS NULL OR @DivisionID=0
 	BEGIN
-		SET @DivisionID = (SELECT TOP 1 LookupID FROM Lookup WHERE IsAllDiv = @IsAllDiv AND Class = 'divisions')
-	END
-	ELSE
-	BEGIN
-		SET @DivisionID = (SELECT TOP 1 LookupID FROM Lookup WHERE Class = 'divisions')
+		IF EXISTS (SELECT * FROM Lookup WHERE IsAllDiv = 1 AND Class = 'divisions')
+		BEGIN
+			SET @DivisionID = (SELECT TOP 1 LookupID FROM Lookup WHERE IsAllDiv = @IsAllDiv AND Class = 'divisions')
+		END
+		ELSE
+		BEGIN
+			SET @DivisionID = (SELECT TOP 1 LookupID FROM Lookup WHERE Class = 'divisions')
+		END
 	END
 
 	DECLARE @LeadStatusID INT = (SELECT LookupID From Lookup WHERE Value = @LeadStatusValue AND Class = 'Leadstatus')
