@@ -6,8 +6,8 @@ AS
 --Created by		:      Hal Fynn
 --Created date      :      2019/04/12 13:10
 --Modified by		:      Dylan Auton
---Last modified     :      2025/01/10
---Comment			:	   added docid and type on messaging records
+--Last modified     :      2025/04/25
+--Comment			:	   Added handling for Inactive Process Flow Templates
 
 /*
 --SP Test Params
@@ -1058,7 +1058,7 @@ LEFT JOIN (SELECT * FROM ProcessFlow) PF
 LEFT JOIN (SELECT * FROM Templates) HT
 	ON PF.EmailTemplateID = HT.TemplateID AND isnull(PF.SendEmail,0) = 1
 WHERE PF.ProcessFlowID is not null
-
+AND ISNULL(PF.InActive,0) = 0
 
 DELETE FROM @Trigger WHERE ID not in (SELECT ID FROM @ProcessFlow )
 
