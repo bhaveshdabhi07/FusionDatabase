@@ -15,6 +15,7 @@
   [IsRemoveAttachment] [bit] NULL,
   [IsPushToMiDocs] [bit] NULL,
   [RequiresExpiryDate] [bit] NULL,
+  [RequiresManagerSignature] [bit] NOT NULL DEFAULT (0),
   CONSTRAINT [PK_DocumentConfigSubDetails] PRIMARY KEY CLUSTERED ([DocConfigSubDetailID])
 )
 ON [PRIMARY]

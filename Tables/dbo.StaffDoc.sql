@@ -12,6 +12,7 @@
   [DocumentTemplateID] [int] NULL,
   [ModifiedBy] [int] NULL,
   [ExpiryDate] [datetime] NULL,
+  [RequiresManagerSignature] [bit] NOT NULL DEFAULT (0),
   CONSTRAINT [PK_StaffDoc] PRIMARY KEY CLUSTERED ([StaffDocId])
 )
 ON [PRIMARY]
