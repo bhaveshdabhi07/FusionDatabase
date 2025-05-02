@@ -6,9 +6,16 @@ CREATE PROCEDURE [dbo].[SP_SickLeave_Note_Weekend_Check]
 	@LeaveStartDate datetime,
 	@LeaveEndDate datetime
 )
-
 AS
-
+/***************************************************************************
+Created by        :    
+Created date      :    
+Last modified by  :     Mubin Saiyed
+Last modified     :     2025/05/02
+Comments		  :		Removed Old Sat,Sun and public Holiday condition
+						and made new condition for Mon & Fri and consecutive
+					    day more than 2
+***************************************************************************/
 DECLARE @CountryID int = (Select LD.CountryID From LeaveProfileDetails LD Left Join Staff S ON LD.LeavedefaultID = S.LeaveProfileID where StaffID = @StaffID)
 DECLARE @RequiresSickNote bit = 0
 
@@ -34,13 +41,13 @@ BEGIN
 	SET @CallStartDate =DateAdd(Day,1,@CallStartDate)
 END
 
---2 Or More days
+--More than 2 days
 IF (DATEDIFF(day,@LeaveStartDate,@LeaveEndDate) >= 2)
 BEGIN
 Set @RequiresSickNote = 1
 END
 
---if any of the day range is  having SickNote enforcment
+--if any of the day range is having SickNote enforcment
 IF ((Select Count(SickNote) From @Call where SickNote=1)=1)
 BEGIN
 Set @RequiresSickNote = 1
