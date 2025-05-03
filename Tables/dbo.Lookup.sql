@@ -18,6 +18,7 @@
   [Order] [int] NULL,
   [Time] [time] NULL,
   [IsVerificationRequired] [bit] NOT NULL CONSTRAINT [DF_Lookup_IsVerificationRequired] DEFAULT (0),
+  [IsActive] [bit] NOT NULL DEFAULT (1),
   CONSTRAINT [PK_Lookups] PRIMARY KEY CLUSTERED ([LookupID])
 )
 ON [PRIMARY]
