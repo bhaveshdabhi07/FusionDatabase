@@ -8,9 +8,9 @@ AS
 /***************************************************************************      
 Created by        :    Bhavesh Dabhi      
 Created date      :    20/03/2024      
-Last modified by  :    Bhavesh Dabhi  
-Last modified     :    18/02/2025  
-Comments    :     Update Join for approver to StaffID
+Last modified by  :    Mubin  
+Last modified     :    10/04/2025  
+Comments    :     add lookup Name fields
 ***************************************************************************/      
 select       
 s.StaffID,      
@@ -21,7 +21,8 @@ s.Firstname,
 s.Surname,      
 s.NickName,      
 s.FullName,      
-s.title,      
+s.title,
+tt.Value TitleString,
 s.BirthDate,      
 s.DateCreated,      
 s.CreatedBy,      
@@ -34,10 +35,12 @@ s.TaxRefNo,
 s.TaxOffice,      
 s.PhysicallyDisabled,      
 s.NatureOfDisablity as NatureOfDisability,      
-s.ProcessBoardID,      
+s.ProcessBoardID, 
+pb.Value ProcessBoardName,
 s.ProcessStatusID,      
 s.Gender,      
-s.StaffSiloID,      
+s.StaffSiloID,
+ss.Value StaffSiloName,
 s.MaritalStatus,      
 s.SpouseName,      
 s.SpouseSurname,      
@@ -46,25 +49,33 @@ s.SpouseTelNo2,
 s.SpouseCellNo,      
 s.NoOfChildren,      
 s.StaffNum,      
-s.SupplierID,      
-s.position,      
-s.PositionTypeId as PositionType,      
+s.SupplierID,    
+sup.Company SupplierName,
+s.position,
+pt.Value PositionName,
+s.PositionTypeId as PositionType,
+psty.Value PositionTypeName,
 s.reviewername,      
 s.DateEmployed,      
 s.TerminationDate,      
 s.Cell,      
 s.BusCell,      
-s.OccCat,      
-s.OccLevel,      
+s.OccCat,
+oca.Value OccCatString,
+s.OccLevel,
+ocl.Value OccLevelString,
 s.Tel,      
 s.Ext,      
 s.Email,      
 s.BusinessEmail,      
 s.BusinessEmail2,      
-s.Departmentid,      
-s.JobDepartment,      
+s.Departmentid, 
+dv.Value DepartmentString,
+s.JobDepartment, 
+bu.Value JobDepartmentString,
 s.Ethnicity,      
-s.HRLocation,      
+s.HRLocation,
+loc.Value HRLocationName,
 s.JobDiscr,      
 s.isActive,      
 s.ispermanent,      
@@ -110,7 +121,8 @@ s.BranchName,
 s.BranchCode,      
 s.SwiftCode,      
 s.IBANNumber,      
-s.ProjectReportCategoryID as ProjectReportCatID,      
+s.ProjectReportCategoryID as ProjectReportCatID,   
+prc.Value ProjectReportCatString,
 s.StaffPicture as StaffPic,      
 s.isOther,      
 s.STIPerc,      
@@ -124,13 +136,18 @@ s.ContractType,
 s.Profile,      
 s.Maidenname as MaidenName,      
 s.PaypointID,      
-s.TerminationReason,      
+s.TerminationReason,
+tr.Value TerminationReasonString,
 s.NewEmployer,      
-s.SalaryRelated,      
-s.PermissionToContact,      
+s.SalaryRelated, 
+sr.Value SalaryRelatedString,
+s.PermissionToContact, 
+pc.Value PermissionToContactString,
 s.CoreTech,      
-s.SeniorityLevel,      
-s.Rehire,      
+s.SeniorityLevel,
+sl.Value SeniorityLevelString,
+s.Rehire,
+rh.Value RehireString,
 s.ReasonOfRegTermination,      
 s.ExpiryDate,      
 s.WorkPermitExpiryDate,      
@@ -138,15 +155,22 @@ s.Additional1,
 s.Additional2,  
 s.Additional3,  
 s.Additional4,  
-s.Additional5,  
+s.Additional5,
+add5.Value Additional5String,
 s.Additional6, 
-s.Additional7, 
-s.Additional8, 
-s.Additional9,  
-s.Additional10,  
-s.Additional11, 
-s.Additional12, 
-s.FunctionalDisciplineID,      
+add6.Value Additional6Name,
+s.Additional7,
+s.Additional8,
+s.Additional9,
+add9.Value Additional9Name,
+s.Additional10,
+add10.Value Additional10Name,
+s.Additional11,
+add11.Value Additional11Name,
+s.Additional12,
+add12.Value Additional12Name,
+s.FunctionalDisciplineID,
+fd.Value FunctionalDisciplineString,
 s.WorkPermitNo,      
 s.TrailerExpId,      
 s.HazchemExpId as HazchenExpId,      
@@ -170,7 +194,8 @@ s.ProvidentFundNumber,
 s.PanNumber,  
 s.IsSexualOffender,  
 s.MedicalAdditional1,  
-s.MedicalAdditional2,  
+s.MedicalAdditional2,
+mdad.Value MedicalAdditional2String,
 s.ForeignNationalID,  
 lg.Value as GenderName,  
 lms.Value as MaritalStatusName,  
@@ -185,8 +210,7 @@ lbt.Value as BloodTypeName,
 lwt.Value as WageTaxName,  
 lfn.Value as ForeignNationalName,  
 lci.Value as CountryOfIssueName,  
-lvt.Value as VisaTypeName  
-  
+lvt.Value as VisaTypeName    
 from Staff s      
 left join PerformanceMgmtKPA kpa on s.StaffID = kpa.StaffID      
 left join Users u on s.StaffID = u.StaffID      
@@ -196,7 +220,7 @@ left join Staff appr3 on s.Appr3 = appr3.StaffID
 left join Staff clappr1 on s.ClaimAppr1 = clappr1.StaffID      
 left join Staff clappr2 on s.ClaimAppr2 = clappr2.StaffID      
 left join Staff clappr3 on s.ClaimAppr3 = clappr3.StaffID   
-  
+left join Lookup pb on pb.LookupID = s.ProcessBoardID  
 left join Lookup lg on lg.LookupID = s.Gender  
 left join Lookup lms on lms.LookupID = s.MaritalStatus  
 left join Lookup lpd on lpd.LookupID = s.PhysicallyDisabled  
@@ -211,5 +235,30 @@ left join Lookup lwt on lwt.LookupID = s.WageTaxID
 left join Lookup lfn on lfn.LookupID = s.ForeignNationalID  
 left join Lookup lci on lci.LookupID = s.CountryOfIssue  
 left join Lookup lvt on lvt.LookupID = s.VisaTypeID  
+left join Lookup tt on tt.LookupID = s.title  
+left join Lookup ss on ss.LookupID = s.StaffSiloID  
+left join Lookup dv on dv.LookupID = s.Departmentid  
+left join Lookup pt on pt.LookupID = s.position  
+left join Lookup bu on bu.LookupID = s.JobDepartment  
+left join Lookup fd on fd.LookupID = s.FunctionalDisciplineID  
+left join Lookup prc on prc.LookupID = s.ProjectReportCategoryID  
+left join Lookup add5 on add5.LookupID = s.Additional5  
+left join Lookup add6 on add6.LookupID = s.Additional6  
+left join Lookup add9 on add9.LookupID = s.Additional9  
+left join Lookup add10 on add10.LookupID = s.Additional10  
+left join Lookup add11 on add11.LookupID = s.Additional11 
+left join Lookup add12 on add12.LookupID = s.Additional12
+left join Lookup loc on loc.LookupID = s.HRLocation
+left join Entity sup on sup.EntityID = s.SupplierID
+left join Lookup psty on psty.LookupID = s.PositionTypeId
+left join Lookup oca on oca.LookupID = s.OccCat
+left join Lookup ocl on ocl.LookupID = s.OccLevel
+left join Lookup mdad on mdad.LookupID = s.MedicalAdditional2
+left join LeaveProfileDetails lp on lp.LeavedefaultID = s.LeaveProfileID
+left join Lookup tr on tr.LookupID = s.TerminationReason
+left join Lookup sr on sr.LookupID = s.SalaryRelated
+left join Lookup pc on pc.LookupID = s.PermissionToContact
+left join Lookup sl on sl.LookupID = s.SeniorityLevel
+left join Lookup rh on rh.LookupID = s.Rehire
 where s.StaffID = @StaffID
 GO
