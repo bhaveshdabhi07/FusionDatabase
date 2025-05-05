@@ -2249,7 +2249,7 @@ UNION ALL
    '' as ModuleDetails,
 '' as ResolutionMethod
   from SMSLog s  
-  join Users usr  
+  left join Users usr  
    on usr.UserID= s.SMSUserID  
   WHERE  
    (@Module = 'Ticket' AND s.Module = 'Ticket' AND (s.DocID = @TicketID OR ISNULL(s.DocID,1) = ISNULL(@LinkedTicketID,0))) OR  
