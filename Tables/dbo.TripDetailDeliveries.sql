@@ -10,9 +10,11 @@
   [ReasonID] [int] NULL,
   [AODValue] [float] NULL,
   [IsSent] [bit] NULL,
+  [Comments] [varchar](max) NULL,
   PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
+TEXTIMAGE_ON [PRIMARY]
 GO
 
 ALTER TABLE [dbo].[TripDetailDeliveries]
