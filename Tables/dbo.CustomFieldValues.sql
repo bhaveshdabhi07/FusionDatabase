@@ -33,6 +33,7 @@
   [IsVerified] [bit] NOT NULL CONSTRAINT [DF_CustomFieldValues_IsVerified] DEFAULT (0),
   [VerifiedDate] [datetime] NULL,
   [VerifiedBy] [int] NULL,
+  [SignaturePublicID] [uniqueidentifier] NULL,
   CONSTRAINT [PK_CustomFieldValues] PRIMARY KEY CLUSTERED ([CustomFieldValueID])
 )
 ON [PRIMARY]

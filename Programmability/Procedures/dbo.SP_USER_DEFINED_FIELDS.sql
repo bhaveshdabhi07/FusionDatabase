@@ -62,7 +62,8 @@ WITH CustomFieldTable AS
 	cffv.ModifiedDate,
 	cffv.IsVerified,
 	cffv.VerifiedDate,
-	cffv.VerifiedBy
+	cffv.VerifiedBy,
+	cffv.SignaturePublicID
 	from CustomFieldValues cffv
 	where EntityID = @EntityID --does not use charindex anymore. VERY IMPORTANT, DO NOT CHANGE BACK, it will cost 10000% performance loss
 	AND (CapturedType = @FormID or @FormID is null)
