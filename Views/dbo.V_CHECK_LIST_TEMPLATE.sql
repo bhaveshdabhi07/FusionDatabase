@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE         View [dbo].[V_CHECK_LIST_TEMPLATE]
+CREATE View [dbo].[V_CHECK_LIST_TEMPLATE]
 AS
 select 
 chk.JobCheckListTemplateId,
@@ -21,6 +21,8 @@ chk.IsForceComment,
 chk.IsAppRequireImage,
 chk.PassedStatusID,
 chk.FailedStatusID,
+chk.PassedProcessFlowID,
+chk.FailedProcessFlowID,
 tp.Value as TypeName,
 st.Value as StatusName,
 subtp.Value as SubTypeName,
