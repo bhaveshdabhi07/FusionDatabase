@@ -6,7 +6,7 @@ CREATE FUNCTION [dbo].[SplitString]
       @Character CHAR(1)
 )
 RETURNS @Output TABLE (
-      Item NVARCHAR(1000)COLLATE Latin1_General_CI_AS
+      Item NVARCHAR(1000)
 )
 AS
 BEGIN
