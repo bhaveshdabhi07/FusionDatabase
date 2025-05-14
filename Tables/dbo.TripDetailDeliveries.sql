@@ -10,6 +10,7 @@
   [ReasonID] [int] NULL,
   [AODValue] [float] NULL,
   [IsSent] [bit] NULL,
+  [Comments] VARCHAR(8000) NULL,
   PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
