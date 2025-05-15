@@ -946,7 +946,7 @@ UNION ALL
    '' as Looup,
    '' AS SubSubType,
    ur.UserID as CreatedBy,  
-   'Copied Job('+CONVERT(varchar, lnkJob.ToDocID)+')' AS Description,  
+   IIF(lnkJob.FromDocID = @ProjectID,'Copied job('+CONVERT(varchar, lnkJob.ToDocID)+')','Copied from job('+CONVERT(varchar, lnkJob.FromDocID)+')') AS Description,  
    '' AS Subject,  
    prj.DateAdded as DateCreated,  
    prj.DateAdded as Expr4,    
@@ -970,7 +970,7 @@ UNION ALL
   ON lnkJob.ToDocID=prj.ProjectID
   LEFt JOIn Users ur  
    on prj.CreatedBy= ur.UserID  
-  WHERE isJob=1 and lnkJob.FromDocID = @ProjectID
+  WHERE isJob=1 and (lnkJob.FromDocID = @ProjectID OR lnkJob.ToDocID=@ProjectID)
 
    UNION ALL --BOOKING CREATED--  
   
