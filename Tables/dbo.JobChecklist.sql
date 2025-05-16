@@ -39,6 +39,7 @@
   [AnsweredByID] [int] NULL,
   [AnsweredDate] [datetime] NULL,
   [DocID] [int] NULL,
+  [FleetID] [int] NULL,
   CONSTRAINT [PK_JobChecklist] PRIMARY KEY CLUSTERED ([JobChecklistID])
 )
 ON [PRIMARY]
@@ -47,6 +48,10 @@ GO
 CREATE INDEX [IX_JobChecklist_ticketID]
   ON [dbo].[JobChecklist] ([TicketID])
   ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[JobChecklist]
+  ADD CONSTRAINT [FK_JobChecklist_Fleet] FOREIGN KEY ([FleetID]) REFERENCES [dbo].[FleetDetails] ([fleetID])
 GO
 
 ALTER TABLE [dbo].[JobChecklist]
