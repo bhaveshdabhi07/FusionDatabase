@@ -98,7 +98,7 @@ SET @Error = isnull(@Error,'') + char(13) +
 isnull((SELECT Top 1 'The following item does not have enough stock available: ' + DD.StockDescription FROM DEBTOR_DETAIL DD
 LEFT JOIN ( SELECT Sum(Qty * Ratio) as [inContainer],StockID, ContainerID, isnull(StockBatchID,0) as [StockBatchID],isnull(SerialNumber,0) as [SerialNumber]
 FROM AccStockControl
-WHERE  (DocType <> 'Dispatch Note' AND DocID <> @DocID )
+WHERE  (DocType <> 'Dispatch Note' OR DocID <> @DocID )
 Group By  StockID, ContainerID, isnull(StockBatchID,0),isnull(SerialNumber,0) ) SC
 ON DD.StockID = SC.StockID AND DD.ContainerID = SC.ContainerID AND isnull(DD.StockBatchid,0) = isnull(SC.StockBatchID,0)
 LEFT JOIN (SELECT StockID, IsTangible, RequiresScanning FROM AccStock) STK
@@ -116,7 +116,7 @@ Top 1 'The following item does not have enough stock available in the batch sele
 from Debtor_Detail DD
 Left Join (Select SUM(QTY * Ratio) as [InContainer], StockID, ContainerID, ISNULL(StockBatchID,0) as [StockBatchID], ISNULL(SerialNumber,0) as [SerialNumber]
 From AccStockControl
-Where (DocType <> 'Distpach Note' ANd DocID <> @DocID)
+Where (DocType <> 'Dispatch Note' OR DocID <> @DocID)
 Group By StockID, ContainerID, ISNULL(StockBatchID,0), ISNULL(SerialNumber,0) ) SC
 ON DD.StockID = SC.StockID AND DD.ContainerID = SC.ContainerID AND ISNULL(DD.StockBatchID,0) = ISNULL(SC.StockBatchID,0)
 Left Join (Select StockID, IsTangible, RequiresScanning, RequiresBatchNo From AccStock) STK
