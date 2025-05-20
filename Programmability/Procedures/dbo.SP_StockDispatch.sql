@@ -6,9 +6,9 @@ AS
 
 --Created by: Hal Fynn
 --Created date: 2016/02/05 09:39
---Last modified by: Jarod Hardouin
---Last modified: 2023/01/18 13:25
---Comments: Added a check for: 'Check if dispatch notice has already been completed'
+--Last modified by: Dylan
+--Last modified: 2025/05/18 19:40
+--Comments: fixed small tiny insignifigant issue with stock availability check
 
 
 SET ANSI_WARNINGS OFF
