@@ -7,6 +7,7 @@
   [Position] [int] NULL,
   [Alignment] [nvarchar](50) NULL,
   [WidthPerc] [float] NULL,
+  [HeaderAlignment] [varchar](50) NULL,
   CONSTRAINT [PK_AccPrintOutColumn] PRIMARY KEY CLUSTERED ([PrintoutColumnID])
 )
 ON [PRIMARY]
