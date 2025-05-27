@@ -4,6 +4,8 @@
   [Description] [nvarchar](max) NULL,
   [AddToEmail] [bit] NULL,
   [IsDefaultAddNew] [bit] NULL,
+  [TypeID] [int] NULL,
+  [Order] [int] NULL,
   CONSTRAINT [PK_Stationaries] PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
