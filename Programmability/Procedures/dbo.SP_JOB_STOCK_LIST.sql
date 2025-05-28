@@ -45,8 +45,8 @@ AS
 Created by        :     Bhavesh Dabhi
 Created date      :     2019/06/17
 Last modified by  :     Bhavesh Dabhi
-Last modified     :     2021/05/22
-Comments		  :		added filter for Show Canceled
+Last modified     :     2025/05/28
+Comments		  :		Changed the STatus variable name
 ***************************************************************************/
 
 DECLARE @PROJECT_DISPLAY varchar(500)
@@ -151,7 +151,7 @@ proj.ClientPO,
 js.StockCode,
 js.Qty as Qty,
 js.PriceEx as PriceEx,
-st.Value as JobStatus,
+st.Value as Status,
 proj.ProjectName as JobName,
 comp.Company as CompanyName,
 js.StockDescription,
