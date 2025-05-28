@@ -289,7 +289,7 @@ Insert Into @StatusTotals (StatusID, [Value],  [Count])
 Select
 	T.tStatus,
 	0 as [Value],
-	COUNT(T.tStatus) as [RecCount]
+	COUNT(isnull(T.tStatus,'')) as [RecCount]
 From Tickets T WITH(NOLOCK)
 Left Join (Select MAX(EntityContactID) as EntityContactID, TicketID From TicketContacts Group By TicketID) TC
 	ON T.TicketID = TC.TicketID
