@@ -96,12 +96,14 @@ BEGIN
 			WHEN Action = 'A' THEN 'Completed'
 			WHEN Action = 'S' THEN 'Submitted'
 			ELSE 'Pending' END) + '~' +  ISNULL(convert(varchar,(select top 1 Date from PerformanceContractStatus_Log where ContractID = pmcc.ID order by Date desc), 0),'') + '~' + Convert(varchar,ISNULL(pmcc.ContractType,0))
+			 + '~' + Convert(varchar,pmcc.CreateDate,0)
 			from PerformanceMgmtComplete pmcc 
 			 where Year = pc.Year and pmcc.UserId = pc.UserId and pmcc.Section = 1 and ISNULL(pmcc.ContractType,0) = ISNULL(pc.ContractType,0) order by pmcc.CreateDate desc),'Pending') as Contract,
 			ISNULL((select TOP 1 (CASE 
 			WHEN Action = 'A' THEN 'Completed'
 			WHEN Action = 'S' THEN 'Submitted'
 			ELSE 'Pending' END) + '~' +  ISNULL(convert(varchar,(select top 1 Date from PerformanceContractStatus_Log where ContractID = pmci.ID order by Date desc), 0),'') + '~' + Convert(varchar,ISNULL(pmci.ContractType,0))
+			+ '~' + Convert(varchar,pmci.CreateDate,0)
 			from PerformanceMgmtComplete pmci
 			 where Year = pc.Year and pmci.UserId = pc.UserId and pmci.Section = 2 and ISNULL(pmci.ContractType,0) = ISNULL(pc.ContractType,0) order by pmci.CreateDate desc),'Pending') as Interim,
 			ISNULL((select TOP 1 (CASE 
@@ -110,6 +112,7 @@ BEGIN
 			WHEN Action = 'S' AND @EnableFinalEvaluation = 'TRUE' THEN 'Employee Submitted'
 			WHEN Action = 'PA' AND @EnableFinalEvaluation = 'TRUE' THEN 'Pending Approval'
 			ELSE 'Pending' END) + '~' +  ISNULL(convert(varchar,(select top 1 Date from PerformanceContractStatus_Log where ContractID = pmcf.ID order by Date desc), 0),'') + '~' + Convert(varchar,ISNULL(pmcf.ContractType,0))
+			+ '~' + Convert(varchar,pmcf.CreateDate,0)
 			from PerformanceMgmtComplete pmcf
 			 where Year = pc.Year and pmcf.UserId = pc.UserId and pmcf.Section = 3 and ISNULL(pmcf.ContractType,0) = ISNULL(pc.ContractType,0) order by pmcf.CreateDate desc),'Pending') as Finally,
 			STUFF((SELECT ', ' + (pu.Firstname+' '+ pu.Surname) FROM Users pu join PerformanceMgmtTeam ptu on pu.UserID = ptu.ProviderUserID
@@ -203,12 +206,14 @@ BEGIN
 				WHEN Action = 'A' THEN 'Completed'
 				WHEN Action = 'S' THEN 'Submitted'
 				ELSE 'Pending' END) + '~' +  ISNULL(convert(varchar,(select top 1 Date from PerformanceContractStatus_Log where ContractID = pmcc.ID order by Date desc), 0),'') + '~' + Convert(varchar,ISNULL(pmcc.ContractType,0))
+							 + '~' + Convert(varchar,pmcc.CreateDate,0)
 				from PerformanceMgmtComplete pmcc 
 				 where Year = pc.Year and pmcc.UserId = pc.UserId and pmcc.Section = 1 and ISNULL(pmcc.ContractType,0) = ISNULL(pc.ContractType,0) order by pmcc.CreateDate desc),'Pending') as Contract,
 				ISNULL((select TOP 1 (CASE 
 				WHEN Action = 'A' THEN 'Completed'
 				WHEN Action = 'S' THEN 'Submitted'
 				ELSE 'Pending' END) + '~' +  ISNULL(convert(varchar,(select top 1 Date from PerformanceContractStatus_Log where ContractID = pmci.ID order by Date desc), 0),'') + '~' + Convert(varchar,ISNULL(pmci.ContractType,0))
+							 + '~' + Convert(varchar,pmci.CreateDate,0)
 				from PerformanceMgmtComplete pmci
 				 where Year = pc.Year and pmci.UserId = pc.UserId and pmci.Section = 2 and ISNULL(pmci.ContractType,0) = ISNULL(pc.ContractType,0) order by pmci.CreateDate desc),'Pending') as Interim,
 				ISNULL((select TOP 1 (CASE 
@@ -217,6 +222,7 @@ BEGIN
 				WHEN Action = 'S' AND @EnableFinalEvaluation = 'TRUE' THEN 'Employee Submitted'
 				WHEN Action = 'PA' AND @EnableFinalEvaluation = 'TRUE' THEN 'Pending Approval'
 				ELSE 'Pending' END) + '~' +  ISNULL(convert(varchar,(select top 1 Date from PerformanceContractStatus_Log where ContractID = pmcf.ID order by Date desc), 0),'') + '~' + Convert(varchar,ISNULL(pmcf.ContractType,0))
+							 + '~' + Convert(varchar,pmcf.CreateDate,0)
 				from PerformanceMgmtComplete pmcf
 				 where Year = pc.Year and pmcf.UserId = pc.UserId and pmcf.Section = 3 and ISNULL(pmcf.ContractType,0) = ISNULL(pc.ContractType,0) order by pmcf.CreateDate desc),'Pending') as Finally,
 				STUFF((SELECT ', ' + (pu.Firstname+' '+ pu.Surname) FROM Users pu join PerformanceMgmtTeam ptu on pu.UserID = ptu.ProviderUserID
@@ -310,12 +316,14 @@ BEGIN
 				WHEN Action = 'A' THEN 'Completed'
 				WHEN Action = 'S' THEN 'Submitted'
 				ELSE 'Pending' END) + '~' +  ISNULL(convert(varchar,(select top 1 Date from PerformanceContractStatus_Log where ContractID = pmcc.ID order by Date desc), 0),'') + '~' + Convert(varchar,ISNULL(pmcc.ContractType,0))
+				+ '~' + Convert(varchar,pmcc.CreateDate,0)
 				from PerformanceMgmtComplete pmcc 
 				 where Year = pc.Year and pmcc.UserId = pc.UserId and pmcc.Section = 1 and ISNULL(pmcc.ContractType,0) = ISNULL(pc.ContractType,0) order by pmcc.CreateDate desc),'Pending') as Contract,
 				ISNULL((select TOP 1 (CASE 
 				WHEN Action = 'A' THEN 'Completed'
 				WHEN Action = 'S' THEN 'Submitted'
 				ELSE 'Pending' END) + '~' +  ISNULL(convert(varchar,(select top 1 Date from PerformanceContractStatus_Log where ContractID = pmci.ID order by Date desc), 0),'') + '~' + Convert(varchar,ISNULL(pmci.ContractType,0))
+				+ '~' + Convert(varchar,pmci.CreateDate,0)
 				from PerformanceMgmtComplete pmci
 				 where Year = pc.Year and pmci.UserId = pc.UserId and pmci.Section = 2 and ISNULL(pmci.ContractType,0) = ISNULL(pc.ContractType,0) order by pmci.CreateDate desc),'Pending') as Interim,
 				ISNULL((select TOP 1 (CASE 
@@ -324,6 +332,7 @@ BEGIN
 				WHEN Action = 'S' AND @EnableFinalEvaluation = 'TRUE' THEN 'Employee Submitted'
 				WHEN Action = 'PA' AND @EnableFinalEvaluation = 'TRUE' THEN 'Pending Approval'
 				ELSE 'Pending' END) + '~' +  ISNULL(convert(varchar,(select top 1 Date from PerformanceContractStatus_Log where ContractID = pmcf.ID order by Date desc), 0),'') + '~' + Convert(varchar,ISNULL(pmcf.ContractType,0))
+				+ '~' + Convert(varchar,pmcf.CreateDate,0)
 				from PerformanceMgmtComplete pmcf
 				 where Year = pc.Year and pmcf.UserId = pc.UserId and pmcf.Section = 3 and ISNULL(pmcf.ContractType,0) = ISNULL(pc.ContractType,0) order by pmcf.CreateDate desc),'Pending') as Finally,
 				STUFF((SELECT ', ' + (pu.Firstname+' '+ pu.Surname) FROM Users pu join PerformanceMgmtTeam ptu on pu.UserID = ptu.ProviderUserID
