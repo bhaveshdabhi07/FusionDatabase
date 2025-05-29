@@ -29,7 +29,9 @@ SELECT * into #Messaging from
     M.SendTo,
 	M.FromDocType,
 	M.IsSent,
-	'M' as Type
+	'M' as Type,
+	(CASE WHEN M.SendSMS = 1 THEN M.MessageBody ELSE M.MessageSubject END) as MessageSubject,
+	ISNULL(M.SendSMS,0) as IsSMS
 FROM Messaging M
 WHERE (@Sent = 0 AND ISNULL(M.IsSent,0) = 0)
     AND ((@StartDate is null and  @EndDate is null) or (CAST(M.DateCreated as date) >= CAST(@StartDate as date) AND CAST(M.DateCreated as date) <= CAST(@EndDate as date)))
@@ -44,7 +46,9 @@ SELECT
     MA.SendTo,
 	MA.FromDocType,
 	MA.IsSent,
-	'MA' as Type
+	'MA' as Type,
+	(CASE WHEN MA.SendSMS = 1 THEN MA.MessageBody ELSE MA.MessageSubject END) as MessageSubject,
+	ISNULL(MA.SendSMS,0) as IsSMS
 FROM Messaging_Archive MA
 WHERE @Sent = 1
     AND ((@StartDate is null and  @EndDate is null) or (CAST(MA.LastAttemptDate as date) >= CAST(@StartDate as date) AND CAST(MA.LastAttemptDate as date) <= CAST(@EndDate as date)))
@@ -63,16 +67,20 @@ THEN FromDocType END ASC,
   CASE WHEN @SortBy = 1 AND @SortOrder = 'desc'    
 THEN FromDocType END DESC,   
 CASE WHEN @SortBy = 2 AND @SortOrder = 'asc'    
-THEN Date END ASC,    
+THEN MessageSubject END ASC,    
   CASE WHEN @SortBy = 2 AND @SortOrder = 'desc'    
-THEN Date END DESC,
+THEN MessageSubject END DESC,
 CASE WHEN @SortBy = 3 AND @SortOrder = 'asc'    
-THEN IsSent END ASC,    
+THEN Date END ASC,    
   CASE WHEN @SortBy = 3 AND @SortOrder = 'desc'    
-THEN IsSent END DESC,
+THEN Date END DESC,
 CASE WHEN @SortBy = 4 AND @SortOrder = 'asc'    
-THEN SendTo END ASC,    
+THEN IsSent END ASC,    
   CASE WHEN @SortBy = 4 AND @SortOrder = 'desc'    
+THEN IsSent END DESC,
+CASE WHEN @SortBy = 5 AND @SortOrder = 'asc'    
+THEN SendTo END ASC,    
+  CASE WHEN @SortBy = 5 AND @SortOrder = 'desc'    
 THEN SendTo END DESC
 OFFSET     @Start ROWS       -- skip 10 rows    
 FETCH NEXT @Length ROWS ONLY    
