@@ -21,9 +21,9 @@ BEGIN
 --------------------------------------------  
 --Created By		:   
 --Created Date		:  
---Modified by	: 	dylan
---Last modified :	2025/02/14	
---Comments		:	Changed job role function
+--Modified by	: 	Jarod Hardouin
+--Last modified :	2025/05/29
+--Comments		:	Blanked out the reference value for Immploy at Kirstens request
 --------------------------------------------  
 
 if @Length = -1 Set @Length = 9223372036854775807 
@@ -99,7 +99,7 @@ Select
 	Convert(decimal(18,2),ISNULL(SB.TotalHours,ISNULL(SB.Hours,0))) as Hours,
 	SB.StatusID,
 	(CASE WHEN isNumeric(ISNULL(SHT.info,0)) != 0 THEN CAST(SHT.info as bigint) ELSE null END) as StockID,
-	SB.Reference,
+	'' as [Reference],
 	SC.PONumber,
 	E.accountnum as AccountNo,
 	T.TimesheetID,
