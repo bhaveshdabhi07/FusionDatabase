@@ -8,7 +8,7 @@ AS
 --Created date: 2016/02/05 09:39
 --Last modified by: Dylan
 --Last modified: 2025/05/18 19:40
---Comments: fixed small tiny insignifigant issue with stock availability check
+--Comments: fixed small tiny insignificant issue with stock availability check
 
 
 SET ANSI_WARNINGS OFF
