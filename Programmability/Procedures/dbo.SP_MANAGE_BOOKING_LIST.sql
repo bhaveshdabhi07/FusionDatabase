@@ -100,6 +100,45 @@ DECLARE @BookedStatusID varchar(10) = (select SettingValue from SystemSetting wh
  join LookupDivision ld on lk.LookupID=ld.LookupID
   where Class='StaffJobRoles' and isnull(@DivisionIDs,'')!='' and CharIndex(',' + convert(varchar,ld.DivisionID) +',' ,  ',' + @DivisionIDs + ',') > 0  
   
+-- NEW: Create base bookings table to store IDs without status filter
+IF OBJECT_ID(N'tempdb..#BaseBookings', 'U') IS NOT NULL BEGIN DROP TABLE #BaseBookings END
+CREATE TABLE #BaseBookings (StaffCalendarID INT PRIMARY KEY)
+
+-- Populate base bookings with all non-status filters
+INSERT INTO #BaseBookings (StaffCalendarID)
+SELECT DISTINCT sc.StaffCalendarID
+FROM StaffCalendar sc    
+LEFT JOIN Entity e ON sc.EntityID = e.EntityID    
+LEFT JOIN EntityContact ec ON sc.EntityContactID = ec.EntityContactID    
+LEFT JOIN EntityContact dc ON sc.DepartmentContactID = dc.EntityContactID    
+LEFT JOIN Projects p ON sc.JobID = p.ProjectID    
+WHERE (@Company IS NULL OR ISNULL(e.Company,'') LIKE '%' + @Company + '%')    
+AND (@ContactDetails IS NULL OR ISNULL(ec.FirstName + ' ' + ec.Surname,'') LIKE '%' + @ContactDetails + '%')    
+AND (@Assignee IS NULL OR sc.StaffCalendarID IN (SELECT StaffCalendarID FROM #StaffCalIDs))    
+AND (@ShiftTypeIDs IS NULL OR sc.StaffCalendarID IN (SELECT StaffCalendarID FROM #StaffCalIDs))    
+AND (@FromDate IS NULL OR CAST(sc.StartDate AS DATE) >= CAST(@FromDate AS DATE))    
+AND (@ToDate IS NULL OR CAST(sc.EndDate AS DATE) <= CAST(@ToDate AS DATE))    
+AND (@CreatedByStartDate IS NULL OR CAST(sc.DateCreated AS DATE) >= CAST(@CreatedByStartDate AS DATE))    
+AND (@CreatedByEndDate IS NULL OR CAST(sc.DateCreated AS DATE) <= CAST(@CreatedByEndDate AS DATE))    
+AND (@StaffCalendarIDs IS NULL OR CHARINDEX(',' + CONVERT(VARCHAR, sc.StaffCalendarID) + ',', ',' + @StaffCalendarIDs + ',') > 0)    
+AND (@JobRoleIDs IS NULL OR CHARINDEX(',' + CONVERT(VARCHAR, sc.JobRoleID) + ',', ',' + @JobRoleIDs + ',') > 0)    
+AND (@Types IS NULL OR CHARINDEX(',' + CONVERT(VARCHAR, sc.StaffCalendarTypeID) + ',', ',' + @Types + ',') > 0)    
+AND (@CreatedBy IS NULL OR CHARINDEX(',' + CONVERT(VARCHAR, sc.CreatedBy) + ',', ',' + @CreatedBy + ',') > 0)    
+AND (@JobName IS NULL OR ISNULL(p.JobCode,'') LIKE '%' + @JobName + '%' OR ISNULL(p.ProjectNum,'') LIKE '%' + @JobName + '%' OR ISNULL(p.ProjectName,'') LIKE '%' + @JobName + '%')    
+AND (@StaffName IS NULL OR sc.StaffCalendarID IN (SELECT StaffCalendarID FROM #StaffCalIDs))    
+AND (@CellNo IS NULL OR sc.StaffCalendarID IN (SELECT StaffCalendarID FROM #StaffCalIDs))    
+AND (@IDNumber IS NULL OR sc.StaffCalendarID IN (SELECT StaffCalendarID FROM #StaffCalIDs))    
+AND (@StaffCode IS NULL OR sc.StaffCalendarID IN (SELECT StaffCalendarID FROM #StaffCalIDs)) 
+AND (@DivisionIDs IS NULL OR sc.JobRoleID IN (SELECT JobRoleID FROM #DivisionRoleIDs)) 
+AND (@Wildcard IS NULL 
+    OR ISNULL(e.Company,'') LIKE '%' + @Wildcard + '%' 
+    OR ISNULL(ec.FirstName + ' ' + ec.Surname,'') LIKE '%' + @Wildcard + '%' 
+    OR ISNULL(sc.Description,'') LIKE '%' + @Wildcard + '%' 
+    OR ISNULL(sc.PONumber,'') LIKE '%' + @Wildcard + '%' 
+    OR CAST(sc.StaffCalendarID AS VARCHAR(10)) LIKE '%' + @Wildcard + '%'
+    OR sc.StaffCalendarID IN (SELECT StaffCalendarID FROM #StaffCalIDs))
+AND (@EntityID IS NULL OR sc.EntityID = @EntityID)
+
  Declare @Count int    
   IF OBJECT_ID(N'tempdb..#BookingList', 'U') IS NOT NULL BEGIN DROP TABLE #BookingList END    
  CREATE TABLE #BookingList    
@@ -168,37 +207,15 @@ DECLARE @BookedStatusID varchar(10) = (select SettingValue from SystemSetting wh
   (CASE WHEN CAST(@BookedStatusID as int) = sc.StaffCalendarStatusID THEN 1 ELSE 0 END) as IsBooked,
   sc.DateCreated as CreatedDate
  from StaffCalendar sc    
+ INNER JOIN #BaseBookings bb ON sc.StaffCalendarID = bb.StaffCalendarID -- Join with base bookings
  left join Entity e on sc.EntityID= e.EntityID    
  left join EntityContact ec on sc.EntityContactID = ec.EntityContactID    
  left join Lookup l on sc.StaffCalendarStatusID = l.LookupID    
  left join Lookup t on sc.StaffCalendarTypeID = t.LookupID  
  left join EntityContact dc on sc.DepartmentContactID = dc.EntityContactID    
  left join Projects p on sc.JobID= p.ProjectID    
- where (@Company is null or ISNULL(e.Company,'') like '%'+ @Company + '%')    
- and (@ContactDetails is null or ISNULL(ec.FirstName + ' ' + ec.Surname,'') like '%'+ @ContactDetails + '%')    
- and (@Status is null or CharIndex(',' + convert(varchar,sc.StaffCalendarStatusID) +',' ,  ',' + @Status + ',') > 0)    
- and (@Assignee is null or sc.StaffCalendarID IN (select StaffCalendarID from #StaffCalIDs))    
- and (@ShiftTypeIDs is null or sc.StaffCalendarID IN (select StaffCalendarID from #StaffCalIDs))    
- and (@FromDate is null or CAST(sc.StartDate as date) >= CAST(@FromDate as date))    
- and (@ToDate is null or CAST(sc.EndDate as date) <= CAST(@ToDate as date))    
- and (@CreatedByStartDate is null or CAST(sc.DateCreated as date) >= CAST(@CreatedByStartDate as date))    
- and (@CreatedByEndDate is null or CAST(sc.DateCreated as date) <= CAST(@CreatedByEndDate as date))    
- and (@StaffCalendarIDs is null or CharIndex(',' + convert(varchar,sc.StaffCalendarID) +',' ,  ',' + @StaffCalendarIDs + ',') > 0)    
- and (@JobRoleIDs is null or CharIndex(',' + convert(varchar,sc.JobRoleID) +',' ,  ',' + @JobRoleIDs + ',') > 0)    
- and (@Types is null or CharIndex(',' + convert(varchar,sc.StaffCalendarTypeID) +',' ,  ',' + @Types + ',') > 0)    
- and (@CreatedBy is null or CharIndex(',' + convert(varchar,sc.CreatedBy) +',' ,  ',' + @CreatedBy + ',') > 0)    
- AND (@JobName is null or ISNULL(p.JobCode,'') like '%'+ @JobName + '%' or ISNULL(p.ProjectNum,'') like '%'+ @JobName + '%' or ISNULL(p.ProjectName,'') like '%'+ @JobName + '%')    
- and (@StaffName is null or sc.StaffCalendarID IN (select StaffCalendarID from #StaffCalIDs))    
- and (@CellNo is null or sc.StaffCalendarID IN (select StaffCalendarID from #StaffCalIDs))    
- and (@IDNumber is null or sc.StaffCalendarID IN (select StaffCalendarID from #StaffCalIDs))    
- and (@StaffCode is null or sc.StaffCalendarID IN (select StaffCalendarID from #StaffCalIDs)) 
- and (@DivisionIDs is null or sc.JobRoleID IN (select JobRoleID from #DivisionRoleIDs)) 
- and (@Wildcard is null or ISNULL(e.Company,'') like '%'+ @Wildcard + '%' or ISNULL(ec.FirstName + ' ' + ec.Surname,'') like '%'+ @Wildcard + '%' or ISNULL(l.Value,'') like '%'+ @Wildcard + '%'
-  or ISNULL(t.Value,'') like '%'+ @Wildcard + '%' or ISNULL(dc.FirstName + ' ' + dc.Surname,'') like '%'+ @Wildcard + '%'
-   or ISNULL(p.ProjectName,'') like '%'+ @Wildcard + '%' or ISNULL(p.ProjectNum,'') like '%'+ @Wildcard + '%' or ISNULL(p.JobCode,'') like '%'+ @Wildcard + '%'
-    or ISNULL(sc.Description,'') like '%'+ @Wildcard + '%' or ISNULL(sc.PONumber,'') like '%'+ @Wildcard + '%' or Cast(sc.StaffCalendarID as varchar(10)) like '%'+ @Wildcard + '%'
-	 or sc.StaffCalendarID IN (select StaffCalendarID from #StaffCalIDs))
- and (@EntityID is null or sc.EntityID=@EntityID)
+ where 
+    (@Status is null or CharIndex(',' + convert(varchar,sc.StaffCalendarStatusID) +',' ,  ',' + @Status + ',') > 0)    
     
  select @Count=COUNT(ts.StaffCalendarID) from #BookingList ts    
     
@@ -291,21 +308,23 @@ DECLARE @BookedStatusID varchar(10) = (select SettingValue from SystemSetting wh
  where RoleID=@RoleID and ClassType='BookingStatus' and isListStatus=1 AND ISNULL(isHidden,0) = 0    
  END    
     
- select SL.StatusID,    
- CONVERT(decimal(18,2),ISNULL(SLCOUNT.Value, 0)) as Value,    
- SL.Status as Status,ISNULL(SLCOUNT.Count, 0) as Count,    
- REPLACE(ISNULL(SVC.Color,''),'','#333') AS Color,ISNULL(SVC.Position, 0) as Position from     
- (select LookupID as  StatusID,0 as Count, Value as Status,0 as Value from lookup where Class='BookingStatus'    
- ) SL    
- JOIN @StatusViewColumn SVC    
- ON SL.StatusID = SVC.StatusID    
- lEFT JOIN     
- (Select Count(bl.StaffCalendarStatusID) as Count    
- ,SUM(bl.TotalStaff) as Value,bl.StatusName as Status     
- from #BookingList bl    
- Group by StatusName)    
-  SLCOUNT    
- ON SL.Status COLLATE DATABASE_DEFAULT =SLCOUNT.Status COLLATE DATABASE_DEFAULT
+ -- UPDATED STATUS COUNTS: Use base bookings instead of filtered list
+ select 
+    SVC.StatusID,
+    CONVERT(decimal(18,2), ISNULL(SUM(TotalStaff), 0)) as Value,
+    lk.Value as Status,
+    COUNT(bb.StaffCalendarID) as Count,
+    REPLACE(ISNULL(SVC.Color,''),'','#333') AS Color,
+    ISNULL(SVC.Position, 0) as Position 
+ from @StatusViewColumn SVC
+ INNER JOIN Lookup lk ON SVC.StatusID = lk.LookupID
+ LEFT JOIN (
+    SELECT sc.StaffCalendarID, sc.StaffCalendarStatusID, 
+           (SELECT COUNT(*) FROM StaffBookingMapping WHERE StaffCalendarID = sc.StaffCalendarID) AS TotalStaff
+    FROM StaffCalendar sc
+    INNER JOIN #BaseBookings bb ON sc.StaffCalendarID = bb.StaffCalendarID
+ ) bb ON SVC.StatusID = bb.StaffCalendarStatusID
+ GROUP BY SVC.StatusID, lk.Value, SVC.Color, SVC.Position
  order by SVC.Position    
 END
 GO
