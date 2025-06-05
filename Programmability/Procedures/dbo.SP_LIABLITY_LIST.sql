@@ -83,7 +83,15 @@ THEN DocStatus END DESC
 OFFSET     @Start ROWS       -- skip 10 rows    
 FETCH NEXT @Length ROWS ONLY    
     
-  
+select lm.DocID,lm.DocStatus,lm.OriginalCapitalBalance
+into #LiabilityMaster_Unfiltered
+from LIABILITY_MASTER lm
+left join Entity ent on lm.EntityID=ent.EntityID
+where (isnull(@CompanyName,'')='' OR ent.Company like '%'+@CompanyName+'%') 
+and (@FromDate IS NULL OR CAST(lm.OriginalStartDate as date) >= CAST(@FromDate as date))
+and (@ToDate IS NULL OR CAST(lm.OriginalEndDate as date) <= CAST(@ToDate as date))
+and (isnull(@DocIDs,'')='' OR CharIndex(',' + convert(varchar,lm.DocID) +',' ,  ',' + @DocIDs + ',') > 0)
+    
 select l.Value Status,lCount.Count,0 TotalIncl,lCount.TotalExcl
 into #StatusSummary
 from lookup l    
@@ -92,7 +100,7 @@ Select Count(lm.DocID) as Count,
 0 as TotalIncl,    
 Sum(isnull(lm.OriginalCapitalBalance,0)) as TotalExcl,
 lm.DocStatus as Status     
-from #LiabilityMaster lm    
+from #LiabilityMaster_Unfiltered lm    
 Group by lm.DocStatus    
 ) lCount    
 ON l.Value=lCount.Status    

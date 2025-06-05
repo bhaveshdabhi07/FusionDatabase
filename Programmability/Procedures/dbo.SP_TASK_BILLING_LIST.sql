@@ -26,7 +26,7 @@ AS
 
 IF @Length = -1 Set @Length = 2147483647
 
-SELECT * INTO #TSDetails
+SELECT * INTO #TSDetailsAll
 FROM
 (
 select
@@ -75,15 +75,16 @@ LEFT JOIN AccStock stk on T.StockID = stk.StockID
 WHERE 
 (@CompanyName IS NULL OR isnull(e.Company,'') like  '%' +isnull(@CompanyName,'')  + '%')
 AND (@BillingItem IS NULL OR isnull(stk.StockCode,'') like  '%' +isnull(@BillingItem,'')  + '%' OR isnull(stk.StockDescription,'') like  '%' + isnull(@BillingItem,'')  + '%')
-AND (@StatusList IS NULL OR CHARINDEX( ','+ convert(varchar,isnull(T.StatusID,0)) + ',' , ',' + isnull(@StatusList,'') + ',',0)  > 0)
 AND (@Period IS NULL OR CHARINDEX( ','+ convert(varchar,isnull(T.BillingPeriodID,0)) + ',' , ',' + isnull(@Period,'') + ',',0)  > 0)
 AND (@TaskBillingIDs IS NULL OR CHARINDEX( ','+ convert(varchar,isnull(T.TaskBillingID,0)) + ',' , ',' + isnull(@TaskBillingIDs,'') + ',',0)  > 0)
 AND (@CreatedBy IS NULL OR CHARINDEX( ','+ convert(varchar,isnull(T.CreatedBy,0)) + ',' , ',' + isnull(@CreatedBy,'') + ',',0)  > 0)
 AND (@FromDate IS NULL OR CAST(T.DateCreated as DATE) >= CAST(@FromDate as DATE))
 AND (@ToDate IS NULL OR CAST(T.DateCreated as DATE) <= CAST(@ToDate as DATE))
+)A
 
-)A                          
-
+SELECT * INTO #TSDetails
+FROM #TSDetailsAll
+WHERE (@StatusList IS NULL OR CHARINDEX( ','+ convert(varchar,isnull(StatusID,0)) + ',' , ',' + isnull(@StatusList,'') + ',',0)  > 0)
 /******************************************************************************************
 Get the timesheet details:
 ******************************************************************************************/
@@ -186,7 +187,7 @@ L.[Value] as [Status],
 isnull(T.RecCount,0)
 FROM [Lookup] L
 LEFT JOIN ( SELECT T.StatusID, Sum(isnull(T.TotalCost,0)) as [Value], T.[StatusName] , Count(T.StatusID) as [RecCount]
-FROM #TSDetails T
+FROM #TSDetailsAll T
 GROUP BY T.StatusID, T.[StatusName]
 ) T
 ON L.LookupID = T.StatusID
@@ -195,8 +196,7 @@ WHERE L.[Class] = 'TaskBillingStatus'
 --Get Total time
 INSERT INTO @StatusTotals ([StatusID], [Value], [Status], [Count])
 SELECT 0, Sum(isnull(T.TotalCost,0)) as [Value], 'Total' , Count(T.StatusID) as [RecCount]
-FROM #TSDetails T
-
+FROM #TSDetailsAll T
 
 Declare @StatusViewColumn Table
 (
@@ -233,4 +233,5 @@ SELECT * FROM @StatusTotals ORDER BY Position
 Clean up:
 ******************************************************************************************/
 DROP TABLE #TSDetails
+DROP TABLE #TSDetailsAll
 GO

@@ -52,7 +52,7 @@ Begin
 --DECLARE @StaffIDs as varchar(max) = ''
   
 DROP TABLE IF Exists #LeaveList  
-  
+
   
 CREATE TABLE #LeaveList  
 (  
@@ -108,7 +108,87 @@ Appr1Name nvarchar(max),
 Appr2Name nvarchar(max),  
 Appr3Name nvarchar(max)  
 )  
-  
+
+DROP TABLE IF EXISTS #StatusCounts
+CREATE TABLE #StatusCounts (
+    Status NVARCHAR(MAX),
+    Count INT,
+    Value DECIMAL(18,2)
+)
+
+INSERT INTO #StatusCounts
+SELECT 
+    LeaveStatus,
+    COUNT(*) as Count,
+    SUM(CASE WHEN isGranted = 1 THEN ISNULL(NoDaysTaken,0) ELSE 0 END) as Value
+FROM (
+    SELECT 
+        lv.LeaveID,
+        ISNULL(lv.NoDaysTaken,0) as NoDaysTaken,
+        lv.isGranted,
+        lv.IsRejected,
+        CASE  
+            WHEN ((lv.isGranted is null or lv.isGranted = 0) and (lv.IsRejected is null or lv.IsRejected = 0))  
+            THEN 'Pending'  
+            WHEN (lv.isGranted = 1 and (lv.IsRejected is null or lv.IsRejected = 0))  
+            THEN 'Approved'  
+            WHEN ((lv.isGranted is null OR lv.isGranted = 0) and lv.IsRejected = 1)  
+            THEN 'Rejected'  
+            ELSE '' 
+        END as LeaveStatus
+    FROM Leave lv  
+    JOIN Staff sf ON lv.UserID = sf.StaffID  
+    LEFT JOIN Lookup div ON sf.Departmentid = div.LookupID  
+    LEFT JOIN Lookup bu ON sf.JobDepartment = bu.LookupID  
+    LEFT JOIN Staff Ap1 ON lv.Appr1 = ap1.StaffID  
+    LEFT JOIN Staff Ap2 ON lv.Appr2 = ap2.StaffID  
+    LEFT JOIN Staff Ap3 ON lv.Appr3 = ap3.StaffID  
+    WHERE sf.isActive='true'  
+        AND (@DateFrom IS NULL OR CAST(lv.StartDate as date) >= CAST(@DateFrom as date))  
+        AND (@DateTo IS NULL OR CAST(lv.EndDate as date) <= CAST(@DateTo as date))  
+        AND (@CreatedDateFrom IS NULL OR CAST(lv.DateCreated as date) >= CAST(@CreatedDateFrom as date))  
+        AND (@CreatedDateTo IS NULL OR CAST(lv.DateCreated as date) <= CAST(@CreatedDateTo as date))  
+        AND (@StaffName IS NULL OR (ISNULL(sf.Firstname+' ','')+ISNULL(sf.Surname,'')) like '%'+ @StaffName + '%')  
+        AND (@Approver IS NULL OR (ISNULL(Ap1.Firstname+' ','')+ISNULL(Ap1.Surname,'')) like '%'+ @Approver + '%' OR  
+            (ISNULL(Ap2.Firstname+' ','')+ISNULL(Ap2.Surname,'')) like '%'+ @Approver + '%' OR  
+            (ISNULL(Ap3.Firstname+' ','')+ISNULL(Ap3.Surname,'')) like '%'+ @Approver + '%')  
+        AND (@LeaveTypeIDs is null or @LeaveTypeIDs = '' OR CharIndex(',' + convert(varchar,lv.LeaveTypeID ) +',' ,  ',' + @LeaveTypeIDs + ',') > 0)  
+        AND (@DivisionIDs is null or @DivisionIDs = '' OR CharIndex(',' + convert(varchar,lv.DivID ) +',' ,  ',' + @DivisionIDs + ',') > 0)  
+        AND (@BusinessUnit is null or @BusinessUnit = '' OR CharIndex(',' + convert(varchar,bu.LookupID ) +',' ,  ',' + @BusinessUnit + ',') > 0)  
+        AND (@LeaveIDs is null or @LeaveIDs = '' OR CharIndex(',' + convert(varchar,lv.LeaveID ) +',' ,  ',' + @LeaveIDs + ',') > 0)  
+        AND (@StaffIDs is null or @StaffIDs = '' OR CharIndex(',' + convert(varchar,lv.UserID ) +',' ,  ',' + @StaffIDs + ',') > 0)  
+        AND (@IsAdmin =1 or ((lv.UserID in  
+            (select usr.STaffID from Users usr  
+            where usr.UserID IN (select UserID from OnlineLeaveApproval where ForUserID = @UserID)  
+            or UserID = @UserID))))
+) FilteredLeaves
+GROUP BY LeaveStatus
+
+INSERT INTO #StatusCounts
+SELECT 
+    'Debit/Credit' as LeaveStatus,
+    COUNT(*) as Count,
+    SUM(ISNULL(NoOfDaysPaidOut,0)) as Value
+FROM LeavePayout lv  
+JOIN Staff sf ON lv.StaffID = sf.StaffID  
+LEFT JOIN Lookup div ON sf.Departmentid = div.LookupID  
+LEFT JOIN Lookup bu ON sf.JobDepartment = bu.LookupID  
+WHERE sf.isActive='true'  
+    AND (@DateFrom IS NULL OR CAST(lv.PayoutDate as date) >= CAST(@DateFrom as date))  
+    AND (@DateTo IS NULL OR CAST(lv.PayoutDate as date) <= CAST(@DateTo as date))  
+    AND (@CreatedDateFrom IS NULL OR CAST(lv.DateCreated as date) >= CAST(@CreatedDateFrom as date))  
+    AND (@CreatedDateTo IS NULL OR CAST(lv.DateCreated as date) <= CAST(@CreatedDateTo as date))  
+    AND (@StaffName IS NULL OR (ISNULL(sf.Firstname+' ','')+ISNULL(sf.Surname,'')) like '%'+ @StaffName + '%')  
+    AND (@LeaveTypeIDs is null or @LeaveTypeIDs = '' OR CharIndex(',' + convert(varchar,lv.LeaveTypeID ) +',' ,  ',' + @LeaveTypeIDs + ',') > 0)  
+    AND (@DivisionIDs is null or @DivisionIDs = '' OR CharIndex(',' + convert(varchar,sf.Departmentid ) +',' ,  ',' + @DivisionIDs + ',') > 0)  
+    AND (@BusinessUnit is null or @BusinessUnit = '' OR CharIndex(',' + convert(varchar,sf.JobDepartment ) +',' ,  ',' + @BusinessUnit + ',') > 0)  
+    AND (@LeaveIDs is null or @LeaveIDs = '' OR CharIndex(',' + convert(varchar,lv.LeavePayoutID ) +',' ,  ',' + @LeaveIDs + ',') > 0)  
+    AND (@StaffIDs is null or @StaffIDs = '' OR CharIndex(',' + convert(varchar,lv.StaffID ) +',' ,  ',' + @StaffIDs + ',') > 0)  
+    AND (@IsAdmin =1 or ((lv.StaffID in  
+        (select usr.STaffID from Users usr  
+        where usr.UserID IN (select UserID from OnlineLeaveApproval where ForUserID = @UserID)  
+        or UserID = @UserID))))
+
 Insert Into #LeaveList  
 Select * From (  
 select  
@@ -266,21 +346,22 @@ and (@IsAdmin =1 or ((lv.StaffID in
 (select usr.STaffID  from Users usr  
 where usr.UserID IN (select UserID from OnlineLeaveApproval where ForUserID = @UserID)  
 or UserID = @UserID))))
-  
+and (@LeaveStatus is null or @LeaveStatus = '' OR @LeaveStatus = 'Debit/Credit')
+
   
 if @Length = -1 Set @Length = 2147483647  
-  
-Declare @TotalLeaveDays decimal(18,2)=0  
+
+Declare @TotalLeaveDays decimal(18,2) = (SELECT ISNULL(SUM(Value), 0) FROM #StatusCounts WHERE Status = 'Approved')
 Declare @Count int=0  
-  
-select @TotalLeaveDays=sum((CASE WHEN l.isGranted = 1 THEN l.NoDaysTaken ELSE 0 END)),@Count=COUNT(l.LeaveID) from #LeaveList l  
+
+select @Count=COUNT(l.LeaveID) from #LeaveList l  
 left join Staff Ap1  
 on l.Appr1 = ap1.StaffID  
 left join Staff Ap2  
 on l.Appr2 = ap2.StaffID  
 left join Staff Ap3  
 on l.Appr3 = ap3.StaffID  
-  
+
   
 select @Count AS 'RowCount',l.LeaveID,l.UserID,l.LeaveTypeID,l.PeriodTypeID,l.DivID,l.DateCreated,l.StartDate,l.EndDate,  
 l.NoDaysTaken,l.LeaveCycle,l.Comments,l.isGranted,l.JobPositionID,l.TimeSheet,l.LeaveProfileID,  
@@ -394,29 +475,21 @@ select StatusID,StatusColor,Position from StatusViewColumn
 where RoleID=@RoleID and ClassType='LeaveStatus' and isListStatus=1 AND ISNULL(isHidden,0) = 0  
 END  
   
-select SL.StatusID,  
-(Case WHEN SL.StatusID=0 THEN CONVERT(decimal(18,2),SL.Value) ELSE CONVERT(decimal(18,2),ISNULL(SLCOUNT.Value,0)) END) as Value,  
-SL.Status as Status,ISNULL(SLCOUNT.Count, 0) as Count,  
-REPLACE(ISNULL(SVC.Color,''),'','#333') AS Color,ISNULL(SVC.Position, 0) as Position from  
-(select LookupID as  StatusID,0 as Count, Value as Status,0 as Value from lookup where Class='LeaveStatus'  
-union select 0 as StatusID,0 as Count, 'TOTAL LEAVE DAYS' as Status,@TotalLeaveDays as Value) SL  
-JOIN @StatusViewColumn SVC  
-ON SL.StatusID = SVC.StatusID  
-lEFT JOIN (  
-Select Count(l.LeaveID) as Count,  
-Sum(l.NoDaysTaken) as Value  
-,l.LeaveStatus as Status  
-from #LeaveList l  
-left join Staff Ap1  
-on l.Appr1 = ap1.StaffID  
-left join Staff Ap2  
-on l.Appr2 = ap2.StaffID  
-left join Staff Ap3  
-on l.Appr3 = ap3.StaffID  
-  
-Group by LeaveStatus  
-) SLCOUNT  
-ON SL.Status=SLCOUNT.Status COLLATE SQL_Latin1_General_CP1_CI_AS  
-order by SVC.Position  
+SELECT SL.StatusID,  
+    CASE WHEN SL.StatusID=0 THEN CONVERT(decimal(18,2),SL.Value) 
+         ELSE CONVERT(decimal(18,2),ISNULL(SC.Value,0)) END as Value,  
+    SL.Status as Status,
+    ISNULL(SC.Count, 0) as Count,  
+    REPLACE(ISNULL(SVC.Color,''),'','#333') AS Color,
+    ISNULL(SVC.Position, 0) as Position 
+FROM (
+    SELECT LookupID as StatusID, 0 as Count, Value as Status, 0 as Value 
+    FROM lookup WHERE Class='LeaveStatus'  
+    UNION 
+    SELECT 0 as StatusID, 0 as Count, 'TOTAL LEAVE DAYS' as Status, @TotalLeaveDays as Value
+) SL  
+JOIN @StatusViewColumn SVC ON SL.StatusID = SVC.StatusID  
+LEFT JOIN #StatusCounts SC ON SL.Status = SC.Status COLLATE SQL_Latin1_General_CP1_CI_AS  
+ORDER BY SVC.Position
 END
 GO

@@ -239,12 +239,58 @@ CREATE PROCEDURE [dbo].[SP_CLAIM_LIST](
 	where RoleID=@RoleID and ClassType=@PageType and isListStatus=1 AND ISNULL(isHidden,0)!=1
 	END
 
+	Declare @TotalCountForStatus int=0
+	select @TotalCountForStatus=COUNT(clm.DocID)
+	from V_CLAIM_LIST clm
+	where (@CreatedFromDate IS NULL OR CAST(clm.DateCreated as Date) >= CAST(@CreatedFromDate as Date))
+	and (@CreatedToDate IS NULL OR cast(clm.DateCreated as date) <= CAST(@CreatedToDate as date))
+	and (@ActualFromDate IS NULL OR CAST(clm.ActualClaimDate as date) >= CAST(@ActualFromDate as date))
+	and (@ActualToDate IS NULL OR cast(clm.ActualClaimDate as date) <= CAST(@ActualToDate as date))
+	and (@AuthFromDate IS NULL OR CAST(clm.DateCompleted as date) >= CAST(@AuthFromDate as date))
+	and (@AuthToDate IS NULL OR cast(clm.DateCompleted as date) <= CAST(@AuthToDate as date))
+	and (@ProjectID IS NULL OR clm.ProjectID = @ProjectID)
+	and (@ClientID IS NULL OR clm.ClientID = @ClientID)
+	and (@Workcode IS NULL OR clm.Workcode = @Workcode)
+	and (@ProjectName IS NULL OR clm.ProjectName LIKE '%' + @ProjectName + '%')
+	and (@WorkcodeName IS NULL OR clm.WorkcodeDetail LIKE '%' + @WorkcodeName + '%')
+	and ((@CodeDesc IS NULL OR clm.StockDescription like '%'+ @CodeDesc + '%') or (@CodeDesc IS NULL OR clm.StockCode= @CodeDesc))
+	and (@ClaimIDs is null or @ClaimIDs = '' OR CharIndex(',' + convert(varchar,clm.DocID ) +',' ,  ',' + @ClaimIDs + ',') > 0) 
+	and (@Task is null or @Task = '' OR CharIndex(',' + convert(varchar,clm.TaskID ) +',' ,  ',' + @Task + ',') > 0) 
+	and (@SubTask is null or @SubTask = '' OR CharIndex(',' + convert(varchar,clm.SubTaskID ) +',' ,  ',' + @SubTask + ',') > 0) 
+	and (@CreatedByList is null or @CreatedByList = '' OR CharIndex(',' + convert(varchar,clm.CreatedBy ) +',' ,  ',' + @CreatedByList + ',') > 0) 
+	and (@Division is null or @Division = '' OR CharIndex(',' + convert(varchar,clm.DivisionID ) +',' ,  ',' + @Division + ',') > 0) 
+	and (@JobDepartment is null or @JobDepartment = '' OR CharIndex(',' + convert(varchar,clm.JobDepartmentID ) +',' ,  ',' + @JobDepartment + ',') > 0) 
+	and (@BillingStatus is null or @BillingStatus = '' OR CharIndex(',' + convert(varchar,clm.BillingStatus ) +',' ,  ',' + @BillingStatus + ',') > 0)
+	and ((@ProcessedByList is null or @ProcessedByList = '' OR CharIndex(',' + convert(varchar,clm.Appr1 ) +',' ,  ',' + @ProcessedByList + ',') > 0)
+	or(@ProcessedByList is null or @ProcessedByList = '' OR CharIndex(',' + convert(varchar,clm.Appr2 ) +',' ,  ',' + @ProcessedByList + ',') > 0)
+	or (@ProcessedByList is null or @ProcessedByList = '' OR CharIndex(',' + convert(varchar,clm.Appr3 ) +',' ,  ',' + @ProcessedByList + ',') > 0))
+	and (@Reference is null or @Reference = '' OR CharIndex(',' + convert(varchar,clm.ReferenceID ) +',' ,  ',' + @Reference + ',') > 0)
+	and ((@IsRestrictClaim = 1 and ((clm.ProjectID in (select ProjectID from ProjectManagers where StaffID = @StaffID)) or clm.CreatedBy = @UserID)) OR
+	(@IsRestrictClaim= 0 and (@IsAdmin =1 or (@IsAdmin= 0 and (clm.CreatedBy in 
+	(select usr.UserID  from Users usr 
+	where usr.UserID IN (select UserID from OnlineClaimApproval where ForUserID = @UserID)
+	 or UserID = @UserID))))))
+	 and (
+		@Search is null
+		OR ( 
+			clm.Firstname+' '+clm.Surname LIKE '%' + @Search + '%' 
+			OR clm.EmployeeNo LIKE '%' + @Search + '%' 
+			OR clm.DocNo LIKE '%' + @Search + '%'
+			OR clm.DivisionName LIKE '%' + @Search + '%'	
+			OR clm.Appr1Name LIKE '%' + @Search + '%'
+			OR clm.Appr2Name LIKE '%' + @Search + '%'
+			OR clm.Appr3Name LIKE '%' + @Search + '%'
+			OR clm.StockCode LIKE '%' + @Search + '%'
+			OR clm.ApprComments LIKE '%' + @Search + '%'
+		)
+	 )
+
 	select SL.StatusID,
-	(Case WHEN SL.StatusID=0 THEN CONVERT(decimal(18,2),SL.Value) ELSE CONVERT(decimal(18,2),ISNULL(SLCOUNT.Value,0)) END) as Value,
+	(Case WHEN SL.StatusID=0 THEN CONVERT(decimal(18,2),@TotalCountForStatus) ELSE CONVERT(decimal(18,2),ISNULL(SLCOUNT.Value,0)) END) as Value,
 	SL.Status as Status,ISNULL(SLCOUNT.Count, 0) as Count,
 	REPLACE(ISNULL(SVC.Color,''),'','#333') AS Color,ISNULL(SVC.Position, 0) as Position from 
 	(select LookupID as  StatusID,0 as Count, Value as Status,0 as Value from lookup where Class='ClaimStatus'
-	union select 0 as StatusID,0 as Count, 'TOTAL CLAIMS' as Status,@Count as Value) SL
+	union select 0 as StatusID,0 as Count, 'TOTAL CLAIMS' as Status,@TotalCountForStatus as Value) SL
 	JOIN @StatusViewColumn SVC
 	ON SL.StatusID = SVC.StatusID
 	lEFT JOIN (
@@ -267,8 +313,12 @@ CREATE PROCEDURE [dbo].[SP_CLAIM_LIST](
 	and (@ProjectID IS NULL OR clm.ProjectID = @ProjectID)
 	and (@ClientID IS NULL OR clm.ClientID = @ClientID)
 	and (@Workcode IS NULL OR clm.Workcode = @Workcode)
+	and (@ProjectName IS NULL OR clm.ProjectName LIKE '%' + @ProjectName + '%')
+	and (@WorkcodeName IS NULL OR clm.WorkcodeDetail LIKE '%' + @WorkcodeName + '%')
 	and ((@CodeDesc IS NULL OR clm.StockDescription like '%'+ @CodeDesc + '%') or (@CodeDesc IS NULL OR clm.StockCode= @CodeDesc))
 	and (@ClaimIDs is null or @ClaimIDs = '' OR CharIndex(',' + convert(varchar,clm.DocID ) +',' ,  ',' + @ClaimIDs + ',') > 0) 
+	and (@Task is null or @Task = '' OR CharIndex(',' + convert(varchar,clm.TaskID ) +',' ,  ',' + @Task + ',') > 0) 
+	and (@SubTask is null or @SubTask = '' OR CharIndex(',' + convert(varchar,clm.SubTaskID ) +',' ,  ',' + @SubTask + ',') > 0) 
 	and (@CreatedByList is null or @CreatedByList = '' OR CharIndex(',' + convert(varchar,clm.CreatedBy ) +',' ,  ',' + @CreatedByList + ',') > 0) 
 	and (@Division is null or @Division = '' OR CharIndex(',' + convert(varchar,clm.DivisionID ) +',' ,  ',' + @Division + ',') > 0) 
 	and (@JobDepartment is null or @JobDepartment = '' OR CharIndex(',' + convert(varchar,clm.JobDepartmentID ) +',' ,  ',' + @JobDepartment + ',') > 0) 
@@ -276,7 +326,6 @@ CREATE PROCEDURE [dbo].[SP_CLAIM_LIST](
 	and ((@ProcessedByList is null or @ProcessedByList = '' OR CharIndex(',' + convert(varchar,clm.Appr1 ) +',' ,  ',' + @ProcessedByList + ',') > 0)
 	or(@ProcessedByList is null or @ProcessedByList = '' OR CharIndex(',' + convert(varchar,clm.Appr2 ) +',' ,  ',' + @ProcessedByList + ',') > 0)
 	or (@ProcessedByList is null or @ProcessedByList = '' OR CharIndex(',' + convert(varchar,clm.Appr3 ) +',' ,  ',' + @ProcessedByList + ',') > 0))
-	and (@DocStatus is null or @DocStatus = '' OR CharIndex(',' + convert(varchar,clm.DocStatus ) +',' ,  ',' + @DocStatus + ',') > 0)
 	and (@Reference is null or @Reference = '' OR CharIndex(',' + convert(varchar,clm.ReferenceID ) +',' ,  ',' + @Reference + ',') > 0)
 	and ((@IsRestrictClaim = 1 and ((clm.ProjectID in (select ProjectID from ProjectManagers where StaffID = @StaffID)) or clm.CreatedBy = @UserID)) OR
 	(@IsRestrictClaim= 0 and (@IsAdmin =1 or (@IsAdmin= 0 and (clm.CreatedBy in 

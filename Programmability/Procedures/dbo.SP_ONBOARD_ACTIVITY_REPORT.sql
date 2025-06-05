@@ -195,8 +195,7 @@ select ar.ActivityType,Count(ar.ActivityType) Count from @OnboardActivityReport 
 where (@FromDate is null or ar.DateCreated>=@FromDate) and
 (@ToDate is null or ar.DateCreated>=@ToDate) and
 (isnull(@CreatedByList,'') = '' or  (CharIndex(',' + convert(varchar,ar.CreatedById ) +',' ,  ',' + @CreatedByList + ',') > 0 and ar.ActivityType != 'Registration')) and
-(isnull(@RegisterList,'') = '' or  (CharIndex(',' + convert(varchar,ar.CreatedById ) +',' ,  ',' + @RegisterList + ',') > 0 and ar.ActivityType = 'Registration')) and
-(isnull(@ActivityTypeList,'') = '' or  CharIndex(',' + convert(varchar,AR.ActivityType ) +',' ,  ',' + @ActivityTypeList + ',') > 0)
+(isnull(@RegisterList,'') = '' or  (CharIndex(',' + convert(varchar,ar.CreatedById ) +',' ,  ',' + @RegisterList + ',') > 0 and ar.ActivityType = 'Registration'))
 Group by ar.ActivityType
 ) SLCOUNT
 ON SL.Status=SLCOUNT.ActivityType
