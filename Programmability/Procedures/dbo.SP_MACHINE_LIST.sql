@@ -51,9 +51,9 @@ if @Length = -1 Set @Length = 9223372036854775807
 Declare @Count int=0  
 Declare @IsClientUser bit=(select top 1 isnull(IsClientUser,'false') from Users where UserID=@UserID)
 Declare @DefaultClient int=(select top 1 Default_Customer from Users where UserID=@UserID)
-DECLARE @tblEntityIDs TABLE  
-(  
- EntityID int  
+DECLARE @tblEntityIDs TABLE
+(
+EntityID int
 )
 IF @IsClientUser='true'
 BEGIN
@@ -63,10 +63,10 @@ BEGIN
 END
 
 IF OBJECT_ID(N'tempdb..#tblMachineIDs', 'U') IS NOT NULL BEGIN DROP TABLE #tblMachineIDs END  
-CREATE TABLE #tblMachineIDs  
-(  
- ID int Identity(1,1),  
- MachineID int  
+CREATE TABLE #tblMachineIDs
+(
+ID int Identity(1,1),
+MachineID int
 )  
   
 if(ISNULL(@JobDetails,'') != '')  
@@ -83,6 +83,59 @@ Begin
     OR ISNULL(jt.Value,'') LIKE '%'+@JobDetails+'%'  
     OR ISNULL(jst.Value,'') LIKE '%'+@JobDetails+'%'  
 End  
+
+IF OBJECT_ID(N'tempdb..#BaseMachineStatus', 'U') IS NOT NULL BEGIN DROP TABLE #BaseMachineStatus END
+CREATE TABLE #BaseMachineStatus (MachineID INT, StatusID INT)
+
+INSERT INTO #BaseMachineStatus (MachineID, StatusID)
+SELECT DISTINCT  
+    MD.MachineConfigID, 
+    MD.StatusID
+FROM MachineDetails MD  
+Left Join Entity E ON MD.EntityID = E.EntityID  
+Left Join EntityContact EC ON MD.EntityContactID = EC.EntityContactID  
+Left Join Staff sm ON MD.StaffMemberID = sm.StaffID  
+Left Join Staff cu ON MD.CurrentUserID = cu.StaffID  
+Left Join Lookup ws ON MD.WarrentySupplierID = ws.LookupID  
+Left Join Lookup LMD On MD.StatusID = LMD.LookupID  
+Left Join AccStock AST ON MD.StockID = AST.StockID  
+Left Join Lookup ST ON AST.StockType = ST.LookupID  
+Left Join LinkLookup SST ON AST.SubTypeID = SST.LinkLookupID  
+Left Join Lookup MM On MD.MachineMakeID = MM.LookupID  
+Left Join (Select MachineID, COUNT(*) as cnt From JobMachine Group By MachineID) JMC ON MD.MachineConfigID = JMC.MachineID  
+left join @tblEntityIDs UCM on MD.EntityID=UCM.EntityID
+Left Join Lookup a9 on a9.LookupID = md.Additional9  
+where (@CompanyName IS NULL OR (E.Company+' - '+isnull(E.accountnum,'')) LIKE '%'+@CompanyName+'%')   
+AND (@EntityID IS NULL OR MD.EntityID = @EntityID)  
+AND (@Contact IS NULL OR (EC.FirstName +' ' +Ec.Surname) LIKE '%'+@Contact+'%')  
+AND (@Computer IS NULL OR MD.Framalink LIKE '%'+@Computer+'%')  
+AND (@Machine IS NULL OR MD.MachineNumber LIKE '%'+@Machine+'%')  
+AND (@Description IS NULL OR MD.MachineDescription LIKE '%'+@Description+'%')  
+AND (@Item IS NULL OR AST.StockCode LIKE '%'+@Item+'%')  
+AND (@ResourceTypeList IS NULL OR CharIndex(',' + convert(varchar,AST.StockType) +',' ,  ',' + @ResourceTypeList + ',') > 0)  
+AND (@StartDate IS NULL OR CAST(MD.RMSDate as DATE) >= CAST(@StartDate as DATE))  
+AND (@EndDate IS NULL OR CAST(MD.RMSDate as DATE) <= CAST(@EndDate as DATE))  
+AND (@SupplierSentStartDate IS NULL OR CAST(MD.SupplierDateSent as DATE) >= CAST(@SupplierSentStartDate as DATE))  
+AND (@SupplierSentEndDate IS NULL OR CAST(MD.SupplierDateSent as DATE) <= CAST(@SupplierSentEndDate as DATE))  
+AND (@SupplierReceivedStartDate IS NULL OR CAST(MD.SupplierDateReceived as DATE) >= CAST(@SupplierReceivedStartDate as DATE))  
+AND (@SupplierReceivedEndDate IS NULL OR CAST(MD.SupplierDateReceived as DATE) <= CAST(@SupplierReceivedEndDate as DATE))  
+AND (@MakeModel IS NULL OR MM.Value LIKE '%'+@MakeModel+'%')  
+AND (@Serial IS NULL OR MD.Serialno LIKE '%'+@Serial+'%')  
+AND (@MachineIDs IS NULL OR CharIndex(',' + convert(varchar,MD.MachineConfigID) +',' ,  ',' + @MachineIDs + ',') > 0)  
+AND (@StaffMemberList IS NULL OR CharIndex(',' + convert(varchar,md.StaffMemberID) +',' ,  ',' + @StaffMemberList + ',') > 0)  
+AND (@CurrentUserList IS NULL OR CharIndex(',' + convert(varchar,md.CurrentUserID) +',' ,  ',' + @CurrentUserList + ',') > 0)  
+AND (@WarrentySupplierList IS NULL OR CharIndex(',' + convert(varchar,md.WarrentySupplierID) +',' ,  ',' + @WarrentySupplierList + ',') > 0)  
+AND (@ProjectID IS NULL OR md.ProjectID = @ProjectID)  
+AND (@JobDetails IS NULL OR MD.MachineConfigID IN (select MachineID from #tblMachineIDs))  
+AND (@IsLoanUnit = 0 OR (@IsLoanUnit = 1 AND ISNULL(MD.IsLoanUnit,0) = 1))  
+AND (@Installed = 0 OR (@Installed = 1 AND ISNULL(MD.Installed,0) = 1))  
+AND (@Scrapped = 0 OR (@Scrapped = 1 AND ISNULL(MD.Scrapped,0) = 1))  
+AND (@IsRentedOut = 0 OR (@IsRentedOut = 1 AND ISNULL(MD.IsRentedOut,0) = 1))
+AND (@Details IS NULL OR E.Company LIKE '%'+@Details+'%' OR (EC.FirstName +' ' +Ec.Surname) LIKE '%'+@Details+'%' OR MD.Framalink LIKE '%'+@Details+'%'  
+OR MD.MachineNumber LIKE '%'+@Details+'%'OR MD.MachineDescription LIKE '%'+@Details+'%' OR AST.StockCode LIKE '%'+@Details+'%' OR MM.Value LIKE '%'+@Details+'%'  
+ OR MD.Serialno LIKE '%'+@Details+'%' OR MD.Licenceno LIKE '%'+@Details+'%' OR MD.CDNo LIKE '%'+@Details+'%' OR MD.Notes LIKE '%'+@Details+'%'  
+  OR MD.IPAddress LIKE '%'+@Details+'%' OR MD.InterfaceScale LIKE '%'+@Details+'%' OR MD.Options LIKE '%'+@Details+'%')
+ AND (@IsAdmin=1 OR @IsClientUser!=1 OR (UCM.EntityID is not null))
   
 IF OBJECT_ID(N'tempdb..#MachineList', 'U') IS NOT NULL BEGIN DROP TABLE #MachineList END  
 CREATE TABLE #MachineList  
@@ -147,12 +200,6 @@ Additional6 nvarchar(255),
 Additional7 nvarchar(255),
 Additional8 nvarchar(255), 
 Additional9 nvarchar(255)
---Additional10 nvarchar(max),
---Additional11 nvarchar(max),
---Additional12 nvarchar(max),
---Additional13 nvarchar(max),
---Additional14 nvarchar(max),
---Additional15 nvarchar(max)
 )  
   
 INSERT INTO #MachineList(MachineID,[RowCount],EntityID,Company,EntityContactID,Contact,Computer,Serial,Description,StatusID,Status,StatusColor,MakeModel,Machine,  
@@ -160,7 +207,6 @@ CDNO,ItemName,AccStockResourceType,AccStockResourceSubType,InstallDate,OS,OS_CD_
 Other2,Other3,Other4,IPAddress,RentalEndDate,LinkUrl,IsMachineJob,IsLoanUnit,Installed,StaffMember,StaffMemberImage,DateReceived,CurrentUserName,  
 CurrentUserImage,DateCollected,WarrentySupplier,WarrentySupplierImage,SupplierDateSent,SupplierDateReceived,Scrapped,IsRentedOut,Additional1,Additional2,Additional3,
 Additional4,Additional5,Additional6,Additional7,Additional8,Additional9
---,Additional10,Additional11,Additional12,Additional13,Additional14,Additional15
 )  
 SElect DISTINCT  
 MD.MachineConfigID,  
@@ -230,29 +276,29 @@ a9.Value as Additional9
 --a14.Value as Additional14,
 --a15.Value  as Additional15
 From MachineDetails MD  
-Left Join Entity E  
+Left Join Entity E 
 ON MD.EntityID = E.EntityID  
-Left Join EntityContact EC  
+Left Join EntityContact EC 
 ON MD.EntityContactID = EC.EntityContactID  
-Left Join Staff sm  
+Left Join Staff sm 
 ON MD.StaffMemberID = sm.StaffID  
-Left Join Staff cu  
+Left Join Staff cu 
 ON MD.CurrentUserID = cu.StaffID  
-Left Join Lookup ws  
+Left Join Lookup ws 
 ON MD.WarrentySupplierID = ws.LookupID  
-Left Join Lookup LMD  
+Left Join Lookup LMD 
 On MD.StatusID = LMD.LookupID  
-Left Join AccStock AST  
+Left Join AccStock AST 
 ON MD.StockID = AST.StockID  
-Left Join Lookup ST  
+Left Join Lookup ST 
 ON AST.StockType = ST.LookupID  
-Left Join LinkLookup SST  
+Left Join LinkLookup SST 
 ON AST.SubTypeID = SST.LinkLookupID  
-Left Join Lookup MM  
+Left Join Lookup MM 
 On MD.MachineMakeID = MM.LookupID  
-Left Join (Select MachineID, COUNT(*) as cnt From JobMachine Group By MachineID) JMC  
+Left Join (Select MachineID, COUNT(*) as cnt From JobMachine Group By MachineID) JMC 
 ON MD.MachineConfigID = JMC.MachineID  
-left join @tblEntityIDs UCM
+left join @tblEntityIDs UCM 
 on MD.EntityID=UCM.EntityID
 Left Join Lookup a9 on a9.LookupID = md.Additional9  
 --Left Join Lookup a10 on a9.LookupID = md.Additional10  
@@ -277,7 +323,7 @@ AND (@SupplierReceivedStartDate IS NULL OR CAST(MD.SupplierDateReceived as DATE)
 AND (@SupplierReceivedEndDate IS NULL OR CAST(MD.SupplierDateReceived as DATE) <= CAST(@SupplierReceivedEndDate as DATE))  
 AND (@MakeModel IS NULL OR MM.Value LIKE '%'+@MakeModel+'%')  
 AND (@Serial IS NULL OR MD.Serialno LIKE '%'+@Serial+'%')  
-AND (@StatusList IS NULL OR CharIndex(',' + convert(varchar,MD.StatusID) +',' ,  ',' + @StatusList + ',') > 0)  
+AND (@StatusList IS NULL OR CharIndex(',' + convert(varchar,MD.StatusID) +',' ,  ',' + @StatusList + ',') > 0)
 AND (@MachineIDs IS NULL OR CharIndex(',' + convert(varchar,MD.MachineConfigID) +',' ,  ',' + @MachineIDs + ',') > 0)  
 AND (@StaffMemberList IS NULL OR CharIndex(',' + convert(varchar,md.StaffMemberID) +',' ,  ',' + @StaffMemberList + ',') > 0)  
 AND (@CurrentUserList IS NULL OR CharIndex(',' + convert(varchar,md.CurrentUserID) +',' ,  ',' + @CurrentUserList + ',') > 0)  
@@ -512,8 +558,6 @@ CASE WHEN @SortBy = 53 AND @SortOrder = 'desc'
 OFFSET     @Start ROWS       -- skip 10 rows  
 FETCH NEXT @Length ROWS ONLY  
   
-  
-  
 Declare @StatusViewColumn Table  
 (  
 StatusID int,  
@@ -538,17 +582,16 @@ select SL.StatusID,
 CONVERT(decimal(18,2),0) as Value,  
 SL.Status as Status,ISNULL(SLCOUNT.Count, 0) as Count,  
 REPLACE(ISNULL(SVC.Color,''),'','#333') AS Color,ISNULL(SVC.Position, 0) as Position from   
-(select LookupID as  StatusID,0 as Count, Value as Status,0 as Value from lookup where Class='MachineStatus'  
+(select LookupID as  StatusID, Value as Status from lookup where Class='MachineStatus'  
 ) SL  
-JOIN @StatusViewColumn SVC  
+JOIN @StatusViewColumn SVC 
 ON SL.StatusID = SVC.StatusID  
 lEFT JOIN   
-(Select Count(m.MachineID) as Count  
-,m.Status as Status   
-from #MachineList m  
-Group by Status)  
- SLCOUNT  
-ON SL.Status  COLLATE DATABASE_DEFAULT = SLCOUNT.Status   COLLATE DATABASE_DEFAULT
+(Select StatusID, COUNT(*) as Count  
+from #BaseMachineStatus  
+Group by StatusID) SLCOUNT  
+ON SL.StatusID = SLCOUNT.StatusID  
 order by SVC.Position  
+IF OBJECT_ID(N'tempdb..#BaseMachineStatus', 'U') IS NOT NULL BEGIN DROP TABLE #BaseMachineStatus END
 END
 GO

@@ -68,7 +68,7 @@ CASE WHEN @SortOrder = 'asc' AND @SortBy = 13 THEN B.SourceHolderTested END,
 CASE WHEN @SortOrder = 'desc' AND @SortBy = 13 THEN B.SourceHolderTested END desc,
 CASE WHEN @SortOrder = 'asc' AND @SortBy = 14 THEN B.TestedSerialNo END,
 CASE WHEN @SortOrder = 'desc' AND @SortBy = 14 THEN B.TestedSerialNo END desc,
-CASE WHEN @SortOrder = 0 THEN B.SourceTransferRequestID END desc
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 0 THEN B.SourceTransferRequestID END desc
 --DateCreated
 ) AS [Key],*
 FROM 
@@ -109,23 +109,22 @@ left join (select LineID,Additional2 from AccMANUFACTURE_MATERIALS) pn
 on h.PigtailSerialNumber = pn.LineID 
 left join (select LookupID,Value from Lookup where Class='SourceTransferStatus') ts
 on h.SourceTransferStatus = ts.LookupID 
-
 where
 (@SourceSerialNumber IS NULL OR h.SourceSerialNumber LIKE '%'+@SourceSerialNumber+'%') AND
 (@PigtailSerialNumber IS NULL OR h.PigtailSerialNumber LIKE '%'+@PigtailSerialNumber+'%') AND
-(@FromContainer = '0' OR CharIndex(','+convert(varchar,h.FromContainer)+',',','+@FromContainer+',')>0)	AND
-(@InContainer = '0' OR CharIndex(','+convert(varchar,h.InContainer)+',',','+@InContainer+',')>0)	AND
+(@FromContainer = '0' OR CharIndex(','+convert(varchar,h.FromContainer)+',',','+@FromContainer+',')>0) AND
+(@InContainer = '0' OR CharIndex(','+convert(varchar,h.InContainer)+',',','+@InContainer+',')>0) AND
 (@DateRequestedStart IS NULL OR CAST(h.DateRequested as date) >= CAST(@DateRequestedStart as date)) AND
 (@DateRequestedEnd IS NULL OR CAST(h.DateRequested as date) <= CAST(@DateRequestedEnd as date)) AND
 (@RequiredCompleteDateStart IS NULL OR CAST(h.RequiredCompleteDate as date) >= CAST(@RequiredCompleteDateStart as date)) AND
-(@RequiredCompleteDateEnd IS NULL OR CAST(h.RequiredCompleteDate as date) <= CAST(@RequiredCompleteDateEnd as date)) AND
-(@StatusID IS NULL OR h.SourceTransferStatus = @StatusID)
+(@RequiredCompleteDateEnd IS NULL OR CAST(h.RequiredCompleteDate as date) <= CAST(@RequiredCompleteDateEnd as date))
 ) B
 ) outtbl
 
 SELECT C.*
 FROM #tmptbl C
-WHERE C.[Key] > @Start AND (C.[Key] <= (@length + @Start) OR @Length = -1)
+WHERE C.[Key] > @Start AND (C.[Key] <= (@Length + @Start) OR @Length = -1)
+AND (@StatusID IS NULL OR C.SourceTransferStatus = @StatusID)
 
 DECLARE @StatusTotals as Table
 (
@@ -167,7 +166,7 @@ Position int
 insert into @StatusViewColumn
 select StatusID,StatusColor,Position from StatusViewColumn
 where UserID=@UserID and ClassType='SourceTransferStatus' and isListStatus=1 AND ISNULL(isHidden,0)<>1
- 
+
 Declare @UserCount int=0
 set @UserCount=(SELECT COUNT(*) FROM @StatusViewColumn)
 if @UserCount = 0
