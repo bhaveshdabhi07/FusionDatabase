@@ -11,6 +11,7 @@
   [AccAssetID] [int] NULL,
   [AccStockID] [bigint] NULL,
   [JobChecklistID] [int] NULL,
+  [DriverID] [int] NULL,
   PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
@@ -54,6 +55,10 @@ GO
 
 ALTER TABLE [dbo].[EntityDocumentLink]
   ADD CONSTRAINT [FK_EntityDocumentLink_AccStock] FOREIGN KEY ([AccStockID]) REFERENCES [dbo].[AccStock] ([StockID])
+GO
+
+ALTER TABLE [dbo].[EntityDocumentLink]
+  ADD CONSTRAINT [FK_EntityDocumentLink_FleetDriverID] FOREIGN KEY ([DriverID]) REFERENCES [dbo].[Staff] ([StaffID])
 GO
 
 ALTER TABLE [dbo].[EntityDocumentLink]
