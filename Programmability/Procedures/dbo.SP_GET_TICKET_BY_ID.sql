@@ -94,7 +94,10 @@ LDepartment.Value as DepartmentName,
 TicketSubType as TicketSubTypeName,
 SalesRegionID,
 SalesRegionName,
-TicketConfigStr
+TicketConfigStr,
+TicketManagerID,
+TicketManager,
+TicketManagerPicture
 from V_TICKET_LIST 
 Left join Lookup LDepartment on LDepartment.LookupID = V_TICKET_LIST.DepartmentID  where TicketID=@TicketID    
     
