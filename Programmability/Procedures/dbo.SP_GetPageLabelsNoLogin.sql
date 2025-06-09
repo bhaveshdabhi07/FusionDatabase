@@ -10,11 +10,13 @@ AS
 --created date  : 2023/07/23 09:43 
 --created by    : Dylan
 --modified by   : Bhavesh Dabhi
---date modified : 2024/08/30 
---comments		: Added BG Color in SP
+--date modified : 2025/05/20 
+--comments		: allow multiple pages to get the lables
 
 --DECLARE @Module varchar(500) ='CRMCompany'
 --DECLARE @Page varchar(500) = 'LABELS'
+
+ SELECT iif(value='',null,value) ModulePage into #Pages FROM STRING_SPLIT(@Page,',')
 
 IF(@UserLevelID IS NULL)
 BEGIN
@@ -46,7 +48,9 @@ left join OnlineLabelSetupPermission lp
 	on lbl.LabelID = lp.LabelID AND lp.UserLevelID = @UserLevelID
 left join LabelControlPositionMapping lc 
 	on lbl.LabelID = lc.LabelID AND lc.UserLevelID = @UserLevelID
+left join #Pages lblpg 
+	on lbl.Page=lblpg.ModulePage
 where lbl.Module = @Module 
-	AND (@Page IS NULL OR lbl.Page = @Page)
+	AND (@Page IS NULL OR lblpg.ModulePage is not null)
 order by ISNULL(lc.Position,lbl.Position)
 GO
