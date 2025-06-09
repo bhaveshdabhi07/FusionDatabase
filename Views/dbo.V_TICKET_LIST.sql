@@ -143,7 +143,10 @@ SRG.Value as SalesRegionName,
 STUFF((SELECT ',' + sll.Value
 FROM SubLinkLookup sll
 where sll.LinkedTo = a.ticketID AND sll.Class = 'TicketConfig'
-FOR XML PATH ('')), 1, 1, '') as TicketConfigStr
+FOR XML PATH ('')), 1, 1, '') as TicketConfigStr,
+a.TicketManagerID,
+tman.Firstname + ' ' + tman.Surname as TicketManager,
+tman.StaffPicture as TicketManagerPicture
 from Tickets a
 left join TicketMachine tm
    on a.ticketID = tm.TicketID
@@ -159,6 +162,8 @@ left join Users assn
 on a.userID = assn.UserID
 left join Staff stf
 on assn.StaffID = stf.StaffID
+left join Staff tman
+on a.TicketManagerID = tman.StaffID
 left join Entity ent
 on a.EntityID = ent.EntityID
 left join TicketContacts tc
