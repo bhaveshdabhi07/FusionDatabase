@@ -49,34 +49,106 @@ AS
 BEGIN      
       
 if @Length = -1 Set @Length = 9223372036854775807      
-  
+
 DECLARE @StaffID int  
 DECLARE @IsSalesManager bit  
 DECLARE @FilterClientSettingVal varchar(50)  
 set @StaffID = (select StaffID from Users where UserID = @UserID)  
 set @IsSalesManager = (select ISNULL(IsSalesManager,0) from Staff where StaffID = @StaffID)  
 set @FilterClientSettingVal = (select SettingValue from SystemSetting where SettingName = 'QUOTE_FILTER_CLIENTS_TO_LOGGED_IN_SALES_REP')  
-  
+
 DECLARE @HideQuoteType int = null      
 DECLARE @QuoteApproveStatus varchar(50) = null      
 DECLARE @QuoteRejectedStatus varchar(50) = null      
 DECLARE @B2BQuoteApproveStatus varchar(50) = null      
 DECLARE @B2BQuoteRejectedStatus varchar(50) = null      
-      
+
 set @QuoteApproveStatus = (select (CASE WHEN SettingValue = '' THEN 'Accepted' ELSE SettingValue END) from SystemSetting where SettingName = 'QUOTE_ACCEPT_STATUS')      
 set @QuoteRejectedStatus = (select (CASE WHEN SettingValue = '' THEN 'Rejected' ELSE SettingValue END) from SystemSetting where SettingName = 'QUOTE_REJECT_STATUS')      
 set @B2BQuoteApproveStatus = (select (CASE WHEN SettingValue = '' THEN 'Accepted' ELSE SettingValue END) from SystemSetting where SettingName = 'QUOTE_B2B_ACCEPT_STATUS')      
 set @B2BQuoteRejectedStatus = (select (CASE WHEN SettingValue = '' THEN 'Rejected' ELSE SettingValue END) from SystemSetting where SettingName = 'QUOTE_B2B_REJECT_STATUS')      
-      
+
 set @HideQuoteType = CAST(ISNULL((select top 1 SettingValue from SystemSetting where SettingName = 'HIDE_QUOTE_TYPE'),'0') as int)      
-      
+
 Declare @Count int=0      
 Declare @Total decimal(18,2)=0      
 Declare @ExclTotal decimal(18,2)      
-      
+
+IF OBJECT_ID('tempdb..#AllStatusSummary') IS NOT NULL
+DROP TABLE #AllStatusSummary
+
+CREATE TABLE #AllStatusSummary
+(
+Status VARCHAR(5000),
+Count INT,
+TotalIncl DECIMAL(18,2),
+TotalExcl DECIMAL(18,2)
+)
+
+INSERT INTO #AllStatusSummary
+SELECT 
+l.Value AS Status,
+COUNT(q.DocID) AS Count,
+SUM(qtitem.TotalIncl) AS TotalIncl,
+SUM(qtitem.TotalExcl) AS TotalExcl
+FROM lookup l
+LEFT JOIN COST_ESTIMATE_MASTER q
+ON l.Value = q.DocStatus
+LEFT JOIN (
+SELECT 
+DocID,
+SUM(PriceEx * Qty * ((100 - DiscPerc) / 100)) AS TotalExcl,
+SUM(PriceEx * Qty * ((100 - DiscPerc) / 100) * ((ISNULL(Tax,1)) / 100 + 1)) AS TotalIncl
+FROM COST_ESTIMATE_DETAIL
+GROUP BY DocID
+) qtitem
+ON q.DocID = qtitem.DocID
+LEFT JOIN Entity e
+ON q.EntityID = e.EntityID
+WHERE 
+l.Class = 'QuoteStatus'
+AND ISNULL(q.Archived,0) = 0
+AND (@HideQuoteType = 0 OR (ISNULL(q.QuoteType,2) != @HideQuoteType))
+AND (@FromDate IS NULL OR CAST(q.DateCompleted as DATE) >= CAST(@FromDate as DATE))
+AND (@ToDate IS NULL OR CAST(q.DateCompleted as DATE) <= CAST(@ToDate as DATE))
+AND (@CFromDate IS NULL OR CAST(q.DateCreated as DATE) >= CAST(@CFromDate as DATE))
+AND (@CToDate IS NULL OR CAST(q.DateCreated as DATE) <= CAST(@CToDate as DATE))
+AND (@CreatedBy IS NULL OR q.CreatedBy = @CreatedBy)
+AND (@AttentionOf IS NULL OR q.AttentionOf = @AttentionOf)
+AND (@EntityIDs is null or @EntityIDs = '' OR CharIndex(',' + convert(varchar,q.EntityID ) +',' ,  ',' + @EntityIDs + ',') > 0)
+AND (@DocIDs is null or @DocIDs = '' OR CharIndex(',' + convert(varchar,q.DocID ) +',' ,  ',' + @DocIDs + ',') > 0)
+AND (@SalesConsultantList is null or @SalesConsultantList = '' OR CharIndex(',' + convert(varchar,q.SalesRepID ) +',' ,  ',' + @SalesConsultantList + ',') > 0)
+AND (@DivisionList is null or @DivisionList = '' OR CharIndex(',' + convert(varchar,q.DivisionID ) +',' ,  ',' + @DivisionList + ',') > 0)
+AND (@AssetList is null or @AssetList = '' OR CharIndex(',' + convert(varchar,q.MasterAssetID ) +',' ,  ',' + @AssetList + ',') > 0)
+AND (@QuoteForList is null or @QuoteForList = '' OR CharIndex(',' + convert(varchar,q.QuoteForID ) +',' ,  ',' + @QuoteForList + ',') > 0)
+AND (@CreatedByList is null or @CreatedByList = '' OR CharIndex(',' + convert(varchar,q.CreatedBy ) +',' ,  ',' + @CreatedByList + ',') > 0)
+AND (@QuoteSourceList is null or @QuoteSourceList = '' OR CharIndex(',' + convert(varchar,q.QuoteSourceID ) +',' ,  ',' + @QuoteSourceList + ',') > 0)
+AND ((@ShowLatestRevised = 1 and (q.DocID in (select DOCID from COST_ESTIMATE_MASTER where Revision is null) OR      
+q.DocID IN (select MAX(DOCID) from COST_ESTIMATE_MASTER where RevisedToDoc is not null group by RevisedToDoc)))      
+OR ISNULL(@ShowLatestRevised,0) = 0)
+AND ((@IsAdmin = 1 OR (@IsAdmin = 0 AND @IsSalesManager = 1) OR (@IsAdmin = 0 AND @IsSalesManager = 0 AND (@FilterClientSettingVal = 'TRUE' AND e.SalesConsID = @StaffID) OR @FilterClientSettingVal != 'TRUE')))
+AND ((ISNULL(@IsDeallink, 0) = 0 AND (@DocID IS NULL OR q.DocID = @DocID OR q.RevisedToDoc = @DocID)) OR      
+(@IsDeallink = 1      
+AND      
+(      
+q.DocID = ISNULL(@DocID, 0)      
+OR      
+(q.DocID NOT IN (SELECT DocID FROM COST_ESTIMATE_MASTER WHERE PipelineLeadFromId IS NOT NULL))      
+)      
+))
+AND (@QuoteTypeList IS NULL OR      
+CharIndex(',' + (CASE WHEN q.QuoteType =1 THEN IIF(q.B2BDealerClientID is not null,'B2C Quote','B2B Order') WHEN q.QuoteType = 3 THEN 'Roller Blinds' WHEN q.QuoteType = 4 THEN 'Pricing Calculation' ELSE 'Standard Quote' END) +
+',' ,  ',' + @QuoteTypeList + ',') > 0)
+AND ((@TimelineStatusList IS NULL AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL) OR      
+(@TimelineStatusList IS NOT NULL AND @TimelineDateFrom IS NULL AND @TimelineDateTo IS NULL AND q.DocID IN (select lst.DocID from COST_ESTIMATE_STATUS_LOG lst where CHARINDEX(','+ convert(varchar,lst.NewDocStatus)+',',','+@TimelineStatusList+',')>0)) OR      
+(@TimelineStatusList IS NULL AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND q.DocID IN (select lst.DocID from COST_ESTIMATE_STATUS_LOG lst where CAST(lst.DateChanged as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.DateChanged as DATE) <= CAST(@TimelineDateTo as DATE))) OR      
+(@TimelineStatusList IS NOT NULL AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND q.DocID IN (select lst.DocID from COST_ESTIMATE_STATUS_LOG lst where  CAST(lst.DateChanged as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.DateChanged as DATE) <= CAST(@TimelineDateTo as DATE) AND  CHARINDEX(','+ convert(varchar,lst.NewDocStatus)+',',','+@TimelineStatusList+',')>0))      
+)
+GROUP BY l.Value
+
 IF OBJECT_ID('tempdb..#QuoteList') IS NOT NULL  
 DROP TABLE #QuoteList  
-      
+
 CREATE TABLE #QuoteList  
 (      
 ID int IDENTITY(1,1),  
@@ -128,7 +200,7 @@ RejectReason varchar(5000),
 EntityType varchar(5000),  
 EntitySubType varchar(5000)  
 )      
-  
+
       
 IF OBJECT_ID('tempdb..#QuoteView') IS NOT NULL  
 DROP TABLE #QuoteView  
@@ -213,10 +285,10 @@ RejectReason varchar(5000),
 EntityType varchar(5000),  
 EntitySubType varchar(5000)  
 )      
-      
+
 Insert Into #QuoteView      
 select      
-qtmaster.DocID,      
+qtmaster.DocID,  
 --Added Quote Revision Handling into DocID field      
 left('00000000', 8- len(CASE WHEN isnull(qtmaster.Revision,0) > 0 then isnull(qtmaster.PreviousDocID,qtmaster.DocID) ELSE  qtmaster.DocID END)) + convert(varchar,CASE WHEN isnull(qtmaster.Revision,0) > 0 then isnull(qtmaster.PreviousDocID,qtmaster.DocID) 
  
@@ -323,11 +395,11 @@ on qtmaster.SolutionRepID = sr.StaffID
 left join (Select StaffId, FirstName, Surname, StaffPicture From Staff) srs      
 on sr.staffid = srs.StaffID      
 left join (Select SUM(qtitem.PriceEx * qtitem.Qty* ((100 - (qtitem.DiscPerc)) / 100)) as TotalExcl,  
-    SUM(qtitem.PriceEx * qtitem.Qty * ((100 - (qtitem.DiscPerc)) / 100)* ((ISNULL(qtitem.Tax,1)) / 100 + 1)) as TotalIncl,  
-    SUM(qtitem.CostPriceEx * qtitem.Qty) as TotalCost,  
-    qtitem.DocID  
-    From COST_ESTIMATE_DETAIL qtitem      
-   Group By qtitem.DocID) qtitem    
+SUM(qtitem.PriceEx * qtitem.Qty * ((100 - (qtitem.DiscPerc)) / 100)* ((ISNULL(qtitem.Tax,1)) / 100 + 1)) as TotalIncl,  
+SUM(qtitem.CostPriceEx * qtitem.Qty) as TotalCost,  
+qtitem.DocID  
+From COST_ESTIMATE_DETAIL qtitem      
+Group By qtitem.DocID) qtitem    
 on qtmaster.DocID = qtitem.DocID      
 LEFT JOIN AccTaxType TT      
 ON ent.TaxTypeID = TT.TaxTypeID      
@@ -413,7 +485,7 @@ AND ((@TimelineStatusList IS NULL AND @TimelineDateFrom IS NULL AND @TimelineDat
 (@TimelineStatusList IS NULL AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND qtmaster.DocID IN (select lst.DocID from COST_ESTIMATE_STATUS_LOG lst where CAST(lst.DateChanged as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.DateChanged as DATE) <= CAST(@TimelineDateTo as DATE))) OR      
 (@TimelineStatusList IS NOT NULL AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND qtmaster.DocID IN (select lst.DocID from COST_ESTIMATE_STATUS_LOG lst where  CAST(lst.DateChanged as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.DateChanged as DATE) <= CAST(@TimelineDateTo as DATE) AND  CHARINDEX(','+ convert(varchar,lst.NewDocStatus)+',',','+@TimelineStatusList+',')>0))      
 )    
-      
+
 INSERT INTO #QuoteList(DocID,[RowCount],SalesRepName,SalesRepImage,SalesRepID,EntityID,EntityName,Status,StatusID,DocDate,TotalExcl,TotalIncl,      
 Description,AttentionOf,Division,DivisionID,ROE,Revision,CreatedByID,CreatedBy,Currency,ClientPO,QuoteType,DateCreated,      
 RevisionToDoc,DealerClient,DealerContact,ModifiedBy,MasterAssetID, ContactName, Email,JobNumber,DocNo,isNoteCaptured,QuoteTypeName,OnlineAuthorize,SalesOrderNumber,      
@@ -438,129 +510,128 @@ q.AccountNumber,q.SalesOrderStatus,q.RejectReasonID,q.RejectReason,q.EntityType,
 from #QuoteView q      
 LEFT JOIN Users u on q.SalesRepID = u.UserID      
 LEFT JOIN Staff s on u.StaffID = s.StaffID      
-      
+
 set @Count = (select COUNT(DocID) from #QuoteList)      
-      
+
 update #QuoteList      
 set [RowCount] = @Count      
-      
-      
+
 SELECT @ExclTotal = SUM(finres.TotalExcl),@Total = SUM(finres.TotalIncl)      
-        FROM ( SELECT      
-            res.[TotalExcl] AS [TotalExcl],      
+FROM ( SELECT      
+res.[TotalExcl] AS [TotalExcl],      
 res.[TotalIncl] AS [TotalIncl]      
-            FROM          
+FROM          
 (SELECT DISTINCT      
-                CASE WHEN (q.RevisionToDoc IS NULL) THEN q.[DocID] ELSE q.RevisionToDoc END AS DocID      
-                FROM #QuoteList AS q ) AS Disq      
-            OUTER APPLY        
+CASE WHEN (q.RevisionToDoc IS NULL) THEN q.[DocID] ELSE q.RevisionToDoc END AS DocID      
+FROM #QuoteList AS q ) AS Disq      
+OUTER APPLY        
 (SELECT TOP (1) q11.[TotalExcl] AS [TotalExcl], q11.[TotalIncl] AS [TotalIncl]      
-                FROM ( SELECT      
-                    q1.[DateCreated] AS [DateCreated],      
-                    q1.[TotalExcl] AS [TotalExcl],      
+FROM ( SELECT      
+q1.[DateCreated] AS [DateCreated],      
+q1.[TotalExcl] AS [TotalExcl],      
 q1.[TotalIncl] AS [TotalIncl],      
 q1.DocID,      
 q1.RevisionToDoc      
-                    FROM #QuoteList AS q1      
-                    WHERE (Disq.DocID =      
+FROM #QuoteList AS q1      
+WHERE (Disq.DocID =      
 (CASE WHEN (q1.RevisionToDoc IS NULL)      
 THEN q1.[DocID] ELSE q1.RevisionToDoc END))      
-                )  AS q11      
-        ORDER BY q11.[DateCreated] DESC ) AS res      
-        )  AS finres      
-      
+)  AS q11      
+ORDER BY q11.[DateCreated] DESC ) AS res      
+)  AS finres      
+
 DECLARE @UserModuleID int  
 SET @UserModuleID = (select TOP 1 UserModuleId from UserModule where ModuleName = 'Quote')  
-  
+
 select *,  
 (CASE WHEN (select COUNT(*) from ToDoList where ISNULL(isComplete,0) != 1 AND ISNULL(IsRemoved,0) != 1 AND UserModuleID = @UserModuleID AND UserID = @UserID AND RecordID =q.DocID) > 0 THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsToDoAdded  
 from #QuoteList q      
 order by      
 CASE WHEN @SortBy = 0      
-	THEN DocID END DESC,      
+THEN DocID END DESC,      
 CASE WHEN @SortBy = 1 AND @SortOrder = 'asc'      
-	THEN DocID END ASC,      
+THEN DocID END ASC,      
 CASE WHEN @SortBy = 1 AND @SortOrder = 'desc'      
-	THEN DocID END DESC,      
+THEN DocID END DESC,      
 CASE WHEN @SortBy = 2 AND @SortOrder = 'asc'      
-	THEN EntityName END ASC,        
+THEN EntityName END ASC,        
 CASE WHEN @SortBy = 2 AND @SortOrder = 'desc'      
-	THEN EntityName END DESC,      
+THEN EntityName END DESC,      
 CASE WHEN @SortBy = 3 AND @SortOrder = 'asc'      
-	THEN Status END ASC,      
+THEN Status END ASC,      
 CASE WHEN @SortBy = 3 AND @SortOrder = 'desc'      
-	THEN Status END DESC,      
+THEN Status END DESC,      
 CASE WHEN @SortBy = 4 AND @SortOrder = 'asc'      
-	THEN DocDate END ASC,      
+THEN DocDate END ASC,      
 CASE WHEN @SortBy = 4 AND @SortOrder = 'desc'      
-	THEN DocDate END DESC,          
+THEN DocDate END DESC,          
 CASE WHEN @SortBy = 7 AND @SortOrder = 'asc'      
-	THEN SalesRepName END ASC,      
+THEN SalesRepName END ASC,      
 CASE WHEN @SortBy = 7 AND @SortOrder = 'desc'      
-	THEN SalesRepName END DESC,
+THEN SalesRepName END DESC,
 CASE WHEN @SortBy = 10 AND @SortOrder = 'asc'      
-	THEN Division END ASC,      
+THEN Division END ASC,      
 CASE WHEN @SortBy = 10 AND @SortOrder = 'desc'      
-	THEN Division END DESC,  
+THEN Division END DESC,  
 CASE WHEN @SortBy = 14 AND @SortOrder = 'asc'      
-	THEN CreatedBy END ASC,      
+THEN CreatedBy END ASC,      
 CASE WHEN @SortBy = 14 AND @SortOrder = 'desc'      
-	THEN CreatedBy END DESC,      
+THEN CreatedBy END DESC,      
 CASE WHEN @SortBy = 15 AND @SortOrder = 'asc'      
-	THEN Currency END ASC,      
+THEN Currency END ASC,      
 CASE WHEN @SortBy = 15 AND @SortOrder = 'desc'      
-	THEN Currency END DESC,      
+THEN Currency END DESC,      
 CASE WHEN @SortBy = 16 AND @SortOrder = 'asc'      
-	THEN DateCreated END ASC,      
+THEN DateCreated END ASC,      
 CASE WHEN @SortBy = 16 AND @SortOrder = 'desc'      
-	THEN DateCreated END DESC,      
+THEN DateCreated END DESC,      
 CASE WHEN @SortBy = 21 AND @SortOrder = 'asc'      
-	THEN ModifiedBy END ASC,      
+THEN ModifiedBy END ASC,      
 CASE WHEN @SortBy = 21 AND @SortOrder = 'desc'      
-	THEN ModifiedBy END DESC,      
+THEN ModifiedBy END DESC,      
 CASE WHEN @SortBy = 22 AND @SortOrder = 'asc'      
-	THEN Contactname END ASC,      
+THEN Contactname END ASC,      
 CASE WHEN @SortBy = 22 AND @SortOrder = 'desc'      
-	THEN Contactname END DESC,     
+THEN Contactname END DESC,     
 CASE WHEN @SortBy = 24 AND @SortOrder = 'asc'      
-	THEN JobNumber END ASC,      
+THEN JobNumber END ASC,      
 CASE WHEN @SortBy = 24 AND @SortOrder = 'desc'      
-	THEN JobNumber END DESC,      
+THEN JobNumber END DESC,      
 CASE WHEN @SortBy = 25 AND @SortOrder = 'asc'      
-	THEN DocNo END ASC,      
+THEN DocNo END ASC,      
 CASE WHEN @SortBy = 25 AND @SortOrder = 'desc'      
-	THEN DocNo END DESC,   
+THEN DocNo END DESC,   
 CASE WHEN @SortBy = 27 AND @SortOrder = 'asc'      
-	THEN QuoteTypeName END ASC,      
+THEN QuoteTypeName END ASC,      
 CASE WHEN @SortBy = 27 AND @SortOrder = 'desc'      
-	THEN QuoteTypeName END DESC,      
+THEN QuoteTypeName END DESC,      
 CASE WHEN @SortBy = 28 AND @SortOrder = 'asc'      
-	THEN OnlineAuthorize END ASC,      
+THEN OnlineAuthorize END ASC,      
 CASE WHEN @SortBy = 28 AND @SortOrder = 'desc'      
-	THEN OnlineAuthorize END DESC,      
+THEN OnlineAuthorize END DESC,      
 CASE WHEN @SortBy = 29 AND @SortOrder = 'asc'      
-	THEN SalesOrderNumber END ASC,      
+THEN SalesOrderNumber END ASC,      
 CASE WHEN @SortBy = 29 AND @SortOrder = 'desc'      
-	THEN SalesOrderNumber END DESC,      
+THEN SalesOrderNumber END DESC,      
 CASE WHEN @SortBy = 30 AND @SortOrder = 'asc'      
-	THEN QuoteFor END ASC,      
+THEN QuoteFor END ASC,      
 CASE WHEN @SortBy = 30 AND @SortOrder = 'desc'      
-	THEN QuoteFor END DESC,      
+THEN QuoteFor END DESC,      
 CASE WHEN @SortBy = 31 AND @SortOrder = 'asc'      
-	THEN QuoteSource END ASC,      
+THEN QuoteSource END ASC,      
 CASE WHEN @SortBy = 31 AND @SortOrder = 'desc'      
-	THEN QuoteSource END DESC,
+THEN QuoteSource END DESC,
 CASE WHEN @SortBy = 34 AND @SortOrder = 'asc'      
 THEN AccountNumber END ASC,      
-  CASE WHEN @SortBy = 34 AND @SortOrder = 'desc'      
+CASE WHEN @SortBy = 34 AND @SortOrder = 'desc'      
 THEN AccountNumber END DESC,  
 CASE WHEN @SortBy = 36 AND @SortOrder = 'asc'      
 THEN RejectReason END ASC,      
-  CASE WHEN @SortBy = 36 AND @SortOrder = 'desc'      
+CASE WHEN @SortBy = 36 AND @SortOrder = 'desc'      
 THEN RejectReason END DESC  
 OFFSET     @Start ROWS       -- skip 10 rows      
 FETCH NEXT @Length ROWS ONLY      
-      
+
       
 Declare @StatusSummary Table      
 (      
@@ -569,39 +640,34 @@ Count int,
 TotalIncl decimal(18,2),      
 TotalExcl decimal(18,2)      
 )      
-      
+
 INSERT INTO @StatusSummary      
-select l.Value,lCount.Count,lCount.TotalIncl,lCount.TotalExcl from lookup l      
-lEFT JOIN (      
-Select Count(q.DocID) as Count,      
-Sum(TotalIncl) as TotalIncl,      
-Sum(TotalExcl) as TotalExcl      
-,q.Status as Status      
-from #QuoteList q      
-Group by Status      
-) lCount      
-ON l.Value=lCount.Status      
-where l.Class='QuoteStatus'      
-      
+SELECT 
+Status,
+ISNULL(Count,0) as Count,
+ISNULL(TotalIncl,0) as TotalIncl,
+ISNULL(TotalExcl,0) as TotalExcl
+FROM #AllStatusSummary
+
 select ISNULL(@Total,0)      
       
 select ISNULL(@ExclTotal,0)      
-      
+
 select Status,ISNULL(Count,0) as [Count],ISNULL(TotalIncl,0) as Value from @StatusSummary      
       
 select Status,ISNULL(Count,0) as [Count],ISNULL(TotalExcl,0) as Value from @StatusSummary      
-      
+
 Declare @StatusViewColumn Table      
 (      
 StatusID int,      
 Color nvarchar(max),      
 Position int      
 )      
-      
+
 insert into @StatusViewColumn      
 select StatusID,StatusColor,Position from StatusViewColumn      
 where UserID=@UserID and ClassType=@PageType and isListStatus=1 AND ISNULL(isHidden,0) = 0      
-      
+
 Declare @UserCount int=0      
 set @UserCount=(SELECT COUNT(*) FROM @StatusViewColumn)      
 if @UserCount = 0      
@@ -610,7 +676,7 @@ insert into @StatusViewColumn
 select StatusID,StatusColor,Position from StatusViewColumn      
 where RoleID=@RoleID and ClassType=@PageType and isListStatus=1 AND ISNULL(isHidden,0) = 0      
 END      
-      
+
 select SL.StatusID,      
 (Case WHEN SL.StatusID=0 THEN CONVERT(decimal(18,2),SL.Value) ELSE CONVERT(decimal(18,2),ISNULL(SLCOUNT.TotalExcl,0)) END) as Value,      
 UPPER(SL.Status) as Status,ISNULL(SLCOUNT.Count, SL.Count) as Count,      
