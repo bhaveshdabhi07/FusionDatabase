@@ -15,8 +15,8 @@ AS
 --Created By : Bhavesh Dabhi    
 --Created Date : 2021-05-06    
 --Modified By : Hemendra Vanpariya  
---Modified Date : 2025-04-27    
---Comments : Add module name MiManufacturing    
+--Modified Date : 2025-06-10    
+--Comments : Add join with SubLinkLookup   
 ----------------------------------------------------------    
     
 BEGIN    
@@ -81,7 +81,8 @@ ISNULL(ISNULL(l.LookupID, lll.LinkLookupID),sl.SubLinkLookupID) as ID,
 ll.ModuleID,    
 ISNULL(l.info,'') as Info,    
 ISNULL(l.info2,0) as Info2,    
-ISNULL(ll.IsLinkedLookup,0) as IsLinkedLookup    
+ISNULL(ll.IsLinkedLookup,0) as IsLinkedLookup,
+ISNULL(ll.IsSubLinkLookup,0) as IsSubLinkLookup
 from LinkedLookupModules ll    
 left join Lookup l on ll.LookupClass = l.Class    
 left join LinkLookup lll on ll.LookupClass = lll.class  
@@ -99,7 +100,8 @@ ll.ProjectStateID as ID,
 null ModuleID,    
 '' as Info,    
 0 as Info2,    
-'false' as IsLinkedLookup    
+'false' as IsLinkedLookup,
+'false' as IsSubLinkLookup
 from ProjectState ll   
 where 'ProjectStatus' LIKE '%'+@Class+'%'
 ) B    
