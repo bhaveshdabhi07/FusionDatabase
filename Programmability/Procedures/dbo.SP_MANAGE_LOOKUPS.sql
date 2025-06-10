@@ -73,11 +73,11 @@ select distinct(l.LookupID) ,
      WHEN ll.DisplayName != '' and ll.DisplayName is not null THEN ll.DisplayName
      WHEN l.Class != '' and l.Class is not null THEN l.Class
      WHEN lll.class != '' and lll.class is not null THEN lll.class
-
+	 WHEN sl.class != '' and sl.class is not null THEN sl.class
   END,
 
-ISNULL(l.Value, ISNULL(lll.Value,'')) as Name,    
-ISNULL(l.LookupID, lll.LinkLookupID) as ID,    
+ISNULL(l.Value, ISNULL(lll.Value, ISNULL(sl.Value,''))) as Name,    
+ISNULL(ISNULL(l.LookupID, lll.LinkLookupID),sl.SubLinkLookupID) as ID,    
 ll.ModuleID,    
 ISNULL(l.info,'') as Info,    
 ISNULL(l.info2,0) as Info2,    
@@ -85,10 +85,12 @@ ISNULL(ll.IsLinkedLookup,0) as IsLinkedLookup
 from LinkedLookupModules ll    
 left join Lookup l on ll.LookupClass = l.Class    
 left join LinkLookup lll on ll.LookupClass = lll.class  
-where ISNULL(l.Class,'') != 'ProjectStatus' and (l.LookupID IS NOT NULL OR lll.LinkLookupID IS NOT NULL)    
+left join SubLinkLookup sl on ll.LookupClass = sl.Class
+where ISNULL(l.Class,'') != 'ProjectStatus' and (l.LookupID IS NOT NULL OR lll.LinkLookupID IS NOT NULL OR sl.SubLinkLookupID IS NOT NULL)    
 AND (@ModuleID IS NULL OR ll.ModuleID = @ModuleID)    
-AND (@Class IS NULL OR ll.DisplayName LIKE '%'+@Class+'%' OR l.Class LIKE '%'+@Class+'%' OR lll.class LIKE '%'+@Class+'%')    
-AND (@Value IS NULL OR l.Value LIKE '%'+@Value+'%' OR lll.Value LIKE '%'+@Value+'%')   
+AND (@Class IS NULL OR ll.DisplayName LIKE '%'+@Class+'%' OR l.Class LIKE '%'+@Class+'%' OR lll.class LIKE '%'+@Class+'%' 
+		OR sl.class LIKE '%'+@Class+'%')    
+AND (@Value IS NULL OR l.Value LIKE '%'+@Value+'%' OR lll.Value LIKE '%'+@Value+'%' OR sl.Value LIKE '%'+@Value+'%')   
 Union
 select ll.ProjectStateID LookupID ,  
   'Class' ='ProjectStatus',
