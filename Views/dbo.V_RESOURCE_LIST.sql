@@ -1,12 +1,12 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE View [dbo].[V_RESOURCE_LIST]
+CREATE   View [dbo].[V_RESOURCE_LIST]
 AS
 --created by    :
 --created Date  :
---modified by   : dylan
---modified date : 06/06/2024
---comment		: made considerably more memory effient, out of spite
+--modified by   : Hemendra
+--modified date : 06/06/2025
+--comment		: Add StocksubsubType Column 
 
 SELECT  
 	st.StockID as ID,
@@ -67,7 +67,8 @@ SELECT
 	st.MiscItem,
 	st.B2BTypeID,
 	st.B2BSubTypeID,
-	st.B2BSubSubTypeID
+	st.B2BSubSubTypeID,
+	sst.Value as StockSubSubType
 FROM AccStock st
 LEFT JOIN (SELECT LookupID, Value, Class, TempID FROM Lookup) stty 
 	ON st.StockType = stty.LookupID
@@ -97,6 +98,6 @@ LEFT JOIN (SELECT LookupID, Value, Class FROM Lookup) man
 	ON st.ManufacureID = man.LookupID
 LEFT JOIN (SELECT LookupID, Value, Class FROM Lookup) bg 
 	ON stty.TempID = bg.LookupID
-
-
+LEFT JOIN (SELECT SubLinkLookupID, Value, Class FROM SubLinkLookup) sst
+	ON st.SubLinkLookupID = sst.SubLinkLookupID
 GO
