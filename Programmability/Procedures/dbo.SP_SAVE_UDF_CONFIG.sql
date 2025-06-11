@@ -21,8 +21,8 @@ as
 --Created by	: Harsh Mehta
 --Created date	: 18-11-2022
 --Modified by	: Bhavesh Dabhi	
---Last modified : 2024/10/29
---Comments		: Added conditions for type and sub types
+--Last modified : 2025/06/11
+--Comments		: Added conditions for @saveType = ''
 
 DECLARE @UDFPermissionList Table
 (
@@ -58,7 +58,9 @@ BEGIN
 					AND ((@StatusID IS NULL AND StatusID IS NULL) OR (StatusID = @StatusID))
 					AND ((@TypeID IS NULL AND TypeID IS NULL) OR (TypeID = @TypeID)
 					AND ((@SubTypeID IS NULL AND SubTypeID IS NULL) OR (SubTypeID = @SubTypeID))
-					)))
+					))
+					or @saveType=''
+					)
 					AND ModuleID = @ModuleID 
 					AND GroupID = @GroupID 
 					AND SubGroupID = @SubGroupID 
@@ -92,7 +94,9 @@ BEGIN
 					AND ((@StatusID IS NULL AND StatusID IS NULL) OR (StatusID = @StatusID))
 					AND ((@TypeID IS NULL AND TypeID IS NULL) OR (TypeID = @TypeID)
 					AND ((@SubTypeID IS NULL AND SubTypeID IS NULL) OR (SubTypeID = @SubTypeID))
-					)))
+					))
+					or @saveType =''
+					)
 				AND ModuleID = @ModuleID 
 				AND GroupID = @GroupID 
 				AND SubGroupID = @SubGroupID 
@@ -154,7 +158,9 @@ BEGIN
 					AND ((@StatusID IS NULL AND StatusID IS NULL) OR (StatusID = @StatusID))
 					AND ((@TypeID IS NULL AND TypeID IS NULL) OR (TypeID = @TypeID)
 					AND ((@SubTypeID IS NULL AND SubTypeID IS NULL) OR (SubTypeID = @SubTypeID))
-					)))
+					))
+					OR @saveType =''
+					)
 	AND ModuleID = @ModuleID AND GroupID = @GroupID AND SubGroupID = @SubGroupID AND FormID = @formID
 
 	delete from UDFPermissionFields where UDFPermissionID IN (select UDFPermissionID from @UDFPermissionList)
