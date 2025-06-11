@@ -5,6 +5,7 @@
   [FormName] [varchar](500) NULL,
   [IsLinkedLookup] [bit] NULL,
   [DisplayName] [varchar](5000) NULL,
+  [IsSubLinkLookup] [bit] NULL,
   CONSTRAINT [PK_LinkedLookupModules] PRIMARY KEY CLUSTERED ([LinkedLookupModuleID])
 )
 ON [PRIMARY]
