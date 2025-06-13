@@ -6,8 +6,8 @@ AS
 --Created by		:	Hal Fynn
 --Created date		:	2017/12/05 15:45
 --Last modified by	:	Bhavesh Dabhi	
---Last modified		:	2025/02/06 16:40
---Comments			:	Added Type ID to save appointment type
+--Last modified		:	2025/06/13 16:40
+--Comments			:	Added Action Type, Action status and action section to save in actions
 
 DECLARE @StartDate as datetime
 DECLARE @EndDate as datetime
@@ -530,16 +530,9 @@ STEP 5 : Populate the various tables based on the specified action type
 		--Clear out any existing incomplete Actions linked to this recurring action
 		DELETE FROM Activity where RecurringActionID = @RecurringActionID and isnull(isComplete,0) = 0 
 
-		DECLARE @ActionGroupID as int
-		DECLARE @ActionStatusID as int
-
-		set @ActionGroupID = Convert(int,ISNULL((select SettingValue from SystemSetting where SettingName = 'DEFAULT_ACTION_GROUP'),'0'))
-		set @ActionStatusID = Convert(int,ISNULL((select SettingValue from SystemSetting where SettingName = 'DEFAULT_ACTION_STATUS'),'0'))
-
-
 		--Create multiple Actions
-		INSERT INTO Activity(AddedByID, DivID, DateAdded, EntityContactID, Comments, DateAction, DateNextAction, UserID, EntityID, RecurringActionID, NotifyUserIDs, isComplete,ActionSectionID,ActivityOutcomeID) 
-		SELECT  ra.addedbyid,  isnull(U.DefaultdivisionID, S.Departmentid), RA.Dateadded, RA.EntityContactID, RA.Descr, C.CalDay, C.Calday, U.UserID, RA.EntityID, RA.RecurringActionID, U.UserID, 0 as [IsComplete], @ActionGroupID, @ActionStatusID
+		INSERT INTO Activity(AddedByID, DivID, DateAdded, EntityContactID, Comments, DateAction, DateNextAction, UserID, EntityID, RecurringActionID, NotifyUserIDs, isComplete,ActionSectionID,ActivityOutcomeID,ActivityTypeID,Subject) 
+		SELECT  ra.addedbyid,  isnull(U.DefaultdivisionID, S.Departmentid), RA.Dateadded, RA.EntityContactID, RA.Descr, C.CalDay, C.Calday, U.UserID, RA.EntityID, RA.RecurringActionID, U.UserID, 0 as [IsComplete], RA.ActionSectionID, RA.ActivityOutcomeID,RA.ActivityTypeID,RA.Subject
 		FROM RecurringActions RA
 		LEFT JOIN (SELECT StaffID,DepartmentID, JobDepartment  FROM Staff  ) S
 			ON RA.ActionForID = S.StaffID 
