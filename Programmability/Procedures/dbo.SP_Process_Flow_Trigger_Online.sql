@@ -6,7 +6,8 @@ CREATE PROCEDURE [dbo].[SP_Process_Flow_Trigger_Online]
 @TriggerID bigint,
 @TriggerField varchar(500),
 @TriggerValue varchar(4000),
-@TriggerUserID int
+@TriggerUserID int,
+@TriggerTypeValue as varchar(4000)
 )
 AS
 
@@ -1525,7 +1526,8 @@ LEFT JOIN (SELECT * FROM DocumentTemplate where TemplateType = 7) WT
 ON PF.WhatsAppTemplateID = WT.ID
 AND isnull(PF.Iswhatsapp,0) = 1
 WHERE PF.ProcessFlowID is not null
-AND ISNULL(PF.InActive,1) = 0
+AND ISNULL(PF.InActive,1) = 0 
+AND @TriggerTypeValue IS NULL or @TriggerTypeValue=PF.TriggerTypeValue
 
 DELETE FROM @Trigger WHERE ID not in (SELECT ID FROM @ProcessFlow )
 

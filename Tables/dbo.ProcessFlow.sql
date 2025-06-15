@@ -52,11 +52,12 @@
   [SendToNotifyUsers] [bit] NULL,
   [SendAPI] [bit] NULL,
   [ApiURL] [varchar](500) NULL,
-  [SendToUser1] [bit] NULL DEFAULT (0),
-  [SendToUser2] [bit] NULL DEFAULT (0),
-  [SendToUser3] [bit] NULL DEFAULT (0),
-  [SendToUser4] [bit] NULL DEFAULT (0),
-  [SendToUser5] [bit] NULL DEFAULT (0),
+  [SendToUser1] [bit] NULL CONSTRAINT [DF__ProcessFl__SendT__7F4FD773] DEFAULT (0),
+  [SendToUser2] [bit] NULL CONSTRAINT [DF__ProcessFl__SendT__0043FBAC] DEFAULT (0),
+  [SendToUser3] [bit] NULL CONSTRAINT [DF__ProcessFl__SendT__01381FE5] DEFAULT (0),
+  [SendToUser4] [bit] NULL CONSTRAINT [DF__ProcessFl__SendT__022C441E] DEFAULT (0),
+  [SendToUser5] [bit] NULL CONSTRAINT [DF__ProcessFl__SendT__03206857] DEFAULT (0),
+  [TriggerTypeValue] [varchar](4000) NULL,
   CONSTRAINT [PK_ProcessFlow] PRIMARY KEY CLUSTERED ([ProcessFlowID])
 )
 ON [PRIMARY]
