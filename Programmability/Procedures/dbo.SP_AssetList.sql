@@ -15,18 +15,21 @@ CREATE PROCEDURE [dbo].[SP_AssetList]
 @RoleID AS INT,
 @SortBy as int ,
 @SortOrder as Nvarchar(max),
-@PageType as Nvarchar(max)
+@PageType as Nvarchar(max),
+@Additional1Array AS VARCHAR(MAX),
+@Additional2 AS VARCHAR(MAX)
 )
 AS
 BEGIN
 SELECT * FROM (SELECT ROW_NUMBER() OVER (order by AA.AssetID) AS 'RowNumber',COUNT(*) OVER () AS 'RowCount', AA.AssetID, E.Company, (ISNULL(EC.FirstName, '') + ' ' + ISNULL(EC.Surname, '')) Contact,
-P.ProjectName [Project], ACS.StockCode [AssetCode], AA.SerialNo, SL.Value [Status],SL.LookupID [StatusID], ATL.Value [AssetType], DL.Value [Divison],AA.Cost , AA.GPSLocation
-
+P.ProjectName [Project], ACS.StockCode [AssetCode], AA.SerialNo, SL.Value [Status],SL.LookupID [StatusID], ATL.Value [AssetType], DL.Value [Divison],AA.Cost , AA.GPSLocation,
+AA.Description,Adi1.Value as Additional1Name,AA.Additional2
 FROM AccASSET AA
 LEFT JOIN AccStock ACS ON AA.StockID = ACS.StockID
 LEFT JOIN [Lookup] SL ON AA.StatusID = SL.LookupID
 LEFT JOIN [Lookup] ATL ON AA.AssetTypeID = ATL.LookupID
 LEFT JOIN [Lookup] DL ON AA.DivisionID = DL.LookupID
+LEFT JOIN [Lookup] Adi1 ON AA.Additional1 = Adi1.LookupID
 OUTER APPLY (Select TOP 1 EntityID, EntityContactID, ProjectID FROM ProjectAsset  WHERE AssetID = AA.AssetID) PA
 LEFT JOIN Entity E ON PA.EntityID = E.EntityID
 LEFT JOIN EntityContact EC ON PA.EntityContactID = EC.EntityContactID
@@ -35,7 +38,9 @@ WHERE (@SerialNo IS NULL OR AA.SerialNo LIKE '%'+ @SerialNo +'%') AND
 (@AssetCodeArray = '0' OR  CharIndex( ',' + convert(varchar,AA.StockID) +',' ,  ',' + @AssetCodeArray + ',') > 0) AND
 (@ProjectIDArray = '0' OR  CharIndex( ',' + convert(varchar,PA.ProjectID) +',' ,  ',' + @ProjectIDArray + ',') > 0) AND
 (@CompanyIDArray = '0' OR  CharIndex( ',' + convert(varchar,PA.EntityID) +',' ,  ',' + @CompanyIDArray + ',') > 0)AND
-(@AssetIDArray = '0' OR  CharIndex(',' + convert(varchar,AA.AssetID) +',' ,  ',' + @AssetIDArray + ',') > 0)
+(@AssetIDArray = '0' OR  CharIndex(',' + convert(varchar,AA.AssetID) +',' ,  ',' + @AssetIDArray + ',') > 0) AND 
+(@Additional1Array = '0' OR  CharIndex(',' + convert(varchar,AA.Additional1) +',' ,  ',' + @Additional1Array + ',') > 0) AND
+(@Additional2 IS NULL OR AA.Additional2 LIKE '%'+@Additional2+'%')
 AND (@CustomerClientID = 0 OR  E.EntityID = @CustomerClientID) AND (@StatusID = 0 OR  AA.StatusID = @StatusID)) A
 WHERE RowNumber > @Start AND (RowNumber <= (@length + @Start) OR @Length = -1)
 order by
@@ -79,6 +84,18 @@ CASE WHEN @SortBy = 10 AND @SortOrder = 'ASC'
             THEN Cost END ASC,
       CASE WHEN @SortBy = 10 AND @SortOrder = 'DESC'
             THEN Cost END DESC,
+CASE WHEN @SortBy = 11 AND @SortOrder = 'ASC'
+            THEN Description END ASC,
+      CASE WHEN @SortBy = 11 AND @SortOrder = 'DESC'
+            THEN Description END DESC,
+CASE WHEN @SortBy = 12 AND @SortOrder = 'ASC'
+            THEN Additional1Name END ASC,
+      CASE WHEN @SortBy = 12 AND @SortOrder = 'DESC'
+            THEN Additional1Name END DESC,
+CASE WHEN @SortBy = 13 AND @SortOrder = 'ASC'
+            THEN Additional2 END ASC,
+      CASE WHEN @SortBy = 13 AND @SortOrder = 'DESC'
+            THEN Additional2 END DESC,
 CASE WHEN @SortBy = 0  
             THEN AssetID END DESC
 
