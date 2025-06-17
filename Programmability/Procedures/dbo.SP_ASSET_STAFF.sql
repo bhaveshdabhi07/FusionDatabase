@@ -4,7 +4,7 @@ CREATE Procedure [dbo].[SP_ASSET_STAFF](
 @Start AS BIGINT,
 @Length AS BIGINT,
 @SortBy as int ,
-@SortOrder as Nvarchar(max),
+@SortOrder as Nvarchar(4),
 @AssetID as int
 )
 AS
@@ -27,8 +27,8 @@ SELECT
 	CONVERT(VARCHAR, PA.EndDate, 111) as [DateIn],
 	Convert(VARCHAR, CAST(AA.Cost as MONEY),1) as [Cost],
 	PA.Notes
-FROM StaffAsset PA WITH(NOLOCK)
-LEFT JOIN AccAsset AA WITH(NOLOCK) ON AA.AssetID = PA.AssetID
+FROM StaffAsset PA
+LEFT JOIN AccAsset AA ON AA.AssetID = PA.AssetID
 LEFT JOIN (SELECT StaffID, FirstName, Surname, StaffNum FROM Staff) P ON PA.StaffID = P.StaffID
 WHERE PA.AssetID = @AssetID
 ORDER BY ISNULL(P.Firstname,'') + ' ' + ISNULL(P.Surname,'') ASC

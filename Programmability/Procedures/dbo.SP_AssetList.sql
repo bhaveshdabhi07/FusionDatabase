@@ -4,20 +4,20 @@ CREATE PROCEDURE [dbo].[SP_AssetList]
 (
 @Start AS INT,
 @Length AS INT,
-@AssetCodeArray AS VARCHAR(MAX),
-@SerialNo AS VARCHAR(MAX),
-@CompanyIDArray AS VARCHAR(MAX),
-@ProjectIDArray AS VARCHAR(MAX),
-@AssetIDArray AS VARCHAR(MAX),
+@AssetCodeArray AS VARCHAR(8000),
+@SerialNo AS VARCHAR(8000),
+@CompanyIDArray AS VARCHAR(8000),
+@ProjectIDArray AS VARCHAR(8000),
+@AssetIDArray AS VARCHAR(8000),
 @CustomerClientID AS INT,
 @StatusID AS INT,
 @UserID AS INT,
 @RoleID AS INT,
 @SortBy as int ,
-@SortOrder as Nvarchar(max),
-@PageType as Nvarchar(max),
-@Additional1Array AS VARCHAR(MAX),
-@Additional2 AS VARCHAR(MAX)
+@SortOrder as varchar(4),
+@PageType as varchar(50),
+@Additional1Array AS VARCHAR(8000),
+@Additional2 AS VARCHAR(8000)
 )
 AS
 BEGIN
