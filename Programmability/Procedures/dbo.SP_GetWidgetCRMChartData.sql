@@ -10,8 +10,7 @@ CREATE procedure [dbo].[SP_GetWidgetCRMChartData] (
 @ReportCategoryID NVARCHAR(MAX),
 @InterviewboardID int = null,
 @ProjectIDs nvarchar(MAX) = null,
-@TicketStatus NVARCHAR(MAX)  = null,
-@SalesboardID NVARCHAR(MAX) = null
+@TicketStatus NVARCHAR(MAX)  = null
 )
 
 -------------------------------------------------------
@@ -56,13 +55,11 @@ select l.Value as [name], CONVERT(decimal(18,2),COUNT(*)) as [y] from LeadDetail
 JOIN Lookup l on ld.StatusID = l.LookupID
 JOIN Users u on ld.SalesConsID = u.StaffID
 Left Join UserReportCategories UR on U.USerID = UR.UserID
-Left Join Lookup sblsc on ld.SalesboardID = sblsc.LookupID
 where ISNULL(ld.isDeal,0) = 0
 AND CharIndex(',' + convert(varchar,u.UserID) +',' ,  ',' + @UserID + ',') > 0
 AND CAST(DateCreated AS DATE) between CAST(@StartDate AS DATE) AND CAST(@EndDate AS DATE)
 AND (@DivisionID is null OR CharIndex(',' + convert(varchar,ld.DivisionID) +',' ,  ',' + @DivisionID + ',') > 0)
 AND (@ReportCategoryID is null OR CharIndex(',' + convert(varchar,UR.ReportCategoryID) +',' ,  ',' + @ReportCategoryID + ',') > 0)
-AND (@SalesboardID IS NULL OR CharIndex(',' + convert(varchar,ISNULL(sblsc.LookupID,-1)) +',' ,  ',' + @SalesboardID + ',') > 0)
 group by ld.StatusID,l.Value
 END
 ELSE IF(@WidgetName = 'QuoteStatusChart')
@@ -610,14 +607,12 @@ JOIN Users u on ld.SalesConsID = u.StaffID
 join Staff s on u.StaffID = s.StaffID
 Left Join UserReportCategories UR
 ON U.UserID = UR.UserID
-Left Join Lookup sblbs on ld.SalesboardID = sblbs.LookupID
 where ISNULL(ld.isDeal,0) = 0
 AND CAST(ld.DateCreated AS DATE) between CAST(@StartDate AS DATE) AND CAST(@EndDate AS DATE)
 AND CharIndex(',' + convert(varchar,U.userID) +',' ,  ',' + @UserID + ',') > 0
 AND (@DivisionID IS NULL OR CharIndex(',' + convert(varchar,ld.DivisionID) +',' ,  ',' + @DivisionID + ',') > 0)
 AND (@BusinessUnit IS NULL OR CharIndex(',' + convert(varchar,S.JobDepartment) +',' ,  ',' + @BusinessUnit + ',') > 0)
 AND (@ReportCategoryID IS NULL OR CharIndex(',' + convert(varchar,UR.ReportCategoryID) +',' ,  ',' + @ReportCategoryID + ',') > 0)
-AND (@SalesboardID IS NULL OR CharIndex(',' + convert(varchar,ISNULL(sblbs.LookupID,-1)) +',' ,  ',' + @SalesboardID + ',') > 0)
 group by L.Value
 END
 
@@ -646,13 +641,11 @@ ON LD.ProbabilityID = L.LookupID
 JOIN Users u on ld.SalesConsID = u.StaffID
 join Staff s on u.StaffID = s.StaffID
 Left Join UserReportCategories UR on U.UserID = UR.UserID
-Left Join Lookup sblbp on ld.SalesboardID = sblbp.LookupID
 where ISNULL(ld.isDeal,0) = 0
 AND CAST(ld.DateCreated AS DATE) between CAST(@StartDate AS DATE) AND CAST(@EndDate AS DATE)
 AND CharIndex(',' + convert(varchar,U.userID) +',' ,  ',' + @UserID + ',') > 0
 AND (@DivisionID IS NULL OR CharIndex(',' + convert(varchar,ld.DivisionID) +',' ,  ',' + @DivisionID + ',') > 0)
 AND (@BusinessUnit IS NULL OR CharIndex(',' + convert(varchar,S.JobDepartment) +',' ,  ',' + @BusinessUnit + ',') > 0)
-AND (@SalesboardID IS NULL OR CharIndex(',' + convert(varchar,ISNULL(sblbp.LookupID,-1)) +',' ,  ',' + @SalesboardID + ',') > 0)
 AND (@ReportCategoryID IS NULL OR CharIndex(',' + convert(varchar,UR.ReportCategoryID) +',' ,  ',' + @ReportCategoryID + ',') > 0)
 group by L.Value
 END
@@ -682,14 +675,12 @@ ON LD.RejectReasonID = L.LookupID
 JOIN Users u on ld.SalesConsID = u.StaffID
 join Staff s on u.StaffID = s.StaffID
 Left Join UserReportCategories UR on U.UserID = UR.UserID
-Left Join Lookup sblrfl on ld.SalesboardID = sblrfl.LookupID
 where ISNULL(ld.isDeal,0) = 0
 AND CAST(ld.DateCreated AS DATE) between CAST(@StartDate AS DATE) AND CAST(@EndDate AS DATE)
 AND CharIndex(',' + convert(varchar,U.userID) +',' ,  ',' + @UserID + ',') > 0
 AND (@DivisionID IS NULL OR CharIndex(',' + convert(varchar,ld.DivisionID) +',' ,  ',' + @DivisionID + ',') > 0)
 AND (@BusinessUnit IS NULL OR CharIndex(',' + convert(varchar,S.JobDepartment) +',' ,  ',' + @BusinessUnit + ',') > 0)
 AND (@ReportCategoryID IS NULL OR CharIndex(',' + convert(varchar,UR.ReportCategoryID) +',' ,  ',' + @ReportCategoryID + ',') > 0)
-AND (@SalesboardID IS NULL OR CharIndex(',' + convert(varchar,ISNULL(sblrfl.LookupID,-1)) +',' ,  ',' + @SalesboardID + ',') > 0)
 group by L.Value
 END
 
@@ -718,14 +709,12 @@ ON LD.Sales_Region = L.LookupID
 JOIN Users u on ld.SalesConsID = u.StaffID
 join Staff s on u.StaffID = s.StaffID
 Left Join UserReportCategories UR on U.UserID = UR.UserID
-Left Join Lookup sblsr on ld.SalesboardID = sblsr.LookupID
 where ISNULL(ld.isDeal,0) = 0
 AND CAST(ld.DateCreated AS DATE) between CAST(@StartDate AS DATE) AND CAST(@EndDate AS DATE)
 AND CharIndex(',' + convert(varchar,U.userID) +',' ,  ',' + @UserID + ',') > 0
 AND (@DivisionID IS NULL OR CharIndex(',' + convert(varchar,ld.DivisionID) +',' ,  ',' + @DivisionID + ',') > 0)
 AND (@BusinessUnit IS NULL OR CharIndex(',' + convert(varchar,S.JobDepartment) +',' ,  ',' + @BusinessUnit + ',') > 0)
 AND (@ReportCategoryID IS NULL OR CharIndex(',' + convert(varchar,UR.ReportCategoryID) +',' ,  ',' + @ReportCategoryID + ',') > 0)
-AND (@SalesboardID IS NULL OR CharIndex(',' + convert(varchar,ISNULL(sblsr.LookupID,-1)) +',' ,  ',' + @SalesboardID + ',') > 0)
 group by L.Value
 END
 
@@ -752,14 +741,12 @@ select DATENAME(MONTH,ld.DateCreated) +' - '+ Convert(varchar(50),YEAR(ld.DateCr
 JOIN Users u on ld.SalesConsID = u.StaffID
 join Staff s on u.StaffID = s.StaffID
 Left Join UserReportCategories UR on U.UserID = UR.UserID
-Left Join Lookup sbleadspm on ld.SalesboardID = sbleadspm.LookupID
 where ISNULL(ld.isDeal,0) = 0
 AND CAST(ld.DateCreated AS DATE) between CAST(@StartDate AS DATE) AND CAST(@EndDate AS DATE)
 AND CharIndex(',' + convert(varchar,U.userID) +',' ,  ',' + @UserID + ',') > 0
 AND (@DivisionID IS NULL OR CharIndex(',' + convert(varchar,ld.DivisionID) +',' ,  ',' + @DivisionID + ',') > 0)
 AND (@BusinessUnit IS NULL OR CharIndex(',' + convert(varchar,S.JobDepartment) +',' ,  ',' + @BusinessUnit + ',') > 0)
 AND (@ReportCategoryID IS NULL OR CharIndex(',' + convert(varchar,UR.ReportCategoryID) +',' ,  ',' + @ReportCategoryID + ',') > 0)
-AND (@SalesboardID IS NULL OR CharIndex(',' + convert(varchar,ISNULL(sbleadspm.LookupID,-1)) +',' ,  ',' + @SalesboardID + ',') > 0)
 group by YEAR(ld.DateCreated),DATENAME(MONTH,ld.DateCreated),MONTH(ld.DateCreated)
 Order By MONTH(ld.DateCreated)
 END
@@ -775,7 +762,6 @@ from LeadDetails ld
 JOIN Users u on ld.SalesConsID = u.StaffID
 join Staff s on u.StaffID = s.StaffID
 Left Join UserReportCategories UR on U.UserID = UR.UserID
-Left Join Lookup sblcr on ld.SalesboardID = sblcr.LookupID
 Left Join (SElect * From LeadDetails LD JOIN Lookup L ON LD.StatusID = L.LookupID Where L.Value LIKE '%Won%') L
 ON LD.LeadID = L.LeadID
 where ld.isDeal = 1
@@ -784,7 +770,6 @@ AND CharIndex(',' + convert(varchar,U.userID) +',' ,  ',' + @UserID + ',') > 0
 AND (@DivisionID IS NULL OR CharIndex(',' + convert(varchar,ld.DivisionID) +',' ,  ',' + @DivisionID + ',') > 0)
 AND (@BusinessUnit IS NULL OR CharIndex(',' + convert(varchar,S.JobDepartment) +',' ,  ',' + @BusinessUnit + ',') > 0)
 AND (@ReportCategoryID IS NULL OR CharIndex(',' + convert(varchar,UR.ReportCategoryID) +',' ,  ',' + @ReportCategoryID + ',') > 0)
-AND (@SalesboardID IS NULL OR CharIndex(',' + convert(varchar,ISNULL(sblcr.LookupID,-1)) +',' ,  ',' + @SalesboardID + ',') > 0)
 group by U.FirstName,U.Surname)
 Select
 Name,
