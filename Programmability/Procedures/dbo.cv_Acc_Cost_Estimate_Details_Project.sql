@@ -32,7 +32,9 @@ BEGIN
 	[Price Incl.] as PriceIncl,
 	[Total Incl.] as TotalIncl,
 	CASE WHEN ISNULL(MC.ModuleID,0) > 0 THEN 'Yes' ELSE 'No' END AS [ModuleCreated],
-	DocStatus
+	DocStatus,
+	ot.Value as OrderTypeName,
+	ISNULL(ot.Colour,'#000000') as OrderTypeColor
 FROM    (
     --Select Main items
     SELECT 
@@ -68,6 +70,7 @@ FROM    (
         ,  0 AS [IsComponent]
         ,Descr
 		,DocStatus
+		,OrderTypeID
     FROM Cost_Estimate_Detail  CED
     LEFT JOIN (
         SELECT 
@@ -79,6 +82,7 @@ FROM    (
             ,ProjectID 
             ,Descr
             ,ROE
+			,OrderTypeID
         FROM Cost_Estimate_Master
     ) CEM
     ON CED.DocID  = CEM.DocID
@@ -128,6 +132,7 @@ FROM    (
         ,1 AS [IsComponent]
         ,Descr
 		,DocStatus
+		,OrderTypeID
     FROM Cost_Estimate_Detail CED
     LEFT JOIN (
         SELECT 
@@ -139,6 +144,7 @@ FROM    (
             , ProjectID 
             , Descr
             , ROE
+			,OrderTypeID
         FROM Cost_Estimate_Master
     ) CEM
     ON CED.DocID  = CEM.DocID
@@ -155,6 +161,8 @@ FROM    (
 LEFT JOIN Project_Budget_Modules_Created MC
 	On MC.ProjectID = @ProjectID AND
 		MC.LineID = RIGHT(LEFT(A.LineID, LEN(A.LineID) - 1), LEN(LEFT(A.LineID, LEN(A.LineID) - 1)) - CHARINDEX('#',A.LineID))
+LEFT JOIN Lookup ot
+	On A.OrderTypeID = ot.LookupID
 		
  
  
