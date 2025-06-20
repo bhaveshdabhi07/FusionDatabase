@@ -76,8 +76,8 @@ select distinct(l.LookupID) ,
 	 WHEN sl.class != '' and sl.class is not null THEN sl.class
   END,
 
-ISNULL(l.Value, ISNULL(lll.Value, ISNULL(sl.Value,''))) as Name,    
-ISNULL(ISNULL(l.LookupID, lll.LinkLookupID),sl.SubLinkLookupID) as ID,    
+ISNULL(sl.Value, ISNULL(l.Value ,ISNULL(lll.Value,''))) as Name,  
+ISNULL(sl.SubLinkLookupID,ISNULL(l.LookupID, lll.LinkLookupID))  as ID,    
 ll.ModuleID,    
 ISNULL(l.info,'') as Info,    
 ISNULL(l.info2,0) as Info2,    
