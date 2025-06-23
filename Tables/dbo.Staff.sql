@@ -300,6 +300,7 @@
   [isStakeHolder5] [bit] NULL,
   [Additional11] [int] NULL,
   [Additional12] [int] NULL,
+  [SubJobDepartment] [int] NULL,
   CONSTRAINT [PK_Staff] PRIMARY KEY CLUSTERED ([StaffID])
 )
 ON [PRIMARY]

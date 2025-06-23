@@ -10,7 +10,10 @@
   [ReasonID] [int] NULL,
   [AODValue] [float] NULL,
   [IsSent] [bit] NULL,
-  [Comments] VARCHAR(8000) NULL,
+  [Comments] [varchar](8000) NULL,
+  [QtyReturned] [int] NULL,
+  [ReturnType] [varchar](50) NULL,
+  [RedeliveryDate] [date] NULL,
   PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
