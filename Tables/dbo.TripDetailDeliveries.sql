@@ -11,7 +11,7 @@
   [AODValue] [float] NULL,
   [IsSent] [bit] NULL,
   [Comments] [varchar](8000) NULL,
-  [QtyReturned] [int] NULL,
+  [QtyReturned] [float] NULL,
   [ReturnType] [varchar](50) NULL,
   [RedeliveryDate] [date] NULL,
   PRIMARY KEY CLUSTERED ([ID])
