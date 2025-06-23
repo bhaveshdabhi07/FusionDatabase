@@ -342,3 +342,7 @@ GO
 ALTER TABLE [dbo].[Staff]
   ADD CONSTRAINT [FK_Staff_Staff_ManagerStaffID] FOREIGN KEY ([ManagerStaffID]) REFERENCES [dbo].[Staff] ([StaffID])
 GO
+
+ALTER TABLE [dbo].[Staff]
+  ADD CONSTRAINT [FK_Staff_LinkLookup_SubJobDepartment] FOREIGN KEY ([SubJobDepartment]) REFERENCES [dbo].[LinkLookup] ([LinkLookupId])
+GO
