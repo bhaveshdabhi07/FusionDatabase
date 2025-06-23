@@ -328,6 +328,10 @@ CREATE INDEX [IX_Staff_StaffNum]
 GO
 
 ALTER TABLE [dbo].[Staff]
+  ADD CONSTRAINT [FK_Staff_LinkLookup_SubJobDepartment] FOREIGN KEY ([SubJobDepartment]) REFERENCES [dbo].[LinkLookup] ([LinkLookupID])
+GO
+
+ALTER TABLE [dbo].[Staff]
   ADD CONSTRAINT [FK_Staff_Lookup] FOREIGN KEY ([MedicalAdditional2]) REFERENCES [dbo].[Lookup] ([LookupID])
 GO
 
@@ -341,8 +345,4 @@ GO
 
 ALTER TABLE [dbo].[Staff]
   ADD CONSTRAINT [FK_Staff_Staff_ManagerStaffID] FOREIGN KEY ([ManagerStaffID]) REFERENCES [dbo].[Staff] ([StaffID])
-GO
-
-ALTER TABLE [dbo].[Staff]
-  ADD CONSTRAINT [FK_Staff_LinkLookup_SubJobDepartment] FOREIGN KEY ([SubJobDepartment]) REFERENCES [dbo].[LinkLookup] ([LinkLookupId])
 GO

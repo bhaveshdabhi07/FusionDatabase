@@ -78262,6 +78262,19 @@ LEFT JOIN Users U ON U.UserID = SL.UserID
 LEFT JOIN Staff S ON S.StaffID = SL.StaffID
   {where}
 UNION ALL
+  SELECT SL.ID,
+    ISNULL(U.FirstName,'''') + '' '' + ISNULL(U.Surname,'''') AS [Changed By],
+    ISNULL(S.FirstName,'''') + '' '' + ISNULL(S.Surname,'''') AS [Staff Member],
+	(SELECT Top 1 Value FROM LinkLookup WHERE LinkLookupID = SL.ChangedFromDeptID) AS [Changed From],
+    (SELECT Top 1 Value FROM LinkLookup WHERE LinkLookupID = SL.ChangedToDeptID) AS [Changed To], 
+    '''' AS [Field],
+    CONVERT(VARCHAR, SL.DateChanged, 111) AS [Date Changed],
+    CONVERT(VARCHAR, SL.EffectiveDate, 111) AS [Effective Date]
+FROM staffSubDept_log SL
+LEFT JOIN Users U ON U.UserID = SL.UserID 
+LEFT JOIN Staff S ON S.StaffID = SL.StaffID
+  {where}
+UNION ALL
 Select 
     SL.ID,
     ISNULL(U.FirstName,'''') + '' '' + ISNULL(U.Surname,'''') AS [Changed By],
@@ -78332,7 +78345,7 @@ LEFT JOIN Users U ON U.UserID = SL.UserID
 LEFT JOIN Staff S ON S.StaffID = SL.StaffID
   {where}
 
-) T', 0, '2022-10-04 12:27:23.000', 0, 0, 1, 'FUSIONDEV', 'ParthoB')
+) T', 0, '2025-06-23 15:12:09.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1297, N'cv_TimesheetLastPostedEmail_OLD', N'', N'DECLARE @Date AS DATETIME
 
 --SET @Date = (SELECT
