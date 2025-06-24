@@ -11,8 +11,8 @@ as
 Created by        :     
 Created date      :     
 Last modified by  :     Bhavesh Dabhi 
-Last modified     :     2024/12/09
-Comments		  :		Changed Table name
+Last modified     :     2025/06/18
+Comments		  :		Default userlevel set per division
 ***************************************************************************/
 Begin
 Declare @StaffID int
@@ -47,6 +47,10 @@ begin try
 
 	set @FieldForUserName = (select TOP 1 SettingValue from SystemSetting where SettingName = 'FIELD_USED_FOR_STAFF_USERNAME')
 	set @CreateUser = (select TOP 1 SettingValue from SystemSetting where SettingName = 'CREATE_USER_ON_CONVERT')
+	IF(@DefaultUserLevel IS NULL AND @DefaultDivision IS NOT NULL)
+	BEGIN
+		set @DefaultUserLevel = (select TOP 1 sslc.SettingValue from SystemSetting ss join SystemSettingLookupConfig sslc on ss.Id = sslc.SystemSettingID where ss.SettingName = 'USER_PROFILE_WHEN_CONVERT')
+	END
 	IF(@DefaultUserLevel IS NULL)
 	BEGIN
 		set @DefaultUserLevel = (select TOP 1 SettingValue from SystemSetting where SettingName = 'USER_PROFILE_WHEN_CONVERT')
