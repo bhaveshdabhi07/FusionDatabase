@@ -8,45 +8,45 @@ CREATE PROCEDURE [dbo].[SP_FLEET_GET_VEHICLE_LIST]
 @SortOrder as Nvarchar(10),   
 @RoleID AS INT,  
 @UserID AS INT,  
-@RegNum AS NVARCHAR(MAX) = null,  
-@EngineNumber AS NVARCHAR(MAX) = null,  
-@FullDescription AS NVARCHAR(MAX) = null,  
-@TagAxle AS NVARCHAR(MAX) = null,  
-@TyreSize AS NVARCHAR(MAX) = null,  
-@Tare AS NVARCHAR(MAX) = null,  
-@FleetLength AS NVARCHAR(MAX) = null,  
-@Width AS NVARCHAR(MAX) = null,  
-@Height AS NVARCHAR(MAX) = null,  
-@Volume AS NVARCHAR(MAX) = null,  
-@GVM AS NVARCHAR(MAX) = null,  
-@Payload AS NVARCHAR(MAX) = null,  
-@ObjectID AS NVARCHAR(MAX) = null,  
-@ServiceInterval AS NVARCHAR(MAX) = null,  
-@BrakesServIntval AS NVARCHAR(MAX) = null,  
-@ShortRangeFuelTankIDs AS NVARCHAR(MAX) = null,  
-@LongRangeFuelTankIDs AS NVARCHAR(MAX) = null,  
-@ETag AS NVARCHAR(MAX) = null,  
-@LeaseAccNo AS NVARCHAR(MAX) = null,  
-@ChassisNo AS NVARCHAR(MAX) = null,  
-@FuelSaver AS NVARCHAR(MAX) = null,  
-@ODOHoursDescription AS NVARCHAR(MAX) = null,  
-@ODOHoursInactiveClosingReadings AS NVARCHAR(MAX) = null,  
-@PermitCountry AS NVARCHAR(MAX) = null,  
-@BodyTypeID AS NVARCHAR(MAX) = null,  
-@CarrierTypeID AS NVARCHAR(MAX) = null,  
-@CostCentreID AS NVARCHAR(MAX) = null,  
-@ManufacturerID AS NVARCHAR(MAX) = null,  
-@TrackingDeviceID AS NVARCHAR(MAX) = null,  
-@LicenceTypeIDs NVARCHAR(MAX) = null,  
-@NrOfCameras AS NVARCHAR(MAX) = null,  
-@Eurospec AS NVARCHAR(MAX) = null,  
-@ODOHoursStatus AS NVARCHAR(MAX) = null,  
-@Groups AS NVARCHAR(MAX) = null,  
-@Segmets AS NVARCHAR(MAX) = null,  
-@Category AS NVARCHAR(MAX) = null,  
-@ObjectTypes AS NVARCHAR(MAX) = null,  
-@StatusList AS NVARCHAR(MAX) = null,  
-@FleetIDList AS NVARCHAR(MAX) = null,  
+@RegNum AS VARCHAR(8000) = null,  
+@EngineNumber AS VARCHAR(8000) = null,  
+@FullDescription AS VARCHAR(8000) = null,  
+@TagAxle AS VARCHAR(8000) = null,  
+@TyreSize AS VARCHAR(8000) = null,  
+@Tare AS VARCHAR(8000) = null,  
+@FleetLength AS VARCHAR(8000) = null,  
+@Width AS VARCHAR(8000) = null,  
+@Height AS VARCHAR(8000) = null,  
+@Volume AS VARCHAR(8000) = null,  
+@GVM AS VARCHAR(8000) = null,  
+@Payload AS VARCHAR(8000) = null,  
+@ObjectID AS VARCHAR(8000) = null,  
+@ServiceInterval AS VARCHAR(8000) = null,  
+@BrakesServIntval AS VARCHAR(8000) = null,  
+@ShortRangeFuelTankIDs AS VARCHAR(8000) = null,  
+@LongRangeFuelTankIDs AS VARCHAR(8000) = null,  
+@ETag AS VARCHAR(8000) = null,  
+@LeaseAccNo AS VARCHAR(8000) = null,  
+@ChassisNo AS VARCHAR(8000) = null,  
+@FuelSaver AS VARCHAR(8000) = null,  
+@ODOHoursDescription AS VARCHAR(8000) = null,  
+@ODOHoursInactiveClosingReadings AS VARCHAR(8000) = null,  
+@PermitCountry AS VARCHAR(8000) = null,  
+@BodyTypeID AS VARCHAR(8000) = null,  
+@CarrierTypeID AS VARCHAR(8000) = null,  
+@CostCentreID AS VARCHAR(8000) = null,  
+@ManufacturerID AS VARCHAR(8000) = null,  
+@TrackingDeviceID AS VARCHAR(8000) = null,  
+@LicenceTypeIDs VARCHAR(8000) = null,  
+@NrOfCameras AS VARCHAR(8000) = null,  
+@Eurospec AS VARCHAR(8000) = null,  
+@ODOHoursStatus AS VARCHAR(8000) = null,  
+@Groups AS VARCHAR(8000) = null,  
+@Segmets AS VARCHAR(8000) = null,  
+@Category AS VARCHAR(8000) = null,  
+@ObjectTypes AS VARCHAR(8000) = null,  
+@StatusList AS VARCHAR(8000) = null,  
+@FleetIDList AS VARCHAR(8000) = null,  
 @ManufactureStartDate AS datetime,  
 @ManufactureEndDate AS datetime,  
 @LicenseExpStartDate AS datetime,  
@@ -55,26 +55,30 @@ CREATE PROCEDURE [dbo].[SP_FLEET_GET_VEHICLE_LIST]
 @ODOHoursEndDate AS datetime,  
 @PermitExpiryStartDate AS datetime,  
 @PermitExpiryEndDate AS datetime,  
-@CertificateStatusList AS NVARCHAR(MAX) = null,  
+@CertificateStatusList AS VARCHAR(8000) = null,  
 @CertificateStartDate AS datetime = null,  
 @CertificateEndDate AS datetime = null,  
-@AtClientList AS NVARCHAR(MAX) = null,
-@Tag AS NVARCHAR(MAX) = null,
-@TrailerRegsV AS NVARCHAR(MAX) = null,
-@TowbarTailLiftEtc AS NVARCHAR(MAX) = null,
-@AvgValExVat AS NVARCHAR(MAX) = null,
-@SoldInfo AS NVARCHAR(MAX) = null,
-@Total1 AS NVARCHAR(MAX) = null,
-@Total2 AS NVARCHAR(MAX) = null,
-@TotalFridgeHours AS NVARCHAR(MAX) = null
+@AtClientList AS VARCHAR(8000) = null,
+@Tag AS VARCHAR(8000) = null,
+@TrailerRegsV AS VARCHAR(8000) = null,
+@TowbarTailLiftEtc AS VARCHAR(8000) = null,
+@AvgValExVat AS VARCHAR(8000) = null,
+@SoldInfo AS VARCHAR(8000) = null,
+@Total1 AS VARCHAR(8000) = null,
+@Total2 AS VARCHAR(8000) = null,
+@TotalFridgeHours AS VARCHAR(8000) = null,
+@Division AS VARCHAR(8000) = null,
+@SalesRegion AS VARCHAR(8000) = null,
+@Driver AS VARCHAR(8000) = null,
+@FleetAdmin AS VARCHAR(8000) = null
 )  
 AS  
 /***************************************************************************  
 Created by        :     Jignesh Patel  
 Created date      :     2022/04/04  
-Last modified by  :     Himanshu Sharma
-Last modified     :     2024/10/23 
-Comments          :     Converted BrakesServIntvls into int
+Last modified by  :     Bhavesh Dabhi
+Last modified     :     2025/06/25 
+Comments          :     Added Division, Sales Region,Driver And Fleet Admin In List and Filters
 ***************************************************************************/  
 BEGIN  
 if @Length = -1 Set @Length = 9223372036854775807  
@@ -398,7 +402,17 @@ EntityID int,
 CompanyName nvarchar(500),
 EntityContactID int,
 ContactName nvarchar(500),
-AssetName nvarchar(500)
+AssetName nvarchar(500),
+DivisionID int,
+Division varchar(500),
+SalesRegionID int,
+SalesRegion varchar(500),
+DriverID int,
+Driver varchar(500),
+DriverPic varchar(500), 
+FleetAdminID int,
+FleetAdmin varchar(500),
+FleetAdminPic varchar(500)
 )  
   
 insert into #List  
@@ -473,7 +487,17 @@ ent.EntityID,
 ent.Company CompanyName,
 entcont.EntityContactID,
 entcont.FirstName+' '+entcont.Surname ContactName,
-iif(isnull(ast.SerialNo,'') !='',isnull(ast.SerialNo,'')+'-'+acst.StockDescription,acst.StockDescription) AssetName
+iif(isnull(ast.SerialNo,'') !='',isnull(ast.SerialNo,'')+'-'+acst.StockDescription,acst.StockDescription) AssetName,
+bd.DivisionID,
+dv.Value as Division,
+bd.SalesRegionID,
+srn.Value as SalesRegion,
+bd.DriverID,
+ISNULL(drv.Firstname,'') + ' ' + ISNULL(drv.Surname,'') as Driver,
+drv.StaffPicture as DriverPic,
+bd.FleetAdminID,
+ISNULL(fa.Firstname,'') + ' ' + ISNULL(fa.Surname,'') as FleetAdmin,
+fa.StaffPicture as FleetAdminPic
 from FleetDetails bd  
 left join Users u on bd.ModifiedBy = u.UserID  
 LEFT join Staff stf on u.StaffID = stf.StaffID  
@@ -489,6 +513,8 @@ left join Lookup td on bd.TrackingDeviceID = td.LookupID
 left join Lookup sr on bd.ShortRangeFuelTankID = sr.LookupID  
 left join Lookup lr on bd.LongRangeFuelTankID = lr.LookupID 
 left join Lookup lt on bd.LicenceTypeID = lt.LookupID 
+left join Lookup dv on bd.DivisionID = dv.LookupID 
+left join Lookup srn on bd.SalesRegionID = srn.LookupID 
 left join #LastODOKms odokm on bd.fleetID = odokm.fleetID  
 left join #TotalFridgeHours odohrs on bd.fleetID = odohrs.fleetID 
 left join #KmNextServices ns on bd.fleetID = ns.fleetID  
@@ -500,6 +526,8 @@ left join EntityContact entcont on bd.EntityContactID = entcont.EntityContactID
 left join AccASSET ast on bd.AssetID = ast.AssetID 
 left join AccStock acst on ast.StockID = acst.StockID 
 left join Lookup ct on bd.CarrierTypeID = ct.LookupID 
+left join Staff drv on bd.DriverID = drv.StaffID 
+left join Staff fa on bd.FleetAdminID = fa.StaffID 
 where  
 (@Category IS NULL OR CharIndex(',' + convert(varchar,bd.CategoryID) +',' ,  ',' + @Category + ',') > 0) AND  
 (@Segmets IS NULL OR CharIndex(',' + convert(varchar,bd.SegmentID) +',' ,  ',' + @Segmets + ',') > 0) AND  
@@ -548,6 +576,10 @@ where
 (@NrOfCameras IS NULL OR CharIndex(',' + convert(varchar,bd.NrOfCameras) +',' ,  ',' + @NrOfCameras + ',') > 0) AND  
 (@FleetIDList IS NULL OR CharIndex(',' + convert(varchar,bd.fleetID) +',' ,  ',' + @FleetIDList + ',') > 0) AND  
 (@Eurospec IS NULL OR CharIndex(',' + convert(varchar,bd.Eurospec) +',' ,  ',' + @Eurospec + ',') > 0) AND  
+(@Division IS NULL OR CharIndex(',' + convert(varchar,bd.DivisionID) +',' ,  ',' + @Division + ',') > 0) AND  
+(@SalesRegion IS NULL OR CharIndex(',' + convert(varchar,bd.SalesRegionID) +',' ,  ',' + @SalesRegion + ',') > 0) AND  
+(@Driver IS NULL OR CharIndex(',' + convert(varchar,bd.DriverID) +',' ,  ',' + @Driver + ',') > 0) AND  
+(@FleetAdmin IS NULL OR CharIndex(',' + convert(varchar,bd.FleetAdminID) +',' ,  ',' + @FleetAdmin + ',') > 0) AND  
 (@CertificateStatusList IS NULL OR CharIndex(',' + convert(varchar,fcert.FleetCertificateStatusID) +',' ,  ',' + @CertificateStatusList + ',') > 0) AND  
 ((@CertificateStartDate IS NULL AND @CertificateEndDate IS NULL) OR (CAST(fcert.StartDate as date) >= CAST(@CertificateStartDate as date) AND CAST(fcert.EndDate as date) <= CAST(@CertificateEndDate as date))) AND  
 ((@ManufactureStartDate IS NULL AND @ManufactureEndDate IS NULL) OR (CAST(bd.ManufactureDate as date) >= CAST(@ManufactureStartDate as date) AND CAST(bd.ManufactureDate as date) <= CAST(@ManufactureEndDate as date))) AND  
@@ -681,6 +713,14 @@ CASE WHEN @SortOrder = 'asc' AND @SortBy = 67 THEN B.ContactName END,
 CASE WHEN @SortOrder = 'desc' AND @SortBy = 67 THEN B.ContactName END desc,
 CASE WHEN @SortOrder = 'asc' AND @SortBy = 68 THEN B.AssetName END,  
 CASE WHEN @SortOrder = 'desc' AND @SortBy = 68 THEN B.AssetName END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 69 THEN B.Division END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 69 THEN B.Division END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 70 THEN B.SalesRegion END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 70 THEN B.SalesRegion END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 71 THEN B.Driver END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 71 THEN B.Driver END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 72 THEN B.FleetAdmin END,  
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 72 THEN B.FleetAdmin END desc,
 CASE WHEN @SortOrder is null AND @SortBy = 0 THEN B.ModifiedDate END desc  
 OFFSET     @Start ROWS       -- skip 10 rows  
 FETCH NEXT @Length ROWS ONLY  
@@ -688,7 +728,7 @@ FETCH NEXT @Length ROWS ONLY
 Declare @StatusViewColumn Table  
 (  
 StatusID int,  
-Color nvarchar(max),  
+Color VARCHAR(8000),  
 Position int  
 )  
   
