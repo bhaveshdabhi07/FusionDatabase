@@ -300,6 +300,7 @@
   [isStakeHolder5] [bit] NULL,
   [Additional11] [int] NULL,
   [Additional12] [int] NULL,
+  [SubJobDepartment] [int] NULL,
   CONSTRAINT [PK_Staff] PRIMARY KEY CLUSTERED ([StaffID])
 )
 ON [PRIMARY]
@@ -340,4 +341,8 @@ GO
 
 ALTER TABLE [dbo].[Staff]
   ADD CONSTRAINT [FK_Staff_Staff_ManagerStaffID] FOREIGN KEY ([ManagerStaffID]) REFERENCES [dbo].[Staff] ([StaffID])
+GO
+
+ALTER TABLE [dbo].[Staff]
+  ADD CONSTRAINT [FK_Staff_LinkLookup_SubJobDepartment] FOREIGN KEY ([SubJobDepartment]) REFERENCES [dbo].[LinkLookup] ([LinkLookupId])
 GO
