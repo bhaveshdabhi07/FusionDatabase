@@ -16,8 +16,8 @@ ALTER   procedure [dbo].[SP_GetWidgetCRMChartData] (
 @InterviewboardID int = null,
 @ProjectIDs nvarchar(MAX) = null,
 @TicketStatus NVARCHAR(MAX)  = null,
-@SalesboardID NVARCHAR(MAX),
-@JobType NVARCHAR(MAX)
+@SalesboardID nvarchar(8000),
+@JobType nvarchar(8000)
 )
 
 -------------------------------------------------------
