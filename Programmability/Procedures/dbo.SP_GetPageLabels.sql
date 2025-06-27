@@ -11,15 +11,21 @@ AS
 --created date  : fuck knows  
 --created by    :   
 --modified by   : Bhavesh Dabhi 
---date modified : 2025/01/07   
---Comments		: added condition for project type
+--date modified : 2025/06/26   
+--Comments		: Added Conditions for Lead and Deals Salesboard
  
  SELECT iif(value='',null,value) ModulePage into #Pages FROM STRING_SPLIT(@Pages,',')
 DECLARE @EnableJobTypeConfig varchar(50) = (select SettingValue from SystemSetting where SettingName = 'LOAD_JOBS_BASED_ON_JOB_TYPES')  
 DECLARE @EnableTicketTypeConfig varchar(50) = (select SettingValue from SystemSetting where SettingName = 'ENABLE_TICKET_TYPE_CONFIGURATION') 
 DECLARE @EnableProjectTypeConfig varchar(50) = (select SettingValue from SystemSetting where SettingName = 'ENABLE_PROJECT_TYPE_CONFIGURATION') 
+DECLARE @EnableLeadSalesboardConfig varchar(50) = (select SettingValue from SystemSetting where SettingName = 'ENABLE_SALES_BOARD_LEAD') 
+DECLARE @EnableDealSalesboardConfig varchar(50) = (select SettingValue from SystemSetting where SettingName = 'ENABLE_SALES_BOARD') 
 
-IF((@EnableJobTypeConfig = 'FALSE' AND @Module = 'JOBS') OR (@EnableTicketTypeConfig = 'FALSE' AND @Module = 'TICKETREPORT') OR (@EnableProjectTypeConfig = 'FALSE' AND @Module = 'Projects'))
+IF((@EnableJobTypeConfig = 'FALSE' AND @Module = 'JOBS') 
+OR (@EnableTicketTypeConfig = 'FALSE' AND @Module = 'TICKETREPORT') 
+OR (@EnableProjectTypeConfig = 'FALSE' AND @Module = 'Projects')
+OR (@EnableLeadSalesboardConfig = 'FALSE' AND @Module = 'LEAD')
+OR (@EnableDealSalesboardConfig = 'FALSE' AND @Module = 'DEAL'))
 BEGIN
 	set @TypeID = null
 END
