@@ -34,6 +34,9 @@
   [GPSLocation] [varchar](100) NULL,
   [SupplierID] [int] NULL,
   [RestrictToContainerID] [int] NULL,
+  [Description] [varchar](2000) NULL,
+  [Additional1] [int] NULL,
+  [Additional2] [varchar](200) NULL,
   CONSTRAINT [PK_AccASSET] PRIMARY KEY CLUSTERED ([AssetID])
 )
 ON [PRIMARY]
@@ -78,6 +81,10 @@ GO
 
 ALTER TABLE [dbo].[AccASSET]
   ADD CONSTRAINT [FK_AccASSET_JOBDEPARTMENTID] FOREIGN KEY ([JobDepartmentID]) REFERENCES [dbo].[Lookup] ([LookupID])
+GO
+
+ALTER TABLE [dbo].[AccASSET]
+  ADD CONSTRAINT [FK_AccASSET_Lookup_Additional1] FOREIGN KEY ([Additional1]) REFERENCES [dbo].[Lookup] ([LookupID])
 GO
 
 ALTER TABLE [dbo].[AccASSET]

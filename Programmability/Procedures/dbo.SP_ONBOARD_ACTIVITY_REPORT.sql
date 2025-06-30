@@ -17,9 +17,9 @@ Begin
 /***************************************************************************    
 Created by        :        
 Created date      :        
-Last modified by  :  Bhavesh Dabhi    
-Last modified     :  2024/12/12    
-Comments          :  Changed Created by to Register ID
+Last modified by  :  Hemendra Vanpariya 
+Last modified     :  2025/04/28    
+Comments          :  Changed filter Condition for Fromdate and Todate
     
 ***************************************************************************/   
 
@@ -139,15 +139,15 @@ Order by A_1.DateCreated Desc
 Declare @Count int=0
 
 select @Count=COUNT(ar.ActivityType) from @OnboardActivityReport ar
-where (@FromDate is null or ar.DateCreated>=@FromDate) and
-(@ToDate is null or ar.DateCreated>=@ToDate) and
+where (@FromDate is null or CAST(ar.DateCreated  as DATE) >= CAST(@FromDate as DATE)) and
+(@ToDate is null or CAST(ar.DateCreated  as DATE) <= CAST(@ToDate as DATE)) and
 (isnull(@CreatedByList,'') = '' or  (CharIndex(',' + convert(varchar,ar.CreatedById ) +',' ,  ',' + @CreatedByList + ',') > 0 and ar.ActivityType != 'Registration')) and
 (isnull(@RegisterList,'') = '' or  (CharIndex(',' + convert(varchar,ar.CreatedById ) +',' ,  ',' + @RegisterList + ',') > 0 and ar.ActivityType = 'Registration')) and
 (isnull(@ActivityTypeList,'') = '' or  CharIndex(',' + convert(varchar,AR.ActivityType ) +',' ,  ',' + @ActivityTypeList + ',') > 0)
 
 select @Count as [RowCount],ar.* from @OnboardActivityReport ar
-where (@FromDate is null or ar.DateCreated>=@FromDate) and
-(@ToDate is null or ar.DateCreated>=@ToDate) and
+where (@FromDate is null or CAST(ar.DateCreated  as DATE) <= CAST(@FromDate as DATE)) and
+(@ToDate is null or CAST(ar.DateCreated  as DATE) >= CAST(@ToDate as DATE)) and
 (isnull(@CreatedByList,'') = '' or  (CharIndex(',' + convert(varchar,ar.CreatedById ) +',' ,  ',' + @CreatedByList + ',') > 0 and ar.ActivityType != 'Registration')) and
 (isnull(@RegisterList,'') = '' or  (CharIndex(',' + convert(varchar,ar.CreatedById ) +',' ,  ',' + @RegisterList + ',') > 0 and ar.ActivityType = 'Registration')) and
 (isnull(@ActivityTypeList,'') = '' or  CharIndex(',' + convert(varchar,AR.ActivityType ) +',' ,  ',' + @ActivityTypeList + ',') > 0)
@@ -192,8 +192,8 @@ values
 select SL.Status,isnull(SLCOUNT.Count,0) Count from @StatusViewColumn SL
 lEFT JOIN (
 select ar.ActivityType,Count(ar.ActivityType) Count from @OnboardActivityReport ar
-where (@FromDate is null or ar.DateCreated>=@FromDate) and
-(@ToDate is null or ar.DateCreated>=@ToDate) and
+where (@FromDate is null or CAST(ar.DateCreated  as DATE) >= CAST(@FromDate as DATE)) and
+(@ToDate is null or CAST(ar.DateCreated  as DATE) <= CAST(@ToDate as DATE)) and
 (isnull(@CreatedByList,'') = '' or  (CharIndex(',' + convert(varchar,ar.CreatedById ) +',' ,  ',' + @CreatedByList + ',') > 0 and ar.ActivityType != 'Registration')) and
 (isnull(@RegisterList,'') = '' or  (CharIndex(',' + convert(varchar,ar.CreatedById ) +',' ,  ',' + @RegisterList + ',') > 0 and ar.ActivityType = 'Registration')) and
 (isnull(@ActivityTypeList,'') = '' or  CharIndex(',' + convert(varchar,AR.ActivityType ) +',' ,  ',' + @ActivityTypeList + ',') > 0)

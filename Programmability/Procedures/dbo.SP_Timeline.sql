@@ -40,8 +40,8 @@ AS
 Created by        :      
 Created date      :      
 Last modified by  :     Bhavesh Dabhi
-Last modified     :     2025/01/22  
-Comments		  :     Added appointment logs.
+Last modified     :     2025/06/13  
+Comments		  :     Added Sign Off Comment log
 ***************************************************************************/  
 --DECLARE @IsDeal bit=NULL  
 --DECLARE @LeadId int=NULL  
@@ -946,7 +946,7 @@ UNION ALL
    '' as Looup,
    '' AS SubSubType,
    ur.UserID as CreatedBy,  
-   'Copied Job('+CONVERT(varchar, lnkJob.ToDocID)+')' AS Description,  
+   IIF(lnkJob.FromDocID = @ProjectID,'Copied job('+CONVERT(varchar, lnkJob.ToDocID)+')','Copied from job('+CONVERT(varchar, lnkJob.FromDocID)+')') AS Description,  
    '' AS Subject,  
    prj.DateAdded as DateCreated,  
    prj.DateAdded as Expr4,    
@@ -970,7 +970,7 @@ UNION ALL
   ON lnkJob.ToDocID=prj.ProjectID
   LEFt JOIn Users ur  
    on prj.CreatedBy= ur.UserID  
-  WHERE isJob=1 and lnkJob.FromDocID = @ProjectID
+  WHERE isJob=1 and (lnkJob.FromDocID = @ProjectID OR lnkJob.ToDocID=@ProjectID)
 
    UNION ALL --BOOKING CREATED--  
   
@@ -1292,7 +1292,7 @@ UNION ALL
    '' AS SubSubType,
    u.UserID as CreatedBy,  
    isnull((CASE  
-    WHEN l.[Type]='ScheduleLog' OR l.[Type] = 'JobDateChanged' THEN l.OldValue  
+    WHEN l.[Type]='ScheduleLog' OR l.[Type] = 'JobDateChanged' OR l.[Type] = 'SignOffComment' THEN l.OldValue  
     WHEN l.[Type]='UserChange' THEN stuff((  
     select ',' + u.FirstName+' '+u.Surname  
     from Users u  
@@ -1305,7 +1305,7 @@ UNION ALL
   
     ,'-') + ' => ' +  
    (CASE  
-   WHEN l.[Type]='ScheduleLog' OR l.[Type] = 'JobDateChanged' OR l.[Type] = 'CancelReason' THEN l.NewValue  
+   WHEN l.[Type]='ScheduleLog' OR l.[Type] = 'JobDateChanged' OR l.[Type] = 'CancelReason' OR l.[Type] = 'SignOffComment' THEN l.NewValue  
    WHEN l.[Type]='UserChange'  
    THEN  
    stuff((  

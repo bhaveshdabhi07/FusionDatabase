@@ -11,8 +11,8 @@ as
 Created by        :     
 Created date      :     
 Last modified by  :     Bhavesh Dabhi 
-Last modified     :     2024/12/09
-Comments		  :		Changed Table name
+Last modified     :     2025/06/18
+Comments		  :		Default userlevel set per division
 ***************************************************************************/
 Begin
 Declare @StaffID int
@@ -47,6 +47,10 @@ begin try
 
 	set @FieldForUserName = (select TOP 1 SettingValue from SystemSetting where SettingName = 'FIELD_USED_FOR_STAFF_USERNAME')
 	set @CreateUser = (select TOP 1 SettingValue from SystemSetting where SettingName = 'CREATE_USER_ON_CONVERT')
+	IF(@DefaultUserLevel IS NULL AND @DefaultDivision IS NOT NULL)
+	BEGIN
+		set @DefaultUserLevel = (select TOP 1 sslc.SettingValue from SystemSetting ss join SystemSettingLookupConfig sslc on ss.Id = sslc.SystemSettingID where ss.SettingName = 'USER_PROFILE_WHEN_CONVERT')
+	END
 	IF(@DefaultUserLevel IS NULL)
 	BEGIN
 		set @DefaultUserLevel = (select TOP 1 SettingValue from SystemSetting where SettingName = 'USER_PROFILE_WHEN_CONVERT')
@@ -334,6 +338,16 @@ begin try
 		select AddressType,Address1,Address2,Address3,City,Region,Code,Country,@StaffID from StaffOnboardAddress 
 		where StaffDetailId=@StaffDetailID
 
+		--Insert Next Of Kin
+		Insert into StaffAddress(AddressType,Address1,Address2,Address3,City,Region,Code,Country,StaffID)
+		select 'Next Of Kin Address',Address1,Address2,Address3,City,Province,Code,Country,@StaffID from StaffNextOfKin 
+		where StaffDetailsID=@StaffDetailID AND [Type] = 'Next Of Kin 1'
+
+		--Insert Next Of Kin 2
+		Insert into StaffAddress(AddressType,Address1,Address2,Address3,City,Region,Code,Country,StaffID)
+		select 'Next Of Kin 2 Address',Address1,Address2,Address3,City,Province,Code,Country,@StaffID from StaffNextOfKin 
+		where StaffDetailsID=@StaffDetailID AND [Type] = 'Next Of Kin 2'
+
 		---Insert Staff Driving License
 		Insert into StaffDriving(LicenseTypeId,DateOfIssue,PlaceOfIssue,DrivingPeriod,LicenseExpiryDate,
 		OperatingLicenseType,OperatingLicenseExpiryDate,Document,FileName,StaffID)
@@ -342,8 +356,8 @@ begin try
 		where StaffDetailsId=@StaffDetailID
 
 		--Insert Staff Document
-		Insert into CommonDocument(CommonId,CommonType,LabelName,FileName,Description,DocumentTypeId,DateAdded,AddedBy,IsApproved)
-		select @StaffID,'Staff',LabelName,FileName,Description,DocumentTypeId,DateAdded,@StaffID,IsCorrect from StaffDoc
+		Insert into CommonDocument(CommonId,CommonType,LabelName,FileName,Description,DocumentTypeId,DateAdded,AddedBy,IsApproved,DocumentTemplateID)
+		select @StaffID,'Staff',LabelName,FileName,Description,DocumentTypeId,DateAdded,@StaffID,IsCorrect,DocumentTemplateID from StaffDoc
 		where StaffDetailId=@StaffDetailID
 
 		--Insert into Staff History

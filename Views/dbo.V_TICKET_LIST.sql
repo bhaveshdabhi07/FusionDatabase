@@ -26,7 +26,7 @@ a.isComplete,
 a.TicketSourceID,
 ticksour.Value TicketSourceName,
 a.LastModifiedBy as ModifiedBy,
-U.FirstName + ' ' + U.Surname AS [ModifiedUser],
+U.FirstName + ' ' + ISNULL(U.Surname,'') AS [ModifiedUser],
 mb.StaffPicture as ModifiedByPicture,
 (CASE WHEN
 ISNULL(a.isComplete,0) = 1 
@@ -45,7 +45,7 @@ end as BillingStatusName,
 (select ISNULL(Sum(t.HoursDone),0) from DevAppointment da left join Timesheet t on da.DevApptID = t.DevApptID where da.GeneralDescription = a.Reference) as TotalHours,
 a.LastModifiedDate as LastModifiedDate,
   a.DateCaptured as DateC,
-(usr.FirstName + ' ' + usr.Surname) as LoggedBy,
+(usr.FirstName + ' ' + ISNULL(usr.Surname,'')) as LoggedBy,
 ls.StaffPicture as LoggedByPicture,
 STUFF((SELECT ',' + cast(t1.AssigneeID as varchar(200))
 FROM TicketReportAssignee t1
@@ -54,14 +54,14 @@ on t1.AssigneeID =t2.StaffID
 where t1.TicketID = a.ticketID
 order by t2.Firstname,t2.Surname
 FOR XML PATH ('')), 1, 1, '') as Assignto,
-STUFF((SELECT ',' + (t2.Firstname+' '+t2.Surname)
+STUFF((SELECT ',' + (t2.Firstname+' '+ISNULL(t2.Surname,''))
 FROM TicketReportAssignee t1
 join Staff t2
 on t1.AssigneeID =t2.StaffID
 where t1.TicketID = a.ticketID
 order by t2.Firstname,t2.Surname
 FOR XML PATH ('')), 1, 1, '') as AssigntoNames,
-STUFF((SELECT ',' + (t2.Firstname+' '+t2.Surname + '~'+ ISNULL(t2.StaffPicture,''))
+STUFF((SELECT ',' + (t2.Firstname+' '+ISNULL(t2.Surname,'') + '~'+ ISNULL(t2.StaffPicture,''))
 FROM TicketReportAssignee t1
 join Staff t2
 on t1.AssigneeID =t2.StaffID
@@ -106,9 +106,9 @@ a.percentageComplete,
 a.SeverityID,
 (select top 1 ISNULL(Address1,'') + ISNULL(Address2,'') + ISNULL(Address3,'') from EntityAddress where EntityID = a.EntityID) as AccountAddress,
 a.ticketIDLink,
-stf.FirstName + ' ' + stf.Surname as assignUser,
+stf.FirstName + ' ' + ISNULL(stf.Surname,'') as assignUser,
 stf.StaffPicture as assignUserImage,
-(select TOP 1 uu.FirstName  +' '+uu.Surname + (CASE WHEN ss.StaffPicture IS NOT NULL THEN '~' + ss.StaffPicture ELSE '' END) 
+(select TOP 1 uu.FirstName  +' '+ISNULL(uu.Surname,'') + (CASE WHEN ss.StaffPicture IS NOT NULL THEN '~' + ss.StaffPicture ELSE '' END) 
 from ticketStatus_log tsl join Users uu on tsl.userID = uu.UserID left join Staff ss on uu.StaffID = ss.StaffID where tsl.TicketID=a.ticketID order by tsl.Date) as CreatedBy,
 a.DateCompleted,
 (CASE WHEN a.ResolutionType IS NOT NULL THEN CAST(1 as bit) ELSE CAST(0 as bit) END) as IsResolutionEnable,
@@ -145,7 +145,7 @@ FROM SubLinkLookup sll
 where sll.LinkedTo = a.ticketID AND sll.Class = 'TicketConfig'
 FOR XML PATH ('')), 1, 1, '') as TicketConfigStr,
 a.TicketManagerID,
-tman.Firstname + ' ' + tman.Surname as TicketManager,
+tman.Firstname + ' ' + ISNULL(tman.Surname,'') as TicketManager,
 tman.StaffPicture as TicketManagerPicture
 from Tickets a
 left join TicketMachine tm

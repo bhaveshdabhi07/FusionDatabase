@@ -8,9 +8,9 @@ AS
 /***************************************************************************
 Created by        :     Mubin Saiyed
 Created date      :     2023/07/12
-Last modified by  :     Himanshu Sharma
-Last modified     :     2024/10/23
-Comments		  :		Reverted BrakesServIntvls changes
+Last modified by  :     Bhavesh Dabhi
+Last modified     :     2025/06/25
+Comments		  :		Added Division and Sales Region
 ***************************************************************************/
 BEGIN
 Declare @VehicleTypeID int=(select Top 1 LookupID from Lookup where Class='ODODescType' and Value='Vehicle')
@@ -120,7 +120,9 @@ dv.Firstname+' '+dv.Surname DriverName,
 fa.Firstname+' '+fa.Surname FleetAdminName,
 odokm.CloseReadingNum,
 odokm.ReadingDate,
-odokm.LatestDistance
+odokm.LatestDistance,
+div.Value as Division,
+sr.Value as SalesRegion
 from FleetDetails bd
 left join Entity ent on ent.EntityID=bd.EntityID
 left join EntityContact ec on ec.EntityContactID=bd.EntityContactID
@@ -149,6 +151,8 @@ left join Lookup sd on bd.SariaID=sd.LookupID
 left join Lookup iwd on bd.InsuredWithID=iwd.LookupID
 left join Lookup vo on bd.VehicleOwnerGroupID=vo.LookupID
 left join Lookup ac on bd.AtClientID=ac.LookupID
+left join Lookup div on bd.DivisionID=div.LookupID
+left join Lookup sr on bd.SalesRegionID=sr.LookupID
 left join Staff dv on bd.DriverID=dv.StaffID
 left join Staff fa on bd.FleetAdminID=fa.StaffID
 left join Entity sp on bd.ServicePartnerID=sp.EntityID
