@@ -1,6 +1,6 @@
 ﻿USE [Fusion_Master]
 GO
-/****** Object:  StoredProcedure [dbo].[SP_GetWidgetCRMChartData]    Script Date: 24-06-2025 15:48:50 ******/
+/****** Object:  StoredProcedure [dbo].[SP_GetWidgetCRMChartData]    Script Date: 30-06-2025 11:06:59 ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
