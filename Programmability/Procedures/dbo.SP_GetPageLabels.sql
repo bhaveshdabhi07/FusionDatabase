@@ -33,7 +33,8 @@ END
 select   
  lbl.LabelID,  
  lbl.Module,  
- lbl.Page,  
+ lbl.Page,
+ lbl.ColumnNo,
  ISNULL(lp.LableDescription,lbl.LabelName) as Label,  
  lbl.Description,  
  ISNULL(lp.IsVisible,1) as isVisible,  
@@ -62,5 +63,7 @@ left join LabelControlPositionMapping lc
  left join #Pages pg on lbl.Page=pg.ModulePage
 where lbl.Module = @Module   
  AND (@Pages IS NULL OR pg.ModulePage is not null)  
-order by ISNULL(lc.Position,lbl.Position)
+order by
+ISNULL(lbl.ColumnNo, 0),
+ISNULL(lc.Position,lbl.Position)
 GO
