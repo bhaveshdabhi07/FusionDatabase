@@ -40,6 +40,7 @@
   [AnsweredDate] [datetime] NULL,
   [DocID] [int] NULL,
   [FleetID] [int] NULL,
+  [EntityId] [int] NULL,
   CONSTRAINT [PK_JobChecklist] PRIMARY KEY CLUSTERED ([JobChecklistID])
 )
 ON [PRIMARY]
