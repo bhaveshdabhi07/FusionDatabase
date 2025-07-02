@@ -122,6 +122,7 @@
   [PalletQTYChargeable] [money] NULL,
   [PalletTypeID] [bigint] NULL,
   [ReasonID] [bigint] NULL,
+  [SalesRegionID] [int] NULL,
   CONSTRAINT [PK_FleetDetails] PRIMARY KEY CLUSTERED ([fleetID])
 )
 ON [PRIMARY]
@@ -138,6 +139,10 @@ GO
 
 ALTER TABLE [dbo].[FleetDetails]
   ADD CONSTRAINT [FK_FleetDetails_Lookup] FOREIGN KEY ([LicenceTypeID]) REFERENCES [dbo].[Lookup] ([LookupID])
+GO
+
+ALTER TABLE [dbo].[FleetDetails]
+  ADD CONSTRAINT [FK_FleetDetails_Lookup_SalesRegion] FOREIGN KEY ([SalesRegionID]) REFERENCES [dbo].[Lookup] ([LookupID])
 GO
 
 ALTER TABLE [dbo].[FleetDetails]

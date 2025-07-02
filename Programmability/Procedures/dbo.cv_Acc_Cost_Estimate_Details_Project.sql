@@ -14,6 +14,7 @@ BEGIN
 	COUNT(A.LineID) OVER (ORDER BY [Doc. No.],Rank,Rank2) [RowCount],
 	A.LineID,
 	A.ActualLineID,
+	A.DocID,
 	ISNULL([Doc. No.],'') AS [DocNo], 
 	ISNULL([Group],'') AS [Group],
 	ISNULL(Project,'') AS [Project], 
@@ -30,12 +31,16 @@ BEGIN
 	[Price Ex.] as PriceEx, 
 	[Price Incl.] as PriceIncl,
 	[Total Incl.] as TotalIncl,
-	CASE WHEN ISNULL(MC.ModuleID,0) > 0 THEN 'Yes' ELSE 'No' END AS [ModuleCreated]
+	CASE WHEN ISNULL(MC.ModuleID,0) > 0 THEN 'Yes' ELSE 'No' END AS [ModuleCreated],
+	DocStatus,
+	ot.Value as OrderTypeName,
+	ISNULL(ot.Colour,'#000000') as OrderTypeColor
 FROM    (
     --Select Main items
     SELECT 
 		CED.LineID as ActualLineID,
-        convert(varchar,CED.Docid) + '#' + convert(varchar,lineid) + 'M'  as [LineID]
+        convert(varchar,CED.Docid) + '#' + convert(varchar,lineid) + 'M'  as [LineID],
+		(CASE WHEN isnull(CEM.Revision,0) > 0 then isnull(CEM.PreviousDocID,CEM.DocID) ELSE  CEM.DocID END) as [DocID]
         ,left('00000000', 8- len(CASE WHEN isnull(CEM.Revision,0) > 0 then isnull(CEM.PreviousDocID,CEM.DocID) ELSE  CEM.DocID END)) + convert(varchar,CASE WHEN isnull(CEM.Revision,0) > 0 then isnull(CEM.PreviousDocID,CEM.DocID) ELSE  CEM.DocID END) as [Doc. No.]
         ,GroupName as [Group]
         ,ProjectName as [Project]
@@ -64,6 +69,8 @@ FROM    (
         ,-1000 as [Rank2]
         ,  0 AS [IsComponent]
         ,Descr
+		,DocStatus
+		,OrderTypeID
     FROM Cost_Estimate_Detail  CED
     LEFT JOIN (
         SELECT 
@@ -75,6 +82,7 @@ FROM    (
             ,ProjectID 
             ,Descr
             ,ROE
+			,OrderTypeID
         FROM Cost_Estimate_Master
     ) CEM
     ON CED.DocID  = CEM.DocID
@@ -86,7 +94,6 @@ FROM    (
     ON RC.LookupID = CED.ReportCategoryID
     where isnull(ComponentOfLineID,0)  = 0
     AND isnull(CEM.RevisedToDoc,0) = 0
-    AND CEM.DocStatus IN ('Completed','Accepted')
     AND isnull(CED.ProjectID, CEM.ProjectID) =  @ProjectID
     AND CEM.DocID NOT IN (SELECT DocID FROM ProjectBudgetQuotes WHERE ProjectID = @ProjectID)
     
@@ -96,7 +103,8 @@ FROM    (
     SELECT 
 		CED.LineID as ActualLineID,
         convert(varchar,CED.Docid) + '#' + convert(varchar,lineid) + 'C'  as [LineID],
-        left('00000000', 8- len(CASE WHEN isnull(CEM.Revision,0) > 0 then isnull(CEM.PreviousDocID,CEM.DocID) ELSE  CEM.DocID END)) + convert(varchar,CASE WHEN isnull(CEM.Revision,0) > 0 then isnull(CEM.PreviousDocID,CEM.DocID) ELSE  CEM.DocID END) as [Doc. No.]
+		(CASE WHEN isnull(CEM.Revision,0) > 0 then isnull(CEM.PreviousDocID,CEM.DocID) ELSE  CEM.DocID END) as [DocID]
+        ,left('00000000', 8- len(CASE WHEN isnull(CEM.Revision,0) > 0 then isnull(CEM.PreviousDocID,CEM.DocID) ELSE  CEM.DocID END)) + convert(varchar,CASE WHEN isnull(CEM.Revision,0) > 0 then isnull(CEM.PreviousDocID,CEM.DocID) ELSE  CEM.DocID END) as [Doc. No.]
         ,GroupName as [Group]
         ,null as [Project]
         ,'-    ' + StockCode as [Stock Code]
@@ -123,6 +131,8 @@ FROM    (
         ,Rank as [Rank2]
         ,1 AS [IsComponent]
         ,Descr
+		,DocStatus
+		,OrderTypeID
     FROM Cost_Estimate_Detail CED
     LEFT JOIN (
         SELECT 
@@ -134,6 +144,7 @@ FROM    (
             , ProjectID 
             , Descr
             , ROE
+			,OrderTypeID
         FROM Cost_Estimate_Master
     ) CEM
     ON CED.DocID  = CEM.DocID
@@ -143,7 +154,6 @@ FROM    (
     ON RC.LookupID = CED.ReportCategoryID
     where isnull(ComponentOfLineID,0)  > 0
     AND isnull(CEM.RevisedToDoc,0) = 0
-    AND CEM.DocStatus IN ('Completed','Accepted')
     AND isnull(CED.ProjectID, CEM.ProjectID) =  @ProjectID
     AND CEM.DocID NOT IN (SELECT DocID FROM ProjectBudgetQuotes WHERE ProjectID = @ProjectID)
     ) A
@@ -151,6 +161,8 @@ FROM    (
 LEFT JOIN Project_Budget_Modules_Created MC
 	On MC.ProjectID = @ProjectID AND
 		MC.LineID = RIGHT(LEFT(A.LineID, LEN(A.LineID) - 1), LEN(LEFT(A.LineID, LEN(A.LineID) - 1)) - CHARINDEX('#',A.LineID))
+LEFT JOIN Lookup ot
+	On A.OrderTypeID = ot.LookupID
 		
  
  

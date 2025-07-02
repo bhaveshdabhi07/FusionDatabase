@@ -14,12 +14,14 @@ as
 --Created by : Harsh Mehta  
 --Created date : 18-11-2022  
 --Modified by : Bhavesh Dabhi  
---Last modified : 2025/01/13   
---Comments  : Resolved the typeid condition issue for labels
+--Last modified : 2025/06/26   
+--Comments  : Added condition for salesboard
   
 DECLARE @EnableJobTypeConfig varchar(50) = (select SettingValue from SystemSetting where SettingName = 'LOAD_JOBS_BASED_ON_JOB_TYPES')  
 DECLARE @EnableTicketTypeConfig varchar(50) = (select SettingValue from SystemSetting where SettingName = 'ENABLE_TICKET_TYPE_CONFIGURATION')  
-DECLARE @EnableProjectTypeConfig varchar(50) = (select SettingValue from SystemSetting where SettingName = 'ENABLE_PROJECT_TYPE_CONFIGURATION')  
+DECLARE @EnableProjectTypeConfig varchar(50) = (select SettingValue from SystemSetting where SettingName = 'ENABLE_PROJECT_TYPE_CONFIGURATION')
+DECLARE @EnableLeadSalesboardConfig varchar(50) = (select SettingValue from SystemSetting where SettingName = 'ENABLE_SALES_BOARD_LEAD')
+DECLARE @EnableDealSalesboardConfig varchar(50) = (select SettingValue from SystemSetting where SettingName = 'ENABLE_SALES_BOARD')
   
 IF(ISNULL(@IsQLink,0) = 0)  
 BEGIN  
@@ -27,14 +29,16 @@ BEGIN
  IF(@Type = 'Label')  
  BEGIN  
   DECLARE @LabelCOUNT int = (select COUNT(*) from OnlineLabelSetupPermission where ((@UserLevelID IS NULL AND UserLevelID IS NULL) OR (@UserLevelID IS NOT NULL AND UserLevelID = @UserLevelID)) AND LabelID = @ID AND   
-  ((((@EnableJobTypeConfig = 'TRUE' AND @Module = 'JOBS') OR (@EnableTicketTypeConfig = 'TRUE' AND @Module = 'TICKETREPORT') OR (@EnableProjectTypeConfig = 'TRUE' AND @Module = 'Projects')) AND ((@TypeID IS NULL AND TypeID IS NULL) OR (@TypeID IS NOT NULL AND TypeID = @TypeID))) OR TypeID IS NULL))
+  ((((@EnableJobTypeConfig = 'TRUE' AND @Module = 'JOBS') OR (@EnableTicketTypeConfig = 'TRUE' AND @Module = 'TICKETREPORT') OR (@EnableProjectTypeConfig = 'TRUE' AND @Module = 'Projects')
+   OR (@EnableLeadSalesboardConfig = 'TRUE' AND @Module = 'Lead') OR (@EnableDealSalesboardConfig = 'TRUE' AND @Module = 'Deal')) AND ((@TypeID IS NULL AND TypeID IS NULL) OR (@TypeID IS NOT NULL AND TypeID = @TypeID))) OR TypeID IS NULL))
   
   IF(@LabelCOUNT > 0)  
   BEGIN  
    update OnlineLabelSetupPermission  
    set LableDescription = @Value,Color = @Color,TypeID=@TypeID  
    where ((@UserLevelID IS NULL AND UserLevelID IS NULL) OR (@UserLevelID IS NOT NULL AND UserLevelID = @UserLevelID)) AND LabelID = @ID AND   
-   ((((@EnableJobTypeConfig = 'TRUE' AND @Module = 'JOBS') OR (@EnableTicketTypeConfig = 'TRUE' AND @Module = 'TICKETREPORT') OR (@EnableProjectTypeConfig = 'TRUE' AND @Module = 'Projects')) AND ((@TypeID IS NULL AND TypeID IS NULL) OR (@TypeID IS NOT NULL AND TypeID = @TypeID))) OR TypeID IS NULL)
+   ((((@EnableJobTypeConfig = 'TRUE' AND @Module = 'JOBS') OR (@EnableTicketTypeConfig = 'TRUE' AND @Module = 'TICKETREPORT') OR (@EnableProjectTypeConfig = 'TRUE' AND @Module = 'Projects')
+   OR (@EnableLeadSalesboardConfig = 'TRUE' AND @Module = 'Lead') OR (@EnableDealSalesboardConfig = 'TRUE' AND @Module = 'Deal')) AND ((@TypeID IS NULL AND TypeID IS NULL) OR (@TypeID IS NOT NULL AND TypeID = @TypeID))) OR TypeID IS NULL)
   END  
   ELSE  
   BEGIN  
