@@ -30,7 +30,8 @@ BEGIN
  BEGIN  
   DECLARE @LabelCOUNT int = (select COUNT(*) from OnlineLabelSetupPermission where ((@UserLevelID IS NULL AND UserLevelID IS NULL) OR (@UserLevelID IS NOT NULL AND UserLevelID = @UserLevelID)) AND LabelID = @ID AND   
   ((((@EnableJobTypeConfig = 'TRUE' AND @Module = 'JOBS') OR (@EnableTicketTypeConfig = 'TRUE' AND @Module = 'TICKETREPORT') OR (@EnableProjectTypeConfig = 'TRUE' AND @Module = 'Projects')
-   OR (@EnableLeadSalesboardConfig = 'TRUE' AND @Module = 'Lead') OR (@EnableDealSalesboardConfig = 'TRUE' AND @Module = 'Deal')) AND ((@TypeID IS NULL AND TypeID IS NULL) OR (@TypeID IS NOT NULL AND TypeID = @TypeID))) OR TypeID IS NULL))
+   OR (@EnableLeadSalesboardConfig = 'TRUE' AND @Module = 'Lead') OR (@EnableDealSalesboardConfig = 'TRUE' AND @Module = 'Deal')
+    OR (@Module = 'Action')) AND ((@TypeID IS NULL AND TypeID IS NULL) OR (@TypeID IS NOT NULL AND TypeID = @TypeID))) OR TypeID IS NULL))
   
   IF(@LabelCOUNT > 0)  
   BEGIN  
@@ -38,7 +39,8 @@ BEGIN
    set LableDescription = @Value,Color = @Color,TypeID=@TypeID  
    where ((@UserLevelID IS NULL AND UserLevelID IS NULL) OR (@UserLevelID IS NOT NULL AND UserLevelID = @UserLevelID)) AND LabelID = @ID AND   
    ((((@EnableJobTypeConfig = 'TRUE' AND @Module = 'JOBS') OR (@EnableTicketTypeConfig = 'TRUE' AND @Module = 'TICKETREPORT') OR (@EnableProjectTypeConfig = 'TRUE' AND @Module = 'Projects')
-   OR (@EnableLeadSalesboardConfig = 'TRUE' AND @Module = 'Lead') OR (@EnableDealSalesboardConfig = 'TRUE' AND @Module = 'Deal')) AND ((@TypeID IS NULL AND TypeID IS NULL) OR (@TypeID IS NOT NULL AND TypeID = @TypeID))) OR TypeID IS NULL)
+   OR (@EnableLeadSalesboardConfig = 'TRUE' AND @Module = 'Lead') OR (@EnableDealSalesboardConfig = 'TRUE' AND @Module = 'Deal')
+    OR (@Module = 'Action')) AND ((@TypeID IS NULL AND TypeID IS NULL) OR (@TypeID IS NOT NULL AND TypeID = @TypeID))) OR TypeID IS NULL)
   END  
   ELSE  
   BEGIN  
