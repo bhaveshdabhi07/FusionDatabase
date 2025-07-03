@@ -6,9 +6,9 @@ AS
 --/***************************************************************************                  
 --Created by        :     Bhavesh Dabhi                  
 --Created date      :     2024/03/15                  
---Last modified by  :     Mubin
---Last modified     :     2025/04/03                 
---Comments   :            Added Division name    
+--Last modified by  :     Hashir
+--Last modified     :     2025/07/01                
+--Comments   :            Fixed Vat Type    
 --***************************************************************************/          
 --DECLARE @DocID int = 83388    
 DECLARE @DisplayAccountNumber varchar(50)= (select SettingValue from SystemSetting where SettingName = 'DISPLAY_ACCOUNT_NUMBER_WITH_COMPANY')    
@@ -20,8 +20,8 @@ d.EndDate,
 d.EntityID,                
 d.DocStatus,                
 d.ROE,                
-d.TaxTypeID,                
-d.Tax,                
+ISNULL(qi.TaxTypeID, d.TaxTypeID) AS TaxTypeID,                
+ISNULL(qi.Tax, d.Tax) AS Tax,                
 d.ClientPO,                
 d.DivisionID,  
 dv.Value Division,
@@ -110,7 +110,7 @@ qi.GuardLineID as StaffID,
 ISNULL(stk.Weight,0) as StockWeight,                
 ISNULL(stk.Width,0) as StockWidth,                
 ISNULL(stk.Length,0) as StockLength,    
-concat(stf.Firstname ,' ',stf.Surname) as StaffName, 
+concat(stf.Firstname ,' ',stf.Surname) as StaffName,
 c.Value as StockContainer,    
 ISNULL(asp.NoDiscountAllowed,0) as NoDiscountAllowed,    
 ISNULL(asp.MinSellingPriceEx,0) as StockMinSellingPriceEx,    
@@ -146,7 +146,8 @@ ot.Value  as OrderType,
 ot1.Value  as OrderType2,
 qsl.Value  as QuoteSource,
 concat(cr.FirstName , ' ' , cr.Surname) as CreatedByName,
-(ent_cont.FirstName + ' ' + ent_cont.Surname) as ContactName
+(ent_cont.FirstName + ' ' + ent_cont.Surname) as ContactName,
+pbq.ProjBudgetQuoteID
 from COST_ESTIMATE_MASTER d                
 join Entity cl on d.EntityID = cl.EntityID      
 left join EntityContact ent_cont on d.AttentionOf = ent_cont.EntityContactID  
@@ -174,15 +175,16 @@ left join Stationaries s on qs.StationaryID = s.ID
 left join AccTaxType tt on cl.TaxTypeID = tt.TaxTypeID                
 left join AccTaxType ttt on ttt.IsDefault = 1    
 left join (select * from Projects where ISNULL(isJob,0) = 1) pp on d.ProjectID = pp.ProjectID      
-left join UserStockFavourite usf on qi.StockID = usf.StockID   
-left join staff Solrep on d.SolutionRepID = Solrep.StaffID   
-left join staff valrep on d.ValueAddRepID = valrep.StaffID   
+left join UserStockFavourite usf on qi.StockID = usf.StockID  
+left join staff Solrep on d.SolutionRepID = Solrep.StaffID  
+left join staff valrep on d.ValueAddRepID = valrep.StaffID  
 left join staff telsale on d.TeleSalesRepID = telsale.StaffID  
 left join Lookup quotefor on d.QuoteForID = quotefor.LookupID
 left join Lookup Ot on d.OrderTypeID = Ot.LookupID
 left join Lookup Ot1 on d.OrderTypeID2 = Ot1.LookupID
 left join Lookup qsl on d.QuoteSourceID = qsl.LookupID
 left join Lookup dv on d.DivisionID = dv.LookupID
-left join Users cr on d.CreatedBy = cr.UserID 
+left join Users cr on d.CreatedBy = cr.UserID
+left join ProjectBudgetQuotes pbq on pbq.DocID = d.DocID and pbq.ProjectID = d.ProjectID
 where d.DocID = @DocID
 GO
