@@ -121,8 +121,7 @@ Declare @StatusViewColumn Table
 	insert into @StatusViewColumn
 	select StatusID,l.Value,StatusColor,Position,UseCustomColor from StatusViewColumn
 	JOIN Lookup l on StatusID = l.LookupID
-	where UserID=@UserId and ClassType='dealstatus' 
-	and ISNULL(isListStatus,0)=0 AND ((ISNULL(@IsEnableSalesBoard,0) !=1 AND LinkTo IS NULL) OR (ISNULL(@IsEnableSalesBoard,0) =1 AND LinkTo = @SalesboardID))
+	where UserID=@UserId and ClassType='dealstatus' and ISNULL(isListStatus,0)=0 AND (ISNULL(@IsEnableSalesBoard,0) !=1 OR LinkTo = isnull(@SalesboardID,-1))
 	 
 	Declare @UserCount int=0
 	set @UserCount=(SELECT COUNT(*) FROM @StatusViewColumn)
@@ -131,8 +130,7 @@ Declare @StatusViewColumn Table
 	insert into @StatusViewColumn
 	select StatusID,l.Value,StatusColor,Position,UseCustomColor from StatusViewColumn
 	JOIN Lookup l on StatusID = l.LookupID
-	where RoleID=@RoleID and ClassType='dealstatus' 
-	and ISNULL(isListStatus,0)=0 AND ((ISNULL(@IsEnableSalesBoard,0) !=1 AND LinkTo IS NULL) OR (ISNULL(@IsEnableSalesBoard,0) =1 AND LinkTo = @SalesboardID))
+	where RoleID=@RoleID and ClassType='dealstatus' and ISNULL(isListStatus,0)=0 AND ISNULL(isHidden,0)!=1 AND (ISNULL(@IsEnableSalesBoard,0) !=1 OR LinkTo = isnull(@SalesboardID,-1))
 	END
 
 

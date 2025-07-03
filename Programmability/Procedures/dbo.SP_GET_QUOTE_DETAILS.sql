@@ -146,7 +146,8 @@ ot.Value  as OrderType,
 ot1.Value  as OrderType2,
 qsl.Value  as QuoteSource,
 concat(cr.FirstName , ' ' , cr.Surname) as CreatedByName,
-(ent_cont.FirstName + ' ' + ent_cont.Surname) as ContactName
+(ent_cont.FirstName + ' ' + ent_cont.Surname) as ContactName,
+pbq.ProjBudgetQuoteID
 from COST_ESTIMATE_MASTER d                
 join Entity cl on d.EntityID = cl.EntityID      
 left join EntityContact ent_cont on d.AttentionOf = ent_cont.EntityContactID  
@@ -184,5 +185,6 @@ left join Lookup Ot1 on d.OrderTypeID2 = Ot1.LookupID
 left join Lookup qsl on d.QuoteSourceID = qsl.LookupID
 left join Lookup dv on d.DivisionID = dv.LookupID
 left join Users cr on d.CreatedBy = cr.UserID
+left join ProjectBudgetQuotes pbq on pbq.DocID = d.DocID and pbq.ProjectID = d.ProjectID
 where d.DocID = @DocID
 GO
