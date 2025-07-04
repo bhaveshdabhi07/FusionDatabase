@@ -52,6 +52,10 @@ CREATE INDEX [IX_JobChecklist_ticketID]
 GO
 
 ALTER TABLE [dbo].[JobChecklist]
+  ADD CONSTRAINT [FK_JobChecklist_Entity] FOREIGN KEY ([EntityId]) REFERENCES [dbo].[Entity] ([EntityID])
+GO
+
+ALTER TABLE [dbo].[JobChecklist]
   ADD CONSTRAINT [FK_JobChecklist_Fleet] FOREIGN KEY ([FleetID]) REFERENCES [dbo].[FleetDetails] ([fleetID])
 GO
 
