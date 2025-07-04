@@ -127,7 +127,8 @@ join Staff s
 ON jt.StaffID = s.StaffID
          WHERE ProjectID = P.ProjectID and jt.isStakeHolder5=1
          FOR XML PATH(''), TYPE)
-        .value('.','NVARCHAR(MAX)'),1,2,' ') as StakeHolder5WithImages
+        .value('.','NVARCHAR(MAX)'),1,2,' ') as StakeHolder5WithImages,
+P.Additional1,P.Additional2,P.Additional3,A9.Value as Additional9,A10.Value as Additional10
 FROM Projects P
 LEFT JOIN Entity EN ON P.EntityID = EN.EntityID
 LEFT JOIN EntityContact EC ON P.EntityContactID = EC.EntityContactID
@@ -141,5 +142,7 @@ LEFT JOIN Lookup pp on P.PositionID = pp.LookupID
 Left Join (Select SUM(HoursDone) as NonBill, ProjectID From Timesheet Where NeedInvoice IN (1,4) Group By ProjectID) NB
 ON P.ProjectID = NB.ProjectID
 LEFT JOIN Lookup psp on P.ProjectSubTypeID = psp.LookupID
+LEFT JOIN Lookup A9 on P.Additional9 = A9.LookupID
+LEFT JOIN Lookup A10 on P.Additional10 = A10.LookupID
 where ISNULL(P.isJob,0) = 0
 GO
