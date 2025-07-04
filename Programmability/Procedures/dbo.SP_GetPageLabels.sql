@@ -11,8 +11,8 @@ AS
 --created date  : fuck knows  
 --created by    :   
 --modified by   : Bhavesh Dabhi 
---date modified : 2025/06/26   
---Comments		: Added Conditions for Lead and Deals Salesboard
+--date modified : 2025/07/04   
+--Comments		: Revert ColumnNo changes
  
  SELECT iif(value='',null,value) ModulePage into #Pages FROM STRING_SPLIT(@Pages,',')
 DECLARE @EnableJobTypeConfig varchar(50) = (select SettingValue from SystemSetting where SettingName = 'LOAD_JOBS_BASED_ON_JOB_TYPES')  
@@ -34,7 +34,6 @@ select
  lbl.LabelID,  
  lbl.Module,  
  lbl.Page,
- lbl.ColumnNo,
  ISNULL(lp.LableDescription,lbl.LabelName) as Label,  
  lbl.Description,  
  ISNULL(lp.IsVisible,1) as isVisible,  
@@ -50,7 +49,9 @@ select
  lbl.UserModuleID,
  ISNULL(lp.IsAuditTrail,0) as isAuditTrail,
  lp.HelpInfo,
- lp.BGColor
+ lp.BGColor,
+ lbl.IsMultiColumnControl,
+ lbl.IsMultiRowControl
 from OnlineLabelSetup lbl  
 left join OnlineLabelSetupPermission lp  
  on lbl.LabelID = lp.LabelID  
@@ -64,6 +65,5 @@ left join LabelControlPositionMapping lc
 where lbl.Module = @Module   
  AND (@Pages IS NULL OR pg.ModulePage is not null)  
 order by
-ISNULL(lbl.ColumnNo, 0),
 ISNULL(lc.Position,lbl.Position)
 GO
