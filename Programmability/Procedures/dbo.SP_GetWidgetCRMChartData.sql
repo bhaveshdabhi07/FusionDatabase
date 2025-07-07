@@ -1,11 +1,6 @@
-﻿USE [Fusion_Master]
+﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-/****** Object:  StoredProcedure [dbo].[SP_GetWidgetCRMChartData]    Script Date: 30-06-2025 11:06:59 ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-ALTER   procedure [dbo].[SP_GetWidgetCRMChartData] (
+CREATE procedure [dbo].[SP_GetWidgetCRMChartData] (
 @UserID NVARCHAR(MAX),
 @WidgetName varchar(5000),
 @StartDate datetime,

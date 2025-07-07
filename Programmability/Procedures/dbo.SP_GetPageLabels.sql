@@ -11,8 +11,8 @@ AS
 --created date  : fuck knows  
 --created by    :   
 --modified by   : Bhavesh Dabhi 
---date modified : 2025/07/04   
---Comments		: Revert ColumnNo changes
+--date modified : 2025/07/07   
+--Comments		: Removed unused column
  
  SELECT iif(value='',null,value) ModulePage into #Pages FROM STRING_SPLIT(@Pages,',')
 DECLARE @EnableJobTypeConfig varchar(50) = (select SettingValue from SystemSetting where SettingName = 'LOAD_JOBS_BASED_ON_JOB_TYPES')  
@@ -49,9 +49,7 @@ select
  lbl.UserModuleID,
  ISNULL(lp.IsAuditTrail,0) as isAuditTrail,
  lp.HelpInfo,
- lp.BGColor,
- lbl.IsMultiColumnControl,
- lbl.IsMultiRowControl
+ lp.BGColor
 from OnlineLabelSetup lbl  
 left join OnlineLabelSetupPermission lp  
  on lbl.LabelID = lp.LabelID  
