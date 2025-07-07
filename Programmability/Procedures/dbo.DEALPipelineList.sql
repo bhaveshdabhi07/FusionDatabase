@@ -45,8 +45,8 @@ AS
 Created by        :     Hemendra Vanpariya
 Created date      :     12/03/2019
 Last modified by  :     Bhavesh Dabhi
-Last modified     :     2025/01/24
-Comments		  :		Added condition for to do list
+Last modified     :     2025/07/04
+Comments		  :		Added Presales, tele sales and lead generator
 ***************************************************************************/
 SET ARITHABORT ON
 BEGIN
@@ -163,6 +163,12 @@ LF.Value AS LeadFromName,
 LD.SalesConsID AS SalesRepID,
 SALREP1.FirstName + ' ' + SALREP1.Surname AS SalesRepname,
 SALREP.StaffPicture as SalesRepImage,
+PRESALE1.FirstName + ' ' + PRESALE1.Surname AS PreSalesName,
+PRESALE.StaffPicture as PreSalesImage,
+TELESALE1.FirstName + ' ' + TELESALE1.Surname AS TeleSalesName,
+TELESALE.StaffPicture as TeleSalesImage,
+LEADGEN1.FirstName + ' ' + LEADGEN1.Surname AS LeadGeneratorName,
+LEADGEN.StaffPicture as LeadGeneratorImage,
 EC.Email AS Email,
 LD.DivisionID AS DivisionID,
 LD.EntityTypeID,
@@ -206,6 +212,15 @@ LEFT OUTER JOIN dbo.Entity AS EN ON LD.EntityID = EN.EntityID
 -- PLEASE DO NOT CHANGE THIS TO A USERID AS THIS NEEDS TO USE THE STAFFID
 LEFT OUTER JOIN dbo.Staff AS SALREP ON LD.SalesConsID = SALREP.StaffID
 LEFT OUTER JOIN dbo.Users AS SALREP1 ON SALREP.StaffID = SALREP1.StaffID
+
+LEFT JOIN (Select StaffID, FirstName, Surname, StaffPicture From Staff) PRESALE ON LD.SalesPresalesID = PRESALE.StaffID
+LEFT JOIN (Select UserID, StaffID, FirstName, Surname From Users) PRESALE1 ON PRESALE.StaffID = PRESALE1.StaffID
+	 
+LEFT JOIN (Select StaffID, FirstName, Surname, StaffPicture From Staff) TELESALE ON LD.SalesTeleID = TELESALE.StaffID
+LEFT JOIN (Select UserID, StaffID, FirstName, Surname From Users) TELESALE1 ON TELESALE.StaffID = TELESALE1.StaffID
+	 
+LEFT JOIN (Select StaffID, FirstName, Surname, StaffPicture From Staff) LEADGEN ON LD.SaleLeadID = LEADGEN.StaffID
+LEFT JOIN (Select UserID, StaffID, FirstName, Surname From Users) LEADGEN1 ON LEADGEN.StaffID = LEADGEN1.StaffID
 
 LEFT OUTER JOIN dbo.EntityContact AS EC ON LD.EntityContactID = EC.EntityContactID
 LEFT OUTER JOIN dbo.Lookup AS L ON LD.StatusID = L.LookupID
