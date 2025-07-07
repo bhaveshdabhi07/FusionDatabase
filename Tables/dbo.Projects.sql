@@ -182,6 +182,8 @@
   [BillingStockCodeID] [int] NULL,
   [PositionID] [int] NULL,
   [SubJobDepartmentID] [int] NULL,
+  [Additional9] [int] NULL,
+  [Additional10] [int] NULL,
   CONSTRAINT [PK_Projects_1] PRIMARY KEY CLUSTERED ([ProjectID])
 )
 ON [PRIMARY]
@@ -230,4 +232,12 @@ GO
 
 ALTER TABLE [dbo].[Projects]
   ADD FOREIGN KEY ([SubJobDepartmentID]) REFERENCES [dbo].[LinkLookup] ([LinkLookupID])
+GO
+
+ALTER TABLE [dbo].[Projects]
+  ADD CONSTRAINT [FK_Projects_Lookup_Additional10] FOREIGN KEY ([Additional10]) REFERENCES [dbo].[Lookup] ([LookupID])
+GO
+
+ALTER TABLE [dbo].[Projects]
+  ADD CONSTRAINT [FK_Projects_Lookup_Additional9] FOREIGN KEY ([Additional9]) REFERENCES [dbo].[Lookup] ([LookupID])
 GO
