@@ -50,7 +50,7 @@ s.SpouseCellNo,
 s.NoOfChildren,      
 s.StaffNum,      
 s.SupplierID,    
-sup.Company SupplierName,
+sup.Company SupplierString,
 s.position,
 pt.Value PositionName,
 s.PositionTypeId as PositionType,
@@ -75,7 +75,7 @@ s.JobDepartment,
 bu.Value JobDepartmentString,
 s.Ethnicity,      
 s.HRLocation,
-loc.Value HRLocationName,
+loc.Value HRLocationString,
 s.JobDiscr,      
 s.isActive,      
 s.ispermanent,      
@@ -135,7 +135,8 @@ kpa.FinalTo,
 s.ContractType,      
 s.Profile,      
 s.Maidenname as MaidenName,      
-s.PaypointID,      
+s.PaypointID,  
+pp.Value as PaypointName, 
 s.TerminationReason,
 tr.Value TerminationReasonString,
 s.NewEmployer,      
@@ -260,5 +261,6 @@ left join Lookup sr on sr.LookupID = s.SalaryRelated
 left join Lookup pc on pc.LookupID = s.PermissionToContact
 left join Lookup sl on sl.LookupID = s.SeniorityLevel
 left join Lookup rh on rh.LookupID = s.Rehire
+left join Lookup pp on pp.LookupID = s.PaypointID
 where s.StaffID = @StaffID
 GO
