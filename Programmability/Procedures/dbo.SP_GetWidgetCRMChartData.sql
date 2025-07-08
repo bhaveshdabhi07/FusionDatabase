@@ -11,8 +11,8 @@ CREATE procedure [dbo].[SP_GetWidgetCRMChartData] (
 @InterviewboardID int = null,
 @ProjectIDs nvarchar(MAX) = null,
 @TicketStatus NVARCHAR(MAX)  = null,
-@SalesboardID NVARCHAR(8000) = null,
-@JobType NVARCHAR(8000) = NULL
+@SalesboardID VARCHAR(8000) = null,
+@JobType VARCHAR(8000) = NULL
 )
 
 -------------------------------------------------------
