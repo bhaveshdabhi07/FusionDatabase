@@ -97,8 +97,6 @@ SELECT
 FROM PivotedData;
 ';
 
-print @sql
-
 -- Run it
 EXEC sp_executesql @sql;
 
