@@ -5,9 +5,9 @@ AS
 
 --Created by		: Hal Fynn
 --Created date		: 2016/10/19 20:47
---Last modified by	: Dylan
---Last modified		: 2023/05/03 10:08
---comment			: added serial numbers to group by for job stock
+--Last modified by	: Freddy
+--Last modified		: 2025/07/09 10:08
+--comment			: Fixed the Spelling error on Supplier Credit Notes that has been there for the last 9 years without anyone noticing.
 /*
 DECLARE @StartDate as datetime
 DECLARE @EndDate as datetime
