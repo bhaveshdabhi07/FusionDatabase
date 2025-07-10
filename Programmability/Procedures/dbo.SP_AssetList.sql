@@ -138,7 +138,7 @@ WHERE (@SerialNo IS NULL OR AA.SerialNo LIKE '%'+ @SerialNo +'%') AND
 (@ProjectIDArray = '0' OR  CharIndex( ',' + convert(varchar,PA.ProjectID) +',' ,  ',' + @ProjectIDArray + ',') > 0) AND
 (@CompanyIDArray = '0' OR  CharIndex( ',' + convert(varchar,PA.EntityID) +',' ,  ',' + @CompanyIDArray + ',') > 0)AND
 (@AssetIDArray = '0' OR  CharIndex(',' + convert(varchar,AA.AssetID) +',' ,  ',' + @AssetIDArray + ',') > 0)
-AND (@CustomerClientID = 0 OR  E.EntityID = @CustomerClientID) AND (@StatusID = 0 OR  AA.StatusID = @StatusID)
+AND (@CustomerClientID = 0 OR  E.EntityID = @CustomerClientID) --AND (@StatusID = 0 OR  AA.StatusID = @StatusID)
 Group by SL.LookupID,SL.Value) SLCOUNT
 ON SL.LookupID=SLCOUNT.LookupID
 where SL.Class='assetstatus'
