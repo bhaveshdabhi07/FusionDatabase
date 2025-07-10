@@ -5,6 +5,13 @@ CREATE PROCEDURE [dbo].[SP_GET_DYNAMIC_SUB_TASK]
 @StartDate datetime,
 @EndDate datetime
 )
+------------------------------------------------
+--created by    : 
+--created date  :
+--modified by   : Bhavesh Dabhi
+--date modified : 2025/07/08
+--comment		: Update SP for SQL 2016
+------------------------------------------------
 AS
 DECLARE @pivotColumns NVARCHAR(MAX);
 DECLARE @selectColumns NVARCHAR(MAX);
@@ -13,34 +20,30 @@ DECLARE @totalExpression NVARCHAR(MAX);
 DECLARE @sql NVARCHAR(MAX);
 
 -- Get pivot column list (just column names)
-SELECT @pivotColumns = STRING_AGG(QUOTENAME(Description), ', ')
-FROM (
-    SELECT DISTINCT CLI.Description
-    FROM Timesheet TM
+SET @pivotColumns = STUFF((
+    select DISTINCT ', '+ QUOTENAME(CLI.Description)  FROM Timesheet TM
     LEFT JOIN DevAppointment DV ON DV.DevApptID = TM.DevApptID
     LEFT JOIN ClientActivityListItem CLI ON CLI.ClientActivityListItemID = DV.ClientActivityListItemID
-) AS SubTasks;
+    for xml path('')),1,1,'')
 
--- Get select column list 
-SELECT 
-    @pivotColumns = STRING_AGG(QUOTENAME(Description), ', '),
-    @selectColumns = STRING_AGG('ISNULL(' + QUOTENAME(Description) + ', 0) AS ' + QUOTENAME(Description), ', '),
-    @totalExpression = STRING_AGG('ISNULL(' + QUOTENAME(Description) + ', 0)', ' + ')
-FROM (
-    SELECT DISTINCT CLI.Description
-    FROM Timesheet TM
-    LEFT JOIN DevAppointment DV ON DV.DevApptID = TM.DevApptID
-    LEFT JOIN ClientActivityListItem CLI ON CLI.ClientActivityListItemID = DV.ClientActivityListItemID
-) AS SubTasks;
 
--- Build sum columns for UNION ALL total row
-SELECT @sumColumns = STRING_AGG('SUM(' + QUOTENAME(Description) + ') AS ' + QUOTENAME(Description), ', ')
-FROM (
-    SELECT DISTINCT CLI.Description
-    FROM Timesheet TM
+SET @selectColumns =  STUFF((
+    select DISTINCT ', '+ 'ISNULL(' + QUOTENAME(CLI.Description) + ', 0) AS ' + QUOTENAME(CLI.Description) FROM Timesheet TM
     LEFT JOIN DevAppointment DV ON DV.DevApptID = TM.DevApptID
     LEFT JOIN ClientActivityListItem CLI ON CLI.ClientActivityListItemID = DV.ClientActivityListItemID
-) AS SubTasks;
+    for xml path('')),1,1,'')
+
+SET @totalExpression =  STUFF((
+    select DISTINCT ' + '+ 'ISNULL(' + QUOTENAME(CLI.Description) + ', 0)' FROM Timesheet TM
+    LEFT JOIN DevAppointment DV ON DV.DevApptID = TM.DevApptID
+    LEFT JOIN ClientActivityListItem CLI ON CLI.ClientActivityListItemID = DV.ClientActivityListItemID
+    for xml path('')),1,1,'')
+
+SET @sumColumns =  STUFF((
+    select DISTINCT ', '+ 'SUM(' + QUOTENAME(CLI.Description) + ') AS ' + QUOTENAME(CLI.Description) FROM Timesheet TM
+    LEFT JOIN DevAppointment DV ON DV.DevApptID = TM.DevApptID
+    LEFT JOIN ClientActivityListItem CLI ON CLI.ClientActivityListItemID = DV.ClientActivityListItemID
+    for xml path('')),1,1,'')
 
 -- Dynamic SQL, Date Filter Applied in Where Clause
 SET @sql = '
