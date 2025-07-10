@@ -8,9 +8,9 @@ AS
 /***************************************************************************      
 Created by        :    Bhavesh Dabhi      
 Created date      :    20/03/2024      
-Last modified by  :    Mubin  
-Last modified     :    10/04/2025  
-Comments    :     add lookup Name fields
+Last modified by  :    Bhavesh Dabhi  
+Last modified     :    10/07/2025  
+Comments    :     add Contract Type Field
 ***************************************************************************/      
 select       
 s.StaffID,      
@@ -132,7 +132,8 @@ kpa.InterimFrom,
 kpa.InterimTo,      
 kpa.FinalFrom,      
 kpa.FinalTo,      
-s.ContractType,      
+s.ContractType,  
+ct.Value as ContractTypeString,
 s.Profile,      
 s.Maidenname as MaidenName,      
 s.PaypointID,  
@@ -262,5 +263,6 @@ left join Lookup pc on pc.LookupID = s.PermissionToContact
 left join Lookup sl on sl.LookupID = s.SeniorityLevel
 left join Lookup rh on rh.LookupID = s.Rehire
 left join Lookup pp on pp.LookupID = s.PaypointID
+left join Lookup ct on pp.LookupID = s.ContractType
 where s.StaffID = @StaffID
 GO
