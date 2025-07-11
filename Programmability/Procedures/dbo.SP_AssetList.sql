@@ -17,7 +17,8 @@ CREATE PROCEDURE [dbo].[SP_AssetList]
 @SortOrder as varchar(4),
 @PageType as varchar(50),
 @Additional1Array AS VARCHAR(8000),
-@Additional2 AS VARCHAR(8000)
+@Additional2 AS VARCHAR(8000),
+@AssetTypeIds AS VARCHAR(8000)
 )
 AS
 BEGIN
@@ -40,6 +41,7 @@ WHERE (@SerialNo IS NULL OR AA.SerialNo LIKE '%'+ @SerialNo +'%') AND
 (@CompanyIDArray = '0' OR  CharIndex( ',' + convert(varchar,PA.EntityID) +',' ,  ',' + @CompanyIDArray + ',') > 0)AND
 (@AssetIDArray = '0' OR  CharIndex(',' + convert(varchar,AA.AssetID) +',' ,  ',' + @AssetIDArray + ',') > 0) AND 
 (@Additional1Array = '0' OR  CharIndex(',' + convert(varchar,AA.Additional1) +',' ,  ',' + @Additional1Array + ',') > 0) AND
+(@AssetTypeIds = '0' OR  CharIndex(',' + convert(varchar,AA.AssetTypeID) +',' ,  ',' + @AssetTypeIds + ',') > 0) AND
 (@Additional2 IS NULL OR AA.Additional2 LIKE '%'+@Additional2+'%')
 AND (@CustomerClientID = 0 OR  E.EntityID = @CustomerClientID) AND (@StatusID = 0 OR  AA.StatusID = @StatusID)) A
 WHERE RowNumber > @Start AND (RowNumber <= (@length + @Start) OR @Length = -1)
