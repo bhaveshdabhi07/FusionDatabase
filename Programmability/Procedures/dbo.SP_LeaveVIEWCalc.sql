@@ -7,8 +7,6 @@ Created by : dylan
 Created date : 2022/08/22 12:00
 Last modified by: dylan
 Last modified : 2025/07/11 17:00
-
-fix to leave profile sucession when more than one year is used for the gap
 ***************************************************************************/
 
 DECLARE @CurrentID int
