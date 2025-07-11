@@ -109,7 +109,7 @@ Position int
 
 insert into @StatusViewColumn
 select StatusID,StatusColor,Position from StatusViewColumn
-where UserID=@UserID and ClassType=@PageType and isListStatus=1 and isnull(isHidden,0) != 1
+where UserID=@UserID and ClassType=@PageType and isListStatus=1 and isnull(isHidden,0) = 0
 
 Declare @UserCount int=0
 set @UserCount=(SELECT COUNT(*) FROM @StatusViewColumn)
@@ -117,11 +117,11 @@ if @UserCount = 0
 BEGIN
 insert into @StatusViewColumn
 select StatusID,StatusColor,Position from StatusViewColumn
-where RoleID=@RoleID and ClassType=@PageType and isListStatus=1 and isnull(isHidden,0) != 1
+where RoleID=@RoleID and ClassType=@PageType and isListStatus=1 and isnull(isHidden,0) = 0
 END
 
 select SL.LookupID as StatusID,SL.Value as Status,ISNULL(SLCOUNT.StatusCount, 0) as Count,REPLACE(ISNULL(SVC.Color,''),'','#333') AS Color,ISNULL(SVC.Position, 0) as Position from Lookup SL
- JOIN @StatusViewColumn SVC
+INNER JOIN @StatusViewColumn SVC
 ON SL.LookupID = SVC.StatusID
 lEFT JOIN (SELECT SL.LookupID,SL.Value,Count(SL.LookupID) as StatusCount
 FROM AccASSET AA
