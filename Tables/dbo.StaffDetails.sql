@@ -72,6 +72,21 @@
   [MedicalAdditional1] [varchar](100) NULL,
   [MedicalAdditional2] [int] NULL,
   [RegisterID] [int] NULL,
+  [CosttoCompany] [float] NULL,
+  [PayRate] [money] NULL,
+  [BillingRate] [float] NULL,
+  [Additional1] [varchar](500) NULL,
+  [Additional2] [varchar](500) NULL,
+  [Additional3] [varchar](500) NULL,
+  [Additional4] [varchar](500) NULL,
+  [Additional5] [int] NULL,
+  [Additional6] [int] NULL,
+  [Additional7] [varchar](500) NULL,
+  [Additional8] [varchar](500) NULL,
+  [Additional9] [int] NULL,
+  [Additional10] [int] NULL,
+  [Additional11] [int] NULL,
+  [Additional12] [int] NULL,
   CONSTRAINT [PK_StaffDetails] PRIMARY KEY CLUSTERED ([StaffDetailsID])
 )
 ON [PRIMARY]
@@ -80,4 +95,28 @@ GO
 
 ALTER TABLE [dbo].[StaffDetails]
   ADD FOREIGN KEY ([RegisterID]) REFERENCES [dbo].[Register] ([ID])
+GO
+
+ALTER TABLE [dbo].[StaffDetails]
+  ADD CONSTRAINT [FK_StaffDetails_Additional10] FOREIGN KEY ([Additional10]) REFERENCES [dbo].[Lookup] ([LookupID])
+GO
+
+ALTER TABLE [dbo].[StaffDetails]
+  ADD CONSTRAINT [FK_StaffDetails_Additional11] FOREIGN KEY ([Additional11]) REFERENCES [dbo].[Lookup] ([LookupID])
+GO
+
+ALTER TABLE [dbo].[StaffDetails]
+  ADD CONSTRAINT [FK_StaffDetails_Additional12] FOREIGN KEY ([Additional12]) REFERENCES [dbo].[Lookup] ([LookupID])
+GO
+
+ALTER TABLE [dbo].[StaffDetails]
+  ADD CONSTRAINT [FK_StaffDetails_Additional5] FOREIGN KEY ([Additional5]) REFERENCES [dbo].[Lookup] ([LookupID])
+GO
+
+ALTER TABLE [dbo].[StaffDetails]
+  ADD CONSTRAINT [FK_StaffDetails_Additional6] FOREIGN KEY ([Additional6]) REFERENCES [dbo].[Lookup] ([LookupID])
+GO
+
+ALTER TABLE [dbo].[StaffDetails]
+  ADD CONSTRAINT [FK_StaffDetails_Additional9] FOREIGN KEY ([Additional9]) REFERENCES [dbo].[Lookup] ([LookupID])
 GO
