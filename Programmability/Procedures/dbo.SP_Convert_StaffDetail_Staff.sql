@@ -11,8 +11,8 @@ as
 Created by        :     
 Created date      :     
 Last modified by  :     Bhavesh Dabhi 
-Last modified     :     2025/06/18
-Comments		  :		Default userlevel set per division
+Last modified     :     2025/07/16
+Comments		  :		New fields on convert
 ***************************************************************************/
 Begin
 Declare @StaffID int
@@ -87,7 +87,9 @@ begin try
 		PDPExpiryDate,Tel,BusCell,Ext,BusinessEmail,BusinessEmail2,TaxRefNo,Maidenname,StaffDetailID,isActive,BirthDate,StaffNum,Departmentid,JobDepartment,WorkPermitExpiryDate,
 		StaffTypeID,position,OccCat,OccLevel,HRLocation,PaypointID,PositionTypeId,LeaveProfileID,UseLeaveStartDate,LeaveStartDate,CycleStart,
 		LeaveOBDate,ispermanent,IsContractor, isContract,isOther,EmploymentTypeID,DateEmployed,VisaTypeID,BloodTypeID,InternationalID,TaxFromDate,
-		WageTaxID,FathersName,ProvidentFundNumber,PanNumber,IsSexualOffender,MedicalAdditional1,MedicalAdditional2)
+		WageTaxID,FathersName,ProvidentFundNumber,PanNumber,IsSexualOffender,MedicalAdditional1,MedicalAdditional2,
+		CosttoCompany,PayRate,BillingRate,Additional1,Additional2,Additional3,Additional4,Additional5,Additional6,
+		Additional7,Additional8,Additional9,Additional10,Additional11,Additional12)
 		select s.Intials,s.Firstname,s.Surname,isnull(s.Firstname,'')+' '+ISNULL(s.Surname,''),s.TitleID,s.GenderID,s.IDNumber,s.NickName,s.Profile,
 		s.PassportNo,s.WorkPermitNo,s.IssuedCountryID,s.ExpiryDate,s.CitizenshipID,s.TelNumber1,s.EmailAddress,s.Disability,
 		s.NatureOfDisablility,s.MaritialStatusId,s.SpouseRelativeFirstName,s.SpouseRelativeSurname,s.SpouseRelativeTelNo1,
@@ -97,7 +99,9 @@ begin try
 		s.StaffNum,ISNULL(@DefaultDivision,s.DepartmentID),s.JobDepartment,s.WorkPermitExpiryDate,s.StaffTypeID,s.position,s.OccCat,s.OccLevel,
 		s.location,s.PaypointID,s.PositionTypeId,s.LeaveProfileID,s.UseLeaveStartDate,s.LeaveStartDate,s.CycleStart,s.LeaveOBDate,s.ispermanent,
 		s.IsContractor, s.isContract,s.isOther,s.EmploymentTypeID,o.StartDate,s.VisaTypeID,s.BloodTypeID,s.InternationalID,od.FromDate,
-		od.WageTaxID,od.FathersName,od.ProvidentFundNumber,od.PanNumber,s.IsSexualOffender,s.MedicalAdditional1,s.MedicalAdditional2
+		od.WageTaxID,od.FathersName,od.ProvidentFundNumber,od.PanNumber,s.IsSexualOffender,s.MedicalAdditional1,s.MedicalAdditional2,
+		s.CosttoCompany,s.PayRate,s.BillingRate,s.Additional1,s.Additional2,s.Additional3,s.Additional4,s.Additional5,s.Additional6,
+		s.Additional7,s.Additional8,s.Additional9,s.Additional10,s.Additional11,s.Additional12
 		from StaffDetails s
 		left join StaffBankDetails sb on s.StaffDetailsID=sb.StaffDetailID
 		left join OtherDetails od on s.StaffDetailsID=od.StaffDetailId
@@ -197,6 +201,21 @@ begin try
 		DECLARE @IsSexualOffender as bit
 		DECLARE @MedicalAdditional1 as varchar(50)
 		DECLARE @MedicalAdditional2 as int
+		DECLARE @CosttoCompany as float
+		DECLARE @PayRate as money
+		DECLARE @BillingRate as float
+		DECLARE @Additional1 as varchar(500)
+		DECLARE @Additional2 as varchar(500)
+		DECLARE @Additional3 as varchar(500)
+		DECLARE @Additional4 as varchar(500)
+		DECLARE @Additional5 as int
+		DECLARE @Additional6 as int
+		DECLARE @Additional7 as varchar(500)
+		DECLARE @Additional8 as varchar(500)
+		DECLARE @Additional9 as int
+		DECLARE @Additional10 as int
+		DECLARE @Additional11 as int
+		DECLARE @Additional12 as int
 
 		select @Initials=s.Intials,@Firstname = s.Firstname,@Surname = s.Surname,@FullName = isnull(s.Firstname,'')+' '+ISNULL(s.Surname,''),
 		@title = s.TitleID,@Gender = s.GenderID,@IDNum = s.IDNumber,@StaffNum = s.StaffNum,
@@ -218,7 +237,11 @@ begin try
 		@isOther = s.isOther,@UseLeaveStartDate = s.UseLeaveStartDate,@EmploymentTypeID=s.EmploymentTypeID,@DateEmployed = o.StartDate,
 		@VisaTypeID = s.VisaTypeID,@BloodTypeID = s.BloodTypeID,@InternationalID = s.InternationalID,@FromDate = od.FromDate,
 		@WageTaxID = od.WageTaxID,@FathersName = od.FathersName,@ProvidentFundNumber = od.ProvidentFundNumber,@PanNumber = od.PanNumber,
-		@IsSexualOffender=s.IsSexualOffender,@MedicalAdditional1=s.MedicalAdditional1,@MedicalAdditional2=s.MedicalAdditional2
+		@IsSexualOffender=s.IsSexualOffender,@MedicalAdditional1=s.MedicalAdditional1,@MedicalAdditional2=s.MedicalAdditional2,
+		@CosttoCompany=s.CosttoCompany,@PayRate=s.PayRate,@BillingRate=s.BillingRate,@Additional1 = s.Additional1,
+		@Additional2 = s.Additional2,@Additional3 = s.Additional3,@Additional4 = s.Additional4,@Additional5 = s.Additional5,
+		@Additional6 = s.Additional6,@Additional7 = s.Additional7,@Additional8 = s.Additional8,@Additional9 = s.Additional9,
+		@Additional10 = s.Additional10,@Additional11 = s.Additional11,@Additional12 = s.Additional12
 		from StaffDetails s
 		left join StaffBankDetails sb on s.StaffDetailsID=sb.StaffDetailID
 		left join OtherDetails od on s.StaffDetailsID=od.StaffDetailId
@@ -243,7 +266,10 @@ begin try
 		isOther = @isOther,UseLeaveStartDate = @UseLeaveStartDate,EmploymentTypeID=@EmploymentTypeID,DateEmployed = @DateEmployed,VisaTypeID = @VisaTypeID,
 		BloodTypeID = @BloodTypeID,InternationalID = @InternationalID,TaxFromDate = @FromDate,WageTaxID = @WageTaxID,FathersName = @FathersName,
 		ProvidentFundNumber = @ProvidentFundNumber,PanNumber = @PanNumber, IsSexualOffender=@IsSexualOffender, MedicalAdditional1=@MedicalAdditional1,
-		MedicalAdditional2=@MedicalAdditional2
+		MedicalAdditional2=@MedicalAdditional2,CosttoCompany =@CosttoCompany,PayRate = @PayRate,BillingRate = @BillingRate,Additional1 = @Additional1,
+		Additional2 = @Additional2,Additional3 = @Additional3,Additional4 = @Additional4,Additional5 = @Additional5,Additional6 = @Additional6,
+		Additional7 = @Additional7,Additional8 = @Additional8,Additional9 = @Additional9,Additional10 = @Additional10,Additional11 = @Additional11,
+		Additional12 = @Additional12
 		where CharIndex(',' + convert(varchar,StaffID) +',' ,  ',' + @StaffIDs + ',') > 0
 
 		update Notes
