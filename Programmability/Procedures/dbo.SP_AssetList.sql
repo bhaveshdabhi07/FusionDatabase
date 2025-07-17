@@ -26,7 +26,14 @@ AS
 BEGIN
 SELECT * FROM (SELECT ROW_NUMBER() OVER (order by AA.AssetID) AS 'RowNumber',COUNT(*) OVER () AS 'RowCount', AA.AssetID, E.Company, (ISNULL(EC.FirstName, '') + ' ' + ISNULL(EC.Surname, '')) Contact,
 P.ProjectName [Project], ACS.StockCode [AssetCode], AA.SerialNo, SL.Value [Status],SL.LookupID [StatusID], ATL.Value [AssetType], DL.Value [Divison],AA.Cost , AA.GPSLocation,
-AA.Description,Adi1.Value as Additional1Name,AA.Additional2,ST.Value StockSubType,SST.Value StockSubSubType
+AA.Description,Adi1.Value as Additional1Name,AA.Additional2,ST.Value StockSubType,SST.Value StockSubSubType,
+ STUFF((SELECT Distinct ', ' +CAST(concat(s.Firstname,' ') + ISNULL(s.Surname, '') +'~'+ ISNULL(s.StaffPicture,'') AS VARCHAR(max)) [text()]
+         FROM StaffAsset jt
+join Staff s
+ON jt.StaffID = s.StaffID
+         WHERE AssetID = AA.AssetID  
+         FOR XML PATH(''), TYPE)
+        .value('.','NVARCHAR(MAX)'),1,2,' ') as LinkedStaff 
 FROM AccASSET AA
 LEFT JOIN AccStock ACS ON AA.StockID = ACS.StockID
 LEFT JOIN [Lookup] SL ON AA.StatusID = SL.LookupID
