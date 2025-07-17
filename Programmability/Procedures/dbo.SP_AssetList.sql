@@ -27,13 +27,7 @@ BEGIN
 SELECT * FROM (SELECT ROW_NUMBER() OVER (order by AA.AssetID) AS 'RowNumber',COUNT(*) OVER () AS 'RowCount', AA.AssetID, E.Company, (ISNULL(EC.FirstName, '') + ' ' + ISNULL(EC.Surname, '')) Contact,
 P.ProjectName [Project], ACS.StockCode [AssetCode], AA.SerialNo, SL.Value [Status],SL.LookupID [StatusID], ATL.Value [AssetType], DL.Value [Divison],AA.Cost , AA.GPSLocation,
 AA.Description,Adi1.Value as Additional1Name,AA.Additional2,ST.Value StockSubType,SST.Value StockSubSubType,
- STUFF((SELECT Distinct ', ' +CAST(concat(s.Firstname,' ') + ISNULL(s.Surname, '') +'~'+ ISNULL(s.StaffPicture,'') AS VARCHAR(max)) [text()]
-         FROM StaffAsset jt
-join Staff s
-ON jt.StaffID = s.StaffID
-         WHERE AssetID = AA.AssetID  
-         FOR XML PATH(''), TYPE)
-        .value('.','NVARCHAR(MAX)'),1,2,' ') as LinkedStaff 
+LS.LinkedStaff 
 FROM AccASSET AA
 LEFT JOIN AccStock ACS ON AA.StockID = ACS.StockID
 LEFT JOIN [Lookup] SL ON AA.StatusID = SL.LookupID
@@ -46,6 +40,20 @@ OUTER APPLY (Select TOP 1 EntityID, EntityContactID, ProjectID FROM ProjectAsset
 LEFT JOIN Entity E ON PA.EntityID = E.EntityID
 LEFT JOIN EntityContact EC ON PA.EntityContactID = EC.EntityContactID
 LEFT JOIN Projects P ON PA.ProjectID = P.ProjectID
+LEFT JOIN (
+        SELECT 
+            sa.AssetID,
+            LinkedStaff = STUFF((
+                SELECT DISTINCT 
+                    ', ' + CAST(CONCAT(s.Firstname, ' ') + ISNULL(s.Surname, '') + '~' + ISNULL(s.StaffPicture, '') AS VARCHAR(MAX))
+                FROM StaffAsset sa2
+                JOIN Staff s ON sa2.StaffID = s.StaffID
+                WHERE sa2.AssetID = sa.AssetID
+                FOR XML PATH(''), TYPE
+            ).value('.', 'NVARCHAR(MAX)'), 1, 2, ' ')
+        FROM StaffAsset sa
+        GROUP BY sa.AssetID
+    ) LS ON LS.AssetID = AA.AssetID
 WHERE (@SerialNo IS NULL OR AA.SerialNo LIKE '%'+ @SerialNo +'%') AND
 (@AssetCodeArray = '0' OR  CharIndex( ',' + convert(varchar,AA.StockID) +',' ,  ',' + @AssetCodeArray + ',') > 0) AND
 (@ProjectIDArray = '0' OR  CharIndex( ',' + convert(varchar,PA.ProjectID) +',' ,  ',' + @ProjectIDArray + ',') > 0) AND
