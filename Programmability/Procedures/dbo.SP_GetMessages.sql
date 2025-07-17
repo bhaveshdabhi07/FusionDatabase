@@ -16,8 +16,8 @@ as
 
 --Created by         :      Hal Fynn
 --Created date       :      2018/08/16 17:26
---Last modified by   :      Bhavesh Dabhi
---Last modified      :      2025/01/29
+--Last modified by   :      Hemendra Vanpariya
+--Last modified      :      2025/07/17
 --Comments           :      Resolved the count issues
 
 
@@ -256,7 +256,7 @@ on sdp.ApprovalStatus=sas.LookupID
 JOIN (SELECT StaffID, IsActive FROM Staff) S
 ON S.StaffID = SPA.StaffID
 WHERE isnull(S.IsActive,1) = 1
-and s.StaffID=@StaffID
+and (@IsDetailApprover=1 or (@IsDetailApprover=0 and S.StaffID=@StaffID))
 
 UNION ALL
 
@@ -339,7 +339,8 @@ on sdp.ApprovalStatus=sas.LookupID
 JOIN (SELECT StaffID, IsActive FROM Staff) S
 ON S.StaffID = SPA.StaffID
 WHERE isnull(S.IsActive,1) = 1
-and s.StaffID=@StaffID
+--and s.StaffID=@StaffID
+and (@IsDetailApprover=1 or (@IsDetailApprover=0 and S.StaffID=@StaffID))
 END
 
 /********************************************************************************************
