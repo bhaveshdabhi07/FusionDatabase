@@ -235,7 +235,7 @@ ON SC.LineID = DD.LineID
 WHERE
 DM.DateCompleted   <= @DateTo
 AND isnull(DM.Archived,0) = 0
-AND DM.IsComplete = 1
+AND DM.Completed = 1 --Updated By Vishal on 11/07/2025 --AND DM.IsComplete = 1
 
 
 --Get actual movement quantities
