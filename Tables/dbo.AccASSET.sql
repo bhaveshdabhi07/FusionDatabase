@@ -37,6 +37,9 @@
   [Description] [varchar](2000) NULL,
   [Additional1] [int] NULL,
   [Additional2] [varchar](200) NULL,
+  [Additional3] [int] NULL,
+  [Additional4] [nvarchar](1000) NULL,
+  [Additional5] [nvarchar](1000) NULL,
   CONSTRAINT [PK_AccASSET] PRIMARY KEY CLUSTERED ([AssetID])
 )
 ON [PRIMARY]
@@ -69,6 +72,10 @@ GO
 
 ALTER TABLE [dbo].[AccASSET]
   ADD CONSTRAINT [FK_AccASSET_AccASSET_SupplierID] FOREIGN KEY ([SupplierID]) REFERENCES [dbo].[Entity] ([EntityID])
+GO
+
+ALTER TABLE [dbo].[AccASSET]
+  ADD CONSTRAINT [FK_AccASSET_Additional3_Lookup] FOREIGN KEY ([Additional3]) REFERENCES [dbo].[Lookup] ([LookupID])
 GO
 
 ALTER TABLE [dbo].[AccASSET]

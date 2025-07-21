@@ -20,14 +20,17 @@ CREATE PROCEDURE [dbo].[SP_AssetList]
 @Additional2 AS VARCHAR(8000),
 @AssetTypeIds AS VARCHAR(8000),
 @AssetStatusIDs AS VARCHAR(8000),
-@LinkedStaffIds AS VARCHAR(8000)
+@LinkedStaffIds AS VARCHAR(8000),
+@Additional3Ids AS VARCHAR(8000),
+@Additional4 AS VARCHAR(8000),
+@Additional5 AS VARCHAR(8000)
 )
 AS
 BEGIN
 SELECT * FROM (SELECT ROW_NUMBER() OVER (order by AA.AssetID) AS 'RowNumber',COUNT(*) OVER () AS 'RowCount', AA.AssetID, E.Company, (ISNULL(EC.FirstName, '') + ' ' + ISNULL(EC.Surname, '')) Contact,
 P.ProjectName [Project], ACS.StockCode [AssetCode], AA.SerialNo, SL.Value [Status],SL.LookupID [StatusID], ATL.Value [AssetType], DL.Value [Divison],AA.Cost , AA.GPSLocation,
 AA.Description,Adi1.Value as Additional1Name,AA.Additional2,ST.Value StockSubType,SST.Value StockSubSubType,
-LS.LinkedStaff 
+LS.LinkedStaff,Adi3.Value as Additional3Name,AA.Additional4,AA.Additional5
 FROM AccASSET AA
 LEFT JOIN AccStock ACS ON AA.StockID = ACS.StockID
 LEFT JOIN [Lookup] SL ON AA.StatusID = SL.LookupID
@@ -54,6 +57,7 @@ LEFT JOIN (
         FROM StaffAsset sa
         GROUP BY sa.AssetID
     ) LS ON LS.AssetID = AA.AssetID
+LEFT JOIN [Lookup] Adi3 ON AA.Additional3 = Adi3.LookupID
 WHERE (@SerialNo IS NULL OR AA.SerialNo LIKE '%'+ @SerialNo +'%') AND
 (@AssetCodeArray = '0' OR  CharIndex( ',' + convert(varchar,AA.StockID) +',' ,  ',' + @AssetCodeArray + ',') > 0) AND
 (@ProjectIDArray = '0' OR  CharIndex( ',' + convert(varchar,PA.ProjectID) +',' ,  ',' + @ProjectIDArray + ',') > 0) AND
@@ -62,8 +66,12 @@ WHERE (@SerialNo IS NULL OR AA.SerialNo LIKE '%'+ @SerialNo +'%') AND
 (@Additional1Array = '0' OR  CharIndex(',' + convert(varchar,AA.Additional1) +',' ,  ',' + @Additional1Array + ',') > 0) AND
 (@AssetTypeIds = '0' OR  CharIndex(',' + convert(varchar,AA.AssetTypeID) +',' ,  ',' + @AssetTypeIds + ',') > 0) AND
 (@AssetStatusIDs = '0' OR  CharIndex(',' + convert(varchar,AA.StatusID) +',' ,  ',' + @AssetStatusIDs + ',') > 0) AND
-(@Additional2 IS NULL OR AA.Additional2 LIKE '%'+@Additional2+'%')
-AND (
+(@Additional2 IS NULL OR AA.Additional2 LIKE '%'+@Additional2+'%') and
+(@Additional3Ids = '0' OR  CharIndex(',' + convert(varchar,AA.Additional3) +',' ,  ',' + @Additional3Ids + ',') > 0)  
+AND
+(@Additional4 IS NULL OR AA.Additional4 LIKE '%'+@Additional4+'%') and
+(@Additional5 IS NULL OR AA.Additional5 LIKE '%'+@Additional5+'%') and
+(
     @LinkedStaffIds = '0' 
     OR EXISTS (
         SELECT 1 
