@@ -12,6 +12,7 @@
   [EmployeeRatingHeading] [varchar](100) NULL,
   [IsPerformanceManagerRating] [bit] NULL,
   [PerformanceManagerRatingHeading] [varchar](100) NULL,
+  [Position] [int] NULL,
   CONSTRAINT [PK_PerformanceMgmtContractNavQuestion] PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
