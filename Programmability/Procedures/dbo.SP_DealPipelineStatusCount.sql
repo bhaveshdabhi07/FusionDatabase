@@ -46,8 +46,8 @@ AS
 Created by        :     Mubin Saiyed
 Created date      :     10/04/2020
 Last modified by  :     Bhavesh Dabhi
-Last modified     :     2021/01/22
-Comments		  :		Resolved the issue of the salesboardID filter
+Last modified     :     2025/07/22
+Comments		  :		Resolved prospect kanban display based on position
 ***************************************************************************/
 SET ARITHABORT ON
 BEGIN
@@ -121,7 +121,7 @@ Declare @StatusViewColumn Table
 	insert into @StatusViewColumn
 	select StatusID,l.Value,StatusColor,Position,UseCustomColor from StatusViewColumn
 	JOIN Lookup l on StatusID = l.LookupID
-	where UserID=@UserId and ClassType='dealstatus' and ISNULL(isListStatus,0)=0 AND (ISNULL(@IsEnableSalesBoard,0) !=1 OR LinkTo = isnull(@SalesboardID,-1))
+	where UserID=@UserId and ClassType='dealstatus' and ISNULL(isListStatus,0)=0 AND ((ISNULL(@IsEnableSalesBoard,0) =1 AND LinkTo = isnull(@SalesboardID,-1)) OR (ISNULL(@IsEnableSalesBoard,0) !=1 AND LinkTo IS NULL))
 	 
 	Declare @UserCount int=0
 	set @UserCount=(SELECT COUNT(*) FROM @StatusViewColumn)
@@ -130,7 +130,7 @@ Declare @StatusViewColumn Table
 	insert into @StatusViewColumn
 	select StatusID,l.Value,StatusColor,Position,UseCustomColor from StatusViewColumn
 	JOIN Lookup l on StatusID = l.LookupID
-	where RoleID=@RoleID and ClassType='dealstatus' and ISNULL(isListStatus,0)=0 AND ISNULL(isHidden,0)!=1 AND (ISNULL(@IsEnableSalesBoard,0) !=1 OR LinkTo = isnull(@SalesboardID,-1))
+	where RoleID=@RoleID and ClassType='dealstatus' and ISNULL(isListStatus,0)=0 AND ISNULL(isHidden,0)!=1 AND ((ISNULL(@IsEnableSalesBoard,0) =1 AND LinkTo = isnull(@SalesboardID,-1)) OR (ISNULL(@IsEnableSalesBoard,0) !=1 AND LinkTo IS NULL))
 	END
 
 
