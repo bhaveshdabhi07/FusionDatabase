@@ -8,7 +8,7 @@ Created by        :
 Created date      :    
 Last modified by  :     Bhavesh Dabhi
 Last modified     :     2024/10/01
-Comments		  :		Added new fields for Asset, Project etc.
+Comments		  :		Resolved the datediff calculation issue in Job Duration.
 ***************************************************************************/   
 DECLARE @DisplayAccountNumber varchar(10) = (select SettingValue from SystemSetting where SettingName = 'DISPLAY_ACCOUNT_NUMBER_WITH_COMPANY')      
     
@@ -18,9 +18,9 @@ select
  top 1 JobID,
 MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END) AS JobStartDate,
 MAX(CASE WHEN jl.StatusID = @StopStatusID THEN Date END) AS JobStopDate,
-CAST(DATEDIFF(HOUR, MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END), MAX(CASE WHEN jl.StatusID = @StopStatusID THEN Date END)) AS VARCHAR(10)) + ' hrs ' +
+CAST(DATEDIFF(HOUR, MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END), MAX(CASE WHEN jl.StatusID = @StopStatusID THEN Date END)) / 3600 AS VARCHAR(10)) + ' hrs ' +
     CAST(DATEDIFF(MINUTE, MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END), MAX(CASE WHEN jl.StatusID = @StopStatusID THEN Date END)) % 60 AS VARCHAR(10)) + ' min' AS JobDuration,
-CAST(DATEDIFF(HOUR, jb.DateAdded, MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END)) AS VARCHAR(10)) + ' hrs ' +
+CAST(DATEDIFF(HOUR, jb.DateAdded, MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END)) / 3600 AS VARCHAR(10)) + ' hrs ' +
     CAST(DATEDIFF(MINUTE, jb.DateAdded, MIN(CASE WHEN jl.StatusID = @StartStatusID THEN Date END)) % 60 AS VARCHAR(10)) + ' min' AS JobResponse
 into #JobDates
 from JobStatus_Log jl
