@@ -87,6 +87,11 @@
   [Additional10] [int] NULL,
   [Additional11] [int] NULL,
   [Additional12] [int] NULL,
+  [ForeignNationalID] [int] NULL,
+  [FunctionalDisciplineID] [int] NULL,
+  [ProjectReportCategoryID] [int] NULL,
+  [SupplierID] [int] NULL,
+  [JobDiscr] [varchar](500) NULL,
   CONSTRAINT [PK_StaffDetails] PRIMARY KEY CLUSTERED ([StaffDetailsID])
 )
 ON [PRIMARY]
@@ -119,4 +124,20 @@ GO
 
 ALTER TABLE [dbo].[StaffDetails]
   ADD CONSTRAINT [FK_StaffDetails_Additional9] FOREIGN KEY ([Additional9]) REFERENCES [dbo].[Lookup] ([LookupID])
+GO
+
+ALTER TABLE [dbo].[StaffDetails]
+  ADD CONSTRAINT [FK_StaffDetails_ForeignNational] FOREIGN KEY ([ForeignNationalID]) REFERENCES [dbo].[Lookup] ([LookupID])
+GO
+
+ALTER TABLE [dbo].[StaffDetails]
+  ADD CONSTRAINT [FK_StaffDetails_FunctionalDiscipline] FOREIGN KEY ([FunctionalDisciplineID]) REFERENCES [dbo].[Lookup] ([LookupID])
+GO
+
+ALTER TABLE [dbo].[StaffDetails]
+  ADD CONSTRAINT [FK_StaffDetails_ReportCategory] FOREIGN KEY ([ProjectReportCategoryID]) REFERENCES [dbo].[Lookup] ([LookupID])
+GO
+
+ALTER TABLE [dbo].[StaffDetails]
+  ADD CONSTRAINT [FK_StaffDetails_Supplier] FOREIGN KEY ([SupplierID]) REFERENCES [dbo].[Entity] ([EntityID])
 GO
