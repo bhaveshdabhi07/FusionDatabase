@@ -12,9 +12,9 @@ AS
 -------------------------------------------------  
 ----Created By : Freddy Schlechter  
 ----Created Date : 21/12/2020  
-----Modified By : Freddy Schlechter  
-----Modified Date : 24/01/2024  
-----Comments : Optimized Holding Company Tier Logic  
+----Modified By : Bhavesh Dabhi
+----Modified Date : 20/02/2025
+----Comments : Added holding company column for customer list
 -------------------------------------------------  
   
   
@@ -26,7 +26,8 @@ AS
 --DECLARE @FilterModule nvarchar(max) = null  
   
  --@SearchString='10827'  
-  
+ 
+Declare @SystemSearchModules varchar(2000) = (select SettingValue from SystemSetting where SettingName = 'SYSTEM_SEARCH_MODULES')
   
 DECLARE @UserLevelID int  
 set @UserLevelID = (select TOP 1 UserlevelID from Users where UserID = @UserID)  
@@ -291,7 +292,8 @@ modPerms.Position  as Position,
 ISNULL(E.EntityID,0) as [RecordID],  
 E.accountnum as [AccountNum],  
 E.Company as [EntityName],  
-E.LegalName as [PersonName],  
+HC.Company as [HoldingCompany],
+E.LegalName as [PersonName],
 null as ContPic,  
 NULL as [RecordName],  
 LT.Value AS [Type],  
@@ -311,11 +313,14 @@ NULL as [SalesBoard],
 NULL as ParentID,  
 E.EntityID,  
 null as EntityContactID,  
-E.IsHighPriority  
+E.IsHighPriority,
+EA.Area
 From @EntityList EL  
 Left Join Entity E  
 ON EL.EntityID = E.EntityId  
-Left Join (Select EntityId, MAX(Address1) as Address1, MAX(Address2) as Address2 From EntityAddress Where AddressType LIKE '%Physical%' AND (ISNULL(Address1,'') <> '' OR ISNULL(Address2,'') <> '') Group By EntityID) EA  
+Left Join (select EntityID, Company from Entity) HC
+ON E.AlternateCompanyID = HC.EntityId
+Left Join (Select EntityId, MAX(Address1) as Address1, MAX(Address2) as Address2,max(City) as Area From EntityAddress Where AddressType LIKE '%Physical%' AND (ISNULL(Address1,'') <> '' OR ISNULL(Address2,'') <> '') Group By EntityID) EA
 ON E.EntityID = EA.EntityID  
 Left Join Users U  
 ON E.SalesConsID = U.StaffID  
@@ -330,7 +335,8 @@ Where ISNULL(E.EntityID,0) <> 0
 AND CharIndex(',CRM,' ,  ',' + @Modules + ',') > 0  
 AND (@IsAdmin = 1 OR (@IsCompanySR = 0 OR (@IsCompanySR = 1 AND U.UserID = @UserID)))  
 AND (@IsAdmin = 1 OR (E.EntityID IN (select EntityID from EntityDivision Where DivisionID IN (select DivisionID from @DivTable where DivisionID = (CASE WHEN @IsCompanyDiv = 1 THEN @DivisionID ELSE DivisionID END)))))  
-AND (@FilterModule IS NULL OR @FilterModule = 'Entity')  
+AND (@FilterModule IS NULL OR @FilterModule = 'Entity') 
+AND (@SystemSearchModules = '' OR CharIndex(',Company,' ,  ',' + @SystemSearchModules + ',') > 0 )
   
   
   
@@ -344,8 +350,9 @@ modPerms.IconPath  as [Icon],
 modPerms.Position  as Position,  
 ISNULL(EC.EntityContactID,0) as [RecordID],  
 E.accountnum as [AccountNum],  
-E.Company as [EntityName],  
-ISNULL(EC.FirstName,'') + ' ' + ISNULL(EC.Surname,'') as [PersonName],  
+E.Company as [EntityName],
+'' as [HoldingCompany],
+ISNULL(EC.FirstName,'') + ' ' + ISNULL(EC.Surname,'') as [PersonName],
 EC.ContactPicture as ContPic,  
 NULL as [RecordName],  
 LT.Value AS [Type],  
@@ -365,7 +372,8 @@ NULL as [SalesBoard],
 EC.EntityID as ParentID,  
 EC.EntityID,  
 EC.EntityContactID,  
-EC.IsHighPriority  
+EC.IsHighPriority,  
+null as Area
 From @EntityList ELL  
 Left Join EntityContact EC  
 ON EC.EntityID = ELL.EntityID  
@@ -385,6 +393,7 @@ AND CharIndex(',CRM,' ,  ',' + @Modules + ',') > 0
 AND (@IsAdmin = 1 OR (@IsContactSR = 0 OR (@IsContactSR = 1 AND U.UserID = @UserID)))  
 AND (@IsAdmin = 1 OR (EC.EntityContactID IN (select EntityContactID from EntityContactDivision Where DivisionID IN (select DivisionID from @DivTable where DivisionID = (CASE WHEN @IsContactDiv = 1 THEN @DivisionID ELSE DivisionID END)))))  
 AND (@FilterModule IS NULL OR @FilterModule = 'Entity Contact')  
+AND (@SystemSearchModules = '' OR CharIndex(',Contact,' ,  ',' + @SystemSearchModules + ',') > 0 )
   
 UNION ALL  
   
@@ -392,11 +401,12 @@ Select TOP 15
 'Lead' as [Section],  
 modPerms.[ModuleName],  
 modPerms.IconPath  as [Icon],
-modPerms.Position  as Position,  
+modPerms.Position  as Position, 
 ISNULL(LD.LeadID,0) as [RecordID],  
 E.accountnum as [AccountNum],  
 E.Company as [EntityName],  
-EC.FirstName + ' ' + EC.Surname as [PersonName],  
+'' as [HoldingCompany],
+EC.FirstName + ' ' + EC.Surname as [PersonName],
 EC.ContactPicture as ContPic,  
 LD.LeadName as [RecordName],  
 LT.Value AS [Type],  
@@ -410,7 +420,8 @@ NULL as [SalesBoard],
 NULL as ParentID,  
 E.EntityID,  
 EC.EntityContactID,  
-null as IsHighPriority  
+null as IsHighPriority,  
+null as Area
 From @EntityList ELL  
 Left Join  LeadDetails LD  
 ON LD.EntityID = ELL.EntityID  
@@ -438,6 +449,7 @@ AND (@IsAdmin = 1 OR (@IsLeadSR = 1 AND U.UserID = @UserID) OR @IsLeadSR = 0)
 AND (@IsAdmin = 1 OR (@IsLeadDiv = 1 AND D.DivisionID = @DivisionID) OR @IsLeadDiv = 0)  
 AND CharIndex(',MiLeads,' ,  ',' + @Modules + ',') > 0  
 AND (@FilterModule IS NULL OR @FilterModule = 'Lead')  
+AND (@SystemSearchModules = '' OR CharIndex(',Lead,' ,  ',' + @SystemSearchModules + ',') > 0 )
   
   
 UNION ALL  
@@ -446,11 +458,12 @@ Select TOP 15
 'Deal' as [Section],  
 modPerms.[ModuleName],  
 modPerms.IconPath  as [Icon],
-modPerms.Position  as Position, 
+modPerms.Position  as Position,  
 ISNULL(LD.LeadID,0) as [RecordID],  
 E.accountnum as [AccountNum],  
 E.Company as [EntityName],  
-EC.FirstName + ' ' + EC.Surname as [PersonName],  
+'' as [HoldingCompany],
+EC.FirstName + ' ' + EC.Surname as [PersonName],
 EC.ContactPicture as ContPic,  
 LD.LeadName as [RecordName],  
 LT.Value AS [Type],  
@@ -464,7 +477,8 @@ LSB.Value as [SalesBoard],
 NULL as ParentID,  
 E.EntityID,  
 EC.EntityContactID,  
-null as IsHighPriority  
+null as IsHighPriority,  
+null as Area  
 From @EntityList ELL  
 Left Join LeadDetails LD  
 ON ELL.EntityID = LD.EntityID  
@@ -495,7 +509,8 @@ AND ISNULL(E.EntityId,0) <> 0
 AND (@IsAdmin = 1 OR (@IsDealSR = 1 AND U.UserID = @UserID) OR @IsDealSR = 0)  
 AND (@IsAdmin = 1 OR (@IsDealDiv = 1 AND D.DivisionID = @DivisionID) OR @IsDealDiv = 0)  
 AND CharIndex(',MiDeals,' ,  ',' + @Modules + ',') > 0  
-AND (@FilterModule IS NULL OR @FilterModule = 'Deal')  
+AND (@FilterModule IS NULL OR @FilterModule = 'Deal') 
+AND (@SystemSearchModules = '' OR CharIndex(',Deal,' ,  ',' + @SystemSearchModules + ',') > 0 )
   
 UNION ALL  
   
@@ -503,11 +518,12 @@ Select TOP 15
 'Action' as [Section],  
 modPerms.[ModuleName],  
 modPerms.IconPath  as [Icon],
-modPerms.Position  as Position,
+modPerms.Position  as Position, 
 ISNULL(A.ActivityID,0) as [RecordID],  
 E.accountnum as [AccountNum],  
 E.Company as [EntityName],  
-EC.FirstName + ' ' + EC.Surname as [PersonName],  
+'' as [HoldingCompany],
+EC.FirstName + ' ' + EC.Surname as [PersonName],
 EC.ContactPicture as ContPic,  
 NULL as [RecordName],  
 LAT.Value AS [Type],  
@@ -521,7 +537,8 @@ LAB.Value as [SalesBoard],
 NULL as ParentID,  
 E.EntityID,  
 EC.EntityContactID,  
-null as IsHighPriority  
+null as IsHighPriority,  
+null as Area  
 From @EntityList ELL  
 Left Join Activity A  
 ON ELL.EntityId = A.EntityID  
@@ -544,7 +561,7 @@ ON U.StaffID = s.StaffID
 Left Join @DivTable D  
 ON A.DivID = D.DivisionID  
 Left Join Lookup LDiv  
-ON A.DivID = LDiv.LookupID  
+ON A.DivID = LDiv.LookupID 
 Cross apply (select top 1 ISNULL(DisplayLabel,Label) as ModuleName,IconPath, Position from UserModulePermission where PermissionName = 'ACTION') modPerms
 Where D.DivisionID IS NOT NULL  
 AND ISNULL(E.EntityID,0) <> 0  
@@ -552,6 +569,7 @@ AND (@IsAdmin = 1 OR (@IsActionSR = 1 AND U.UserID = @UserID) OR @IsActionSR = 0
 AND (@IsAdmin = 1 OR (@IsActionDiv = 1 AND D.DivisionID = @DivisionID) OR @IsActionSR = 0)  
 AND CharIndex(',MiActivities,' ,  ',' + @Modules + ',') > 0  
 AND (@FilterModule IS NULL OR @FilterModule = 'Action')  
+AND (@SystemSearchModules = '' OR CharIndex(',Action,' ,  ',' + @SystemSearchModules + ',') > 0 )
   
 UNION ALL  
   
@@ -559,11 +577,12 @@ Select TOP 15
 'Quote' as [Section],  
 modPerms.[ModuleName],  
 modPerms.IconPath  as [Icon],
-modPerms.Position  as Position, 
+modPerms.Position  as Position,
 ISNULL(CM.DocID,0) as [RecordID],  
 E.accountnum as [AccountNum],  
 E.Company as [EntityName],  
-EC.FirstName + ' ' + EC.Surname as [PersonName],  
+'' as [HoldingCompany],
+EC.FirstName + ' ' + EC.Surname as [PersonName],
 EC.ContactPicture as ContPic,  
 CM.Descr as [RecordName],  
 CASE WHEN ISNULL(CM.QuoteType,0) = 0 THEN 'Quote'  
@@ -580,7 +599,8 @@ NULL as [SalesBoard],
 NULL as ParentID,  
 E.EntityID,  
 EC.EntityContactID,  
-null as IsHighPriority  
+null as IsHighPriority,  
+null as Area  
 From @EntityList ELL  
 Left Join COST_ESTIMATE_MASTER CM  
 ON ELL.EntityID = CM.EntityId  
@@ -609,6 +629,7 @@ AND (@IsAdmin = 1 OR (@IsQuoteSR = 1 AND U.UserID = @UserID) OR @IsQuoteSR = 0)
 AND (@IsAdmin = 1 OR (@IsQuoteDiv = 1 AND D.DivisionID = @DivisionID) OR @IsQuoteDiv = 0)  
 AND CharIndex(',QUOTE,' ,  ',' + @Modules + ',') > 0  
 AND (@FilterModule IS NULL OR @FilterModule = 'Quote')  
+AND (@SystemSearchModules = '' OR CharIndex(',Quote,' ,  ',' + @SystemSearchModules + ',') > 0 )
   
 UNION ALL  
   
@@ -616,11 +637,12 @@ Select TOP 15
 'Job' as [Section],  
 modPerms.[ModuleName],  
 modPerms.IconPath  as [Icon],
-modPerms.Position  as Position,
+modPerms.Position  as Position, 
 ISNULL(P.ProjectID,0) AS [RecordID],  
 E.accountnum as [AccountNum],  
 E.Company as [EntityName],  
-EC.FirstName + ' ' + EC.Surname as [PersonName],  
+'' as [HoldingCompany],
+EC.FirstName + ' ' + EC.Surname as [PersonName],
 EC.ContactPicture as ContPic,  
 P.ProjectName as [RecordName],  
 LJ.Value AS [Type],  
@@ -634,7 +656,8 @@ NULL as [SalesBoard],
 NULL as ParentID,  
 E.EntityID,  
 EC.EntityContactID,  
-null as IsHighPriority  
+null as IsHighPriority,  
+null as Area  
 From Projects P  
 Left Join Entity E  
 ON P.EntityID = E.EntityID  
@@ -666,6 +689,7 @@ AND (@IsAdmin = 1 OR (@IsJobSR = 1 AND U.UserID = @UserID) OR @IsJobSR = 0)
 AND (@IsAdmin = 1 OR (@IsJobDiv = 1 AND D.DivisionID = @DivisionID) OR @IsJobDiv = 0)  
 AND CharIndex(',JOBS,' ,  ',' + @Modules + ',') > 0  
 AND (@FilterModule IS NULL OR @FilterModule = 'Job')  
+AND (@SystemSearchModules = '' OR CharIndex(',Job,' ,  ',' + @SystemSearchModules + ',') > 0 )
   
 UNION ALL  
   
@@ -677,7 +701,8 @@ modPerms.Position  as Position,
 ISNULL(T.TicketID,0) as [RecordID],  
 E.accountnum as [AccountNum],  
 E.Company as [EntityName],  
-EC.FirstName + ' ' + EC.Surname as [PersonName],  
+'' as [HoldingCompany],
+EC.FirstName + ' ' + EC.Surname as [PersonName],
 EC.ContactPicture as ContPic,  
 T.tSubj as [RecordName],  
 TT.Value AS [Type],  
@@ -691,7 +716,8 @@ NULL as [SalesBoard],
 NULL as ParentID,  
 E.EntityID,  
 EC.EntityContactID,  
-null as IsHighPriority  
+null as IsHighPriority,  
+null as Area 
 From @EntityList ELL  
 Left Join Tickets T  
 ON ELL.EntityID = T.EntityID  
@@ -721,6 +747,7 @@ Cross apply (select top 1 ISNULL(DisplayLabel,Label) as ModuleName,IconPath, Pos
 Where D.DivisionID IS NOT NULL  
 AND CharIndex(',TICKETREPORT,' ,  ',' + @Modules + ',') > 0  
 AND (@FilterModule IS NULL OR @FilterModule = 'Ticket')  
+AND (@SystemSearchModules = '' OR CharIndex(',Ticket,' ,  ',' + @SystemSearchModules + ',') > 0 )
   
 UNION ALL  
   
@@ -732,7 +759,8 @@ modPerms.Position  as Position,
 S.STaffID as [RecordID],  
 S.StaffNum as [AccountNum],  
 S.Firstname as [EntityName],  
-S.Firstname + ' ' + S.Surname as [PersonName],  
+'' as [HoldingCompany],
+S.Firstname + ' ' + S.Surname as [PersonName],
 S.StaffPicture as ContPic,  
 NULL AS [RecordName],  
 LBus.Value AS [Type],  
@@ -745,7 +773,8 @@ NULL as [SalesBoard],
 NULL as ParentID,  
 null as EntityID,  
 null as EntityContactID,  
-null as IsHighPriority  
+null as IsHighPriority,  
+null as Area  
 From Staff S  
 Left Join Lookup LD  
 ON S.Departmentid = LD.LookupID  
@@ -763,6 +792,7 @@ OR S.Email LIKE '%' + @SearchString + '%' OR S.Tel LIKE '%' + @SearchString + '%
 AND D.DivisionID IS NOT NULL  
 AND CharIndex(',STAFF,' ,  ',' + @Modules + ',') > 0  
 AND (@FilterModule IS NULL OR @FilterModule = 'Staff')  
+AND (@SystemSearchModules = '' OR CharIndex(',Staff,' ,  ',' + @SystemSearchModules + ',') > 0 )
   
 UNION ALL  
   
@@ -774,7 +804,8 @@ modPerms.Position  as Position,
 MD.MachineConfigID,  
 E.accountnum as [AccountNum],  
 E.Company as [EntityName],  
-EC.FirstName + ' ' + EC.Surname as [PersonName],  
+'' as [HoldingCompany],
+EC.FirstName + ' ' + EC.Surname as [PersonName],
 EC.ContactPicture as ContPic,  
 MD.Serialno as [RecordName],  
 L.Value as [Type],  
@@ -788,7 +819,8 @@ NULL as [SalesBoard],
 HOL.EntityID as ParentID,  
 E.EntityID,  
 EC.EntityContactID,  
-null as IsHighPriority  
+null as IsHighPriority,  
+null as Area  
 From @EntityList ELL  
 Left Join MachineDetails MD  
 ON ELL.EntityID = MD.EntityID  
@@ -811,4 +843,5 @@ ON LCM.EntityContactID = CML.EntityContactID
 Cross apply (select top 1 ISNULL(DisplayLabel,Label) as ModuleName,IconPath, Position from UserModulePermission where PermissionName = 'MACHINES') modPerms
 Where ISNULL(E.EntityId,0) <> 0  
 AND (@FilterModule IS NULL OR @FilterModule = 'Machines')
+AND (@SystemSearchModules = '' OR CharIndex(',Machines,' ,  ',' + @SystemSearchModules + ',') > 0 )
 GO
