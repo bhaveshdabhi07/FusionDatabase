@@ -9,6 +9,8 @@ CREATE PROCEDURE [dbo].[SP_SickLeave_Note_Weekend_Check]
 
 AS
 
+DECLARE @ExcludeMondayFridayOnDocUpload varchar(10) = (Select SettingValue From SystemSetting LD where SettingName = 'EXCLUDE_MONDAY_FRIDAY_FROM_DOC_UPLOAD')
+
 DECLARE @CountryID int = (Select LD.CountryID From LeaveProfileDetails LD Left Join Staff S ON LD.LeavedefaultID = S.LeaveProfileID where StaffID = @StaffID)
 DECLARE @RequiresSickNote bit = 0
 
@@ -19,19 +21,22 @@ DECLARE @Call as table
 	Datestamp date,
 	SickNote bit
 )
-Declare @CallStartDate datetime=@LeaveStartDate
-Declare @CallEndDate datetime=DateAdd(Day,1,@LeaveEndDate)
-WHILE (@CallStartDate < @CallEndDate)
+IF(@ExcludeMondayFridayOnDocUpload = 'FALSE')
 BEGIN
-	Insert into @Call (Datestamp, SickNote)
-	Select
-	@LeaveStartDate,
-	CASE 
-		WHEN DateName(dw,@CallStartDate) IN ('Monday','Friday') 
-		THEN 1 
-		ELSE 0 
+	Declare @CallStartDate datetime=@LeaveStartDate
+	Declare @CallEndDate datetime=DateAdd(Day,1,@LeaveEndDate)
+	WHILE (@CallStartDate < @CallEndDate)
+	BEGIN
+		Insert into @Call (Datestamp, SickNote)
+		Select
+		@LeaveStartDate,
+		CASE 
+			WHEN DateName(dw,@CallStartDate) IN ('Monday','Friday') 
+			THEN 1 
+			ELSE 0 
+		END
+		SET @CallStartDate =DateAdd(Day,1,@CallStartDate)
 	END
-	SET @CallStartDate =DateAdd(Day,1,@CallStartDate)
 END
 
 --2 Or More days
