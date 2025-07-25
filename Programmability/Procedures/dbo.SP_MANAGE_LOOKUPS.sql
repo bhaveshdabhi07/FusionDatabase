@@ -76,8 +76,19 @@ select distinct(l.LookupID) ,
 	 WHEN sl.class != '' and sl.class is not null THEN sl.class
   END,
 
-ISNULL(sl.Value, ISNULL(l.Value ,ISNULL(lll.Value,''))) as Name,  
-ISNULL(sl.SubLinkLookupID,ISNULL(l.LookupID, lll.LinkLookupID))  as ID,    
+(case when sl.Class ='StockSubSubType' then 
+	ISNULL(sl.Value,'')
+else 
+	ISNULL(l.Value, ISNULL(lll.Value, ISNULL(sl.Value,''))) 
+end) as  Name, 
+ 
+
+(case when sl.Class ='StockSubSubType' then 
+	ISNULL(sl.SubLinkLookupID,0) 
+else 
+	ISNULL(ISNULL(l.LookupID, lll.LinkLookupID),sl.SubLinkLookupID)
+end) as ID,  
+
 ll.ModuleID,    
 ISNULL(l.info,'') as Info,    
 ISNULL(l.info2,0) as Info2,    
