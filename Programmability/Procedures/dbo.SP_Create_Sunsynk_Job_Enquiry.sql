@@ -93,6 +93,33 @@ BEGIN
 		UPDATE EntityContact SET Phone1=@Phone,Cell=@Phone,Email=@Email,DateModified=@date,InActive='false' where EntityContactID=@entity_contact_id
 	END
 
+	DECLARE @EntityDivisionID INT = (select Top 1 EntityDivisionID from EntityDivision 
+									where EntityID=@entity_id and DivisionID=@DivisionID)
+	IF ISNULL(@EntityDivisionID, 0) = 0 
+	BEGIN
+		INSERT INTO EntityDivision(EntityID, DivisionID)
+			VALUES (@entity_id, @DivisionID) 
+	END
+	
+	DECLARE @ContactDivisionID INT = (select Top 1 ContactDivisionID from EntityContactDivision 
+									where EntitycontactID=@entity_contact_id and DivisionID=@DivisionID)
+	IF ISNULL(@ContactDivisionID, 0) = 0 
+	BEGIN
+		INSERT INTO EntityContactDivision(EntityContactID, DivisionID)
+			VALUES (@entity_contact_id, @DivisionID);
+	END
+
+	--Job Insert
+	INSERT INTO Projects(EntityID,DateAdded,ReleaseDate,Additional1,ProjectName, ProjectTypeID, ProjectSubTypeID,QuoteForID,Additional2, ProjectNotes, isJob, DivID,ProjectStateID,Additional3,ClientPO)
+		VALUES (@entity_id,@DateOfEntry,@DateOfEntry,@CreatedBy,@CustomerRef, @ProductTypeID, @InvertedTypeID,@WarrantyDocumentID,@FaultCode,@FaultDescription, 1, @DivisionID,@JobStatusID,@InstallerName,@CollectionDatetime)
+	Declare @job_id INT = SCOPE_IDENTITY()
+	
+	--Job Contact Insert
+	INSERT INTO ProjContacts(EntityContactID,ProjectID,IsHold)
+		VALUES (@entity_contact_id,@job_id,0)
+
+	--Address
+	
 	--Entity & Entity Contact Address Insert
 	IF isnull(@Address1,'')!='' OR isnull(@Address2,'')!='' OR isnull(@Area,'')!='' OR isnull(@Province,'')!=''
 				OR isnull(@Code,'')!='' OR isnull(@Country,'')!=''
@@ -120,32 +147,19 @@ BEGIN
 			UPDATE EntityContactAddress SET Address1=@Address1,Address2=@Phone,City=@Email,Region=@date,Code=@Code,Country=@Country 
 			where EntityContactAddressID=@entity_contact_address_id
 		END
-	END
 
-	DECLARE @EntityDivisionID INT = (select Top 1 EntityDivisionID from EntityDivision 
-									where EntityID=@entity_id and DivisionID=@DivisionID)
-	IF ISNULL(@EntityDivisionID, 0) = 0 
-	BEGIN
-		INSERT INTO EntityDivision(EntityID, DivisionID)
-			VALUES (@entity_id, @DivisionID) 
+		DECLARE @job_address_id INT = (select Top 1 JobAddressID from JobAddress where AddressType='Physical' and ProjectID=@job_id)
+		IF ISNULL(@job_address_id, 0) = 0 
+		BEGIN
+			INSERT INTO JobAddress(ProjectID,AddressType,EntityID, Address1,Address2,City,Region,Code,Country,isJobtLocation)
+				VALUES (@job_id,'Physical',@entity_id, @Address1,@Address2,@Area,@Province,@Code,@Country,1);
+		END
+		ELSE
+		BEGIN
+			UPDATE JobAddress SET Address1=@Address1,Address2=@Phone,City=@Email,Region=@date,Code=@Code,Country=@Country,isJobtLocation=1 
+			where ProjectID=@job_address_id
+		END
 	END
-	
-	DECLARE @ContactDivisionID INT = (select Top 1 ContactDivisionID from EntityContactDivision 
-									where EntitycontactID=@entity_contact_id and DivisionID=@DivisionID)
-	IF ISNULL(@ContactDivisionID, 0) = 0 
-	BEGIN
-		INSERT INTO EntityContactDivision(EntityContactID, DivisionID)
-			VALUES (@entity_contact_id, @DivisionID);
-	END
-
-	--Job Insert
-	INSERT INTO Projects(EntityID,DateAdded,ReleaseDate,Additional1,ProjectName, ProjectTypeID, ProjectSubTypeID,QuoteForID,Additional2, ProjectNotes, isJob, DivID,ProjectStateID,Additional3,ClientPO)
-		VALUES (@entity_id,@DateOfEntry,@DateOfEntry,@CreatedBy,@CustomerRef, @ProductTypeID, @InvertedTypeID,@WarrantyDocumentID,@FaultCode,@FaultDescription, 1, @DivisionID,@JobStatusID,@InstallerName,@CollectionDatetime)
-	Declare @job_id INT = SCOPE_IDENTITY()
-	
-	--Job Contact Insert
-	INSERT INTO ProjContacts(EntityContactID,ProjectID,IsHold)
-		VALUES (@entity_contact_id,@job_id,0)
 
 	--Insert in Machine Details
 	IF @Single IS NOT NULL OR @Split  IS NOT NULL OR @ThreePhase IS NOT NULL OR isnull(@NoOfPanels,'')!=''
