@@ -5,9 +5,9 @@ AS
 
 --Created by		: Hal Fynn
 --Created date		: 2016/10/19 20:47
---Last modified by	: Dylan
---Last modified		: 2023/05/03 10:08
---comment			: added serial numbers to group by for job stock
+--Last modified by	: Freddy
+--Last modified		: 2025/07/09 10:08
+--comment			: Fixed the Spelling error on Supplier Credit Notes that has been there for the last 9 years without anyone noticing.
 /*
 DECLARE @StartDate as datetime
 DECLARE @EndDate as datetime
@@ -949,10 +949,10 @@ BEGIN
 		Null as [foreignDr], PriceEx * Qty  * ((100 - isnull(discperc,0))/100) as [ForeignCr],
 		DM.Currency, DM.ROE,
 		DD.StockID,DM.ClientPO as [Ref], STK.GLCategoryID as [JournalID],
-		CASE WHEN STK.GLType NOT IN ('CAPITAL','LIBAILITY', 'ASSET') THEN  DD.ReportCategoryID ELSE null END,
+		CASE WHEN STK.GLType NOT IN ('CAPITAL','LIABILITY', 'ASSET') THEN  DD.ReportCategoryID ELSE null END,
 		DM.Memo, DD.Comments,  isnull(DD.ProjectID,DM.ProjectID), DD.AssetID,
 		CASE WHEN STK.ISTax = 1 THEN DD.TaxTypeID ELSE 0 END as [TaxTypeID], 0 as [isOutputTax], Stk.IsTax as [IsTax], DM.EntityID,
-		CASE WHEN STK.GLType NOT IN ('CAPITAL','LIBAILITY', 'ASSET') THEN  DD.JobDepartmentID ELSE null END
+		CASE WHEN STK.GLType NOT IN ('CAPITAL','LIABILITY', 'ASSET') THEN  DD.JobDepartmentID ELSE null END
 		FROM CREDITOR_DETAIL DD
 		LEFT JOIN (SELECT DocID, DocType, DocStatus, DateCompleted, UseEC,Entityid,DivisionID,ROE,Clientpo,Memo, Currency, ProjectID FROM CREDITOR_MASTER) DM
 		ON DD.DocID = DM.DocID
