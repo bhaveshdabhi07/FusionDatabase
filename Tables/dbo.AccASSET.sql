@@ -40,6 +40,7 @@
   [Additional3] [int] NULL,
   [Additional4] [nvarchar](1000) NULL,
   [Additional5] [nvarchar](1000) NULL,
+  [SalesRegionID] [int] NULL,
   CONSTRAINT [PK_AccASSET] PRIMARY KEY CLUSTERED ([AssetID])
 )
 ON [PRIMARY]
@@ -88,6 +89,10 @@ GO
 
 ALTER TABLE [dbo].[AccASSET]
   ADD CONSTRAINT [FK_AccASSET_JOBDEPARTMENTID] FOREIGN KEY ([JobDepartmentID]) REFERENCES [dbo].[Lookup] ([LookupID])
+GO
+
+ALTER TABLE [dbo].[AccASSET]
+  ADD CONSTRAINT [FK_AccASSET_Lookup] FOREIGN KEY ([SalesRegionID]) REFERENCES [dbo].[Lookup] ([LookupID])
 GO
 
 ALTER TABLE [dbo].[AccASSET]
