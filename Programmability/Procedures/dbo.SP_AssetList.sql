@@ -23,14 +23,15 @@ CREATE PROCEDURE [dbo].[SP_AssetList]
 @LinkedStaffIds AS VARCHAR(8000),
 @Additional3Ids AS VARCHAR(8000),
 @Additional4 AS VARCHAR(8000),
-@Additional5 AS VARCHAR(8000)
+@Additional5 AS VARCHAR(8000),
+@SalesRegionIDs AS VARCHAR(8000)
 )
 AS
 BEGIN
 SELECT * FROM (SELECT ROW_NUMBER() OVER (order by AA.AssetID) AS 'RowNumber',COUNT(*) OVER () AS 'RowCount', AA.AssetID, E.Company, (ISNULL(EC.FirstName, '') + ' ' + ISNULL(EC.Surname, '')) Contact,
 P.ProjectName [Project], ACS.StockCode [AssetCode], AA.SerialNo, SL.Value [Status],SL.LookupID [StatusID], ATL.Value [AssetType], DL.Value [Divison],AA.Cost , AA.GPSLocation,
 AA.Description,Adi1.Value as Additional1Name,AA.Additional2,ST.Value StockSubType,SST.Value StockSubSubType,
-LS.LinkedStaff,Adi3.Value as Additional3Name,AA.Additional4,AA.Additional5
+LS.LinkedStaff,Adi3.Value as Additional3Name,AA.Additional4,AA.Additional5,AA.SalesRegionID,SR.Value [SalesRegionName]
 FROM AccASSET AA
 LEFT JOIN AccStock ACS ON AA.StockID = ACS.StockID
 LEFT JOIN [Lookup] SL ON AA.StatusID = SL.LookupID
@@ -43,6 +44,7 @@ OUTER APPLY (Select TOP 1 EntityID, EntityContactID, ProjectID FROM ProjectAsset
 LEFT JOIN Entity E ON PA.EntityID = E.EntityID
 LEFT JOIN EntityContact EC ON PA.EntityContactID = EC.EntityContactID
 LEFT JOIN Projects P ON PA.ProjectID = P.ProjectID
+LEFT JOIN [Lookup] SR ON AA.SalesRegionID = SR.LookupID
 LEFT JOIN (
         SELECT 
             sa.AssetID,
@@ -80,7 +82,8 @@ AND
         AND CHARINDEX(',' + CAST(SA.StaffID AS VARCHAR) + ',', ',' + @LinkedStaffIds + ',') > 0
     )
 )
-AND (@CustomerClientID = 0 OR  E.EntityID = @CustomerClientID) AND (@StatusID = 0 OR  AA.StatusID = @StatusID)) A
+AND (@CustomerClientID = 0 OR  E.EntityID = @CustomerClientID) AND (@StatusID = 0 OR  AA.StatusID = @StatusID)
+AND (@SalesRegionIDs = '0' OR  CharIndex(',' + convert(varchar,AA.SalesRegionID) +',' ,  ',' + @SalesRegionIDs + ',') > 0)) A
 WHERE RowNumber > @Start AND (RowNumber <= (@length + @Start) OR @Length = -1)
 order by
 CASE WHEN @SortBy = 1 AND @SortOrder = 'ASC'
@@ -143,6 +146,10 @@ CASE WHEN @SortBy = 15 AND @SortOrder = 'ASC'
             THEN StockSubSubType END ASC,
       CASE WHEN @SortBy = 15 AND @SortOrder = 'DESC'
             THEN StockSubSubType END DESC,
+CASE WHEN @SortBy = 20 AND @SortOrder = 'ASC'
+            THEN SalesRegionName END ASC,
+      CASE WHEN @SortBy = 20 AND @SortOrder = 'DESC'
+            THEN SalesRegionName END DESC,
 CASE WHEN @SortBy = 0  
             THEN AssetID END DESC
 
