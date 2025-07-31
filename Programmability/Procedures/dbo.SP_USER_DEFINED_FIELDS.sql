@@ -10,14 +10,15 @@ CREATE Procedure [dbo].[SP_USER_DEFINED_FIELDS]
 @EnableWebForms bit = 0,
 @UserID INT = null,
 @TempID INT = null,
-@DivisionUserLevelID INT = null
+@DivisionUserLevelID INT = null,
+@IsDetailsTab bit = 0
 as
 --Created by :
 --Created date :
 
 --Modified by : Bhavesh Dabhi
---Last modified : 2024/10/30
---Comments : Added Join for Entity Documents
+--Last modified : 2025/07/31
+--Comments : Added Display In Details tab condition
 
 Declare @GroupIDs Table
 (
@@ -113,7 +114,8 @@ from
 	ISNULL(cf.IsRequireScan,0) as [IsRequireScan],
 	l.IsAllDiv as AlwaysDisplay,
 	ISNULL(cf.ShowDefaultImage,0) as [ShowDefaultImage],
-	dfed.PublicID [DefaultImagePublicID]
+	dfed.PublicID [DefaultImagePublicID],
+	cf.IsDisplayInDetails
 	from Lookup l
 	join LinkLookup ll
 	on l.LookupID = ll.LinkedTo
@@ -130,8 +132,9 @@ from
 	and ff.formName = @FormName
 	AND (@DivisionUserLevelID IS NULL OR cf.UserLevelID = @DivisionUserLevelID OR cf.UserLevelID IS NULL)
 	AND ((@FormID = 13 AND cf.TempID = @TempID) OR ISNULL(@FormID,0) <> 13)
-	AND ((@EnableWebForms = 1 AND ISNULL(l.OrAlternative,0) = 1)
-	OR (@EnableWebForms = 0 AND ISNULL(l.OrAlternative,0) = 0))
+	AND ((@IsDetailsTab = 1 AND ISNULL(cf.IsDisplayInDetails,0) = 1) OR (@IsDetailsTab = 0 AND ISNULL(cf.IsDisplayInDetails,0) = 0))
+	AND (@IsDetailsTab = 1 OR ((@EnableWebForms = 1 AND ISNULL(l.OrAlternative,0) = 1)
+	OR (@EnableWebForms = 0 AND ISNULL(l.OrAlternative,0) = 0)))
 )ss
 Left join CustomFieldTable cfv
 	on ss.CustomFieldID = cfv.CustomFieldID
@@ -145,7 +148,8 @@ Left join Users vd
 	on cfv.VerifiedBy = vd.UserID
 where
 (
-(@EnableWebForms = 1 AND @IsCustomize = 0 AND cfv.CustomFieldValueID IS NOT NULL)
+@IsDetailsTab = 1
+OR (@EnableWebForms = 1 AND @IsCustomize = 0 AND cfv.CustomFieldValueID IS NOT NULL)
 OR (@EnableWebForms = 1 AND @IsCustomize = 1)
 OR (@EnableWebForms = 0 AND @IsCustomize = 1)
 OR (@EnableWebForms = 0 AND @IsCustomize = 0)
