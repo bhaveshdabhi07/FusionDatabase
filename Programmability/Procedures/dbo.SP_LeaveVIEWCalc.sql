@@ -6,16 +6,11 @@ AS
 Created by : dylan
 Created date : 2022/08/22 12:00
 Last modified by: dylan
-Last modified : 2024/06/06 15:00
-
-fix to leave profile sucession when more than one year is used for the gap
+Last modified : 2025/07/11 17:00
 ***************************************************************************/
 
-DECLARE @CalDay as datetime
-DECLARE @Counter as int
 DECLARE @CurrentID int
 DECLARE @SSQL as VARCHAR(8000)
-
 
 -- STEP 1 : Populate a temporary calendar with ALL days in the desired range.
 IF OBJECT_ID('tempdb..#Calendar') IS NOT NULL DROP TABLE #Calendar
@@ -23,14 +18,14 @@ CREATE Table #Calendar
 (
 	CalDay datetime NOT NULL primary key
 )
-SET @CalDay = (SELECT dateadd(YEAR,-1,Min(isnull(LeaveOBDate,DateEmployed))) FROM Staff WHERE isnull(LeaveProfileID,0) > 0)
-WHILE @CalDay < dateadd(YEAR,1,@Date) --go one year forward for future-dated leave
-BEGIN
-	INSERT INTO #Calendar (CalDay)
-	SELECT  @CalDay
-	SET @CalDay = DateAdd(DAY,1,@CalDay)
-END
- 
+
+DECLARE @MinDate DATETIME = (SELECT dateadd(yyyy,-1,Min(isnull(LeaveOBDate,DateEmployed))) FROM Staff WHERE isnull(LeaveProfileID,0) > 0)
+
+INSERT INTO #Calendar (CalDay)
+SELECT  TOP (DATEDIFF(DAY, @MinDate, @Date) + 1)
+	DATEADD(DAY, ROW_NUMBER() OVER(ORDER BY a.object_id) - 1, @MinDate)
+FROM sys.all_objects a
+CROSS JOIN sys.all_objects b 
 
 --STEP 2 : Get Leave Profile info
 IF OBJECT_ID('tempdb..#LeaveProfile') IS NOT NULL DROP TABLE #LeaveProfile
