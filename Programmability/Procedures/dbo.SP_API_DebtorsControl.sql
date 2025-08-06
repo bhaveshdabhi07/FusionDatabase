@@ -203,7 +203,7 @@ AND (ISNULL(@Other1,0) = 0 OR DM.other1 = @Other1)
 AND (ISNULL(@Other2,0) = 0 OR DM.other2 = @Other2)
 AND (ISNULL(@Other3,0) = 0 OR DM.other3 = @Other3)
 
-Order By DM.DateCompleted
+Order By DM.DocID DESC
 OFFSET @Start ROWS FETCH NEXT @Length ROWS ONLY  
 
 
