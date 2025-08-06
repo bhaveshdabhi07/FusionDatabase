@@ -92,6 +92,8 @@
   [ProjectReportCategoryID] [int] NULL,
   [SupplierID] [int] NULL,
   [JobDiscr] [varchar](500) NULL,
+  [PrefferedLanguage1] [int] NULL,
+  [NoOfChildren] [varchar](50) NULL,
   CONSTRAINT [PK_StaffDetails] PRIMARY KEY CLUSTERED ([StaffDetailsID])
 )
 ON [PRIMARY]
@@ -132,6 +134,10 @@ GO
 
 ALTER TABLE [dbo].[StaffDetails]
   ADD CONSTRAINT [FK_StaffDetails_FunctionalDiscipline] FOREIGN KEY ([FunctionalDisciplineID]) REFERENCES [dbo].[Lookup] ([LookupID])
+GO
+
+ALTER TABLE [dbo].[StaffDetails]
+  ADD CONSTRAINT [FK_StaffDetails_PrefferedLanguage1] FOREIGN KEY ([PrefferedLanguage1]) REFERENCES [dbo].[Lookup] ([LookupID])
 GO
 
 ALTER TABLE [dbo].[StaffDetails]
