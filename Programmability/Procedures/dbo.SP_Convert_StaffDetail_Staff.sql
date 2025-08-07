@@ -133,7 +133,7 @@ begin try
 		Departmentid,
 		JobDepartment,
 		WorkPermitExpiryDate,
-		StaffTypeID,
+		StaffSiloID,
 		position,
 		OccCat,
 		OccLevel,
@@ -181,7 +181,8 @@ begin try
 		FunctionalDisciplineID,
 		SupplierID,
 		ProjectReportCategoryID,
-		JobDiscr)
+		JobDiscr,
+		CriminalRecord)
 		select 
 		s.Intials,
 		s.Firstname,
@@ -284,7 +285,8 @@ begin try
 		s.FunctionalDisciplineID,
 		s.SupplierID,
 		s.ProjectReportCategoryID,
-		s.JobDiscr
+		s.JobDiscr,
+		s.CriminalRecord
 		from StaffDetails s
 		left join StaffBankDetails sb on s.StaffDetailsID=sb.StaffDetailID
 		left join OtherDetails od on s.StaffDetailsID=od.StaffDetailId
@@ -404,6 +406,7 @@ begin try
 		DECLARE @SupplierID as int
 		DECLARE @ProjectReportCategoryID as int
 		DECLARE @JobDiscr as varchar(500)
+		DECLARE @CriminalRecord as int
 
 		select 
 		@Initials=s.Intials,
@@ -502,7 +505,8 @@ begin try
 		@FunctionalDisciplineID = s.FunctionalDisciplineID,
 		@SupplierID = s.SupplierID,
 		@ProjectReportCategoryID = s.ProjectReportCategoryID,
-		@JobDiscr = s.JobDiscr
+		@JobDiscr = s.JobDiscr,
+		@CriminalRecord=s.CriminalRecord
 		from StaffDetails s
 		left join StaffBankDetails sb on s.StaffDetailsID=sb.StaffDetailID
 		left join OtherDetails od on s.StaffDetailsID=od.StaffDetailId
@@ -563,7 +567,7 @@ begin try
 		NickName = @NickName,
 		Profile = @Profile, 
 		WorkPermitExpiryDate=@WorkPermitExpiryDate,
-		StaffTypeID = @StaffTypeID,
+		StaffSiloID = @StaffTypeID,
 		position = @position,
 		OccCat = @OccCat,
 		OccLevel = @OccLevel,
@@ -610,7 +614,8 @@ begin try
 		FunctionalDisciplineID = @FunctionalDisciplineID,
 		SupplierID = @SupplierID,
 		ProjectReportCategoryID = @ProjectReportCategoryID,
-		JobDiscr = @JobDiscr
+		JobDiscr = @JobDiscr,
+		CriminalRecord=@CriminalRecord
 		where CharIndex(',' + convert(varchar,StaffID) +',' ,  ',' + @StaffIDs + ',') > 0
 
 		update Notes
