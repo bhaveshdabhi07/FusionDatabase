@@ -869,7 +869,7 @@ WHERE L.LeaveID  = @TriggerID
 END
 
 --QUOTE
-IF lower(@TriggerArea) = 'quote'  
+IF (lower(@TriggerArea) = 'quote' OR lower(@TriggerArea) = 'b2b')  
 BEGIN
 INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes],[Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode])
 SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
