@@ -23,6 +23,7 @@
   [FathersName] [varchar](200) NULL,
   [ProvidentFundNumber] [varchar](20) NULL,
   [PanNumber] [varchar](20) NULL,
+  [TaxOffice] [varchar](250) NULL,
   CONSTRAINT [PK_OtherDetails] PRIMARY KEY CLUSTERED ([OtherDetailsId])
 )
 ON [PRIMARY]

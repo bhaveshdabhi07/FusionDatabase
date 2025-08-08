@@ -133,7 +133,7 @@ begin try
 		Departmentid,
 		JobDepartment,
 		WorkPermitExpiryDate,
-		StaffTypeID,
+		StaffSiloID,
 		position,
 		OccCat,
 		OccLevel,
@@ -181,7 +181,11 @@ begin try
 		FunctionalDisciplineID,
 		SupplierID,
 		ProjectReportCategoryID,
-		JobDiscr)
+		JobDiscr,
+		PrefferedLanguage1,
+		TaxOffice,
+		NoOfChildren,
+		CriminalRecord)
 		select 
 		s.Intials,
 		s.Firstname,
@@ -284,7 +288,11 @@ begin try
 		s.FunctionalDisciplineID,
 		s.SupplierID,
 		s.ProjectReportCategoryID,
-		s.JobDiscr
+		s.JobDiscr,
+		s.PrefferedLanguage1,
+		od.TaxOffice,
+		s.NoOfChildren,
+		s.CriminalRecord
 		from StaffDetails s
 		left join StaffBankDetails sb on s.StaffDetailsID=sb.StaffDetailID
 		left join OtherDetails od on s.StaffDetailsID=od.StaffDetailId
@@ -404,6 +412,10 @@ begin try
 		DECLARE @SupplierID as int
 		DECLARE @ProjectReportCategoryID as int
 		DECLARE @JobDiscr as varchar(500)
+		DECLARE @PreferredLanguageID1 as int
+		DECLARE @TaxOffice as varchar(500)
+		DECLARE @NoOfChildren as varchar(500)
+		DECLARE @CriminalRecord as int
 
 		select 
 		@Initials=s.Intials,
@@ -502,7 +514,11 @@ begin try
 		@FunctionalDisciplineID = s.FunctionalDisciplineID,
 		@SupplierID = s.SupplierID,
 		@ProjectReportCategoryID = s.ProjectReportCategoryID,
-		@JobDiscr = s.JobDiscr
+		@JobDiscr = s.JobDiscr,
+		@PreferredLanguageID1 = s.PrefferedLanguage1,
+		@TaxOffice = od.TaxOffice,
+		@NoOfChildren = s.NoOfChildren,
+		@CriminalRecord = s.CriminalRecord
 		from StaffDetails s
 		left join StaffBankDetails sb on s.StaffDetailsID=sb.StaffDetailID
 		left join OtherDetails od on s.StaffDetailsID=od.StaffDetailId
@@ -556,7 +572,7 @@ begin try
 		BusCell = @BusCell,
 		Ext = @Ext,
 		BusinessEmail = @BusinessEmail,
-		@BusinessEmail2 = @BusinessEmail2,
+		BusinessEmail2 = @BusinessEmail2,
 		TaxRefNo = @TaxRefNo,
 		Maidenname = @Maidenname,
 		StaffDetailID = @StaffDetailID1,
@@ -610,7 +626,11 @@ begin try
 		FunctionalDisciplineID = @FunctionalDisciplineID,
 		SupplierID = @SupplierID,
 		ProjectReportCategoryID = @ProjectReportCategoryID,
-		JobDiscr = @JobDiscr
+		JobDiscr = @JobDiscr,
+		PrefferedLanguage1 = @PreferredLanguageID1,
+		TaxOffice = @TaxOffice,
+		NoOfChildren = @NoOfChildren,
+		CriminalRecord = @CriminalRecord
 		where CharIndex(',' + convert(varchar,StaffID) +',' ,  ',' + @StaffIDs + ',') > 0
 
 		update Notes
