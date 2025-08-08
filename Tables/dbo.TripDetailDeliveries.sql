@@ -14,6 +14,7 @@
   [QtyReturned] [float] NULL,
   [ReturnType] [varchar](50) NULL,
   [RedeliveryDate] [date] NULL,
+  [CreditNoteLineID] [int] NULL,
   PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]

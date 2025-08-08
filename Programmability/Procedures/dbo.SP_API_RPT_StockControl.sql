@@ -21,9 +21,9 @@ AS
 
 --Created by : Hal Fynn
 --Created date : 2019/09/06 14:30
---Last modified by : dylan
---Last modified : 2021/04/08
---batch number on manufacturing fix
+--Last modified by : Vishal
+--Last modified : 2025/08/08
+--changed DM.IsComplete = 1 to DM.Completed = 1
 
 /*
 DECLARE @UserID as int = 1
@@ -235,7 +235,7 @@ ON SC.LineID = DD.LineID
 WHERE
 DM.DateCompleted   <= @DateTo
 AND isnull(DM.Archived,0) = 0
-AND DM.IsComplete = 1
+AND DM.Completed = 1 --Updated By Vishal on 11/07/2025 --AND DM.IsComplete = 1
 
 
 --Get actual movement quantities

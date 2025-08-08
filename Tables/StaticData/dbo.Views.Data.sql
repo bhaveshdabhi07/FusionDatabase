@@ -587,6 +587,10 @@ LEFT JOIN (SELECT UserID , StaffID FROM USers) U
 	ON T.DeveloperID = u.UserID 
 LEFT JOIN (SELECT StaffID, CountryID FROM Staff ) S
 	ON U.StaffID = S.StaffID
+LEFT JOIN (SELECT MAX(StaffAddressID) AS StaffAddressID, StaffID FROM StaffAddress WHERE AddressType = ''Physical Address'' GROUP BY StaffID) MSA
+	ON S.StaffID = MSA.StaffID
+LEFT JOIN StaffAddress SA
+	ON MSA.StaffAddressID = SA.StaffAddressID
 LEFT JOIN (SELECT ProjectID, JobDepartmentID FROM Projects) P
 	ON P.ProjectID = T.ProjectID
 LEFT JOIN (SELECT LookupID,ISNULL(Hierarchy,LookupID) as [Hierarchy] FROM Lookup WHERE Class = ''jobdepartment'') SGBU
@@ -596,7 +600,7 @@ LEFT JOIN Modules M
 LEFT JOIN Lookup LTRC 
 	ON M.TimesheetReportCatID = LTRC.LookupID
 LEFT JOIN (SELECT PublicHolidayID, [Date],L.Value as [Country], ThisYear  FROM PublicHoliday PH Left JOIN Lookup L ON PH.CountryID = LookupID  where isnull(IsOptional ,0) = 0 ) PH
-	ON  S.CountryID like PH.Country AND
+	ON  SA.Country like PH.Country AND
 		((convert(varchar, T.TimesheetDate ,111) =  convert(varchar, PH.[Date], 111 ) AND PH.thisYear =1 )
 		OR  
 		(Day(T.TimesheetDate) =  Day(PH.[Date]) AND Month(T.TimesheetDate) =  Month(PH.[Date])  AND PH.thisYear =0 ))
@@ -733,6 +737,7 @@ FROM @Temp T
 LEFT JOIN Lookup LGBU
 ON T.DepartmentID = LGBU.LookupID
 
+
 UNION ALL 
 
 SELECT
@@ -761,9 +766,8 @@ dbo.fnFormatNumber(SUM(ISNULL(T.TotalHours,0))) AS [Total Time],
 '''' AS [Avg. Daily Overtime Hrs] 
 FROM @Temp T
 
-
 SET ANSI_WARNINGS ON
-SET NOCOUNT OFF', 0, '2024-02-21 12:56:28.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
+SET NOCOUNT OFF', 0, '2025-07-07 13:09:18.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (4, N'cv_Acc_Print_Cost_Estimate_Consolidated_With_Comment', N'', N'--cv_Acc_Print_Cost_Estimate_Consolidated_With_Comment
 /* DO NOT EDIT THIS VIEW !!! */
 
@@ -12483,7 +12487,7 @@ DocNo as [Doc. No.],
 dbo.fnFormatNumber(DD.Credit / isnull(DM.ROE,1)) as [Credit Value] ,  
 dbo.fnFormatNumber((DD.Credit / isnull(DM.ROE,1)) - isnull(used,0)) as [Credit Available]
 FROM DEBTOR_MASTER DM
-LEFT JOIN (SELECT sum(PriceEx * qty * ((100 - isnull(DiscPerc,0))/100) * (isnull(Tax,0)/100 + 1) ) as [Credit], DocID FROM DEBTOR_DETAIL Group By DocID) DD
+LEFT JOIN (SELECT sum(PriceEx * qty * ((100 - isnull(DiscPerc,0))/100) * (isnull(Tax,0)/100 + 1) ) as [Credit], DocID,ComponentOfLineID FROM DEBTOR_DETAIL Group By DocID,ComponentOfLineID) DD
 ON DM.DocID = DD.DocID
 LEFT JOIN (SELECT PaymentDocID, sum(PaymentPortion) as [Used]  FROM DEBTOR_PAYMENT Group by PaymentDocID) DP
 ON DM.DocID = DP.PaymentDocID
@@ -12491,8 +12495,8 @@ WHERE
 (DOCType like ''Credit Note'' OR DocType Like ''Supplier Credit Note'')
 AND Isnull(PreviousDocID, 0 ) = 0
 AND DD.Credit - isnull(used,0) > 0
-{where}
-', 0, '2021-02-10 15:17:30.000', NULL, 0, 1, 'FUSIONDEV', 'FreddyS')
+AND ISNULL(DD.ComponentOfLineID,0) = 0
+{where}', 0, '2025-08-05 10:35:25.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (335, N'cv_Acc_Check_Un-Received', N'', N'
 DECLARE @docid as integer
 SET @DocID = {docid}
@@ -22905,7 +22909,9 @@ BEGIN
 			UNION ALL
 
 			--Get Jobs
-			SELECT A.ProjectID, iif(isnull(A.isContract,0) =1,''Rental Contract'', ''Job''),A.TicketID,A.ProjectID, A.DateAdded,A.DateCompleted,''JB'',A.CEDocID,L.Value,A.ClientPO, A.ProjectID, TicketID   
+			SELECT A.ProjectID, CASE WHEN isnull(isJob,0) = 1 THEN ''Job'' when isnull(A.isContract,0) = 1 THEN ''Rental Contract'' ELSE ''Project'' END 
+			
+			,A.TicketID,A.ProjectID, A.DateAdded,A.DateCompleted,''JB'',A.CEDocID,L.Value,A.ClientPO, A.ProjectID, TicketID   
 			FROM Projects A
 			LEFT JOIN Lookup L ON A.ProjectStateID = L.LookupID
 
@@ -22957,7 +22963,7 @@ END
 SELECT distinct (convert(varchar,DocID) + ''##'' + DocType) as [ID],DocType as [Doc. Type], left(''00000000'', 8- len(DocNo)) + convert(varchar,DocNo) as [Doc. No.],  convert(varchar,CreateDate,111) as [Date Created],convert(varchar,completeDate,111) as [Date Completed],DocStatus as [Status],ClientPO as [Reference]  FROM @Table 
 ORDER BY [Date Created] Desc
 
-Set NoCount Off', 0, '2025-01-26 11:12:13.000', 0, 0, 1, 'FUSIONDEV', 'AbhishekR')
+Set NoCount Off', 0, '2025-07-11 11:51:39.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (444, N'cv_Acc_Manufacture_Output_Detail', N'', N'DECLARE @DocID as integer
 DECLARE @StockID as integer
 DECLARE @SellQty as float
@@ -29534,7 +29540,8 @@ CREATE TABLE #BSTemp
 [ID] varchar(500),
 [Heading] Varchar(500),
 [GL Code] varchar(1000),
-[Description] varchar(4000)
+[Description] varchar(4000),
+[OrderID] int IDENTITY (1,1),
 )
 
 
@@ -29718,15 +29725,13 @@ FROM(
 Group BY B.[RANK],B.GL, B.GLCode,B.Heading ,Rank2 
 ORDER BY [Rank], [Rank2],GLCode,GL
 
-
-
-
+ALTER TABLE #BSTemp
+DROP COLUMN [OrderID];
 SELECT * FROM #BSTemp
-
 
 SET ANSI_WARNINGS ON
 SET NOCOUNT OFF
-', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
+', 0, '2025-06-25 14:17:10.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (538, N'cv_Acc_GL_Balance_Sheet_Grouped', N'', N'DECLARE @SSQL as varchar(8000)
 DECLARE @FinStart as datetime
 DECLARE @Count as int
@@ -39025,15 +39030,7 @@ SELECT * INTO #TEMPTABLE  FROM (
 			dbo.fnFormatNumber((((CED.PriceEx * ((100 - ISNULL(CED.DiscPerc,0)) /100 ) * (1 + ISNULL(CED.HandlingFeePerc,0)/100)) - CostPriceEx) / (CED.PriceEx * ((100 - ISNULL(CED.DiscPerc,0)) /100 )  * (1 + ISNULL(CED.HandlingFeePerc,0)/100))) * 100) + ''%'' 
 		End AS [GP],
 		convert(varchar,Cast(isnull(CED.Tax,0) as money),1) + ''%'' as [Tax%],
-		CASE TDD.ReturnType
-			WHEN 1 THEN ''R1 - Scrap / Credit'' 
-			WHEN 2 THEN ''R2 - Scrap / No Credit''
-			WHEN 3 THEN ''R3 - Return to Supplier''
-			WHEN 4 THEN ''R4 - Rework''
-			WHEN 5 THEN ''R5 - Return Delivery''
-			WHEN 6 THEN ''R6 - Return to Stock''
-		END AS [Return Type],		
-		TDD.QtyReturned AS [Qty Returned]
+		ISNULL(CON.Value,'''') as [Container]
 
 	FROM DEBTOR_DETAIL  CED
 	LEFT JOIN Debtor_Master AS CEM ON CEM.DocID = CED.DocID 
@@ -39067,10 +39064,8 @@ SELECT * INTO #TEMPTABLE  FROM (
 		ON b.StockBatchID = CED.StockBatchID
 	LEFT JOIN (SELECT LineID as ADNLLineID, OverwriteLength, OverwriteWeight, OverwriteWidth, OverwriteHeight From DEBTOR_DETAIL_ADDITIONAL) ADNL 
 		ON ADNL.ADNLLineID = CED.LineID
-	LEFT JOIN  (SELECT M.DocID, D.LineID FROM DEBTOR_MASTER AS M INNER JOIN debtor_detail AS D ON M.DocID = D.DocID) AS PDD ON CEM.PreviousDocID = PDD.DocID
-	LEFT JOIN TripLink AS TL on TL.DocID = PDD.DocID AND TL.LineID = PDD.LineID
-	LEFT JOIN TRIP_DETAIL AS TD ON TD.DocID = TL.TripID
-	LEFT JOIN TripDetailDeliveries TDD ON TD.DocID = TDD.TripID AND PDD.LineID = TDD.LineID
+	LEFT JOIN LinkLookup CON
+		ON CED.ContainerID = CON.LinkLookupID
 	where isnull(ComponentOfLineID,0)  = 0
 	AND CED.DocID =  @DocID
 	
@@ -39156,15 +39151,7 @@ SELECT * INTO #TEMPTABLE  FROM (
 			dbo.fnFormatNumber((((CED.PriceEx * ((100 - ISNULL(CED.DiscPerc,0)) /100 ) * (1 + ISNULL(CED.HandlingFeePerc,0)/100)) - CostPriceEx) / (CED.PriceEx * ((100 - ISNULL(CED.DiscPerc,0)) /100 )  * (1 + ISNULL(CED.HandlingFeePerc,0)/100))) * 100) + ''%'' 
 		End AS [GP],
 		'''' as [Tax%],
-		CASE TDD.ReturnType
-			WHEN 1 THEN ''R1 - Scrap / Credit'' 
-			WHEN 2 THEN ''R2 - Scrap / No Credit''
-			WHEN 3 THEN ''R3 - Return to Supplier''
-			WHEN 4 THEN ''R4 - Rework''
-			WHEN 5 THEN ''R5 - Return Delivery''
-			WHEN 6 THEN ''R6 - Return to Stock''
-		END AS [Return Type],		
-		TDD.QtyReturned AS [Qty Returned]
+		ISNULL(CON.Value,'''') as [Container]
 
 	FROM DEBTOR_DETAIL CED
 	LEFT JOIN DEBTOR_MASTER AS CEM ON CEM.DocID = CED.DocID 
@@ -39188,28 +39175,26 @@ SELECT * INTO #TEMPTABLE  FROM (
 		ON b.StockBatchID = CED.StockBatchID
 	LEFT JOIN (SELECT LineID as ADNLLineID, OverwriteLength, OverwriteWeight, OverwriteWidth, OverwriteHeight From DEBTOR_DETAIL_ADDITIONAL) ADNL 
 		ON ADNL.ADNLLineID = CED.LineID
-	LEFT JOIN  (SELECT M.DocID, D.LineID FROM DEBTOR_MASTER AS M INNER JOIN debtor_detail AS D ON M.DocID = D.DocID) AS PDD ON CEM.PreviousDocID = PDD.DocID
-	LEFT JOIN TripLink AS TL on TL.DocID = PDD.DocID AND TL.LineID = PDD.LineID
-	LEFT JOIN TRIP_DETAIL AS TD ON TD.DocID = TL.TripID
-	LEFT JOIN TripDetailDeliveries TDD ON TD.DocID = TDD.TripID AND PDD.LineID = TDD.LineID
+	LEFT JOIN LinkLookup CON
+		ON CED.ContainerID = CON.LinkLookupID
 	where isnull(ComponentOfLineID,0)  > 0
 	AND CED.DocID =  @DocID
 	) A
-{where}
+ WHERE A.IsComponent = 0
 
 
 IF @UseHandling = 1 
-	SELECT LineID, [Group], [Stock Code] as [Code], [Description], [Comments], [Division], [Report Category], [Waybill Number],[Multi-billing Doc.],[Multi-billing Contact],[Project],[Asset],Pieces,Dimensions,[Batch Number],[UOM], Ratio, [Item Qty], Weight, [Unit Volume], [Total Volume], Qty, Discount,[Handling] as [Handling %], [Price Ex.], [Sub Total Ex.], [Price Incl.],[Tax%],[Total Incl.], [GP] AS [GP%],[Return Type], [Qty Returned]
+	SELECT LineID, [Group], Container, [Stock Code] as [Code], [Description], [Comments], [Division], [Report Category], [Waybill Number],[Multi-billing Doc.],[Multi-billing Contact],[Project],[Asset],Pieces,Dimensions,[Batch Number],[UOM], Ratio, [Item Qty], Weight, [Unit Volume], [Total Volume], Qty, Discount,[Handling] as [Handling %], [Price Ex.], [Sub Total Ex.], [Price Incl.],[Tax%],[Total Incl.], [GP] AS [GP%]
 	FROM #TEMPTABLE
 	ORDER BY  Rank,Rank2,LineID
 ELSE
-	SELECT LineID, [Group],  [Stock Code] as [Code], [Description], [Comments], [Division], [Report Category], [Waybill Number],[Multi-billing Doc.],[Multi-billing Contact],[Project],[Asset],Pieces,Dimensions,[Batch Number], Weight, [Unit Volume], [Total Volume], Qty, Discount, [Price Ex.], [Sub Total Ex.],[Tax%], [Price Incl.],[Total Incl.], [GP] AS [GP%],[Return Type], [Qty Returned]
+	SELECT LineID, [Group], Container,  [Stock Code] as [Code], [Description], [Comments], [Division], [Report Category], [Waybill Number],[Multi-billing Doc.],[Multi-billing Contact],[Project],[Asset],Pieces,Dimensions,[Batch Number], Weight, [Unit Volume], [Total Volume], Qty, Discount, [Price Ex.], [Sub Total Ex.],[Tax%], [Price Incl.],[Total Incl.], [GP] AS [GP%]
 	FROM #TEMPTABLE
 	ORDER BY  Rank,Rank2,LineID
 
 DROP TABLE #TEMPTABLE
 SET NOCOUNT OFF
-', 0, '2025-05-29 12:33:39.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+', 0, '2025-08-07 11:41:46.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (702, N'cv_Acc_Calc_Component_Cost', N'', N'DECLARE @DocID as integer
 DECLARE @AdjustSellingPrice as integer
 SET @DocID =  {docid}
@@ -78262,6 +78247,19 @@ LEFT JOIN Users U ON U.UserID = SL.UserID
 LEFT JOIN Staff S ON S.StaffID = SL.StaffID
   {where}
 UNION ALL
+  SELECT SL.ID,
+    ISNULL(U.FirstName,'''') + '' '' + ISNULL(U.Surname,'''') AS [Changed By],
+    ISNULL(S.FirstName,'''') + '' '' + ISNULL(S.Surname,'''') AS [Staff Member],
+	(SELECT Top 1 Value FROM LinkLookup WHERE LinkLookupID = SL.ChangedFromDeptID) AS [Changed From],
+    (SELECT Top 1 Value FROM LinkLookup WHERE LinkLookupID = SL.ChangedToDeptID) AS [Changed To], 
+    '''' AS [Field],
+    CONVERT(VARCHAR, SL.DateChanged, 111) AS [Date Changed],
+    CONVERT(VARCHAR, SL.EffectiveDate, 111) AS [Effective Date]
+FROM staffSubDept_log SL
+LEFT JOIN Users U ON U.UserID = SL.UserID 
+LEFT JOIN Staff S ON S.StaffID = SL.StaffID
+  {where}
+UNION ALL
 Select 
     SL.ID,
     ISNULL(U.FirstName,'''') + '' '' + ISNULL(U.Surname,'''') AS [Changed By],
@@ -78332,7 +78330,7 @@ LEFT JOIN Users U ON U.UserID = SL.UserID
 LEFT JOIN Staff S ON S.StaffID = SL.StaffID
   {where}
 
-) T', 0, '2022-10-04 12:27:23.000', 0, 0, 1, 'FUSIONDEV', 'ParthoB')
+) T', 0, '2025-06-23 15:12:09.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1297, N'cv_TimesheetLastPostedEmail_OLD', N'', N'DECLARE @Date AS DATETIME
 
 --SET @Date = (SELECT
@@ -89012,6 +89010,10 @@ LEFT JOIN (SELECT UserID , StaffID FROM USers) U
 	ON T.DeveloperID = u.UserID 
 LEFT JOIN (SELECT StaffID, CountryID FROM Staff ) S
 	ON U.StaffID = S.StaffID
+LEFT JOIN (SELECT MAX(StaffAddressID) AS StaffAddressID, StaffID FROM StaffAddress WHERE AddressType = ''Physical Address'' GROUP BY StaffID) MSA
+	ON S.StaffID = MSA.StaffID
+LEFT JOIN StaffAddress SA
+	ON MSA.StaffAddressID = SA.StaffAddressID
 LEFT JOIN (SELECT ProjectID, JobDepartmentID FROM Projects) P
 	ON P.ProjectID = T.ProjectID
 LEFT JOIN Modules M
@@ -89019,7 +89021,7 @@ LEFT JOIN Modules M
 LEFT JOIN Lookup LTRC 
 	ON M.TimesheetReportCatID = LTRC.LookupID
 LEFT JOIN (SELECT PublicHolidayID, [Date],L.Value as [Country], ThisYear  FROM PublicHoliday PH Left JOIN Lookup L ON PH.CountryID = LookupID  where isnull(IsOptional ,0) = 0 ) PH
-	ON  S.CountryID like PH.Country AND
+	ON  SA.Country like PH.Country AND
 		((convert(varchar, T.TimesheetDate ,111) =  convert(varchar, PH.[Date], 111 ) AND PH.thisYear =1 )
 		OR  
 		(Day(T.TimesheetDate) =  Day(PH.[Date]) AND Month(T.TimesheetDate) =  Month(PH.[Date])  AND PH.thisYear =0 ))
@@ -89062,8 +89064,6 @@ WHERE T.TimesheetDate BETWEEN @CycStart AND @CycEnd
 		AND ISNULL(LTRC.Value,'''') NOT like ''%Leave%''
 GROUP BY T.UserID,CASE WHEN datepart(dw, T.TimesheetDate) in (1,7) THEN 1 ELSE 0 END, P.JobDepartmentID ,S.StaffID, T.TimesheetDate,
 PH.PublicHolidayID
-
-
 
 -- STEP 3 : Get the total Non-Cross-Pollination hours captured in timesheets for the period
 UPDATE @Temp   SET 
@@ -89183,11 +89183,7 @@ FROM @Temp T
 
 
 SET ANSI_WARNINGS ON
-SET NOCOUNT OFF
-
-
-
-', 0, '2021-09-03 09:45:52.000', NULL, 0, 1, 'FUSIONDEV', 'VishalS')
+SET NOCOUNT OFF', 0, '2025-07-07 13:06:56.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1416, N'qf_companies_division_active', N'', N'
 --qf_companies_division_active
 DECLARE @AddressSearch AS INTEGER
@@ -133385,6 +133381,8 @@ AND OPTt.DepStockID = DD.StockID
 Where DD.DocID = @DocID
 and isnull(SP.PriceFromDocTotals,0) = 1', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1777, N'UPDATE_OPTIONS', N'', N'
+
+
 INSERT INTO CRMSetupOptionsAcc ([OptionName], [isComplete], [isHidden], [FormName], [OrderRank])
 SELECT OPT.* FROM 
 (
@@ -134056,7 +134054,65 @@ SELECT ''Set Trip'', 0, 0, ''frmAccDispatchStockOptions'', 0 UNION ALL
 SELECT ''Set Trip'', 0, 0, ''frmAccDebtorCreditNote'', 0 UNION ALL 
 SELECT ''Set Trip'', 0, 0, ''frmAccDebtorInvoiceOptions'', 0 UNION ALL 
 SELECT ''Set Trip'', 0, 0, ''frmAccDebtorQuoteOptions'', 0 UNION ALL 
-SELECT ''Set Trip'', 0, 0, ''frmAccReturnStockOptions'', 0
+SELECT ''Set Trip'', 0, 0, ''frmAccReturnStockOptions'', 0 UNION ALL
+SELECT ''Set Picker for selected'', NULL, 0, ''frmPickingSlipPickingChecking'', 1 UNION ALL
+SELECT ''Set Checker for selected'', NULL, 0, ''frmPickingSlipPickingChecking'', 2 UNION ALL
+SELECT ''Preview Consolidated Picking Slip'', NULL, 0, ''frmPickingSlipPickingChecking'', 3 UNION ALL
+SELECT ''Print Consolidated Picking Slip'', NULL, 0, ''frmPickingSlipPickingChecking'', 4 UNION ALL
+SELECT ''Preview Detailed Picking Slip'', NULL, 0, ''frmPickingSlipPickingChecking'', 5 UNION ALL
+SELECT ''Print Detailed Picking Slip'', NULL, 0, ''frmPickingSlipPickingChecking'', 6 UNION ALL
+SELECT ''Override Sales Order QTY'', NULL, 0, ''frmPickingSlipPickingChecking'', 7 UNION ALL
+SELECT ''Checking Confirmation Slip'', NULL, 0, ''frmPickingSlipPickingChecking'', 8 UNION ALL
+SELECT ''Send to Back Order'', NULL, 0, ''frmPickingSlipPickingChecking'', 9 UNION ALL
+SELECT ''Set List View'', NULL, 0, ''frmPickingSlipPickingChecking'', 10 UNION ALL
+SELECT ''Reject Sales Order'', NULL, 0, ''frmPickingSlipPickingChecking'', 11 UNION ALL
+SELECT ''Assign to Bay'', NULL, 0, ''frmPickingSlipPickingChecking'', 12 UNION ALL
+SELECT ''Change Due Date'', NULL, 0, ''frmPickingSlipPickingChecking'', 13 UNION ALL
+SELECT ''Preview Detailed Picking Slip By Container'', NULL, 0, ''frmPickingSlipPickingChecking'', 14 UNION ALL
+SELECT ''Print Detailed Picking Slip By Container'', NULL, 0, ''frmPickingSlipPickingChecking'', 15 UNION ALL
+SELECT ''Preview Detailed Picking Slip By Stock Type'', NULL, 0, ''frmPickingSlipPickingChecking'', 16 UNION ALL
+SELECT ''Print Detailed Picking Slip By Stock Type'', NULL, 0, ''frmPickingSlipPickingChecking'', 17 UNION ALL
+
+
+SELECT ''Create Picking Slip'', NULL, 0, ''frmPickingSlipNew'', 1 UNION ALL
+SELECT ''Send to Back Order'', NULL, 0, ''frmPickingSlipNew'', 2 UNION ALL
+SELECT ''Change Due Date'', NULL, 0, ''frmPickingSlipNew'', 3 UNION ALL
+SELECT ''Set Transport Controller'', NULL, 0, ''frmPickingSlipNew'', 4 UNION ALL
+SELECT ''Set Trip'', NULL, 0, ''frmPickingSlipNew'', 5 UNION ALL
+SELECT ''Set List View'', NULL, 0, ''frmPickingSlipNew'', 6 UNION ALL
+SELECT ''Assign to Bay'', NULL, 0, ''frmPickingSlipNew'', 7 UNION ALL
+SELECT ''Reject'', NULL, 0, ''frmPickingSlipNew'', 8 UNION ALL
+
+SELECT ''Create Picking Slip'', NULL, 0, ''frmPickingSlipBackOrder'', 1 UNION ALL
+SELECT ''Cancel selected order line(s)'', NULL, 0, ''frmPickingSlipBackOrder'', 2 UNION ALL
+SELECT ''Preview Consolidated Back Order'', NULL, 0, ''frmPickingSlipBackOrder'', 3 UNION ALL
+SELECT ''Print Consolidated Back Order'', NULL, 0, ''frmPickingSlipBackOrder'', 4 UNION ALL
+SELECT ''Preview Detailed Back Order'', NULL, 0, ''frmPickingSlipBackOrder'', 5 UNION ALL
+SELECT ''Print Detailed Back Order'', NULL, 0, ''frmPickingSlipBackOrder'', 6 UNION ALL
+SELECT ''Set Trip'', NULL, 0, ''frmPickingSlipBackOrder'', 7 UNION ALL
+SELECT ''Set List View'', NULL, 0, ''frmPickingSlipBackOrder'', 8 UNION ALL
+
+SELECT ''Scan Serial Number'', NULL, 0, ''frmPickingSlipDispatch'', 1 UNION ALL
+SELECT ''Select Batch Number'', NULL, 0, ''frmPickingSlipDispatch'', 2 UNION ALL
+SELECT ''Select Stock Group'', NULL, 0, ''frmPickingSlipDispatch'', 3 UNION ALL
+SELECT ''Complete Dispatch Note(s)'', NULL, 0, ''frmPickingSlipDispatch'', 4 UNION ALL
+SELECT ''Preview Dispatch Note(s)'', NULL, 0, ''frmPickingSlipDispatch'', 5 UNION ALL
+SELECT ''Print Dispatch Note(s)'', NULL, 0, ''frmPickingSlipDispatch'', 6 UNION ALL
+SELECT ''Print Special Dispatch Note'', NULL, 0, ''frmPickingSlipDispatch'', 7 UNION ALL
+SELECT ''Preview Special Dispatch Note'', NULL, 0, ''frmPickingSlipDispatch'', 8 UNION ALL
+SELECT ''Set Transport Controller'', NULL, 0, ''frmPickingSlipDispatch'', 9 UNION ALL
+SELECT ''Set Trip'', NULL, 0, ''frmPickingSlipDispatch'', 10 UNION ALL
+SELECT ''Set List View'', NULL, 0, ''frmPickingSlipDispatch'', 11 UNION ALL
+SELECT ''Assign to Bay'', NULL, 0, ''frmPickingSlipDispatch'', 12 UNION ALL
+
+SELECT ''Set Transport Controller'', NULL, 0, ''frmPickingSlipCollectionsDelivery'', 1 UNION ALL
+SELECT ''Set Driver'', NULL, 0, ''frmPickingSlipCollectionsDelivery'', 2 UNION ALL
+SELECT ''Set Actual Delivery Date'', NULL, 0, ''frmPickingSlipCollectionsDelivery'', 3 UNION ALL
+SELECT ''Set Delivered'', NULL, 0, ''frmPickingSlipCollectionsDelivery'', 4 UNION ALL
+SELECT ''Add To Debrief'', NULL, 0, ''frmPickingSlipCollectionsDelivery'', 5 UNION ALL
+SELECT ''Set Trip'', NULL, 0, ''frmPickingSlipCollectionsDelivery'', 6 UNION ALL
+SELECT ''Set List View'', NULL, 0, ''frmPickingSlipCollectionsDelivery'', 7
+
 ) Opt
 LEFT JOIN CRMSetupOptionsAcc OptExists
 	ON Opt.OptionName = OptExists.OptionName AND Opt.FormName = OptExists.FormName 
@@ -134133,7 +134189,7 @@ DELETE FROM CRMSetupOptionsAcc WHERE AccOptionID in (SELECT MAX(AccOptionID)  FR
 UPDATE CRMSetupOptionsAcc SET isComplete = 0 WHERE OptionName like ''Inter-Division%''
 
 INSERT INTO dbo.CRMSetup (Description, Variable, Selected, custValue, ExpireDate, FormName)
-VALUES (''GenAccSettings'', ''CalculateUsingStandardCost'', 0, NULL, NULL, NULL)', 0, '2025-06-12 10:10:10.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+VALUES (''GenAccSettings'', ''CalculateUsingStandardCost'', 0, NULL, NULL, NULL)', 0, '2025-07-10 12:06:11.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1778, N'cv_Acc_Compare_Ordered_vs_Received', N'', N'DECLARE @DocID as BigInt
 SET @DocID  = {docid}
 
@@ -137470,6 +137526,7 @@ SET NOCOUNT ON
 IF OBJECT_ID(''tempdb..#OnSalesOrder'') IS NOT NULL DROP TABLE #OnSalesOrder
 CREATE Table #OnSalesOrder 
 (
+ID int IDENTITY(1,1),
 [SalesOrderDocID] Bigint,
 [StockID] bigint,
 [ContainerID] int,
@@ -137482,6 +137539,7 @@ IF OBJECT_ID(''tempdb..#StockCount'') IS NOT NULL DROP TABLE #StockCount
 
 CREATE Table #StockCount
 (
+ID int IDENTITY(1,1),
 DocID Bigint,
 DocType Varchar(500),
 StockID Bigint,
@@ -137829,7 +137887,7 @@ ORDER BY  CONVERT(VARCHAR, ISNULL(DM.DueDate, DM.DateCompleted), 111), DM.DocNo
 SET ANSI_WARNINGS ON
 SET NOCOUNT OFF
 
-', 0, '2025-05-02 10:59:54.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
+', 0, '2025-07-21 08:54:27.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1819, N'cv_Acc_PickingSlip_Man_Dispatch', N'', N'
 --cv_Acc_PickingSlip_Man_Dispatch
 SELECT
@@ -162570,8 +162628,7 @@ LEFT JOIN (SELECT * FROM DEBTOR_MASTER ) PDM
 			ON 
 			(
 				(DM.DocID = isnull(PDM.PreviousDocID,0))
-				OR 
-				(isnull(DM.PreviousDocID,0) = PDM.DocID)				
+				OR (isnull(DM.PreviousDocID,0) = PDM.DocID)				
 			)
 WHERE TP.TripID = {tripid}
 
@@ -162636,12 +162693,11 @@ LEFT JOIN (SELECT * FROM CREDITOR_MASTER ) PDM
 			ON 
 			(
 				(DM.DocID = isnull(PDM.PreviousDocID,0))
-				OR 
-				(isnull(DM.PreviousDocID,0) = PDM.DocID)				
+				OR (isnull(DM.PreviousDocID,0) = PDM.DocID)				
 			)
 WHERE TP.TripID = {tripid}
 
-', 0, '2025-06-12 08:30:57.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+', 0, '2025-07-07 14:16:58.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 
 GO
 SET IDENTITY_INSERT dbo.Views OFF
@@ -164966,7 +165022,33 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 SELECT DISTINCT E.LegalName FROM EntitySuppliers AS ES LEFT JOIN entity AS E ON ES.EntityID = E.EntityID
 where ES.SupplierID = {supplierid} 
 AND ES.entityId <> {entityid} 
-AND ES.SiteNumber = {sitenumber}', 0, '2025-06-20 12:15:29.000', 0, 0, 1, 'FUSIONDEV', 'AbhishekR')
+AND ES.SiteNumber = ''{sitenumber}''', 0, '2025-07-23 14:56:11.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
+
+GO
+SET IDENTITY_INSERT dbo.Views OFF
+GO
+SET IDENTITY_INSERT dbo.Views ON
+GO
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2117, N'cv_CheckRequiredBatchNumber_Jobs', N'', N'SELECT CD.StockDescription, count(CD.StockID) as [Un-Allocated] 
+FROM Job_Stock CD 
+LEFT JOIN AccStock STK ON CD.StockID = STK.StockID 
+WHERE ProjectID = {docid} 
+      AND CD.Qty > 0
+      AND isnull(STK.RequiresBatchNo,0) = 1 
+      AND isnull(CD.StockBatchID,0) = 0 
+GROUP BY CD.StockDescription ', 0, '2025-08-05 10:45:00.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2118, N'cv_custom_Vital_WMS_Picking_Consolidated', N'', N'Select
+	STRING_AGG(A.ClientPO,'', '')as [Sales Order No]
+From (
+Select Distinct
+	DM.ClientPO
+From PICKING_SLIP_DETAIL PDD
+Left Join PICKING_SLIP_MASTER PD
+ON PDD.DocID = PD.DocID
+Left Join Debtor_Master DM
+ON PDD.OriginDocID = DM.DocID
+AND PDD.OriginDocType = DM.DocType
+Where PDD.DocID = {docID}) A', 0, '2025-08-07 11:33:57.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 GO
 SET IDENTITY_INSERT dbo.Views OFF
 GO
