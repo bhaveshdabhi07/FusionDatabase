@@ -182,6 +182,9 @@ begin try
 		SupplierID,
 		ProjectReportCategoryID,
 		JobDiscr,
+		PrefferedLanguage1,
+		TaxOffice,
+		NoOfChildren,
 		CriminalRecord)
 		select 
 		s.Intials,
@@ -286,6 +289,9 @@ begin try
 		s.SupplierID,
 		s.ProjectReportCategoryID,
 		s.JobDiscr,
+		s.PrefferedLanguage1,
+		od.TaxOffice,
+		s.NoOfChildren,
 		s.CriminalRecord
 		from StaffDetails s
 		left join StaffBankDetails sb on s.StaffDetailsID=sb.StaffDetailID
@@ -406,6 +412,9 @@ begin try
 		DECLARE @SupplierID as int
 		DECLARE @ProjectReportCategoryID as int
 		DECLARE @JobDiscr as varchar(500)
+		DECLARE @PreferredLanguageID1 as int
+		DECLARE @TaxOffice as varchar(500)
+		DECLARE @NoOfChildren as varchar(500)
 		DECLARE @CriminalRecord as int
 
 		select 
@@ -506,7 +515,10 @@ begin try
 		@SupplierID = s.SupplierID,
 		@ProjectReportCategoryID = s.ProjectReportCategoryID,
 		@JobDiscr = s.JobDiscr,
-		@CriminalRecord=s.CriminalRecord
+		@PreferredLanguageID1 = s.PrefferedLanguage1,
+		@TaxOffice = od.TaxOffice,
+		@NoOfChildren = s.NoOfChildren,
+		@CriminalRecord = s.CriminalRecord
 		from StaffDetails s
 		left join StaffBankDetails sb on s.StaffDetailsID=sb.StaffDetailID
 		left join OtherDetails od on s.StaffDetailsID=od.StaffDetailId
@@ -560,7 +572,7 @@ begin try
 		BusCell = @BusCell,
 		Ext = @Ext,
 		BusinessEmail = @BusinessEmail,
-		@BusinessEmail2 = @BusinessEmail2,
+		BusinessEmail2 = @BusinessEmail2,
 		TaxRefNo = @TaxRefNo,
 		Maidenname = @Maidenname,
 		StaffDetailID = @StaffDetailID1,
@@ -615,7 +627,10 @@ begin try
 		SupplierID = @SupplierID,
 		ProjectReportCategoryID = @ProjectReportCategoryID,
 		JobDiscr = @JobDiscr,
-		CriminalRecord=@CriminalRecord
+		PrefferedLanguage1 = @PreferredLanguageID1,
+		TaxOffice = @TaxOffice,
+		NoOfChildren = @NoOfChildren,
+		CriminalRecord = @CriminalRecord
 		where CharIndex(',' + convert(varchar,StaffID) +',' ,  ',' + @StaffIDs + ',') > 0
 
 		update Notes
