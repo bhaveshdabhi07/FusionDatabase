@@ -37,7 +37,7 @@ Select
 	ISNULL(DD.GroupName,'') as [GroupName],
 	ISNULL(DD.WaybillNum,'') as [WaybillNum],
 	DD.ETADate,
-	ISNULL(DD.SerialNumber,'') as [SerialNumber],
+	ISNULL(DD.SerialNumber,'') as [SerialNumber]
 From DEBTOR_DETAIL DD
 Left Join AccStock AST
 ON DD.StockID = AST.StockID
