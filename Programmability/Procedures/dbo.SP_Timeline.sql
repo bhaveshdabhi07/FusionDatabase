@@ -40,8 +40,8 @@ AS
 Created by        :      
 Created date      :      
 Last modified by  :     Bhavesh Dabhi
-Last modified     :     2025/06/13  
-Comments		  :     Added Sign Off Comment log
+Last modified     :     2025/08/13  
+Comments		  :     Added PO created log
 ***************************************************************************/  
 --DECLARE @IsDeal bit=NULL  
 --DECLARE @LeadId int=NULL  
@@ -843,6 +843,43 @@ UNION ALL
   LEFt JOIn Users ur  
    on (cm.ModifiedBy= ur.UserID)  
   WHERE cm.DocID = @InvoiceID  
+
+  UNION ALL --PO CREATED--  
+  
+  select  
+   CONVERT(varchar, cm.DocID) + '##POCreated' AS [key],  
+   cm.CreatedBy as UserID,  
+   null as EntityID,  
+   '' as Company,  
+   null as EntityContactID,  
+   '' AS EntityContactIDStr,  
+   'POCreated' AS Expr1,  
+   '' as Looup,  
+   '' AS SubSubType,
+   ur.UserID as CreatedBy,  
+   'PO No. - '+CONVERT(varchar, cm.DocID) AS Description,  
+   '' AS Subject,  
+   cm.DateCreated as DateCreated,  
+   cm.DateCreated as Expr4,    
+   '' AS Expr6,  
+   null as DivID,  
+   ur.Firstname + ' ' + ur.Surname AS  Created_By,  
+   null as AssignedTo,  
+   0 AS Perc,  
+   CONVERT(int, cm.DocID) AS ID,    
+   cm.DateCreated AS StartDate,    
+   cm.DateCreated AS EndDate,  
+   '' as LeadName,  
+   '' as DealName,  
+   '' as Location,  
+   '' as Comments,
+   '' as ModifiedBy,
+   '' as ModuleDetails,
+'' as ResolutionMethod
+  from CREDITOR_MASTER cm  
+  LEFt JOIn Users ur  
+   on (cm.CreatedBy= ur.UserID)  
+  WHERE cm.ProjectID = @ProjectID
 
   UNION ALL --JOB STATUS LOG--  
   
