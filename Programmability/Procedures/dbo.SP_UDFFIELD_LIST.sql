@@ -38,7 +38,7 @@ WHERE
     
     
  select @Count AS 'RowCount',cf.CustomFieldID,cff.DisplayName FormName,ug.Value 'Group',usg.Value SubGroup,cf.Fieldname,cf.FieldType,cf.ControlType,
- cf.[Order]
+ cf.[Order],cf.SignatureRequired,cf.ImageRequired,cf.FieldDescription,cf.ListItems
  from CustomFields cf    
  left join CustomFieldForms cff on cf.FormName = cff.formID     
  left join (select LookupID,Value from Lookup where Class='udGroups') ug on cf.GroupID=ug.LookupID    
