@@ -21,9 +21,9 @@ ALTER TABLE [dbo].[AccTaxType]
 GO
 
 ALTER TABLE [dbo].[AccTaxType]
-  ADD CONSTRAINT [FK_AccTaxType_InputTaxReportGroupID] FOREIGN KEY ([InputTaxReportGroupID]) REFERENCES [dbo].[Lookup] ([LookupID])
+  ADD CONSTRAINT [FK_AccTaxType_InputTaxReportGroupID] FOREIGN KEY ([InputTaxReportGroupID]) REFERENCES [dbo].[AccTaxReportGroup] ([TaxReportGroupID])
 GO
 
 ALTER TABLE [dbo].[AccTaxType]
-  ADD CONSTRAINT [FK_AccTaxType_OutputTaxReportGroupID] FOREIGN KEY ([OutputTaxReportGroupID]) REFERENCES [dbo].[Lookup] ([LookupID])
+  ADD CONSTRAINT [FK_AccTaxType_OutputTaxReportGroupID] FOREIGN KEY ([OutputTaxReportGroupID]) REFERENCES [dbo].[AccTaxReportGroup] ([TaxReportGroupID])
 GO
