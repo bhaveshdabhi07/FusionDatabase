@@ -1,7 +1,7 @@
 ﻿CREATE TABLE [dbo].[CREDITOR_MASTER] (
   [DocID] [bigint] IDENTITY NOT FOR REPLICATION,
   [CreatedBy] [int] NULL,
-  [DateCreated] [datetime] NULL,
+  [DateCreated] [datetime] NOT NULL,
   [DateCompleted] [datetime] NULL,
   [EntityID] [int] NULL,
   [DocType] [varchar](100) NULL,
@@ -109,6 +109,9 @@ GO
 CREATE INDEX [IX_CREDITOR_MASTER_SalesRepID]
   ON [dbo].[CREDITOR_MASTER] ([SalesRepID])
   ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[CREDITOR_MASTER] ADD  CONSTRAINT [DF_CREDITOR_MASTER_DateCreated]  DEFAULT (getdate()) FOR [DateCreated]
 GO
 
 ALTER TABLE [dbo].[CREDITOR_MASTER]
