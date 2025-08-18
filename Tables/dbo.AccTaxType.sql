@@ -1,8 +1,8 @@
 ﻿CREATE TABLE [dbo].[AccTaxType] (
   [TaxTypeID] [int] IDENTITY,
   [TaxTypeName] [varchar](50) NULL,
-  [TaxPercentage] [decimal](18, 4) NULL CONSTRAINT [DF_AccTaxType_TaxPercentage] DEFAULT (0),
-  [IsDefault] [bit] NULL CONSTRAINT [DF_AccTaxType_IsDefault] DEFAULT (0),
+  [TaxPercentage] [decimal](18, 4) not NULL CONSTRAINT [DF_AccTaxType_TaxPercentage] DEFAULT (0),
+  [IsDefault] [bit] not NULL CONSTRAINT [DF_AccTaxType_IsDefault] DEFAULT (0),
   [InputGLCodeID] [int] NULL,
   [OutputGLCodeID] [int] NULL,
   [InputTaxReportGroupID] [int] NULL,
