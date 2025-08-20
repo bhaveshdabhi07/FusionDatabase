@@ -155,8 +155,8 @@ Select
 	DM.other6,
 	E.EntityID,
 	OT1.Value as [Other1],
-	OT1.Value as [Other2],
-	OT1.Value as [Other3]
+	OT2.Value as [Other2],
+	OT3.Value as [Other3]
 From Debtor_Master DM
 Left Join Entity E
 ON DM.EntityID = E.EntityID
