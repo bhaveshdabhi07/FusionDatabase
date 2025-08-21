@@ -5,8 +5,8 @@ AS
 /***************************************************************************
 Created by        :     Mubin Saiyed
 Created date      :     2025/08/07
-Last modified by  :     
-Last modified     :     
+Last modified by  :     dylan
+Last modified     :     2025/08/21
 
 ***************************************************************************/
 
@@ -14,6 +14,6 @@ Last modified     :
 BEGIN
 
 	Insert into Messaging(SendEmail,SendTo,MessageSubject,MessageBody,DateCreated,FromDocType)
-	Values (0,'facilities.help.za@mtn.com',@MessageSubject,@MessageBody,SYSDATETIME(),'Ticket')
+	Values (1,'facilities.help.za@mtn.com',@MessageSubject,@MessageBody,SYSDATETIME(),'Ticket')
 END
 GO
