@@ -13,7 +13,7 @@ AS
 --Created date : ??    
 --Modified by :  Hemendra
 --Last modified : 2025/01/07
---Comments    :  Add PONumber,ReferenceNo Column
+--Comments    :  Add Address Column
     
 DECLARE @UserLevelID int = (select UserlevelID from Users where UserID = @UserID)  
   
@@ -38,12 +38,13 @@ stf.Firstname + ' ' + stf.Surname as ReplaceToName,
 div.Value as Division,  
 bs.Value as BookingStatus,  
 ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = sc.StaffCalendarStatusID AND isListStatus = 1 AND ClassType = 'BookingStatus'),  
-   ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLevelID AND StatusID = sc.StaffCalendarStatusID AND isListStatus = 1 AND ClassType = 'BookingStatus'),'#000000')) as BookingStatusColor,  
+ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @UserLevelID AND StatusID = sc.StaffCalendarStatusID AND isListStatus = 1 AND ClassType = 'BookingStatus'),'#000000')) as BookingStatusColor,  
 sbd.TimesheetPONumber,  
 sbd.ImagePath,  
 (CASE WHEN T.TimesheetID IS NULL THEN CAST(0 as bit) ELSE CAST(1 as bit) END) as isCaptured ,
  sc.PONumber as PONumber,
- sbd.Reference  as ReferenceNo
+ sbd.Reference  as ReferenceNo,
+ ad.FullAddress as Address
 from StaffBookingDate sbd  
 join Staff ss on sbd.StaffID = ss.StaffID  
 join Users u on sbd.StaffID = u.StaffID  
@@ -60,6 +61,20 @@ left join Lookup div on ss.Departmentid = div.LookupID
 Left JOIN Timesheet T    
  ON T.TimesheetDate = CONVERT(DATETIME, CONVERT(CHAR(8), sbd.Date, 112) + ' ' + CONVERT(CHAR(8), sbd.StartTime, 108)) AND T.DeveloperID = u.UserID     
  AND T.DocID = sc.StaffCalendarID AND T.ModuleID = sbd.ModuleID AND T.ProjectID = sc.ProjectID AND T.EntityID = e.EntityID  
+left join (
+    select  
+        a.EntityID,
+        LTRIM(RTRIM(
+            ISNULL(a.Address1, '') + ' ' +
+            ISNULL(a.Address2, '') + ' ' +
+            ISNULL(a.Address3, '') + ' ' +
+            ISNULL(a.City, '') + ' ' +
+            ISNULL(a.Country, '')
+        )) as FullAddress 
+        
+    from EntityAddress a  
+    where a.IsDefault = 1
+) ad on ad.EntityID = e.EntityID
 where u.UserID = @UserID  
 AND (@JobRole IS NULL OR l.Value LIKE '%'+ @JobRole +'%')  
 AND (@Status IS NULL OR sbd.StatusID = @Status)  
