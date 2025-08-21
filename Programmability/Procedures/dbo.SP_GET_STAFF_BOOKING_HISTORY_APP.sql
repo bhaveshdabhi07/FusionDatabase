@@ -61,20 +61,20 @@ left join Lookup div on ss.Departmentid = div.LookupID
 Left JOIN Timesheet T    
  ON T.TimesheetDate = CONVERT(DATETIME, CONVERT(CHAR(8), sbd.Date, 112) + ' ' + CONVERT(CHAR(8), sbd.StartTime, 108)) AND T.DeveloperID = u.UserID     
  AND T.DocID = sc.StaffCalendarID AND T.ModuleID = sbd.ModuleID AND T.ProjectID = sc.ProjectID AND T.EntityID = e.EntityID  
-left join (
-    select  
-        a.EntityID,
+outer apply (
+    select top 1
         LTRIM(RTRIM(
             ISNULL(a.Address1, '') + ' ' +
             ISNULL(a.Address2, '') + ' ' +
             ISNULL(a.Address3, '') + ' ' +
             ISNULL(a.City, '') + ' ' +
             ISNULL(a.Country, '')
-        )) as FullAddress 
-        
-    from EntityAddress a  
-    where a.IsDefault = 1
-) ad on ad.EntityID = e.EntityID
+        )) as FullAddress
+    from EntityAddress a
+    where a.IsDefault = 1 
+      and a.EntityID = e.EntityID
+    order by a.EntityAddressID desc
+) ad  
 where u.UserID = @UserID  
 AND (@JobRole IS NULL OR l.Value LIKE '%'+ @JobRole +'%')  
 AND (@Status IS NULL OR sbd.StatusID = @Status)  
