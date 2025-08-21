@@ -155,8 +155,8 @@ Select
 	DM.other6,
 	E.EntityID,
 	OT1.Value as [Other1],
-	OT1.Value as [Other2],
-	OT1.Value as [Other3]
+	OT2.Value as [Other2],
+	OT3.Value as [Other3]
 From Debtor_Master DM
 Left Join Entity E
 ON DM.EntityID = E.EntityID
@@ -203,7 +203,7 @@ AND (ISNULL(@Other1,0) = 0 OR DM.other1 = @Other1)
 AND (ISNULL(@Other2,0) = 0 OR DM.other2 = @Other2)
 AND (ISNULL(@Other3,0) = 0 OR DM.other3 = @Other3)
 
-Order By DM.DateCompleted
+Order By DM.DocID DESC
 OFFSET @Start ROWS FETCH NEXT @Length ROWS ONLY  
 
 
