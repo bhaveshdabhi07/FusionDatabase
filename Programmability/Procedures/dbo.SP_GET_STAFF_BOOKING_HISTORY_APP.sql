@@ -44,7 +44,13 @@ sbd.ImagePath,
 (CASE WHEN T.TimesheetID IS NULL THEN CAST(0 as bit) ELSE CAST(1 as bit) END) as isCaptured ,
  sc.PONumber as PONumber,
  sbd.Reference  as ReferenceNo,
- ad.FullAddress as Address
+   LTRIM(RTRIM(
+        ISNULL(ead.Address1, '') + ' ' +
+        ISNULL(ead.Address2, '') + ' ' +
+        ISNULL(ead.Address3, '') + ' ' +
+        ISNULL(ead.City, '') + ' ' +
+        ISNULL(ead.Country, '')
+    )) as Address
 from StaffBookingDate sbd  
 join Staff ss on sbd.StaffID = ss.StaffID  
 join Users u on sbd.StaffID = u.StaffID  
@@ -61,20 +67,22 @@ left join Lookup div on ss.Departmentid = div.LookupID
 Left JOIN Timesheet T    
  ON T.TimesheetDate = CONVERT(DATETIME, CONVERT(CHAR(8), sbd.Date, 112) + ' ' + CONVERT(CHAR(8), sbd.StartTime, 108)) AND T.DeveloperID = u.UserID     
  AND T.DocID = sc.StaffCalendarID AND T.ModuleID = sbd.ModuleID AND T.ProjectID = sc.ProjectID AND T.EntityID = e.EntityID  
-outer apply (
-    select top 1
-        LTRIM(RTRIM(
-            ISNULL(a.Address1, '') + ' ' +
-            ISNULL(a.Address2, '') + ' ' +
-            ISNULL(a.Address3, '') + ' ' +
-            ISNULL(a.City, '') + ' ' +
-            ISNULL(a.Country, '')
-        )) as FullAddress
-    from EntityAddress a
-    where a.IsDefault = 1 
-      and a.EntityID = e.EntityID
-    order by a.EntityAddressID desc
-) ad  
+ LEFT JOIN (
+    SELECT MIN(EntityAddressID) AS EntityAddressID, EntityID 
+    FROM EntityAddress
+    WHERE IsDefault = 1 AND AddressType = 'Physical'
+    GROUP BY EntityID
+) EA ON EA.EntityID = e.EntityID
+
+LEFT JOIN (
+    SELECT MIN(EntityAddressID) AS EntityAddressID, EntityID 
+    FROM EntityAddress 
+    WHERE AddressType = 'Physical'
+    GROUP BY EntityID
+) EA1 ON EA1.EntityID = e.EntityID
+LEFT JOIN EntityAddress EAD
+    ON EAD.EntityAddressID = ISNULL(EA.EntityAddressID, EA1.EntityAddressID)
+
 where u.UserID = @UserID  
 AND (@JobRole IS NULL OR l.Value LIKE '%'+ @JobRole +'%')  
 AND (@Status IS NULL OR sbd.StatusID = @Status)  
