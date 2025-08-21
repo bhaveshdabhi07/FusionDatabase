@@ -257,7 +257,7 @@ and (@DateTo IS NULL OR CAST(lv.PayoutDate as date) <= CAST(@DateTo as date))
 and (@CreatedDateFrom IS NULL OR CAST(lv.DateCreated as date) >= CAST(@CreatedDateFrom as date))  
 and (@CreatedDateTo IS NULL OR CAST(lv.DateCreated as date) <= CAST(@CreatedDateTo as date))  
 and (@StaffName IS NULL OR (ISNULL(sf.Firstname+' ','')+ISNULL(sf.Surname,'')) like '%'+ @StaffName + '%')  
-and (@LeaveTypeIDs is null or @LeaveTypeIDs = '' OR CharIndex(',' + convert(varchar,lv.LeaveTypeID ) +',' ,  ',' + @LeaveTypeIDs + ',') > 0)  
+and (@LeaveTypeIDs is null or @LeaveTypeIDs = '' OR CharIndex(',' + convert(varchar,-1) +',' ,  ',' + @LeaveTypeIDs + ',') > 0)  
 and (@DivisionIDs is null or @DivisionIDs = '' OR CharIndex(',' + convert(varchar,sf.Departmentid ) +',' ,  ',' + @DivisionIDs + ',') > 0)  
 and (@BusinessUnit is null or @BusinessUnit = '' OR CharIndex(',' + convert(varchar,sf.JobDepartment ) +',' ,  ',' + @BusinessUnit + ',') > 0)  
 and (@LeaveIDs is null or @LeaveIDs = '' OR CharIndex(',' + convert(varchar,lv.LeavePayoutID ) +',' ,  ',' + @LeaveIDs + ',') > 0)  
@@ -419,4 +419,5 @@ Group by LeaveStatus
 ON SL.Status=SLCOUNT.Status COLLATE SQL_Latin1_General_CP1_CI_AS  
 order by SVC.Position  
 END
+
 GO
