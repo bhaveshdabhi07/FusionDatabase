@@ -57,13 +57,13 @@ FROM    (
         --,dbo.fnFormatNumber((PriceEx )* (TAX /100 + 1)) as [Price Incl.]
         
 
-        ,dbo.fnFormatNumber(CONVERT(FLOAT,PriceEx) * (1 + isnull(HandlingFeePerc,0) /100) * (TAX /100 + 1)) as [Price Incl.]
+        ,dbo.fnFormatNumber(PriceEx * ((100 - (DiscPerc)) / 100)* ((ISNULL(Tax,1)) / 100 + 1)) as [Price Incl.]
         
         ,dbo.fnFormatNumber(CONVERT(FLOAT,PriceEx * Qty * ((100 - isnull(discperc,0)) /100) / isnull(ROE,1)  * (isnull(HandlingFeePerc,0) /100))) as [Handling]
         
         --,dbo.fnFormatNumber(PriceEx * Qty * (TAX /100 + 1) ) as [Total Incl.]
         
-        ,dbo.fnFormatNumber((CONVERT(FLOAT,PriceEx * qty ) * (1 + isnull(HandlingFeePerc,0) /100) * (TAX /100 + 1))) as [Total Incl.] 
+        ,dbo.fnFormatNumber((PriceEx * ((100 - DiscPerc) / 100)) * Qty * (ISNULL(CED.Tax,1) / 100 + 1)) as [Total Incl.] 
         
         ,Rank
         ,-1000 as [Rank2]
@@ -119,13 +119,13 @@ FROM    (
         ,dbo.fnFormatNumber(PriceEx ) as [Price Ex.]
        --,dbo.fnFormatNumber((PriceEx )* (TAX /100 + 1)) as [Price Incl.]
        
-        ,dbo.fnFormatNumber(CONVERT(FLOAT,PriceEx) * (1 + isnull(HandlingFeePerc,0) /100) * (TAX /100 + 1)) as [Price Incl.]
+        ,dbo.fnFormatNumber(PriceEx * ((100 - (DiscPerc)) / 100)* ((ISNULL(Tax,1)) / 100 + 1)) as [Price Incl.]
         
         ,dbo.fnFormatNumber(CONVERT(FLOAT,PriceEx * Qty * ((100 - isnull(discperc,0)) /100) / isnull(ROE,1)  * (isnull(HandlingFeePerc,0) /100))) as [Handling]
         
         --,dbo.fnFormatNumber(PriceEx * Qty * (TAX /100 + 1) ) as [Total Incl.]
         
-        ,dbo.fnFormatNumber((CONVERT(FLOAT,PriceEx * qty ) * (1 + isnull(HandlingFeePerc,0) /100) * (TAX /100 + 1))) as [Total Incl.] 
+        ,dbo.fnFormatNumber((PriceEx * ((100 - DiscPerc) / 100)) * Qty * (ISNULL(CED.Tax,1) / 100 + 1)) as [Total Incl.] 
         
         ,(SELECT Top 1 Rank From Cost_Estimate_Detail Where LineID = CED.ComponentOfLineID) 
         ,Rank as [Rank2]
