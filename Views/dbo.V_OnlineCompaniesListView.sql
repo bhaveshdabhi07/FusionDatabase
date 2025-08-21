@@ -1,14 +1,14 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE   VIEW [dbo].[V_OnlineCompaniesListView]
+CREATE     VIEW [dbo].[V_OnlineCompaniesListView]
 AS
 
 --+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 --Created By    : 
 --Created Date  :
---Modified By   : Bhavesh Dabhi
---Modidied Date : 2024/06/26
---Comment		: Added MachineID and Machine column from new MachineLink table
+--Modified By   : Hemendra
+--Modidied Date : 2025/08/18
+--Comment		: Added ishighpriority
 --++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
 SELECT
@@ -79,7 +79,8 @@ SELECT
 	E.TypeID,
 	CT.Value as CompanyType,
 	machineLink.MachineConfigID as MachineID,
-	ISNULL(mchine.Serialno + ' - ','') + mchine.MachineDescription as Machine
+	ISNULL(mchine.Serialno + ' - ','') + mchine.MachineDescription as Machine,
+	E.IsHighPriority
 FROM Entity AS E 
 LEFT JOIN Lookup AS ET 
 	ON E.EntityTypeID = ET.LookupID 
