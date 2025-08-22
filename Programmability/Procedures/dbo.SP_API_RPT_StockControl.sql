@@ -21,9 +21,9 @@ AS
 
 --Created by : Hal Fynn
 --Created date : 2019/09/06 14:30
---Last modified by : Vishal
---Last modified : 2025/08/08
---changed DM.IsComplete = 1 to DM.Completed = 1
+--Last modified by : Johan Beukes
+--Last modified : 2025/08/19
+--comment: Changed CAST in where clause to float
 
 /*
 DECLARE @UserID as int = 1
@@ -369,6 +369,6 @@ STK.Length,
 STK.Width,
 STK.Height,
 S.Bin
-) t WHERE isnull(CAST([Qty On Hand] AS BIGINT),0) NOT IN ( @Value)
+) t WHERE isnull(CAST([Qty On Hand] AS FLOAT),0) NOT IN ( @Value)
 ORDER BY [Doc. Full Description], StockID
 GO
