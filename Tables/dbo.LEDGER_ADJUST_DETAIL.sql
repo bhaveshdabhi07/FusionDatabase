@@ -18,6 +18,7 @@
   [JobDepartmentID] [int] NULL,
   [IsPrinted] [bit] NULL,
   [OBPeriodAllocation] [varchar](10) NULL,
+  [TaxTypeID] [int] NULL,
   CONSTRAINT [PK_LEDGER_ADJUST_DETAIL] PRIMARY KEY CLUSTERED ([LineID])
 )
 ON [PRIMARY]
