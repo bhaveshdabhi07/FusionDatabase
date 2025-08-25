@@ -20,7 +20,7 @@ CREATE PROCEDURE [dbo].[SP_LEAVE_LIST](
 @DivisionIDs as varchar(max),  
 @BusinessUnit as varchar(max),
 @StaffIDs as varchar(max),
-@LeaveEffectIDs as varchar(max)
+@IsLeaveEffect as bit
 )  
 AS  
 Begin  
@@ -281,9 +281,9 @@ left join Staff Ap2
 on l.Appr2 = ap2.StaffID  
 left join Staff Ap3  
 on l.Appr3 = ap3.StaffID  
-where (@LeaveEffectIDs is null or @LeaveEffectIDs = '' OR 
-((CharIndex(',' + convert(varchar,1 ) +',' ,  ',' + @LeaveEffectIDs + ',') > 0 and LeaveHours>0)) 
-OR (CharIndex(',' + convert(varchar,2 ) +',' ,  ',' + @LeaveEffectIDs + ',') > 0 and LeaveHours<0))
+where (@IsLeaveEffect is null OR 
+(@IsLeaveEffect=1 and LeaveHours>0) 
+OR (@IsLeaveEffect=0 and LeaveHours<0))
 
 select @Count AS 'RowCount',l.LeaveID,l.UserID,l.LeaveTypeID,l.PeriodTypeID,l.DivID,l.DateCreated,l.StartDate,l.EndDate,  
 l.NoDaysTaken,l.LeaveCycle,l.Comments,l.isGranted,l.JobPositionID,l.TimeSheet,l.LeaveProfileID,  
@@ -313,9 +313,9 @@ Left Join (Select MAX(SV.StatusColor) as [StatusColor], L.Value as [Status], SV.
 ISNULL(L.Value,'') <> '' Group By SV.RoleID, L.Value) RSV  
 ON RSV.Status = l.LeaveStatus COLLATE SQL_Latin1_General_CP1_CI_AS  
 AND RSV.RoleID = @RoleID 
-where (@LeaveEffectIDs is null or @LeaveEffectIDs = '' OR 
-((CharIndex(',' + convert(varchar,1 ) +',' ,  ',' + @LeaveEffectIDs + ',') > 0 and LeaveHours>0)) 
-OR (CharIndex(',' + convert(varchar,2 ) +',' ,  ',' + @LeaveEffectIDs + ',') > 0 and LeaveHours<0))  
+where (@IsLeaveEffect is null OR 
+(@IsLeaveEffect=1 and LeaveHours>0) 
+OR (@IsLeaveEffect=0 and LeaveHours<0)) 
 order by  
 CASE WHEN @SortBy = 1 AND @SortOrder = 'ASC'  
             THEN CountryName END ASC,  
