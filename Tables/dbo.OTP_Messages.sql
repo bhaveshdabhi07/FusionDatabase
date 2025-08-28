@@ -11,6 +11,7 @@
   [OTPMessage] [nvarchar](max) NULL,
   [IsTemplate] [bit] NULL,
   [CellNumber] [varchar](100) NULL,
+  [Signature] [image] NULL,
   CONSTRAINT [PK_OTP_Messages] PRIMARY KEY CLUSTERED ([OTPID])
 )
 ON [PRIMARY]
