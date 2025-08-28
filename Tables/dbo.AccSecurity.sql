@@ -11,9 +11,14 @@
   [Approver3ID] [int] NULL,
   [Approver3Status] [varchar](50) NULL,
   [FlowStartStatus] [varchar](50) NULL,
+  [LookupID] [int] NULL,
   CONSTRAINT [PK__AccSecur__9F8B095040110E2A] PRIMARY KEY CLUSTERED ([SecurityID])
 )
 ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[AccSecurity]
+  ADD CONSTRAINT [FK_AccSecurity_Lookup] FOREIGN KEY ([LookupID]) REFERENCES [dbo].[Lookup] ([LookupID])
 GO
 
 ALTER TABLE [dbo].[AccSecurity]
