@@ -727,12 +727,19 @@ ON P.EntityID = E.EntityID
 Left Join Lookup L
 ON P.ProjectStateID = L.LookupID 
 Left Join Users u
-ON PM.StaffID = u.StaffID 
+ON PM.StaffID = u.StaffID
+Left Join (select DivisionID from UserDivisions where UserID=@userID and DivisionID is not null) ud
+ON ud.DivisionID = p.DivID 
+Left Join (select LookupID from ClientUserConfig where UserID=@userID and Type='JobType' and LookupID is not null) jt
+ON jt.LookupID = p.ProjectTypeID 
+Left Join (select LookupID from ClientUserConfig where UserID=@userID and Type='JobStatus' and LookupID is not null) js
+ON js.LookupID = p.ProjectStateID 
 WHERE PM.StaffID is not null
 AND isnull(P.IsComplete,0) = 0 AND isnull(P.IsCanceled,0) = 0
 AND P.isJob = 1
 AND L.Value NOT LIKE '%Complete%'
 AND L.Value NOT LIKE '%Cancel%'
+and (@IsAdmin=1 or (ud.DivisionID is not null and jt.LookupID is not null and js.LookupID is not null))
 END
 
 --Jobs Count By Manager
@@ -748,11 +755,19 @@ Left Join (SElect * From Lookup where Class = 'ProjectState') L
 ON P.ProjectStateID = L.LookupID
 Left Join Users u
 ON P.ProjectManagerID = u.StaffID 
+Left Join (select DivisionID from UserDivisions where UserID=@userID and DivisionID is not null) ud
+ON ud.DivisionID = p.DivID 
+Left Join (select LookupID from ClientUserConfig where UserID=@userID and Type='JobType' and LookupID is not null) jt
+ON jt.LookupID = p.ProjectTypeID 
+Left Join (select LookupID from ClientUserConfig where UserID=@userID and Type='JobStatus' and LookupID is not null) js
+ON js.LookupID = p.ProjectStateID 
 WHERE P.ProjectManagerID is not null
-AND P.ProjectManagerID = @StaffID AND isnull(P.IsCanceled,0) = 0
-AND isnull(P.IsComplete,0) = 0
+AND P.ProjectManagerID = @StaffID
 AND L.Value NOT LIKE '%Complete%'
 AND L.Value NOT LIKE '%Cancel%'
+AND isnull(P.IsComplete,0) = 0 AND isnull(P.IsCanceled,0) = 0
+AND P.isJob = 1
+and (@IsAdmin=1 or (ud.DivisionID is not null and jt.LookupID is not null and js.LookupID is not null))
 END
 
 --Overdue Jobs
@@ -768,11 +783,18 @@ Left Join (SElect * From Lookup where Class = 'ProjectState') L
 ON P.ProjectStateID = L.LookupID
 Left Join Users u
 ON P.ProjectManagerID = u.StaffID 
+Left Join (select DivisionID from UserDivisions where UserID=@userID and DivisionID is not null) ud
+ON ud.DivisionID = p.DivID 
+Left Join (select LookupID from ClientUserConfig where UserID=@userID and Type='JobType' and LookupID is not null) jt
+ON jt.LookupID = p.ProjectTypeID 
+Left Join (select LookupID from ClientUserConfig where UserID=@userID and Type='JobStatus' and LookupID is not null) js
+ON js.LookupID = p.ProjectStateID 
 WHERE P.CustomerDueDate < GetDate()
 AND P.ProjectManagerID = @StaffID
 AND isnull(P.IsComplete,0) = 0 AND isnull(P.IsCanceled,0) = 0
 AND L.Value NOT LIKE '%Complete%'
 AND L.Value NOT LIKE '%Cancel%'
+and (@IsAdmin=1 or (ud.DivisionID is not null and jt.LookupID is not null and js.LookupID is not null))
 END
 
 --Overdue Jobs

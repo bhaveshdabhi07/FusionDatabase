@@ -1,13 +1,14 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
 CREATE PROCEDURE [dbo].[SP_GetMessages_Details_JobsManager]
-(@StaffID int)
+(@StaffID int,
+@IsAdmin bit)
 as
 BEGIN
 --Created by		 :      Freddy Schlechter
 --Created date       :      2020/04/28 14:30
---Last modified by   :      Bhavesh Dabhi
---Last modified      :      2025/01/29 12:30
+--Last modified by   :      Mubin Saiyed
+--Last modified      :      2025/08/28
 
 DECLARE @userID int
 DECLARE @roleID int 
@@ -29,11 +30,18 @@ Left Join (SElect * From Lookup where Class = 'ProjectState') L
 ON P.ProjectStateID = L.LookupID
 Left Join Users u
 ON P.ProjectManagerID = u.StaffID 
+Left Join (select DivisionID from UserDivisions where UserID=@userID and DivisionID is not null) ud
+ON ud.DivisionID = p.DivID 
+Left Join (select LookupID from ClientUserConfig where UserID=@userID and Type='JobType' and LookupID is not null) jt
+ON jt.LookupID = p.ProjectTypeID 
+Left Join (select LookupID from ClientUserConfig where UserID=@userID and Type='JobStatus' and LookupID is not null) js
+ON js.LookupID = p.ProjectStateID 
 WHERE P.ProjectManagerID is not null
 AND P.ProjectManagerID = @StaffID
 AND L.Value NOT LIKE '%Complete%'
 AND L.Value NOT LIKE '%Cancel%'
 AND isnull(P.IsComplete,0) = 0 AND isnull(P.IsCanceled,0) = 0
 AND P.isJob = 1
+and (@IsAdmin=1 or (ud.DivisionID is not null and jt.LookupID is not null and js.LookupID is not null))
 END
 GO
