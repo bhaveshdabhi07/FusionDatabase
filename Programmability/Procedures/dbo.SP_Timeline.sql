@@ -40,8 +40,8 @@ AS
 Created by        :      
 Created date      :      
 Last modified by  :     Bhavesh Dabhi
-Last modified     :     2025/06/13  
-Comments		  :     Added Sign Off Comment log
+Last modified     :     2025/08/30  
+Comments		  :     Added ID Number and bank account verification log
 ***************************************************************************/  
 --DECLARE @IsDeal bit=NULL  
 --DECLARE @LeadId int=NULL  
@@ -2283,11 +2283,11 @@ AND s.Module = 'StaffBooking' AND s.DocID = @StaffCalendarID) OR
    '' as Company,  
    null as EntityContactID,  
    '' AS EntityContactIDStr,  
-   Case when l.StatusType = 'OnboardStaff' then 'OnboardStatusLog' when l.StatusType = 'Onboard' then 'StatusLog' when l.StatusType = 'InterviewBoard' then 'InterviewBoardLog' end AS Expr1,  
+   Case when l.StatusType = 'OnboardStaff' then 'OnboardStatusLog' when l.StatusType = 'Onboard' then 'StatusLog' when l.StatusType = 'InterviewBoard' then 'InterviewBoardLog' else l.StatusType end AS Expr1,  
    null as Looup,
    '' AS SubSubType,
    u.UserID as CreatedBy,  
-   isnull(l.sStatus,'-') + (CASE WHEN l.InterviewBoardFrom IS NULL THEN '' ELSE ' (' + l.InterviewBoardFrom + ')' END) + ' => ' + l.CurrentStatus +  (CASE WHEN l.InterviewBoardTo IS NULL THEN '' ELSE ' (' + l.InterviewBoardTo + ')' END) AS Description,  
+   Case when l.StatusType != 'IDNumberVerified' AND l.StatusType != 'BankAccountVerified' THEN isnull(l.sStatus,'-') + (CASE WHEN l.InterviewBoardFrom IS NULL THEN '' ELSE ' (' + l.InterviewBoardFrom + ')' END) + ' => ' + l.CurrentStatus +  (CASE WHEN l.InterviewBoardTo IS NULL THEN '' ELSE ' (' + l.InterviewBoardTo + ')' END) else '' end AS Description,  
    '' AS Subject,  
    l.Date as DateCreated,  
    l.Date as Expr4,    
@@ -2302,7 +2302,7 @@ AND s.Module = 'StaffBooking' AND s.DocID = @StaffCalendarID) OR
    '' as LeadName,  
    '' as DealName,  
    '' as Location,  
-   '' as Comments,
+   Case when l.StatusType = 'IDNumberVerified' OR l.StatusType = 'BankAccountVerified' then l.CurrentStatus else '' end  as Comments,
    '' as ModifiedBy,
    '' as ModuleDetails,
 '' as ResolutionMethod

@@ -94,6 +94,8 @@
   [JobDiscr] [varchar](500) NULL,
   [PrefferedLanguage1] [int] NULL,
   [NoOfChildren] [varchar](50) NULL,
+  [IsIDVerified] [bit] NOT NULL DEFAULT (0),
+  [IsBankAccountVerified] [bit] NOT NULL DEFAULT (0),
   CONSTRAINT [PK_StaffDetails] PRIMARY KEY CLUSTERED ([StaffDetailsID])
 )
 ON [PRIMARY]
