@@ -1,9 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
-
 CREATE PROCEDURE [dbo].[SP_GET_USER_TRAVELLING_CORDS]
 (@UserID as nvarchar(max),
 @Division nvarchar(max),
@@ -18,8 +14,8 @@ AS
 Created by        :     Bhavesh Dabhi
 Created date      :     2019-07-11
 Last modified by  :     Bhavesh Dabhi	
-Last modified     :     2020-02-06
-Comments          :     Added script for get the user's latest location
+Last modified     :     2025-09-02
+Comments          :     Resolved the issue of order by
 
 ***************************************************************************/
 IF(@Type is not null AND @Type = 1)
@@ -31,10 +27,11 @@ BEGIN
 	join Users u on ci.UserID = u.UserID
 	join Staff s on u.StaffID = s.StaffID
 	where (@UserID is null OR CharIndex(',' + convert(varchar, ci.UserID) +',' ,  ',' + @UserID + ',') > 0) 
-	AND CAST(ci.CreatedDate as DATE) = CAST(GETDATE() as DATE)
+	AND CAST(lt.TimeStamp as DATE) = CAST(GETDATE() as DATE)
 	AND (@Division IS NULL OR ci.UserID IN (select UserID from UserDivisions where CharIndex(',' + convert(varchar,DivisionID) +',' ,  ',' + @Division + ',') > 0))
 	AND (@BusinessUnit IS NULL OR CharIndex(',' + convert(varchar,s.JobDepartment) +',' ,  ',' + @BusinessUnit + ',') > 0)
-	order by ci.CreatedDate desc
+	AND lt.Accuracy < 20
+	order by lt.TimeStamp desc
 END
 ELSE
 BEGIN
@@ -43,11 +40,12 @@ BEGIN
 	join Users u on ci.UserID = u.UserID
 	join Staff s on u.StaffID = s.StaffID
 	where (@UserID is null OR CharIndex(',' + convert(varchar, ci.UserID) +',' ,  ',' + @UserID + ',') > 0) 
-	AND (CAST(ci.CreatedDate as DATE) >= CAST(@StartDate as DATE) AND 
-	CAST(ci.CreatedDate as DATE) <= CAST(@EndDate as DATE))
+	AND (CAST(lt.TimeStamp as DATE) >= CAST(@StartDate as DATE) AND 
+	CAST(lt.TimeStamp as DATE) <= CAST(@EndDate as DATE))
 	AND (@Division IS NULL OR ci.UserID IN (select UserID from UserDivisions where CharIndex(',' + convert(varchar,DivisionID) +',' ,  ',' + @Division + ',') > 0))
 	AND (@BusinessUnit IS NULL OR CharIndex(',' + convert(varchar,s.JobDepartment) +',' ,  ',' + @BusinessUnit + ',') > 0)
-	order by ci.CreatedDate desc
+	AND lt.Accuracy < 20
+	order by lt.TimeStamp desc
 END
 END
 ELSE
@@ -57,9 +55,10 @@ BEGIN
 	join Users u on ci.UserID = u.UserID
 	join Staff s on u.StaffID = s.StaffID
 	where (@UserID is null OR CharIndex(',' + convert(varchar, ci.UserID) +',' ,  ',' + @UserID + ',') > 0) 
-	AND (CAST(ci.CreatedDate as DATE) = CAST(getDate() as DATE))
+	AND (CAST(lt.TimeStamp as DATE) = CAST(getDate() as DATE))
 	AND (@Division IS NULL OR ci.UserID IN (select UserID from UserDivisions where CharIndex(',' + convert(varchar,DivisionID) +',' ,  ',' + @Division + ',') > 0))
 	AND (@BusinessUnit IS NULL OR CharIndex(',' + convert(varchar,s.JobDepartment) +',' ,  ',' + @BusinessUnit + ',') > 0)
+	AND lt.Accuracy < 20
 	order by lt.TimeStamp desc
 END
 GO
