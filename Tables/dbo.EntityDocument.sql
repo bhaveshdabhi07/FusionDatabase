@@ -84,6 +84,7 @@
   [CustomFieldValueID] [int] NULL,
   [PermitID] [int] NULL,
   [CustomFieldID] [int] NULL,
+  [TimeAndAttenanceID] [int] NULL,
   CONSTRAINT [PK_EntityDocuments] PRIMARY KEY CLUSTERED ([EntityDocumentID])
 )
 ON [PRIMARY]
@@ -92,6 +93,10 @@ GO
 CREATE INDEX [IX_EntityDocument_TicketID]
   ON [dbo].[EntityDocument] ([TicketID])
   ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[EntityDocument]
+  ADD FOREIGN KEY ([TimeAndAttenanceID]) REFERENCES [dbo].[TimeAndAttendance] ([ID])
 GO
 
 ALTER TABLE [dbo].[EntityDocument]
