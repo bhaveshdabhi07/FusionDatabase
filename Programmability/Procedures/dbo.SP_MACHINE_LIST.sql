@@ -42,8 +42,8 @@ AS
 BEGIN  
 --Created by : BHAVESH DABHI  
 --Created date : 2019/11/13   
---Modified by : Hemendra Vanpariya   
---Last modified : 2020/02/18  
+--Modified by : Hashir  
+--Last modified : 2025/08/25  
 --Comments    :  Added Additional Field  to Display value
   
 if @Length = -1 Set @Length = 9223372036854775807   
@@ -146,13 +146,13 @@ Additional5 nvarchar(255),
 Additional6 nvarchar(255),
 Additional7 nvarchar(255),
 Additional8 nvarchar(255), 
-Additional9 nvarchar(255)
---Additional10 nvarchar(max),
---Additional11 nvarchar(max),
---Additional12 nvarchar(max),
---Additional13 nvarchar(max),
---Additional14 nvarchar(max),
---Additional15 nvarchar(max)
+Additional9 nvarchar(255),
+Additional10 nvarchar(255),
+Additional11 nvarchar(255),
+Additional12 nvarchar(255),
+Additional13 nvarchar(255),
+Additional14 nvarchar(255),
+Additional15 nvarchar(255)
 )  
   
 INSERT INTO #MachineList(MachineID,[RowCount],EntityID,Company,EntityContactID,Contact,Computer,Serial,Description,StatusID,Status,StatusColor,MakeModel,Machine,  
@@ -160,7 +160,7 @@ CDNO,ItemName,AccStockResourceType,AccStockResourceSubType,InstallDate,OS,OS_CD_
 Other2,Other3,Other4,IPAddress,RentalEndDate,LinkUrl,IsMachineJob,IsLoanUnit,Installed,StaffMember,StaffMemberImage,DateReceived,CurrentUserName,  
 CurrentUserImage,DateCollected,WarrentySupplier,WarrentySupplierImage,SupplierDateSent,SupplierDateReceived,Scrapped,IsRentedOut,Additional1,Additional2,Additional3,
 Additional4,Additional5,Additional6,Additional7,Additional8,Additional9
---,Additional10,Additional11,Additional12,Additional13,Additional14,Additional15
+,Additional10,Additional11,Additional12,Additional13,Additional14,Additional15
 )  
 SElect DISTINCT  
 MD.MachineConfigID,  
@@ -222,13 +222,13 @@ md.Additional5,
 md.Additional6,
 md.Additional7,
 md.Additional8, 
-a9.Value as Additional9
---a10.Value as Additional10,
---a11.Value as Additional11,
---a12.Value as Additional12,
---a13.Value  as Additional13,
---a14.Value as Additional14,
---a15.Value  as Additional15
+a9.Value as Additional9,
+a10.Value as Additional10,
+a11.Value as Additional11,
+a12.Value as Additional12,
+a13.Value  as Additional13,
+a14.Value as Additional14,
+a15.Value  as Additional15
 From MachineDetails MD  
 Left Join Entity E  
 ON MD.EntityID = E.EntityID  
@@ -255,12 +255,12 @@ ON MD.MachineConfigID = JMC.MachineID
 left join @tblEntityIDs UCM
 on MD.EntityID=UCM.EntityID
 Left Join Lookup a9 on a9.LookupID = md.Additional9  
---Left Join Lookup a10 on a9.LookupID = md.Additional10  
---Left Join Lookup a11 on a9.LookupID = md.Additional11  
---Left Join Lookup a12 on a9.LookupID = md.Additional12 
---Left Join Lookup a13 on a9.LookupID = md.Additional13  
---Left Join Lookup a14 on a9.LookupID = md.Additional14 
---Left Join Lookup a15 on a9.LookupID = md.Additional15  
+Left Join Lookup a10 on a10.LookupID = md.Additional10  
+Left Join Lookup a11 on a11.LookupID = md.Additional11  
+Left Join Lookup a12 on a12.LookupID = md.Additional12 
+Left Join Lookup a13 on a13.LookupID = md.Additional13  
+Left Join Lookup a14 on a14.LookupID = md.Additional14 
+Left Join Lookup a15 on a15.LookupID = md.Additional15  
 where (@CompanyName IS NULL OR (E.Company+' - '+isnull(E.accountnum,'')) LIKE '%'+@CompanyName+'%')   
 AND (@EntityID IS NULL OR MD.EntityID = @EntityID)  
 AND (@Contact IS NULL OR (EC.FirstName +' ' +Ec.Surname) LIKE '%'+@Contact+'%')  
@@ -508,7 +508,31 @@ CASE WHEN @SortBy = 52 AND @SortOrder = 'desc'
 CASE WHEN @SortBy = 53 AND @SortOrder = 'asc'  
 	THEN Additional9 END ASC,  
 CASE WHEN @SortBy = 53 AND @SortOrder = 'desc'  
-	THEN Additional6 END DESC
+	THEN Additional9 END DESC,
+CASE WHEN @SortBy = 55 AND @SortOrder = 'asc'  
+	THEN Additional10 END ASC,  
+CASE WHEN @SortBy = 55 AND @SortOrder = 'desc'  
+	THEN Additional10 END DESC,
+CASE WHEN @SortBy = 56 AND @SortOrder = 'asc'  
+	THEN Additional11 END ASC,  
+CASE WHEN @SortBy = 56 AND @SortOrder = 'desc'  
+	THEN Additional11 END DESC,
+CASE WHEN @SortBy = 57 AND @SortOrder = 'asc'  
+	THEN Additional12 END ASC,  
+CASE WHEN @SortBy = 57 AND @SortOrder = 'desc'  
+	THEN Additional12 END DESC,
+CASE WHEN @SortBy = 58 AND @SortOrder = 'asc'  
+	THEN Additional13 END ASC,  
+CASE WHEN @SortBy = 58 AND @SortOrder = 'desc'  
+	THEN Additional13 END DESC,
+CASE WHEN @SortBy = 59 AND @SortOrder = 'asc'  
+	THEN Additional14 END ASC,  
+CASE WHEN @SortBy = 59 AND @SortOrder = 'desc'  
+	THEN Additional14 END DESC,
+CASE WHEN @SortBy = 60 AND @SortOrder = 'asc'  
+	THEN Additional15 END ASC,  
+CASE WHEN @SortBy = 60 AND @SortOrder = 'desc'  
+	THEN Additional15 END DESC
 OFFSET     @Start ROWS       -- skip 10 rows  
 FETCH NEXT @Length ROWS ONLY  
   
