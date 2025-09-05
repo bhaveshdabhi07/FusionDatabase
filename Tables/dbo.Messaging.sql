@@ -20,6 +20,7 @@
   [CCTo] [varchar](4000) NULL,
   [BCCTo] [varchar](500) NULL,
   [SendWhatsApp] [bit] NULL,
+  [SendNotification] [bit] NOT NULL DEFAULT (0),
   PRIMARY KEY CLUSTERED ([MessagingID])
 )
 ON [PRIMARY]

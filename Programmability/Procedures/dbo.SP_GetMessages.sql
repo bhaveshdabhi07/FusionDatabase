@@ -51,7 +51,22 @@ SET @TimesheetDeclinedID = (Select top 1 LookupID from Lookup where Class='devap
 --SELECT userid, count(userID) as [All] FROM OnlineTimesheetApproval group by userid ORDER by  [All]
 --SELECT * FROM users where userid = 357
 
-
+/********************************************************************************************
+IMPORTANT NOTIFICATIONS
+********************************************************************************************/
+INSERT INTO @Notifications  ([MessageType],[Message],[URL],[ListCount],[IsOverdue],[TempID])
+SELECT 
+'IMPORTANT NOTIFICATIONS', 'You have ' + convert(varchar,Count(m.MessagingID)) + ' important notifications',
+'' as [URL], 
+Count(m.MessagingID),
+0 as [IsOverdue],
+1
+FROM Messaging m
+join (select CAST(Value as int) as UserID,LinkedTo from SubLinkLookup t where Class = 'ProcessFlowNotificationTo') sl
+	on m.SendTo = sl.LinkedTo
+WHERE m.SendNotification = 1 
+AND ISNULL(m.IsSent,0) = 0
+AND sl.UserID = @UserID
 
 /********************************************************************************************
 TIMESHEET MESSAGES
