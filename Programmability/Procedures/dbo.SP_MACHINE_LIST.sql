@@ -36,15 +36,30 @@ CREATE PROCEDURE [dbo].[SP_MACHINE_LIST]
 @SupplierReceivedEndDate as Datetime,  
 @Scrapped as bit = 0,  
 @EntityID as int = null,  
-@PageName as varchar(50) = null  
+@PageName as varchar(50) = null,
+@Additional1 as Nvarchar(max),
+@Additional2 as Nvarchar(max),
+@Additional3 as Nvarchar(max),
+@Additional4 as Nvarchar(max),
+@Additional5 as Nvarchar(max),
+@Additional6 as Nvarchar(max),
+@Additional7 as Nvarchar(max),
+@Additional8 as Nvarchar(max),
+@Additional9 as Nvarchar(max),
+@Additional10 as Nvarchar(max),
+@Additional11 as Nvarchar(max),
+@Additional12 as Nvarchar(max),
+@Additional13 as Nvarchar(max),
+@Additional14 as Nvarchar(max),
+@Additional15 as Nvarchar(max)
 )  
 AS  
 BEGIN  
 --Created by : BHAVESH DABHI  
 --Created date : 2019/11/13   
 --Modified by : Hashir  
---Last modified : 2025/08/25  
---Comments    :  Added Additional Field  to Display value
+--Last modified : 2025/09/05  
+--Comments    :  Added Additional Field  filters
   
 if @Length = -1 Set @Length = 9223372036854775807   
   
@@ -293,7 +308,22 @@ OR MD.MachineNumber LIKE '%'+@Details+'%'OR MD.MachineDescription LIKE '%'+@Deta
  OR MD.Serialno LIKE '%'+@Details+'%' OR MD.Licenceno LIKE '%'+@Details+'%' OR MD.CDNo LIKE '%'+@Details+'%' OR MD.Notes LIKE '%'+@Details+'%'  
   OR MD.IPAddress LIKE '%'+@Details+'%' OR MD.InterfaceScale LIKE '%'+@Details+'%' OR MD.Options LIKE '%'+@Details+'%')
  AND (@IsAdmin=1 OR @IsClientUser!=1 OR (UCM.EntityID is not null))
-  
+ AND  (@Additional1 IS NULL OR md.Additional1 LIKE '%'+@Additional1+'%') 
+ AND  (@Additional2 IS NULL OR md.Additional2 LIKE '%'+@Additional2+'%')
+ AND  (@Additional3 IS NULL OR md.Additional3 LIKE '%'+@Additional3+'%')
+ AND  (@Additional4 IS NULL OR md.Additional4 LIKE '%'+@Additional4+'%')
+ AND  (@Additional5 IS NULL OR md.Additional5 LIKE '%'+@Additional5+'%')
+ AND  (@Additional6 IS NULL OR md.Additional6 LIKE '%'+@Additional6+'%')
+ AND  (@Additional7 IS NULL OR md.Additional7 LIKE '%'+@Additional7+'%')
+ AND  (@Additional8 IS NULL OR md.Additional8 LIKE '%'+@Additional8+'%')
+ AND (@Additional9 IS NULL OR CharIndex(',' + convert(varchar,a9.LookupID) +',' ,  ',' + @Additional9 + ',') > 0) 
+ AND (@Additional10 IS NULL OR CharIndex(',' + convert(varchar,a10.LookupID) +',' ,  ',' + @Additional10 + ',') > 0)
+ AND (@Additional11 IS NULL OR CharIndex(',' + convert(varchar,a11.LookupID) +',' ,  ',' + @Additional11 + ',') > 0) 
+ AND (@Additional12 IS NULL OR CharIndex(',' + convert(varchar,a12.LookupID) +',' ,  ',' + @Additional12 + ',') > 0) 
+ AND (@Additional13 IS NULL OR CharIndex(',' + convert(varchar,a13.LookupID) +',' ,  ',' + @Additional13 + ',') > 0) 
+ AND (@Additional14 IS NULL OR CharIndex(',' + convert(varchar,a14.LookupID) +',' ,  ',' + @Additional14 + ',') > 0) 
+ AND (@Additional15 IS NULL OR CharIndex(',' + convert(varchar,a15.LookupID) +',' ,  ',' + @Additional15 + ',') > 0) 
+
 set @Count = (select COUNT(MachineID) from #MachineList)  
   
 update #MachineList  
