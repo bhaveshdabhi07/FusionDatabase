@@ -36,15 +36,30 @@ CREATE PROCEDURE [dbo].[SP_MACHINE_LIST]
 @SupplierReceivedEndDate as Datetime,  
 @Scrapped as bit = 0,  
 @EntityID as int = null,  
-@PageName as varchar(50) = null  
+@PageName as varchar(50) = null,
+@Additional1 as Nvarchar(max),
+@Additional2 as Nvarchar(max),
+@Additional3 as Nvarchar(max),
+@Additional4 as Nvarchar(max),
+@Additional5 as Nvarchar(max),
+@Additional6 as Nvarchar(max),
+@Additional7 as Nvarchar(max),
+@Additional8 as Nvarchar(max),
+@Additional9 as Nvarchar(max),
+@Additional10 as Nvarchar(max),
+@Additional11 as Nvarchar(max),
+@Additional12 as Nvarchar(max),
+@Additional13 as Nvarchar(max),
+@Additional14 as Nvarchar(max),
+@Additional15 as Nvarchar(max)
 )  
 AS  
 BEGIN  
 --Created by : BHAVESH DABHI  
 --Created date : 2019/11/13   
---Modified by : Hemendra Vanpariya   
---Last modified : 2020/02/18  
---Comments    :  Added Additional Field  to Display value
+--Modified by : Hashir  
+--Last modified : 2025/09/05  
+--Comments    :  Added Additional Field  filters
   
 if @Length = -1 Set @Length = 9223372036854775807   
   
@@ -146,13 +161,13 @@ Additional5 nvarchar(255),
 Additional6 nvarchar(255),
 Additional7 nvarchar(255),
 Additional8 nvarchar(255), 
-Additional9 nvarchar(255)
---Additional10 nvarchar(max),
---Additional11 nvarchar(max),
---Additional12 nvarchar(max),
---Additional13 nvarchar(max),
---Additional14 nvarchar(max),
---Additional15 nvarchar(max)
+Additional9 nvarchar(255),
+Additional10 nvarchar(255),
+Additional11 nvarchar(255),
+Additional12 nvarchar(255),
+Additional13 nvarchar(255),
+Additional14 nvarchar(255),
+Additional15 nvarchar(255)
 )  
   
 INSERT INTO #MachineList(MachineID,[RowCount],EntityID,Company,EntityContactID,Contact,Computer,Serial,Description,StatusID,Status,StatusColor,MakeModel,Machine,  
@@ -160,7 +175,7 @@ CDNO,ItemName,AccStockResourceType,AccStockResourceSubType,InstallDate,OS,OS_CD_
 Other2,Other3,Other4,IPAddress,RentalEndDate,LinkUrl,IsMachineJob,IsLoanUnit,Installed,StaffMember,StaffMemberImage,DateReceived,CurrentUserName,  
 CurrentUserImage,DateCollected,WarrentySupplier,WarrentySupplierImage,SupplierDateSent,SupplierDateReceived,Scrapped,IsRentedOut,Additional1,Additional2,Additional3,
 Additional4,Additional5,Additional6,Additional7,Additional8,Additional9
---,Additional10,Additional11,Additional12,Additional13,Additional14,Additional15
+,Additional10,Additional11,Additional12,Additional13,Additional14,Additional15
 )  
 SElect DISTINCT  
 MD.MachineConfigID,  
@@ -222,13 +237,13 @@ md.Additional5,
 md.Additional6,
 md.Additional7,
 md.Additional8, 
-a9.Value as Additional9
---a10.Value as Additional10,
---a11.Value as Additional11,
---a12.Value as Additional12,
---a13.Value  as Additional13,
---a14.Value as Additional14,
---a15.Value  as Additional15
+a9.Value as Additional9,
+a10.Value as Additional10,
+a11.Value as Additional11,
+a12.Value as Additional12,
+a13.Value  as Additional13,
+a14.Value as Additional14,
+a15.Value  as Additional15
 From MachineDetails MD  
 Left Join Entity E  
 ON MD.EntityID = E.EntityID  
@@ -255,12 +270,12 @@ ON MD.MachineConfigID = JMC.MachineID
 left join @tblEntityIDs UCM
 on MD.EntityID=UCM.EntityID
 Left Join Lookup a9 on a9.LookupID = md.Additional9  
---Left Join Lookup a10 on a9.LookupID = md.Additional10  
---Left Join Lookup a11 on a9.LookupID = md.Additional11  
---Left Join Lookup a12 on a9.LookupID = md.Additional12 
---Left Join Lookup a13 on a9.LookupID = md.Additional13  
---Left Join Lookup a14 on a9.LookupID = md.Additional14 
---Left Join Lookup a15 on a9.LookupID = md.Additional15  
+Left Join Lookup a10 on a10.LookupID = md.Additional10  
+Left Join Lookup a11 on a11.LookupID = md.Additional11  
+Left Join Lookup a12 on a12.LookupID = md.Additional12 
+Left Join Lookup a13 on a13.LookupID = md.Additional13  
+Left Join Lookup a14 on a14.LookupID = md.Additional14 
+Left Join Lookup a15 on a15.LookupID = md.Additional15  
 where (@CompanyName IS NULL OR (E.Company+' - '+isnull(E.accountnum,'')) LIKE '%'+@CompanyName+'%')   
 AND (@EntityID IS NULL OR MD.EntityID = @EntityID)  
 AND (@Contact IS NULL OR (EC.FirstName +' ' +Ec.Surname) LIKE '%'+@Contact+'%')  
@@ -293,7 +308,22 @@ OR MD.MachineNumber LIKE '%'+@Details+'%'OR MD.MachineDescription LIKE '%'+@Deta
  OR MD.Serialno LIKE '%'+@Details+'%' OR MD.Licenceno LIKE '%'+@Details+'%' OR MD.CDNo LIKE '%'+@Details+'%' OR MD.Notes LIKE '%'+@Details+'%'  
   OR MD.IPAddress LIKE '%'+@Details+'%' OR MD.InterfaceScale LIKE '%'+@Details+'%' OR MD.Options LIKE '%'+@Details+'%')
  AND (@IsAdmin=1 OR @IsClientUser!=1 OR (UCM.EntityID is not null))
-  
+ AND  (@Additional1 IS NULL OR md.Additional1 LIKE '%'+@Additional1+'%') 
+ AND  (@Additional2 IS NULL OR md.Additional2 LIKE '%'+@Additional2+'%')
+ AND  (@Additional3 IS NULL OR md.Additional3 LIKE '%'+@Additional3+'%')
+ AND  (@Additional4 IS NULL OR md.Additional4 LIKE '%'+@Additional4+'%')
+ AND  (@Additional5 IS NULL OR md.Additional5 LIKE '%'+@Additional5+'%')
+ AND  (@Additional6 IS NULL OR md.Additional6 LIKE '%'+@Additional6+'%')
+ AND  (@Additional7 IS NULL OR md.Additional7 LIKE '%'+@Additional7+'%')
+ AND  (@Additional8 IS NULL OR md.Additional8 LIKE '%'+@Additional8+'%')
+ AND (@Additional9 IS NULL OR CharIndex(',' + convert(varchar,a9.LookupID) +',' ,  ',' + @Additional9 + ',') > 0) 
+ AND (@Additional10 IS NULL OR CharIndex(',' + convert(varchar,a10.LookupID) +',' ,  ',' + @Additional10 + ',') > 0)
+ AND (@Additional11 IS NULL OR CharIndex(',' + convert(varchar,a11.LookupID) +',' ,  ',' + @Additional11 + ',') > 0) 
+ AND (@Additional12 IS NULL OR CharIndex(',' + convert(varchar,a12.LookupID) +',' ,  ',' + @Additional12 + ',') > 0) 
+ AND (@Additional13 IS NULL OR CharIndex(',' + convert(varchar,a13.LookupID) +',' ,  ',' + @Additional13 + ',') > 0) 
+ AND (@Additional14 IS NULL OR CharIndex(',' + convert(varchar,a14.LookupID) +',' ,  ',' + @Additional14 + ',') > 0) 
+ AND (@Additional15 IS NULL OR CharIndex(',' + convert(varchar,a15.LookupID) +',' ,  ',' + @Additional15 + ',') > 0) 
+
 set @Count = (select COUNT(MachineID) from #MachineList)  
   
 update #MachineList  
@@ -508,7 +538,31 @@ CASE WHEN @SortBy = 52 AND @SortOrder = 'desc'
 CASE WHEN @SortBy = 53 AND @SortOrder = 'asc'  
 	THEN Additional9 END ASC,  
 CASE WHEN @SortBy = 53 AND @SortOrder = 'desc'  
-	THEN Additional6 END DESC
+	THEN Additional9 END DESC,
+CASE WHEN @SortBy = 55 AND @SortOrder = 'asc'  
+	THEN Additional10 END ASC,  
+CASE WHEN @SortBy = 55 AND @SortOrder = 'desc'  
+	THEN Additional10 END DESC,
+CASE WHEN @SortBy = 56 AND @SortOrder = 'asc'  
+	THEN Additional11 END ASC,  
+CASE WHEN @SortBy = 56 AND @SortOrder = 'desc'  
+	THEN Additional11 END DESC,
+CASE WHEN @SortBy = 57 AND @SortOrder = 'asc'  
+	THEN Additional12 END ASC,  
+CASE WHEN @SortBy = 57 AND @SortOrder = 'desc'  
+	THEN Additional12 END DESC,
+CASE WHEN @SortBy = 58 AND @SortOrder = 'asc'  
+	THEN Additional13 END ASC,  
+CASE WHEN @SortBy = 58 AND @SortOrder = 'desc'  
+	THEN Additional13 END DESC,
+CASE WHEN @SortBy = 59 AND @SortOrder = 'asc'  
+	THEN Additional14 END ASC,  
+CASE WHEN @SortBy = 59 AND @SortOrder = 'desc'  
+	THEN Additional14 END DESC,
+CASE WHEN @SortBy = 60 AND @SortOrder = 'asc'  
+	THEN Additional15 END ASC,  
+CASE WHEN @SortBy = 60 AND @SortOrder = 'desc'  
+	THEN Additional15 END DESC
 OFFSET     @Start ROWS       -- skip 10 rows  
 FETCH NEXT @Length ROWS ONLY  
   
