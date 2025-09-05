@@ -36,7 +36,11 @@ EM.ROE,
 bankdet.CoRegNo,
 bankdet.VatRegNo,
 add1.Address1,
-add1.City,add1.State,add1.Code, add1.Tel, add1.Fax,add1.Email,acstk.Barcode
+add1.City,add1.State,add1.Code, add1.Tel, add1.Fax,add1.Email,acstk.Barcode,
+EM.SerialNumber,
+EM.StockBatchID,
+acstk.RequiresScanning,
+acstk.RequiresBatchNo
  from EXPENDITURE_MASTER EM
 left join Users u on EM.CreatedBy = u.UserID
 left join Users uu on EM.ProcessedBy = uu.UserID
