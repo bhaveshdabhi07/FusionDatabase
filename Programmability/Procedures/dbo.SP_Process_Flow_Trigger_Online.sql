@@ -1502,7 +1502,7 @@ T.ID,
 DT.Subject,
 '',
 DT.Data,
-CASE WHEN PF.SendSMS = 1 THEN  ST.Data ELSE NULL END,
+CASE WHEN PF.SendSMS = 1 OR PF.IsNotificationToUser = 1 THEN  ST.Data ELSE NULL END,
 CASE WHEN PF.Iswhatsapp = 1 THEN WT.Data ELSE NULL END,
 CASE WHEN PF.SendAction = 1 THEN  PF.ActionComments  ELSE null END,
 isnull(PF.AttachDocument ,0),
@@ -1521,6 +1521,9 @@ AND isnull(PF.SendEmail,0) = 1
 LEFT JOIN (SELECT * FROM DocumentTemplate where TemplateType = 5) ST
 ON PF.SMSTemplateID = ST.ID
 AND isnull(PF.SendSMS,0) = 1
+LEFT JOIN (SELECT * FROM DocumentTemplate where TemplateType = 5) STN
+ON PF.SMSTemplateID = STN.ID
+AND isnull(PF.IsNotificationToUser,0) = 1
 LEFT JOIN (SELECT * FROM DocumentTemplate where TemplateType = 7) WT
 ON PF.WhatsAppTemplateID = WT.ID
 AND isnull(PF.Iswhatsapp,0) = 1
@@ -1778,14 +1781,15 @@ ModuleID int,
 TemplateName varchar(max),
 TemplateID int,
 DocID bigint,
-DocType varchar(max)
+DocType varchar(max),
+SendNotification bit
 )
 
 DECLARE @FromDisplayName varchar(500)
 set @FromDisplayName = (select SettingValue from SystemSetting where SettingName = 'PROCESSFLOW_EMAIL_DISPLAY_NAME')
 
 --EMAILS
-INSERT INTO @MessageList (MessageType,SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService, CreatedByUserID, AttachDocument, AttachmentFiles,BccTo,ModuleID,TemplateName,TemplateID,DocID,DocType)
+INSERT INTO @MessageList (MessageType,SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService, CreatedByUserID, AttachDocument, AttachmentFiles,BccTo,ModuleID,TemplateName,TemplateID,DocID,DocType,SendNotification)
 SELECT DISTINCT 
 	ST.[Type],
 	1 as [SendEmail],  
@@ -1805,7 +1809,8 @@ SELECT DISTINCT
 	DT.UniqueTemplateName as TemplateName,
 	DT.ID,
 	T.TriggerID,
-	T.DocType
+	T.DocType,
+	0 as [SendNotification]
 FROM @Trigger T
 JOIN (SELECT * FROM @ProcessFlow) P
 ON T.ID = P.ID
@@ -1900,11 +1905,11 @@ WHERE PF.SendEmail = 1
 AND isnull(ST.Email,'') like '%@%.%' OR P.BCCTo LIKE '%@%.%'
 
 
-INSERT INTO @MessageList (MessageType,SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService, CreatedByUserID, AttachDocument, AttachmentFiles,BccTo,ModuleID,TemplateName,TemplateID,DocID,DocType)
+INSERT INTO @MessageList (MessageType,SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService, CreatedByUserID, AttachDocument, AttachmentFiles,BccTo,ModuleID,TemplateName,TemplateID,DocID,DocType,SendNotification)
 SELECT  ST.[Type],1 as [SendEmail],  0 as [SendSMS],  0 as [SendWhatsApp], ST.Email  as [SendTo], @FromDisplayName as [SentFrom],
 P.MessageSubject as MessageSubject, P.MessageBody, @CUrrentDate as DateCreated, PF.SendViaService,@TriggerUserID as CreatedByUserID, P.AttachDocument as AttachDocument,
 '' as AttachmentFiles,
-P.BCCTo,P.ModuleID,DT.UniqueTemplateName as TemplateName,DT.ID,T.TriggerID,T.TriggerArea
+P.BCCTo,P.ModuleID,DT.UniqueTemplateName as TemplateName,DT.ID,T.TriggerID,T.TriggerArea,0 as [SendNotification]
 FROM @Trigger T
 JOIN (SELECT * FROM @ProcessFlow) P
 ON T.ID = P.ID
@@ -1922,10 +1927,10 @@ WHERE PF.SendEmail = 1 AND ISNULL(P.NotifyLinkedTicket,0) = 1
 AND ST.Email IS NOT NULL AND (isnull(ST.Email,'') like '%@%.%' OR P.BCCTo LIKE '%@%.%')
 
 --SMS
-INSERT INTO @MessageList (MessageType,SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService ,CreatedByUserID,ModuleID,TemplateName,TemplateID,DocID,DocType,AttachDocument,AttachmentFiles)
+INSERT INTO @MessageList (MessageType,SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService ,CreatedByUserID,ModuleID,TemplateName,TemplateID,DocID,DocType,AttachDocument,AttachmentFiles,SendNotification)
 SELECT ST.[Type],0 as [SendEmail],  1 as [SendSMS],  0 as [SendWhatsApp], ST.Cell  as [SendTo], null as [SentFrom],
 P.MessageSubject, P.SMSBody , @CUrrentDate, PF.SendViaService, @TriggerUserID ,
-P.ModuleID, SST.UniqueTemplateName as TemplateName,SST.ID,T.TriggerID,T.TriggerArea,0,''
+P.ModuleID, SST.UniqueTemplateName as TemplateName,SST.ID,T.TriggerID,T.TriggerArea,0,'',0 as [SendNotification]
 FROM @Trigger T
 JOIN (SELECT * FROM @ProcessFlow) P
 ON T.ID = P.ID
@@ -2012,6 +2017,21 @@ WHERE PF.SendSMS  = 1
 AND  len(isnull(ST.Cell,'')) > 9
 
 
+
+--Notification
+INSERT INTO @MessageList (MessageType,SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService ,CreatedByUserID,ModuleID,TemplateName,TemplateID,DocID,DocType,AttachDocument,AttachmentFiles,SendNotification)
+SELECT 14,0 as [SendEmail],  0 as [SendSMS],  0 as [SendWhatsApp], Convert(varchar(5),PF.ProcessFlowID) as [SendTo], null as [SentFrom],
+P.MessageSubject, P.SMSBody , @CUrrentDate, PF.SendViaService, @TriggerUserID ,
+P.ModuleID, SST.UniqueTemplateName as TemplateName,SST.ID,T.TriggerID,T.TriggerArea,0,'',1 as [SendNotification]
+FROM @Trigger T
+JOIN (SELECT * FROM @ProcessFlow) P
+ON T.ID = P.ID
+JOIN (SELECT * FROM ProcessFlow) PF
+ON P.ProcessFlowID = PF.ProcessFlowID
+LEFT JOIN DocumentTemplate SST
+ON PF.SMSTemplateID = SST.ID
+WHERE PF.IsNotificationToUser  = 1
+AND PF.SMSTemplateID IS NOT NULL
 
 --Whatsapp
 INSERT INTO @MessageList (MessageType,SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService ,CreatedByUserID,ModuleID,TemplateName,TemplateID,DocID,DocType,AttachDocument,AttachmentFiles)
