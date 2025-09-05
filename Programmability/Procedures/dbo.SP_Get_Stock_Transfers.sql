@@ -48,7 +48,7 @@ Note : Added StockID
  convert(varchar,DM.DateCompleted,111) as [DocumentDate],    
  DM.DocStatus as [DocumentStatus] ,DM.StockCode,DM.SerialNumber,
  DM.StockDescription as Description,
- DM.StockID
+ISNULL(DM.StockID,0) as [StockID]
  FROM EXPENDITURE_MASTER DM    
  LEFT JOIN (SELECT EntityID, AccountNum, Company FROM Entity) E     ON DM.ClientID = E.EntityID    
  LEFT JOIN (SELECT AssetID, SerialNo, StockID FROM AccAsset) A     ON DM.AssetID = A.AssetID    
