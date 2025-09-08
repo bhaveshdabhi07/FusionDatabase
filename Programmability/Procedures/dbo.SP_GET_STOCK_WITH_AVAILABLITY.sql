@@ -3,8 +3,14 @@ GO
 CREATE PROCEDURE [dbo].[SP_GET_STOCK_WITH_AVAILABLITY]
 (
 @UserID int,
-@Search varchar(5000)
+@Search varchar(5000),
+@ContainerID int = null
 )
+--Created by  :     
+--Created date  :      
+--Last modified by : Bhavesh Dabhi   
+--Last modified date: 2025/09/08    
+--Comments   : Added ContainerID filter
 AS
 
 DECLARE @UserStockTypes VARCHAR(1000) = (SELECT TOP 1 ISNULL(Producttypes,'') FROM USers WHERE UserID = @UserID)  
@@ -60,7 +66,7 @@ CROSS JOIN (SELECT top 1 UserID, Default_Customer, DefaultContainerID  FROM User
 --Get all containers that this user is allowed to see (based on division):  
 CROSS JOIN (SELECT Distinct LinklookupID, LinkedTo, Value, LinkedTo2 FROM LinkLookup where class = 'StockContainer' and LinkedTo in (SELECT divisionid from UserDivisions where userID = @UserID)) LLC  
 --Get all containers that this user is allowed to see (based on user limitations):  
-LEFT JOIN (SELECT * FROM UserContainers) UC  
+LEFT JOIN (SELECT * FROM UserContainers Where @ContainerID IS NULL OR ContainerID = @ContainerID) UC  
  ON U.UserID = UC.UserID AND LLC.LinkLookupID = UC.ContainerID   
 --Get a count to see if this user is actually limited to any containers:  
 LEFT JOIN (SELECT Count(UserContainerID) as [UserLimitedContainerCount] FROM UserContainers where UserID = @UserID) UCC  
@@ -74,5 +80,5 @@ where ISNULL(stk.IsHidden,0) != 1
 AND (@Search IS NULL OR stk.StockCode LIKE '%'+@Search+'%' OR stk.StockDescription LIKE '%'+@Search+'%')
 AND ((CharIndex(',' + convert(varchar, STK.StockType) + ',' ,  ',' + @UserStockTypes + ',') > 0) OR @UserStockTypes = '')  
 AND ((CharIndex(',' + convert(varchar, STK.StockID) + ',' ,  ',' + @UserStockSubTypes + ',') > 0) OR @UserStockSubTypes = '')  
-AND ((isnull(UCC.UserLimitedContainerCount,0) = 0  OR UC.UserContainerID is not null))   
+AND ((isnull(UCC.UserLimitedContainerCount,0) = 0  OR UC.UserContainerID is not null))
 GO
