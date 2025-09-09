@@ -214,8 +214,6 @@ or UserID = @UserID)))))A
 Where (@LeaveStatus is null or @LeaveStatus = '' OR (A.LeaveStatus IS NOT NULL AND CharIndex(',' + convert(varchar,A.LeaveStatus) +',' ,  ',' + @LeaveStatus + ',') > 0)) 
 
 
-IF(@LeaveStatus IS NULL OR @LeaveStatus = '')
-BEGIN
 Insert Into #LeaveList(LeaveID,UserID,DivID,JobDepartment,DateCreated,StartDate,NoDaysTaken,LeaveHours,Comments,
 FirstName,Surname,Username,LeaveTypeName,LeaveTypeColor,EmpNo,DivisionName,BusinessUnitName,PositionName,CountryName,StaffImage)
 select  
@@ -269,7 +267,7 @@ and (@IsAdmin =1 or ((lv.StaffID in
 (select usr.STaffID  from Users usr  
 where usr.UserID IN (select UserID from OnlineLeaveApproval where ForUserID = @UserID)  
 or UserID = @UserID))))
-END
+AND (ISNULL(@LeaveStatus,'') = '')
   
   
 if @Length = -1 Set @Length = 2147483647  
