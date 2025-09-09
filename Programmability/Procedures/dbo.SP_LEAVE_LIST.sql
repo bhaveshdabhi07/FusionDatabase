@@ -27,8 +27,8 @@ Begin
 --Created by : MUBIN SAIYED  
 --Created date : 2019/05/18  
 --Modified by : Freddy 
---Last modified : 2024/08/07  
---Comments    : Added Identity Seed to Temp Table
+--Last modified : 2025/09/09  
+--Comments    : Fixed the status filter issue
 
 
   
@@ -284,6 +284,7 @@ on l.Appr3 = ap3.StaffID
 where (@IsLeaveEffect is null OR 
 (@IsLeaveEffect=1 and LeaveHours>0) 
 OR (@IsLeaveEffect=0 and LeaveHours<0))
+ and (@LeaveStatus is null or @LeaveStatus = '' OR CharIndex(',' + convert(varchar,l.LeaveStatus ) +',' ,  ',' + @LeaveStatus + ',') > 0)
 
 select @Count AS 'RowCount',l.LeaveID,l.UserID,l.LeaveTypeID,l.PeriodTypeID,l.DivID,l.DateCreated,l.StartDate,l.EndDate,  
 l.NoDaysTaken,l.LeaveCycle,l.Comments,l.isGranted,l.JobPositionID,l.TimeSheet,l.LeaveProfileID,  
@@ -316,6 +317,7 @@ AND RSV.RoleID = @RoleID
 where (@IsLeaveEffect is null OR 
 (@IsLeaveEffect=1 and LeaveHours>0) 
 OR (@IsLeaveEffect=0 and LeaveHours<0)) 
+ and (@LeaveStatus is null or @LeaveStatus = '' OR CharIndex(',' + convert(varchar,l.LeaveStatus ) +',' ,  ',' + @LeaveStatus + ',') > 0)
 order by  
 CASE WHEN @SortBy = 1 AND @SortOrder = 'ASC'  
             THEN CountryName END ASC,  
