@@ -56,17 +56,14 @@ IMPORTANT NOTIFICATIONS
 ********************************************************************************************/
 INSERT INTO @Notifications  ([MessageType],[Message],[URL],[ListCount],[IsOverdue],[TempID])
 SELECT 
-'IMPORTANT NOTIFICATIONS', 'You have ' + convert(varchar,Count(m.MessagingID)) + ' important notifications',
+'IMPORTANT NOTIFICATIONS', 'You have ' + convert(varchar,Count(m.ID)) + ' important notifications',
 '' as [URL], 
-Count(m.MessagingID),
+Count(m.ID),
 0 as [IsOverdue],
 1
-FROM Messaging m
-join (select CAST(Value as int) as UserID,LinkedTo from SubLinkLookup t where Class = 'ProcessFlowNotificationTo') sl
-	on m.SendTo = sl.LinkedTo
-WHERE m.SendNotification = 1 
-AND ISNULL(m.IsSent,0) = 0
-AND sl.UserID = @UserID
+FROM SystemNotification m
+WHERE ISNULL(m.Dismissed,0) = 0
+AND m.ForUserID = @UserID
 
 /********************************************************************************************
 TIMESHEET MESSAGES

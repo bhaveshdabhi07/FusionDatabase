@@ -13,8 +13,8 @@ AS
 --Created by		:	   Bhavesh Dabhi
 --Created date      :      2021/06/24 13:10
 --Modified by		:      Bhavesh Dabhi
---Last modified     :      2025/01/10
---Comment			:	   Added StakeHolder field data to send emails
+--Last modified     :      2025/09/10
+--Comment			:	   Added notification processflow
 
 /*
 --SP Test Params
@@ -1782,7 +1782,8 @@ TemplateName varchar(max),
 TemplateID int,
 DocID bigint,
 DocType varchar(max),
-SendNotification bit
+SendNotification bit,
+ProcessFlowID int
 )
 
 DECLARE @FromDisplayName varchar(500)
@@ -2019,10 +2020,10 @@ AND  len(isnull(ST.Cell,'')) > 9
 
 
 --Notification
-INSERT INTO @MessageList (MessageType,SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService ,CreatedByUserID,ModuleID,TemplateName,TemplateID,DocID,DocType,AttachDocument,AttachmentFiles,SendNotification)
-SELECT 14,0 as [SendEmail],  0 as [SendSMS],  0 as [SendWhatsApp], Convert(varchar(5),PF.ProcessFlowID) as [SendTo], null as [SentFrom],
+INSERT INTO @MessageList (MessageType,SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService ,CreatedByUserID,ModuleID,TemplateName,TemplateID,DocID,DocType,AttachDocument,AttachmentFiles,SendNotification,ProcessFlowID)
+SELECT 14,0 as [SendEmail],  0 as [SendSMS],  0 as [SendWhatsApp], null as [SendTo], null as [SentFrom],
 P.MessageSubject, P.SMSBody , @CUrrentDate, PF.SendViaService, @TriggerUserID ,
-P.ModuleID, SST.UniqueTemplateName as TemplateName,SST.ID,T.TriggerID,T.TriggerArea,0,'',1 as [SendNotification]
+P.ModuleID, SST.UniqueTemplateName as TemplateName,SST.ID,T.TriggerID,T.TriggerArea,0,'',1 as [SendNotification],PF.ProcessFlowID
 FROM @Trigger T
 JOIN (SELECT * FROM @ProcessFlow) P
 ON T.ID = P.ID
