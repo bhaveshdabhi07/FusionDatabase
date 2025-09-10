@@ -57,6 +57,7 @@
   [SendToUser3] [bit] NULL DEFAULT (0),
   [SendToUser4] [bit] NULL DEFAULT (0),
   [SendToUser5] [bit] NULL DEFAULT (0),
+  [IsNotificationToUser] [bit] NOT NULL DEFAULT (0),
   CONSTRAINT [PK_ProcessFlow] PRIMARY KEY CLUSTERED ([ProcessFlowID])
 )
 ON [PRIMARY]

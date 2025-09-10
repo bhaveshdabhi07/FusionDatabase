@@ -15,16 +15,16 @@ CREATE Procedure [dbo].[SP_PROCESS_FLOW_LIST](
  BEGIN
 --Created by : MUBIN SAIYED
 --Created date : 2020/12/24
---Modified by : MUBIN SAIYED
---Last modified : 2023/05/10
---Comments    : 
+--Modified by : Bhavesh Dabhi
+--Last modified : 2025/09/04
+--Comments    : Added Notification Type Condition
 if @Length = -1 Set @Length = 2147483647  
 
 	select p.ProcessFlowID,p.TriggerArea,p.DivisionID,isnull(dv.Value,'All') Division,p.TriggerField,
 	p.TriggerValue,p.SendToCreator,p.SendToSupplier,p.SendToAssignee,p.SendToClient,p.SendToManager,
 	p.SendToClientManager,p.SendViaService,p.InActive,
 	iif(p.SendEmail=1,'Email,','')+iif(p.SendSMS=1,'SMS,','')+iif(p.SendAction=1,'Action,','')+
-	iif(p.SendReminder=1,'Reminder,','')+iif(p.SendEscalation=1,'Escalation,','')+iif(p.Iswhatsapp=1,'Whatsapp,','') ProcessFlowTypes
+	iif(p.SendReminder=1,'Reminder,','')+iif(p.SendEscalation=1,'Escalation,','')+iif(p.Iswhatsapp=1,'Whatsapp,','')+iif(p.IsNotificationToUser=1,'Notification,','') ProcessFlowTypes
 	into #ProcessFlow
 	from ProcessFlow p
 	left join Lookup dv on p.DivisionID=dv.LookupID
