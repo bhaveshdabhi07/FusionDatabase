@@ -97,7 +97,10 @@ SalesRegionName,
 TicketConfigStr,
 TicketManagerID,
 TicketManager,
-TicketManagerPicture
+TicketManagerPicture,
+AdditionalDate1,
+AdditionalDate2,
+AdditionalDate3
 from V_TICKET_LIST 
 Left join Lookup LDepartment on LDepartment.LookupID = V_TICKET_LIST.DepartmentID  where TicketID=@TicketID    
     
