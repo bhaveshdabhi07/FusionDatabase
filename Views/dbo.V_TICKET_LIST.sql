@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE   View [dbo].[V_TICKET_LIST]
+CREATE     View [dbo].[V_TICKET_LIST]
 as
 select 
 a.ticketID as TicketID ,
@@ -146,7 +146,10 @@ where sll.LinkedTo = a.ticketID AND sll.Class = 'TicketConfig'
 FOR XML PATH ('')), 1, 1, '') as TicketConfigStr,
 a.TicketManagerID,
 tman.Firstname + ' ' + ISNULL(tman.Surname,'') as TicketManager,
-tman.StaffPicture as TicketManagerPicture
+tman.StaffPicture as TicketManagerPicture,
+a.AdditionalDate1,
+a.AdditionalDate2,
+a.AdditionalDate3
 from Tickets a
 left join TicketMachine tm
    on a.ticketID = tm.TicketID

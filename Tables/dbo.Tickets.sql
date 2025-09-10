@@ -91,6 +91,9 @@
   [TicketSubTypeID] [int] NULL,
   [TicketSubSubTypeID] [int] NULL,
   [SalesRegionID] [int] NULL,
+  [AdditionalDate1] [datetime] NULL,
+  [AdditionalDate2] [datetime] NULL,
+  [AdditionalDate3] [datetime] NULL,
   CONSTRAINT [PK_Tickets] PRIMARY KEY CLUSTERED ([ticketID])
 )
 ON [PRIMARY]
