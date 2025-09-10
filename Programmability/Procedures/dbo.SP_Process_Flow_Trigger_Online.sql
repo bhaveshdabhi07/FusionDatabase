@@ -1334,11 +1334,12 @@ IF lower(@TriggerArea) = 'onboarding'
 BEGIN
 INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes])
 SELECT DISTINCT @TriggerArea, O.StaffDetailID, @TriggerField, @TriggerValue, @TriggerUserID,
-O.DivID , NULL , NULL , null , null,
+isnull(od.DivisionID,sd.DepartmentID) , NULL , NULL , null , null,
 O.AssignedTo as [AssigneeID],O.StaffDetailID as [CreatorUserID], UM.UserID  as [ManagerUserID],
 (CASE WHEN @EnableProject = 'TRUE' THEN sm.UserID ELSE nu.UserID END) as [ClientManagerUserID],
 'frmStaffOnboarding', NULL, LS.Value as [Status], LT.Value as [Type], NULL
 FROM Onboarding O
+LEFT JOIN StaffDetails sd on o.StaffDetailID = sd.StaffDetailsID
 LEFT JOIN OnboardJobDeparment od on O.DepartmentID = od.OnboardJobDepID
 LEFT JOIN OnboardSiteManager osm on od.OnboardJobDepID = osm.DepartmentID
 LEFT JOIN Users sm on osm.StaffID = sm.StaffID
