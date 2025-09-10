@@ -26,9 +26,9 @@ AS
 Begin  
 --Created by : MUBIN SAIYED  
 --Created date : 2019/05/18  
---Modified by : Freddy 
+--Modified by : Bhavesh Dabhi 
 --Last modified : 2024/08/07  
---Comments    : Added Identity Seed to Temp Table
+--Comments    : Exclude payouts on status filters
 
 
   
@@ -211,7 +211,7 @@ and (@IsAdmin =1 or ((UserID in
 (select usr.STaffID  from Users usr  
 where usr.UserID IN (select UserID from OnlineLeaveApproval where ForUserID = @UserID)  
 or UserID = @UserID)))))A  
-Where (@LeaveStatus is null or @LeaveStatus = '' OR CharIndex(',' + convert(varchar,A.LeaveStatus ) +',' ,  ',' + @LeaveStatus + ',') > 0) 
+Where (@LeaveStatus is null or @LeaveStatus = '' OR (A.LeaveStatus IS NOT NULL AND CharIndex(',' + convert(varchar,A.LeaveStatus) +',' ,  ',' + @LeaveStatus + ',') > 0)) 
 
 
 Insert Into #LeaveList(LeaveID,UserID,DivID,JobDepartment,DateCreated,StartDate,NoDaysTaken,LeaveHours,Comments,
@@ -267,6 +267,7 @@ and (@IsAdmin =1 or ((lv.StaffID in
 (select usr.STaffID  from Users usr  
 where usr.UserID IN (select UserID from OnlineLeaveApproval where ForUserID = @UserID)  
 or UserID = @UserID))))
+AND (ISNULL(@LeaveStatus,'') = '')
   
   
 if @Length = -1 Set @Length = 2147483647  
