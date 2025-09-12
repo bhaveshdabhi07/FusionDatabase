@@ -157,7 +157,7 @@ AND Charindex(',' + @ClientCategory, ',' + convert(varchar,Isnull([cat].lookupid
    UNION ALL
 
 --Actual Cost Of Sales
-SELECT
+SELECT Distinct
 isnull(DMPrev3.DocID, isnull(DMPrev2.DocID, isnull(DMPrev1.DocID, SC.DocID))) as [DocID],
 SC.LineID,
 DM.Entityid,
@@ -200,12 +200,12 @@ LEFT JOIN (SELECT * FROM AccStockControlValuation) SCV
 ON SC.StockControlID = SCV.StockControlID
 LEFT JOIN (SELECT DocID, DocNo, DocType, DocStatus, DateCompleted, UseEC,Entityid,DivisionID,ROE,clientpo, Memo, Currency,SalesRepID, PreviousDocID  FROM DEBTOR_MASTER) DM
 ON SC.DocID = DM.DocID AND SC.DocType = DM.DocType
-LEFT JOIN (SELECT DocID, PreviousDocID, DocNo, DocType, ClientPO, DateCompleted FROM DEBTOR_MASTER  WHERE docType = 'Invoice' ) DMPrev1
-ON (isnull(DM.PreviousDocID,0) = isnull(DMPrev1.docid,-1))
-LEFT JOIN (SELECT  DocID, PreviousDocID, DocNo, DocType, ClientPO, DateCompleted FROM DEBTOR_MASTER  WHERE docType = 'Invoice'  AND isnull(PreviousDocID,0) <> 0) DMPrev2
-ON DM.DocID = DMPrev2.PreviousDocID
-LEFT JOIN (SELECT  DocID, PreviousDocID, DocNo, DocType, ClientPO, DateCompleted FROM DEBTOR_MASTER  WHERE docType = 'Invoice' AND isnull(PreviousDocID,0) <> 0  ) DMPrev3
-ON (isnull(DM.PreviousDocID,0) = isnull(DMPrev3.PreviousDocID,-1))
+LEFT JOIN (SELECT DM.DocID, DM.PreviousDocID, DM.DocNo, DM.DocType, DM.ClientPO, DM.DateCompleted, DD.StockID as StockID FROM DEBTOR_MASTER DM Left Join Debtor_Detail DD ON DM.DocID = DD.DocID  WHERE docType = 'Invoice') DMPrev1
+ON (isnull(DM.PreviousDocID,0) = isnull(DMPrev1.docid,-1)) AND SC.StockID = DMPrev1.StockID
+LEFT JOIN (SELECT  DM.DocID, DM.PreviousDocID, DM.DocNo, DM.DocType, DM.ClientPO, DM.DateCompleted, DD.StockID as StockID FROM DEBTOR_MASTER DM Left Join Debtor_Detail DD ON DM.DocID = DD.DocID  WHERE docType = 'Invoice'  AND isnull(PreviousDocID,0) <> 0) DMPrev2
+ON DM.DocID = DMPrev2.PreviousDocID AND SC.StockID = DMPrev2.StockID
+LEFT JOIN (SELECT  DM.DocID, DM.PreviousDocID, DM.DocNo, DM.DocType, DM.ClientPO, DM.DateCompleted, DD.StockID as StockID FROM DEBTOR_MASTER DM Left Join Debtor_Detail DD ON DM.DocID = DD.DocID  WHERE docType = 'Invoice' AND isnull(PreviousDocID,0) <> 0) DMPrev3
+ON (isnull(DM.PreviousDocID,0) = isnull(DMPrev3.PreviousDocID,-1))  AND SC.StockID = DMPrev3.StockID
 LEFT JOIN (SELECT DocID, LineID, AssetID,SupplierID, PriceCategoryID  FROM DEBTOR_DETAIL) DD
 ON Sc.DocID = DD.DocID AND SC.LineID = DD.LineID  
 LEFT JOIN (SELECT StockID, JournalID,StockCode, StockDescription,StockType,SubTypeID FROM AccStock) STK

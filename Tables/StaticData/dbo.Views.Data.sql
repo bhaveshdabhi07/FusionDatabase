@@ -6100,7 +6100,7 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
   S.sTel AS [Next Of Kin Tel],
   S.SCell AS [Next Of Kin Cell],
   S.sEmail AS [Next Of Kin Email],
-  S.Relation AS [Next Of Kin Relationship],
+  S.Relationship AS [Next Of Kin Relationship],
   S.sName2 AS [Next Of Kin Name 2],
   S.sSurname2 AS [Next Of Kin Surname 2],
   S.sCell2 AS [Next Of Kin Cell 2],
@@ -6249,7 +6249,7 @@ LEFT JOIN Lookup LTL ON LTL.LookupID = S.Title
 LEFT JOIN Lookup LBN ON LBN.LookupID = S.BankID
 LEFT JOIN LinkLookup SUBD ON SUBD.LinkLookUpID = S.SubJobDepartment
 {where}
-ORDER BY surname', 0, '2025-08-19 14:55:41.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
+ORDER BY surname', 0, '2025-08-29 09:49:01.000', 0, 0, 1, 'FUSIONDEV', 'StuartP')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (142, N'qf_Staff', N'', N'SELECT
  staffid,isnull(ltrim(rtrim(firstname)),'''') + '' '' + isnull(ltrim(rtrim(surname)),'''') AS [Name],Staffnum as [Staff Number]
 FROM staff S
@@ -15071,7 +15071,8 @@ SELECT -18, ''OPENING BALANCE''
 ON STK.JournalID = L.LookupID
 WHERE SC.DocType = ''Stock Transfer''
 AND SC.AdjustDate between @StartDate and @EndDate', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (342, N'cv_Acc_GL_General_Journal', N'', N'SET NOCOUNT ON 
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (342, N'cv_Acc_GL_General_Journal', N'', N'--cv_Acc_GL_General_Journal
+SET NOCOUNT ON 
 SET ANSI_WARNINGS OFF
 
 SELECT 
@@ -15142,7 +15143,7 @@ HAVING round(cast(sum(isnull(G.Dr,0)) as money) - cast(sum(isnull(G.Cr,0)) as mo
 SET NOCOUNT OFF
 SET ANSI_WARNINGS ON
 
-', 0, '2023-03-27 13:17:50.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
+', 0, '2025-09-12 09:52:32.000', 0, 0, 1, 'FUSIONDEV', 'StuartP')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (343, N'DELETE_cv_Acc_GL_STOCKMOVEMENT', N'', N'--*******************************************************************************************************************************************
 --Stock Takes********************************************************************************************************************************
 --*******************************************************************************************************************************************
@@ -20981,6 +20982,8 @@ FROM (
     AND isnull(LAM.Currency,'''')  = @Currency
     AND (LAD.DivisionID = @DivisionID OR @Divisionid = 0)
     AND LAD.AdjustDate <= @EndDate
+	AND ((LAD.IsFromAccount = 1 AND ISNULL(LAM.IsInterLedgerTransfer,0) = 1))
+
 
     
     UNION ALL
@@ -21052,7 +21055,7 @@ Update #StatTran SET Outstanding = [Total Incl. VAT] where Document = ''Opening 
 
 
 SET ANSI_WARNINGS ON
-SET NOCOUNT OFF', 0, '2023-08-23 17:28:22.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
+SET NOCOUNT OFF', 0, '2025-09-03 20:13:19.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (401, N'cv_Acc_Creditor_Statement_Transbk', N'', N'Declare @StartDate as datetime
 Declare @EndDate as datetime
 Declare @Entityid as bigint 
@@ -122734,7 +122737,7 @@ FROM
 	LEFT JOIN (SELECT DocID, Attentionof, NoOfRepeats, LimitRepeats  FROM BILLING_MASTER ) BM
 		ON BD.DocID = BM.DocID 
 	LEFT JOIN (SELECT DD.MultiBillingLineID, DD.StockID, DD.Comments, DD.GroupName , Count(DM.DocID) as [NoOfRepeats] FROM DEBTOR_MASTER DM 
-				LEFT JOIN (Select   StockID, DocID, Comments, GroupName, MultiBillingLineID FROM DEBTOR_DETAIL WHERE Qty >0) DD
+				LEFT JOIN (Select   StockID, DocID, Comments, ISNULL(GroupName,'''') as [GroupName], MultiBillingLineID FROM DEBTOR_DETAIL WHERE Qty >0) DD --wrapped Groupname in ISNULL as it was causing duplicates, but I believe there is a reason we never did this
 				ON DM.DocID = DD.DocID
 				WHERE DM.DocType = (SELECT Top 1 DocType FROM DEBTOR_MASTER where DocID = @DocID )
 				AND DD.MultiBillingLineID is not null
@@ -123280,7 +123283,7 @@ END
 
 
 DROP TABLE #Temp
-SET NoCount OFF', 0, '2024-11-26 06:27:37.000', 0, 0, 1, 'FUSIONDEV', 'YogeshA')
+SET NoCount OFF', 0, '2025-08-28 11:58:01.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1698, N'cv_Acc_RPT_JobReconExpenseClaims', N'', N'--cv_Acc_RPT_JobReconExpenseClaims
 SET ANSI_WARNINGS OFF
 SET NOCOUNT ON
@@ -133482,7 +133485,7 @@ SELECT OPT.* FROM
 	SELECT ''Show GL Effect'', 0, 0, ''frmAccCreditorCreditNote'', 0 UNION ALL 
 	SELECT ''Select Stock Group'', 0, 0, ''frmAccCreditorCreditNote'', 0 UNION ALL 
 	SELECT ''Export Line Items'', 0, 0, ''frmAccCreditorCreditNote'', 0 UNION ALL 
-        SELECT ''Link To Document'', 0, 0, ''frmAccCreditorCreditNote'', 0 UNION ALL 
+        --SELECT ''Link To Document'', 0, 0, ''frmAccCreditorCreditNote'', 0 UNION ALL 
 	SELECT ''Scan Serial Numbers'', 0, 0, ''frmAccCreditorCreditNote'', 0 UNION ALL 
 	SELECT ''Set List View'', 0, 0, ''frmAccCreditorCreditNote'', 0 UNION ALL 
 	SELECT ''Set Batch Numbers'', 0, 0, ''frmAccCreditorCreditNote'', 0 UNION ALL 
@@ -133540,7 +133543,7 @@ SELECT OPT.* FROM
 	SELECT ''New Inter-Ledger Transfer'', NULL, 0, ''frmAccCreditorsManNew'', 7 UNION ALL 
 	SELECT ''New Goods Returned Note'', NULL, 0, ''frmAccCreditorsManNew'', 8 UNION ALL 
 	SELECT ''Add Note'', 0, 0, ''frmAccDebtorCreditNote'', 0 UNION ALL 
-	SELECT ''Link To Document'', 0, NULL, ''frmAccDebtorCreditNote'', 0 UNION ALL 
+	--SELECT ''Link To Document'', 0, NULL, ''frmAccDebtorCreditNote'', 0 UNION ALL 
         SELECT ''Export Line Items'', 0, 0, ''frmAccDebtorCreditNote'', 0 UNION ALL 
 	SELECT ''Inter-Division Document Copy'',0, 0, ''frmAccDebtorCreditNote'', 0 UNION ALL 
 	SELECT ''Select Batch No.'', 0, NULL, ''frmAccDebtorCreditNote'', 0 UNION ALL 
@@ -134251,6 +134254,8 @@ DELETE FROM CRMSetupOptionsAcc  WHERE FormName = ''frmAccCreditorOrder''
 DELETE FROM CRMSetupOptionsAcc  WHERE FormName = ''frmAccCreditorPurchaseOrder''
 DELETE FROM CRMSetupOptionsAcc  WHERE FormName = ''frmAccReceiptStock''
 DELETE FROM CRMSetupOptionsAcc  WHERE [OptionName] = ''Set Batch Numbers'' AND FormName = ''frmAccReturnStockOptions''
+DELETE FROM CRMSetupOptionsAcc  WHERE [OptionName] = ''Link To Document'' AND FormName = ''frmAccDebtorCreditNote''
+DELETE FROM CRMSetupOptionsAcc  WHERE [OptionName] = ''Link To Document'' AND FormName = ''frmAccCreditorCreditNote''
 
 --Clear out any duplicates:
 DELETE FROM CRMSetupOptionsAcc WHERE AccOptionID in (SELECT MAX(AccOptionID)  FROM CRMSetupOptionsAcc Group By ltrim(rtrim(upper(OptionName))), ltrim(rtrim(Upper(FormName ))) HAVING Count(OptionName) > 1)
@@ -134258,7 +134263,7 @@ DELETE FROM CRMSetupOptionsAcc WHERE AccOptionID in (SELECT MAX(AccOptionID)  FR
 UPDATE CRMSetupOptionsAcc SET isComplete = 0 WHERE OptionName like ''Inter-Division%''
 
 INSERT INTO dbo.CRMSetup (Description, Variable, Selected, custValue, ExpireDate, FormName)
-VALUES (''GenAccSettings'', ''CalculateUsingStandardCost'', 0, NULL, NULL, NULL)', 0, '2025-07-10 12:06:11.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+VALUES (''GenAccSettings'', ''CalculateUsingStandardCost'', 0, NULL, NULL, NULL)', 0, '2025-09-08 10:58:15.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1778, N'cv_Acc_Compare_Ordered_vs_Received', N'', N'DECLARE @DocID as BigInt
 SET @DocID  = {docid}
 
@@ -140013,9 +140018,16 @@ DECLARE @BillSat bit
 DECLARE @BillSun bit
 DECLARE @BillPub bit
 DECLARE @BillHalf bit
+DECLARE @AltGlID Int
+DECLARE @AltGlCode varchar(255)
+DECLARE @AltGlDesc varchar(255)
+
 SET @DocID =  {docid}
 SET @Start =  ''{datefrom}''
 SET @End =  ''{dateto}''
+SET @AltGlID = (SELECT ISNULL(custValue,0) FROM CRMSetup WHERE Variable = ''AltHiredItemGLCodeID'')
+SET @AltGlCode = (SELECT ISNULL(GLCode,'''') FROM AccGLCode WHERE GlCodeID = @AltGlID)
+SET @AltGlDesc = (SELECT ISNULL(L.Value,'''') FROM AccGLCode GL LEFT JOIN Lookup L ON L.LookupID = GL.GLCategoryID WHERE GL.GlCodeID = @AltGlID)
 
 SET NoCount ON
 
@@ -140029,9 +140041,12 @@ SET @BillHalf = (SELECT Top 1 isnull(isHalfDay,0) FROM Projects WHERE ProjectID 
 --Rental Items
 SELECT 
 	CD.LineID,
-	CD.StockID, 
-	CD.StockCode, 
-	CD.StockDescription, 
+	CASE WHEN @AltGlID = 0 THEN CD.StockID ELSE (@AltGlID * -1) END AS [StockID],
+	--CD.StockID, 
+	ISNULL(@AltGlCode,CD.StockCode) AS [StockCode],
+	--CD.StockCode, 
+	ISNULL(@AltGlDesc,CD.StockDescription) AS [StockDescription],
+	--CD.StockDescription, 
 	CD.Qty as [OriginalQty],
 	CR.Qtys, 
 	CD.PriceCategoryID, 
@@ -140042,7 +140057,8 @@ SELECT
 	CD.Tax, 
 	CD.MarkupPerc, 
 	0 as [WastePerc], 
-	CD.Comments, 
+	CASE WHEN @AltGlID = 0 THEN CD.Comments ELSE (convert(varchar, CD.StockCode) + ISNULL('' - '' + CD.StockDescription,'''') + ISNULL('' - '' + CD.Comments,'''')) END as [Comments], 
+	--CD.Comments,
 	CD.ContainerID, 
 	''Rentals'' as [GroupName], 
 	CD.[Rank],  
@@ -140165,7 +140181,7 @@ AND isnull(AccDocID,0) < 1
 
 Order by [Rank]
 
-SET NoCount  OFF', 0, '2023-10-03 14:43:30.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+SET NoCount  OFF', 0, '2025-09-05 14:30:44.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1829, N'cv_Bank_Account_Export', N'', N'
 SELECT [Description],[Account No.],[Type],Bank,Branch,[Code],[Default],[User] FROM 
     (
@@ -165118,6 +165134,18 @@ Left Join Debtor_Master DM
 ON PDD.OriginDocID = DM.DocID
 AND PDD.OriginDocType = DM.DocType
 Where PDD.DocID = {docID}) A', 0, '2025-08-07 11:33:57.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
+GO
+SET IDENTITY_INSERT dbo.Views OFF
+GO
+SET IDENTITY_INSERT dbo.Views ON
+GO
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2119, N'cv_Stock_Take_Duplicate_SN_Check', N'', N'WITH cte AS 
+(
+    SELECT StockID,SerialNumber, ROW_NUMBER() OVER (PARTITION BY StockID,SerialNumber ORDER BY SerialNumber DESC) AS rn
+    FROM AccStockTake WHERE DocID = {docid}
+)
+SELECT * FROM cte
+WHERE rn > 1;', 0, '2025-09-08 11:57:19.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 GO
 SET IDENTITY_INSERT dbo.Views OFF
 GO
