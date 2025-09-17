@@ -1,12 +1,11 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-create procedure [dbo].[sp_test]
+CREATE procedure [dbo].[sp_test]
 as
 begin
 
     insert into entity(Company) 
-        values ('BBD') -- put values here (from parameters?)
+        values ('BBD1') -- put values here (from parameters?)
 
     insert into EntityContact(EntityID, FirstName, Surname, Email)
         values (SCOPE_IDENTITY(), 'Ntombi', 'Sikhosana', 'sikh.kayise@gmail.com')  -- put other values here (from parameters?)
