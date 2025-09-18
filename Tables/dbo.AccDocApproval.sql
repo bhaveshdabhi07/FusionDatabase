@@ -6,6 +6,9 @@
   [Approver2ID] [int] NULL,
   [Approver3ID] [int] NULL,
   [DateApproved] [datetime] NULL,
+  [Appr1] [bit] NULL,
+  [Appr2] [bit] NULL,
+  [Appr3] [bit] NULL,
   CONSTRAINT [PK__AccDoc__9F8B095040110E2A] PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
