@@ -26,9 +26,9 @@ AS
 Begin  
 --Created by : MUBIN SAIYED  
 --Created date : 2019/05/18  
---Modified by : Bhavesh Dabhi 
---Last modified : 2024/08/07  
---Comments    : Exclude payouts on status filters
+--Modified by : Hemendra Vanpariya 
+--Last modified : 2025/09/17  
+--Comments    : added PeriodTypeID column to payout
 
 
   
@@ -215,7 +215,8 @@ Where (@LeaveStatus is null or @LeaveStatus = '' OR (A.LeaveStatus IS NOT NULL A
 
 
 Insert Into #LeaveList(LeaveID,UserID,DivID,JobDepartment,DateCreated,StartDate,NoDaysTaken,LeaveHours,Comments,
-FirstName,Surname,Username,LeaveTypeName,LeaveTypeColor,EmpNo,DivisionName,BusinessUnitName,PositionName,CountryName,StaffImage)
+FirstName,Surname,Username,LeaveTypeName,LeaveTypeColor,EmpNo,DivisionName,
+BusinessUnitName,PositionName,CountryName,StaffImage,PeriodTypeName,ActualLeaveDays)
 select  
 lv.LeavePayoutID,  
 lv.StaffID,  
@@ -236,7 +237,9 @@ div.Value as DivisionName,
 bu.Value as BusinessUnitName,  
 po.Value as PositionName,  
 ctry.Value as CountryName,  
-sf.StaffPicture as StaffImage
+sf.StaffPicture as StaffImage,
+lvper.LeavePeriod as PeriodTypeName,
+ISNULL(lv.NoOfDaysPaidOut,0) as ActualLeaveDays
 from LeavePayout lv  
 join Staff sf  
 on lv.StaffID = sf.StaffID  
@@ -252,6 +255,8 @@ left join Lookup ctry
 on lpd.CountryID = ctry.LookupID  
 left join LeaveType lvt  
 on lv.LeaveTypeID = lvt.LeaveTypeID 
+left join LeavePeriod lvper  
+on lv.PeriodTypeID = lvper.LeavePeriodID 
 where sf.isActive='true'  
 AND (@DateFrom IS NULL OR CAST(lv.PayoutDate as date) >= CAST(@DateFrom as date))  
 and (@DateTo IS NULL OR CAST(lv.PayoutDate as date) <= CAST(@DateTo as date))  

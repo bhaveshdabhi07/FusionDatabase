@@ -13,7 +13,12 @@
   [PayrollItemID] [bigint] NULL,
   [EarningID] [bigint] NULL,
   [DeductionID] [bigint] NULL,
+  [PeriodTypeID] [int] NULL,
   CONSTRAINT [PK_LeavePayout] PRIMARY KEY CLUSTERED ([LeavePayoutID])
 )
 ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[LeavePayout]
+  ADD CONSTRAINT [FK_LeavePayout_PeriodTypeID] FOREIGN KEY ([PeriodTypeID]) REFERENCES [dbo].[LeavePeriod] ([LeavePeriodID])
 GO
