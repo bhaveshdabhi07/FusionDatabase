@@ -1,9 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
-
 CREATE PROCEDURE [dbo].[SP_GetMessages_Details_Claims]
 (@StaffID int)
 as
@@ -11,8 +7,9 @@ as
 
 --Created by         :      Freddy Schlechter
 --Created date             :      2019/05/14 19:26
---Last modified by   :      Bahvesh Dabhi
---Last modified            :      2019/05/15 19:26
+--Last modified by   :       Hemendra Vanpariya
+--Last modified            :     2025/09/12
+-- commenta	           :   Change Total Logic
 
 SELECT 
 	EM.DocID,
@@ -20,7 +17,7 @@ SELECT
 	S.StaffPicture as StaffPic,
 	AST.StockCode + '-' + AST.StockDescription AS StockCode,
 	EM.ActualClaimDate AS ActualClaimDate,
-	ISNULL((EM.PriceEx * EM.Qty) * EM.Tax,0) AS Total,
+	(ROUND((EM.CostPriceEx) * ((100 +EM. Tax) / 100),2) * EM.qty) AS Total,
 	'Pending' AS DocStatus,
 	(select StatusColor from StatusViewColumn svc join Lookup l on svc.StatusID = l.LookupID where l.Class = 'ClaimStatus' AND svc.ClassType = 'ClaimStatus' AND svc.isListStatus = 1 AND l.Value = EM.DocStatus AND (svc.UserID = (select UserID from Users where StaffID = @StaffID) OR svc.RoleID = (select UserlevelID from Users where StaffID = @StaffID))) as [StatusColor]
 FROM EXPENDITURE_MASTER EM
