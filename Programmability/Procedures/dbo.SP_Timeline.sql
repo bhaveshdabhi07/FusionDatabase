@@ -33,7 +33,8 @@ CREATE PROCEDURE [dbo].[SP_Timeline]
 @Start int = 0,
 @Length int = -1,
 @StockTransferID int = null,
-@AppointmentID int = null
+@AppointmentID int = null,
+@RiskRegisterID int = null
 )  
 AS  
 /***************************************************************************  
@@ -236,6 +237,7 @@ END as ModuleDetails,
    AND(@ClaimID is NUll OR @ClaimID = -1)
    AND(@IsotopeItemID is NUll OR @IsotopeItemID = -1)
    AND(@InvoiceID is NUll OR @InvoiceID = -1)
+   AND(@RiskRegisterID is NUll OR @RiskRegisterID = -1)
 
   UNION ALL  
                             
@@ -328,6 +330,7 @@ END as ModuleDetails,
    AND(@IsotopeItemID is NUll OR @IsotopeItemID = -1)
 AND(@fleetID is NUll OR @fleetID = -1)
   AND(@InvoiceID is NUll OR @InvoiceID = -1)
+  AND(@RiskRegisterID is NUll OR @RiskRegisterID = -1)
                             
   UNION ALL  
                             
@@ -417,6 +420,7 @@ END as ModuleDetails,
    AND(@IsotopeItemID is NUll OR @IsotopeItemID = -1)
 AND(@fleetID is NUll OR @fleetID = -1)
   AND(@InvoiceID is NUll OR @InvoiceID = -1)
+  AND(@RiskRegisterID is NUll OR @RiskRegisterID = -1)
 
   UNION ALL  
                             
@@ -562,6 +566,7 @@ END as ModuleDetails,
   AND(@LeaveID is NUll OR @LeaveID = -1)
    AND(@ClaimID is NUll OR @ClaimID = -1)
      AND(@IsotopeItemID is NUll OR @IsotopeItemID = -1)
+	 AND(@RiskRegisterID is NUll OR @RiskRegisterID = -1)
 
   UNION ALL  
   
@@ -694,6 +699,77 @@ UNION ALL
   left join Staff s  
    on u.StaffID = s.StaffID  
   WHERE l.TaskBillingID = @TaskBillingID  
+
+  UNION ALL
+
+  select  
+   CONVERT(varchar, l.ID) + '##StatusLog' AS [key],  
+   l.UserID,  
+   null as EntityID,  
+   '' as Company,  
+   null as EntityContactID,  
+   '' AS EntityContactIDStr,  
+   'StatusLog' AS Expr1,  
+   null as Looup,  
+   '' AS SubSubType,
+   u.UserID as CreatedBy,  
+   isnull(l.OldValue,'-') + ' => ' + isnull(l.NewValue,'-') AS Description, '' AS Subject, l.Date as DateCreated, l.Date as Expr4,  
+   isnull(l.OldValue,'-') + ' => ' + isnull(l.NewValue,'-') AS Expr6,  
+   null as DivID,  
+   U.FirstName + ' ' + U.Surname AS  Created_By,  
+   l.UserID as AssignedTo,  
+   0 AS Perc,  
+   l.ID AS ID,  
+   l.Date AS StartDate,  
+   l.Date AS EndDate,  
+   '' as LeadName,  
+   '' as DealName,  
+   '' as Location,  
+   '' as Comments,
+   '' as ModifiedBy,
+   '' as ModuleDetails,
+'' as ResolutionMethod
+  from RiskRegister_Log l  
+  Left Join Users u  
+   on l.UserID = u.UserID  
+  WHERE l.RiskRegisterID = @RiskRegisterID  
+
+    UNION ALL --RISK CREATED--  
+  
+  select  
+   CONVERT(varchar, cm.RiskRegisterID) + '##RiskCreated' AS [key],  
+   cm.CreatedBy as UserID,  
+   null as EntityID,  
+   '' as Company,  
+   null as EntityContactID,  
+   '' AS EntityContactIDStr,  
+   'RiskCreated' AS Expr1,  
+   '' as Looup,  
+   '' AS SubSubType,
+   ur.UserID as CreatedBy,  
+   'Created Risk('+CONVERT(varchar, cm.RiskRegisterID)+')' AS Description,  
+   '' AS Subject,  
+   cm.DateCreated as DateCreated,  
+   cm.DateCreated as Expr4,    
+   '' AS Expr6,  
+   null as DivID,  
+   ur.Firstname + ' ' + ur.Surname AS  Created_By,  
+   null as AssignedTo,  
+   0 AS Perc,  
+   cm.RiskRegisterID AS ID,    
+   cm.DateCreated AS StartDate,    
+   cm.DateCreated AS EndDate,  
+   '' as LeadName,  
+   '' as DealName,  
+   '' as Location,  
+   '' as Comments,
+   '' as ModifiedBy,
+   '' as ModuleDetails,
+'' as ResolutionMethod
+  from RiskRegister cm  
+  LEFt JOIn Users ur  
+   on (cm.CreatedBy= ur.UserID)  
+  WHERE cm.RiskRegisterID = @RiskRegisterID
   
   UNION ALL --DEAL QUOTE CREATED--  
   
@@ -1985,6 +2061,7 @@ rm.Value ResolutionMethod
   AND (@ClaimID is NUll OR @ClaimID = -1)
   AND (@IsotopeItemID is NUll OR @IsotopeItemID = -1)
   AND (@InvoiceID is NUll OR ed.InvoiceID = @InvoiceID)
+  AND (@RiskRegisterID is NUll OR ed.RiskRegisterID = @RiskRegisterID)
 
 Union All  
   
@@ -2215,7 +2292,8 @@ UNION ALL
    (@Module = 'Stock' AND e.ModuleName = 'Stock' AND e.DocID = @EntityId) OR
    (@Module = 'Project' AND e.ModuleName = 'Project' AND e.DocID = @ProjectID) OR
    (@Module = 'Fleet' AND e.ModuleName = 'Fleet' AND e.DocID = @fleetID) OR
-   (@Module = 'Client' AND e.ModuleName = 'Client' AND e.DocID = @EntityId)
+   (@Module = 'Client' AND e.ModuleName = 'Client' AND e.DocID = @EntityId) OR
+    (@Module = 'RiskRegister' AND e.ModuleName = 'RiskRegister' AND e.DocID = @RiskRegisterID)
   UNION ALL  
   
   select  
