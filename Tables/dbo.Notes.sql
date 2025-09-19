@@ -42,6 +42,7 @@
   [EmailLogID] [int] NULL,
   [ChecklistTemplateID] [int] NULL,
   [EntityDocumentID] [int] NULL,
+  [CreditorDocID] [int] NULL,
   CONSTRAINT [PK_Notes] PRIMARY KEY CLUSTERED ([NoteID])
 )
 ON [PRIMARY]
