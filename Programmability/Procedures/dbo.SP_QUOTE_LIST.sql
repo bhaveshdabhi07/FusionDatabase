@@ -44,9 +44,9 @@ CREATE PROCEDURE [dbo].[SP_QUOTE_LIST](
 AS      
 --Created by : BHAVESH DABHI      
 --Created date : 2019/07/26      
---Modified by : Bhavesh Dabhi    
---Last modified : 2025/06/20      
---Comments    : Added Order Type in the list and filter
+--Modified by : Hemendra Vanpariya 
+--Last modified : 2025/09/19     
+--Comments    : Added condition  to get congifure division by userid
 BEGIN      
       
 if @Length = -1 Set @Length = 9223372036854775807      
@@ -368,6 +368,7 @@ left join (Select EntityID, ProjectID, CEDocID From Projects) p
 on qtmaster.DocID = p.CEDocID       
 where ISNULL(qtmaster.Archived,0) = 0 AND      
 QStatus.Class = 'QuoteStatus' AND      
+  (@IsAdmin = 1 or qtmaster.DivisionID IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserID)) AND
 (@HideQuoteType = 0 OR (ISNULL(qtmaster.QuoteType,2) != @HideQuoteType))      
 AND (@FromDate IS NULL OR CAST(qtmaster.DateCompleted as DATE) >= CAST(@FromDate as DATE))      
 and (@ToDate IS NULL OR CAST(qtmaster.DateCompleted as DATE) <= CAST(@ToDate as DATE))      
@@ -423,6 +424,7 @@ AND ((@TimelineStatusList IS NULL AND @TimelineDateFrom IS NULL AND @TimelineDat
 (@TimelineStatusList IS NULL AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND qtmaster.DocID IN (select lst.DocID from COST_ESTIMATE_STATUS_LOG lst where CAST(lst.DateChanged as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.DateChanged as DATE) <= CAST(@TimelineDateTo as DATE))) OR      
 (@TimelineStatusList IS NOT NULL AND @TimelineDateFrom IS NOT NULL AND @TimelineDateTo IS NOT NULL AND qtmaster.DocID IN (select lst.DocID from COST_ESTIMATE_STATUS_LOG lst where  CAST(lst.DateChanged as DATE) >= CAST(@TimelineDateFrom as DATE) AND CAST(lst.DateChanged as DATE) <= CAST(@TimelineDateTo as DATE) AND  CHARINDEX(','+ convert(varchar,lst.NewDocStatus)+',',','+@TimelineStatusList+',')>0))      
 )    
+
       
 INSERT INTO #QuoteList(DocID,[RowCount],SalesRepName,SalesRepImage,SalesRepID,EntityID,EntityName,Status,StatusID,DocDate,TotalExcl,TotalIncl,      
 Description,AttentionOf,Division,DivisionID,ROE,Revision,CreatedByID,CreatedBy,Currency,ClientPO,QuoteType,DateCreated,      
