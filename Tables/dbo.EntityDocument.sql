@@ -85,7 +85,6 @@
   [PermitID] [int] NULL,
   [CustomFieldID] [int] NULL,
   [TimeAndAttenanceID] [int] NULL,
-  [RiskRegisterID] [int] NULL,
   CONSTRAINT [PK_EntityDocuments] PRIMARY KEY CLUSTERED ([EntityDocumentID])
 )
 ON [PRIMARY]
@@ -110,10 +109,6 @@ GO
 
 ALTER TABLE [dbo].[EntityDocument]
   ADD CONSTRAINT [FK_EntityDocument_Leave] FOREIGN KEY ([LeaveID]) REFERENCES [dbo].[Leave] ([LeaveID])
-GO
-
-ALTER TABLE [dbo].[EntityDocument]
-  ADD CONSTRAINT [FK_EntityDocument_RiskRegister] FOREIGN KEY ([RiskRegisterID]) REFERENCES [dbo].[RiskRegister] ([RiskRegisterID])
 GO
 
 ALTER TABLE [dbo].[EntityDocument]
