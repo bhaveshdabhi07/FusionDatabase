@@ -1,6 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
 CREATE PROCEDURE [dbo].[SP_GetRiskRegisterDetails]
 (
 @Start AS BIGINT,
@@ -13,15 +12,18 @@ CREATE PROCEDURE [dbo].[SP_GetRiskRegisterDetails]
 @RiskRegisterIDs NVARCHAR(MAX),
 @Owners NVARCHAR(MAX),
 @RiskCategories NVARCHAR(MAX),
-@Status NVARCHAR(MAX)
+@Status NVARCHAR(MAX),
+@ActionTeam NVARCHAR(MAX),
+@StartDueDate datetime,
+@EndDueDate datetime
 )
 AS
 ----------------------------------------------------------
 --Created By : Bhavesh Dabhi
 --Created Date : 2021-04-15
---Modified By :  Himanshu Sharma
---Modified Date : 2024-10-18
---Comments : Added Null Checker
+--Modified By :  Bhavesh Dabhi
+--Modified Date : 2025-09-18
+--Comments : Added owner and due date in filter and list
 ----------------------------------------------------------
 
 BEGIN
@@ -41,11 +43,11 @@ Declare @RiskRegIDs Table
   RiskRegisterID int
 )
 
-if(@Owners is not null and @Owners != '')
+if(@ActionTeam is not null and @ActionTeam != '')
 Begin
 		Insert into @RiskRegIDs
 		select RiskRegisterID from RiskRegisterOwner rro where 
-		CharIndex(',' + convert(varchar,rro.OwnerID ) +',' ,  ',' + @Owners + ',') > 0
+		CharIndex(',' + convert(varchar,rro.OwnerID ) +',' ,  ',' + @ActionTeam + ',') > 0
 End
 
 Declare @RiskRegList Table
@@ -65,10 +67,14 @@ ResidualConsequence varchar(5000),
 ResidualAutoRating varchar(5000),
 ResidualAutoRatingColor varchar(5000),
 Action nvarchar(Max),
-Owners nvarchar(Max),
-OwnerString nvarchar(Max),
+ActionTeam nvarchar(Max),
+ActionTeamString nvarchar(Max),
 StatusID int,
-Status varchar(5000)
+Status varchar(5000),
+ActionOwnerID int,
+ActionOwner nvarchar(200),
+ActionOwnerPicture nvarchar(200),
+DueDate datetime
 )
 
 
@@ -89,16 +95,20 @@ rc.Value as ResidualConsequence,
 ra.Value as ResidualAutoRating,
 ra.Colour as ResidualAutoRatingColor,
 rr.Action,
-Owners = JSON_VALUE(
+ActionTeam = JSON_VALUE(
 			   REPLACE(
 			   	(Select _ = CAST(ISNULL(s.Firstname, '') + ' ' + ISNULL(s.Surname, '') +'~'+ISNULL(s.StaffPicture,'') AS VARCHAR(max)) From RiskRegisterOwner rro Left Join Staff S ON rro.OwnerID = S.StaffID Where rro.RiskRegisterID = rr.RiskRegisterID FOR JSON PATH)
 			   	,'"},{"_":"',', '),'$[0]._'),
-OwnerString = JSON_VALUE(
+ActionTeamString = JSON_VALUE(
 			   REPLACE(
 			   	(Select _ = CAST(ISNULL(s.Firstname, '') + ' ' + ISNULL(s.Surname, '') AS VARCHAR(max)) From RiskRegisterOwner rro Left Join Staff S ON rro.OwnerID = S.StaffID Where rro.RiskRegisterID = rr.RiskRegisterID FOR JSON PATH)
 			   	,'"},{"_":"',', '),'$[0]._'),
 rr.StatusID,
-s.Value as Status
+s.Value as Status,
+rr.ActionOwnerID,
+stf.Firstname + ' ' + stf.Surname as ActionOwner,
+stf.StaffPicture as ActionOwnerPicture,
+rr.DueDate
 From RiskRegister rr
 left join Lookup gc on rr.GradingCategoryID = gc.LookupID
 left join Lookup il on rr.InherentLikelihoodID = il.LookupID
@@ -109,11 +119,15 @@ left join Lookup rl on rr.ResidualLikelihoodID = rl.LookupID
 left join Lookup rc on rr.ResidualConsequenceID = rc.LookupID
 left join Lookup ra on rr.ResidualAutoRatingID = ra.LookupID
 left join Lookup s on rr.StatusID = s.LookupID
+left join Staff stf on rr.ActionOwnerID = stf.StaffID
 Where (@BasicData IS NULL OR rr.RiskDescription LIKE '%'+@BasicData+'%' OR rr.MitigationControl LIKE '%'+@BasicData+'%' OR rr.Action LIKE '%'+@BasicData+'%')
 AND (@RiskRegisterIDs is null OR CharIndex(',' + convert(varchar,rr.RiskRegisterID) +',' ,  ',' + @RiskRegisterIDs + ',') > 0)
 AND (@RiskCategories is null OR CharIndex(',' + convert(varchar,rr.GradingCategoryID) +',' ,  ',' + @RiskCategories + ',') > 0)
 AND (@Status is null OR rr.StatusID = @Status)
-AND (@Owners is null or @Owners = '' OR rr.RiskRegisterID IN (select DISTINCT RiskRegisterID from @RiskRegIDs))
+AND (@ActionTeam is null or @ActionTeam = '' OR rr.RiskRegisterID IN (select DISTINCT RiskRegisterID from @RiskRegIDs))
+AND (@Owners is null OR CharIndex(',' + convert(varchar,rr.ActionOwnerID) +',' ,  ',' + @Owners + ',') > 0)
+AND (@StartDueDate IS NULL OR rr.DueDate >= @StartDueDate)
+AND (@EndDueDate IS NULL OR rr.DueDate <= @EndDueDate)
 
 set @Count = (select COUNT(RiskRegisterID) from @RiskRegList)
 
@@ -146,10 +160,14 @@ CASE WHEN @SortOrder = 'asc' AND @SortBy = 10 THEN B.ResidualAutoRating END,
 CASE WHEN @SortOrder = 'desc' AND @SortBy = 10 THEN B.ResidualAutoRating END desc,
 CASE WHEN @SortOrder = 'asc' AND @SortBy = 11 THEN B.Action END,
 CASE WHEN @SortOrder = 'desc' AND @SortBy = 11 THEN B.Action END desc,
-CASE WHEN @SortOrder = 'asc' AND @SortBy = 12 THEN B.Owners END,
-CASE WHEN @SortOrder = 'desc' AND @SortBy = 12 THEN B.Owners END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 12 THEN B.ActionTeamString END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 12 THEN B.ActionTeamString END desc,
 CASE WHEN @SortOrder = 'asc' AND @SortBy = 13 THEN B.Status END,
-CASE WHEN @SortOrder = 'desc' AND @SortBy = 13 THEN B.Status END desc
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 13 THEN B.Status END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 15 THEN B.ActionOwner END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 15 THEN B.ActionOwner END desc,
+CASE WHEN @SortOrder = 'asc' AND @SortBy = 16 THEN B.DueDate END,
+CASE WHEN @SortOrder = 'desc' AND @SortBy = 16 THEN B.DueDate END desc
 OFFSET     @Start ROWS       -- skip 10 rows
 FETCH NEXT @Length ROWS ONLY
 

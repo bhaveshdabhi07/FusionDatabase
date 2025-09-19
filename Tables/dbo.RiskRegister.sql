@@ -16,8 +16,14 @@
   [DateCreated] [datetime] NULL,
   [ModifiedBy] [int] NULL,
   [DateModified] [datetime] NULL,
+  [ActionOwnerID] [int] NULL,
+  [DueDate] [datetime] NULL,
   CONSTRAINT [PK_RiskRegister] PRIMARY KEY CLUSTERED ([RiskRegisterID])
 )
 ON [PRIMARY]
 TEXTIMAGE_ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[RiskRegister]
+  ADD CONSTRAINT [FK_ActionOwner_Staff] FOREIGN KEY ([ActionOwnerID]) REFERENCES [dbo].[Staff] ([StaffID])
 GO

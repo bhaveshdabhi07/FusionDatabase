@@ -12,6 +12,7 @@
   [AccStockID] [bigint] NULL,
   [JobChecklistID] [int] NULL,
   [StaffID] [int] NULL,
+  [RiskRegisterID] [int] NULL,
   PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
@@ -63,4 +64,8 @@ GO
 
 ALTER TABLE [dbo].[EntityDocumentLink]
   ADD CONSTRAINT [FK_EntityDocumentLink_JobChecklist] FOREIGN KEY ([JobChecklistID]) REFERENCES [dbo].[JobChecklist] ([JobChecklistID])
+GO
+
+ALTER TABLE [dbo].[EntityDocumentLink]
+  ADD CONSTRAINT [FK_EntityDocumentLink_RiskRegister] FOREIGN KEY ([RiskRegisterID]) REFERENCES [dbo].[RiskRegister] ([RiskRegisterID])
 GO
