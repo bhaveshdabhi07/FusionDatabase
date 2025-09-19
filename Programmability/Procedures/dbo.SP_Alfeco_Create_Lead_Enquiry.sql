@@ -1,0 +1,93 @@
+﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
+GO
+CREATE procedure [dbo].[SP_Alfeco_Create_Lead_Enquiry] (@Company VARCHAR(100), @FirstName VARCHAR(100), @Surname VARCHAR(100),
+										@Email VARCHAR(100), @Notes VARCHAR(500), @IsAllDiv INT,
+										@Converted INT, @InActive INT, @Subject VARCHAR(200), @LeadStatusValue VARCHAR(50), 
+										@LeadFromValue VARCHAR(50),@ABCCatID INT)
+AS
+/***************************************************************************
+Created by        :     Mubin Saiyed
+Created date      :     2025/05/05
+Last modified by  :     
+Last modified     :     
+
+***************************************************************************/
+BEGIN
+	DECLARE @date DATETIME = SYSDATETIME()
+	DECLARE @flag BIT = 0
+	DECLARE @DivisionID INT = 0;
+	DECLARE @lead_id INT=0
+
+	IF EXISTS (SELECT * FROM Lookup WHERE IsAllDiv = 1 AND Class = 'divisions')
+	BEGIN
+		SET @DivisionID = (SELECT TOP 1 LookupID FROM Lookup WHERE IsAllDiv = @IsAllDiv AND Class = 'divisions')
+	END
+	ELSE
+	BEGIN
+		SET @DivisionID = (SELECT TOP 1 LookupID FROM Lookup WHERE Class = 'divisions')
+	END
+
+	DECLARE @LeadStatusID INT = (SELECT LookupID From Lookup WHERE Value = @LeadStatusValue AND Class = 'Leadstatus')
+	DECLARE @LeadFromID INT = (SELECT LookupID From Lookup WHERE Value = @LeadFromValue AND Class = 'LeadFrom')
+
+	IF ISNULL(@DivisionID, 0) = 0 
+		BEGIN 
+			SET @flag = 1
+		END
+
+	ELSE IF ISNULL(@LeadStatusID, 0) = 0 AND @flag = 0
+		BEGIN 
+			SET @flag = 1
+		END
+
+	ELSE IF ISNULL(@LeadFromID, 0) = 0 AND @flag = 0
+		BEGIN
+			SET @flag = 1
+		END
+
+		declare @entity_id INT = 0
+		set @entity_id = (Select Top 1 EntityID From Entity Where Company = @Company)
+
+		IF (ISNULL(@entity_id,0) = 0)
+		BEGIN
+			SET @entity_id = (Select Top 1 EntityID From EntityContact Where Email = @Email)
+		END
+
+	IF @flag = 0
+		BEGIN
+			IF (ISNULL(@entity_id,0) = 0)
+			BEGIN
+				INSERT INTO Entity(Company, InActive, DateAdded, DateModified) 
+					VALUES (@Company, @InActive, @date, @date) 
+
+				SET @entity_id = SCOPE_IDENTITY()
+			END
+			DECLARE @entity_contact_id INT = (select Top 1 EntityContactID from EntityContact where FirstName=@FirstName and Surname=@Surname)
+			IF ISNULL(@entity_contact_id, 0) = 0 
+			BEGIN
+				INSERT INTO EntityContact(EntityID, FirstName, Surname, Email, InActive, DateAdded, DateModified)
+				VALUES (@entity_id, @FirstName, @Surname, @Email, @InActive, @date, @date)
+				set @entity_contact_id = SCOPE_IDENTITY()
+			END
+			ELSE
+			BEGIN
+				UPDATE EntityContact SET Email=@Email,DateModified=@date where EntityContactID=@entity_contact_id
+			END
+
+			INSERT INTO LeadDetails(EntityID, EntityContactID, DivisionID, Converted, DateCreated, LeadFromID, StatusID,ABCCatID)
+				VALUES (@entity_id, @entity_contact_id, @DivisionID, @Converted, @date, @LeadFromID, @LeadStatusID,@ABCCatID)
+
+			set @lead_id = SCOPE_IDENTITY()
+
+			INSERT INTO Notes(EntityID, EntityContactID, DivID, Date, Subject, Description, LeadID)
+				VALUES (@entity_id, @entity_contact_id, @DivisionID, @date, @Subject, @Notes, @lead_id)
+
+			INSERT INTO EntityDivision(EntityID, DivisionID)
+				VALUES (@entity_id, @DivisionID) 
+	
+			INSERT INTO EntityContactDivision(EntityContactID, DivisionID)
+				VALUES (@entity_contact_id, @DivisionID);
+		END
+		select @lead_id
+END
+GO
