@@ -8,9 +8,9 @@ AS
 /***************************************************************************      
 Created by        :    Bhavesh Dabhi      
 Created date      :    20/03/2024      
-Last modified by  :    Bhavesh Dabhi  
-Last modified     :    10/07/2025  
-Comments    :     add Contract Type Field
+Last modified by  :    Hemendra Vanpariya
+Last modified     :    22/09/2025  
+Comments    :          Left join issue resolved for Contract Type Field
 ***************************************************************************/      
 select       
 s.StaffID,      
@@ -264,6 +264,6 @@ left join Lookup pc on pc.LookupID = s.PermissionToContact
 left join Lookup sl on sl.LookupID = s.SeniorityLevel
 left join Lookup rh on rh.LookupID = s.Rehire
 left join Lookup pp on pp.LookupID = s.PaypointID
-left join Lookup ct on pp.LookupID = s.ContractType
+left join Lookup ct on ct.LookupID = s.ContractType
 where s.StaffID = @StaffID
 GO
