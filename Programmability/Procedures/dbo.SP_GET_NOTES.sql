@@ -78,7 +78,8 @@ where
 (@Type = 'Member' AND n.MemberID = @ID) OR
 (@Type = 'Liability' AND n.LiabilityID = @ID) OR
 (@Type = 'StaffBooking' AND tl.OriginDoc='StaffBooking' AND tl.OriginDocID = @ID) OR
-(@Type = 'Entity' AND ISNULL(@IsPopupNotes,0) = 1 AND n.EntityID = @ID AND ISNULL(n.isPopup,0) = 1)
+(@Type = 'Entity' AND ISNULL(@IsPopupNotes,0) = 1 AND n.EntityID = @ID AND ISNULL(n.isPopup,0) = 1) OR
+(@Type = 'Creditor' AND n.CreditorDocID = @ID)
 
 select * from #NoteList q
 order by

@@ -42,6 +42,7 @@
   [EmailLogID] [int] NULL,
   [ChecklistTemplateID] [int] NULL,
   [EntityDocumentID] [int] NULL,
+  [CreditorDocID] [bigint] NULL,
   CONSTRAINT [PK_Notes] PRIMARY KEY CLUSTERED ([NoteID])
 )
 ON [PRIMARY]
@@ -75,6 +76,10 @@ GO
 CREATE INDEX [IX_NoteTypeID]
   ON [dbo].[Notes] ([NoteTypeID])
   ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[Notes]
+  ADD CONSTRAINT [FK_Notes_CREDITOR_MASTER] FOREIGN KEY ([CreditorDocID]) REFERENCES [dbo].[CREDITOR_MASTER] ([DocID])
 GO
 
 ALTER TABLE [dbo].[Notes]
