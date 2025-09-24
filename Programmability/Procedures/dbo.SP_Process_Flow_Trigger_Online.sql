@@ -1784,14 +1784,15 @@ TemplateID int,
 DocID bigint,
 DocType varchar(max),
 SendNotification bit,
-ProcessFlowID int
+ProcessFlowID int,
+TriggerValueID int
 )
 
 DECLARE @FromDisplayName varchar(500)
 set @FromDisplayName = (select SettingValue from SystemSetting where SettingName = 'PROCESSFLOW_EMAIL_DISPLAY_NAME')
 
 --EMAILS
-INSERT INTO @MessageList (MessageType,SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService, CreatedByUserID, AttachDocument, AttachmentFiles,BccTo,ModuleID,TemplateName,TemplateID,DocID,DocType,SendNotification)
+INSERT INTO @MessageList (MessageType,SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService, CreatedByUserID, AttachDocument, AttachmentFiles,BccTo,ModuleID,TemplateName,TemplateID,DocID,DocType,SendNotification,TriggerValueID)
 SELECT DISTINCT 
 	ST.[Type],
 	1 as [SendEmail],  
@@ -1812,7 +1813,8 @@ SELECT DISTINCT
 	DT.ID,
 	T.TriggerID,
 	T.DocType,
-	0 as [SendNotification]
+	0 as [SendNotification],
+	PF.TempID
 FROM @Trigger T
 JOIN (SELECT * FROM @ProcessFlow) P
 ON T.ID = P.ID
@@ -1907,11 +1909,11 @@ WHERE PF.SendEmail = 1
 AND isnull(ST.Email,'') like '%@%.%' OR P.BCCTo LIKE '%@%.%'
 
 
-INSERT INTO @MessageList (MessageType,SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService, CreatedByUserID, AttachDocument, AttachmentFiles,BccTo,ModuleID,TemplateName,TemplateID,DocID,DocType,SendNotification)
+INSERT INTO @MessageList (MessageType,SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService, CreatedByUserID, AttachDocument, AttachmentFiles,BccTo,ModuleID,TemplateName,TemplateID,DocID,DocType,SendNotification,TriggerValueID)
 SELECT  ST.[Type],1 as [SendEmail],  0 as [SendSMS],  0 as [SendWhatsApp], ST.Email  as [SendTo], @FromDisplayName as [SentFrom],
 P.MessageSubject as MessageSubject, P.MessageBody, @CUrrentDate as DateCreated, PF.SendViaService,@TriggerUserID as CreatedByUserID, P.AttachDocument as AttachDocument,
 '' as AttachmentFiles,
-P.BCCTo,P.ModuleID,DT.UniqueTemplateName as TemplateName,DT.ID,T.TriggerID,T.TriggerArea,0 as [SendNotification]
+P.BCCTo,P.ModuleID,DT.UniqueTemplateName as TemplateName,DT.ID,T.TriggerID,T.TriggerArea,0 as [SendNotification], PF.TempID
 FROM @Trigger T
 JOIN (SELECT * FROM @ProcessFlow) P
 ON T.ID = P.ID
@@ -1929,10 +1931,10 @@ WHERE PF.SendEmail = 1 AND ISNULL(P.NotifyLinkedTicket,0) = 1
 AND ST.Email IS NOT NULL AND (isnull(ST.Email,'') like '%@%.%' OR P.BCCTo LIKE '%@%.%')
 
 --SMS
-INSERT INTO @MessageList (MessageType,SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService ,CreatedByUserID,ModuleID,TemplateName,TemplateID,DocID,DocType,AttachDocument,AttachmentFiles,SendNotification)
+INSERT INTO @MessageList (MessageType,SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService ,CreatedByUserID,ModuleID,TemplateName,TemplateID,DocID,DocType,AttachDocument,AttachmentFiles,SendNotification,TriggerValueID)
 SELECT ST.[Type],0 as [SendEmail],  1 as [SendSMS],  0 as [SendWhatsApp], ST.Cell  as [SendTo], null as [SentFrom],
 P.MessageSubject, P.SMSBody , @CUrrentDate, PF.SendViaService, @TriggerUserID ,
-P.ModuleID, SST.UniqueTemplateName as TemplateName,SST.ID,T.TriggerID,T.TriggerArea,0,'',0 as [SendNotification]
+P.ModuleID, SST.UniqueTemplateName as TemplateName,SST.ID,T.TriggerID,T.TriggerArea,0,'',0 as [SendNotification], PF.TempID
 FROM @Trigger T
 JOIN (SELECT * FROM @ProcessFlow) P
 ON T.ID = P.ID
@@ -2021,10 +2023,10 @@ AND  len(isnull(ST.Cell,'')) > 9
 
 
 --Notification
-INSERT INTO @MessageList (MessageType,SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService ,CreatedByUserID,ModuleID,TemplateName,TemplateID,DocID,DocType,AttachDocument,AttachmentFiles,SendNotification,ProcessFlowID)
+INSERT INTO @MessageList (MessageType,SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService ,CreatedByUserID,ModuleID,TemplateName,TemplateID,DocID,DocType,AttachDocument,AttachmentFiles,SendNotification,ProcessFlowID,TriggerValueID)
 SELECT 14,0 as [SendEmail],  0 as [SendSMS],  0 as [SendWhatsApp], null as [SendTo], null as [SentFrom],
 P.MessageSubject, P.SMSBody , @CUrrentDate, PF.SendViaService, @TriggerUserID ,
-P.ModuleID, SST.UniqueTemplateName as TemplateName,SST.ID,T.TriggerID,T.TriggerArea,0,'',1 as [SendNotification],PF.ProcessFlowID
+P.ModuleID, SST.UniqueTemplateName as TemplateName,SST.ID,T.TriggerID,T.TriggerArea,0,'',1 as [SendNotification],PF.ProcessFlowID, PF.TempID
 FROM @Trigger T
 JOIN (SELECT * FROM @ProcessFlow) P
 ON T.ID = P.ID
@@ -2036,10 +2038,10 @@ WHERE PF.IsNotificationToUser  = 1
 AND PF.SMSTemplateID IS NOT NULL
 
 --Whatsapp
-INSERT INTO @MessageList (MessageType,SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService ,CreatedByUserID,ModuleID,TemplateName,TemplateID,DocID,DocType,AttachDocument,AttachmentFiles)
+INSERT INTO @MessageList (MessageType,SendEmail, SendSMS,SendWhatsApp, SendTo, SentFrom, MessageSubject, MessageBody, DateCreated,SendViaService ,CreatedByUserID,ModuleID,TemplateName,TemplateID,DocID,DocType,AttachDocument,AttachmentFiles,TriggerValueID)
 SELECT ST.[Type],0 as [SendEmail],  0 as [SendSMS],  1 as [SendWhatsApp], ST.Cell  as [SendTo], null as [SentFrom],
 P.MessageSubject, P.WhatsAppBody , @CUrrentDate, PF.SendViaService, @TriggerUserID ,
-P.ModuleID, WT.UniqueTemplateName as TemplateName,WT.ID,T.TriggerID,T.TriggerArea,0,''
+P.ModuleID, WT.UniqueTemplateName as TemplateName,WT.ID,T.TriggerID,T.TriggerArea,0,'', PF.TempID
 FROM @Trigger T
 JOIN (SELECT * FROM @ProcessFlow) P
 ON T.ID = P.ID
@@ -2126,10 +2128,11 @@ WHERE PF.Iswhatsapp = 1
 AND  len(isnull(ST.Cell,'')) > 9
 
 --API
-INSERT INTO @MessageList (SendAPI, SendTo)
+INSERT INTO @MessageList (SendAPI, SendTo,TriggerValueID)
 SELECT
 1 AS SendAPI,
-PF.ApiURL as [SendTo]
+PF.ApiURL as [SendTo],
+PF.TempID
 FROM @Trigger T
 JOIN @ProcessFlow P
 ON T.ID = P.ID
