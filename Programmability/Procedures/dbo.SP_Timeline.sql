@@ -2041,6 +2041,8 @@ rm.Value ResolutionMethod
    ON ed.DocStatusID = s.LookupID  
   left join Lookup dt  
    ON ed.DocTypeID = dt.LookupID  
+LEFT JOIN EntityDocumentLink EDL
+	ON ED.EntityDocumentID = ED.EntityDocumentID
   WHERE
   (@EntityId IS NULL OR ISNULL(ed.EntityID, 0) = @EntityId)
   AND (@IsDeal Is NUll OR ((@IsDeal = 0 AND ed.LeadID = @LeadId) OR (@IsDeal = 1 AND ed.DealID = @LeadId)))  
@@ -2061,7 +2063,7 @@ rm.Value ResolutionMethod
   AND (@ClaimID is NUll OR @ClaimID = -1)
   AND (@IsotopeItemID is NUll OR @IsotopeItemID = -1)
   AND (@InvoiceID is NUll OR ed.InvoiceID = @InvoiceID)
-  AND (@RiskRegisterID is NUll OR ed.RiskRegisterID = @RiskRegisterID)
+  AND (@RiskRegisterID is NUll OR EDL.RiskRegisterID = @RiskRegisterID)
 
 Union All  
   
