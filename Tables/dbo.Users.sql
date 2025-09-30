@@ -148,6 +148,7 @@
   [SignatureImageID] [int] NULL,
   [EnablePopupNotes] [bit] NULL,
   [IsUnauthorizedTime] [bit] NOT NULL CONSTRAINT [DF_Users_IsUnauthorizedTime] DEFAULT (0),
+  [PinNavigationBar] [bit] NULL,
   CONSTRAINT [PK_Users] PRIMARY KEY CLUSTERED ([UserID])
 )
 ON [PRIMARY]
