@@ -29,8 +29,8 @@ AS
 Created by        :     Bhavesh Dabhi
 Created date      :     2018-11-05
 Last modified by  :     BHAVESH DABHI
-Last modified     :     2024-08-28
-Comments          :     added finalized by in the list
+Last modified     :     2025-09-23
+Comments          :     Fixed Final Review hyperlink tab.
 
 ***************************************************************************/
 
@@ -99,7 +99,8 @@ BEGIN
 			P.Value as Position,
 			(CASE WHEN s.isActive = 1 THEN 'Active' ELSE 'In Active' END) as StaffStatus,
 			(CONVERT(varchar(50),pc.Year) + ' - ' + (CONVERT(varchar(50),pc.Year + 1))) as DisplayYear,
-			('Pending Approval' + '~' +  ISNULL(convert(varchar,(select top 1 Date from PerformanceContractStatus_Log where ContractID = pc.ID order by Date desc), 0),'') + '~' + Convert(varchar,ISNULL(pc.ContractType,0))) as Finally,
+			('Pending Approval' + '~' +  ISNULL(convert(varchar,(select top 1 Date from PerformanceContractStatus_Log where ContractID = pc.ID order by Date desc), 0),'') + '~' + Convert(varchar,ISNULL(pc.ContractType,0))
+			+ '~' + Convert(varchar,pc.CreateDate,0)) as Finally,
 			STUFF((SELECT ', ' + (pu.Firstname+' '+ pu.Surname) FROM Users pu join PerformanceMgmtTeam ptu on pu.UserID = ptu.ProviderUserID
 			where ptu.UserID = u.UserID AND ptu.ModuleType = (CASE WHEN ptu.ModuleType is null AND 1 = 1 THEN ptu.ModuleType ELSE 1 END)
 			order by ISNULL(ptu.Position,2147483647)
@@ -196,7 +197,8 @@ BEGIN
 				P.Value as Position,
 				(CASE WHEN s.isActive = 1 THEN 'Active' ELSE 'In Active' END) as StaffStatus,
 				(CONVERT(varchar(50),pc.Year) + ' - ' + (CONVERT(varchar(50),pc.Year + 1))) as DisplayYear,
-				('Pending Approval' + '~' +  ISNULL(convert(varchar,(select top 1 Date from PerformanceContractStatus_Log where ContractID = pc.ID order by Date desc), 0),'') + '~' + Convert(varchar,ISNULL(pc.ContractType,0))) as Finally,
+				('Pending Approval' + '~' +  ISNULL(convert(varchar,(select top 1 Date from PerformanceContractStatus_Log where ContractID = pc.ID order by Date desc), 0),'') + '~' + Convert(varchar,ISNULL(pc.ContractType,0))
+				+ '~' + Convert(varchar,pc.CreateDate,0)) as Finally,
 				STUFF((SELECT ', ' + (pu.Firstname+' '+ pu.Surname) FROM Users pu join PerformanceMgmtTeam ptu on pu.UserID = ptu.ProviderUserID
 				where ptu.UserID = u.UserID AND ptu.ModuleType = (CASE WHEN ptu.ModuleType is null AND 1 = 1 THEN ptu.ModuleType ELSE 1 END)
 				order by ISNULL(ptu.Position,2147483647)
@@ -292,7 +294,8 @@ BEGIN
 				P.Value as Position,
 				(CASE WHEN s.isActive = 1 THEN 'Active' ELSE 'In Active' END) as StaffStatus,
 				(CONVERT(varchar(50),pc.Year) + ' - ' + (CONVERT(varchar(50),pc.Year + 1))) as DisplayYear,
-				('Pending Approval' + '~' +  ISNULL(convert(varchar,(select top 1 Date from PerformanceContractStatus_Log where ContractID = pc.ID order by Date desc), 0),'') + '~' + Convert(varchar,ISNULL(pc.ContractType,0))) as Finally,
+				('Pending Approval' + '~' +  ISNULL(convert(varchar,(select top 1 Date from PerformanceContractStatus_Log where ContractID = pc.ID order by Date desc), 0),'') + '~' + Convert(varchar,ISNULL(pc.ContractType,0))
+				+ '~' + Convert(varchar,pc.CreateDate,0)) as Finally,
 				STUFF((SELECT ', ' + (pu.Firstname+' '+ pu.Surname) FROM Users pu join PerformanceMgmtTeam ptu on pu.UserID = ptu.ProviderUserID
 				where ptu.UserID = u.UserID AND ptu.ModuleType = (CASE WHEN ptu.ModuleType is null AND 1 = 1 THEN ptu.ModuleType ELSE 1 END)
 				order by ISNULL(ptu.Position,2147483647)
