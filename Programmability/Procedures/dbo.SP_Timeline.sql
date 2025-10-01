@@ -41,8 +41,8 @@ AS
 Created by        :      
 Created date      :      
 Last modified by  :     Bhavesh Dabhi
-Last modified     :     2025/08/30  
-Comments		  :     Added ID Number and bank account verification log
+Last modified     :     2025/10/01  
+Comments		  :     Resolved the condition of the RiskRegisterID
 ***************************************************************************/  
 --DECLARE @IsDeal bit=NULL  
 --DECLARE @LeadId int=NULL  
@@ -2042,7 +2042,7 @@ rm.Value ResolutionMethod
   left join Lookup dt  
    ON ed.DocTypeID = dt.LookupID  
 LEFT JOIN EntityDocumentLink EDL
-	ON ED.EntityDocumentID = ED.EntityDocumentID
+	ON ED.EntityDocumentID = EDL.EntityDocumentID
   WHERE
   (@EntityId IS NULL OR ISNULL(ed.EntityID, 0) = @EntityId)
   AND (@IsDeal Is NUll OR ((@IsDeal = 0 AND ed.LeadID = @LeadId) OR (@IsDeal = 1 AND ed.DealID = @LeadId)))  
