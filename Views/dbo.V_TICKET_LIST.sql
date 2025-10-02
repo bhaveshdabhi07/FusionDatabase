@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE     View [dbo].[V_TICKET_LIST]
+CREATE View [dbo].[V_TICKET_LIST]
 as
 select 
 a.ticketID as TicketID ,
@@ -117,6 +117,9 @@ pr.Value as [Priority],
 ISNULL(pr.Colour,'#000000') as PriorityColor,
 P.projectID as ProjectID,
 P.ProjectName,
+m.ModuleID,
+m.ModuleName,
+m.BillingStatusID,
 ISNULL(P.isJob,0) as IsJob,
 a.SubStatusID,
 a.SubSubStatusID,
@@ -216,6 +219,8 @@ left join LinkLookup tsst
 on a.TicketSubSubTypeID = tsst.LinkLookupID
 Left Join (SELECT ProjectID,TicketID,ProjectName,isJob FROM Projects) p
 ON a.projectID=P.ProjectID or a.ticketID=p.TicketID
+Left Join (SELECT ModuleID,ModuleName,BillingStatusID FROM Modules) m
+ON a.ModuleID=m.ModuleID
 left join Lookup dep
 on a.DepartmentID = dep.LookupID AND dep.Class = 'jobdepartment'
 left join FleetInsuranceClaim fln
