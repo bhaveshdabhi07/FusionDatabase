@@ -13,8 +13,8 @@ AS
 --Created by		:	   Bhavesh Dabhi
 --Created date      :      2021/06/24 13:10
 --Modified by		:      Bhavesh Dabhi
---Last modified     :      2025/09/10
---Comment			:	   Added notification processflow
+--Last modified     :      2025/10/03
+--Comment			:	   Resolved notification processflow
 
 /*
 --SP Test Params
@@ -1503,11 +1503,15 @@ T.ID,
 DT.Subject,
 '',
 DT.Data,
-CASE WHEN PF.SendSMS = 1 OR PF.IsNotificationToUser = 1 THEN  ST.Data ELSE NULL END,
+CASE WHEN PF.SendSMS = 1 THEN  ST.Data WHEN PF.IsNotificationToUser = 1 THEN  STN.Data ELSE NULL END,
 CASE WHEN PF.Iswhatsapp = 1 THEN WT.Data ELSE NULL END,
 CASE WHEN PF.SendAction = 1 THEN  PF.ActionComments  ELSE null END,
 isnull(PF.AttachDocument ,0),
-DT.Bcc,ISNULL(DT.ModuleID,ISNULL(ST.ModuleID,WT.ModuleID)) as ModuleID,
+DT.Bcc,
+CASE WHEN DT.ModuleID IS NOT NULL THEN  DT.ModuleID
+WHEN ST.ModuleID IS NOT NULL THEN  ST.ModuleID
+WHEN WT.ModuleID IS NOT NULL THEN  WT.ModuleID
+WHEN STN.ModuleID IS NOT NULL THEN  STN.ModuleID ELSE 0 END as ModuleID,
 isnull(PF.NotifyLinkedTicket ,0),
 PF.AllwaysEmail
 FROM @Trigger T
