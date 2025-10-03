@@ -15,9 +15,9 @@ AS
 /***************************************************************************
 Created by        :  Bhavesh Dabhi  
 Created date      :  23/07/2024
-Last modified by  :     
-Last modified     :     
-Comments		  :		
+Last modified by  :  Bhavesh Dabhi 
+Last modified     :  01/10/2025
+Comments		  :  Resolved the Type Condition issue
 ***************************************************************************/
 
 if @Length = -1 Set @Length = 2147483647   
@@ -51,7 +51,7 @@ left join OnlineLabelSetupPermission olsp on ols.LabelID = olsp.LabelID
 left join Users u on oal.UserID = u.UserID
 left join Staff s on u.StaffID = s.StaffID
 where um.ModuleName = @ModuleName
-AND olsp.UserLevelID = @UserLevelID AND ((@TypeID is not null and olsp.TypeID=@TypeID) or (olsp.TypeID is null))
+AND olsp.UserLevelID = @UserLevelID AND ((@TypeID is not null and olsp.TypeID=@TypeID) or (@TypeID IS NULL AND olsp.TypeID is null))
 AND oal.RecordID = @RecordID
 AND (@SearchText IS NULL OR oal.OldValue LIKE '%'+@SearchText+'%' OR oal.NewValue LIKE '%'+@SearchText+'%'
  OR ols.LabelName LIKE '%'+@SearchText+'%' OR olsp.LableDescription LIKE '%'+@SearchText+'%')
