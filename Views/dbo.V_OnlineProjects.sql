@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE           VIEW [dbo].[V_OnlineProjects]
+CREATE VIEW [dbo].[V_OnlineProjects]
 AS
 
 WITH SetVal
@@ -11,7 +11,9 @@ AS
 SELECT ROW_NUMBER() OVER (ORDER BY P.ProjectID) AS [Key],
 P.ProjectID AS ProjectNo,
 Convert(varchar(100),p.ProjectID) as ProjectNumber,
-EN.Company AS Company, EC.FirstName + ' '+ EC.Surname as Contact,
+EN.Company AS Company, 
+EN.IsHighPriority AS IsHighPriorityClient,
+EC.FirstName + ' '+ EC.Surname as Contact,
 P.ProjectNum AS ProjectCode,
 ProjectName AS ProjectName,
 Stat.ProjectState AS Status,
