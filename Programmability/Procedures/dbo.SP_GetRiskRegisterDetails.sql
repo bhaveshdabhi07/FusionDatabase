@@ -106,7 +106,7 @@ ActionTeamString = JSON_VALUE(
 rr.StatusID,
 s.Value as Status,
 rr.ActionOwnerID,
-stf.Firstname + ' ' + stf.Surname as ActionOwner,
+ISNULL(stf.Firstname,'') + ' ' + ISNULL(stf.Surname,'') as ActionOwner,
 stf.StaffPicture as ActionOwnerPicture,
 rr.DueDate
 From RiskRegister rr
