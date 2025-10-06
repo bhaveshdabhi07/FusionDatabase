@@ -7,9 +7,9 @@ AS
 /***************************************************************************                
 Created by        :     Bhavesh Dabhi                
 Created date      :     2021/03/19                
-Last modified by  :     Mubin Saiyed               
-Last modified     :     2024/05/06               
-Comments   :            Added Contact Fields  
+Last modified by  :     Hashir           
+Last modified     :     2025/10/06              
+Comments   :            Added Order Type  
 ***************************************************************************/    
 
 
@@ -230,7 +230,8 @@ EntityDivs = JSON_VALUE(
         ,'"},{"_":"',','),'$[0]._'),  
 stf.Firstname + ' ' + stf.Surname as StaffName,  
 d.QLinkExpired,
-quotelog.DateChanged as AcceptedDate  
+quotelog.DateChanged as AcceptedDate,
+d.OrderTypeID
 from COST_ESTIMATE_MASTER d              
 Left join (Select EntityID,Company, LegalName,SalesConsID, SalesValueID, SalesSolutionID, SalesTeleID, PaymentTerms, TaxTypeID, compregnum, VATnum,URL,accountnum, IsB2BDealer, ClientLogoPath, Switchboard, Fax, Email, website, AlternateCompanyID From Entity) cl on d.EntityID = cl.EntityID      
 left join (Select UserID, StaffID, FirstName, Surname From Users) ps on cl.SalesValueID = ps.StaffID      
