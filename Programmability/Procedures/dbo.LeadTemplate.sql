@@ -104,7 +104,7 @@ LEFT JOIN LinkLookup CST
 LEFT JOIN Users u 
 	on LD.CreatedBy = u.UserID
 LEFT JOIN Projects p 
-	on LD.LeadID = p.LeadID
+	on LD.ProjectID = p.ProjectID
 LEFT JOIN Lookup RR 
 	ON LD.RejectReasonID = RR.LookupID
 LEFT JOIN LinkLookup RSR 

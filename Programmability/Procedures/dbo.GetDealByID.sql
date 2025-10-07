@@ -6,9 +6,9 @@ as
 /***************************************************************************  
 Created by        :       
 Created date      :       
-Last modified by  :     Hemendra
-Last modified     :     28/11/2024
-Comments    :			Changed logic to get Project ID and Project Name
+Last modified by  :     Bhavesh Dabhi
+Last modified     :     03/10/2025
+Comments    :			Added new field for ProjectID in the Leads
 ***************************************************************************/  
   
 DECLARE @DisplayAccountNumber varchar(10) = (select SettingValue from SystemSetting where SettingName = 'DISPLAY_ACCOUNT_NUMBER_WITH_COMPANY')  
@@ -119,10 +119,8 @@ LEFT JOIN COST_ESTIMATE_MASTER CM
 	ON LD.LeadID = CM.PipelineLeadFromId
 LEFT JOIN Lookup as SALBRD 
 	ON LD.SalesboardID = SALBRD.LookupID
-Left Join (Select LeadID, MAX(ProjectID) as [ProjectID] From Projects Where LeadID IS NOT NULL Group By LeadID) MPROJ
-	ON LD.LeadID = MPROJ.LeadID
 Left Join Projects PROJ
-	ON MPROJ.ProjectID = PROJ.ProjectID
+	ON LD.ProjectID = PROJ.ProjectID
 LEFT JOIN users u 
 	ON LD.CreatedBy = u.UserID  
 LEFT JOIN Lookup AS LABC 

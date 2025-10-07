@@ -45,8 +45,8 @@ AS
 Created by        :     Hemendra Vanpariya
 Created date      :     12/03/2019
 Last modified by  :     Bhavesh Dabhi
-Last modified     :     2025/07/04
-Comments		  :		Added Presales, tele sales and lead generator
+Last modified     :     2025/10/03
+Comments		  :		Changed the Logic of ProjectID
 ***************************************************************************/
 SET ARITHABORT ON
 BEGIN
@@ -231,7 +231,7 @@ LEFT OUTER JOIN dbo.Lookup AS PS ON LD.ProspectStageID = PS.LookupID
 LEFT OUTER JOIN dbo.Lookup AS DIV ON LD.DivisionID = DIV.LookupID
 LEFT OUTER JOIN dbo.Lookup AS ABCCATID ON LD.ABCCatID = ABCCATID.LookupID
 LEFT OUTER JOIN dbo.Lookup AS ET ON LD.EntityTypeID = ET.LookupID
-LEFT OUTER JOIN dbo.Projects AS P ON LD.LeadID = P.LeadID
+LEFT OUTER JOIN dbo.Projects AS P ON LD.ProjectID = P.ProjectID
 LEFT OUTER JOIN dbo.Lookup AS JOB ON EC.JobTitle = JOB.LookupID
 LEFT JOIN LinkLookup AS EST ON LD.EntitySubTypeID = EST.LinkLookupID
 LEFT JOIN (Select LeadID,MAX(MachineID) as MachineID From LeadMachine group by LeadID) lm ON LD.LeadID = lm.LeadID
