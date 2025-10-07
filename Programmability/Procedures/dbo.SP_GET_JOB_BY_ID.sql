@@ -6,9 +6,9 @@ AS
 /***************************************************************************
 Created by        :    
 Created date      :    
-Last modified by  :     Bhavesh Dabhi
-Last modified     :     2024/10/01
-Comments		  :		Resolved PR comments
+Last modified by  :     Hemendra Vanpariya
+Last modified     :     10/05/2025
+Comments		  :		Added SignOffNameSurname Field
 ***************************************************************************/   
 DECLARE @DisplayAccountNumber varchar(10) = (select SettingValue from SystemSetting where SettingName = 'DISPLAY_ACCOUNT_NUMBER_WITH_COMPANY')      
     
@@ -133,7 +133,8 @@ jd.JobDuration,
 jd.JobResponse,
 ISNULL(ast.SerialNo + ' - ','') + stk.StockDescription as AssetName,
 e.PriceListID as PriceCategoryID,
-p.TicketID
+p.TicketID,
+P.SignOffJobTypeName as SignOffNameSurname
 from Projects p         
 left join Entity e on p.EntityID = e.EntityID        
 left join Entity hc on e.AlternateCompanyID = hc.EntityID        
