@@ -3,6 +3,7 @@ GO
 CREATE PROCEDURE [dbo].[SP_Process_Flow_Trigger] (@TriggerArea varchar(500), @TriggerID bigint, @TriggerField varchar(500), @TriggerValue varchar(4000),  @TriggerUserID int)
 AS
 
+
 --Created by		:      Hal Fynn
 --Created date      :      2019/04/12 13:10
 --Modified by		:      Dylan Auton
@@ -18,6 +19,8 @@ DECLARE @TriggerValue as varchar(4000) = 'New'
 DECLARE @TriggerUserID as int =1
 */
 
+
+set nocount on
 
 DECLARE @DocPath as varchar(8000)
 SET @DocPath = (SELECT top 1 custValue   FROM crmSetup where [Description] = 'AccPrint' AND Variable = 'StoreDocumentPath')
@@ -1551,5 +1554,10 @@ LEFT JOIN (
 WHERE PF.SendSMS  = 1
 AND  len(isnull(ST.Cell,'')) > 9
 
-SELECT * From @ProcessFlow
+SELECT 
+	trig.*, src.SendAPI, src.ApiURL
+From 
+	@ProcessFlow trig
+	left join ProcessFlow src
+		on trig.ProcessFlowID = src.ProcessFlowID
 GO

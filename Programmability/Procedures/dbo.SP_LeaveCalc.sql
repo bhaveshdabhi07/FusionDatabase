@@ -6,8 +6,8 @@ AS
 /***************************************************************************
 Created by		:	Hal Fynn
 Created date	:	2015/01/01 00:00
-Last modified by:	Dylan Auton
-Last modified	:	2025/07/11 17:00
+Last modified by:	Johan
+Last modified	:	2025/09/22 17:00
 
 DO NOT MAKE A SINGLE CHANGE TO THIS VIEW!!! EVER!!!!
 ***************************************************************************/
@@ -1393,6 +1393,7 @@ SELECT
 FROM #Staff 
 where Calday <= @Date 
 GROUP BY StaffID,AnnualCycleNo,AnnualCycleStart,AnnualCycleEnd,MaxAccumMonths
+ORDER BY StaffID,AnnualCycleNo
 
 
 SET @CurrentID = 0

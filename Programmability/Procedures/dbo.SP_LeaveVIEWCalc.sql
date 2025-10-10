@@ -5,8 +5,8 @@ AS
 /***************************************************************************
 Created by : dylan
 Created date : 2022/08/22 12:00
-Last modified by: dylan
-Last modified : 2025/07/11 17:00
+Last modified by: Johan
+Last modified : 2025/09/22 17:00
 ***************************************************************************/
 
 DECLARE @CurrentID int
@@ -1355,6 +1355,7 @@ SELECT StaffID, AnnualCycleNo,AnnualCycleStart,AnnualCycleEnd,DateAdd(MONTH, Max
 sum(isnull(AnnualLeaveDayTaken ,0))  as [LeaveTaken]
 FROM #VStaff where Calday <= @Date 
 GROUP BY StaffID,AnnualCycleNo,AnnualCycleStart,AnnualCycleEnd,MaxAccumMonths
+ORDER BY StaffID,AnnualCycleNo
 
 
 SET @CurrentID = 0
