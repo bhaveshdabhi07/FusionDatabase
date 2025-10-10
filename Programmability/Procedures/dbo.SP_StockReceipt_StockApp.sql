@@ -56,7 +56,7 @@ END
 IF replace(isnull(@Error,''),char(13),'') = ''
 BEGIN
 	--If there were no validation errors, then find an existing GRN or create a new one...
-	SET @GRNDocID = (SELECT Top 1 DocID FROM CREDITOR_MASTER where DocType = 'Goods Received Note' /*AND convert(varchar,DateCompleted,111)  = CONVERT(Varchar,getdate(),111)*/ AND ISNULL(PreviousDocID,0) = (SELECT Top 1 DocID from CREDITOR_DETAIL where LineID = @LineID ))
+	SET @GRNDocID = (SELECT Top 1 DocID FROM CREDITOR_MASTER where DocStatus <> 'Completed' AND DocType = 'Goods Received Note' /*AND convert(varchar,DateCompleted,111)  = CONVERT(Varchar,getdate(),111)*/ AND ISNULL(PreviousDocID,0) = (SELECT Top 1 DocID from CREDITOR_DETAIL where LineID = @LineID ))
 	IF isnull(@GRNDocID,0) = 0
 	BEGIN
 		--Create new GRN if existing one not found

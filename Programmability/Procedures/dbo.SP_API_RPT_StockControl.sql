@@ -22,8 +22,8 @@ AS
 --Created by : Hal Fynn
 --Created date : 2019/09/06 14:30
 --Last modified by : Johan Beukes
---Last modified : 2025/08/19
---comment: Changed CAST in where clause to float
+--Last modified : 2025/08/26
+--comment: Removed Manufacturing qty needed as per ticket 93215
 
 /*
 DECLARE @UserID as int = 1
