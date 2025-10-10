@@ -55,17 +55,17 @@ BEGIN
 
 		IF (ISNULL(@entity_id,0) = 0)
 		BEGIN
-			SET @entity_id = (Select Top 1 EntityID From EntityContact Where Email = @Email)
+			SET @entity_id = (Select Top 1 EntityID From EntityContact Where (Email = @Email AND ISNULL(Email,'') <> ''))
 		END
 
 		IF (ISNULL(@entity_id,0) = 0)
 		BEGIN
-			SET @entity_id = (Select Top 1 EntityID From Entity Where Switchboard = @Tel)
+			SET @entity_id = (Select Top 1 EntityID From Entity Where (Switchboard = @Tel AND ISNULL(Switchboard,'') <> ''))
 		END
 
 		IF (ISNULL(@entity_id,0) = 0)
 		BEGIN
-			SET @entity_id = (Select Top 1 EntityID From EntityContact Where Phone1 = @Tel OR Cell = @Tel)
+			SET @entity_id = (Select Top 1 EntityID From EntityContact Where (Phone1 = @Tel OR Cell = @Tel) AND (ISNULL(Phone1,'') <> '' OR ISNULL(Cell,'') <> ''))
 		END
 
 
