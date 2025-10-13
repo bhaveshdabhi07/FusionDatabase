@@ -8,8 +8,8 @@ AS
 --Created by : 
 --Created date : 
 --Modified by : Hemendra Vanpariya
---Last modified : 2025/03/19
---Comments    : Change company name
+--Last modified : 2025/10/13
+--Comments    : added SignOffJobTypeName field
 
 DECLARE @DisplayAccountNumber varchar(10) = (select SettingValue from SystemSetting where SettingName = 'DISPLAY_ACCOUNT_NUMBER_WITH_COMPANY')
 Declare @EnableJobTypeConfig varchar(50)    
@@ -246,7 +246,8 @@ Additional3Values = JSON_VALUE(
    (select top 1 JobAddressID    
   from JobAddress ja    
   where ja.ProjectID=P.ProjectID AND    
-  AddressType ='Delivery') as [DeliveryAddressID]
+  AddressType ='Delivery') as [DeliveryAddressID],
+  p.SignOffJobTypeName as ContactNameSurname
 from Projects p   
 left join Entity e on p.EntityID = e.EntityID  
 left join Entity hc on e.AlternateCompanyID = hc.EntityID  
