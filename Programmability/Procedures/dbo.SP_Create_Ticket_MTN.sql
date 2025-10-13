@@ -5,10 +5,10 @@ CREATE procedure [dbo].[SP_Create_Ticket_MTN] (@EntityID INT, @FirstName VARCHAR
 										@Subject VARCHAR(100), @Description VARCHAR(500))
 AS
 /***************************************************************************
-Created by        :     Ntombi Sikhosana
-Created date      :     2019/03/26
-Last modified by  :     Freddy Schlechter
-Last modified     :     2019/12/10 09:11
+Created by        :     Mubin Saiyed
+Created date      :     2025/10/13
+Last modified by  :     
+Last modified     :     
 
 ***************************************************************************/
 
@@ -30,17 +30,18 @@ BEGIN
 			SET @DivisionID = (SELECT TOP 1 LookupID FROM Lookup WHERE Class = 'divisions')
 		END
 
-	IF ISNULL(@DivisionID, 0) = 0 
-		BEGIN 
-			SET @flag = 1
-			SELECT 'ERROR! DIVISION NOT FOUND'
-		END
-
-	ELSE IF ISNULL(@tstatus, 0) = 0 AND @flag = 0
-		BEGIN 
-			SET @flag = 1
-			SELECT 'ERROR! TSTATUS NOT FOUND.'
-		END
+	 IF ISNULL(@DivisionID, 0) = 0 
+	  BEGIN 
+		  SET @flag = 1
+		 SELECT 'ERROR! DIVISION NOT FOUND' AS ErrorMessage
+		 RETURN
+	  END
+	 ELSE IF ISNULL(@tstatus, 0) = 0 AND @flag = 0
+	  BEGIN 
+		  SET @flag = 1
+		 SELECT 'ERROR! TSTATUS NOT FOUND.' AS ErrorMessage
+		 RETURN
+	  END
 
 	DECLARE @entity_contact_id INT = (SELECT TOP 1 EntityContactID FROM EntityContact WHERE Email = @Email)
 
