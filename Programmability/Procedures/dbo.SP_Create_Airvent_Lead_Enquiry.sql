@@ -1,9 +1,8 @@
-﻿/****** Object:  StoredProcedure [dbo].[SP_Create_Airvent_Lead_Enquiry]    Script Date: 2025/10/13 14:09:03 ******/
-SET ANSI_NULLS ON
+﻿SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
-ALTER   PROCEDURE [dbo].[SP_Create_Airvent_Lead_Enquiry] 
+CREATE   PROCEDURE [dbo].[SP_Create_Airvent_Lead_Enquiry] 
 (
 	@Company VARCHAR(100), 
 	@FirstName VARCHAR(100), 
@@ -176,3 +175,4 @@ BEGIN
 		END
 	select @lead_id
 END
+GO
