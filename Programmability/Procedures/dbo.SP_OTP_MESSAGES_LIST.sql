@@ -16,14 +16,15 @@ CREATE Procedure [dbo].[SP_OTP_MESSAGES_LIST](
  BEGIN
 --Created by : BHAVESH DABHI
 --Created date : 2021/07/14
---Modified by : Mubin Saiyed
---Last modified : 2022/03/17
---Comments    : Added Cell Number field and Search Paramerters
+--Modified by : Hemendra Vanpariya
+--Last modified : 2025/10/15
+--Comments    : Resolved Staff name not binding issue
 
 	Declare @OTPCOUNT INT
 	--Count Query
 	select @OTPCOUNT=COUNT(p.OTPID) from OTP_Messages p
-	left join Staff s on p.DocID = s.StaffID
+	Left Join Users U ON P.UserID = U.USerID
+    Left Join Staff S ON U.StaffID = S.StaffID
 	where (@StaffName IS NULL OR (ISNULL(s.Firstname+' ','')+ISNULL(s.Surname,'')) like '%'+ @StaffName + '%')
 	and (@FromDate IS NULL OR CAST(p.DateSent as date) >= CAST(@FromDate as date))
 	and (@ToDate IS NULL OR CAST(p.DateSent as date) <= CAST(@ToDate as date))
@@ -36,7 +37,8 @@ CREATE Procedure [dbo].[SP_OTP_MESSAGES_LIST](
 	p.Status,p.OTP,p.OTPMessage,p.TempID,d.DocumentName as TempName,p.DateSent,p.DateValidated,
 	p.CellNumber
 	from OTP_Messages p
-	left join Staff s on p.DocID = s.StaffID
+	Left Join Users U ON P.UserID = U.USerID
+    Left Join Staff S ON U.StaffID = S.StaffID
 	left join Onboarding ob on p.DocID = ob.OnboardingID
 	left join StaffDetails sd on ob.StaffDetailID = sd.StaffDetailsID
 	left join Documents d on p.TempID=d.DocumentID
