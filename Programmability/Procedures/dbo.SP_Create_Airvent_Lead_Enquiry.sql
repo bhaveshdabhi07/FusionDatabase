@@ -1,22 +1,87 @@
-﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
+﻿SET ANSI_NULLS ON
 GO
-CREATE PROCEDURE [dbo].[SP_Create_Airvent_Lead_Enquiry] (@Company VARCHAR(100), @FirstName VARCHAR(100), @Surname VARCHAR(100),
-										@Email VARCHAR(100), @Tel VARCHAR(100), @Notes VARCHAR(500), @IsAllDiv INT,
-										@Converted INT, @InActive INT, @Subject VARCHAR(200), @LeadStatusValue VARCHAR(50), @LeadFromValue VARCHAR(50),
-										@Address1 VARCHAR(100),@Address2 VARCHAR(100),@Area VARCHAR(100),@Province VARCHAR(100),@Code VARCHAR(100)
-										,@Country VARCHAR(100),@EntityTypeID INT,@DivisionID INT)
+SET QUOTED_IDENTIFIER ON
+GO
+CREATE   PROCEDURE [dbo].[SP_Create_Airvent_Lead_Enquiry] 
+(
+	@Company VARCHAR(100), 
+	@FirstName VARCHAR(100), 
+	@Surname VARCHAR(100),							
+	@Email VARCHAR(100), 
+	@Tel VARCHAR(100), 
+	@Notes VARCHAR(500), 
+	@IsAllDiv INT,
+	@Converted INT, 
+	@InActive INT, 
+	@Subject VARCHAR(200), 
+	@LeadStatusValue VARCHAR(50), 
+	@LeadFromValue VARCHAR(50),
+	@Address1 VARCHAR(100),
+	@Address2 VARCHAR(100),
+	@Area VARCHAR(100),
+	@Province VARCHAR(100),
+	@Code VARCHAR(100),
+	@Country VARCHAR(100),
+	@EntityTypeID INT,
+	@DivisionID INT, 
+	@Coordinate varchar(100)
+)
 AS
 /***************************************************************************
 Created by        :     Mubin Saiyed
 Created date      :     2025/09/18
-Last modified by  :     
-Last modified     :     
+Last modified by  :     Jarod Hardouin
+Last modified     :     2025/10/13
+
+Added an option for the coordinate to be passed and find a division based on
+polygon in AddAggregation table
 
 ***************************************************************************/
 BEGIN
+
+--DECLARE @Company VARCHAR(100) 
+--DECLARE @FirstName VARCHAR(100)
+--DECLARE @Surname VARCHAR(100)
+--DECLARE @Email VARCHAR(100)
+--DECLARE @Tel VARCHAR(100)
+--DECLARE @Notes VARCHAR(500)
+--DECLARE @IsAllDiv INT
+--DECLARE @Converted INT
+--DECLARE @InActive INT
+--DECLARE @Subject VARCHAR(200)
+--DECLARE @LeadStatusValue VARCHAR(50)
+--DECLARE @LeadFromValue VARCHAR(50)
+--DECLARE @Address1 VARCHAR(100)
+--DECLARE @Address2 VARCHAR(100)
+--DECLARE @Area VARCHAR(100)
+--DECLARE @Province VARCHAR(100)
+--DECLARE @Code VARCHAR(100)
+--DECLARE @Country VARCHAR(100)
+--DECLARE @EntityTypeID INT
+--DECLARE @DivisionID INT
+--DECLARE @Coordinate VARCHAR(100) = '18.515710232 -34.09517918'
+
+
+
 	DECLARE @date DATETIME = SYSDATETIME()
 	DECLARE @flag BIT = 0
 	DECLARE @lead_id INT=0
+
+	IF @Coordinate IS NOT NULL
+	BEGIN
+		DECLARE @pIn GEOGRAPHY = GEOGRAPHY::STPointFromText('POINT('+@Coordinate+')', 4326);
+		
+		SET @DivisionID = 
+		(
+			SELECT TOP 1 
+				lkup.LookupId
+			FROM
+				Lookup lkup
+				LEFT JOIN AddAggregation agr
+					ON lkup.Value = agr.FriendlyName
+			WHERE agr.GeoLocation.STContains(@pIn) > 0
+		)
+	END
 
 	IF @DivisionID IS NULL
 		BEGIN
@@ -108,6 +173,6 @@ BEGIN
 					VALUES ('Physical',@entity_id, @Address1,@Address2,@Area,@Province,@Code,@Country);
 			END
 		END
-		select @lead_id
+	select @lead_id
 END
 GO
