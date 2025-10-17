@@ -88,7 +88,7 @@ if @SortBy IS NULL Set @SortBy = 0
 (@CreatedToDate IS NULL OR SD.CreatedDate < @CreatedToDate) AND
 (@OffenceFromDate IS NULL OR SD.OffenceDate >= @OffenceFromDate) AND
 (@OffenceToDate IS NULL OR SD.OffenceDate < @OffenceToDate)
-And sd.DisciplinaryStatusID not in (select StatusID from StatusViewColumn where ClassType='DisciplinaryStatus' and IsHiddenInList= 1 and roleid=@RoleID)
+And not exists (select 1 from StatusViewColumn where StatusID = sd.DisciplinaryStatusID and ClassType='DisciplinaryStatus' and IsHiddenInList= 1 and roleid=@RoleID)
 	order by
 	CASE WHEN @SortBy = 6 AND @SortOrder = 'ASC'
 				THEN isnull(st.Firstname,'')+' '+isnull(st.Surname,'') END ASC,
