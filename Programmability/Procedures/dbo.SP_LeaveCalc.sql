@@ -31,7 +31,7 @@ CREATE Table #Calendar
 DECLARE @MinDate DATETIME = (SELECT dateadd(yyyy,-1,Min(isnull(LeaveOBDate,DateEmployed))) FROM Staff WHERE isnull(LeaveProfileID,0) > 0)
 
 INSERT INTO #Calendar (CalDay)
-SELECT  TOP (DATEDIFF(DAY, @MinDate, @Date) + 1)
+SELECT  TOP (DATEDIFF(DAY, @MinDate, DATEADD(YEAR,1,@Date)) + 1) --go one year forward for future-dated leave
 	DATEADD(DAY, ROW_NUMBER() OVER(ORDER BY a.object_id) - 1, @MinDate)
 FROM sys.all_objects a
 CROSS JOIN sys.all_objects b
