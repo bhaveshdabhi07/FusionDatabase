@@ -6,8 +6,8 @@ AS
 /***************************************************************************
 Created by		:	Hal Fynn
 Created date	:	2015/01/01 00:00
-Last modified by:	Johan
-Last modified	:	2025/09/22 17:00
+Last modified by:	Dylan
+Last modified	:	2025/10/20 17:00
 
 DO NOT MAKE A SINGLE CHANGE TO THIS VIEW!!! EVER!!!!
 ***************************************************************************/
@@ -31,7 +31,7 @@ CREATE Table #Calendar
 DECLARE @MinDate DATETIME = (SELECT dateadd(yyyy,-1,Min(isnull(LeaveOBDate,DateEmployed))) FROM Staff WHERE isnull(LeaveProfileID,0) > 0)
 
 INSERT INTO #Calendar (CalDay)
-SELECT  TOP (DATEDIFF(DAY, @MinDate, @Date) + 1)
+SELECT  TOP (DATEDIFF(DAY, @MinDate, DATEADD(YEAR,1,@Date)) + 1) --go one year forward for future-dated leave
 	DATEADD(DAY, ROW_NUMBER() OVER(ORDER BY a.object_id) - 1, @MinDate)
 FROM sys.all_objects a
 CROSS JOIN sys.all_objects b
