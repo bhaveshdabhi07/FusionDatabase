@@ -94404,7 +94404,7 @@ FROM    (
 		convert(varchar,Cast(isnull(DiscPerc,0) as money),1) + ''%'' as [Discount],
 		convert(varchar,cast(isnull(CostPriceEx,0) as money),1) as [Unit Cost Ex.],
 		convert(varchar,cast(isnull(CostPriceEx,0)*Qty as money),1) as [Total Cost Ex.],
-		Convert(varchar,cast((isnull(J.CalculatedUnitCost,0) + isnull(J.LastUnitPrice,0)) / J.Ratio  as money),1) as [Unit Actual Cost],
+		Convert(varchar,cast((isnull((-1) * J.CalculatedUnitCost,0) + isnull(J.LastUnitPrice,0)) / J.Ratio  as money),1) as [Unit Actual Cost],
 		convert(varchar,cast(isnull(J.AdjustQty,0) * isnull(J.LastUnitPrice,0) + isnull(J.AdjustQty,0) * isnull(J.CalculatedUnitCost,0) as money),1)[Total Actual Cost],
 		convert(varchar,cast(isnull(PriceEx,0) as money),1) as [Price Ex.],
 		dbo.fnFormatNumber(cast(isnull(PriceEx,0) as money) * (TAX /100 + 1)) as [Price Incl.],
@@ -94532,7 +94532,7 @@ dbo.fnFormatNumber(CASE WHEN isnull(PriceEx,0) * isnull(Qty,0) > 0 THEN
 		NULL as [Discount],
 		convert(varchar,cast(SUM(CostPriceEx) as money),1) as [unit Cost Ex.],
 		convert(varchar,cast(SUM(CostPriceEx*QTY) as money),1) as [Total Cost Ex.],
-		Convert(varchar,cast((SUM(isnull(J.CalculatedUnitCost,0) + isnull(J.LastUnitPrice,0) / J.Ratio))  as money),1) as [Unit Actual Cost],
+		Convert(varchar,cast((SUM(isnull((-1) * J.CalculatedUnitCost,0) + isnull(J.LastUnitPrice,0) / J.Ratio))  as money),1) as [Unit Actual Cost],
 		convert(varchar,cast(sum(isnull(J.AdjustQty,0) * isnull(J.LastUnitPrice,0) + isnull(J.AdjustQty,0) * isnull(J.CalculatedUnitCost,0)) as money),1)[Total Actual Cost],
 		convert(varchar,cast(SUM(PriceEx) as money),1) as [Price Ex.],
 		dbo.fnFormatNumber(SUM(cast(PriceEx as money) * (TAX /100 + 1))) as [Price Incl.],
@@ -94597,7 +94597,7 @@ dbo.fnFormatNumber(CASE WHEN isnull(PriceEx,0) * isnull(Qty,0) > 0 THEN
 
 ORDER BY  dOCid, Rank,Rank2
 
-', 0, '2023-11-21 12:42:42.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
+', 0, '2025-10-10 14:37:06.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1461, N'cv_JobStatusLogReport', N'', N'SET ANSI_WARNINGS OFF
 SET NOCOUNT ON
 
@@ -137835,7 +137835,8 @@ SELECT
 				/1000),4) as money),1) 
 	END + '' m³'' as [Total Volume],
 	SCS.QTY as [On PO],
-	dbo.fnFormatNumber(DD.Qty) AS [Qty To Pick],
+	--dbo.fnFormatNumber(DD.Qty) AS [Qty To Pick],
+	CONVERT(VARCHAR, CAST((DD.Qty) - isnull(PSD.QtyPicked,0)  AS MONEY), 1) AS [Qty To Pick],
 	dbo.fnFormatNumber((ISNULL([Qty In Container], 0) / ISNULL(UOM.Ratio,1)) - (ISNULL(SO.[SalesOrderQtyOutstanding], 0)) + DD.QTY) AS [Available],
 	dbo.fnFormatNumber(isnull(SC.[Qty In Container],0) / ISNULL(UOM.Ratio,1)) AS [Qty In Container],
 	LUOM.Value AS UOM,
@@ -137887,7 +137888,7 @@ LEFT JOIN (SELECT SalesOrderDocID, StockID, ContainerID, SUM(SalesOrderQtyOutsta
                AND DN.SalesOrderDocID = DD.DocID 
 LEFT JOIN (SELECT StockBatchID,BatchNumber FROM AccStockBatch) SB
                ON ISNULL(DD.StockBatchID, 0) = SB.StockBatchID
-LEFT JOIN (SELECT DISTINCT DocID ,OriginDocType ,OriginDocID,OriginLineID ,Cancelled FROM PICKING_SLIP_DETAIL) PSD
+LEFT JOIN (SELECT DISTINCT DocID ,OriginDocType ,OriginDocID,OriginLineID ,Cancelled,QtyPicked FROM PICKING_SLIP_DETAIL) PSD
                ON DM.DocType = PSD.OriginDocType
                AND DD.DocID = PSD.OriginDocID
                AND DD.LineID = PSD.OriginLineID
@@ -137970,7 +137971,7 @@ ORDER BY  CONVERT(VARCHAR, ISNULL(DM.DueDate, DM.DateCompleted), 111), DM.DocNo
 SET ANSI_WARNINGS ON
 SET NOCOUNT OFF
 
-', 0, '2025-07-21 08:54:27.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
+', 0, '2025-10-15 14:07:43.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1819, N'cv_Acc_PickingSlip_Man_Dispatch', N'', N'
 --cv_Acc_PickingSlip_Man_Dispatch
 SELECT
