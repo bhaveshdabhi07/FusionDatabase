@@ -14,9 +14,11 @@ as
 Created by        :     Bhavesh Dabhi
 Created date      :     2020/12/15
 Last modified by  :		dylan
-Last modified     :		2024/05/09
-Comments		  :		formatting and general improvements
+Last modified     :		2025/10/24
+Comments		  :		made proc faster, added read only and narrowed memory useage 
 ***************************************************************************/
+
+SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED
 
 Declare @NoticeTypeID int
 set @NoticeTypeID = (select TOP 1 LookupID from Lookup where Value = 'Message Board' and Class = 'MessageNoteType')
@@ -29,7 +31,7 @@ SET @EndDatelv = DATEADD(DAY, 8 - DATEPART(WEEKDAY, GETDATE()), CAST(GETDATE() A
 SET @EndDatelv =  DATEADD(second,86399,@EndDatelv)
 set @UserDepartment = (select stf.JobDepartment from Staff stf join Users uu on stf.StaffID = uu.StaffID where uu.UserID = @UserID)
 
-select
+select TOP 100
 	n.Details,
 	n.Summary,
 	n.StartDate,
@@ -58,7 +60,7 @@ select
 	* 
 from (
 		(
-		select
+		select TOP 100
 			DATENAME(month, GETDATE()) + ' Client Birthdays & Anniversaries' as Summary,
 			'#000000' as HeaderTextColor,
 			EC.Firstname + ' ' + EC.Surname + ' (' + e.Company + ')' as [StaffName],
@@ -80,7 +82,7 @@ from (
 
 	Union all
 		(
-		select
+		select TOP 100
 			DATENAME(month, GETDATE()) + ' Client Anniversaries' as Summary,
 			'#000000' as HeaderTextColor,
 			EC.Firstname + ' ' + EC.Surname  + ' (' + e.Company + ')' as [StaffName],
@@ -109,7 +111,7 @@ set @FilterByDivision = (select SettingValue from SystemSetting where SettingNam
 
 DECLARE @Today datetime = GetDate()
 
-Select
+Select TOP 100
 	A.Summary,
 	A.HeaderTextColor,
 	A.StaffName,
@@ -137,7 +139,7 @@ From (
 			ELSE 3 
 		END as [RANK]
 	From Staff S  
-	left join Lookup l 
+	left join (SELECT LookupID, Value FROM Lookup) l 
 		on S.JobDepartment = l.LookupID  
 	LEFT JOIN UserDivisions UD
 		ON UD.userID = @UserID
@@ -152,7 +154,7 @@ From (
 Order By A.RANK, A.[Day], A.StaffName
 
 
-Select
+Select TOP 100
 	DATENAME(month, GETDATE()) + ' New Starters' as Summary,
 	'#000000' as HeaderTextColor,
 	S.Firstname + ' ' + S.Surname as [StaffName],
@@ -161,9 +163,9 @@ Select
 	ISNULL(p.Value,'') as Position,
 	ISNULL(l.Value,'') as BusinessUnit
 From Staff S
-left join Lookup l 
+left join (SELECT LookupID, Value FROM Lookup) l 
 	on S.JobDepartment = l.LookupID
-left join Lookup p 
+left join (SELECT LookupID, Value FROM Lookup) p 
 	on S.position = p.LookupID
 LEFT JOIN UserDivisions UD
 		ON UD.userID = @UserID
@@ -184,7 +186,7 @@ BEGIN
 DECLARE @EnableBusinessLeaves varchar(50)
 set @EnableBusinessLeaves = (select SettingValue from SystemSetting where SettingName = 'ENABLE_WHOS_ON_LEAVE_BUSINESS_UNITS_WEEK')
 
-Select
+Select TOP 100
 	'Who''s on leave this week' as Summary,
 	'#000000' as HeaderTextColor,
 	S.Firstname + ' ' + S.Surname as [StaffName],
@@ -194,12 +196,12 @@ Select
 	ISNULL(l.Value,'') as BusinessUnit,
 	lv.StartDate,
 	lv.EndDate
-From Staff S
+From (SELECT StaffID,Firstname,Surname,StaffPicture,BirthDate,JobDepartment,position,Departmentid,isActive,DoNotShowBDMsgBoard FROM Staff) S
 join Leave lv 
 	on S.StaffID = lv.UserID
-left join Lookup l 
+left join (SELECT LookupID, Value FROM Lookup) l 
 	on S.JobDepartment = l.LookupID
-left join Lookup p 
+left join (SELECT LookupID, Value FROM Lookup) p 
 	on S.position = p.LookupID
 LEFT JOIN UserDivisions UD
 		ON UD.userID = @UserID
@@ -225,7 +227,7 @@ set @EnableBusinessLeavesMonth = (select SettingValue from SystemSetting where S
 set @EndOfMonth = EOMONTH(GETDATE())
 SET @EndOfMonth =  DATEADD(second,86399,@EndOfMonth)
 
-Select
+Select TOP 100
 	'Who''s on leave this month' as Summary,
 	'#000000' as HeaderTextColor,
 	S.Firstname + ' ' + S.Surname as [StaffName],
@@ -235,12 +237,12 @@ Select
 	ISNULL(l.Value,'') as BusinessUnit,
 	lv.StartDate,
 	lv.EndDate
-From Staff S
+From (SELECT StaffID,Firstname,Surname,StaffPicture,BirthDate,JobDepartment,position,Departmentid,isActive,DoNotShowBDMsgBoard FROM Staff) S
 join Leave lv 
 	on S.StaffID = lv.UserID
-left join Lookup l 
+left join (SELECT LookupID, Value FROM Lookup) l 
 	on S.JobDepartment = l.LookupID
-left join Lookup p 
+left join (SELECT LookupID, Value FROM Lookup) p 
 	on S.position = p.LookupID
 LEFT JOIN UserDivisions UD
 		ON UD.userID = @UserID
@@ -264,7 +266,7 @@ set @StartDate = DATEADD(yy, DATEDIFF(yy, 0, GETDATE()), 0)
 set @EndDate = DATEADD (dd, -1, DATEADD(yy, DATEDIFF(yy, 0, GETDATE()) +1, 0))
 SET @EndDate =  DATEADD(second,86399,@EndDate)
 
-select
+select TOP 100
 	'Holidays' as Summary,
 	'#000000' as HeaderTextColor,
 	p.PublicHolidayID,
@@ -278,7 +280,7 @@ select
 from Staff s
 join LeaveProfileDetails lpd 
 	on s.LeaveProfileID = lpd.LeavedefaultID
-join Lookup l 
+join (SELECT LookupID, Value FROM Lookup) l 
 	on lpd.CountryID = l.LookupID
 join PublicHoliday p 
 	on l.LookupID = p.CountryID
@@ -294,7 +296,7 @@ DECLARE @OnboardStaffStatus varchar(50)
 set @OnboardStaffStatus = (select SettingValue from SystemSetting where SettingName = 'NEWLY_ONBOARDED_STATUS')
 
 
-select DISTINCT
+select DISTINCT TOP 100
 	'Newly Onboarded Staff' as Summary,
 	'#000000' as HeaderTextColor,
 	s.StaffDetailsID,
@@ -307,7 +309,7 @@ join Onboarding o
 join (select Date,CurrentStatus,StaffDetailID,OnboardingID from OnboardStatus_Log where StatusType = 'Onboard') os 
 	on s.StaffDetailsID = os.StaffDetailID 
 		and o.OnboardingID = os.OnboardingID
-join Lookup st 
+join (SELECT LookupID, Value FROM Lookup) st 
 	on os.CurrentStatus = st.Value
 where st.LookupID = @OnboardStaffStatus
 	AND @IsClient = 0
@@ -319,7 +321,7 @@ order by os.Date desc
 DECLARE @EnableWorkAnniversary varchar(50)
 set @EnableWorkAnniversary = (select SettingValue from SystemSetting where SettingName = 'ENABLE_STAFF_WORK_ANNIVERSARY')
 
-Select
+Select TOP 100
 	A.Summary,
 	A.HeaderTextColor,
 	A.StaffName,
@@ -345,7 +347,6 @@ From (
 	) A
 order by DAY(A.BirthDate),
 			MONTH(A.BirthDate)
-
 
 
 GO
