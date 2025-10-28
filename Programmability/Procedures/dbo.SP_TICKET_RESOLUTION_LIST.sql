@@ -15,9 +15,9 @@ AS
 BEGIN
 --Created by : MUBIN SAIYED
 --Created date : 2024/09/26
---Modified by : Hashir
---Last modified : 08-Oct-2024
---Comments    : Fixed the Resolution Description
+--Modified by : Hemendra
+--Last modified : 28-10-2025
+--Comments    : Added New columns
 select 
 tk.ticketID,
 et.Company,
@@ -25,12 +25,26 @@ tk.DateCaptured,
 tk.DateCompleted,
 rt.Value ResolutionType,
 rm.Value ResolutionMethod,
-tk.tResults as 'TicketDescription'
+tk.tResults as 'TicketDescription',(s.Firstname + ' ' + s.Surname) as  CreateBy,
+(U.Firstname + ' ' + U.Surname) as CompletedBy,
+ tSubj as Subject,
+ TT.value as TicketType,
+ TS.value as TicketSubType,
+ TSS.value as TicketSubSubType,
+ PR.ProjectName as  Project,
+ P.value as Priority
 into #TicketResolution
 from Tickets tk
 left join Entity et on tk.EntityID=et.EntityID
 left join lookup rt on tk.ResolutionType=rt.LookupID and rt.Class='ResolutionType'
 left join lookup rm on tk.ResolutionMethodID=rm.LookupID and rm.Class='ResolutionMethod'
+left join Lookup TT on TT.LookupID = tk.TicketType
+left join Lookup TS on TS.LookupID = tk.TicketSubTypeID
+left join Lookup TSS on TSS.LookupID = tk.TicketSubSubTypeID
+left join Lookup P on P.LookupID = tk.PriorityID
+left join staff s on s.StaffID = tk.LogByID
+Left Join Projects PR on PR.ProjectID =  tk.projectID
+Left join Users U on U.UserID = tk.userID
 where (ISNULL(@CompletedFromDate,'') = '' OR (CAST(tk.DateCompleted as Date) >= CAST(@CompletedFromDate as Date)))
 and (ISNULL(@CompletedToDate,'') = '' OR (CAST(tk.DateCompleted as Date) <= CAST(@CompletedToDate as Date)))
 and (ISNULL(@ResolutionTypeList,'') = '' OR CharIndex(',' + convert(varchar,tk.ResolutionType ) +',' ,  ',' + @ResolutionTypeList + ',') > 0)
