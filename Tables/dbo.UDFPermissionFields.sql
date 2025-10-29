@@ -5,7 +5,7 @@
   [IsRequired] [bit] NULL,
   [FieldPosition] [int] NULL,
   [IsDisabled] [bit] NOT NULL CONSTRAINT [DF_UDFPermissionFields_IsDisabled] DEFAULT (0),
-  [IsRemovable] [bit] NOT NULL CONSTRAINT [DF_UDFPermissionFields_IIsRemovable] DEFAULT (1),
+  [IsRemovable] [bit] NOT NULL CONSTRAINT [DF_UDFPermissionFields_IsRemovable] DEFAULT (1),
   CONSTRAINT [PK_UDFPermissionFields] PRIMARY KEY CLUSTERED ([FieldPermissionID])
 )
 ON [PRIMARY]
