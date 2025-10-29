@@ -30,7 +30,11 @@ BEGIN
 	END
 
 	DECLARE @LeadStatusID INT = (SELECT LookupID From Lookup WHERE Value = @LeadStatusValue AND Class = 'Leadstatus')
+	IF @LeadStatusID IS NULL
+      SET @LeadStatusID = 0
 	DECLARE @LeadFromID INT = (SELECT LookupID From Lookup WHERE Value = @LeadFromValue AND Class = 'LeadFrom')
+	IF @LeadFromID IS NULL
+      SET @LeadFromID = 0
 
 	IF ISNULL(@DivisionID, 0) = 0 
 		BEGIN 
@@ -68,6 +72,8 @@ BEGIN
 
 	IF @flag = 0
 		BEGIN
+		 BEGIN TRANSACTION
+		 BEGIN TRY
 			IF (ISNULL(@entity_id,0) = 0)
 			BEGIN
 				INSERT INTO Entity(Company, InActive, DateAdded, DateModified) 
@@ -75,7 +81,11 @@ BEGIN
 
 				SET @entity_id = SCOPE_IDENTITY()
 			END
-			DECLARE @entity_contact_id INT = (select Top 1 EntityContactID from EntityContact where FirstName=@FirstName and Surname=@Surname)
+			DECLARE @entity_contact_id INT = (SELECT TOP 1 EntityContactID 
+											   FROM EntityContact 
+											   WHERE EntityID = @entity_id 
+											   AND FirstName = @FirstName 
+											   AND Surname = @Surname)
 			IF ISNULL(@entity_contact_id, 0) = 0 
 			BEGIN
 				INSERT INTO EntityContact(EntityID, FirstName, Surname, Phone1, Email, InActive, DateAdded, DateModified)
@@ -84,7 +94,7 @@ BEGIN
 			END
 			ELSE
 			BEGIN
-				UPDATE EntityContact SET Phone1=@Tel,Email=@Email,DateModified=@date where EntityContactID=@entity_contact_id
+				 UPDATE EntityContact SET Phone1=@Tel,Email=@Email,DateModified=@date WHERE EntityContactID=@entity_contact_id AND EntityID=@entity_id
 			END
 
 			INSERT INTO LeadDetails(EntityID, EntityContactID, DivisionID, Converted, DateCreated, LeadFromID, StatusID)
@@ -107,6 +117,13 @@ BEGIN
 				INSERT INTO EntityAddress(AddressType,EntityID, Address1,Address2,City,Region,Code,Country)
 					VALUES ('Physical',@entity_id, @Address1,@Address2,@Area,@Province,@Code,@Country);
 			END
+			COMMIT TRANSACTION
+			END TRY
+			BEGIN CATCH
+			ROLLBACK TRANSACTION
+			  SELECT ERROR_MESSAGE() AS ErrorMsg
+			SET @lead_id = -1  -- Return error code
+			END CATCH
 		END
 		select @lead_id
 END
