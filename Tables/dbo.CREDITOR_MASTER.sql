@@ -66,6 +66,7 @@
   [DeferralDate] [datetime] NULL,
   [CollectionAddressID] [int] NULL,
   [DeliveryAddressID] [int] NULL,
+  [OrderTypeID] [int] NULL,
   CONSTRAINT [PK_CREDITOR_MASTER] PRIMARY KEY CLUSTERED ([DocID])
 )
 ON [PRIMARY]
@@ -125,6 +126,10 @@ GO
 
 ALTER TABLE [dbo].[CREDITOR_MASTER]
   ADD CONSTRAINT [FK_CREDITOR_MASTER_ENTITY] FOREIGN KEY ([EntityID]) REFERENCES [dbo].[Entity] ([EntityID])
+GO
+
+ALTER TABLE [dbo].[CREDITOR_MASTER]
+  ADD CONSTRAINT [FK_CREDITOR_MASTER_OrderTypeID] FOREIGN KEY ([OrderTypeID]) REFERENCES [dbo].[Lookup] ([LookupID])
 GO
 
 ALTER TABLE [dbo].[CREDITOR_MASTER]
