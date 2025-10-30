@@ -1,7 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-CREATE FUNCTION [dbo].[fnFormatNumber](@NoToConvert  as Decimal(20,8))
+CREATE FUNCTION [dbo].[fnFormatNumber](@NoToConvert  as DECIMAL(38, 8))
 RETURNS VARCHAR(50) AS
 BEGIN
 DECLARE @FormattedNumber VARCHAR(50)
