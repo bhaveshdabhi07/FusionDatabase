@@ -7,8 +7,8 @@ AS
 /***************************************************************************
 Created by        :     Mubin Saiyed
 Created date      :     2025/10/13
-Last modified by  :     
-Last modified     :     
+Last modified by  :     Mubin Saiyed
+Last modified     :     2025/10/30
 
 ***************************************************************************/
 
@@ -43,13 +43,17 @@ BEGIN
 		 RETURN
 	  END
 
-	DECLARE @entity_contact_id INT = (SELECT TOP 1 EntityContactID FROM EntityContact WHERE Email = @Email)
+	DECLARE @entity_contact_id INT = (SELECT TOP 1 EntityContactID FROM EntityContact WHERE Email = @Email and EntityID=@EntityID)
 
 	IF @entity_contact_id is null
 	BEGIN
-		INSERT INTO EntityContact(EntityID,FirstName,Surname,Email,Phone1)
-			values(@EntityID,@FirstName,@Surname,@Email,@CelNo)
+		INSERT INTO EntityContact(EntityID,FirstName,Surname,Email,Phone1,Cell,DateAdded)
+			values(@EntityID,@FirstName,@Surname,@Email,@CelNo,@CelNo,getdate())
 			SET @entity_contact_id= SCOPE_IDENTITY()
+	END
+	ELSE
+	BEGIN
+		UPDATE EntityContact SET Phone1=@CelNo,Cell=@CelNo,DateModified=getdate() where EntityContactID=@entity_contact_id
 	END
 
 	INSERT INTO Tickets(EntityID, tStatus, DateCaptured, DivID,AdditionalText1,AdditionalText2,tSubj,tMessage)
