@@ -90,8 +90,8 @@ BEGIN
 				UPDATE EntityContact SET Phone1=@Tel,Email=@Email,DateModified=@date where EntityContactID=@entity_contact_id
 			END
 
-			INSERT INTO LeadDetails(EntityID, EntityContactID, DivisionID, Converted, DateCreated, LeadFromID, StatusID)
-				VALUES (@entity_id, @entity_contact_id, @DivisionID, @Converted, @date, @LeadFromID, @LeadStatusID)
+			INSERT INTO LeadDetails(EntityID, EntityContactID, DivisionID, Converted, DateCreated, LeadFromID, StatusID, Notes)
+				VALUES (@entity_id, @entity_contact_id, @DivisionID, @Converted, @date, @LeadFromID, @LeadStatusID, @Notes)
 
 			set @lead_id = SCOPE_IDENTITY()
 
