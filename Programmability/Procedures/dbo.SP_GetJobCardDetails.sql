@@ -8,8 +8,8 @@ AS
 -- Date Created:		Unknown
 
 -- Last Modified By:	Hashir
--- Last Modified Date:  07/10/2024
--- Comments			:	uncomment - #JobDates 
+-- Last Modified Date:  20/10/2025
+-- Comments			:	Added Company Cellphone and Telephone number token
 
 Declare @StartStatusID int= CONVERT(INT,isnull((select top 1 SettingValue from SystemSetting where SettingName = 'TECHNICIAN_JOBSTART_STATUS'),'-1')) 
 Declare @StopStatusID int = CONVERT(INT,isnull((select top 1 SettingValue from SystemSetting where SettingName = 'TECHNICIAN_JOBSTOP_STATUS'),'-1')) 
@@ -166,9 +166,10 @@ SELECT TOP 1
 IIF(jd.JobStartDate IS NULL,'',FORMAT(jd.JobStartDate, 'dd/MM/yyyy hh:mm tt')) AS JobStartDate,
 IIF(jd.JobStopDate IS NULL,'',FORMAT(jd.JobStopDate, 'dd/MM/yyyy hh:mm tt')) AS JobStopDate,
 jd.JobDuration,
-jd.JobResponse
+jd.JobResponse,
+E.comptel as Cell
 FROM Projects P
-LEFT JOIN (SELECT EntityID, Company, VatNum, Switchboard, Fax, AccountNum, TaxTypeID, SalesConsID, compregnum FROM  Entity) E
+LEFT JOIN (SELECT EntityID, Company, VatNum, Switchboard, Fax, AccountNum, TaxTypeID, SalesConsID, compregnum,comptel FROM  Entity) E
 	ON P.Entityid = E.Entityid
 LEFT JOIN (SELECT StaffID,Firstname,Surname,Email,BusinessEmail,BusinessEmail2 FROM Staff) S 
 	ON S.StaffID = E.SalesConsID
