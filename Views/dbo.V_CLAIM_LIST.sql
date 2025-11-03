@@ -15,7 +15,7 @@ clm.Memo,
 clm.PreviousDocID,
 clm.ClientID,
 clm.SupplierID,
-clm.SupplierName,
+sup.Company as SupplierName,
 clm.StockID,
 clm.StockDescription,
 clm.Currency,
@@ -120,7 +120,9 @@ left join Staff Ap2
 on clm.Appr2 = ap2.StaffID
 left join Staff Ap3
 on clm.Appr3 = ap3.StaffID
- left join  Lookup l
- on clm.ReferenceID = l.LookupID
+left join  Lookup l
+on clm.ReferenceID = l.LookupID
+left join Entity sup
+ on clm.SupplierID = sup.EntityID
 where  DocType = 'Expense Claim'
 GO
