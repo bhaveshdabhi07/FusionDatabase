@@ -54,16 +54,8 @@ Begin
   
 DROP TABLE IF Exists #LeaveList  
  
-DECLARE @IsonlineLeaveApprove AS bit = 0;
-DECLARE @IsHRReviewer AS bit = 0;
-DECLARE @IsDetailApprover AS bit = 0;
-SELECT
-    @IsonlineLeaveApprove = ISNULL(S.IsonlineLeaveApprove, 0),
-    @IsHRReviewer = ISNULL(S.isHRReviewer, 0),
-    @IsDetailApprover = ISNULL(S.isDetailApprover, 0)
-FROM Staff S
-INNER JOIN Users U ON S.StaffID = U.StaffID
-WHERE U.UserID = @UserID;
+DECLARE @IsonlineLeaveApprove BIT, @IsHRReviewer BIT, @IsDetailApprover BIT;
+EXEC usp_GetStaffRoleFlags @UserID, @IsonlineLeaveApprove OUTPUT, @IsHRReviewer OUTPUT, @IsDetailApprover OUTPUT;
   
 CREATE TABLE #LeaveList  
 (  
