@@ -7,26 +7,16 @@ AS
 --Modified by : MUBIN SAIYED
 --Last modified : 2019/05/29
 
-DECLARE @IsonlineLeaveApprove AS bit = (select top 1 
-										Cast(isnull(IsonlineLeaveApprove,0) as bit) 
-										from Staff 
-										where StaffID=
-										(select top 1 StaffID 
-										from Users where UserID=@UserID))
-
-DECLARE @IsHRReviewer AS bit = (select top 1 
-										Cast(isnull(isHRReviewer,0) as bit) 
-										from Staff 
-										where StaffID=
-										(select top 1 StaffID 
-										from Users where UserID=@UserID))
-
-DECLARE @IsDetailApprover AS bit = (select top 1 
-										Cast(isnull(isDetailApprover,0) as bit) 
-										from Staff 
-										where StaffID=
-										(select top 1 StaffID 
-										from Users where UserID=@UserID))
+DECLARE @IsonlineLeaveApprove AS bit = 0;
+DECLARE @IsHRReviewer AS bit = 0;
+DECLARE @IsDetailApprover AS bit = 0;
+SELECT
+    @IsonlineLeaveApprove = ISNULL(S.IsonlineLeaveApprove, 0),
+    @IsHRReviewer = ISNULL(S.isHRReviewer, 0),
+    @IsDetailApprover = ISNULL(S.isDetailApprover, 0)
+FROM Staff S
+INNER JOIN Users U ON S.StaffID = U.StaffID
+WHERE U.UserID = @UserID;
 
 SELECT *,
 Cast((Case when @IsAdmin = 0 and @IsonlineLeaveApprover=1 then 1
@@ -50,4 +40,5 @@ or (@IsonlineLeaveApprove=1 and @IsHRReviewer=1 and @IsDetailApprover=1
 	AND ud.DivisionID IS NOT NULL))
 )
 ))
+
 GO

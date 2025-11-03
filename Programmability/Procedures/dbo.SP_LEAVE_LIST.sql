@@ -54,26 +54,16 @@ Begin
   
 DROP TABLE IF Exists #LeaveList  
  
-DECLARE @IsonlineLeaveApprove AS bit = (select top 1 
-										Cast(isnull(IsonlineLeaveApprove,0) as bit) 
-										from Staff 
-										where StaffID=
-										(select top 1 StaffID 
-										from Users where UserID=@UserID))
-
-DECLARE @IsHRReviewer AS bit = (select top 1 
-										Cast(isnull(isHRReviewer,0) as bit) 
-										from Staff 
-										where StaffID=
-										(select top 1 StaffID 
-										from Users where UserID=@UserID))
-
-DECLARE @IsDetailApprover AS bit = (select top 1 
-										Cast(isnull(isDetailApprover,0) as bit) 
-										from Staff 
-										where StaffID=
-										(select top 1 StaffID 
-										from Users where UserID=@UserID))
+DECLARE @IsonlineLeaveApprove AS bit = 0;
+DECLARE @IsHRReviewer AS bit = 0;
+DECLARE @IsDetailApprover AS bit = 0;
+SELECT
+    @IsonlineLeaveApprove = ISNULL(S.IsonlineLeaveApprove, 0),
+    @IsHRReviewer = ISNULL(S.isHRReviewer, 0),
+    @IsDetailApprover = ISNULL(S.isDetailApprover, 0)
+FROM Staff S
+INNER JOIN Users U ON S.StaffID = U.StaffID
+WHERE U.UserID = @UserID;
   
 CREATE TABLE #LeaveList  
 (  
