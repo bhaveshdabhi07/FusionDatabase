@@ -53,7 +53,27 @@ Begin
 --DECLARE @StaffIDs as varchar(max) = ''
   
 DROP TABLE IF Exists #LeaveList  
-  
+ 
+DECLARE @IsonlineLeaveApprove AS bit = (select top 1 
+										Cast(isnull(IsonlineLeaveApprove,0) as bit) 
+										from Staff 
+										where StaffID=
+										(select top 1 StaffID 
+										from Users where UserID=@UserID))
+
+DECLARE @IsHRReviewer AS bit = (select top 1 
+										Cast(isnull(isHRReviewer,0) as bit) 
+										from Staff 
+										where StaffID=
+										(select top 1 StaffID 
+										from Users where UserID=@UserID))
+
+DECLARE @IsDetailApprover AS bit = (select top 1 
+										Cast(isnull(isDetailApprover,0) as bit) 
+										from Staff 
+										where StaffID=
+										(select top 1 StaffID 
+										from Users where UserID=@UserID))
   
 CREATE TABLE #LeaveList  
 (  
@@ -210,7 +230,20 @@ and (@StaffIDs is null or @StaffIDs = '' OR CharIndex(',' + convert(varchar,lv.U
 and (@IsAdmin =1 or ((UserID in  
 (select usr.STaffID  from Users usr  
 where usr.UserID IN (select UserID from OnlineLeaveApproval where ForUserID = @UserID)  
-or UserID = @UserID)))))A  
+or UserID = @UserID))
+or (@IsonlineLeaveApprove=1 and @IsHRReviewer=1 and @IsDetailApprover=1 
+	and (UserID in  
+	(SELECT DISTINCT u.StaffID
+	FROM UserDivisions ud
+	INNER JOIN Users u ON ud.UserID = u.UserID
+	WHERE ud.DivisionID IN (
+		SELECT DivisionID
+		FROM UserDivisions
+		WHERE UserID = @UserID
+		  AND DivisionID IS NOT NULL
+	)
+	AND ud.DivisionID IS NOT NULL))
+))))A  
 Where (@LeaveStatus is null or @LeaveStatus = '' OR (A.LeaveStatus IS NOT NULL AND CharIndex(',' + convert(varchar,A.LeaveStatus) +',' ,  ',' + @LeaveStatus + ',') > 0)) 
 
 
