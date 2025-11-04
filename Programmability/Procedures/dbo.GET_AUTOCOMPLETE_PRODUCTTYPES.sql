@@ -19,10 +19,10 @@ BEGIN
             CL.Class = 'StockType'
             AND (
                 @SearchTerm IS NULL
-                OR CL.Value LIKE '%' + @EscapedSearchTerm + '%'
+                OR CL.Value LIKE '%' + @EscapedSearchTerm + '%' ESCAPE '\'
             )
     )
-    SELECT 
+    SELECT
         COUNT(*) OVER() AS total,
         id,
         text
