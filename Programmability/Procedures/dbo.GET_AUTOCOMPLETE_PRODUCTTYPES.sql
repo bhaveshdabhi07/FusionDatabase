@@ -6,7 +6,7 @@ CREATE PROCEDURE [dbo].[GET_AUTOCOMPLETE_PRODUCTTYPES]
 AS
 BEGIN
     SET NOCOUNT ON;
-
+	DECLARE @EscapedSearchTerm NVARCHAR(200) = REPLACE(REPLACE(REPLACE(@SearchTerm, '\', '\\'), '%', '\%'), '_', '\_');
     DECLARE @Offset INT = ( @Page - 1 ) * 20;
 
     ;WITH Filtered AS
@@ -19,7 +19,7 @@ BEGIN
             CL.Class = 'StockType'
             AND (
                 @SearchTerm IS NULL
-                OR CL.Value LIKE '%' + @SearchTerm + '%'
+                OR CL.Value LIKE '%' + @EscapedSearchTerm + '%'
             )
     )
     SELECT 
