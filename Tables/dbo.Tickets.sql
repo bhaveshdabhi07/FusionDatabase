@@ -94,6 +94,7 @@
   [AdditionalDate1] [datetime] NULL,
   [AdditionalDate2] [datetime] NULL,
   [AdditionalDate3] [datetime] NULL,
+  [LinkedStaffID] [int] NULL,
   CONSTRAINT [PK_Tickets] PRIMARY KEY CLUSTERED ([ticketID])
 )
 ON [PRIMARY]
@@ -148,4 +149,8 @@ GO
 
 ALTER TABLE [dbo].[Tickets]
   ADD CONSTRAINT [FK_Tickets_FleetInsuranceClaim] FOREIGN KEY ([FleetInsuranceClaimID]) REFERENCES [dbo].[FleetInsuranceClaim] ([FleetInsuranceClaimID])
+GO
+
+ALTER TABLE [dbo].[Tickets]
+  ADD CONSTRAINT [FK_Tickets_Staff] FOREIGN KEY ([LinkedStaffID]) REFERENCES [dbo].[Staff] ([StaffID])
 GO

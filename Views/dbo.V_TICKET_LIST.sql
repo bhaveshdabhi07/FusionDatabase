@@ -152,7 +152,10 @@ tman.Firstname + ' ' + ISNULL(tman.Surname,'') as TicketManager,
 tman.StaffPicture as TicketManagerPicture,
 a.AdditionalDate1,
 a.AdditionalDate2,
-a.AdditionalDate3
+a.AdditionalDate3,
+a.LinkedStaffID,
+lstf.Firstname + ' ' + ISNULL(lstf.Surname,'') as LinkedStaff,
+lstf.StaffPicture as LinkedStaffPicture
 from Tickets a
 left join TicketMachine tm
    on a.ticketID = tm.TicketID
@@ -226,5 +229,7 @@ on a.DepartmentID = dep.LookupID AND dep.Class = 'jobdepartment'
 left join FleetInsuranceClaim fln
 on a.FleetInsuranceClaimID = fln.FleetInsuranceClaimID
 Left Join Lookup SRG
-	ON a.SalesRegionID = SRG.LookupID
+ON a.SalesRegionID = SRG.LookupID
+left join Staff lstf
+on a.LinkedStaffID = lstf.StaffID
 GO
