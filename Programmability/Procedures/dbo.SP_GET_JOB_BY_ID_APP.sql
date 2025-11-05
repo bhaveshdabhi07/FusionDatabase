@@ -284,9 +284,9 @@ ON P.QuoteForID = qf.LookupID
 Left Join Staff JMAN 
 ON P.ProjectManagerID = JMAN.StaffID   
 Left Join Staff TD 
-ON P.TechDroppedOff = JMAN.StaffID   
+ON P.TechDroppedOff = TD.StaffID   
 Left Join Staff TR 
-ON P.TechReceived = JMAN.StaffID   
+ON P.TechReceived = TR.StaffID   
 Left Join (Select MAX(DATE) as [Date], JobID From JobStatus_Log Group By JobID) JSL    
 ON P.ProjectID = JSL.JobID  
 Left Join Entity SUPPL    
