@@ -5,6 +5,7 @@
   [Value] [nvarchar](4000) NULL,
   [Type] [nvarchar](4000) NULL,
   [Category] [nvarchar](250) NULL,
+  [DisplayOrder] [int] NULL,
   PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
