@@ -44,7 +44,7 @@ left join Lookup TSS on TSS.LookupID = tk.TicketSubSubTypeID
 left join Lookup P on P.LookupID = tk.PriorityID
 left join staff s on s.StaffID = tk.LogByID
 Left Join Projects PR on PR.ProjectID =  tk.projectID
-left join ticketStatus_log tl on tl.TicketID = tk.ticketID and tl.CurrentStatus='Complete'
+left join (select TicketID, userID from ticketStatus_log where CurrentStatus='Complete' and ID = (select MAX(ID) from ticketStatus_log t2 where t2.TicketID = ticketStatus_log.TicketID and t2.CurrentStatus='Complete')) tl on tl.TicketID = tk.ticketID
 Left join Users U on U.UserID = tl.userID
 where (ISNULL(@CompletedFromDate,'') = '' OR (CAST(tk.DateCompleted as Date) >= CAST(@CompletedFromDate as Date)))
 and (ISNULL(@CompletedToDate,'') = '' OR (CAST(tk.DateCompleted as Date) <= CAST(@CompletedToDate as Date)))
