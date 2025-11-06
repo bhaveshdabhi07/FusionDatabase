@@ -78305,7 +78305,7 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
     ISNULL(S.FirstName,'''') + '' '' + ISNULL(S.Surname,'''') AS [Staff Member],
     (SELECT Top 1 Value FROM Lookup WHERE LookupID = SL.ChangedFromDeptID) AS [Changed From],
     (SELECT Top 1 Value FROM Lookup WHERE LookupID = SL.ChangedToDeptID) AS [Changed To], 
-	'''' AS [Field],
+	''Department'' AS [Field],
     CONVERT(VARCHAR, SL.DateChanged, 111) AS [Date Changed],
     CONVERT(VARCHAR, SL.EffectiveDate, 111) AS [Effective Date]
 FROM staff_log SL
@@ -78318,7 +78318,7 @@ UNION ALL
     ISNULL(S.FirstName,'''') + '' '' + ISNULL(S.Surname,'''') AS [Staff Member],
 	(SELECT Top 1 Value FROM LinkLookup WHERE LinkLookupID = SL.ChangedFromDeptID) AS [Changed From],
     (SELECT Top 1 Value FROM LinkLookup WHERE LinkLookupID = SL.ChangedToDeptID) AS [Changed To], 
-    '''' AS [Field],
+    ''Sub Department'' AS [Field],
     CONVERT(VARCHAR, SL.DateChanged, 111) AS [Date Changed],
     CONVERT(VARCHAR, SL.EffectiveDate, 111) AS [Effective Date]
 FROM staffSubDept_log SL
@@ -78396,7 +78396,7 @@ LEFT JOIN Users U ON U.UserID = SL.UserID
 LEFT JOIN Staff S ON S.StaffID = SL.StaffID
   {where}
 
-) T', 0, '2025-06-23 15:12:09.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
+) T', 0, '2025-10-29 17:45:48.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1297, N'cv_TimesheetLastPostedEmail_OLD', N'', N'DECLARE @Date AS DATETIME
 
 --SET @Date = (SELECT
@@ -94404,7 +94404,7 @@ FROM    (
 		convert(varchar,Cast(isnull(DiscPerc,0) as money),1) + ''%'' as [Discount],
 		convert(varchar,cast(isnull(CostPriceEx,0) as money),1) as [Unit Cost Ex.],
 		convert(varchar,cast(isnull(CostPriceEx,0)*Qty as money),1) as [Total Cost Ex.],
-		Convert(varchar,cast((isnull(J.CalculatedUnitCost,0) + isnull(J.LastUnitPrice,0)) / J.Ratio  as money),1) as [Unit Actual Cost],
+		Convert(varchar,cast((isnull((-1) * J.CalculatedUnitCost,0) + isnull(J.LastUnitPrice,0)) / J.Ratio  as money),1) as [Unit Actual Cost],
 		convert(varchar,cast(isnull(J.AdjustQty,0) * isnull(J.LastUnitPrice,0) + isnull(J.AdjustQty,0) * isnull(J.CalculatedUnitCost,0) as money),1)[Total Actual Cost],
 		convert(varchar,cast(isnull(PriceEx,0) as money),1) as [Price Ex.],
 		dbo.fnFormatNumber(cast(isnull(PriceEx,0) as money) * (TAX /100 + 1)) as [Price Incl.],
@@ -94532,7 +94532,7 @@ dbo.fnFormatNumber(CASE WHEN isnull(PriceEx,0) * isnull(Qty,0) > 0 THEN
 		NULL as [Discount],
 		convert(varchar,cast(SUM(CostPriceEx) as money),1) as [unit Cost Ex.],
 		convert(varchar,cast(SUM(CostPriceEx*QTY) as money),1) as [Total Cost Ex.],
-		Convert(varchar,cast((SUM(isnull(J.CalculatedUnitCost,0) + isnull(J.LastUnitPrice,0) / J.Ratio))  as money),1) as [Unit Actual Cost],
+		Convert(varchar,cast((SUM(isnull((-1) * J.CalculatedUnitCost,0) + isnull(J.LastUnitPrice,0) / J.Ratio))  as money),1) as [Unit Actual Cost],
 		convert(varchar,cast(sum(isnull(J.AdjustQty,0) * isnull(J.LastUnitPrice,0) + isnull(J.AdjustQty,0) * isnull(J.CalculatedUnitCost,0)) as money),1)[Total Actual Cost],
 		convert(varchar,cast(SUM(PriceEx) as money),1) as [Price Ex.],
 		dbo.fnFormatNumber(SUM(cast(PriceEx as money) * (TAX /100 + 1))) as [Price Incl.],
@@ -94597,7 +94597,7 @@ dbo.fnFormatNumber(CASE WHEN isnull(PriceEx,0) * isnull(Qty,0) > 0 THEN
 
 ORDER BY  dOCid, Rank,Rank2
 
-', 0, '2023-11-21 12:42:42.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
+', 0, '2025-10-10 14:37:06.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1461, N'cv_JobStatusLogReport', N'', N'SET ANSI_WARNINGS OFF
 SET NOCOUNT ON
 
@@ -98082,10 +98082,11 @@ Division Varchar(500),
 IgnoreoverheadCrossPollination bit,
 LastMoveDate DATETIME,
 LastMoveFrom VARCHAR(100),
-LastMoveTo VARCHAR(100)
+LastMoveTo VARCHAR(100),
+UnitType VARCHAR(100)
 )
 
-INSERT INTO @TempCP (UnitID,Unit,TotalProjHrs,StaffName,StaffNum,ProjUnitID,ProjUnit,TotalCrossHours,Division,IgnoreoverheadCrossPollination,LastMoveDate,LastMoveFrom,LastMoveTo)
+INSERT INTO @TempCP (UnitID,Unit,TotalProjHrs,StaffName,StaffNum,ProjUnitID,ProjUnit,TotalCrossHours,Division,IgnoreoverheadCrossPollination,LastMoveDate,LastMoveFrom,LastMoveTo,UnitType)
 
         SELECT
         LSJobDept.Lookupid as [UnitID],
@@ -98100,7 +98101,8 @@ INSERT INTO @TempCP (UnitID,Unit,TotalProjHrs,StaffName,StaffNum,ProjUnitID,Proj
         S.IgnoreoverheadCrossPollination,
         LM.DateMoved,
 		LMO.Value,
-		LMN.Value
+		LMN.Value,
+		''Unit''
         FROM ( 
             --Timesheets not yet authorised
             SELECT SUM(T1.HoursDone) AS [TotalHours], T1.DeveloperID,ProjectID, U.StaffID,U.DefaultDivisionID
@@ -98153,16 +98155,90 @@ INSERT INTO @TempCP (UnitID,Unit,TotalProjHrs,StaffName,StaffNum,ProjUnitID,Proj
 			ON SLMAX.StaffID = S.StaffID	
 				AND SLMAX.Effectivedate = LM.DateMoved
 		LEFT JOIN Lookup LMO
-			ON LMO.LookupID = SLMAX.ChangedFromDeptID
-				AND LMO.CLASS = ''jobdepartment''
+			ON LMO.LookupID = SLMAX.ChangedFromDeptID AND LMO.CLASS = ''jobdepartment''
 		LEFT JOIN Lookup LMN
-			ON LMN.LookupID = SLMAX.ChangedToDeptID
-				AND LMN.CLASS = ''jobdepartment''
-    WHERE (ISNULL(S.isActive,0) = 1 OR  ISNULL(S.isActive,0) = 0)
-    {and}
+			ON LMN.LookupID = SLMAX.ChangedToDeptID AND LMN.CLASS = ''jobdepartment''
+GROUP BY     S.[Resource Name], S.StaffNum,LSJobDept.Value, LJobDept.Value,LJobDept.LookupID,LSJobDept.Lookupid,LDiv.Value, S.IgnoreoverheadCrossPollination,LM.DateMoved,LMO.Value,LMN.Value,LM.DateMoved,LMO.Value,LMN.Value
+
+		UNION ALL
+
+		SELECT
+        LSJobDept.LinkLookupID as [UnitID],
+        LSJobDept.Value as [Unit],
+        0 AS [Total Project Hours],
+        S.[Resource Name],
+		S.StaffNum,
+        LJobDept.LinkLookupid as [ProjUnitID],
+        LJobDept.Value as [Pollination Unit],
+        sum(isnull(TS.[TotalHours],0)) as [Total Time],
+        LDiv.Value as [Division],
+        S.IgnoreoverheadCrossPollination,
+		SUBLM.DateMoved,
+		LMOSUB.Value,
+		LMNSUB.Value,
+		''Sub Unit''
+        FROM ( 
+            --Timesheets not yet authorised
+            SELECT SUM(T1.HoursDone) AS [TotalHours], T1.DeveloperID,ProjectID, U.StaffID,U.DefaultDivisionID
+            FROM Timesheet T1  
+            LEFT JOIN (SELECT DevApptID, GeneralDescription FROM DevAppointment) DevAppt
+                ON DevAppt.DevApptID = T1.DevApptID
+            LEFT JOIN (SELECT UserID, StaffID,DefaultDivisionID FROM Users) U
+                ON T1.DeveloperID = U.UserID
+            WHERE ISNULL(T1.TimesheetID, 0) NOT IN (SELECT ISNULL(TimesheetID, 0)  FROM TimesheetBilling)
+            AND T1.TimesheetDate BETWEEN @StartDate AND @EndDate 
+            GROUP BY T1.DeveloperID,T1.ProjectID, U.StaffID, U.DefaultDivisionID
+            
+            UNION ALL
+                                
+            --Timesheets already authorised
+            SELECT SUM(ISNULL(TB.TotalHours,0)) AS [TotalHours], TB.UserID,ProjectID, u.StaffID, U.DefaultDivisionID
+            FROM TimesheetBilling TB
+            LEFT JOIN (SELECT TimesheetID, DevapptID, Declined,  Approved, Billed, InvoiceNo, CapturedDate,  NeedInvoice FROM Timesheet) DevAppt
+                ON TB.TimesheetID = DevAppt.TimesheetID
+            LEFT JOIN (SELECT UserID, StaffID, DefaultDivisionID FROM Users) U
+                ON TB.UserID  = U.UserID
+            WHERE TB.TimesheetDate BETWEEN @StartDate AND @EndDate
+            GROUP BY TB.UserID,TB.ProjectID, U.StaffID, U.DefaultDivisionID
+            ) TS
+        LEFT JOIN (SELECT StaffID, ISNULL(Firstname, '''') + '' '' + ISNULL(Surname, '''') AS [Resource Name], StaffNum, JobDepartment,isActive,IgnoreoverheadCrossPollination FROM Staff) S
+            ON TS.StaffID= S.StaffID
+        LEFT JOIN ( SELECT SLi.StaffID, SLi.ChangedToDeptID , convert(varchar,SLi.EffectiveDate,111) as [EffectiveDate], convert(varchar,isnull(min(slii.Effectivedate),''3000/12/31''),111) as [ToDate]
+                    FROM StaffSubDept_Log  SLi 
+                    LEFT JOIN (SELECT StaffID, EffectiveDate  FROM  StaffSubDept_Log ) SLii
+                        ON SLi.StaffID = SLii.StaffID  AND convert(varchar,SLi.EffectiveDate,111) < convert(varchar,SLii.EffectiveDate,111) 
+                    GROUP BY SLi.StaffID,  convert(varchar,SLi.EffectiveDate,111),ChangedToDeptID ) SL
+            ON S.StaffID = SL.StaffID AND @EndDate  BETWEEN SL.EffectiveDate and SL.todate 
+		LEFT JOIN (SELECT min(ID) as [ID], StaffID FROM StaffSubDept_Log Group BY StaffID) SLM
+			ON S.StaffID = SLM.StaffID 
+		LEFT JOIN (SELECT ChangedFromDeptID as [FistJobDept] ,ID FROM StaffSubDept_Log) SLMi
+			ON SLM.ID = SLMi.ID
+        LEFT JOIN (SELECT ProjectID,JobDepartmentID,SubJobDepartmentID FROM Projects) P
+            ON TS.ProjectID = P.ProjectID
+        LEFT JOIN (SELECT LinkLookupID, Value FROM LinkLookup) LJobDept
+            ON P.SubJobDepartmentID =  LJobDept.LinkLookupID
+        LEFT JOIN (SELECT LinkLookupID, Value FROM LinkLookup) LSJobDept
+            ON LSJobDept.LinkLookupID = ISNULL(SL.ChangedToDeptID, isnull(SLMi.[FistJobDept] ,S.JobDepartment) )    
+        LEFT JOIN (SELECT LookupID, Value FROM Lookup) LDiv
+            ON TS.DefaultDivisionID= LDiv.LookupID 
+        
+        --only the last change    
+
+		LEFT JOIN (SELECT StaffID, MAX(EffectiveDate) AS DateMoved FROM StaffSubDept_Log WHERE EffectiveDate < @EndDate GROUP BY StaffID) SUBLM
+			ON SUBLM.StaffID = S.StaffID
+		LEFT JOIN StaffSubDept_Log SUBSLMAX
+			ON SUBSLMAX.StaffID = S.StaffID	
+				AND SUBSLMAX.Effectivedate = SUBLM.DateMoved
+		LEFT JOIN LinkLookup LMOSUB
+			ON LMOSUB.LinkLookupID = SUBSLMAX.ChangedFromDeptID AND LMOSUB.CLASS = ''subjobdepartment''
+		LEFT JOIN LinkLookup LMNSUB
+			ON LMNSUB.LinkLookupID = SUBSLMAX.ChangedToDeptID AND LMNSUB.CLASS = ''subjobdepartment''
+		WHERE (ISNULL(S.isActive,0) = 1 OR  ISNULL(S.isActive,0) = 0)
+		{and}
+    
 	
 
-GROUP BY     S.[Resource Name], S.StaffNum,LSJobDept.Value, LJobDept.Value,LJobDept.LookupID,LSJobDept.Lookupid,LDiv.Value, S.IgnoreoverheadCrossPollination,LM.DateMoved,LMO.Value,LMN.Value
+GROUP BY     S.[Resource Name], S.StaffNum,LSJobDept.Value, LJobDept.Value,LJobDept.LinkLookupID,LSJobDept.LinkLookupid,LDiv.Value, S.IgnoreoverheadCrossPollination,SUBLM.DateMoved,LMOSUB.Value,LMNSUB.Value
 ORDER BY   LSJobDept.Value,S.[Resource Name]
 
 
@@ -98196,22 +98272,20 @@ FROM @TempCP CP
 LEFT JOIN (SELECT StaffNum, Sum(TotalCrossHours) as [Hrs] FROM @TempCP WHERE ProjUnitID in (SELECT JobDepartmentID FROM OverheadJobDepartment) Group by StaffNum) CPi
 ON CP.StaffNum = CPi.StaffNum 
 
-
-
-
 SELECT
 Division,
 Unit as [Unit],
 (isnull([TotalProjHrs],0)) AS [Total Project Hours],
 StaffNum AS [Staff No.],
 StaffName as [Staff Name],
+UnitType as [Unit Type],
 LastMoveDate AS [Last Moved Date],
 LastMoveFrom AS [Last Moved From Unit],
 LastMoveTo AS [Last Moved To Unit],
 ProjUnit as [Pollination Unit],
 isnull([TotalCrossHours],0) + isnull([TotalOverheadHours],0) as [Total Time],
 --isnull([TotalOverheadHours],0) as [Pollination Overhead Time],
-round(((isnull([TotalCrossHours],0) + isnull([TotalOverheadHours],0)) / isnull([TotalProjHrs],0))  * 100,2)  AS [% Utilisation],
+round(((isnull([TotalCrossHours],0) + isnull([TotalOverheadHours],0)) / CASE WHEN ISNULL([TotalProjHrs],0) = 0 THEN 1 ELSE [TotalProjHrs] END)  * 100,2)  AS [% Utilisation],
 '''' as [CTC],
 '''' AS [Other Unit Cost]
 FROM @TempCP
@@ -98221,7 +98295,7 @@ ORDER BY   Unit,StaffName
 SET NOCOUNT OFF
 SET ANSI_WARNINGS ON
 
-', 0, '2021-05-13 16:10:51.000', NULL, 0, 1, 'FUSIONDEV', 'Administrator')
+', 0, '2025-11-04 11:12:11.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1494, N'CV_TimeSheet_Report_Budgetbk1', N'', N'SET ANSI_WARNINGS OFF
 SET NOCOUNT ON
 
@@ -137835,7 +137909,8 @@ SELECT
 				/1000),4) as money),1) 
 	END + '' m³'' as [Total Volume],
 	SCS.QTY as [On PO],
-	dbo.fnFormatNumber(DD.Qty) AS [Qty To Pick],
+	--dbo.fnFormatNumber(DD.Qty) AS [Qty To Pick],
+	CONVERT(VARCHAR, CAST((DD.Qty) - isnull(PSD.QtyPicked,0)  AS MONEY), 1) AS [Qty To Pick],
 	dbo.fnFormatNumber((ISNULL([Qty In Container], 0) / ISNULL(UOM.Ratio,1)) - (ISNULL(SO.[SalesOrderQtyOutstanding], 0)) + DD.QTY) AS [Available],
 	dbo.fnFormatNumber(isnull(SC.[Qty In Container],0) / ISNULL(UOM.Ratio,1)) AS [Qty In Container],
 	LUOM.Value AS UOM,
@@ -137887,7 +137962,7 @@ LEFT JOIN (SELECT SalesOrderDocID, StockID, ContainerID, SUM(SalesOrderQtyOutsta
                AND DN.SalesOrderDocID = DD.DocID 
 LEFT JOIN (SELECT StockBatchID,BatchNumber FROM AccStockBatch) SB
                ON ISNULL(DD.StockBatchID, 0) = SB.StockBatchID
-LEFT JOIN (SELECT DISTINCT DocID ,OriginDocType ,OriginDocID,OriginLineID ,Cancelled FROM PICKING_SLIP_DETAIL) PSD
+LEFT JOIN (SELECT DISTINCT DocID ,OriginDocType ,OriginDocID,OriginLineID ,Cancelled,QtyPicked FROM PICKING_SLIP_DETAIL) PSD
                ON DM.DocType = PSD.OriginDocType
                AND DD.DocID = PSD.OriginDocID
                AND DD.LineID = PSD.OriginLineID
@@ -137970,7 +138045,7 @@ ORDER BY  CONVERT(VARCHAR, ISNULL(DM.DueDate, DM.DateCompleted), 111), DM.DocNo
 SET ANSI_WARNINGS ON
 SET NOCOUNT OFF
 
-', 0, '2025-07-21 08:54:27.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
+', 0, '2025-10-15 14:07:43.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1819, N'cv_Acc_PickingSlip_Man_Dispatch', N'', N'
 --cv_Acc_PickingSlip_Man_Dispatch
 SELECT
@@ -142460,10 +142535,11 @@ CASE WHEN PF.SendEmail = 1 then ''Yes'' ELSE '''' END as [Send Email],
 CASE WHEN PF.SendSMS = 1 then ''Yes'' ELSE '''' END as [Send SMS],
 CASE WHEN PF.SendAction = 1 then ''Yes'' ELSE '''' END as [Send Action],
 CASE WHEN PF.SendReminder  = 1 then ''Yes'' ELSE '''' END as [Send Reminder],
-CASE WHEN PF.SendEscalation = 1 then ''Yes'' ELSE '''' END as [Escalate]
+CASE WHEN PF.SendEscalation = 1 then ''Yes'' ELSE '''' END as [Escalate],
+CASE WHEN PF.SendAPI  = 1 then ''Yes'' ELSE '''' END as [Send API]
 FROM ProcessFlow PF 
 LEFT JOIN Lookup LD 
-	ON PF.DivisionID = LD.LookupID', 0, '2019-04-15 15:51:00.000', NULL, 0, 1, 'HAL_LAPTOP', 'HalF')
+	ON PF.DivisionID = LD.LookupID', 0, '2025-10-28 07:58:14.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1849, N'cv_Process_Flow_Tags', N'', N'SELECT 1 as [ID],''<%client%>'' as [Tag] UNION ALL 
 SELECT 2,''<%supplier%>'' UNION ALL 
 SELECT 3,''<%clientphone%>'' UNION ALL 
@@ -165155,6 +165231,92 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 )
 SELECT * FROM cte
 WHERE rn > 1;', 0, '2025-09-08 11:57:19.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
+GO
+SET IDENTITY_INSERT dbo.Views OFF
+GO
+SET IDENTITY_INSERT dbo.Views ON
+GO
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2120, N'cv_Acc_Scan_Goods_Returned_Note', N'', N'--cv_Acc_Scan_Goods_Returned_Note
+
+Declare @DocID as integer
+Set @DocID = {docid}
+
+
+SELECT 
+	convert(varchar,DD.StockID) + ''#'' + convert(varchar,DD.ContainerID) + ''#'' + convert(varchar(36),newid()) as [StockKey], 
+	STK.StockCode, 
+	STK.StockDescription, 
+	Sum(Qty) - isnull(SC.[QtyScanned],0) as [Qty], 
+	ISNULL(LL.Value,'''') AS [Container],
+	''NOT SCANNED'' as [S/N] 
+FROM CREDITOR_DETAIL DD
+LEFT JOIN (SELECT DocID, DocType FROM CREDITOR_MASTER) DM
+	ON DD.DocID = DM.DocID
+LEFT JOIN (SELECT StockID, StockCode,StockDescription,RequiresScanning FROM AccStock) STK
+	ON DD.StockID = STK.StockID
+LEFT JOIN (SELECT DocID, DocType, StockID, ContainerID, sum(abs(Qty * Ratio)) as [QtyScanned] FROM  AccStockControl where DocID = @DocID Group by DocID, DocType, StockID, ContainerID) SC
+	ON DD.DocID = SC.DocID  AND DM.DocType = SC.DocType AND SC.StockID = DD.StockID AND SC.ContainerID = DD.ContainerID
+LEFT JOIN LinkLookup LL
+	ON LL.linklookupID = DD.ContainerID
+WHERE DD.DocID = @DocID
+		AND isnull(STK.RequiresScanning,0) = 1
+GROUP BY STK.StockDescription,
+		 SC.[QtyScanned], 
+		 DD.StockID,
+		 DD.ContainerID,
+		 STK.StockCode,
+		 LL.Value
+HAVING Sum(Qty) - isnull(SC.[QtyScanned],0) > 0
+
+UNION ALL
+
+SELECT 
+	convert(varchar,STK.StockID) + ''#'' +  convert(varchar,SC.containerID) + ''#'' + convert(varchar(36),newid()) as [StockKey],
+	STK.StockCode,  
+	STK.StockDescription, 
+	[QtyScanned], 
+	ISNULL(LL.Value,'''') AS [Container],
+	SC.SerialNumber
+FROM CREDITOR_MASTER DM
+LEFT JOIN (SELECT  DocID, DocType, StockID, SerialNumber,abs(Qty * Ratio) as [QtyScanned], ContainerID  FROM AccStockControl) SC
+	ON DM.DocID = SC.DocID AND DM.DocType = SC.DocType
+LEFT JOIN (SELECT StockID, StockCode,StockDescription,RequiresScanning FROM AccStock) STK
+	ON SC.StockID = STK.StockID
+LEFT JOIN LinkLookup LL
+	ON LL.linklookupID = SC.ContainerID
+WHERE DM.DocID = @DocID
+		AND isnull(STK.RequiresScanning,0) = 1
+		
+		', 0, '2025-10-31 10:32:22.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2121, N'cv_IsActive_Divisions', N'', N'SELECT LookupID, Value 
+FROM Lookup 
+WHERE [class] LIKE ''Divisions''
+  AND LookupID IN (SELECT DivisionID FROM UserDivisions WHERE UserID = {userid})
+  AND (IsActive = 1 OR LookupID IN ({divid}))
+ORDER BY Value', 0, '2025-11-05 08:47:42.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2122, N'cv_populate_isactive_report_category', N'', N'--cv_populate_isactive_report_category
+DECLARE @userId AS BIGINT
+DECLARE @repcatId	AS BIGINT
+SET @userId = {userId}
+SET @repcatId = {repcatId}
+
+select 
+lookupid, 
+value 
+from lookup 
+where class like ''GLReportCategory'' and  lookupid not in (Select lookupid from LookupUsers) and (IsActive = 1 OR LookupID IN (@repcatId))
+Union 
+select 
+lookupid, 
+value 
+from lookup  
+where class like ''GLReportCategory'' and  lookupid in (Select lookupid from LookupUsers where userid = @userId) and (IsActive = 1 OR LookupID IN (@repcatId))
+order by value', 0, '2025-11-05 10:00:20.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2123, N'cv_IsActive_BusinessUnit', N'', N'SELECT LookupID, Value 
+FROM Lookup 
+WHERE [class] LIKE ''jobdepartment''
+  AND (IsActive = 1 OR LookupID IN ({busunit}))
+ORDER BY Value', 0, '2025-11-05 10:59:36.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 GO
 SET IDENTITY_INSERT dbo.Views OFF
 GO
