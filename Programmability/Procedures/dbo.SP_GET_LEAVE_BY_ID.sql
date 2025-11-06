@@ -41,14 +41,14 @@ WHERE VL.LeaveID = @LeaveID
 AND (
       @IsAdmin = 1
       OR (
-          VL.UserID IN (U1.StaffID)
+          VL.UserID = U1.StaffID
           OR U1.UserID = @UserID
       )
       OR (
           @IsonlineLeaveApprover = 1 
           AND @IsHRReviewer = 1 
           AND @IsDetailApprover = 1
-          AND VL.UserID IN (U3.StaffID)
+          AND VL.UserID = U3.StaffID
       )
 );
 GO
