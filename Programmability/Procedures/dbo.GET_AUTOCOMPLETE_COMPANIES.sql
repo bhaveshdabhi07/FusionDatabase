@@ -44,13 +44,16 @@ BEGIN
 	OR hc.accountnum LIKE '%'+@SearchTerm+'%'
 END
 
-DECLARE @IsClientUser BIT = (SELECT TOP 1 ISNULL(IsClientUser,'false') FROM Users WHERE UserID=@UserID);
+DECLARE @IsClientUser BIT = (SELECT TOP 1 ISNULL(IsClientUser, 0) FROM Users WHERE UserID=@UserID);
 DECLARE @DefaultClient INT = (SELECT TOP 1 Default_Customer FROM Users WHERE UserID=@UserID);
 
 DECLARE @tblEntityIDs TABLE (EntityID INT);
-IF @IsClientUser = 'true'
+IF @IsClientUser = 1
 BEGIN
-    INSERT INTO @tblEntityIDs VALUES(@DefaultClient);
+	IF @DefaultClient IS NOT NULL
+	BEGIN
+		INSERT INTO @tblEntityIDs VALUES(@DefaultClient);
+	END
     INSERT INTO @tblEntityIDs
     SELECT ClientID FROM UserClientMapping WHERE UserID = @UserID;
 END;
