@@ -21,7 +21,7 @@ DECLARE @Call as table
 	Datestamp date,
 	SickNote bit
 )
-IF(@ExcludeMondayFridayOnDocUpload = 'FALSE')
+IF(@ExcludeMondayFridayOnDocUpload = 'TRUE')
 BEGIN
 	Declare @CallStartDate datetime=@LeaveStartDate
 	Declare @CallEndDate datetime=DateAdd(Day,1,@LeaveEndDate)
