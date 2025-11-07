@@ -104,9 +104,13 @@ p.ProjPriority as PriorityID,
 (select TOP 1 ContainerID from ProjectContainers where ProjectID = p.ProjectID) as ProjectorContainerID,
 p.QuoteForID,
 p.ShippedWith as ShippedWithID,
+SW.Company as ShippedWithName,
 p.WarrentySupplierID,
+WS.Company as WarrentySupplierName,
 p.TechDroppedOff as TechnicianDroppedOffID,
+ISNULL(TD.Firstname,'') + ' ' + ISNULL(TD.Surname,'') as TechnicianDroppedOffName,
 p.TechReceived as TechnicianReceivedID,
+ISNULL(TR.Firstname,'') + ' ' + ISNULL(TR.Surname,'') as TechnicianReceivedName, 
 p.AdditionalDate1,
 p.AdditionalDate2,
 p.AdditionalDate3,
@@ -129,7 +133,7 @@ ISNULL(jt.Colour,'#000000') as JobTypeColor,
 ,  ',' + CAST(p.ProjectTypeID as varchar(50)) + ',') > 0) OR (@EnableJobTypeConfig = 'FALSE' AND LinkTo IS NULL)) ),'#000000')) as StatusColour, 
  JMAN.StaffID as [JobManagerID],    
  JMAN.Firstname + ' ' + JMAN.Surname as [JobManager],    
- JMAN.StaffPicture as [JobManagerPicture],  
+ JMAN.StaffPicture as [JobManagerPicture],   
   [Technicians] = JSON_VALUE(    
       REPLACE(    
        (Select _ = ISNULL(S.FirstName,'') + ISNULL(' ' + S.Surname,'') From JobTechnician JT 
@@ -249,56 +253,79 @@ Additional3Values = JSON_VALUE(
   AddressType ='Delivery') as [DeliveryAddressID],
   p.SignOffJobTypeName as ContactNameSurname
 from Projects p   
-left join Entity e on p.EntityID = e.EntityID  
-left join Entity hc on e.AlternateCompanyID = hc.EntityID  
-left join Lookup l on e.EntityTypeID = l.LookupID  
-left join LinkLookup ll on e.entitysubtypeid = ll.LinkLookupID  
-left join EntityContact ec on p.EntityContactID = ec.EntityContactID  
-left join Lookup s on p.ProjectStateID = s.LookupID  
-left join Lookup jt on p.ProjectTypeID = jt.LookupID  
-Left Join LinkLookup JSTYPE ON P.ProjectSubTypeID = JSTYPE.LinkLookupID  
-left join Entity ie on p.InvoiceEntityID = ie.EntityID  
-left join Users u on p.CreatedBy = u.UserID
-LEFT JOIN dbo.Lookup AS typ ON E.EntityTypeID = typ.LookupID    
-LEFT JOIN dbo.LinkLookup AS styp ON E.EntitySubTypeID = styp.LinkLookupID  
-Left Join Lookup DIV ON P.DivID = DIV.LookupID 
-Left Join Lookup qf ON P.QuoteForID = qf.LookupID 
-Left Join Staff JMAN ON P.ProjectManagerID = JMAN.StaffID   
+left join Entity e 
+on p.EntityID = e.EntityID  
+left join Entity hc 
+on e.AlternateCompanyID = hc.EntityID  
+left join Lookup l 
+on e.EntityTypeID = l.LookupID  
+left join LinkLookup ll 
+on e.entitysubtypeid = ll.LinkLookupID  
+left join EntityContact ec 
+on p.EntityContactID = ec.EntityContactID  
+left join Lookup s 
+on p.ProjectStateID = s.LookupID  
+left join Lookup jt 
+on p.ProjectTypeID = jt.LookupID  
+Left Join LinkLookup JSTYPE 
+ON P.ProjectSubTypeID = JSTYPE.LinkLookupID  
+left join Entity ie 
+on p.InvoiceEntityID = ie.EntityID  
+left join Users u 
+on p.CreatedBy = u.UserID
+LEFT JOIN dbo.Lookup AS typ 
+ON E.EntityTypeID = typ.LookupID    
+LEFT JOIN dbo.LinkLookup AS styp 
+ON E.EntitySubTypeID = styp.LinkLookupID  
+Left Join Lookup DIV 
+ON P.DivID = DIV.LookupID 
+Left Join Lookup qf 
+ON P.QuoteForID = qf.LookupID 
+Left Join Staff JMAN 
+ON P.ProjectManagerID = JMAN.StaffID   
+Left Join Staff TD 
+ON P.TechDroppedOff = TD.StaffID   
+Left Join Staff TR 
+ON P.TechReceived = TR.StaffID   
 Left Join (Select MAX(DATE) as [Date], JobID From JobStatus_Log Group By JobID) JSL    
- ON P.ProjectID = JSL.JobID  
- Left Join Entity SUPPL    
- ON P.SupplierID = SUPPL.EntityID    
- Left Join EntityContact SUPPLCONT  
- ON P.SupplierContactID = SUPPLCONT.EntityContactID    
- Left Join AccAsset ASS    
- ON P.MasterAssetID = ASS.AssetID 
- Left Join AccStock AST    
- ON ASS.StockID = AST.StockID  
- Left Join FleetDetails FD    
- ON P.Vehicle = FD.fleetID    
+ON P.ProjectID = JSL.JobID  
+Left Join Entity SUPPL    
+ON P.SupplierID = SUPPL.EntityID    
+Left Join EntityContact SUPPLCONT  
+ON P.SupplierContactID = SUPPLCONT.EntityContactID    
+Left Join AccAsset ASS    
+ON P.MasterAssetID = ASS.AssetID 
+Left Join AccStock AST    
+ON ASS.StockID = AST.StockID  
+Left Join FleetDetails FD    
+ON P.Vehicle = FD.fleetID    
 Left Join AccASSET A    
- ON FD.AssetID = A.AssetID    
+ON FD.AssetID = A.AssetID    
 Left Join Lookup LM    
- ON FD.VehicleMakeID = LM.LookupID 
- Left Join Entity INVENT    
- ON P.InvoiceEntityID = INVENT.EntityID   
- Left Join Projects PROJ    
- ON P.CreatedFromProjectID = PROJ.ProjectID   
+ON FD.VehicleMakeID = LM.LookupID 
+Left Join Entity INVENT    
+ON P.InvoiceEntityID = INVENT.EntityID   
+Left Join Projects PROJ    
+ON P.CreatedFromProjectID = PROJ.ProjectID   
 Left Join COST_ESTIMATE_MASTER CEM    
- ON P.CEDocID = CEM.DocID    
+ON P.CEDocID = CEM.DocID    
 Left Join COST_ESTIMATE_MASTER CEMP    
- ON P.ProjectID = CEMP.ProjectID    
- Left Join Users CRB    
- ON P.CreatedBy = CRB.UserID    
+ON P.ProjectID = CEMP.ProjectID    
+Left Join Users CRB    
+ON P.CreatedBy = CRB.UserID    
 Left Join Staff CRBS    
- ON CRB.StaffID = CRBS.StaffID    
+ON CRB.StaffID = CRBS.StaffID    
 Left Join Users JENG    
- ON P.EngineerID = JENG.UserID    
+ON P.EngineerID = JENG.UserID    
 Left Join Staff JENGS    
- ON JENG.StaffID = JENGS.StaffID  
- Left Join Lookup PRIO    
- ON P.ProjPriority = PRIO.LookupID   
- Left Join Lookup SR
- ON P.SalesRegionID = SR.LookupID
+ON JENG.StaffID = JENGS.StaffID  
+Left Join Lookup PRIO    
+ON P.ProjPriority = PRIO.LookupID   
+Left Join Lookup SR
+ON P.SalesRegionID = SR.LookupID
+Left Join Entity SW    
+ON P.ShippedWith = SW.EntityID
+Left Join Entity WS    
+ON P.WarrentySupplierID = WS.EntityID
 where p.ProjectID = @JobID
 GO
