@@ -26,17 +26,15 @@ L.Value AS [TicketStatus],
 T.tSubj AS [TicketSubject],
 (select top 1 StatusColor from StatusViewColumn where ClassType = 'TicketStatus' AND isListStatus = 1 AND StatusID = t.tStatus AND (UserID = @USERID OR RoleID = @RoleID)) as [StatusColor]
 FROM Tickets T
-Left Join Users U
+Join Users U
 ON T.USerID = U.UserID
 Left Join Lookup L
-       ON T.tStatus = L.LookupID
+ON T.tStatus = L.LookupID
 Left Join Entity E
 ON T.EntityID = E.EntityID
-Left Join Staff S
-ON S.StaffID = U.StaffID
 WHERE U.UserID = @USERID
-              AND ISNULL(isComplete,0) = 0    
-  AND ISNULL(T.IsMiTask,0) = 0 
+AND ISNULL(isComplete,0) = 0    
+AND ISNULL(T.IsMiTask,0) = 0 
 END
 
 IF @Type = 2
@@ -53,19 +51,20 @@ T.tSubj AS [TicketSubject],
 (select top 1 StatusColor from StatusViewColumn where ClassType = 'TicketStatus' AND isListStatus = 1 AND StatusID = t.tStatus AND (UserID = @UserID OR RoleID = @RoleID)) as [StatusColor]
 
 FROM Tickets T
-Left Join TicketReportAssignee TA
+Join TicketReportAssignee TA
 ON T.TicketID = TA.TicketID
 Left Join Entity E
 ON T.EntityID = E.EntityID
 Left Join (Select * From Lookup where Class = 'TicketStatus') L
 ON T.tStatus = L.LookupID
-Left Join Staff S
+Join Staff S
 ON TA.AssigneeID = S.StaffID
-Left Join USers U
+LEFT Join USers U
 ON U.StaffID = S.StaffID
 WHERE S.StaffID = @StaffID
-    AND ISNULL(isComplete,0) = 0    
+AND ISNULL(isComplete,0) = 0    
 AND ISNULL(T.IsMiTask,0) = 0  
+AND T.LastModifiedBy <> U.UserID
 
 END
 
@@ -83,15 +82,15 @@ T.tSubj AS [TicketSubject],
 (select top 1 StatusColor from StatusViewColumn where ClassType = 'TicketStatus' AND isListStatus = 1 AND StatusID = t.tStatus AND (UserID = @UserID OR RoleID = @RoleID)) as [StatusColor]
 
 FROM Tickets T
-Left Join TicketReportAssignee TA
+Join TicketReportAssignee TA
 ON T.TicketID = TA.TicketID
 Left Join Entity E
 ON T.EntityID = E.EntityID
 Left Join (Select * From Lookup where Class = 'TicketStatus') L
 ON T.tStatus = L.LookupID
-Left Join Staff S
+Join Staff S
 ON TA.AssigneeID = S.StaffID
-Left Join USers U
+Join USers U
 ON U.StaffID = S.StaffID
 WHERE U.UserID = @UserID
     AND ISNULL(isComplete,0) = 0    

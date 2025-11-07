@@ -653,8 +653,10 @@ INSERT INTO @Notifications  ([MessageType],[Message],[URL],[ListCount],[IsOverdu
 SELECT 'TICKETS','You have ' + CONVERT(VARCHAR,COUNT(T.TicketID)) + ' new Tickets','/TicketReport/Home',
 count(T.ticketID)  as [Tickets],0,1
 FROM Tickets T
-WHERE T.UserID = @USERID
-AND ISNULL(T.isComplete,0) = 0    
+Join Users U
+ON T.USerID = U.UserID
+WHERE U.UserID = @USERID
+AND ISNULL(isComplete,0) = 0    
 AND ISNULL(T.IsMiTask,0) = 0 
 END
 
@@ -669,11 +671,16 @@ INSERT INTO @Notifications  ([MessageType],[Message],[URL],[ListCount],[IsOverdu
 SELECT 'TICKETS','You have ' + CONVERT(VARCHAR,COUNT(T.TicketID)) + ' Tickets that has been changed','/TicketReport/Home',
 count(T.ticketID)  as [Tickets],0,2
 FROM Tickets T
-Left Join Users U
-ON T.USerID = U.UserID
-WHERE U.UserID = @USERID
-AND ISNULL(T.isComplete,0) = 0    
+Join TicketReportAssignee TA
+ON T.TicketID = TA.TicketID
+Join Staff S
+ON TA.AssigneeID = S.StaffID
+LEFT Join USers U
+ON U.StaffID = S.StaffID
+WHERE S.StaffID = @StaffID
+AND ISNULL(isComplete,0) = 0    
 AND ISNULL(T.IsMiTask,0) = 0  
+AND T.LastModifiedBy <> U.UserID
 END
 
 
@@ -687,15 +694,15 @@ INSERT INTO @Notifications  ([MessageType],[Message],[URL],[ListCount],[IsOverdu
 SELECT 'TICKETS','You have ' + CONVERT(VARCHAR,COUNT(T.TicketID)) + ' You have been copied in on','/TicketReport/Home',
 count(T.ticketID)  as [Tickets],0,3
 FROM Tickets T
-Left Join TicketReportAssignee TA
+Join TicketReportAssignee TA
 ON T.TicketID = TA.TicketID
-Left Join Staff S
+Join Staff S
 ON TA.AssigneeID = S.StaffID
-Left Join USers U
+Join USers U
 ON U.StaffID = S.StaffID
 WHERE U.UserID = @UserID
     AND ISNULL(isComplete,0) = 0    
-AND ISNULL(T.IsMiTask,0) = 0 
+AND ISNULL(T.IsMiTask,0) = 0
 END
 
 /********************************************************************************************
