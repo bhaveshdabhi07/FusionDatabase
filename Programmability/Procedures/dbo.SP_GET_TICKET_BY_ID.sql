@@ -5,8 +5,8 @@ as
  --Created by :       
 --Created date :      
 --Last modified by : Bhavesh Dabhi    
---Last modified :   2025/01/24 15:00    
---Comments : Added condition for to do list
+--Last modified :   2025/11/05  
+--Comments : Added new field in the tickets
 DECLARE @UserModuleID int    
 SET @UserModuleID = (select TOP 1 UserModuleId from UserModule where ModuleName = 'TicketReport')    
 DECLARE @ToDoCount int    
@@ -102,7 +102,10 @@ TicketManager,
 TicketManagerPicture,
 AdditionalDate1,
 AdditionalDate2,
-AdditionalDate3
+AdditionalDate3,
+LinkedStaffID,
+LinkedStaff,
+LinkedStaffPicture
 from V_TICKET_LIST 
 Left join Lookup LDepartment on LDepartment.LookupID = V_TICKET_LIST.DepartmentID  where TicketID=@TicketID    
     
