@@ -26,14 +26,12 @@ L.Value AS [TicketStatus],
 T.tSubj AS [TicketSubject],
 (select top 1 StatusColor from StatusViewColumn where ClassType = 'TicketStatus' AND isListStatus = 1 AND StatusID = t.tStatus AND (UserID = @USERID OR RoleID = @RoleID)) as [StatusColor]
 FROM Tickets T
-Join Users U
-ON T.USerID = U.UserID
 Left Join Lookup L
 ON T.tStatus = L.LookupID
 Left Join Entity E
 ON T.EntityID = E.EntityID
-WHERE U.UserID = @USERID
-AND ISNULL(isComplete,0) = 0    
+WHERE T.userID = @USERID
+AND ISNULL(T.isComplete,0) = 0    
 AND ISNULL(T.IsMiTask,0) = 0 
 END
 
@@ -90,7 +88,7 @@ Left Join (Select * From Lookup where Class = 'TicketStatus') L
 ON T.tStatus = L.LookupID
 Join Staff S
 ON TA.AssigneeID = S.StaffID
-Join USers U
+Join Users U
 ON U.StaffID = S.StaffID
 WHERE U.UserID = @UserID
     AND ISNULL(isComplete,0) = 0    

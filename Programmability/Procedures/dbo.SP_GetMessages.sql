@@ -653,10 +653,8 @@ INSERT INTO @Notifications  ([MessageType],[Message],[URL],[ListCount],[IsOverdu
 SELECT 'TICKETS','You have ' + CONVERT(VARCHAR,COUNT(T.TicketID)) + ' new Tickets','/TicketReport/Home',
 count(T.ticketID)  as [Tickets],0,1
 FROM Tickets T
-Join Users U
-ON T.USerID = U.UserID
-WHERE U.UserID = @USERID
-AND ISNULL(isComplete,0) = 0    
+WHERE T.userID = @USERID
+AND ISNULL(T.isComplete,0) = 0    
 AND ISNULL(T.IsMiTask,0) = 0 
 END
 
@@ -675,7 +673,7 @@ Join TicketReportAssignee TA
 ON T.TicketID = TA.TicketID
 Join Staff S
 ON TA.AssigneeID = S.StaffID
-LEFT Join USers U
+LEFT Join Users U
 ON U.StaffID = S.StaffID
 WHERE S.StaffID = @StaffID
 AND ISNULL(isComplete,0) = 0    
