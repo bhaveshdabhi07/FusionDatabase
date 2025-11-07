@@ -20,7 +20,10 @@ CREATE PROCEDURE [dbo].[SP_LEAVE_LIST](
 @DivisionIDs as varchar(max),  
 @BusinessUnit as varchar(max),
 @StaffIDs as varchar(max),
-@IsLeaveEffect as bit
+@IsLeaveEffect as bit,
+@IsonlineLeaveApprover bit=0,
+@IsHRReviewer bit=0,
+@IsDetailApprover bit=0
 )  
 AS  
 Begin  
@@ -53,7 +56,6 @@ Begin
 --DECLARE @StaffIDs as varchar(max) = ''
   
 DROP TABLE IF Exists #LeaveList  
-  
   
 CREATE TABLE #LeaveList  
 (  
@@ -111,7 +113,7 @@ Appr3Name nvarchar(max)
 )  
   
 Insert Into #LeaveList  
-Select * From (  
+Select distinct * From (  
 select  
 lv.LeaveID,  
 lv.UserID,  
@@ -192,7 +194,17 @@ on lv.Appr1 = ap1.StaffID
 left join Staff Ap2  
 on lv.Appr2 = ap2.StaffID  
 left join Staff Ap3  
-on lv.Appr3 = ap3.StaffID  
+on lv.Appr3 = ap3.StaffID
+LEFT JOIN Users usr 
+ON usr.StaffID = lv.UserID
+LEFT JOIN OnlineLeaveApproval ola 
+ON ola.UserID = usr.UserID AND ola.ForUserID = @UserID
+LEFT JOIN UserDivisions udv 
+ON udv.UserID = usr.UserID
+LEFT JOIN UserDivisions udcur 
+ON udcur.UserID = @UserID AND udcur.DivisionID = udv.DivisionID
+LEFT JOIN Users udiv 
+ON udiv.UserID = udv.UserID
 where sf.isActive='true'  
 AND (@DateFrom IS NULL OR CAST(lv.StartDate as date) >= CAST(@DateFrom as date))  
 and (@DateTo IS NULL OR CAST(lv.EndDate as date) <= CAST(@DateTo as date))  
@@ -207,10 +219,18 @@ and (@DivisionIDs is null or @DivisionIDs = '' OR CharIndex(',' + convert(varcha
 and (@BusinessUnit is null or @BusinessUnit = '' OR CharIndex(',' + convert(varchar,bu.LookupID ) +',' ,  ',' + @BusinessUnit + ',') > 0)  
 and (@LeaveIDs is null or @LeaveIDs = '' OR CharIndex(',' + convert(varchar,lv.LeaveID ) +',' ,  ',' + @LeaveIDs + ',') > 0)  
 and (@StaffIDs is null or @StaffIDs = '' OR CharIndex(',' + convert(varchar,lv.UserID ) +',' ,  ',' + @StaffIDs + ',') > 0) 
-and (@IsAdmin =1 or ((UserID in  
-(select usr.STaffID  from Users usr  
-where usr.UserID IN (select UserID from OnlineLeaveApproval where ForUserID = @UserID)  
-or UserID = @UserID)))))A  
+AND (
+    @IsAdmin = 1 
+    OR usr.UserID = @UserID 
+    OR ola.ForUserID = @UserID
+    OR (
+        @IsonlineLeaveApprover = 1 
+        AND @IsHRReviewer = 1 
+        AND @IsDetailApprover = 1
+        AND udcur.DivisionID IS NOT NULL
+    )
+)
+)A  
 Where (@LeaveStatus is null or @LeaveStatus = '' OR (A.LeaveStatus IS NOT NULL AND CharIndex(',' + convert(varchar,A.LeaveStatus) +',' ,  ',' + @LeaveStatus + ',') > 0)) 
 
 
