@@ -7,9 +7,9 @@ AS
 
 --Created by : 
 --Created date : 
---Modified by : Hemendra Vanpariya
---Last modified : 2025/10/13
---Comments    : added SignOffJobTypeName field
+--Modified by : Freddy Schlechter
+--Last modified : 2025/11/10
+--Comments    : Removed Delivery Address Filter
 
 DECLARE @DisplayAccountNumber varchar(10) = (select SettingValue from SystemSetting where SettingName = 'DISPLAY_ACCOUNT_NUMBER_WITH_COMPANY')
 Declare @EnableJobTypeConfig varchar(50)    
