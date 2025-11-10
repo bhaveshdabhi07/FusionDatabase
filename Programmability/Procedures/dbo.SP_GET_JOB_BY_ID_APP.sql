@@ -188,12 +188,10 @@ ISNULL(jt.Colour,'#000000') as JobTypeColor,
  (select top 1 ISNULL(Address1,'')+' '+ISNULL(Address2,'')+' '+ISNULL(Address3,'')+' '+ISNULL(City,'')    
   +' '+ISNULL(Region,'')+' ' +ISNULL(Code,'')+' '+ISNULL(Country,'')+' '+ISNULL(Address4,'')    
   from JobAddress ja    
-  where ja.ProjectID=P.ProjectID AND    
-  AddressType !='Delivery') as [Address],   
+  where ja.ProjectID=P.ProjectID) as [Address],   
    (select top 1 JobAddressID    
   from JobAddress ja    
-  where ja.ProjectID=P.ProjectID AND    
-  AddressType !='Delivery') as [AddressID],
+  where ja.ProjectID=P.ProjectID) as [AddressID],
  (CASE WHEN LOWER(@PROJECT_DISPLAY) = 'project_name' THEN ISNULL(PROJ.ProjectName,'')    
   WHEN LOWER(@PROJECT_DISPLAY) = 'project_code' THEN ISNULL(PROJ.ProjectNum,'')    
   WHEN LOWER(@PROJECT_DISPLAY) = 'project_code_project_name' THEN ISNULL(PROJ.ProjectNum,'') + ' - ' + (CASE WHEN PROJ.ProjectName IS NULL THEN '' ELSE PROJ.ProjectName END)    
