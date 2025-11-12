@@ -14,6 +14,7 @@
   [IsStaffApp] [bit] NOT NULL DEFAULT (0),
   [IconColor] [varchar](7) NOT NULL DEFAULT ('#BEBEBE'),
   [ModuleBackgroundColor] [varchar](7) NOT NULL DEFAULT ('#305496'),
+  [IsIFrame] [bit] NOT NULL DEFAULT (0),
   PRIMARY KEY CLUSTERED ([UserModulePermissionId])
 )
 ON [PRIMARY]
