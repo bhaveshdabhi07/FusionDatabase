@@ -354,11 +354,11 @@ GO
 ALTER TABLE [dbo].[Staff] CHECK CONSTRAINT [FK_Staff_ReportCategory]
 GO
 
-ALTER TABLE [dbo].[Staff]  WITH CHECK ADD  CONSTRAINT [FK_Staff_JobDepratment] FOREIGN KEY([JobDepartment])
+ALTER TABLE [dbo].[Staff]  WITH CHECK ADD  CONSTRAINT [FK_Staff_JobDepartment] FOREIGN KEY([JobDepartment])
 REFERENCES [dbo].[Lookup] ([LookupID])
 GO
 
-ALTER TABLE [dbo].[Staff] CHECK CONSTRAINT [FK_Staff_JobDepratment]
+ALTER TABLE [dbo].[Staff] CHECK CONSTRAINT [FK_Staff_JobDepartment]
 GO
 
 ALTER TABLE [dbo].[Staff]  WITH CHECK ADD  CONSTRAINT [FK_Staff_Division] FOREIGN KEY([Departmentid])
