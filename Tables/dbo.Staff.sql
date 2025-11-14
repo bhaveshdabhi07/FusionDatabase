@@ -346,3 +346,26 @@ GO
 ALTER TABLE [dbo].[Staff]
   ADD CONSTRAINT [FK_Staff_Staff_ManagerStaffID] FOREIGN KEY ([ManagerStaffID]) REFERENCES [dbo].[Staff] ([StaffID])
 GO
+
+ALTER TABLE [dbo].[Staff]  WITH CHECK ADD  CONSTRAINT [FK_Staff_ReportCategory] FOREIGN KEY([ProjectReportCategoryID])
+REFERENCES [dbo].[Lookup] ([LookupID])
+GO
+
+ALTER TABLE [dbo].[Staff] CHECK CONSTRAINT [FK_Staff_ReportCategory]
+GO
+
+ALTER TABLE [dbo].[Staff]  WITH CHECK ADD  CONSTRAINT [FK_Staff_JobDepartment] FOREIGN KEY([JobDepartment])
+REFERENCES [dbo].[Lookup] ([LookupID])
+GO
+
+ALTER TABLE [dbo].[Staff] CHECK CONSTRAINT [FK_Staff_JobDepartment]
+GO
+
+ALTER TABLE [dbo].[Staff]  WITH CHECK ADD  CONSTRAINT [FK_Staff_Division] FOREIGN KEY([Departmentid])
+REFERENCES [dbo].[Lookup] ([LookupID])
+GO
+
+ALTER TABLE [dbo].[Staff] CHECK CONSTRAINT [FK_Staff_Division]
+GO
+
+
