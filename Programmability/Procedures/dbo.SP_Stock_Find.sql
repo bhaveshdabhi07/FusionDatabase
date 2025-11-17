@@ -38,9 +38,9 @@ AS
       
 --Created by  : Hal Fynn      
 --Created date  : 2017/12/04 16:45      
---Last modified by : Dylan auton    
---Last modified date: 2022/08/10    
---Comments   : fixed discount override    
+--Last modified by : Bhavesh Dabhi   
+--Last modified date: 2025/11/14    
+--Comments   : Added RequiresBatchNo field  
       
 SET NOCOUNT ON      
 SET ANSI_WARNINGS OFF      
@@ -505,7 +505,8 @@ ISNULL(STK.IsHidden,0) as IsHidden,
 (CASE WHEN usf.UserStockFavouriteID IS NULL THEN CAST(0 as bit) ELSE CAST(1 as bit) END) as isFavourite,    
 prby.Value as UOM,    
 STK.Extraspecifications,
-STK.EnableMultiplier
+STK.EnableMultiplier,
+ISNULL(STK.RequiresBatchNo,0) as [RequiresBatchNo]
 FROM AccStock STK      
 LEFT JOIN Lookup LT      
 ON STK.StockType  = LT.LookupID      
