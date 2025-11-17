@@ -5,8 +5,8 @@ as
  --Created by :       
 --Created date :      
 --Last modified by : Bhavesh Dabhi    
---Last modified :   2025/11/05  
---Comments : Added new field in the tickets
+--Last modified :   2025/11/17  
+--Comments : Resolved the ticket loading issue on dev
 DECLARE @UserModuleID int    
 SET @UserModuleID = (select TOP 1 UserModuleId from UserModule where ModuleName = 'TicketReport')    
 DECLARE @ToDoCount int    
@@ -14,7 +14,7 @@ set @ToDoCount = (select COUNT(*) from ToDoList where UserModuleID = @UserModule
     
 DECLARE @DisplayAccountNumber varchar(10) = (select SettingValue from SystemSetting where SettingName = 'DISPLAY_ACCOUNT_NUMBER_WITH_COMPANY')    
     
-select     
+select top 1    
 TicketID as ticketID,    
 EntityID,    
 Company + (CASE WHEN @DisplayAccountNumber = 'TRUE' THEN   
@@ -109,7 +109,8 @@ LinkedStaffPicture
 from V_TICKET_LIST 
 Left join Lookup LDepartment on LDepartment.LookupID = V_TICKET_LIST.DepartmentID  where TicketID=@TicketID    
     
-DECLARE @History Table(    
+DECLARE @History Table(
+ID int IDENTITY(1,1),
 DateCreated datetime,    
 AddedBy varchar(500),    
 Hours decimal(18,2),    
