@@ -1,7 +1,7 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-Create procedure [dbo].[SP_Create_VisionYachts_Lead_Enquiry] (@Company VARCHAR(100), @FirstName VARCHAR(100), @Surname VARCHAR(100),
-										@Email VARCHAR(100), @Tel VARCHAR(100), @Notes VARCHAR(500), @IsAllDiv INT,
+CREATE procedure [dbo].[SP_Create_VisionYachts_Lead_Enquiry] (@Company VARCHAR(100), @FirstName VARCHAR(100), @Surname VARCHAR(100),
+										@Email VARCHAR(100), @Tel VARCHAR(100), @ProductTypes VARCHAR(100), @Notes VARCHAR(500), @IsAllDiv INT,
 										@Converted INT, @InActive INT, @Subject VARCHAR(200), @LeadStatusValue VARCHAR(50), @LeadFromValue VARCHAR(50),
 										@Address1 VARCHAR(100),@Address2 VARCHAR(100),@Area VARCHAR(100),@Province VARCHAR(100),@Code VARCHAR(100)
 										,@Country VARCHAR(100))
@@ -97,8 +97,8 @@ BEGIN
 				 UPDATE EntityContact SET Phone1=@Tel,Email=@Email,DateModified=@date WHERE EntityContactID=@entity_contact_id AND EntityID=@entity_id
 			END
 
-			INSERT INTO LeadDetails(EntityID, EntityContactID, DivisionID, Converted, DateCreated, LeadFromID, StatusID)
-				VALUES (@entity_id, @entity_contact_id, @DivisionID, @Converted, @date, @LeadFromID, @LeadStatusID)
+			INSERT INTO LeadDetails(EntityID, EntityContactID, DivisionID, Converted, DateCreated, LeadFromID, StatusID,ProductTypes)
+				VALUES (@entity_id, @entity_contact_id, @DivisionID, @Converted, @date, @LeadFromID, @LeadStatusID,@ProductTypes)
 
 			set @lead_id = SCOPE_IDENTITY()
 
