@@ -368,4 +368,9 @@ GO
 ALTER TABLE [dbo].[Staff] CHECK CONSTRAINT [FK_Staff_Division]
 GO
 
+ALTER TABLE [dbo].[Staff]  WITH CHECK ADD  CONSTRAINT [FK_Staff_Position] FOREIGN KEY([position])
+REFERENCES [dbo].[Lookup] ([LookupID])
+GO
 
+ALTER TABLE [dbo].[Staff] CHECK CONSTRAINT [FK_Staff_Position]
+GO
