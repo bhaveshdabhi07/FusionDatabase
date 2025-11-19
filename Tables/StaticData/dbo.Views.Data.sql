@@ -85515,8 +85515,8 @@ SELECT
   E.Company AS [Supplier],
   CONVERT(VARCHAR, CAST(ISNULL(CED.MarkupPerc, 0) AS MONEY), 1) AS [Markup],
   CED.Qty,
-  ISNULL(STK.Weight/1000, 0) as [Unit Weight],
-  ISNULL((STK.Weight/1000) * CED.Qty, 0) as [Total Weight],
+  ISNULL(STK1.Weight/1000, 0) as [Unit Weight],
+  ISNULL((STK1.Weight/1000) * CED.Qty, 0) as [Total Weight],
   CAST(ISNULL(CED.DiscPerc, 0) AS MONEY) AS [Discount],
   CONVERT(VARCHAR, CAST(ISNULL(CED.HandlingFeePerc, 0) AS MONEY), 1) AS [Handling],
   cast(CAST(CED.CostPriceEx as decimal(18,8)) as float) AS [Cost Ex.],
@@ -85545,7 +85545,8 @@ LEFT JOIN LinkLookup LLC
 LEFT JOIN Lookup LR
 	ON LR.LookupID = CED.ReportCategoryID
 LEFT JOIN AccASSET A ON /* A.StockId = CED.StockID AND */ a.AssetID = CED.AssetID
-LEFT JOIN AccStock STK ON A.StockID = STK.StockID  
+LEFT JOIN AccStock STK ON A.StockID = STK.StockID 
+LEFT JOIN AccStock STK1 ON CED.StockID = STK1.StockID   
 WHERE ISNULL(CED.ComponentOfLineID, 0) = 0
 AND CED.DocID = @DocID UNION ALL
 
@@ -85563,8 +85564,8 @@ SELECT
   E.Company AS [Supplier],
   CONVERT(VARCHAR, CAST(ISNULL(CED.MarkupPerc, 0) AS MONEY), 1) AS [Markup],
   CED.Qty,
-  ISNULL(STK.Weight/1000, 0) as [Unit Weight],
-  ISNULL((STK.Weight/1000) * CED.Qty, 0) as [Total Weight],
+  ISNULL(STK1.Weight/1000, 0) as [Unit Weight],
+  ISNULL((STK1.Weight/1000) * CED.Qty, 0) as [Total Weight],
   CAST(ISNULL(CED.DiscPerc, 0) AS MONEY)  AS [Discount],
   CONVERT(VARCHAR, CAST(ISNULL(CED.HandlingFeePerc, 0) AS MONEY), 1) AS [Handling],
   cast(cast(CED.CostPriceEx as decimal(18,8)) as float) AS [Cost Ex.],
@@ -85592,6 +85593,7 @@ LEFT JOIN Lookup LR
 	ON LR.LookupID = CED.ReportCategoryID
 LEFT JOIN AccASSET A ON /* A.StockId = CED.StockID AND */ a.AssetID = CED.AssetID
 LEFT JOIN AccStock STK ON A.StockID = STK.StockID  
+LEFT JOIN AccStock STK1 ON CED.StockID = STK1.StockID  
 WHERE ISNULL(CED.ComponentOfLineID, 0) > 0
 AND CED.DocID = @DocID )A
 {where}
@@ -85642,7 +85644,7 @@ ELSE
 	ORDER BY A.[Rank], A.Rank2, A.LineID
 
 DROP TABLE #TEMPTABLE
-SET NOCOUNT OFF', 0, '2022-05-12 17:38:04.000', NULL, 0, 1, 'FUSIONDEV', 'JohanB')
+SET NOCOUNT OFF', 0, '2025-11-18 19:10:47.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1379, N'cv_Acc_Stock_Find_FG', N'', N'DECLARE @DivID as int
 SET @DivID = {divid}
 
@@ -164840,7 +164842,7 @@ Select
 	dbo.fnFormatNumber(ROUND(ISNULL(DD.Weight,0),1)) as [Weight],
 	dbo.fnFormatNumber(ISNULL(DD.Price,0)) as [Value Exl VAT]
 From TRIP_DETAIL TD
-Left Join (Select Distinct DocID, TripID From TripLink Where DocType IN (''Sales Order'',''Credit Note'')) TL
+Left Join (Select Distinct DocID, TripID From TripLink Where DocType IN (''Dispatch Note'',''Credit Note'')) TL
 ON TD.DocID = TL.TripID
 Left Join Debtor_Master DM
 ON TL.DocID = DM.DocID
@@ -164899,7 +164901,7 @@ Select
 	ROUND(ISNULL(DD.Weight,0),1) as [Weight],
 	ISNULL(DD.Price,0) as [Value Exl VAT]
 From TRIP_DETAIL TD
-Left Join (Select Distinct DocID, TripID From TripLink Where DocType IN (''Sales Order'',''Credit Note'')) TL
+Left Join (Select Distinct DocID, TripID From TripLink Where DocType IN (''Dispatch Note'',''Credit Note'')) TL
 ON TD.DocID = TL.TripID
 Left Join Debtor_Master DM
 ON TL.DocID = DM.DocID
@@ -164933,7 +164935,7 @@ Left Join (Select PreviousDocID, SUM(DD.QTY) as [DisQTY] From Debtor_Master DM L
 ON DM.DocID = DIS.PreviousDocID
 Where TD.DocID = {docid}) A
 Group By A.Rnk) B
-Order By B.Rnk, B.Customer', 0, '2025-06-13 15:16:29.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
+Order By B.Rnk, B.Customer', 0, '2025-11-18 11:49:46.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2112, N'cv_testCNPrint', N'', N'
 SET NOCOUNT ON
 SELECT 
@@ -165317,6 +165319,32 @@ FROM Lookup
 WHERE [class] LIKE ''jobdepartment''
   AND (IsActive = 1 OR LookupID IN ({busunit}))
 ORDER BY Value', 0, '2025-11-05 10:59:36.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
+
+GO
+SET IDENTITY_INSERT dbo.Views OFF
+GO
+SET IDENTITY_INSERT dbo.Views ON
+GO
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2124, N'cv_ValidateToAdjustStock', N'', N'SELECT 
+ISNULL(JS.IsAdditional,0) as [IsAdditional],
+ISNULL(JS.LineID,0) as [LineID],
+ISNULL(JS.StockID,0) as [StockID],
+ISNULL(S.RequiresScanning,0) as [RequiresScanning],
+ISNULL(S.SoldByToPurchasedByRatio,0) as [SoldByToPurchasedByRatio],
+ISNULL(S.PurchasedBy,0) as [PurchasedBy],
+ISNULL(S.SoldBy,0) as [SoldBy],
+ISNULL(JS.CostPriceEx,0) as [CostPriceEx],
+ISNULL(JS.ContainerID,0) as [ContainerID],
+ISNULL(JS.ReportCategoryID,0) as [ReportCategoryID],
+ISNULL(JS.ProjectID,0) as [ProjectID],
+ISNULL(JS.StockBatchID,0) as [StockBatchID],
+ISNULL(JS.QTY,0) AS [CALCQTY]
+FROM Job_Stock JS 
+LEFT JOIN AccStock S 
+ON S.StockID = JS.StockID 
+WHERE ISNULL(ComponentOfLineID,0) = 0 
+AND ISNULL(S.IsTangible,0) = 1 
+AND JS.DocID = {docid}', 0, '2025-11-10 15:51:12.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 GO
 SET IDENTITY_INSERT dbo.Views OFF
 GO

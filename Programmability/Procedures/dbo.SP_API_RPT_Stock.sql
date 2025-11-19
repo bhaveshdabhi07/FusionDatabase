@@ -34,9 +34,9 @@ DECLARE @FilterStockSubType as varchar(8000) =''
 
 --Created by : Hal Fynn
 --Created date : 2019/08/25 21:24
---Last modified by : Johan Beukes
---Last modified : 2025/08/19
---comment: Changed CAST in where clause to float
+--Last modified by : Jacques
+--Last modified : 2025/11/13
+--comment: Added SC.AdjustDate >= @DateFrom to where clause
 
 
 DECLARE @Value AS BIGINT 
@@ -160,6 +160,7 @@ LEFT JOIN (SELECT LookupID, upper(Value) as [Value] FROM Lookup) LLocation
   ON LLocation.LookupID = LLC.LocationID  and SCV.ContainerID = LLC.LinkLookupID
 WHERE
 SC.AdjustDate  <= @DateTo
+AND SC.AdjustDate >= @DateFrom
 AND isnull(STK.IsHidden,0) IN (0, @IsHidden)
 AND((@FilterLocationIDs='') OR Charindex( ',' + convert(varchar,isnull(LLC.LocationID,0)) +',' , ',' + @FilterLocationIDs + ','  ) > 0)
 AND(( IsNull(@GLFrom,0)=0 OR IsNull(@GLTo,0)=0) OR (GC.GLCode BETWEEN IsNull(@GLFrom,0) AND IsNull(@GLTo,0)))
