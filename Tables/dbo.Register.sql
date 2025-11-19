@@ -15,8 +15,13 @@
   [HowDidYouHereAboutUs] [int] NULL,
   [WelcomeDisplayed] [bit] NULL,
   [CreatedBy] [int] NULL,
+  [DivisionID] [int] NULL,
   CONSTRAINT [PK_Register] PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
 TEXTIMAGE_ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[Register]
+  ADD CONSTRAINT [FK_Register_Lookup] FOREIGN KEY ([DivisionID]) REFERENCES [dbo].[Lookup] ([LookupID])
 GO
