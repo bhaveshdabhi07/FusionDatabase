@@ -34,9 +34,9 @@ DECLARE @FilterStockSubType as varchar(8000) =''
 
 --Created by : Hal Fynn
 --Created date : 2019/08/25 21:24
---Last modified by : Jacques
---Last modified : 2025/11/19
---comment: Removed SC.AdjustDate >= @DateFrom to where clause
+--Last modified by : Johan Beukes
+--Last modified : 2025/08/19
+--comment: Changed CAST in where clause to float
 
 
 DECLARE @Value AS BIGINT 
