@@ -13,6 +13,8 @@
   [JobChecklistID] [int] NULL,
   [StaffID] [int] NULL,
   [RiskRegisterID] [int] NULL,
+  [MachineDetailsImageID] [int] NULL,
+  [AccAssetImageID] [int] NULL,
   PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
@@ -55,6 +57,10 @@ ALTER TABLE [dbo].[EntityDocumentLink]
 GO
 
 ALTER TABLE [dbo].[EntityDocumentLink]
+  ADD CONSTRAINT [FK_EntityDocumentLink_AccAssetImageID] FOREIGN KEY ([AccAssetImageID]) REFERENCES [dbo].[AccASSET] ([AssetID])
+GO
+
+ALTER TABLE [dbo].[EntityDocumentLink]
   ADD CONSTRAINT [FK_EntityDocumentLink_AccStock] FOREIGN KEY ([AccStockID]) REFERENCES [dbo].[AccStock] ([StockID])
 GO
 
@@ -64,6 +70,10 @@ GO
 
 ALTER TABLE [dbo].[EntityDocumentLink]
   ADD CONSTRAINT [FK_EntityDocumentLink_JobChecklist] FOREIGN KEY ([JobChecklistID]) REFERENCES [dbo].[JobChecklist] ([JobChecklistID])
+GO
+
+ALTER TABLE [dbo].[EntityDocumentLink]
+  ADD CONSTRAINT [FK_EntityDocumentLink_MachineDetailsImageID] FOREIGN KEY ([MachineDetailsImageID]) REFERENCES [dbo].[MachineDetails] ([MachineConfigID])
 GO
 
 ALTER TABLE [dbo].[EntityDocumentLink]
