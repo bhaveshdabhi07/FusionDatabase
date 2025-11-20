@@ -142,7 +142,7 @@ ISNULL(jt.Colour,'#000000') as JobTypeColor,
        ,'"},{"_":"',', '),'$[0]._'),    
  [TechnicianWithImages] = JSON_VALUE(    
         REPLACE(    
-         (Select _ = CAST(s.Firstname +' '+ s.Surname +'~'+ ISNULL(s.StaffPicture,'') + '~' + CAST(JT.StaffID as varchar(10)) AS VARCHAR(max)) From JobTechnician JT 
+         (Select _ = CAST(ISNULL(s.Firstname, '') +' '+ ISNULL(s.Surname, '') +'~'+ ISNULL(s.StaffPicture,'') + '~' + CAST(JT.StaffID as varchar(10)) AS VARCHAR(max)) From JobTechnician JT 
 		 Left Join Staff S ON JT.StaffID = S.StaffID 
 		 Where JT.ProjectID = P.ProjectID and JT.IsTechnician=1 FOR JSON PATH)    
          ,'"},{"_":"',', '),'$[0]._'),   
@@ -154,7 +154,7 @@ ISNULL(jt.Colour,'#000000') as JobTypeColor,
        ,'"},{"_":"',', '),'$[0]._'),    
  [EngineerWithImages] = JSON_VALUE(    
         REPLACE(    
-         (Select _ = CAST(s.Firstname +' '+ s.Surname +'~'+ ISNULL(s.StaffPicture,'') + '~' + CAST(JT.StaffID as varchar(10)) AS VARCHAR(max)) From JobTechnician JT 
+         (Select _ = CAST(ISNULL(s.Firstname, '') +' '+ ISNULL(s.Surname, '') +'~'+ ISNULL(s.StaffPicture,'') + '~' + CAST(JT.StaffID as varchar(10)) AS VARCHAR(max)) From JobTechnician JT 
 		 Left Join Staff S ON JT.StaffID = S.StaffID 
 		 Where JT.ProjectID = P.ProjectID and JT.IsEngineer=1 FOR JSON PATH)    
          ,'"},{"_":"',', '),'$[0]._'),  
