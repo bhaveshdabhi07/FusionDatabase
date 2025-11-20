@@ -30,6 +30,7 @@
   [LeaveApplied] [bit] NULL,
   [IsBatched] [bit] NULL,
   [SMSReminder] [bit] NULL,
+  [HoursPerDay] [int] NOT NULL CONSTRAINT [DF_Leave_HoursPerDay] DEFAULT (8),
   CONSTRAINT [PK_Leave] PRIMARY KEY CLUSTERED ([LeaveID])
 )
 ON [PRIMARY]
