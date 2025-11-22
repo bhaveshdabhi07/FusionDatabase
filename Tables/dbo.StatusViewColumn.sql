@@ -17,6 +17,7 @@
   [IsDisabled] [bit] NOT NULL CONSTRAINT [DF_StatusViewColumn_IsDisabled] DEFAULT (0),
   [IsHiddenInList] [bit] NOT NULL DEFAULT (0),
   [IsFollowStatusSequence] [bit] NOT NULL DEFAULT (0),
+  [ShowPopupNotes] [bit] NOT NULL DEFAULT (0),
   CONSTRAINT [PK_LeadStatusViewColumn] PRIMARY KEY CLUSTERED ([StatusViewColumnID])
 )
 ON [PRIMARY]
