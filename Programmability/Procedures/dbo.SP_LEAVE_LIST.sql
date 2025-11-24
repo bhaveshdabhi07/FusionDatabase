@@ -109,7 +109,9 @@ StaffPictureAppr2 nvarchar(max),
 StaffPictureAppr3 nvarchar(max),  
 Appr1Name nvarchar(max),  
 Appr2Name nvarchar(max),  
-Appr3Name nvarchar(max)  
+Appr3Name nvarchar(max),
+IsLeavePayout bit,
+HoursPerDay int
 )  
   
 Insert Into #LeaveList  
@@ -125,7 +127,7 @@ lv.DateCreated,
 lv.StartDate,  
 lv.EndDate,  
 ISNULL(lv.NoDaysTaken,0) as NoDaysTaken,  
-Cast(IIF(ISNULL(lv.NoDaysTaken,0)=0,0,lv.NoDaysTaken*8) as Decimal(18,2)) LeaveHours,  
+Cast(IIF(ISNULL(lv.NoDaysTaken,0)=0,0,lv.NoDaysTaken*lv.HoursPerDay) as Decimal(18,2)) LeaveHours,  
 lv.LeaveCycle,  
 lv.Comments,  
 lv.isGranted,  
@@ -170,8 +172,14 @@ Isnull(STUFF((case when ((lv.Appr1 = 0 or lv.Appr1 is null) and (Isnull(Ap2.Firs
 Isnull(STUFF((case when Isnull(Ap2.Firstname+' ','') + Isnull(Ap2.Surname, '') = '' then '' else ','+Isnull(Ap2.Firstname+' ','')+Isnull(Ap2.Surname,'') end )+  
 (case when Isnull(Ap1.Firstname+' ','') + Isnull(Ap1.Surname, '') = '' then '' else ','+Isnull(Ap1.Firstname+' ','')+Isnull(Ap1.Surname,'') end)+  
 (case when Isnull(Ap3.Firstname+' ','') + Isnull(Ap3.Surname, '') = '' then '' else  ','+Isnull(Ap3.Firstname+' ','')+Isnull(Ap3.Surname,'') end),1,1,''),'') as Approvers,  
-Ap1.StaffPicture StaffPictureAppr1,Ap2.StaffPicture StaffPictureAppr2,Ap3.StaffPicture StaffPictureAppr3,Isnull(Ap1.Firstname+' ','')+Isnull(Ap1.Surname,'') as Appr1Name,  
-Isnull(Ap2.Firstname+' ','')+Isnull(Ap2.Surname,'') as Appr2Name,Isnull(Ap3.Firstname+' ','')+Isnull(Ap3.Surname,'') as Appr3Name  
+Ap1.StaffPicture StaffPictureAppr1,
+Ap2.StaffPicture StaffPictureAppr2,
+Ap3.StaffPicture StaffPictureAppr3,
+Isnull(Ap1.Firstname+' ','')+Isnull(Ap1.Surname,'') as Appr1Name,  
+Isnull(Ap2.Firstname+' ','')+Isnull(Ap2.Surname,'') as Appr2Name,
+Isnull(Ap3.Firstname+' ','')+Isnull(Ap3.Surname,'') as Appr3Name,
+0 as IsLeavePayout,
+lv.HoursPerDay
 from Leave lv  
 join Staff sf  
 on lv.UserID = sf.StaffID  
@@ -234,9 +242,32 @@ AND (
 Where (@LeaveStatus is null or @LeaveStatus = '' OR (A.LeaveStatus IS NOT NULL AND CharIndex(',' + convert(varchar,A.LeaveStatus) +',' ,  ',' + @LeaveStatus + ',') > 0)) 
 
 
-Insert Into #LeaveList(LeaveID,UserID,DivID,JobDepartment,DateCreated,StartDate,NoDaysTaken,LeaveHours,Comments,
-FirstName,Surname,Username,LeaveTypeName,LeaveTypeColor,EmpNo,DivisionName,
-BusinessUnitName,PositionName,CountryName,StaffImage,PeriodTypeName,ActualLeaveDays)
+Insert Into #LeaveList(
+LeaveID,
+UserID,
+DivID,
+JobDepartment,
+DateCreated,
+StartDate,
+NoDaysTaken,
+LeaveHours,
+Comments,
+FirstName,
+Surname,
+Username,
+LeaveTypeName,
+LeaveTypeColor,
+EmpNo,
+DivisionName,
+BusinessUnitName,
+PositionName,
+CountryName,
+StaffImage,
+PeriodTypeName,
+ActualLeaveDays,
+IsLeavePayout,
+HoursPerDay
+)
 select  
 lv.LeavePayoutID,  
 lv.StaffID,  
@@ -245,7 +276,7 @@ sf.JobDepartment,
 lv.DateCreated,  
 lv.PayoutDate, 
 ISNULL(lv.NoOfDaysPaidOut,0) as NoDaysTaken,  
-Cast(IIF(ISNULL(lv.NoOfDaysPaidOut,0)=0,0,lv.NoOfDaysPaidOut*8) as Decimal(18,2)) LeaveHours, 
+Cast(IIF(ISNULL(lv.NoOfDaysPaidOut,0)=0,0,lv.NoOfDaysPaidOut*lv.HoursPerDay) as Decimal(18,2)) LeaveHours, 
 lv.PayoutReason,   
 sf.Firstname,  
 sf.Surname,  
@@ -259,7 +290,9 @@ po.Value as PositionName,
 ctry.Value as CountryName,  
 sf.StaffPicture as StaffImage,
 lvper.LeavePeriod as PeriodTypeName,
-ISNULL(lv.NoOfDaysPaidOut,0) as ActualLeaveDays
+ISNULL(lv.NoOfDaysPaidOut,0) as ActualLeaveDays,
+1 as IsLeavePayout,
+lv.HoursPerDay
 from LeavePayout lv  
 join Staff sf  
 on lv.StaffID = sf.StaffID  
@@ -308,23 +341,65 @@ on l.Appr2 = ap2.StaffID
 left join Staff Ap3  
 on l.Appr3 = ap3.StaffID  
 where (@IsLeaveEffect is null OR 
-(@IsLeaveEffect=1 and LeaveHours>0) 
-OR (@IsLeaveEffect=0 and LeaveHours<0))
+(l.IsLeavePayout=1 and ((@IsLeaveEffect=1 and LeaveHours<0) 
+OR (@IsLeaveEffect=0 and LeaveHours>0))))
 
-select @Count AS 'RowCount',l.LeaveID,l.UserID,l.LeaveTypeID,l.PeriodTypeID,l.DivID,l.DateCreated,l.StartDate,l.EndDate,  
-l.NoDaysTaken,l.LeaveCycle,l.Comments,l.isGranted,l.JobPositionID,l.TimeSheet,l.LeaveProfileID,  
-l.Appr1,l.isAppr1,l.Appr2,l.isAppr2,l.Appr3,isAppr3,isRejected,DateApproved,  
-l.ApproveComments,l.ActualLeaveDays,(ISNULL(l.Firstname+' ','')+ISNULL(l.Surname,'')) as UserName,  
-l.LeaveTypeName,l.LeaveTypeColor,l.PeriodTypeName,LeaveProfileName,l.EmpNo,l.DivisionName,l.BusinessUnitName,l.CountryName,  
-l.LeaveStatus,l.PositionName,l.StaffImage,  
+select 
+@Count AS 'RowCount',
+l.LeaveID,
+l.UserID,
+l.LeaveTypeID,
+l.PeriodTypeID,
+l.DivID,
+l.DateCreated,
+l.StartDate,
+l.EndDate,  
+l.NoDaysTaken,
+l.LeaveCycle,
+l.Comments,
+l.isGranted,
+l.JobPositionID,
+l.TimeSheet,
+l.LeaveProfileID,  
+l.Appr1,
+l.isAppr1,
+l.Appr2,
+l.isAppr2,
+l.Appr3,
+l.isAppr3,
+l.isRejected,
+DateApproved,  
+l.ApproveComments,
+l.ActualLeaveDays,
+(ISNULL(l.Firstname+' ','')+ISNULL(l.Surname,'')) as UserName,  
+l.LeaveTypeName,
+l.LeaveTypeColor,
+l.PeriodTypeName,
+LeaveProfileName,
+l.EmpNo,
+l.DivisionName,
+l.BusinessUnitName,
+l.CountryName,  
+l.LeaveStatus,
+l.PositionName,
+l.StaffImage,  
 Isnull(STUFF((case when (l.isAppr1 = 1 or l.Appr1 is null) then '' else ','+Isnull(Ap1.Firstname+' ','')+Isnull(Ap1.Surname,'') end )+  
 (case when (l.isAppr2 = 1 or l.Appr2 is null) then '' else ','+Isnull(Ap2.Firstname+' ','')+Isnull(Ap2.Surname,'') end)+  
 (case when (l.isAppr3 = 1 or l.Appr3 is null) then '' else  ','+Isnull(Ap3.Firstname+' ','')+Isnull(Ap3.Surname,'') end),1,1,''),'') as PendingApprovers,  
 Isnull(STUFF((case when Isnull(Ap1.Firstname+' ','') + Isnull(Ap1.Surname, '') = '' then '' else ','+Isnull(Ap1.Firstname+' ','')+Isnull(Ap1.Surname,'') end )+  
 (case when Isnull(Ap2.Firstname+' ','') + Isnull(Ap2.Surname, '') = '' then '' else ','+Isnull(Ap2.Firstname+' ','')+Isnull(Ap2.Surname,'') end)+  
 (case when Isnull(Ap3.Firstname+' ','') + Isnull(Ap3.Surname, '') = '' then '' else  ','+Isnull(Ap3.Firstname+' ','')+Isnull(Ap3.Surname,'') end),1,1,''),'') as Approvers,  
-l.StaffPictureAppr1,l.StaffPictureAppr2,l.StaffPictureAppr3,l.Appr1Name,l.Appr2Name,l.Appr3Name,l.BusinessUnitName,l.LeaveHours,  
-ISNULL(RSV.StatusColor,ISNULL(USV.StatusColor,'#000000')) as [StatusColor]  
+l.StaffPictureAppr1,
+l.StaffPictureAppr2,
+l.StaffPictureAppr3,
+l.Appr1Name,
+l.Appr2Name,
+l.Appr3Name,
+l.BusinessUnitName,
+l.LeaveHours,  
+ISNULL(RSV.StatusColor,ISNULL(USV.StatusColor,'#000000')) as [StatusColor],
+l.IsLeavePayout,
+l.HoursPerDay
 from #LeaveList l  
 left join Staff Ap1  
 on l.Appr1 = ap1.StaffID  
@@ -340,8 +415,8 @@ ISNULL(L.Value,'') <> '' Group By SV.RoleID, L.Value) RSV
 ON RSV.Status = l.LeaveStatus COLLATE SQL_Latin1_General_CP1_CI_AS  
 AND RSV.RoleID = @RoleID 
 where (@IsLeaveEffect is null OR 
-(@IsLeaveEffect=1 and LeaveHours>0) 
-OR (@IsLeaveEffect=0 and LeaveHours<0)) 
+(l.IsLeavePayout=1 and ((@IsLeaveEffect=1 and LeaveHours<0) 
+OR (@IsLeaveEffect=0 and LeaveHours>0))))
 order by  
 CASE WHEN @SortBy = 1 AND @SortOrder = 'ASC'  
             THEN CountryName END ASC,  
@@ -444,7 +519,9 @@ left join Staff Ap2
 on l.Appr2 = ap2.StaffID  
 left join Staff Ap3  
 on l.Appr3 = ap3.StaffID  
-  
+WHERE (@IsLeaveEffect is null OR 
+(l.IsLeavePayout=1 and ((@IsLeaveEffect=1 and LeaveHours<0) 
+OR (@IsLeaveEffect=0 and LeaveHours>0))))
 Group by LeaveStatus  
 ) SLCOUNT  
 ON SL.Status=SLCOUNT.Status COLLATE SQL_Latin1_General_CP1_CI_AS  

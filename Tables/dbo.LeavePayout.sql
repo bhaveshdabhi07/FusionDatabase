@@ -14,6 +14,7 @@
   [EarningID] [bigint] NULL,
   [DeductionID] [bigint] NULL,
   [PeriodTypeID] [int] NULL,
+  [HoursPerDay] [int] NOT NULL CONSTRAINT [DF_LeavePayout_HoursPerDay] DEFAULT (8),
   CONSTRAINT [PK_LeavePayout] PRIMARY KEY CLUSTERED ([LeavePayoutID])
 )
 ON [PRIMARY]

@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE   View [dbo].[V_LEAVE_LIST]
+CREATE     View [dbo].[V_LEAVE_LIST]
 as
 select 
 lv.LeaveID,
@@ -64,7 +64,8 @@ Isnull(Ap2.Firstname+' ','')+Isnull(Ap2.Surname,'') as Appr2Name,Isnull(Ap3.Firs
 ISNULL(Ap1.BusinessEmail,Ap1.Email) as Appr1Email,
 ISNULL(Ap2.BusinessEmail,Ap2.Email) as Appr2Email,
 ISNULL(Ap3.BusinessEmail,Ap3.Email) as Appr3Email,
-sf.BusinessEmail
+sf.BusinessEmail,
+lv.HoursPerDay
 from Leave lv
 join Staff sf
 on lv.UserID = sf.StaffID
