@@ -121,7 +121,7 @@ ON DD.StockID = DDM.StockID  AND DD.ContainerID = DDM.ContainerID
 LEFT JOIN (SELECT StockID, RequiresScanning, RequiresBatchNo, IsTangible   FROM AccStock ) STK
 ON DD.StockID = STK.StockID 
 WHERE DD.DocID = @FromDocID 
---AND DD.StockID  = @StockID
+AND DD.StockID  = @StockID
 AND DD.ContainerID = @ContainerID 
 --AND DDM.LineID is null
 AND STK.IsTangible = 1
