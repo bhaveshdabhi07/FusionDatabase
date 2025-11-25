@@ -506,7 +506,8 @@ ISNULL(STK.IsHidden,0) as IsHidden,
 prby.Value as UOM,    
 STK.Extraspecifications,
 STK.EnableMultiplier,
-ISNULL(STK.RequiresBatchNo,0) as [RequiresBatchNo]
+ISNULL(STK.RequiresBatchNo,0) as [RequiresBatchNo],
+STK.Barcode
 FROM AccStock STK      
 LEFT JOIN Lookup LT      
 ON STK.StockType  = LT.LookupID      
@@ -586,7 +587,7 @@ AND ((CharIndex(',' + convert(varchar, STK.StockID) + ',' ,  ',' + @UserStockSub
 AND ((isnull(@Page,'') = 'B2B' AND (STK.showonB2B = 1 OR STK.ShowonB2C = 1)) OR (Isnull(@Page,'') <> 'B2B'))      
 AND (@IsB2C IS NULL OR @IsB2C = 0 OR (@IsB2C = 1 AND STK.ShowOnB2C = 1))      
 AND (@StockCode is null OR (ISNULL(@IsEnterSearch,0) = 0 AND (STK.StockCode LIKE '%'+@StockCode+'%' OR STK.StockDescription LIKE '%'+@StockCode+'%' OR      
-STK.StockID IN (select DISTINCT StockID from #tblStockIDs) OR      
+STK.StockID IN (select DISTINCT StockID from #tblStockIDs) OR  STK.Barcode LIKE '%'+@StockCode+'%' OR    
 RTRIM(LTRIM(REPLACE(LOWER(STK.Extraspecifications),' ',''))) = RTRIM(LTRIM(REPLACE(LOWER(@StockCode),' ','')))      
 OR RTRIM(LTRIM(REPLACE(LOWER(STK.Extraspecifications),' ',''))) LIKE RTRIM(LTRIM(REPLACE(LOWER(@StockCode),' ',''))) + ',%'      
 OR RTRIM(LTRIM(REPLACE(LOWER(STK.Extraspecifications),' ',''))) LIKE '%,' + RTRIM(LTRIM(REPLACE(LOWER(@StockCode),' ',''))) + ',%'      
