@@ -4,7 +4,8 @@ CREATE PROCEDURE [dbo].[SP_GET_ONBOARDING_DROPDOWNS]
 @DivisionID int = null,
 @ProjectID int = null,
 @ModuleID int = null,
-@IsDepartment bit = 0
+@IsDepartment bit = 0,
+@IsOnlyDivision bit = 0
 AS
 
 /***************************************************************************
@@ -24,11 +25,10 @@ FROM
 	l.LookupID as ID,
 	l.Value as Name
 	from Lookup l
-	join OnboardJobDeparment jd on l.LookupID = jd.DivisionID
-	join StaffOnboardPositions sop on jd.OnboardJobDepID = sop.DepartmentID
-	where jd.IsActive = 1 AND sop.IsActive = 1
-		AND @DivisionID IS NULL AND @ProjectID IS NULL AND @ModuleID IS NULL
-		AND @IsDepartment = 0
+	left join (select * from OnboardJobDeparment where IsActive = 1) jd on l.LookupID = jd.DivisionID
+	left join (select * from StaffOnboardPositions where IsActive = 1) sop on jd.OnboardJobDepID = sop.DepartmentID
+	where (@IsOnlyDivision = 1 OR (@IsOnlyDivision = 0 AND jd.OnboardJobDepID IS NOT NULL AND sop.OnboardPositionID IS NOT NULL)) AND @DivisionID IS NULL AND @ProjectID IS NULL AND @ModuleID IS NULL
+		AND @IsDepartment = 0 AND l.Class = 'divisions'
 
 	UNION ALL
 
