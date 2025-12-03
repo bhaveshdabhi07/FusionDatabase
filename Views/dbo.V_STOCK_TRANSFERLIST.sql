@@ -40,7 +40,8 @@ add1.City,add1.State,add1.Code, add1.Tel, add1.Fax,add1.Email,acstk.Barcode,
 EM.SerialNumber,
 EM.StockBatchID,
 acstk.RequiresScanning,
-acstk.RequiresBatchNo
+acstk.RequiresBatchNo,
+asb.BatchNumber
  from EXPENDITURE_MASTER EM
 left join Users u on EM.CreatedBy = u.UserID
 left join Users uu on EM.ProcessedBy = uu.UserID
@@ -51,6 +52,7 @@ left join LinkLookup lll on EM.ToContainerID = lll.LinkLookupID
 left join AccDocumentSetup bankdet on EM.DivisionID = bankdet.DivisionID
 left join DivisionAddress add1 on EM.DivisionID = add1.DivisionID
 left join AccStock acstk on EM.StockID = acstk.StockID
+left join AccStockBatch asb on EM.StockBatchID = asb.StockBatchID
 where EM.DocType = 'stock transfer'
 
 GO
