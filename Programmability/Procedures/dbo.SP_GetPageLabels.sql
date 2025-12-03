@@ -11,8 +11,8 @@ AS
 --created date  : fuck knows  
 --created by    :   
 --modified by   : Bhavesh Dabhi 
---date modified : 2025/07/07   
---Comments		: Removed unused column
+--date modified : 2025/12/02   
+--Comments		: Changed Mandatory Condition
  
  SELECT iif(value='',null,value) ModulePage into #Pages FROM STRING_SPLIT(@Pages,',')
 DECLARE @EnableJobTypeConfig varchar(50) = (select SettingValue from SystemSetting where SettingName = 'LOAD_JOBS_BASED_ON_JOB_TYPES')  
@@ -44,8 +44,8 @@ select
  ISNULL(lc.Position,lbl.Position) as Position,  
  (CASE WHEN ISNULL(lp.IsVisible,1) != 1 THEN 'Hidden' ELSE '' END) as VisibleClass,  
  (CASE WHEN ISNULL(lp.IsDisable,0) = 1 THEN 'disabled' ELSE '' END) as DisabledClass,  
- (CASE WHEN ISNULL(lp.IsRequired,0) = 1 OR ISNULL(lbl.isMandaory,0) = 1 THEN ' reqField' ELSE '' END) as RequiredClass,  
- (CASE WHEN ISNULL(lp.IsRequired,0) = 1 OR ISNULL(lbl.isMandaory,0) = 1 THEN ' <span style=''color:red''>*<span>' ELSE '' END) as RequiredChar,
+ (CASE WHEN ISNULL(lbl.isMandaory,0) = 1 OR ISNULL(lp.IsRequired,0) = 1  THEN ' reqField' ELSE '' END) as RequiredClass,  
+ (CASE WHEN ISNULL(lbl.isMandaory,0) = 1 OR ISNULL(lp.IsRequired,0) = 1 THEN ' <span style=''color:red''>*<span>' ELSE '' END) as RequiredChar,
  lbl.UserModuleID,
  ISNULL(lp.IsAuditTrail,0) as isAuditTrail,
  lp.HelpInfo,
