@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE VIEW [dbo].[V_CREDITOR_LIST]
+CREATE   VIEW [dbo].[V_CREDITOR_LIST]
 AS
 select 
 invmaster.DocID,cast(invmaster.DocNo as int) as DocNo, invmaster.EntityID,ent.Company,InvStatus.LookupID as DocStatusID ,
@@ -11,7 +11,7 @@ invmaster.CreatedBy,usr.FirstName as CFname,usr.Surname as CSname,invmaster.Curr
 invmaster.AttentionOf,invmaster.Tax,invmaster.ClientPO,invmaster.CEDocID,
 SUM(invitem.PriceEx * invitem.Qty * ((100 - (ISNULL(invitem.DiscPerc, 0))) / 100)) as TotalExcl,
 SUM(invitem.PriceEx * invitem.Qty * (((100 - (ISNULL(invitem.DiscPerc, 0))) / 100) * (invitem.Tax / 100 + 1))) as TotalIncl
-from CREDITOR_MASTER invmaster
+,invmaster.ProjectID from CREDITOR_MASTER invmaster
 join  Entity ent
 on invmaster.EntityID = ent.EntityID
 left join Users salrep
@@ -28,5 +28,5 @@ group by  invmaster.DocID,invmaster.DocNo,invmaster.EntityID, ent.Company, invma
 salrep.FirstName,salrep.Surname,invmaster.Descr,div.Value,invmaster.ROE,invmaster.CEDocID
 ,invmaster.CreatedBy,invmaster.Currency,invmaster.SalesRepID,invmaster.DivisionID,InvStatus.LookupID
 ,usr.FirstName,usr.Surname,
-invmaster.AttentionOf,invmaster.Tax,invmaster.ClientPO,invmaster.DocType  
+invmaster.AttentionOf,invmaster.Tax,invmaster.ClientPO,invmaster.DocType,invmaster.ProjectID
 GO
