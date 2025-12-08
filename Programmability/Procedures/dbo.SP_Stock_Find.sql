@@ -329,9 +329,9 @@ ON STK.StockID = usf.StockID AND usf.UserID = @UserID
 LEFT JOIN AccStockContainer SCO    
 ON SCO.StockID = STK.StockID    
 AND SCO.ContainerID = LLC.LinkLookupID    
-left join (select StockId ,PriceCategoryID,E.EntityID as SupplierID,E.Company as SupplierName from AccStockPrice
-accSP  inner join Entity E on  E.EntityID = accSP.SupplierID where E.IsSupplier =1) Sup 
-on Sup.StockId= STK.StockID  and Sup.PriceCategoryID = SP.PriceCategoryID
+left join (select distinct StockId ,PriceCategoryID,E.EntityID as SupplierID,E.Company as SupplierName from AccStockPrice
+  accSP  inner join Entity E on  E.EntityID = accSP.SupplierID where E.IsSupplier =1) Sup 
+  on Sup.StockId= STK.StockID  and Sup.PriceCategoryID = SP.PriceCategoryID
 WHERE      
 (Isnull(@Page,'') = 'B2B' OR isnull(STK.IsHidden,0) = 0)      
 AND ((ISNULL(STK.LimitToContainers,0) = 1 AND SCO.StockContainerID IS NOT NULL) OR ISNULL(STK.LimitToContainers,0) = 0)    
@@ -569,9 +569,9 @@ ON STK.StockID = usf.StockID AND usf.UserID = @UserID
 LEFT JOIN AccStockContainer SCO    
 ON SCO.StockID = STK.StockID    
 AND SCO.ContainerID = LLC.LinkLookupID   
-left join (select StockId ,PriceCategoryID,E.EntityID as SupplierID,E.Company as SupplierName from AccStockPrice
-accSP  inner join Entity E on  E.EntityID = accSP.SupplierID where E.IsSupplier =1) Sup 
-on Sup.StockId= STK.StockID  and Sup.PriceCategoryID = SP.PriceCategoryID
+left join (select distinct StockId ,PriceCategoryID,E.EntityID as SupplierID,E.Company as SupplierName from AccStockPrice
+  accSP  inner join Entity E on  E.EntityID = accSP.SupplierID where E.IsSupplier =1) Sup 
+  on Sup.StockId= STK.StockID  and Sup.PriceCategoryID = SP.PriceCategoryID
 WHERE      
 (Isnull(@Page,'') = 'B2B' OR isnull(STK.IsHidden,0) = 0)      
 AND ((ISNULL(STK.LimitToContainers,0) = 1 AND SCO.StockContainerID IS NOT NULL) OR ISNULL(STK.LimitToContainers,0) = 0)    
