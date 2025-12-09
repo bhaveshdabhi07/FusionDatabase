@@ -14,6 +14,7 @@
   [EarningID] [bigint] NULL,
   [DeductionID] [bigint] NULL,
   [PeriodTypeID] [int] NULL,
+  [DebitOrCredit] [int] NULL,
   CONSTRAINT [PK_LeavePayout] PRIMARY KEY CLUSTERED ([LeavePayoutID])
 )
 ON [PRIMARY]

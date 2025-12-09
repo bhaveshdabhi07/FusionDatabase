@@ -9,7 +9,8 @@
   [UseEC] [bit] NULL,
   [Currency] [varchar](50) NULL,
   [DivisionID] [int] NULL,
-  [ROE] [float] NULL
+  [ROE] [float] NULL,
+  [AccPeriodID] [int] NULL
 )
 ON [PRIMARY]
 GO

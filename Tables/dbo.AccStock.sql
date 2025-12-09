@@ -114,6 +114,7 @@
   [WidthType] [varchar](10) NULL,
   [HeightType] [varchar](10) NULL,
   [WeightType] [varchar](10) NULL,
+  [IsSalesKit] [bit] NULL,
   CONSTRAINT [PK_AccStock] PRIMARY KEY CLUSTERED ([StockID])
 )
 ON [PRIMARY]
