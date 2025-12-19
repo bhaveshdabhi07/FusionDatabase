@@ -272,8 +272,8 @@ SELECT distinct TOP (@count)
  prby.Value as UOM,    
  STK.Extraspecifications,
  STK.EnableMultiplier,
-Sup.SupplierID,
-sup.SupplierName
+ES.EntityID as SupplierID,
+ES.Company as SupplierName
 FROM AccStock STK      
 LEFT JOIN Lookup LT      
 ON STK.StockType  = LT.LookupID      
@@ -329,9 +329,8 @@ ON STK.StockID = usf.StockID AND usf.UserID = @UserID
 LEFT JOIN AccStockContainer SCO    
 ON SCO.StockID = STK.StockID    
 AND SCO.ContainerID = LLC.LinkLookupID    
-left join (select distinct StockId ,PriceCategoryID,E.EntityID as SupplierID,E.Company as SupplierName from AccStockPrice
-  accSP  inner join Entity E on  E.EntityID = accSP.SupplierID where E.IsSupplier =1) Sup 
-  on Sup.StockId= STK.StockID  and Sup.PriceCategoryID = SP.PriceCategoryID
+left join  AccStockPrice ACP  on   acp.StockId= STK.StockID   and acp.PriceCategoryID = SP.PriceCategoryID
+  left join Entity ES on  E.EntityID = ACP.SupplierID  and  ES.IsSupplier =1
 WHERE      
 (Isnull(@Page,'') = 'B2B' OR isnull(STK.IsHidden,0) = 0)      
 AND ((ISNULL(STK.LimitToContainers,0) = 1 AND SCO.StockContainerID IS NOT NULL) OR ISNULL(STK.LimitToContainers,0) = 0)    
@@ -513,8 +512,8 @@ STK.Extraspecifications,
 STK.EnableMultiplier,
 ISNULL(STK.RequiresBatchNo,0) as [RequiresBatchNo],
 STK.Barcode,
-Sup.SupplierID,
-sup.SupplierName
+ES.EntityID as SupplierID,
+ ES.Company as SupplierName
 FROM AccStock STK      
 LEFT JOIN Lookup LT      
 ON STK.StockType  = LT.LookupID      
@@ -569,9 +568,8 @@ ON STK.StockID = usf.StockID AND usf.UserID = @UserID
 LEFT JOIN AccStockContainer SCO    
 ON SCO.StockID = STK.StockID    
 AND SCO.ContainerID = LLC.LinkLookupID   
-left join (select distinct StockId ,PriceCategoryID,E.EntityID as SupplierID,E.Company as SupplierName from AccStockPrice
-  accSP  inner join Entity E on  E.EntityID = accSP.SupplierID where E.IsSupplier =1) Sup 
-  on Sup.StockId= STK.StockID  and Sup.PriceCategoryID = SP.PriceCategoryID
+ left join  AccStockPrice ACP  on   acp.StockId= STK.StockID   and acp.PriceCategoryID = SP.PriceCategoryID
+  left join Entity ES on  E.EntityID = ACP.SupplierID  and  ES.IsSupplier =1
 WHERE      
 (Isnull(@Page,'') = 'B2B' OR isnull(STK.IsHidden,0) = 0)      
 AND ((ISNULL(STK.LimitToContainers,0) = 1 AND SCO.StockContainerID IS NOT NULL) OR ISNULL(STK.LimitToContainers,0) = 0)    
