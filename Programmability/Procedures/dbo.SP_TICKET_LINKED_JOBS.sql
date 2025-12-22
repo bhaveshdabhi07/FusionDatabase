@@ -14,9 +14,9 @@ AS
 BEGIN
 --Created by : BHAVESH DABHI
 --Created date : 2020/04/09	
---Modified by : Hemendra Vanpariya
---Last modified : 2025/04/09
---Comments    :  added DocId Filter
+--Modified by : Hashir
+--Last modified : 2025/12/17
+--Comments    :  Fixed Job Technician issue in Ticket Module
 
 if @Length = -1 Set @Length = 9223372036854775807 
 
@@ -55,7 +55,7 @@ ON pc.EntityContactID = ec.EntityContactID
          WHERE ProjectID = p.ProjectID
          FOR XML PATH(''), TYPE) 
         .value('.','NVARCHAR(MAX)'),1,2,' ') as EntityContact,
- STUFF((SELECT Distinct ', ' + CAST(s.Firstname +' '+ s.Surname +'~'+s.StaffPicture AS VARCHAR(max)) [text()]
+ STUFF((SELECT Distinct ', ' + CAST(ISNULL(s.Firstname,'') +' '+ ISNULL(s.Surname,'') +'~'+ISNULL(s.StaffPicture,'') AS VARCHAR(max)) [text()]
          FROM JobTechnician jt
 		join Staff s
 		ON jt.StaffID = s.StaffID
