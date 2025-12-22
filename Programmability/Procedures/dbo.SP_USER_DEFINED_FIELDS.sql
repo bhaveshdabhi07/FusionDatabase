@@ -131,7 +131,7 @@ from
 	l.Class = 'udgroups'
 	and ff.formName = @FormName
 	AND (@DivisionUserLevelID IS NULL OR cf.UserLevelID = @DivisionUserLevelID OR cf.UserLevelID IS NULL)
-	AND ((@FormID = 13 AND cf.TempID = @TempID) OR ISNULL(@FormID,0) <> 13)
+	AND (@IsDetailsTab = 1 or ((@FormID = 13 AND cf.TempID = @TempID) OR ISNULL(@FormID,0) <> 13))
 	AND ((@IsDetailsTab = 1 AND ISNULL(cf.IsDisplayInDetails,0) = 1) OR (@IsDetailsTab = 0 AND ISNULL(cf.IsDisplayInDetails,0) = 0))
 	AND (@IsDetailsTab = 1 OR ((@EnableWebForms = 1 AND ISNULL(l.OrAlternative,0) = 1)
 	OR (@EnableWebForms = 0 AND ISNULL(l.OrAlternative,0) = 0)))
