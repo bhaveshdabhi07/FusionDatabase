@@ -39,8 +39,8 @@ AS
 --Created by  : Hal Fynn      
 --Created date  : 2017/12/04 16:45      
 --Last modified by : Bhavesh Dabhi   
---Last modified date: 2025/11/14    
---Comments   : Added RequiresBatchNo field  
+--Last modified date: 2025/12/08   
+--Comments   : Added Supplier
       
 SET NOCOUNT ON      
 SET ANSI_WARNINGS OFF      
@@ -271,7 +271,9 @@ SELECT distinct TOP (@count)
  (CASE WHEN usf.UserStockFavouriteID IS NULL THEN CAST(0 as bit) ELSE CAST(1 as bit) END) as isFavourite,    
  prby.Value as UOM,    
  STK.Extraspecifications,
- STK.EnableMultiplier
+ STK.EnableMultiplier,
+ES.EntityID as SupplierID,
+ES.Company as SupplierName
 FROM AccStock STK      
 LEFT JOIN Lookup LT      
 ON STK.StockType  = LT.LookupID      
@@ -327,6 +329,8 @@ ON STK.StockID = usf.StockID AND usf.UserID = @UserID
 LEFT JOIN AccStockContainer SCO    
 ON SCO.StockID = STK.StockID    
 AND SCO.ContainerID = LLC.LinkLookupID    
+left join  AccStockPrice ACP  on   acp.StockId= STK.StockID   and acp.PriceCategoryID = SP.PriceCategoryID
+  left join Entity ES on  ES.EntityID = ACP.SupplierID  and  ES.IsSupplier =1
 WHERE      
 (Isnull(@Page,'') = 'B2B' OR isnull(STK.IsHidden,0) = 0)      
 AND ((ISNULL(STK.LimitToContainers,0) = 1 AND SCO.StockContainerID IS NOT NULL) OR ISNULL(STK.LimitToContainers,0) = 0)    
@@ -507,7 +511,9 @@ prby.Value as UOM,
 STK.Extraspecifications,
 STK.EnableMultiplier,
 ISNULL(STK.RequiresBatchNo,0) as [RequiresBatchNo],
-STK.Barcode
+STK.Barcode,
+ES.EntityID as SupplierID,
+ ES.Company as SupplierName
 FROM AccStock STK      
 LEFT JOIN Lookup LT      
 ON STK.StockType  = LT.LookupID      
@@ -561,7 +567,9 @@ LEFT JOIN UserStockFavourite usf
 ON STK.StockID = usf.StockID AND usf.UserID = @UserID    
 LEFT JOIN AccStockContainer SCO    
 ON SCO.StockID = STK.StockID    
-AND SCO.ContainerID = LLC.LinkLookupID    
+AND SCO.ContainerID = LLC.LinkLookupID   
+ left join  AccStockPrice ACP  on   acp.StockId= STK.StockID   and acp.PriceCategoryID = SP.PriceCategoryID
+  left join Entity ES on  ES.EntityID = ACP.SupplierID  and  ES.IsSupplier =1
 WHERE      
 (Isnull(@Page,'') = 'B2B' OR isnull(STK.IsHidden,0) = 0)      
 AND ((ISNULL(STK.LimitToContainers,0) = 1 AND SCO.StockContainerID IS NOT NULL) OR ISNULL(STK.LimitToContainers,0) = 0)    
