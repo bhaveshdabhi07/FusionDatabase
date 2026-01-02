@@ -51,37 +51,36 @@ SELECT
 	ISNULL(
     STUFF(
           CASE 
-              WHEN (lv.Appr1 = 0 OR lv.Appr1 IS NULL)
-                   AND NULLIF(CONCAT(Ap2.Firstname, ' ', Ap2.Surname), ' ') IS NULL
-              THEN ''
-              ELSE ',' + CONCAT(Ap2.Firstname, ' ', Ap2.Surname)
+              WHEN ISNULL(lv.isAppr1, 0) = 0
+                   AND NULLIF(CONCAT(Ap1.Firstname, ' ', Ap1.Surname), ' ') IS NOT NULL
+              THEN ',' + CONCAT(Ap1.Firstname, ' ', Ap1.Surname)
+              ELSE ''
           END
         + CASE 
-              WHEN (lv.Appr2 = 0 OR lv.Appr2 IS NULL)
-                   AND NULLIF(CONCAT(Ap1.Firstname, ' ', Ap1.Surname), ' ') IS NULL
-              THEN ''
-              ELSE ',' + CONCAT(Ap1.Firstname, ' ', Ap1.Surname)
+              WHEN ISNULL(lv.isAppr2, 0) = 0
+                   AND NULLIF(CONCAT(Ap2.Firstname, ' ', Ap2.Surname), ' ') IS NOT NULL
+              THEN ',' + CONCAT(Ap2.Firstname, ' ', Ap2.Surname)
+              ELSE ''
           END
         + CASE 
-              WHEN (lv.Appr2 = 0 OR lv.Appr2 IS NULL)
-                   AND NULLIF(CONCAT(Ap3.Firstname, ' ', Ap3.Surname), ' ') IS NULL
-              THEN ''
-              ELSE ',' + CONCAT(Ap3.Firstname, ' ', Ap3.Surname)
+              WHEN ISNULL(lv.isAppr3, 0) = 0
+                   AND NULLIF(CONCAT(Ap3.Firstname, ' ', Ap3.Surname), ' ') IS NOT NULL
+              THEN ',' + CONCAT(Ap3.Firstname, ' ', Ap3.Surname)
+              ELSE ''
           END
-		,1,1,'')
+        ,1,1,'')
 	,'') AS PendingApprovers,
-
 	ISNULL(
 		STUFF(
 			  CASE 
-				  WHEN NULLIF(CONCAT(Ap2.Firstname, ' ', Ap2.Surname), ' ') IS NULL
-				  THEN ''
-				  ELSE ',' + CONCAT(Ap2.Firstname, ' ', Ap2.Surname)
-			  END
-			+ CASE 
 				  WHEN NULLIF(CONCAT(Ap1.Firstname, ' ', Ap1.Surname), ' ') IS NULL
 				  THEN ''
 				  ELSE ',' + CONCAT(Ap1.Firstname, ' ', Ap1.Surname)
+			  END
+			+ CASE 
+				  WHEN NULLIF(CONCAT(Ap2.Firstname, ' ', Ap2.Surname), ' ') IS NULL
+				  THEN ''
+				  ELSE ',' + CONCAT(Ap2.Firstname, ' ', Ap2.Surname)
 			  END
 			+ CASE 
 				  WHEN NULLIF(CONCAT(Ap3.Firstname, ' ', Ap3.Surname), ' ') IS NULL
