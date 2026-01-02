@@ -47,7 +47,7 @@ SELECT
     WHEN lv.IsRejected = 1 THEN 'Rejected'
     WHEN lv.IsGranted = 1 THEN 'Approved'
     ELSE 'Pending' END AS LeaveStatus,
-    sf.StaffPicture            AS StaffImage,
+    sf.StaffPicture AS StaffImage,
 	ISNULL(
     STUFF(
           CASE 
@@ -74,14 +74,14 @@ SELECT
 	ISNULL(
 		STUFF(
 			  CASE 
-				  WHEN NULLIF(CONCAT(Ap1.Firstname, ' ', Ap1.Surname), ' ') IS NULL
-				  THEN ''
-				  ELSE ',' + CONCAT(Ap1.Firstname, ' ', Ap1.Surname)
-			  END
-			+ CASE 
 				  WHEN NULLIF(CONCAT(Ap2.Firstname, ' ', Ap2.Surname), ' ') IS NULL
 				  THEN ''
 				  ELSE ',' + CONCAT(Ap2.Firstname, ' ', Ap2.Surname)
+			  END
+			+ CASE 
+				  WHEN NULLIF(CONCAT(Ap1.Firstname, ' ', Ap1.Surname), ' ') IS NULL
+				  THEN ''
+				  ELSE ',' + CONCAT(Ap1.Firstname, ' ', Ap1.Surname)
 			  END
 			+ CASE 
 				  WHEN NULLIF(CONCAT(Ap3.Firstname, ' ', Ap3.Surname), ' ') IS NULL
@@ -127,49 +127,49 @@ SELECT
     lp.PayoutDate              AS StartDate,
     lp.PayoutDate              AS EndDate,
     ISNULL(lp.NoOfDaysPaidOut,0),
-    CAST(ISNULL(lp.NoOfDaysPaidOut,0) * 8 AS DECIMAL(18,2)),
-    NULL,
-    lp.PayoutReason,
-    NULL,
-    NULL,
-    NULL,
+    CAST(ISNULL(lp.NoOfDaysPaidOut,0) * 8 AS DECIMAL(18,2)) AS LeaveHours,
+    NULL AS LeaveCycle,
+    lp.PayoutReason AS Comments,
+    NULL AS IsGranted,
+    NULL AS JobPositionID,
+    NULL AS TimeSheet,
     sf.LeaveProfileID,
-    NULL,
-    NULL,
-    NULL,
-    NULL,
-    NULL,
-    NULL,
-    NULL,
-    NULL,
-    lp.DateCreated,
-    NULL,
-    ISNULL(lp.NoOfDaysPaidOut,0),
+    NULL AS Appr1,
+    NULL AS Appr2,
+    NULL AS Appr3,
+    NULL AS isAppr1,
+    NULL AS isAppr2,
+    NULL AS isAppr3,
+    NULL AS StudyNoteFileName,
+    NULL AS IsRejected,
+    lp.DateCreated AS DateApproved,
+	NULL ApproveComments,
+    ISNULL(lp.NoOfDaysPaidOut,0) AS ActualLeaveDays,
     sf.Firstname,
     sf.Surname,
-    Isnull(sf.Firstname+' ','')+Isnull(sf.Surname,''),
-    lvt.LeaveType,
-    ISNULL(lvt.Color,'#000000'),
-    lvper.LeavePeriod,
-    lpd.LeaveName,
-    sf.StaffNum,
-    div.Value,
-    bu.Value,
-    po.Value,
-    ctry.Value,
-	NULL,
-    sf.StaffPicture,
-	NULL,
-	NULL,
-	NULL,
-	NULL,
-	NULL,
-	NULL,
-	NULL,
-	NULL,
+    Isnull(sf.Firstname+' ','')+Isnull(sf.Surname,'') AS UserName,
+	lvt.LeaveType              AS LeaveTypeName,
+    ISNULL(lvt.Color,'#000000') AS LeaveTypeColor,
+    lvper.LeavePeriod          AS PeriodTypeName,
+    lpd.LeaveName              AS LeaveProfileName,
+    sf.StaffNum                AS EmpNo,
+    div.Value                  AS DivisionName,
+    bu.Value                   AS BusinessUnitName,
+    po.Value                   AS PositionName,
+    ctry.Value                 AS CountryName,
+	NULL AS LeaveStatus,
+    sf.StaffPicture AS StaffImage,
+	NULL AS PendingApprovers,
+	NULL AS Approvers,
+	NULL StaffPictureAppr1,
+	NULL StaffPictureAppr2,
+	NULL StaffPictureAppr3,
+	NULL as Appr1Name,  
+	NULL as Appr2Name,
+	NULL as Appr3Name,
 	sf.isActive,
-	NULL,
-	NULL,
+	NULL AS SickNotePublicID,
+	NULL OrginalSickFileName,
     CAST(1 AS BIT) AS IsLeavePayout
 
 FROM LeavePayout lp
