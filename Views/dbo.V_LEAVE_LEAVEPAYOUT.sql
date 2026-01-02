@@ -74,14 +74,14 @@ SELECT
 	ISNULL(
 		STUFF(
 			  CASE 
-				  WHEN NULLIF(CONCAT(Ap2.Firstname, ' ', Ap2.Surname), ' ') IS NULL
-				  THEN ''
-				  ELSE ',' + CONCAT(Ap2.Firstname, ' ', Ap2.Surname)
-			  END
-			+ CASE 
 				  WHEN NULLIF(CONCAT(Ap1.Firstname, ' ', Ap1.Surname), ' ') IS NULL
 				  THEN ''
 				  ELSE ',' + CONCAT(Ap1.Firstname, ' ', Ap1.Surname)
+			  END
+			+ CASE 
+				  WHEN NULLIF(CONCAT(Ap2.Firstname, ' ', Ap2.Surname), ' ') IS NULL
+				  THEN ''
+				  ELSE ',' + CONCAT(Ap2.Firstname, ' ', Ap2.Surname)
 			  END
 			+ CASE 
 				  WHEN NULLIF(CONCAT(Ap3.Firstname, ' ', Ap3.Surname), ' ') IS NULL
@@ -151,7 +151,7 @@ SELECT
     lvt.LeaveType,
     ISNULL(lvt.Color,'#000000'),
     lvper.LeavePeriod,
-    NULL,
+    lpd.LeaveName,
     sf.StaffNum,
     div.Value,
     bu.Value,
