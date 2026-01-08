@@ -5,6 +5,8 @@
   [TeamID] [int] NULL,
   [StartDate] [datetime] NULL,
   [EndDate] [datetime] NULL,
+  [ModifiedBy] [int] NULL,
+  [ModifiedDate] [datetime] NULL,
   CONSTRAINT [PK_ModuleAssignees] PRIMARY KEY CLUSTERED ([ModAssID])
 )
 ON [PRIMARY]

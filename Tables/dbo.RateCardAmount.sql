@@ -15,6 +15,8 @@
   [IsCostPlusValue] [bit] NULL,
   [IsFixedDailyRate] [bit] NULL,
   [IsFixedWeeklyRate] [bit] NULL,
+  [ModifiedBy] [int] NULL,
+  [ModifiedDate] [datetime] NULL,
   CONSTRAINT [PK_RateCardAmount] PRIMARY KEY CLUSTERED ([RateCardAmountID])
 )
 ON [PRIMARY]
