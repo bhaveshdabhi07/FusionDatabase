@@ -9,7 +9,12 @@
   [UseEC] [bit] NULL,
   [Currency] [varchar](50) NULL,
   [DivisionID] [int] NULL,
-  [ROE] [float] NULL
+  [ROE] [float] NULL,
+  [AccPeriodID] [int] NULL
 )
 ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[AccOPENINGBALANCE]
+  ADD CONSTRAINT [FK_ACCOPENINGBALANCE_AccPeriodID] FOREIGN KEY ([AccPeriodID]) REFERENCES [dbo].[AccAccountingPeriod] ([AccPeriodID])
 GO

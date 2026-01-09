@@ -16,6 +16,7 @@
   [ExcludeSubComponents] [bit] NULL,
   [DepSplitHeight] [float] NULL,
   [B2BRank] [int] NULL,
+  [IsSalesKit] [bit] NULL,
   PRIMARY KEY CLUSTERED ([AccSTOCK_DepID])
 )
 ON [PRIMARY]
