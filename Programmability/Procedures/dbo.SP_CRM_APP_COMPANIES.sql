@@ -195,10 +195,13 @@ BEGIN
 	LEFT JOIN Lookup ACSTAT
 		ON E.AccStatID = ACSTAT.LookupID
 	WHERE 
+	(
 		E.Company LIKE '%' + @TextSearch + '%' 
 		OR EC.FirstName LIKE '%' + @TextSearch + '%' 
 		OR EC.Surname LIKE '%' + @TextSearch + '%'
-		AND (E.InActive = 0 OR E.InActive IS NULL) AND (EC.InActive = 0 OR EC.InActive = NULL)
+	)
+	AND ISNULL(E.InActive, 0) = 0  
+	AND ISNULL(EC.InActive, 0) = 0
 ORDER BY E.Company
 END
 
@@ -393,4 +396,5 @@ BEGIN
 	(
 		SELECT UDiv.DivisionID FROM UserDivisions UDiv WHERE UserID = @UserID
 	)
+	ORDER BY E.Company
 END
