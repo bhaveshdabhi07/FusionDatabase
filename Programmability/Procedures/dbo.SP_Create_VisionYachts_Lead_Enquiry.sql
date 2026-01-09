@@ -108,10 +108,10 @@ BEGIN
 			VALUES (@entity_id, @LeadStatusID, @lead_id, @date, @JohanUserID);
 
 			DECLARE @TemplateSubject VARCHAR(8000), @TemplateBody NVARCHAR(MAX), @FinalSubject VARCHAR(8000),
-			@FinalBody NVARCHAR(MAX), @SendTo VARCHAR(4000), @SentFrom VARCHAR(4000);
+			@FinalBody NVARCHAR(MAX), @SendTo VARCHAR(4000), @SentFrom VARCHAR(4000), @ContactName VARCHAR(201);
 
 			SET @SendTo = 'johan@visionyachts.com; james@visionyachts.com';
-			SET @SentFrom = '<Vision Yachts SA (Pty) Ltd><visionyachtssaptyltd@fusionsoftware.cloud>';
+			SET @SentFrom = '<Vision Yachts SA (Pty) Ltd><visionyachtssaptyltd@fusionsoftware.cloud>'; -- should I remove this?
 
 			SELECT @TemplateSubject = Subject, @TemplateBody = Data
 			FROM dbo.DocumentTemplate WHERE ID = @EmailTemplateID;
@@ -120,9 +120,11 @@ BEGIN
 			BEGIN
 				SET @FinalSubject = ISNULL(@TemplateSubject, 'New Website Lead');
 				SET @FinalBody = @TemplateBody;
+				SET @ContactName = LTRIM(RTRIM(CONCAT(ISNULL(@FirstName,''), ' ', ISNULL(@Surname,''))));
+
 
 				SET @FinalBody = REPLACE(@FinalBody, '{Company Name}', ISNULL(@Company,''));
-				SET @FinalBody = REPLACE(@FinalBody, '{Contact name}', LTRIM(RTRIM(ISNULL(@FirstName,'') + ' ' + ISNULL(@Surname,''))));
+				SET @FinalBody = REPLACE(@FinalBody, '{Contact name}', @ContactName);
 				SET @FinalBody = REPLACE(@FinalBody, '{Email}', ISNULL(@Email,''));
 				SET @FinalBody = REPLACE(@FinalBody, '{Cell no}', ISNULL(@Tel,''));
 				SET @FinalBody = REPLACE(@FinalBody, '{Lead From}', ISNULL(@LeadFromValue,''));
