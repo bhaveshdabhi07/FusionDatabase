@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE VIEW [dbo].[V_JOB_LIST]
+CREATE   VIEW [dbo].[V_JOB_LIST]
 AS
 
 select 
@@ -18,6 +18,13 @@ ON jt.StaffID = s.StaffID
          WHERE ProjectID = proj.ProjectID and jt.IsTechnician=1
          FOR XML PATH(''), TYPE)
         .value('.','NVARCHAR(MAX)'),1,2,' ') as JobTechnicians,
+STUFF((SELECT Distinct ', ' + CAST(s.Firstname+' '+s.Surname + '~'+ ISNULL(s.StaffPicture,'') AS VARCHAR(max)) [text()]
+         FROM JobTechnician jt
+join Staff s
+ON jt.StaffID = s.StaffID
+         WHERE ProjectID = proj.ProjectID and jt.IsTechnician=1
+         FOR XML PATH(''), TYPE)
+        .value('.','NVARCHAR(MAX)'),1,2,' ') as JobTechniciansWithImages,
 STUFF((SELECT Distinct ',' + CAST(jt.StaffID AS nvarchar(max)) [text()]
          FROM JobTechnician jt
          WHERE ProjectID = proj.ProjectID and jt.IsTechnician=1
@@ -31,9 +38,10 @@ comp.Switchboard as MobileNo,
 proj.ProjectManagerID as JobManagerID,
 stf.Firstname+' '+stf.Surname as JobManager,
 proj.ProjectTypeID as JobTypeID,
-jt.Value as JobType
-, proj.ProjectSubTypeID as JobSubTypeID
-,ll.Value as JobSubType,
+jt.Value as JobType,
+isnull(jt.Colour,'#000000') as JobTypeColor,
+proj.ProjectSubTypeID as JobSubTypeID,
+ll.Value as JobSubType,
 proj.ProjectNotes as Description,
 proj.CustomerDueDate as DueDate,
 STUFF((SELECT ', ' + CAST(ISNULL(ec.Firstname,'')+' '+ISNULL(ec.Surname,'') AS VARCHAR(max)) [text()]
