@@ -1,8 +1,7 @@
-
-#some shit here ?
-
 trigger:
-- Release_Candidate
+  branches:
+    include:
+    - Release_Candidate
 
 pool:
   name: Fusion DEV

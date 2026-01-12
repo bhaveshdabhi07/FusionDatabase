@@ -1,5 +1,7 @@
 trigger:
-- Production
+  branches:
+    include:
+    - Production
 
 pool:
   name: Fusion DEV
