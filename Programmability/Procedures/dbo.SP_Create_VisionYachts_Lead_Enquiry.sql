@@ -19,6 +19,8 @@ BEGIN
 	DECLARE @flag BIT = 0
 	DECLARE @DivisionID INT = 0;
 	DECLARE @lead_id INT=0
+	DECLARE @JohanUserID INT = 119;
+	DECLARE @EmailTemplateID INT = 1382;
 
 	IF EXISTS (SELECT * FROM Lookup WHERE IsAllDiv = 1 AND Class = 'divisions')
 	BEGIN
@@ -101,6 +103,55 @@ BEGIN
 				VALUES (@entity_id, @entity_contact_id, @DivisionID, @Converted, @date, @LeadFromID, @LeadStatusID,@ProductTypes)
 
 			set @lead_id = SCOPE_IDENTITY()
+
+			INSERT INTO dbo.LeadStatusLog (EntityID, StatusID, LeadID, [Date], UserID)
+			VALUES (@entity_id, @LeadStatusID, @lead_id, @date, @JohanUserID);
+
+			DECLARE @TemplateSubject VARCHAR(8000), @TemplateBody NVARCHAR(MAX), @FinalSubject VARCHAR(8000),
+			@FinalBody NVARCHAR(MAX), @SendTo VARCHAR(4000), @SentFrom VARCHAR(4000), @ContactName VARCHAR(201);
+
+			SET @SendTo = 'johan@visionyachts.com; james@visionyachts.com';
+
+			SELECT @TemplateSubject = Subject, @TemplateBody = Data
+			FROM DocumentTemplate WHERE ID = @EmailTemplateID;
+
+			IF ISNULL(@TemplateBody, '') <> ''
+			BEGIN
+				SET @FinalSubject = ISNULL(@TemplateSubject, 'New Website Lead');
+				SET @FinalBody = @TemplateBody;
+				SET @ContactName = LTRIM(RTRIM(CONCAT(ISNULL(@FirstName,''), ' ', ISNULL(@Surname,''))));
+
+
+				SET @FinalBody = REPLACE(@FinalBody, '{Company Name}', ISNULL(@Company,''));
+				SET @FinalBody = REPLACE(@FinalBody, '{Contact name}', @ContactName);
+				SET @FinalBody = REPLACE(@FinalBody, '{Email}', ISNULL(@Email,''));
+				SET @FinalBody = REPLACE(@FinalBody, '{Cell no}', ISNULL(@Tel,''));
+				SET @FinalBody = REPLACE(@FinalBody, '{Lead From}', ISNULL(@LeadFromValue,''));
+				SET @FinalBody = REPLACE(@FinalBody, '{Status}', ISNULL(@LeadStatusValue,''));
+				SET @FinalBody = REPLACE(@FinalBody, '{DateCreated}', CONVERT(VARCHAR(19), @date, 120));
+				SET @FinalBody = REPLACE(@FinalBody, '{ProductTypesOfInterest}', ISNULL(@ProductTypes,''));
+				SET @FinalBody = REPLACE(@FinalBody, '{Notes}', ISNULL(@Notes,''));
+
+				SET @FinalBody = REPLACE(@FinalBody, '{Address}',
+					LTRIM(RTRIM(
+						ISNULL(@Address1,'') +
+						CASE WHEN ISNULL(@Address2,'') <> '' THEN ', ' + @Address2 ELSE '' END +
+						CASE WHEN ISNULL(@Area,'') <> '' THEN ', ' + @Area ELSE '' END +
+						CASE WHEN ISNULL(@Province,'') <> '' THEN ', ' + @Province ELSE '' END +
+						CASE WHEN ISNULL(@Code,'') <> '' THEN ', ' + @Code ELSE '' END +
+						CASE WHEN ISNULL(@Country,'') <> '' THEN ', ' + @Country ELSE '' END
+					))
+				);
+				DECLARE @DivisionValue VARCHAR(200);
+				SELECT @DivisionValue = Value FROM dbo.Lookup WHERE LookupID = @DivisionID;
+
+				SET @FinalBody = REPLACE(@FinalBody, '{Division}', ISNULL(@DivisionValue,''));
+
+
+
+				INSERT INTO dbo.Messaging (SendEmail, SendSMS, SendTo, SentFrom, MessageSubject, MessageBody, SendViaService, DateCreated)
+				VALUES (1, 0, @SendTo, @SentFrom, @FinalSubject, @FinalBody, 1, SYSDATETIME());
+			END
 
 			INSERT INTO Notes(EntityID, EntityContactID, DivID, Date, Subject, Description, LeadID)
 				VALUES (@entity_id, @entity_contact_id, @DivisionID, @date, @Subject, @Notes, @lead_id)
