@@ -15,6 +15,7 @@
   [RiskRegisterID] [int] NULL,
   [MachineDetailsImageID] [int] NULL,
   [AccAssetImageID] [int] NULL,
+  [MaterialLineID] [bigint] NULL,
   PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
@@ -58,6 +59,10 @@ GO
 
 ALTER TABLE [dbo].[EntityDocumentLink]
   ADD CONSTRAINT [FK_EntityDocumentLink_AccAssetImageID] FOREIGN KEY ([AccAssetImageID]) REFERENCES [dbo].[AccASSET] ([AssetID])
+GO
+
+ALTER TABLE [dbo].[EntityDocumentLink]
+  ADD CONSTRAINT [FK_EntityDocumentLink_AccMANUFACTURE_MATERIALS] FOREIGN KEY ([MaterialLineID]) REFERENCES [dbo].[AccMANUFACTURE_MATERIALS] ([LineID])
 GO
 
 ALTER TABLE [dbo].[EntityDocumentLink]
