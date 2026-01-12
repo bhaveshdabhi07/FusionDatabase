@@ -1,5 +1,3 @@
-
-#some shit here ?
 trigger:
   branches:
     include:
