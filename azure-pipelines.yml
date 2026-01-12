@@ -2,7 +2,7 @@
 #some shit here ?
 
 trigger:
-- Production
+- Release_Candidate
 
 pool:
   name: Fusion DEV
