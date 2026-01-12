@@ -111,10 +111,9 @@ BEGIN
 			@FinalBody NVARCHAR(MAX), @SendTo VARCHAR(4000), @SentFrom VARCHAR(4000), @ContactName VARCHAR(201);
 
 			SET @SendTo = 'johan@visionyachts.com; james@visionyachts.com';
-			SET @SentFrom = '<Vision Yachts SA (Pty) Ltd><visionyachtssaptyltd@fusionsoftware.cloud>'; -- should I remove this?
 
 			SELECT @TemplateSubject = Subject, @TemplateBody = Data
-			FROM dbo.DocumentTemplate WHERE ID = @EmailTemplateID;
+			FROM DocumentTemplate WHERE ID = @EmailTemplateID;
 
 			IF ISNULL(@TemplateBody, '') <> ''
 			BEGIN
