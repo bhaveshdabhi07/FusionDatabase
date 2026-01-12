@@ -128,7 +128,8 @@ from
 	Left join (Select MAX(PublicID) as PublicID, CustomFieldID From EntityDocument Group By CustomFieldID) dfed
 	on cf.CustomFieldID = dfed.CustomFieldID
 	where
-	l.Class = 'udgroups'
+	l.Class = 'udgroups' 
+	AND cf.InActive=0
 	and ff.formName = @FormName
 	AND (@DivisionUserLevelID IS NULL OR cf.UserLevelID = @DivisionUserLevelID OR cf.UserLevelID IS NULL)
 	AND (@IsDetailsTab = 1 or ((@FormID = 13 AND cf.TempID = @TempID) OR ISNULL(@FormID,0) <> 13))

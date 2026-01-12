@@ -25,6 +25,7 @@
   [IsRequireScan] [bit] NULL,
   [ShowDefaultImage] [bit] NULL,
   [IsDisplayInDetails] [bit] NOT NULL DEFAULT (0),
+  [InActive] [bit] NOT NULL CONSTRAINT [DF_CustomFields_InActive] DEFAULT (0),
   CONSTRAINT [PK_CustomFields] PRIMARY KEY CLUSTERED ([CustomFieldID])
 )
 ON [PRIMARY]
