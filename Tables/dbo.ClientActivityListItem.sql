@@ -25,6 +25,8 @@
   [DueDate] [datetime] NULL,
   [StatusID] [int] NULL,
   [TempID] [varchar](5000) NULL,
+  [CompletedDate] [datetime] NULL,
+  [Comment] [varchar](8000) NULL,
   CONSTRAINT [PK_ClientActivityListItem] PRIMARY KEY CLUSTERED ([ClientActivityListItemID])
 )
 ON [PRIMARY]

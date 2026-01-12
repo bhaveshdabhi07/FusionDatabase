@@ -7,12 +7,21 @@ CREATE PROCEDURE [dbo].[SP_RPT_SubTask]
     @EntityId INT,
     @AssignedTo INT,
     @StartDate DATETIME,
-    @EndDate DATETIME
+    @EndDate DATETIME,
+	@IsComplete BIT
 )
 AS
 BEGIN
     SELECT 
         CLI.ClientActivityListItemID,
+		CLI.Description AS SubTaskName,
+		CLI.Comment,
+		CASE 
+		WHEN ISNULL(CL.isCompleted, 0) = 0 THEN 'In Progress'
+		ELSE 'Complete'END AS Status,
+		CLI.DateModified,
+		CLI.CompletedDate,
+		CLI.IsComplete,
         E.Company as EntityName,
         P.ProjectName,
         md.ModuleName,
@@ -30,6 +39,7 @@ BEGIN
         (@EntityId  is null OR P.EntityID = @EntityId) AND
         (@AssignedTo  is null OR CLI.AssignedTo = @AssignedTo) AND
 		(@StartDate IS NULL OR CAST(CLI.DueDate as DATE) >= CAST(@StartDate as DATE)) AND
-		(@EndDate IS NULL OR CAST(CLI.DueDate as DATE) <= CAST(@EndDate as DATE))
+		(@EndDate IS NULL OR CAST(CLI.DueDate as DATE) <= CAST(@EndDate as DATE)) AND
+		(ISNULL(@IsComplete,0)=0 OR CLI.IsComplete=@IsComplete)
 END
 GO
