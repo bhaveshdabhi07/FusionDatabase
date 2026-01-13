@@ -2,7 +2,7 @@
 	[ID] [int] IDENTITY(1,1) NOT NULL,
 	[RequestId] [int] NOT NULL,
 	[SingleCopyParameter] [varchar](max) NOT NULL CONSTRAINT [DF_DiagnosticQueryLog_SingleCopyParameter] DEFAULT (''),
-	[QueryCacheID] [int] NOT NULL CONSTRAINT [DF_DiagnosticQueryLog_QueryCacheId] DEFAULT (-1),
+	[QueryCacheID] [int] NOT NULL,
 	[ExecutionDurationMilliseconds] [float] NOT NULL CONSTRAINT [DF_DiagnosticQueryLog_ExecutionDurationMilliseconds] DEFAULT (0),
 	[TimeSinceRequestStart] [float] NOT NULL  CONSTRAINT [DF_DiagnosticQueryLog_TimeSinceRequestStart]  DEFAULT (0),
  CONSTRAINT [PK_DiagnosticQueryLog] PRIMARY KEY CLUSTERED 
