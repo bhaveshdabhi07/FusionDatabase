@@ -49,7 +49,7 @@ WHERE
  and (cff.formID=@FormID or @FormID is null)  
  and ( ug.LookupID=@Group or @Group is null)  
  and (cf.Fieldname like '%'+@FieldText+'%' or @FieldText is null)  
- and (@InActive is null or InActive=@InActive) 
+ and (@InActive is null or cf.InActive=@InActive) 
  order by    
 CASE WHEN @SortBy = 1 AND @SortOrder = 'ASC'    
             THEN cf.FormName END ASC,    
