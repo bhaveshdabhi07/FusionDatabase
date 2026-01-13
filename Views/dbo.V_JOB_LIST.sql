@@ -213,6 +213,7 @@ OUTER APPLY (
         ISNULL(Country,'') AS JobAddress
     FROM JobAddress
     WHERE ProjectID = proj.ProjectID
+	ORDER BY JobAddressID DESC
 ) jobAddr
 OUTER APPLY (
     SELECT TOP 1
@@ -229,32 +230,25 @@ OUTER APPLY (
         END
 ) zone
 OUTER APPLY (
-    SELECT
+    SELECT TOP 1
         STUFF(
-            ISNULL(',' + CASE WHEN Monday = 1 THEN 'Mon' END,'') +
-            ISNULL(',' + CASE WHEN Tuesday = 1 THEN 'Tue' END,'') +
-            ISNULL(',' + CASE WHEN Wednesday = 1 THEN 'Wed' END,'') +
-            ISNULL(',' + CASE WHEN Thursday = 1 THEN 'Thu' END,'') +
-            ISNULL(',' + CASE WHEN Friday = 1 THEN 'Fri' END,'') +
-            ISNULL(',' + CASE WHEN Saturday = 1 THEN 'Sat' END,'') +
-            ISNULL(',' + CASE WHEN Sunday = 1 THEN 'Sun' END,'')
+            ISNULL(',' + CASE WHEN erd.Monday = 1 THEN 'Mon' END,'') +
+            ISNULL(',' + CASE WHEN erd.Tuesday = 1 THEN 'Tue' END,'') +
+            ISNULL(',' + CASE WHEN erd.Wednesday = 1 THEN 'Wed' END,'') +
+            ISNULL(',' + CASE WHEN erd.Thursday = 1 THEN 'Thu' END,'') +
+            ISNULL(',' + CASE WHEN erd.Friday = 1 THEN 'Fri' END,'') +
+            ISNULL(',' + CASE WHEN erd.Saturday = 1 THEN 'Sat' END,'') +
+            ISNULL(',' + CASE WHEN erd.Sunday = 1 THEN 'Sun' END,'')
         ,1,1,'')
-        +
-        ISNULL(
-            (
-                SELECT
-                    ' (' + CONVERT(varchar(15), AvailableTimeFrom, 100)
-                    + '-' + CONVERT(varchar(15), AvailableTimeTo, 100) + ')'
-                FROM EntityContact ec
-                WHERE ec.EntityID = proj.EntityID
-            ), ''
+        + ISNULL(
+            ' (' + CONVERT(varchar(15), ec.AvailableTimeFrom, 100)
+            + '-' + CONVERT(varchar(15), ec.AvailableTimeTo, 100) + ')',
+            ''
         ) AS ClientAvailableDays
-    FROM EntityContactDays erd
-    WHERE erd.EntityContactID = (
-        SELECT TOP 1 EntityContactID
-        FROM EntityContact
-        WHERE EntityID = proj.EntityID
-    )
+    FROM EntityContact ec
+    LEFT JOIN EntityContactDays erd ON ec.EntityContactID = erd.EntityContactID
+    WHERE ec.EntityID = proj.EntityID
+    ORDER BY ec.EntityContactID DESC
 ) avail
 where proj.isJob = 1 AND temp.ID IS NULL
 GO
