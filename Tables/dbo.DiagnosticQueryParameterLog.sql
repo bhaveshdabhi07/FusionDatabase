@@ -1,6 +1,6 @@
 ﻿CREATE TABLE [dbo].[DiagnosticQueryParameterLog](
 	[ID] [int] IDENTITY(1,1) NOT NULL,
-	[QueryID] [int] NOT NULL CONSTRAINT [DF_DiagnosticQueryParameterLog_QueryID] DEFAULT (-1),
+	[QueryID] [int] NOT NULL,
 	[ParameterName] [varchar](50) NOT NULL CONSTRAINT [DF_DiagnosticQueryParameterLog_ParameterName] DEFAULT (''),
 	[SqlValue] [varchar](max) NULL,
 	[SqlDbType] [tinyint] NOT NULL CONSTRAINT [DF_DiagnosticQueryParameterLog_SqlDbType] DEFAULT (255),
