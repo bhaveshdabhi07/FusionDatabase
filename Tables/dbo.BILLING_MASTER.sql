@@ -68,6 +68,7 @@
   [BarcodePath] [varchar](300) NULL,
   [LimitRepeats] [bit] NULL,
   [NoOfRepeats] [int] NULL,
+  [FollowUpDate] [date] NULL,
   CONSTRAINT [PK_BILLING_MASTER] PRIMARY KEY CLUSTERED ([DocID])
 )
 ON [PRIMARY]
