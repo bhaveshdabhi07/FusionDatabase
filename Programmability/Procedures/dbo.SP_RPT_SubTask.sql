@@ -17,7 +17,7 @@ BEGIN
 		CLI.Description AS SubTaskName,
 		CLI.Comment,
 		CASE 
-		WHEN ISNULL(CL.isCompleted, 0) = 0 THEN 'In Progress'
+		WHEN ISNULL(CLI.IsComplete, 0) = 0 THEN 'In Progress'
 		ELSE 'Complete'END AS Status,
 		CLI.DateModified,
 		CLI.CompletedDate,
