@@ -20,7 +20,7 @@ Declare @StopStatusID int = CONVERT(INT,isnull((select top 1 SettingValue from S
 	select 
 	jb.ProjectID,
 	jstrt.StartDate AS JobStartDate,
-	ISNULL(jstop.StopDate,GETDATE()) AS JobStopDate,
+	jstop.StopDate AS JobStopDate,
 	CAST(DATEDIFF(HOUR, jstrt.StartDate, ISNULL(jstop.StopDate,GETDATE())) AS VARCHAR(10)) + ' hrs ' +
 	    CAST(DATEDIFF(MINUTE, jstrt.StartDate, ISNULL(jstop.StopDate,GETDATE())) % 60 AS VARCHAR(10)) + ' min' AS JobDuration,
 	CAST(DATEDIFF(HOUR, jb.DateAdded,jstrt.StartDate) AS VARCHAR(10)) + ' hrs ' +
