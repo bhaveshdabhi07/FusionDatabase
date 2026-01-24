@@ -69,6 +69,7 @@ ResidualAutoRatingColor varchar(5000),
 Action nvarchar(Max),
 ActionTeam nvarchar(Max),
 ActionTeamString nvarchar(Max),
+ActionTaskCountString nvarchar(Max),
 StatusID int,
 Status varchar(5000),
 ActionOwnerID int,
@@ -77,49 +78,62 @@ ActionOwnerPicture nvarchar(200),
 DueDate datetime
 )
 
+;WITH OwnerAgg AS (
+    SELECT
+        rro.RiskRegisterID,
+        STRING_AGG(
+            ISNULL(s.Firstname,'') + ' ' + ISNULL(s.Surname,'') + '~' + ISNULL(s.StaffPicture,''),
+            ', '
+        ) AS ActionTeam,
+        STRING_AGG(
+            ISNULL(s.Firstname,'') + ' ' + ISNULL(s.Surname,''),
+            ', '
+        ) AS ActionTeamString,
+        SUM(CASE WHEN rro.IsComplete = 1 THEN 1 ELSE 0 END) AS CompletedCount,
+        COUNT(rro.RiskOwnerID) AS TotalCount
+    FROM RiskRegisterOwner rro
+    LEFT JOIN Staff s ON rro.OwnerID = s.StaffID
+    GROUP BY rro.RiskRegisterID
+)
 
 INSERT INTO @RiskRegList
-Select
-rr.RiskRegisterID,
-0,
-gc.Value as GradingCategory,
-il.Value as InherentLikelihood,
-ic.Value as InherentConsequence,
-ia.Value as InherentAutoRating,
-ia.Colour as InherentAutoRatingColor,
-rc.Value as RiskStrategy,
-rr.RiskDescription,
-rr.MitigationControl,
-rl.Value as ResidualLikelihood,
-rc.Value as ResidualConsequence,
-ra.Value as ResidualAutoRating,
-ra.Colour as ResidualAutoRatingColor,
-rr.Action,
-ActionTeam = JSON_VALUE(
-			   REPLACE(
-			   	(Select _ = CAST(ISNULL(s.Firstname, '') + ' ' + ISNULL(s.Surname, '') +'~'+ISNULL(s.StaffPicture,'') AS VARCHAR(max)) From RiskRegisterOwner rro Left Join Staff S ON rro.OwnerID = S.StaffID Where rro.RiskRegisterID = rr.RiskRegisterID FOR JSON PATH)
-			   	,'"},{"_":"',', '),'$[0]._'),
-ActionTeamString = JSON_VALUE(
-			   REPLACE(
-			   	(Select _ = CAST(ISNULL(s.Firstname, '') + ' ' + ISNULL(s.Surname, '') AS VARCHAR(max)) From RiskRegisterOwner rro Left Join Staff S ON rro.OwnerID = S.StaffID Where rro.RiskRegisterID = rr.RiskRegisterID FOR JSON PATH)
-			   	,'"},{"_":"',', '),'$[0]._'),
-rr.StatusID,
-s.Value as Status,
-rr.ActionOwnerID,
-ISNULL(stf.Firstname,'') + ' ' + ISNULL(stf.Surname,'') as ActionOwner,
-stf.StaffPicture as ActionOwnerPicture,
-rr.DueDate
-From RiskRegister rr
-left join Lookup gc on rr.GradingCategoryID = gc.LookupID
-left join Lookup il on rr.InherentLikelihoodID = il.LookupID
-left join Lookup ic on rr.InherentConsequenceID = ic.LookupID
-left join Lookup ia on rr.InherentAutoRatingID = ia.LookupID
-left join Lookup rs on rr.RiskStrategyID = rs.LookupID
-left join Lookup rl on rr.ResidualLikelihoodID = rl.LookupID
-left join Lookup rc on rr.ResidualConsequenceID = rc.LookupID
-left join Lookup ra on rr.ResidualAutoRatingID = ra.LookupID
-left join Lookup s on rr.StatusID = s.LookupID
-left join Staff stf on rr.ActionOwnerID = stf.StaffID
+SELECT
+    rr.RiskRegisterID,
+    0,
+    gc.Value AS GradingCategory,
+    il.Value AS InherentLikelihood,
+    ic.Value AS InherentConsequence,
+    ia.Value AS InherentAutoRating,
+    ia.Colour AS InherentAutoRatingColor,
+    rs.Value AS RiskStrategy,
+    rr.RiskDescription,
+    rr.MitigationControl,
+    rl.Value AS ResidualLikelihood,
+    rc.Value AS ResidualConsequence,
+    ra.Value AS ResidualAutoRating,
+    ra.Colour AS ResidualAutoRatingColor,
+    rr.Action,
+    oa.ActionTeam,
+    oa.ActionTeamString,
+    CAST(oa.CompletedCount AS VARCHAR(10)) + '/' + CAST(oa.TotalCount AS VARCHAR(10)) AS ActionTaskCountString,
+    rr.StatusID,
+    st.Value AS Status,
+    rr.ActionOwnerID,
+    ISNULL(stf.Firstname,'') + ' ' + ISNULL(stf.Surname,'') AS ActionOwner,
+    stf.StaffPicture AS ActionOwnerPicture,
+    rr.DueDate
+FROM RiskRegister rr
+LEFT JOIN Lookup gc ON rr.GradingCategoryID = gc.LookupID
+LEFT JOIN Lookup il ON rr.InherentLikelihoodID = il.LookupID
+LEFT JOIN Lookup ic ON rr.InherentConsequenceID = ic.LookupID
+LEFT JOIN Lookup ia ON rr.InherentAutoRatingID = ia.LookupID
+LEFT JOIN Lookup rs ON rr.RiskStrategyID = rs.LookupID
+LEFT JOIN Lookup rl ON rr.ResidualLikelihoodID = rl.LookupID
+LEFT JOIN Lookup rc ON rr.ResidualConsequenceID = rc.LookupID
+LEFT JOIN Lookup ra ON rr.ResidualAutoRatingID = ra.LookupID
+LEFT JOIN Lookup st ON rr.StatusID = st.LookupID
+LEFT JOIN Staff stf ON rr.ActionOwnerID = stf.StaffID
+LEFT JOIN OwnerAgg oa ON rr.RiskRegisterID = oa.RiskRegisterID
 Where (@BasicData IS NULL OR rr.RiskDescription LIKE '%'+@BasicData+'%' OR rr.MitigationControl LIKE '%'+@BasicData+'%' OR rr.Action LIKE '%'+@BasicData+'%')
 AND (@RiskRegisterIDs is null OR CharIndex(',' + convert(varchar,rr.RiskRegisterID) +',' ,  ',' + @RiskRegisterIDs + ',') > 0)
 AND (@RiskCategories is null OR CharIndex(',' + convert(varchar,rr.GradingCategoryID) +',' ,  ',' + @RiskCategories + ',') > 0)
@@ -127,7 +141,7 @@ AND (@Status is null OR rr.StatusID = @Status)
 AND (@ActionTeam is null or @ActionTeam = '' OR rr.RiskRegisterID IN (select DISTINCT RiskRegisterID from @RiskRegIDs))
 AND (@Owners is null OR CharIndex(',' + convert(varchar,rr.ActionOwnerID) +',' ,  ',' + @Owners + ',') > 0)
 AND (@StartDueDate IS NULL OR rr.DueDate >= @StartDueDate)
-AND (@EndDueDate IS NULL OR rr.DueDate <= @EndDueDate)
+AND (@EndDueDate IS NULL OR rr.DueDate <= @EndDueDate);
 
 set @Count = (select COUNT(RiskRegisterID) from @RiskRegList)
 
