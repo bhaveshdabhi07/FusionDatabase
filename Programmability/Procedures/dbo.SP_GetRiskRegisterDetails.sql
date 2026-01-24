@@ -81,18 +81,35 @@ DueDate datetime
 ;WITH OwnerAgg AS (
     SELECT
         rro.RiskRegisterID,
-        STRING_AGG(
-            ISNULL(s.Firstname,'') + ' ' + ISNULL(s.Surname,'') + '~' + ISNULL(s.StaffPicture,''),
-            ', '
-        ) AS ActionTeam,
-        STRING_AGG(
-            ISNULL(s.Firstname,'') + ' ' + ISNULL(s.Surname,''),
-            ', '
-        ) AS ActionTeamString,
+
+        -- ActionTeam (with picture)
+        ActionTeam = STUFF((
+            SELECT ', ' +
+                   ISNULL(s2.Firstname, '') + ' ' +
+                   ISNULL(s2.Surname, '') + '~' +
+                   ISNULL(s2.StaffPicture, '')
+            FROM RiskRegisterOwner rro2
+            LEFT JOIN Staff s2 ON rro2.OwnerID = s2.StaffID
+            WHERE rro2.RiskRegisterID = rro.RiskRegisterID
+            FOR XML PATH(''), TYPE
+        ).value('.', 'NVARCHAR(MAX)'), 1, 2, ''),
+
+        -- ActionTeamString (name only)
+        ActionTeamString = STUFF((
+            SELECT ', ' +
+                   ISNULL(s2.Firstname, '') + ' ' +
+                   ISNULL(s2.Surname, '')
+            FROM RiskRegisterOwner rro2
+            LEFT JOIN Staff s2 ON rro2.OwnerID = s2.StaffID
+            WHERE rro2.RiskRegisterID = rro.RiskRegisterID
+            FOR XML PATH(''), TYPE
+        ).value('.', 'NVARCHAR(MAX)'), 1, 2, ''),
+
+        -- Counts
         SUM(CASE WHEN rro.IsComplete = 1 THEN 1 ELSE 0 END) AS CompletedCount,
         COUNT(rro.RiskOwnerID) AS TotalCount
+
     FROM RiskRegisterOwner rro
-    LEFT JOIN Staff s ON rro.OwnerID = s.StaffID
     GROUP BY rro.RiskRegisterID
 )
 
@@ -115,7 +132,7 @@ SELECT
     rr.Action,
     oa.ActionTeam,
     oa.ActionTeamString,
-    CAST(oa.CompletedCount AS VARCHAR(10)) + '/' + CAST(oa.TotalCount AS VARCHAR(10)) AS ActionTaskCountString,
+    ISNULL(CAST(oa.CompletedCount AS VARCHAR(10)), '0') + '/' + ISNULL(CAST(oa.TotalCount AS VARCHAR(10)), '0') AS ActionTaskCountString,
     rr.StatusID,
     st.Value AS Status,
     rr.ActionOwnerID,
