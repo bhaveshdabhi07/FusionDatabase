@@ -11,7 +11,7 @@ jobs:
   condition: eq(variables['Build.SourceBranch'], 'refs/heads/main')
 
   steps:
-  - powershell: '"$(CLI_Location)schemacompare.com" /schemacompare /source scriptsfolder:"$(Build.SourcesDirectory)" /target server:"FUSIONDEV\SQL2016" database:"Fusion_Master" user:"$env:DBUSER" password:"$env:DBpassword" /sync /icollate:Y'
+  - script: '"$(CLI_Location)schemacompare.com" /schemacompare /source scriptsfolder:"$(Build.SourcesDirectory)" /target server:"FUSIONDEV\SQL2016" database:"Fusion_Master" user:"%DBUSER%" password:"%DBpassword%" /sync /icollate:Y'
     displayName: 'schema sync CLI'
     env:
         DBUSER: $(DBUSER)
