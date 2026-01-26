@@ -6,9 +6,9 @@ AS
 --/***************************************************************************                  
 --Created by        :     Bhavesh Dabhi                  
 --Created date      :     2024/03/15                  
---Last modified by  :     Hashir
---Last modified     :     2025/07/01                
---Comments   :            Fixed Vat Type    
+--Last modified by  :     Dylan
+--Last modified     :     2026/01/26                
+--Comments   :            removed hume references  
 --***************************************************************************/          
 --DECLARE @DocID int = 83388    
 DECLARE @DisplayAccountNumber varchar(50)= (select SettingValue from SystemSetting where SettingName = 'DISPLAY_ACCOUNT_NUMBER_WITH_COMPANY')    
@@ -126,9 +126,7 @@ stk.IsManufactured,
 ((ISNULL(stk.Weight,0) * qi.Qty) / 1000) as mass,    
 (((stk.Length * stk.Width) / 1000) * qi.Qty) as area,    
 stk.ExcludeMinGPB2B,    
-stk.ExcludeMinGPQuotes,    
-hrm.ReportLineID as HumeReportLineID,    
-hrm.ReportType as HumeReportType,    
+stk.ExcludeMinGPQuotes,     
 tcd.TransportCostID,    
 atc.XAxisZoneID,    
 atc.YAxizZoneID,    
@@ -166,8 +164,7 @@ left join Lookup accstat on cl.AccStatID = accstat.LookupID
 left join Lookup payterm on cl.PaymentTerms = payterm.LookupID                
 left join LinkLookup c on qi.ContainerID = c.LinkLookupID                
 left join AccStockPrice asp on stk.StockID = asp.StockId AND c.LinkedTo = asp.DivisionId AND qi.PriceCategoryID = asp.PriceCategoryID                
-left join Rental r on qi.LineID = r.LineID                
-left join Hume_QuoteReportMapping hrm on qi.LineID = hrm.QuoteLineID            
+left join Rental r on qi.LineID = r.LineID                       
 left join TRANSPORT_COST_DETAIL tcd on d.DocID = tcd.DocID AND qi.LineID = tcd.LineID        
 left join AccTranportCost atc on tcd.TransportCostID = atc.TransportCostID                
 left join QuoteStationary qs on d.DocID = qs.QuoteID                
