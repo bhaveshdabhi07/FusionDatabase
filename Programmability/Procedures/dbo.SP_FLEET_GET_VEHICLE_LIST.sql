@@ -586,8 +586,9 @@ where
 ((@LicenseExpStartDate IS NULL AND @LicenseExpEndDate IS NULL) OR (CAST(bd.LicenseExp as date) >= CAST(@LicenseExpStartDate as date) AND CAST(bd.LicenseExp as date) <= CAST(@LicenseExpEndDate as date))) AND  
 (@AtClientList IS NULL OR CharIndex(',' + convert(varchar,bd.AtClientID) +',' ,  ',' + @AtClientList + ',') > 0)  
   
+SET @Count=(Select Count(*) From #List) 
 update #List  
-set [RowCount] = (Select Count(*) From #List)    
+set [RowCount] = @Count
   
 SELECT * from #List B  
 ORDER BY  
