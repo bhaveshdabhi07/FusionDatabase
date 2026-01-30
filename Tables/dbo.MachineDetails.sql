@@ -127,6 +127,7 @@
   [Additional14] [int] NULL,
   [Additional15] [int] NULL,
   [IsRentedOut] [bit] NULL,
+  [GPSLocation] [varchar](50) NULL,
   CONSTRAINT [PK_MachineDetails] PRIMARY KEY CLUSTERED ([MachineConfigID])
 )
 ON [PRIMARY]
