@@ -169,7 +169,8 @@ Additional12 nvarchar(255),
 Additional13 nvarchar(255),
 Additional14 nvarchar(255),
 Additional15 nvarchar(255),
- DivisionName nvarchar(255)
+ DivisionName nvarchar(255),
+ GPSLocation varchar(50)
 
 )  
   
@@ -178,7 +179,7 @@ CDNO,ItemName,AccStockResourceType,AccStockResourceSubType,InstallDate,OS,OS_CD_
 Other2,Other3,Other4,IPAddress,RentalEndDate,LinkUrl,IsMachineJob,IsLoanUnit,Installed,StaffMember,StaffMemberImage,DateReceived,CurrentUserName,  
 CurrentUserImage,DateCollected,WarrentySupplier,WarrentySupplierImage,SupplierDateSent,SupplierDateReceived,Scrapped,IsRentedOut,Additional1,Additional2,Additional3,
 Additional4,Additional5,Additional6,Additional7,Additional8,Additional9
-,Additional10,Additional11,Additional12,Additional13,Additional14,Additional15,DivisionName
+,Additional10,Additional11,Additional12,Additional13,Additional14,Additional15,DivisionName,GPSLocation
 )  
 SElect DISTINCT  
 MD.MachineConfigID,  
@@ -247,7 +248,8 @@ a12.Value as Additional12,
 a13.Value  as Additional13,
 a14.Value as Additional14,
 a15.Value  as Additional15,
-div.Value as DivisionName
+div.Value as DivisionName,
+MD.GPSLocation
 From MachineDetails MD  
 Left Join Entity E  
 ON MD.EntityID = E.EntityID  
