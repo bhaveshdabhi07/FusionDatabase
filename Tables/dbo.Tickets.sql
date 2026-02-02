@@ -95,6 +95,7 @@
   [AdditionalDate2] [datetime] NULL,
   [AdditionalDate3] [datetime] NULL,
   [LinkedStaffID] [int] NULL,
+  [BillingStatusID] [int] NULL,
   CONSTRAINT [PK_Tickets] PRIMARY KEY CLUSTERED ([ticketID])
 )
 ON [PRIMARY]

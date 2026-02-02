@@ -4,9 +4,9 @@ CREATE PROCEDURE [dbo].[SP_GET_TICKET_BY_ID](@TicketID int,@UserID int)
 as     
  --Created by :       
 --Created date :      
---Last modified by : Bhavesh Dabhi    
---Last modified :   2025/11/17  
---Comments : Resolved the ticket loading issue on dev
+--Last modified by : Hemednra 
+--Last modified :   2026/01/20  
+--Comments : added TicketBillingStatusID column
 DECLARE @UserModuleID int    
 SET @UserModuleID = (select TOP 1 UserModuleId from UserModule where ModuleName = 'TicketReport')    
 DECLARE @ToDoCount int    
@@ -105,7 +105,8 @@ AdditionalDate2,
 AdditionalDate3,
 LinkedStaffID,
 LinkedStaff,
-LinkedStaffPicture
+LinkedStaffPicture,
+TicketBillingStatusID
 from V_TICKET_LIST 
 Left join Lookup LDepartment on LDepartment.LookupID = V_TICKET_LIST.DepartmentID  where TicketID=@TicketID    
     

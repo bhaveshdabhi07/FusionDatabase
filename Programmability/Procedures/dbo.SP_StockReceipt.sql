@@ -11,7 +11,8 @@ CREATE PROCEDURE [dbo].[SP_StockReceipt]
 @SplitLength float,
 @SplitWidth float,
 @SplitHeight float,
-@RefNo varchar(255)
+@RefNo varchar(255),
+@ExpiryDate datetime = null
 )
 AS
 
@@ -95,7 +96,7 @@ IF isnull(@BatchID ,0) = 0
 BEGIN
 --Create a new batch number
 INSERT INTO AccStockBatch(StockID, Batchnumber, ManufacturedDate,BestBeforeDate, ExpiryDate,DateCreated, CreatedBy )
-SELECT Top 1 StockID, LTRIM(rtrim(@BatchNumber )) ,GETDATE(), GETDATE(), GETDATE(), GETDATE(), null FROM CREDITOR_DETAIL where LineID = @LineID
+SELECT Top 1 StockID, LTRIM(rtrim(@BatchNumber )) ,GETDATE(), GETDATE(), ISNULL(@ExpiryDate,GETDATE()), GETDATE(), null FROM CREDITOR_DETAIL where LineID = @LineID
 SET @BatchID = (SELECT Top 1 StockBatchID FROM AccStockBatch where BatchNumber like ltrim(rtrim(@BatchNumber)) AND StockID = (SELECT Top  1 StockID FROM CREDITOR_DETAIL WHERE LineID = @LineID ))
 END
 END
