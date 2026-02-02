@@ -76,9 +76,9 @@ AS
 /***************************************************************************  
 Created by        :     Jignesh Patel  
 Created date      :     2022/04/04  
-Last modified by  :     Bhavesh Dabhi
-Last modified     :     2025/06/25 
-Comments          :     Added Division, Sales Region,Driver And Fleet Admin In List and Filters
+Last modified by  :     Hemendra
+Last modified     :     2026/01/30 
+Comments          :     Added total count 
 ***************************************************************************/  
 BEGIN  
 if @Length = -1 Set @Length = 9223372036854775807  
@@ -745,18 +745,36 @@ select StatusID,StatusColor,Position from StatusViewColumn
 where RoleID=@RoleID and ClassType='FleetStatus' and isListStatus=1 AND ISNULL(isHidden,0) = 0  
 END  
   
-select SL.StatusID,  
-UPPER(SL.Status) as Status,  
-(Case WHEN SL.StatusID=0 THEN ISNULL(SL.Count,0) ELSE ISNULL(SLCOUNT.Count,0) END) as Count,  
-REPLACE(ISNULL(SVC.Color,''),'','#333') AS Color,ISNULL(SVC.Position, 0) as Position from  
-(select LookupID as  StatusID,0 as Count, Value as Status,0 as Value from lookup where Class='FleetStatus'  
-union select 0 as StatusID,@Count as Count, 'TOTAL' as Status,@Count as Value) SL  
+ SELECT @Count = COUNT(*) FROM #List;
+
+SELECT 
+    SL.StatusID,
+    UPPER(SL.Status) AS Status,
+    CASE 
+        WHEN SL.StatusID = 0 THEN @Count
+        ELSE ISNULL(SLCOUNT.Count, 0)
+    END AS Count,
+    REPLACE(ISNULL(SVC.Color,''),'','#333') AS Color,
+    ISNULL(SVC.Position, 0) AS Position
+FROM
+(
+    SELECT LookupID AS StatusID, 0 AS Count, Value AS Status, 0 AS Value
+    FROM lookup 
+    WHERE Class = 'FleetStatus'
+
+    UNION ALL
+
+    SELECT 0 AS StatusID, @Count AS Count, 'TOTAL' AS Status, @Count AS Value
+) SL
 JOIN @StatusViewColumn SVC  
-ON SL.StatusID = SVC.StatusID  
-lEFT JOIN  
-(select COUNT(FleetID) as Count,StatusID from #List  
-Group by StatusID)as SLCOUNT  
-ON SL.StatusID=SLCOUNT.StatusID  
-order by SVC.Position  
+    ON SL.StatusID = SVC.StatusID  
+LEFT JOIN  
+(
+    SELECT StatusID, COUNT(FleetID) AS Count
+    FROM #List  
+    GROUP BY StatusID
+) SLCOUNT  
+    ON SL.StatusID = SLCOUNT.StatusID  
+ORDER BY SVC.Position;
 END
 GO
