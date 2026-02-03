@@ -9365,7 +9365,7 @@ WHERE NoteTypeID = (SELECT TOP 1 LookupID FROM Lookup WHERE Class LIKE ''notetyp
 	ON B.EntityID = DN.EntityID
 LEFT JOIN Notes N
 	ON N.NoteID = DN.NoteID
-LEFT JOIN LinkedSupplier AS ls ON ls.SupplierID = B.EntityID
+LEFT JOIN EntityAdditionalLookup AS ls ON ls.EntityID = B.EntityID
 {where}
 
 Group By E.Entityid, Account, Company,Currency, E.Switchboard,E.Email,AccEC.AccContact,ll.value,
@@ -9375,7 +9375,7 @@ Group By E.Entityid, Account, Company,Currency, E.Switchboard,E.Email,AccEC.AccC
 {having}
 
 ORDER BY Company
-', 0, '2025-12-02 09:32:36.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+', 0, '2026-02-03 09:35:47.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (249, N'cv_Acc_Debtors_Control_Drill', N'', N'--cv_Acc_Debtors_Control_Drill
 DECLARE @Date as datetime
 DECLARE @Currency as varchar(100)
@@ -29492,6 +29492,7 @@ LEFT JOIN ( SELECT DM.EntityID, Avg(datediff(day, DM.DateCompleted, isnull(DMP.D
 			Group BY DM.EntityID
 			) AvgD
 	ON E.EntityID = AvgD.EntityID
+LEFT JOIN EntityAdditionalLookup AS ls ON ls.EntityID = B.EntityID
 {where}
 
 Group By 
@@ -29520,7 +29521,7 @@ Group By
 
 {having}
 
-ORDER BY Company', 0, '2025-02-06 14:57:59.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
+ORDER BY Company', 0, '2026-02-03 10:12:34.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (534, N'cv_Acc_Check_Stock_Delete', N'', N'DECLARE @StockID  int
 SET @StockID = {stockid}
 SELECT DM.DocNo, DM.DocType,StockID FROM DEBTOR_MASTER DM 
@@ -118086,11 +118087,13 @@ LEFT JOIN (SELECT StaffID, isnull(Firstname,'''') + '' '' + isnull(Surname,'''')
 	ON E.SalesConsID = S.StaffID
 LEFT JOIN Lookup LRC
 	ON A.ReportCategoryID = LRC.LookupID
+LEFT JOIN EntityAdditionalLookup ls 
+	ON ls.EntityID = A.EntityID
  WHERE   (DivisionID is null OR DivisionID IN ({divisionid}) )  
 
 
 
-ORDER BY E.Company, A.[Date], A.DocNo ', 0, '2025-02-06 14:57:15.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
+ORDER BY E.Company, A.[Date], A.DocNo ', 0, '2026-02-03 10:14:27.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1661, N'cv_AccSTOCK_ControlMan_Project', N'', N'--cv_AccSTOCK_ControlMan_Project
 DECLARE @Date as Datetime
 SET @Date =  ''{date}''
@@ -122175,10 +122178,10 @@ LEFT JOIN (SELECT StaffID, isnull(Firstname,'''') + '' '' + isnull(Surname,'''')
 	ON E.SalesConsID = S.StaffID
 LEFT JOIN Lookup LRC
 	ON A.ReportCategoryID = LRC.LookupID
-LEFT JOIN LinkedSupplier AS ls ON ls.SupplierID = A.EntityID
+LEFT JOIN EntityAdditionalLookup AS ls ON ls.EntityID = A.EntityID
 {where}
 
-ORDER BY E.Company, A.[Date]', 0, '2025-12-02 09:42:30.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+ORDER BY E.Company, A.[Date]', 0, '2026-02-03 09:40:27.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1693, N'qf_Contacts_Division', N'', N'select 
 	c.entitycontactid,
 	e.AccountNum,
@@ -151655,9 +151658,11 @@ LEFT JOIN (SELECT StaffID, isnull(Firstname,'''') + '' '' + isnull(Surname,'''')
 	ON E.SalesConsID = S.StaffID
 LEFT JOIN Lookup LRC
 	ON A.ReportCategoryID = LRC.LookupID
+LEFT JOIN EntityAdditionalLookup ls 
+	ON ls.EntityID = A.EntityID
 {where}
 ORDER BY A.Client
-', 0, '2025-02-06 14:56:46.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
+', 0, '2026-02-03 10:16:04.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1924, N'cv_Acc_Creditors_Control_Drill_OutstandingAll', N'', N'--cv_Acc_Creditors_Control_Drill_OutstandingAll
 DECLARE @Div as int
 DECLARE @Date as datetime
@@ -151862,10 +151867,10 @@ LEFT JOIN (SELECT StaffID, isnull(Firstname,'''') + '' '' + isnull(Surname,'''')
 	ON E.SalesConsID = S.StaffID
 LEFT JOIN Lookup LRC
 	ON A.ReportCategoryID = LRC.LookupID
-LEFT JOIN LinkedSupplier AS ls ON ls.SupplierID = A.EntityID
+LEFT JOIN EntityAdditionalLookup AS ls ON ls.EntityID = A.EntityID
 {where}
 ORDER BY A.Client
-', 0, '2025-12-02 09:43:49.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+', 0, '2026-02-03 09:42:34.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1925, N'cv_Custom_Content_WAD', N'', N'--This is a Custom view for WA Davidson and it pivots on Assets displaying the Stock Description in columns
 
 DECLARE @DocID bigint = {docid}
@@ -166258,11 +166263,13 @@ LEFT JOIN (SELECT StaffID, isnull(Firstname,'''') + '' '' + isnull(Surname,'''')
 	ON E.SalesConsID = S.StaffID
 LEFT JOIN Lookup LRC
 	ON A.ReportCategoryID = LRC.LookupID
+LEFT JOIN EntityAdditionalLookup ls 
+	ON ls.EntityID = A.EntityID
  WHERE   (DivisionID is null OR DivisionID IN ({divisionid}) )  
 
 
 
-ORDER BY E.Company, A.[Date], A.DocNo ', 0, '2025-11-27 09:56:51.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
+ORDER BY E.Company, A.[Date], A.DocNo ', 0, '2026-02-03 10:15:03.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2130, N'cv_Acc_Debtors_Control_Drill_NoDiv', N'', N'--cv_Acc_Debtors_Control_Drill
 DECLARE @Date as datetime
 DECLARE @Currency as varchar(100)
@@ -166798,9 +166805,11 @@ LEFT JOIN (SELECT StaffID, isnull(Firstname,'''') + '' '' + isnull(Surname,'''')
 	ON E.SalesConsID = S.StaffID
 LEFT JOIN Lookup LRC
 	ON A.ReportCategoryID = LRC.LookupID
+LEFT JOIN EntityAdditionalLookup ls 
+	ON ls.EntityID = A.EntityID
 {where}
 ORDER BY A.Client
-', 0, '2026-01-06 19:38:54.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+', 0, '2026-02-03 10:16:27.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2133, N'cv_acc_Creditors_Ageing_Details_NoDiv', N'', N'--cv_acc_Creditors_Ageing_Details
 DECLARE @Div as int
 DECLARE @Date as datetime
@@ -167036,10 +167045,10 @@ LEFT JOIN (SELECT StaffID, isnull(Firstname,'''') + '' '' + isnull(Surname,'''')
 	ON E.SalesConsID = S.StaffID
 LEFT JOIN Lookup LRC
 	ON A.ReportCategoryID = LRC.LookupID
-LEFT JOIN LinkedSupplier AS ls ON ls.SupplierID = A.EntityID
+LEFT JOIN EntityAdditionalLookup AS ls ON ls.EntityID = A.EntityID
 {where}
 
-ORDER BY E.Company, A.[Date]', 0, '2025-12-02 10:06:51.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
+ORDER BY E.Company, A.[Date]', 0, '2026-02-03 09:41:30.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2134, N'cv_Acc_Creditors_Control_Drill_NoDiv', N'', N'--cv_Acc_Creditors_Control_Drill
 DECLARE @Date as datetime
 DECLARE @Currency as varchar(100)
@@ -167551,10 +167560,10 @@ LEFT JOIN (SELECT StaffID, isnull(Firstname,'''') + '' '' + isnull(Surname,'''')
 	ON E.SalesConsID = S.StaffID
 LEFT JOIN Lookup LRC
 	ON A.ReportCategoryID = LRC.LookupID
-LEFT JOIN LinkedSupplier AS ls ON ls.SupplierID = A.EntityID
+LEFT JOIN EntityAdditionalLookup AS ls ON ls.EntityID = A.EntityID
 {where}
 ORDER BY A.Client
-', 0, '2025-12-02 10:17:51.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
+', 0, '2026-02-03 09:43:20.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2137, N'cv_acc_debtorsControl_man_NoDiv', N'', N'
 
 --cv_acc_debtorsControl_man
@@ -168085,6 +168094,7 @@ LEFT JOIN ( SELECT DM.EntityID, Avg(datediff(day, DM.DateCompleted, isnull(DMP.D
 			Group BY DM.EntityID
 			) AvgD
 	ON E.EntityID = AvgD.EntityID
+LEFT JOIN EntityAdditionalLookup AS ls ON ls.EntityID = B.EntityID
 {where}
 
 Group By 
@@ -168113,7 +168123,7 @@ Group By
 
 {having}
 
-ORDER BY Company', 0, '2026-01-06 19:16:52.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+ORDER BY Company', 0, '2026-02-03 10:12:08.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2138, N'cv_Acc_Print_Manufacture_Material_Tangible', N'', N'DECLARE @DocID as bigint
 DECLARE @i as integer
 DECLARE @CurrentLineID As Bigint
