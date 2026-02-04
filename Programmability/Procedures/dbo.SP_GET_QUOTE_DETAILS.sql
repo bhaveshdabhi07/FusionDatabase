@@ -12,8 +12,18 @@ AS
 --***************************************************************************/          
 --DECLARE @DocID int = 83388    
 DECLARE @DisplayAccountNumber varchar(50)= (select SettingValue from SystemSetting where SettingName = 'DISPLAY_ACCOUNT_NUMBER_WITH_COMPANY')    
-    
-select    
+   
+DECLARE @DefaultTaxTypeID INT,
+            @DefaultTax DECIMAL(18,2);
+
+SELECT TOP 1
+    @DefaultTaxTypeID = TaxTypeID,
+    @DefaultTax       = TaxPercentage
+FROM AccTaxType
+WHERE IsDefault = 1;
+
+select 
+Distinct
 d.DocID,                
 d.DateCompleted,                
 d.EndDate,                
@@ -89,8 +99,8 @@ qi.ReportCategoryID,
 ISNULL(qi.CostPriceEx,0) as CostPriceEx      ,      
 ISNULL(qi.PriceEx,0) as PriceEx,            
 ISNULL(qi.DiscPerc,0) as DiscPerc,                  
-ISNULL(qi.TaxTypeID,ISNULL(tt.TaxTypeID,ISNULL(ttt.TaxTypeID,null))) as TaxTypeID,                
-ISNULL(qi.Tax,ISNULL(tt.TaxPercentage,ISNULL(ttt.TaxPercentage,0))) as Tax,                
+ISNULL(qi.TaxTypeID,ISNULL(tt.TaxTypeID,ISNULL(@DefaultTaxTypeID,null))) as TaxTypeID,                
+ISNULL(qi.Tax,ISNULL(tt.TaxPercentage,ISNULL(@DefaultTax,0))) as Tax,                
 qi.MarkupPerc,                
 qi.WastePerc,                
 qi.Comments,                
@@ -172,8 +182,7 @@ left join TRANSPORT_COST_DETAIL tcd on d.DocID = tcd.DocID AND qi.LineID = tcd.L
 left join AccTranportCost atc on tcd.TransportCostID = atc.TransportCostID                
 left join QuoteStationary qs on d.DocID = qs.QuoteID                
 left join Stationaries s on qs.StationaryID = s.ID      
-left join AccTaxType tt on cl.TaxTypeID = tt.TaxTypeID                
-left join AccTaxType ttt on ttt.IsDefault = 1    
+left join AccTaxType tt on cl.TaxTypeID = tt.TaxTypeID                 
 left join (select * from Projects where ISNULL(isJob,0) = 1) pp on d.ProjectID = pp.ProjectID      
 left join UserStockFavourite usf on qi.StockID = usf.StockID  
 left join staff Solrep on d.SolutionRepID = Solrep.StaffID  
