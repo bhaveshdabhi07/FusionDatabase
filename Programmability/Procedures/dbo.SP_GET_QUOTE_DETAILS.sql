@@ -20,7 +20,8 @@ SELECT TOP 1
     @DefaultTaxTypeID = TaxTypeID,
     @DefaultTax       = TaxPercentage
 FROM AccTaxType
-WHERE IsDefault = 1;
+WHERE IsDefault = 1
+ORDER BY TaxTypeID;;
 
 select 
 Distinct
