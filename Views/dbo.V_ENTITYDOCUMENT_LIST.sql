@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE View [dbo].[V_ENTITYDOCUMENT_LIST]
+CREATE   View [dbo].[V_ENTITYDOCUMENT_LIST]
 AS
 
 
@@ -45,12 +45,11 @@ where PermissionName = (CASE WHEN endoc.LeadID IS NOT NULL THEN 'MiLeads'
 WHEN endoc.DealID IS NOT NULL THEN 'MiDeals'
 WHEN endoc.OpportunityID IS NOT NULL THEN 'MiOpportunities'
 WHEN endoc.LinkedCostEstimateDetailID IS NOT NULL THEN 'QUOTE'
-WHEN endoc.staffid IS NOT NULL THEN 'STAFF'
-WHEN endoc.ProjectID IS NOT NULL AND p.IsJob = 1 THEN 'JOBS'
-WHEN endoc.ProjectID IS NOT NULL AND p.IsJob = 0 THEN 'PROJECTS'
+WHEN endoc.ProjectID IS NOT NULL AND ISNULL(p.IsJob,0) = 1 THEN 'JOBS'
+WHEN endoc.ProjectID IS NOT NULL AND ISNULL(p.IsJob,0) = 0 THEN 'PROJECTS'
 WHEN endoc.actionid IS NOT NULL THEN 'ACTION'
-WHEN endoc.TicketID IS NOT NULL AND t.IsTask = 1 THEN 'TASKS'
-WHEN endoc.TicketID IS NOT NULL AND t.IsTask = 0 THEN 'TICKETREPORT'
+WHEN endoc.TicketID IS NOT NULL AND ISNULL(t.IsTask,0) = 1 THEN 'TASKS'
+WHEN endoc.TicketID IS NOT NULL AND ISNULL(t.IsTask,0) = 0 THEN 'TICKETREPORT'
 WHEN endoc.InvoiceID IS NOT NULL THEN 'INVOICE'
 WHEN ISNULL(endoc.IsTimesheetDocument,0) = 1 THEN 'TIMESHEET'
 WHEN endoc.OnboardID IS NOT NULL THEN 'STAFF_ON_BOARDING'
@@ -65,6 +64,7 @@ WHEN endoc.StaffCalendarID IS NOT NULL OR endoc.StaffBookingDateID IS NOT NULL T
 WHEN endoc.LeaveID IS NOT NULL THEN 'LEAVE_MANAGER'
 WHEN endoc.PremiseID IS NOT NULL THEN 'PREMISE'
 WHEN endoc.EntityID IS NOT NULL THEN 'CRMCompany'
+WHEN endoc.staffid IS NOT NULL THEN 'STAFF'
 ELSE '' END)) as ModuleName
 from EntityDocument endoc
 left join Entity ent
