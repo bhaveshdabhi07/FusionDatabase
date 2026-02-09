@@ -2,9 +2,16 @@
   [ID] [int] IDENTITY,
   [AccMANUFACTUREID] [bigint] NOT NULL,
   [ProjectID] [int] NOT NULL,
-  CONSTRAINT [PK_ManufactureJobLink] PRIMARY KEY CLUSTERED ([ID])
+  CONSTRAINT [PK_ManufactureJobLink] PRIMARY KEY CLUSTERED ([ID]),
+  CONSTRAINT [UQ_ManufactureJobLink_AccMANUFACTURE_Project] UNIQUE ([AccMANUFACTUREID], [ProjectID])
 )
 ON [PRIMARY]
+GO
+
+CREATE INDEX [IX_ManufactureJobLink_AccMANUFACTUREID]
+  ON [dbo].[ManufactureJobLink] ([AccMANUFACTUREID])
+  INCLUDE ([ProjectID])
+  ON [PRIMARY]
 GO
 
 ALTER TABLE [dbo].[ManufactureJobLink]
