@@ -1,8 +1,7 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE VIEW [dbo].[V_JOB_LIST]
+CREATE   VIEW [dbo].[V_JOB_LIST]
 AS
-
 select 
 --Distinct
 ISNULL(convert(int, proj.ProjectID),-999) as JobID,
@@ -11,18 +10,9 @@ proj.ProjectName,
 proj.ProjectNum as JobNo,
 proj.ProjectStateID as JobStatusID,
 st.Value as JobStatus,
-STUFF((SELECT Distinct ', ' + CAST(s.Firstname+' '+s.Surname AS VARCHAR(max)) [text()]
-         FROM JobTechnician jt
-join Staff s
-ON jt.StaffID = s.StaffID
-         WHERE ProjectID = proj.ProjectID and jt.IsTechnician=1
-         FOR XML PATH(''), TYPE)
-        .value('.','NVARCHAR(MAX)'),1,2,' ') as JobTechnicians,
-STUFF((SELECT Distinct ',' + CAST(jt.StaffID AS nvarchar(max)) [text()]
-         FROM JobTechnician jt
-         WHERE ProjectID = proj.ProjectID and jt.IsTechnician=1
-         FOR XML PATH(''), TYPE)
-        .value('.','NVARCHAR(MAX)'),1,1,'') as TechnicianIDS,
+tech.JobTechnicians,
+techImg.JobTechniciansWithImages,
+techIds.TechnicianIDS,
 proj.EntityID,
 comp.Company,
 comp.accountnum as CompanyAccountNo,
@@ -31,100 +21,38 @@ comp.Switchboard as MobileNo,
 proj.ProjectManagerID as JobManagerID,
 stf.Firstname+' '+stf.Surname as JobManager,
 proj.ProjectTypeID as JobTypeID,
-jt.Value as JobType
-, proj.ProjectSubTypeID as JobSubTypeID
-,ll.Value as JobSubType,
+jt.Value as JobType,
+isnull(jt.Colour,'#000000') as JobTypeColor,
+proj.ProjectSubTypeID as JobSubTypeID,
+ll.Value as JobSubType,
 proj.ProjectNotes as Description,
 proj.CustomerDueDate as DueDate,
-STUFF((SELECT ', ' + CAST(ISNULL(ec.Firstname,'')+' '+ISNULL(ec.Surname,'') AS VARCHAR(max)) [text()]
-         FROM ProjContacts pc
-join EntityContact ec
-ON pc.EntityContactID = ec.EntityContactID
-         WHERE ProjectID = proj.ProjectID
-         FOR XML PATH(''), TYPE) 
-        .value('.','NVARCHAR(MAX)'),1,2,' ') as EntityContacts,
+contacts.EntityContacts,
 proj.DateAdded as DateCreated,
 proj.CompletionNotes,
 proj.DateStart,
 proj.DateEnd,
 proj.MasterAssetID,
-ISNULL((select (CASE WHEN a.SerialNo is null THEN '' ELSE (a.SerialNo + ' - ') END) + aas.StockDescription from AccASSET a join AccStock aas on a.StockID = aas.StockID where a.AssetID = proj.MasterAssetID),'') as AssetName,
-(select top 1 ISNULL(Address1,'')+' '+ISNULL(Address2,'')+' '+ISNULL(Address3,'')+' '+ISNULL(City,'')
-+' '+ISNULL(Region,'')+' ' +ISNULL(Code,'')+' '+ISNULL(Country,'')
-from EntityAddress 
-where EntityID=proj.EntityID
-order by Case when IsDefault=1 then 1   
-when AddressType='Physical' then 2 
-else 3 end) as Address,
-(select top 1 ISNULL(Address1,'')+' '+ISNULL(Address2,'')+' '+ISNULL(Address3,'')+' '+ISNULL(City,'')
-+' '+ISNULL(Region,'')+' ' +ISNULL(Code,'')+' '+ISNULL(Country,'')
-from JobAddress 
-where ProjectID = proj.ProjectID) as JobAddress,
-(select top 1 eaz.ZoneName
-from EntityAddress ea
-left join EntityAddressZone eaz
-on ea.ZoneID = eaz.EntityAddressZoneID 
-where ea.EntityID=proj.EntityID
-order by Case when IsDefault=1 then 1   
-when AddressType='Physical' then 2 
-else 3 end) as Zone,
+asset.AssetName,
+addr.[Address],
+jobAddr.JobAddress,
+zone.ZoneName as Zone,
 CONVERT(int,proj.SupplierID) as SupplierID,
 supplier.Company as Supplier,
-STUFF((SELECT ', ' + CAST(ISNULL(md.Serialno,'') AS VARCHAR(max)) [text()]
-         FROM JobMachine jm
-join MachineDetails md
-ON jm.MachineID = md.MachineConfigID
-         WHERE jm.JOBID = proj.ProjectID AND jm.EntityID = proj.EntityID
-         FOR XML PATH(''), TYPE) 
-        .value('.','NVARCHAR(MAX)'),1,2,' ') as MachineSerialNumbers,
-	   STUFF((SELECT ', ' + CAST(ISNULL(l.Value,'') AS VARCHAR(max)) [text()]
-         FROM JobMachine jm
-join MachineDetails md
-ON jm.MachineID = md.MachineConfigID
-Left Join Lookup l on md.MachineMakeID = l.LookupID
-         WHERE jm.JOBID = proj.ProjectID AND jm.EntityID = proj.EntityID
-         FOR XML PATH(''), TYPE) 
-        .value('.','NVARCHAR(MAX)'),1,2,' ') as MachineMakeAndModel,
-		STUFF((SELECT ', ' + CAST(ISNULL(md.MachineNumber +' - ' + md.MachineDescription,'') AS VARCHAR(max)) [text()]
-         FROM JobMachine jm
-join MachineDetails md
-ON jm.MachineID = md.MachineConfigID
-         WHERE jm.JOBID = proj.ProjectID AND jm.EntityID = proj.EntityID
-         FOR XML PATH(''), TYPE) 
-        .value('.','NVARCHAR(MAX)'),1,2,' ') as MachineNumberAndDescription,
+machines1.MachineSerialNumbers,
+machines2.MachineMakeAndModel,
+machines3.MachineNumberAndDescription,
 proj.ClientPO,
 proj.DivID,
-((select top 1 
-STUFF(
-ISNULL(',' + (case when Monday=1 then 'Mon' else null end), '') + 
-  ISNULL(',' + (case when Tuesday=1 then 'Tue' else null end), '') + 
-  ISNULL(',' + (case when Wednesday=1 then 'Wed' else null end), '') + 
-ISNULL(',' + (case when Thursday=1 then'Thu' else null end ), '') +
-ISNULL(',' + (case when Friday=1 then'Fri'else null end), '') +
-ISNULL(',' + (case when Saturday=1 then 'Sat' else null end), '') +
-ISNULL(',' + (case when Sunday=1 then'Sun' else null end ), ''),1,1,'') as [CommentDetails]
-from EntityContactDays erd where EntityContactID = (select top 1 EntityContactID from EntityContact where EntityID = proj.EntityID))+
-(select top 1 (case when (AvailableTimeFrom is not null or AvailableTimeTo is not null) 
-then ' ('+CONVERT(varchar(15),AvailableTimeFrom,100)+'-'+CONVERT(varchar(15),AvailableTimeTo,100)+')' else '' end) 
-from EntityContact where EntityID = proj.EntityID)) as ClientAvailableDays,
+avail.ClientAvailableDays,
 v.VehicleRegNo + ISNULL(' - ' + v.VehicleMake,'') + ISNULL(' - ' + v.VehicleModel,'') as VehicleName,
 proj.Vehicle,
 proj.InvoiceEntityID,
 IE.Company as InvoiceEntity,
 IE.accountnum as InvoiceEntityAccountNo,
 cb.FirstName +' '+cb.Surname as CreatedBy,
-STUFF((SELECT Distinct ',' + CAST(jt.StaffID AS nvarchar(max)) [text()]
-         FROM JobTechnician jt
-         WHERE ProjectID = proj.ProjectID and jt.IsEngineer=1
-         FOR XML PATH(''), TYPE)
-        .value('.','NVARCHAR(MAX)'),1,1,'') as EngineerIDS,
-STUFF((SELECT Distinct ', ' + CAST(s.Firstname+' '+s.Surname AS VARCHAR(max)) [text()]
-         FROM JobTechnician jt
-join Staff s
-ON jt.StaffID = s.StaffID
-         WHERE ProjectID = proj.ProjectID and jt.IsEngineer=1
-         FOR XML PATH(''), TYPE)
-        .value('.','NVARCHAR(MAX)'),1,2,' ') as JobEngineers,
+engIds.EngineerIDS,
+engNames.JobEngineers,
 proj.CreatedFromProjectID,
 hc.Company as HoldingCompany,
 proj.ProjPriority,
@@ -149,5 +77,178 @@ left join V_VEHICLE_LIST v on proj.Vehicle = v.ID
 left join lookup pp on proj.ProjPriority = pp.LookupID
 left join lookup sr on proj.SalesRegionID = sr.LookupID
 Left join (select tm.ID,tm.TemplateRecordID from RecordTemplate tm JOIN UserModule um on tm.UserModuleID = um.UserModuleId AND um.ModuleName = 'JOBS') temp on proj.ProjectID = temp.TemplateRecordID
+OUTER APPLY (
+    SELECT
+        STUFF((
+            SELECT DISTINCT ', ' + s.Firstname + ' ' + s.Surname
+            FROM JobTechnician jt
+            JOIN Staff s ON jt.StaffID = s.StaffID
+            WHERE jt.ProjectID = proj.ProjectID
+              AND jt.IsTechnician = 1
+            FOR XML PATH(''), TYPE
+        ).value('.','nvarchar(max)'),1,2,'') AS JobTechnicians
+) tech
+OUTER APPLY (
+    SELECT
+        STUFF((
+            SELECT DISTINCT ', ' +
+                   s.Firstname + ' ' + s.Surname +
+                   '~' + ISNULL(s.StaffPicture,'')
+            FROM JobTechnician jt
+            JOIN Staff s ON jt.StaffID = s.StaffID
+            WHERE jt.ProjectID = proj.ProjectID
+              AND jt.IsTechnician = 1
+            FOR XML PATH(''), TYPE
+        ).value('.','nvarchar(max)'),1,2,'') AS JobTechniciansWithImages
+) techImg
+OUTER APPLY (
+    SELECT
+        STUFF((
+            SELECT DISTINCT ',' + CAST(jt.StaffID AS nvarchar(max))
+            FROM JobTechnician jt
+            WHERE jt.ProjectID = proj.ProjectID
+              AND jt.IsTechnician = 1
+            FOR XML PATH(''), TYPE
+        ).value('.','nvarchar(max)'),1,1,'') AS TechnicianIDS
+) techIds
+OUTER APPLY (
+    SELECT
+        STUFF((
+            SELECT ', ' + ISNULL(ec.Firstname,'') + ' ' + ISNULL(ec.Surname,'')
+            FROM ProjContacts pc
+            JOIN EntityContact ec ON pc.EntityContactID = ec.EntityContactID
+            WHERE pc.ProjectID = proj.ProjectID
+            FOR XML PATH(''), TYPE
+        ).value('.','nvarchar(max)'),1,2,'') AS EntityContacts
+) contacts
+OUTER APPLY (
+    SELECT
+        STUFF((
+            SELECT ', ' + ISNULL(md.SerialNo,'')
+            FROM JobMachine jm
+            JOIN MachineDetails md ON jm.MachineID = md.MachineConfigID
+            WHERE jm.JobID = proj.ProjectID
+              AND jm.EntityID = proj.EntityID
+            FOR XML PATH(''), TYPE
+        ).value('.','nvarchar(max)'),1,2,'') AS MachineSerialNumbers
+) machines1
+OUTER APPLY (
+    SELECT
+        STUFF((
+            SELECT ', ' + ISNULL(l.Value,'')
+            FROM JobMachine jm
+            JOIN MachineDetails md ON jm.MachineID = md.MachineConfigID
+            LEFT JOIN Lookup l ON md.MachineMakeID = l.LookupID
+            WHERE jm.JobID = proj.ProjectID
+              AND jm.EntityID = proj.EntityID
+            FOR XML PATH(''), TYPE
+        ).value('.','nvarchar(max)'),1,2,'') AS MachineMakeAndModel
+) machines2
+OUTER APPLY (
+    SELECT
+        STUFF((
+            SELECT ', ' + ISNULL(md.MachineNumber + ' - ' + md.MachineDescription,'')
+            FROM JobMachine jm
+            JOIN MachineDetails md ON jm.MachineID = md.MachineConfigID
+            WHERE jm.JobID = proj.ProjectID
+              AND jm.EntityID = proj.EntityID
+            FOR XML PATH(''), TYPE
+        ).value('.','nvarchar(max)'),1,2,'') AS MachineNumberAndDescription
+) machines3
+OUTER APPLY (
+    SELECT
+        STUFF((
+            SELECT DISTINCT ',' + CAST(jt.StaffID AS nvarchar(max))
+            FROM JobTechnician jt
+            WHERE jt.ProjectID = proj.ProjectID
+              AND jt.IsEngineer = 1
+            FOR XML PATH(''), TYPE
+        ).value('.','nvarchar(max)'),1,1,'') AS EngineerIDS
+) engIds
+OUTER APPLY (
+    SELECT
+        STUFF((
+            SELECT DISTINCT ', ' + s.Firstname + ' ' + s.Surname
+            FROM JobTechnician jt
+            JOIN Staff s ON jt.StaffID = s.StaffID
+            WHERE jt.ProjectID = proj.ProjectID
+              AND jt.IsEngineer = 1
+            FOR XML PATH(''), TYPE
+        ).value('.','nvarchar(max)'),1,2,'') AS JobEngineers
+) engNames
+OUTER APPLY (
+    SELECT
+        (CASE WHEN a.SerialNo IS NULL THEN '' ELSE a.SerialNo + ' - ' END)
+        + aas.StockDescription AS AssetName
+    FROM AccASSET a
+    JOIN AccStock aas ON a.StockID = aas.StockID
+    WHERE a.AssetID = proj.MasterAssetID
+) asset
+OUTER APPLY (
+    SELECT TOP 1
+        ISNULL(Address1,'') + ' ' +
+        ISNULL(Address2,'') + ' ' +
+        ISNULL(Address3,'') + ' ' +
+        ISNULL(City,'') + ' ' +
+        ISNULL(Region,'') + ' ' +
+        ISNULL(Code,'') + ' ' +
+        ISNULL(Country,'') AS Address
+    FROM EntityAddress
+    WHERE EntityID = proj.EntityID
+    ORDER BY
+        CASE
+            WHEN IsDefault = 1 THEN 1
+            WHEN AddressType = 'Physical' THEN 2
+            ELSE 3
+        END
+) addr
+OUTER APPLY (
+    SELECT TOP 1
+        ISNULL(Address1,'') + ' ' +
+        ISNULL(Address2,'') + ' ' +
+        ISNULL(Address3,'') + ' ' +
+        ISNULL(City,'') + ' ' +
+        ISNULL(Region,'') + ' ' +
+        ISNULL(Code,'') + ' ' +
+        ISNULL(Country,'') AS JobAddress
+    FROM JobAddress
+    WHERE ProjectID = proj.ProjectID
+	ORDER BY JobAddressID DESC
+) jobAddr
+OUTER APPLY (
+    SELECT TOP 1
+        eaz.ZoneName
+    FROM EntityAddress ea
+    LEFT JOIN EntityAddressZone eaz
+           ON ea.ZoneID = eaz.EntityAddressZoneID
+    WHERE ea.EntityID = proj.EntityID
+    ORDER BY
+        CASE
+            WHEN ea.IsDefault = 1 THEN 1
+            WHEN ea.AddressType = 'Physical' THEN 2
+            ELSE 3
+        END
+) zone
+OUTER APPLY (
+    SELECT TOP 1
+        STUFF(
+            ISNULL(',' + CASE WHEN erd.Monday = 1 THEN 'Mon' END,'') +
+            ISNULL(',' + CASE WHEN erd.Tuesday = 1 THEN 'Tue' END,'') +
+            ISNULL(',' + CASE WHEN erd.Wednesday = 1 THEN 'Wed' END,'') +
+            ISNULL(',' + CASE WHEN erd.Thursday = 1 THEN 'Thu' END,'') +
+            ISNULL(',' + CASE WHEN erd.Friday = 1 THEN 'Fri' END,'') +
+            ISNULL(',' + CASE WHEN erd.Saturday = 1 THEN 'Sat' END,'') +
+            ISNULL(',' + CASE WHEN erd.Sunday = 1 THEN 'Sun' END,'')
+        ,1,1,'')
+        + ISNULL(
+            ' (' + CONVERT(varchar(15), ec.AvailableTimeFrom, 100)
+            + '-' + CONVERT(varchar(15), ec.AvailableTimeTo, 100) + ')',
+            ''
+        ) AS ClientAvailableDays
+    FROM EntityContact ec
+    LEFT JOIN EntityContactDays erd ON ec.EntityContactID = erd.EntityContactID
+    WHERE ec.EntityID = proj.EntityID
+    ORDER BY ec.EntityContactID DESC
+) avail
 where proj.isJob = 1 AND temp.ID IS NULL
 GO
