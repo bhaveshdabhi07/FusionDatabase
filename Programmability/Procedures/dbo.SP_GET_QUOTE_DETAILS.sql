@@ -174,6 +174,7 @@ left join (select * from Projects where ISNULL(isJob,0) = 1) pp on d.ProjectID =
 left join (
     select StockID, UserID, max(UserStockFavouriteID) as UserStockFavouriteID
     from UserStockFavourite
+	where UserID = @UserID
     group by StockID, UserID
 ) usf on qi.StockID = usf.StockID and usf.UserID = @UserID
 left join staff Solrep on d.SolutionRepID = Solrep.StaffID  
