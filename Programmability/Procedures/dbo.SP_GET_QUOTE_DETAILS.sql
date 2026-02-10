@@ -1,7 +1,8 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
 CREATE PROCEDURE [dbo].[SP_GET_QUOTE_DETAILS]                
-(@DocID int)                
+(@DocID int,
+@UserID int)                
 AS                
 --/***************************************************************************                  
 --Created by        :     Bhavesh Dabhi                  
@@ -111,11 +112,7 @@ ISNULL(stk.Weight,0) as StockWeight,
 ISNULL(stk.Width,0) as StockWidth,                
 ISNULL(stk.Length,0) as StockLength,    
 concat(stf.Firstname ,' ',stf.Surname) as StaffName,
-c.Value as StockContainer,    
-ISNULL(asp.NoDiscountAllowed,0) as NoDiscountAllowed,    
-ISNULL(asp.MinSellingPriceEx,0) as StockMinSellingPriceEx,    
-ISNULL(asp.CostPriceEx,0) as StockCostPriceEx,    
-ISNULL(asp.SellingPriceEx,0) as StockPriceEx,    
+c.Value as StockContainer,     
 r.StartDate as RentalFrom,    
 r.EndDate as RentalTo,    
 r.Duration,    
@@ -165,7 +162,6 @@ left join (select * from Lookup where Class = 'quotestatus')st on d.DocStatus = 
 left join Lookup accstat on cl.AccStatID = accstat.LookupID    
 left join Lookup payterm on cl.PaymentTerms = payterm.LookupID                
 left join LinkLookup c on qi.ContainerID = c.LinkLookupID                
-left join AccStockPrice asp on stk.StockID = asp.StockId AND c.LinkedTo = asp.DivisionId AND qi.PriceCategoryID = asp.PriceCategoryID                
 left join Rental r on qi.LineID = r.LineID                
 left join Hume_QuoteReportMapping hrm on qi.LineID = hrm.QuoteLineID            
 left join TRANSPORT_COST_DETAIL tcd on d.DocID = tcd.DocID AND qi.LineID = tcd.LineID        
@@ -175,7 +171,12 @@ left join Stationaries s on qs.StationaryID = s.ID
 left join AccTaxType tt on cl.TaxTypeID = tt.TaxTypeID                
 left join AccTaxType ttt on ttt.IsDefault = 1    
 left join (select * from Projects where ISNULL(isJob,0) = 1) pp on d.ProjectID = pp.ProjectID      
-left join UserStockFavourite usf on qi.StockID = usf.StockID  
+left join (
+    select StockID, UserID, max(UserStockFavouriteID) as UserStockFavouriteID
+    from UserStockFavourite
+	where UserID = @UserID
+    group by StockID, UserID
+) usf on qi.StockID = usf.StockID
 left join staff Solrep on d.SolutionRepID = Solrep.StaffID  
 left join staff valrep on d.ValueAddRepID = valrep.StaffID  
 left join staff telsale on d.TeleSalesRepID = telsale.StaffID  
