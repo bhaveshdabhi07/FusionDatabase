@@ -171,7 +171,11 @@ left join Stationaries s on qs.StationaryID = s.ID
 left join AccTaxType tt on cl.TaxTypeID = tt.TaxTypeID                
 left join AccTaxType ttt on ttt.IsDefault = 1    
 left join (select * from Projects where ISNULL(isJob,0) = 1) pp on d.ProjectID = pp.ProjectID      
-left join UserStockFavourite usf on qi.StockID = usf.StockID and usf.UserID=@UserID 
+left join (
+    select StockID, UserID, max(UserStockFavouriteID) as UserStockFavouriteID
+    from UserStockFavourite
+    group by StockID, UserID
+) usf on qi.StockID = usf.StockID and usf.UserID = @UserID
 left join staff Solrep on d.SolutionRepID = Solrep.StaffID  
 left join staff valrep on d.ValueAddRepID = valrep.StaffID  
 left join staff telsale on d.TeleSalesRepID = telsale.StaffID  
