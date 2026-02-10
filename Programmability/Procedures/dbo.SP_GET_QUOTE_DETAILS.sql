@@ -176,7 +176,7 @@ left join (
     from UserStockFavourite
 	where UserID = @UserID
     group by StockID, UserID
-) usf on qi.StockID = usf.StockID and usf.UserID = @UserID
+) usf on qi.StockID = usf.StockID
 left join staff Solrep on d.SolutionRepID = Solrep.StaffID  
 left join staff valrep on d.ValueAddRepID = valrep.StaffID  
 left join staff telsale on d.TeleSalesRepID = telsale.StaffID  
