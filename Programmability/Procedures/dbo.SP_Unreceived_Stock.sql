@@ -89,8 +89,7 @@ ContactName varchar(5000),
 POQty float,
 MachineCount int,
 RequiresScaning bit,
-DateCreated datetime,
-DocDate datetime
+DateCreated datetime
 )
 
 INSERT INTO @StockList
@@ -112,12 +111,12 @@ SELECT
 	A.Company AS [Supplier],
 	MAX(A.DocNo) AS [PODocNo],
 	MAX(A.Ref) AS [Ref],
-	MIN(A.DateCompleted) AS [DocumentDate],
+	A.DateCompleted AS [DocumentDate],
 	MAX(A.DeliveryDate) AS [DeliveryDate],
 	[A].[Unit],
 	FORMAT(SUM([A].[Qty Expected]), 'N3') + ' ' + A.[Unit] AS [QtyOnPO],
 	FORMAT(SUM([A].[Received]), 'N3') + ' ' + A.[Unit] AS [QtyReceived],
-	convert(varchar,Cast(SUM([A].[Qty Expected]) - SUM([A].[Received]) as money),1) + ' ' + A.[Unit] AS [Variance],
+	FORMAT(SUM([A].[Qty Expected]) - SUM([A].[Received]), 'N3') + ' ' + A.[Unit] AS [Variance],
 	A.Company as SupplierName,
 	A.QuoteCompany,
 	A.QuoteNo,
@@ -131,8 +130,7 @@ SELECT
 	Cast(SUM([A].[Qty Expected]) as float) as POQty,
 	(select COUNT(*) from MachineDetails where POLineID = MAX(A.LineID)) as MachineCount,
 	A.RequiresScanning,
-	A.DateCreated,
-	A.DocDate
+	A.DateCreated
 	FROM 
 		(
 		SELECT 
@@ -228,9 +226,9 @@ AND
 AND
 (@FromDocDate IS NULL OR A.DateCompleted >= @FromDocDate)
 AND
-(@ToDocDate IS NULL OR A.DateCompleted < @ToDocDate)
-GROUP BY A.StockId, A.StockCode, A.StockDescription,A.IsMachine,A.RequiresScanning, A.Company, A.Unit,A.IntoContainerID, A.[IntoContainer],A.StockType, A.[Barcode],	[ShipContainer],[ShipIndentNo],	[SealNo],A.QuoteCompany,A.QuoteNo,A.JobNo,A.JobStatus,A.JobStatusColor,A.EntityID,A.EntityContactID, A.ContactName,A.DateCreated,A.DocDate
-HAVING ROUND(SUM([A].[Qty Expected]), 2) - ROUND(SUM([A].[Received]), 2) > 0
+(@ToDocDate IS NULL OR  A.DateCompleted < @ToDocDate)
+GROUP BY A.StockId, A.StockCode, A.StockDescription,A.IsMachine,A.RequiresScanning, A.Company, A.Unit,A.IntoContainerID, A.[IntoContainer],A.StockType, A.[Barcode],	[ShipContainer],[ShipIndentNo],	[SealNo],A.QuoteCompany,A.QuoteNo,A.JobNo,A.JobStatus,A.JobStatusColor,A.EntityID,A.EntityContactID, A.ContactName, A.DateCreated, A.DateCompleted
+HAVING ROUND(SUM([A].[Qty Expected]), 3) - ROUND(SUM([A].[Received]), 3) > 0
 
 set @Count = (select COUNT(LineID) from @StockList)
 
@@ -280,8 +278,8 @@ CASE WHEN @SortDir = 'asc' AND @SortColumn = 19 THEN B.JobStatus END,
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 19 THEN B.JobStatus END desc,
 CASE WHEN @SortDir = 'asc' AND @SortColumn = 20 THEN B.DateCreated END,
 CASE WHEN @SortDir = 'desc' AND @SortColumn = 20 THEN B.DateCreated END desc,
-CASE WHEN @SortDir = 'asc' AND @SortColumn = 21 THEN B.DocDate END,
-CASE WHEN @SortDir = 'desc' AND @SortColumn = 21 THEN B.DocDate END desc
+CASE WHEN @SortDir = 'asc' AND @SortColumn = 21 THEN B.DocumentDate END,
+CASE WHEN @SortDir = 'desc' AND @SortColumn = 21 THEN B.DocumentDate END desc
 OFFSET     @Start ROWS       -- skip 10 rows
 FETCH NEXT @Length ROWS ONLY
 
