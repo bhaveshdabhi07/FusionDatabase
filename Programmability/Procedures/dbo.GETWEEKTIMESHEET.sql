@@ -35,7 +35,7 @@ DECLARE @skipcount1 int
 DECLARE @skipcount2 int  
 DECLARE @isskipweek bit  
 DECLARE @PreviousCount int  
-DECLARE @DisplayLength int = 30
+DECLARE @CharacterLength int = 30
   
 /* Getting Timesheet weekly*/  
 SELECT T.TimesheetID,T.EntityID,T.DevApptID,T.NeedInvoice,T.TimesheetDate,T.DeveloperID,T.ProjectID,T.ModuleID,T.ProjectStatus,T.HoursDone,T.CapturedDate,T.GroupID,  
@@ -101,9 +101,9 @@ LEFT JOIN (SELECT DevapptID, NeedInvoice,GroupID FROM Timesheet ) T
 ON DA.DevApptID = T.DevApptID  
 LEFT JOIN (SELECT LookupID, Value as [Status] FROM Lookup) LDS  
 ON DA.DevApptStatus = LDS.LookupID  
-LEFT JOIN (SELECT ClientActivityListID, LEFT(GeneralDescription, @DisplayLength) AS GeneralDescription FROM ClientActivityList) CAL  
+LEFT JOIN (SELECT ClientActivityListID, LEFT(GeneralDescription, @CharacterLength) AS GeneralDescription FROM ClientActivityList) CAL  
 ON DA.ClientActivityListID = CAL.ClientActivityListID  
-LEFT JOIN (SELECT ClientActivityListItemID, LEFT(Description, @DisplayLength) AS Description FROM ClientActivityListItem) CALI  
+LEFT JOIN (SELECT ClientActivityListItemID, LEFT(Description, @CharacterLength) AS Description FROM ClientActivityListItem) CALI  
 ON DA.ClientActivityListItemID = CALI.ClientActivityListItemID
 WHERE Date>=@StartDate and Date <@EndDate and ForUserID=@UserID  
   
@@ -111,9 +111,9 @@ WHERE Date>=@StartDate and Date <@EndDate and ForUserID=@UserID
 SELECT distinct TT.TimesheetTemplateID,TT.EntityID,TT.ProjectID,TT.ModuleID,TT.[Description],TT.UserID,TT.ReferenceNo,TT.ProjectName,TT.ModuleName,TT.ProjectNum,  
 TT.NeedInvoice,
 TT.ClientActivityListID,
-LEFT(TT.TaskName, 30) as TaskName,
+LEFT(TT.TaskName, @CharacterLength) as TaskName,
 TT.ClientActivityListItemID,
-LEFT(TT.SubTaskName, 30) as SubTaskName,
+LEFT(TT.SubTaskName, @CharacterLength) as SubTaskName,
 (Case  
 when  IsNull(TT.ModUseDates,0) = 1 --and @IsAdmin = 0  
 then  
