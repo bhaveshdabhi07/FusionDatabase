@@ -93,17 +93,17 @@ WHERE T.TimesheetDate>=@StartDate and T.TimesheetDate <@EndDate and T.DeveloperI
 SELECT DA.DevApptID,DA.CreateUserID,DA.ForUserID,DA.EntityID,DA.Date,DA.EndDate,DA.projectID,Da.ModuleID,DA.Notes,DA.DevApptStatus,LDS.[Status],T.GroupID,  
 DA.Completed,DA.GeneralDescription, T.NeedInvoice, 
 DA.ClientActivityListID,
-CAL.GeneralDescription as ClientActivityListName, 
+LEFT(CAL.GeneralDescription, @CharacterLength) as ClientActivityListName, 
 DA.ClientActivityListItemID,
-CALI.Description as ClientActivityListItemName
+LEFT(CALI.Description, @CharacterLength) as ClientActivityListItemName
 FROM DevAppointment DA  
 LEFT JOIN (SELECT DevapptID, NeedInvoice,GroupID FROM Timesheet ) T  
 ON DA.DevApptID = T.DevApptID  
 LEFT JOIN (SELECT LookupID, Value as [Status] FROM Lookup) LDS  
 ON DA.DevApptStatus = LDS.LookupID  
-LEFT JOIN (SELECT ClientActivityListID, LEFT(GeneralDescription, @CharacterLength) AS GeneralDescription FROM ClientActivityList) CAL  
+LEFT JOIN (SELECT ClientActivityListID, GeneralDescription FROM ClientActivityList) CAL  
 ON DA.ClientActivityListID = CAL.ClientActivityListID  
-LEFT JOIN (SELECT ClientActivityListItemID, LEFT(Description, @CharacterLength) AS Description FROM ClientActivityListItem) CALI  
+LEFT JOIN (SELECT ClientActivityListItemID, Description FROM ClientActivityListItem) CALI  
 ON DA.ClientActivityListItemID = CALI.ClientActivityListItemID
 WHERE Date>=@StartDate and Date <@EndDate and ForUserID=@UserID  
   
