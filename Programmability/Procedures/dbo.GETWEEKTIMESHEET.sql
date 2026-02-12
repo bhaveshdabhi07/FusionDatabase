@@ -35,6 +35,7 @@ DECLARE @skipcount1 int
 DECLARE @skipcount2 int  
 DECLARE @isskipweek bit  
 DECLARE @PreviousCount int  
+DECLARE @DisplayLength int = 30
   
 /* Getting Timesheet weekly*/  
 SELECT T.TimesheetID,T.EntityID,T.DevApptID,T.NeedInvoice,T.TimesheetDate,T.DeveloperID,T.ProjectID,T.ModuleID,T.ProjectStatus,T.HoursDone,T.CapturedDate,T.GroupID,  
@@ -100,9 +101,9 @@ LEFT JOIN (SELECT DevapptID, NeedInvoice,GroupID FROM Timesheet ) T
 ON DA.DevApptID = T.DevApptID  
 LEFT JOIN (SELECT LookupID, Value as [Status] FROM Lookup) LDS  
 ON DA.DevApptStatus = LDS.LookupID  
-LEFT JOIN (SELECT ClientActivityListID, LEFT(GeneralDescription, 30) AS GeneralDescription FROM ClientActivityList) CAL  
+LEFT JOIN (SELECT ClientActivityListID, LEFT(GeneralDescription, @DisplayLength) AS GeneralDescription FROM ClientActivityList) CAL  
 ON DA.ClientActivityListID = CAL.ClientActivityListID  
-LEFT JOIN (SELECT ClientActivityListItemID, LEFT(Description, 30) AS Description FROM ClientActivityListItem) CALI  
+LEFT JOIN (SELECT ClientActivityListItemID, LEFT(Description, @DisplayLength) AS Description FROM ClientActivityListItem) CALI  
 ON DA.ClientActivityListItemID = CALI.ClientActivityListItemID
 WHERE Date>=@StartDate and Date <@EndDate and ForUserID=@UserID  
   
