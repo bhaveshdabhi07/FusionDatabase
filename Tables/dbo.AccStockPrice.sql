@@ -32,6 +32,7 @@
   [CostLinkedToStockPriceId] [bigint] NULL,
   [UseCostPlusMethod] [bit] NULL,
   [NoDiscountAllowed] [bit] NULL,
+  [KeepSellingPrice] [bit] NULL,
   CONSTRAINT [PK_AccStockPrice_1] PRIMARY KEY CLUSTERED ([StockPriceId])
 )
 ON [PRIMARY]
