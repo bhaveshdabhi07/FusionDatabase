@@ -4221,9 +4221,11 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 	ISNULL(LD.Value,'''') AS [Department],
 	[Approver],
 	ISNULL(lt.leavetype, ''None'') as [Leave Type],
+	CASE WHEN [Debit/Credit] = 1 Then ''Debit''
+	WHEN [Debit/Credit] = 2 Then ''Credit''
+	ELSE ''N/A'' END as [Debit/Credit],
 	ISNULL(lp.leaveperiod, ''None'') as [Leave Period],
 	CONVERT(nvarchar, l.DateCreated, 111) as [Date Requested],
-
 	CONVERT(nvarchar, l.startdate, 111) as [Start Date], 
 	CONVERT(nvarchar,enddate, 111) as [End Date],
 	--datediff(d,l.startdate,l.enddate)+1 as [Days Booked],
@@ -4248,10 +4250,10 @@ l.NoDaysTaken as [Days Booked],
   lt.cr as [ShowCol]   
 FROM 
 (
-	SELECT convert(varchar,LeaveID) + ''#L'' as [LeaveID], UserID, LeaveTypeID, PeriodTypeID,StartDate,EndDate,NoDaysTaken,IsGranted, l.IsRejected,l.DivID, Appr1, Appr2, Appr3, DateApproved,DateCreated, l.SickNoteFileName as [Sick Note], l.Comments as [Comments], l.ApproveComments as [Approver Comments] FROM leave l
+	SELECT convert(varchar,LeaveID) + ''#L'' as [LeaveID], UserID, LeaveTypeID, PeriodTypeID,StartDate,EndDate,NoDaysTaken,IsGranted, l.IsRejected,l.DivID, Appr1, Appr2, Appr3, DateApproved,DateCreated, l.SickNoteFileName as [Sick Note], l.Comments as [Comments], l.ApproveComments as [Approver Comments],0 as [Debit/Credit] FROM leave l
 	UNION ALL
-	SELECT convert(varchar,LeavePayoutID) + ''#P'', StaffID, -DebitOrCredit,0,
-PayoutDate,PayoutDate,-isnull(NoOfDaysPaidOut,0),1,1, -1,LastEditedBy, null,null,LastEditedDate,DateCreated,'''' as [Sick Note], '''' as [Comments], '''' as [Approver Comments] FROM LeavePayout
+	SELECT convert(varchar,LeavePayoutID) + ''#P'', StaffID, LeaveTypeID,0,
+PayoutDate,PayoutDate,-isnull(NoOfDaysPaidOut,0),1,1, -1,LastEditedBy, null,null,LastEditedDate,DateCreated,'''' as [Sick Note], '''' as [Comments], '''' as [Approver Comments],DebitOrCredit AS [Debit/Credit] FROM LeavePayout
 ) L
 LEFT JOIN Staff S 
 	ON l.userid = S.Staffid 
@@ -4282,7 +4284,7 @@ LEFT JOIN Lookup LLoc
 	
 {where}
 
-ORDER BY l.startdate', 0, '2025-11-23 19:07:05.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+ORDER BY l.startdate', 0, '2026-01-29 13:28:20.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (53, N'cv_loadleave', N'', N'SELECT l.userid, isnull(leavetypeid,0) as leavetypeid,
  l.startdate, enddate, isnull(nodaystaken, 0) as nodaystaken, periodtypeid, leavecycle, comments ,isGranted,divid
  from leave l left join users u on l.userid = u.userid 
@@ -146673,15 +146675,6 @@ LEFT JOIN (SELECT DocID, Doc /*, ISArchived*/ FROM AccGL) G
 	ON A.DocID = G.DocID AND A.DocType = G.Doc Collate Database_Default
 WHERE G.DocID IS Null
 
-Delete G From AccGL G
-LEFT JOIN (SELECT DivisionID,isnull(min(StartDate ),''2000/01/01'') as [FromDate] FROM AccAccountingPeriod where isnull(IsClosed,0) = 0 GROUP BY DivisionID ) OP
-	ON G.DivisionID = OP.DivisionID 
-Left Join #GLCheck GC
-ON G.DocID = GC.DocID AND G.Doc = GC.DocType /*AND G.DivisionID = GC.DivisionID AND G.DateCompleted = GC.DateCompleted */Collate Database_Default
-Where GC.DocID IS NULL AND G.DateCompleted BETWEEN isnull(OP.FromDate,''1900/01/01'')  AND GetDate() AND G.Doc <> ''Stock Transfer''
-
-
-
 DELETE FROM #GLCheck WHERE Missing = 0
 ALTER TABLE #GLCheck ADD ID BigInt identity(1,1)
 
@@ -146716,7 +146709,7 @@ DELETE FROM [Log] WHERE Exception = ''GL Population''
 --    END
     
 DROP TABLE #GLCheck
-SET NOCOUNT  OFF', 0, '2022-11-07 13:55:40.000', 0, 0, 1, 'FUSIONDEV', 'YogeshA')
+SET NOCOUNT  OFF', 0, '2026-01-27 13:31:29.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1871, N'cv_Project_Rate_Assign', N'', N' 
 SET NOCOUNT ON
 
@@ -165587,7 +165580,7 @@ LEFT JOIN (
 where 
     isnull(stk.isTangible,0) = 1 AND 
     isnull(Q.qty, 0) > 0 AND 
-    stk.stockid in ({stockid})', 0, '2025-11-19 12:27:32.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+    stk.stockid in ({stockid})', 0, '2026-01-29 11:23:57.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2126, N'cv_ValidateStockIsAllowedToTransfer', N'', N'
 SELECT Count(CSA.StockContainerID) AS [ID] FROM AccStockContainer CSA
 LEFT JOIN accstock AS STK ON STK.StockID = CSA.StockID
@@ -169588,6 +169581,23 @@ LEFT JOIN Lookup LIT
 LEFT JOIN (SELECT EntityContactID ,ISNULL(Firstname, '''') + '' '' + ISNULL(Surname, '''') AS [Contact] FROM EntityContact) ECon ON ECon.EntityContactID = A.AttentionOf
 
 ORDER BY A.DocID DESC', 0, '2026-01-14 17:06:28.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+GO
+SET IDENTITY_INSERT dbo.Views OFF
+GO
+SET IDENTITY_INSERT dbo.Views ON
+GO
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2163, N'cv_Check_Stock_Availabile_Qty', N'', N'--cv_Check_Stock_Availabile_Qty
+SELECT distinct stk.StockCode, stk.StockDescription, q.Qty FROM AccStock AS stk
+LEFT JOIN (
+
+    SELECT ( T2.Qty - T1.Qty ) AS Qty, T2.StockId FROM ( {left1} ) T1 
+        LEFT JOIN ( {left2} )T2 ON T1.StockID = T2.StockID 
+
+) q ON stk.[StockID] = q.[StockID] 
+where 
+    isnull(stk.isTangible,0) = 1 AND 
+    isnull(Q.qty, 0) < 0 AND 
+    stk.stockid in ({stockid})', 0, '2026-01-29 12:47:37.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 GO
 SET IDENTITY_INSERT dbo.Views OFF
 GO

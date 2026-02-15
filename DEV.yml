@@ -6,6 +6,13 @@ trigger:
 pool:
   name: Fusion DEV
 
-steps:
-- script: '"$(CLI_Location)schemacompare.com" /schemacompare /source scriptsfolder:"$(Build.SourcesDirectory)" /target server:"FUSIONDEV\SQL2016" database:"Fusion_Master" user:"sa" password:"XaM@1%%qw" /sync /icollate:Y'
-  displayName: 'schema sync CLI'
+jobs:
+- job: build
+  condition: eq(variables['Build.SourceBranch'], 'refs/heads/main')
+
+  steps:
+  - script: '"$(CLI_Location)schemacompare.com" /schemacompare /source scriptsfolder:"$(Build.SourcesDirectory)" /target server:"FUSIONDEV\SQL2016" database:"Fusion_Master" user:"%DBUSER%" password:"%DBpassword%" /sync /icollate:Y'
+    displayName: 'schema sync CLI'
+    env:
+        DBUSER: $(DBUSER)
+        DBpassword: $(DBpassword)

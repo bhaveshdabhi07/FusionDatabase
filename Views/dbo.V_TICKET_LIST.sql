@@ -155,7 +155,8 @@ a.AdditionalDate2,
 a.AdditionalDate3,
 a.LinkedStaffID,
 lstf.Firstname + ' ' + ISNULL(lstf.Surname,'') as LinkedStaff,
-lstf.StaffPicture as LinkedStaffPicture
+lstf.StaffPicture as LinkedStaffPicture,
+a.BillingStatusID as TicketBillingStatusID
 from Tickets a
 left join TicketMachine tm
    on a.ticketID = tm.TicketID
