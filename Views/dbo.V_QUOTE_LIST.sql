@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE   View [dbo].[V_QUOTE_LIST]
+CREATE     View [dbo].[V_QUOTE_LIST]
 AS
 select 
 qtmaster.DocID, 
@@ -37,6 +37,8 @@ qtmaster.AttentionOf,
 (CASE WHEN qtmaster.TaxTypeID IS NULL THEN ISNULL(TT.TaxPercentage,TTT.TaxPercentage) ELSE qtmaster.Tax END) as Tax,
 qtmaster.ClientPO,
 qtmaster.QuoteType,
+QT.Value QuoteTypeName,
+isnull(QT.Colour,'#000000') QuoteTypeColor,
 SUM(qtitem.PriceEx * qtitem.Qty* ((100 - (qtitem.DiscPerc)) / 100)) as TotalExcl,
 SUM(qtitem.PriceEx * qtitem.Qty * ((100 - (qtitem.DiscPerc)) / 100)* ((CASE WHEN qtitem.TaxTypeID IS NULL THEN ISNULL(TT.TaxPercentage,TTT.TaxPercentage) ELSE qtitem.Tax END) / 100 + 1)) as TotalIncl,
 SUM(qtitem.CostPriceEx * qtitem.Qty) as TotalCost,
@@ -126,6 +128,8 @@ left join Lookup OTT
 on  qtmaster.OrderTypeID2 = OTT.LookupID
 left join Lookup QS
 on  qtmaster.QuoteSourceID = QS.LookupID
+left join Lookup QT
+on  qtmaster.QuoteType = QT.LookupID
 left join Users usr
 on qtmaster.CreatedBy = usr.UserID
 left join Users usrM
@@ -141,7 +145,7 @@ group by  qtmaster.DocID,qtmaster.EntityID, ent_cont.EntityContactID, ent.Compan
 salrep.FirstName,salrep.Surname,qtmaster.Descr,div.Value,qtmaster.ROE,qtmaster.Revision,qtmaster.QuoteForID,qtmaster.QuoteSourceID,QF.Value,QS.Value
 ,qtmaster.CreatedBy,qtmaster.Currency,qtmaster.SalesRepID,qtmaster.DivisionID,QStatus.LookupID
 ,usr.FirstName,usr.Surname,qtmaster.ExportedDoc,
-qtmaster.AttentionOf,qtmaster.Tax,TT.TaxPercentage,TTT.TaxPercentage,qtmaster.TaxTypeID,qtmaster.ClientPO,qtmaster.QuoteType,qtmaster.MasterAssetID,qtmaster.RevisedToDoc,
+qtmaster.AttentionOf,qtmaster.Tax,TT.TaxPercentage,TTT.TaxPercentage,qtmaster.TaxTypeID,qtmaster.ClientPO,qtmaster.QuoteType,QT.Value,QT.Colour,qtmaster.MasterAssetID,qtmaster.RevisedToDoc,
 dc.Company,dcc.FirstName,dcc.Surname,usrM.FirstName,usrM.Surname,PreviousDocID,qtmaster.ProjectID,qtmaster.B2BDealerClientID,stf.StaffPicture,
 qtmaster.EndDate,
 qtmaster.TaxTypeID,

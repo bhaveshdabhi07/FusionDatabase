@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE View [dbo].[V_ACTION_LIST]
+CREATE   View [dbo].[V_ACTION_LIST]
 as
 select
 a.ActivityID as ActivityID ,
@@ -35,6 +35,7 @@ left join Staff s on usr.StaffID = s.StaffID
   ent.Company as Company,
   (ec.FirstName + ' ' + ec.Surname) as Contact,
   ts.Value as ActivityType,
+  isnull(ts.Colour,'#000000') as ActivityTypeColor,
   ts.LookupID as ActivityTypeID,
   t.Value as ActivityOutcome,
 t.LookupID as ActivityOutcomeID,
