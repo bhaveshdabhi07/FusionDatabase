@@ -41,6 +41,7 @@
   [DocID] [int] NULL,
   [FleetID] [int] NULL,
   [EntityId] [int] NULL,
+  [ProjectDateID] [int] NULL,
   CONSTRAINT [PK_JobChecklist] PRIMARY KEY CLUSTERED ([JobChecklistID])
 )
 ON [PRIMARY]
@@ -57,6 +58,10 @@ GO
 
 ALTER TABLE [dbo].[JobChecklist]
   ADD CONSTRAINT [FK_JobChecklist_Fleet] FOREIGN KEY ([FleetID]) REFERENCES [dbo].[FleetDetails] ([fleetID])
+GO
+
+ALTER TABLE [dbo].[JobChecklist]
+  ADD CONSTRAINT [FK_JobChecklist_Project_Dates] FOREIGN KEY ([ProjectDateID]) REFERENCES [dbo].[Project_Dates] ([ProjectDateID])
 GO
 
 ALTER TABLE [dbo].[JobChecklist]
