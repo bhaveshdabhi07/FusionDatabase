@@ -16,8 +16,8 @@
   [AdditionalText2] [varchar](200) NULL,
   [AdditionalDate1] [datetime] NULL,
   [AdditionalDate2] [datetime] NULL,
-  [Additional1ID] [int] NULL,
-  [Additional2ID] [int] NULL,
+  [AdditionalID1] [int] NULL,
+  [AdditionalID2] [int] NULL,
   PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
@@ -57,9 +57,9 @@ ALTER TABLE [dbo].[AddPremises]
 GO
 
 ALTER TABLE [dbo].[AddPremises]
-  ADD CONSTRAINT [FK_AddPremises_Lookup_Additional1] FOREIGN KEY ([Additional1ID]) REFERENCES [dbo].[Lookup] ([LookupID])
+  ADD CONSTRAINT [FK_AddPremises_Lookup_Additional1] FOREIGN KEY ([AdditionalID1]) REFERENCES [dbo].[Lookup] ([LookupID])
 GO
 
 ALTER TABLE [dbo].[AddPremises]
-  ADD CONSTRAINT [FK_AddPremises_Lookup_Additional2] FOREIGN KEY ([Additional2ID]) REFERENCES [dbo].[Lookup] ([LookupID])
+  ADD CONSTRAINT [FK_AddPremises_Lookup_Additional2] FOREIGN KEY ([AdditionalID2]) REFERENCES [dbo].[Lookup] ([LookupID])
 GO
