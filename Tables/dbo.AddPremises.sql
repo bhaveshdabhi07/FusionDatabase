@@ -12,6 +12,12 @@
   [CityID] [int] NULL,
   [ProvinceID] [int] NULL,
   [CountryID] [int] NULL,
+  [AdditionalText1] [varchar](200) NULL,
+  [AdditionalText2] [varchar](200) NULL,
+  [AdditionalDate1] [datetime] NULL,
+  [AdditionalDate2] [datetime] NULL,
+  [Additional1ID] [int] NULL,
+  [Additional2ID] [int] NULL,
   PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
@@ -48,4 +54,12 @@ GO
 
 ALTER TABLE [dbo].[AddPremises]
   ADD FOREIGN KEY ([ProvinceID]) REFERENCES [dbo].[AddProvince] ([ID])
+GO
+
+ALTER TABLE [dbo].[AddPremises]
+  ADD CONSTRAINT [FK_AddPremises_Lookup_Additional1] FOREIGN KEY ([Additional1ID]) REFERENCES [dbo].[Lookup] ([LookupID])
+GO
+
+ALTER TABLE [dbo].[AddPremises]
+  ADD CONSTRAINT [FK_AddPremises_Lookup_Additional2] FOREIGN KEY ([Additional2ID]) REFERENCES [dbo].[Lookup] ([LookupID])
 GO
