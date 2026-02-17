@@ -11,7 +11,9 @@ invmaster.CreatedBy,usr.FirstName as CFname,usr.Surname as CSname,invmaster.Curr
 invmaster.AttentionOf,invmaster.Tax,invmaster.ClientPO,invmaster.CEDocID,
 SUM(invitem.PriceEx * invitem.Qty * ((100 - (ISNULL(invitem.DiscPerc, 0))) / 100)) as TotalExcl,
 SUM(invitem.PriceEx * invitem.Qty * (((100 - (ISNULL(invitem.DiscPerc, 0))) / 100) * (invitem.Tax / 100 + 1))) as TotalIncl
-,invmaster.ProjectID from CREDITOR_MASTER invmaster
+,invmaster.ProjectID,
+oth1.Value as  CreditorOther1Name,oth2.Value as CreditorOther2Name,oth3.Value as CreditorOther3Name,CreditorOther4,CreditorOther5,CreditorOther6,CreditorOther7,CreditorOther8,CreditorOther9
+from CREDITOR_MASTER invmaster
 join  Entity ent
 on invmaster.EntityID = ent.EntityID
 left join Users salrep
@@ -24,9 +26,13 @@ left join (select * from Lookup where Class = 'CreditorStatus') InvStatus
 on  invmaster.DocStatus = InvStatus.Value
 left join Users usr
 on invmaster.CreatedBy = usr.UserID
+left join Lookup oth1 on oth1.LookupID = invmaster.CreditorOther1
+left join Lookup oth2 on oth2.LookupID = invmaster.CreditorOther2
+left join Lookup oth3 on oth3.LookupID = invmaster.CreditorOther3
 group by  invmaster.DocID,invmaster.DocNo,invmaster.EntityID, ent.Company, invmaster.DocStatus, invmaster.DateCompleted,invmaster.DateCreated, 
 salrep.FirstName,salrep.Surname,invmaster.Descr,div.Value,invmaster.ROE,invmaster.CEDocID
 ,invmaster.CreatedBy,invmaster.Currency,invmaster.SalesRepID,invmaster.DivisionID,InvStatus.LookupID
 ,usr.FirstName,usr.Surname,
-invmaster.AttentionOf,invmaster.Tax,invmaster.ClientPO,invmaster.DocType,invmaster.ProjectID
+invmaster.AttentionOf,invmaster.Tax,invmaster.ClientPO,invmaster.DocType,invmaster.ProjectID,
+oth1.Value,oth2.Value,oth3.Value,CreditorOther4,CreditorOther5,CreditorOther6,CreditorOther7,CreditorOther8,CreditorOther9
 GO
