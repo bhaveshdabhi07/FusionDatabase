@@ -12,7 +12,7 @@ invmaster.AttentionOf,invmaster.Tax,invmaster.ClientPO,invmaster.CEDocID,
 SUM(invitem.PriceEx * invitem.Qty * ((100 - (ISNULL(invitem.DiscPerc, 0))) / 100)) as TotalExcl,
 SUM(invitem.PriceEx * invitem.Qty * (((100 - (ISNULL(invitem.DiscPerc, 0))) / 100) * (invitem.Tax / 100 + 1))) as TotalIncl
 ,invmaster.ProjectID,
-oth1.Value as CreditorOther1Name,oth2.Value as CreditorOther2Name,oth3.Value as reditorOther3Name,invmaster.CreditorOther4,invmaster.CreditorOther5,invmaster.CreditorOther6,invmaster.CreditorOther7,invmaster.CreditorOther8,invmaster.CreditorOther9
+oth1.Value as CreditorOther1Name,oth2.Value as CreditorOther2Name,oth3.Value as CreditorOther3Name,invmaster.CreditorOther4,invmaster.CreditorOther5,invmaster.CreditorOther6,invmaster.CreditorOther7,invmaster.CreditorOther8,invmaster.CreditorOther9
 from CREDITOR_MASTER invmaster
 join  Entity ent
 on invmaster.EntityID = ent.EntityID
