@@ -10,6 +10,14 @@ CREATE Procedure [dbo].[cv_Acc_Cost_Estimate_Details_Project]
 )
 as
 
+/***************************************************************************
+Created by        :      
+Created date      :      
+Last modified by  :		Hemendra
+Last modified     :		2026/02/18
+Comments		  :		Display all Linked Quote to Project
+***************************************************************************/
+
 	SELECT 
 	COUNT(A.LineID) OVER (ORDER BY [Doc. No.],Rank,Rank2) [RowCount],
 	A.LineID,
@@ -94,7 +102,7 @@ FROM    (
     ON RC.LookupID = CED.ReportCategoryID
     where isnull(ComponentOfLineID,0)  = 0
     AND isnull(CEM.RevisedToDoc,0) = 0
-	AND ISNULL(CEM.DocStatus,'') = 'Accepted'
+	--AND ISNULL(CEM.DocStatus,'') = 'Accepted'
     AND isnull(CED.ProjectID, CEM.ProjectID) =  @ProjectID
     AND CEM.DocID NOT IN (SELECT DocID FROM ProjectBudgetQuotes WHERE ProjectID = @ProjectID)
     
@@ -155,7 +163,7 @@ FROM    (
     ON RC.LookupID = CED.ReportCategoryID
     where isnull(ComponentOfLineID,0)  > 0
     AND isnull(CEM.RevisedToDoc,0) = 0
-	AND ISNULL(CEM.DocStatus,'') = 'Accepted'
+	--AND ISNULL(CEM.DocStatus,'') = 'Accepted'
     AND isnull(CED.ProjectID, CEM.ProjectID) =  @ProjectID
     AND CEM.DocID NOT IN (SELECT DocID FROM ProjectBudgetQuotes WHERE ProjectID = @ProjectID)
     ) A
