@@ -50,3 +50,7 @@ GO
 ALTER TABLE [dbo].[EntityAddress]
   ADD CONSTRAINT [FK_EntityAddress_Lookup1] FOREIGN KEY ([MunicipalityID]) REFERENCES [dbo].[Lookup] ([LookupID])
 GO
+
+ALTER TABLE [dbo].[EntityAddress]
+  ADD CONSTRAINT [FK_EntityAddress_ZoneID] FOREIGN KEY ([ZoneID]) REFERENCES [dbo].[EntityAddressZone] ([EntityAddressZoneID])
+GO
