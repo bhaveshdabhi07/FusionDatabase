@@ -77,8 +77,8 @@ AS
 Created by        :     Jignesh Patel  
 Created date      :     2022/04/04  
 Last modified by  :     Hemendra
-Last modified     :     2026/01/30 
-Comments          :     Added total count 
+Last modified     :     2026/02/27 
+Comments          :     Added totalKMTravelled Field
 ***************************************************************************/  
 BEGIN  
 if @Length = -1 Set @Length = 9223372036854775807  
@@ -412,7 +412,8 @@ Driver varchar(500),
 DriverPic varchar(500), 
 FleetAdminID int,
 FleetAdmin varchar(500),
-FleetAdminPic varchar(500)
+FleetAdminPic varchar(500),
+TotalKMTravelled int
 )  
   
 insert into #List  
@@ -497,7 +498,8 @@ ISNULL(drv.Firstname,'') + ' ' + ISNULL(drv.Surname,'') as Driver,
 drv.StaffPicture as DriverPic,
 bd.FleetAdminID,
 ISNULL(fa.Firstname,'') + ' ' + ISNULL(fa.Surname,'') as FleetAdmin,
-fa.StaffPicture as FleetAdminPic
+fa.StaffPicture as FleetAdminPic,
+ISNULL(kmTotal.TotalKMTravelled, 0) as TotalKMTravelled
 from FleetDetails bd  
 left join Users u on bd.ModifiedBy = u.UserID  
 LEFT join Staff stf on u.StaffID = stf.StaffID  
@@ -528,6 +530,9 @@ left join AccStock acst on ast.StockID = acst.StockID
 left join Lookup ct on bd.CarrierTypeID = ct.LookupID 
 left join Staff drv on bd.DriverID = drv.StaffID 
 left join Staff fa on bd.FleetAdminID = fa.StaffID 
+left join ( SELECT   FleetID,  SUM(MaxReading - MinReading) AS TotalKMTravelled  FROM (
+        SELECT   FleetID, ODODescriptionID,  MIN(CloseReadingNum) AS MinReading, MAX(CloseReadingNum) AS MaxReading  FROM FleetODOAndHours GROUP BY FleetID, ODODescriptionID ) x  GROUP BY FleetID
+		) kmTotal on bd.FleetID = kmTotal.FleetID
 where  
 (@Category IS NULL OR CharIndex(',' + convert(varchar,bd.CategoryID) +',' ,  ',' + @Category + ',') > 0) AND  
 (@Segmets IS NULL OR CharIndex(',' + convert(varchar,bd.SegmentID) +',' ,  ',' + @Segmets + ',') > 0) AND  
