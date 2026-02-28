@@ -34,15 +34,16 @@ CREATE PROCEDURE [dbo].[SP_Timeline]
 @Length int = -1,
 @StockTransferID int = null,
 @AppointmentID int = null,
-@RiskRegisterID int = null
+@RiskRegisterID int = null,
+@MaintenanceID int = null
 )  
 AS  
 /***************************************************************************  
 Created by        :      
 Created date      :      
 Last modified by  :     Bhavesh Dabhi
-Last modified     :     2025/10/01  
-Comments		  :     Resolved the condition of the RiskRegisterID
+Last modified     :     2026/02/05  
+Comments		  :     Added Maintenance Logs
 ***************************************************************************/  
 --DECLARE @IsDeal bit=NULL  
 --DECLARE @LeadId int=NULL  
@@ -238,6 +239,7 @@ END as ModuleDetails,
    AND(@IsotopeItemID is NUll OR @IsotopeItemID = -1)
    AND(@InvoiceID is NUll OR @InvoiceID = -1)
    AND(@RiskRegisterID is NUll OR @RiskRegisterID = -1)
+   AND(@MaintenanceID is NUll OR @MaintenanceID = -1)
 
   UNION ALL  
                             
@@ -331,6 +333,7 @@ END as ModuleDetails,
 AND(@fleetID is NUll OR @fleetID = -1)
   AND(@InvoiceID is NUll OR @InvoiceID = -1)
   AND(@RiskRegisterID is NUll OR @RiskRegisterID = -1)
+  AND(@MaintenanceID is NUll OR @MaintenanceID = -1)
                             
   UNION ALL  
                             
@@ -421,6 +424,7 @@ END as ModuleDetails,
 AND(@fleetID is NUll OR @fleetID = -1)
   AND(@InvoiceID is NUll OR @InvoiceID = -1)
   AND(@RiskRegisterID is NUll OR @RiskRegisterID = -1)
+  AND(@MaintenanceID is NUll OR @MaintenanceID = -1)
 
   UNION ALL  
                             
@@ -567,6 +571,7 @@ END as ModuleDetails,
    AND(@ClaimID is NUll OR @ClaimID = -1)
      AND(@IsotopeItemID is NUll OR @IsotopeItemID = -1)
 	 AND(@RiskRegisterID is NUll OR @RiskRegisterID = -1)
+	 AND(@MaintenanceID is NUll OR @MaintenanceID = -1)
 
   UNION ALL  
   
@@ -1354,6 +1359,52 @@ UNION ALL
   WHERE ((ISNULL(@IsJob,0) = 1 AND ISNULL(p.isJob,0) = 1) OR (ISNULL(@IsJob,0) = 0 AND ISNULL(p.isJob,0) = 0))  
    and l.JobID = @ProjectID  
   
+  UNION ALL --MAINTENANCE STATUS LOG--  
+  
+  select  
+   CONVERT(varchar, l.LogID) + '##StatusLog' AS [key],  
+   l.UserID,  
+   p.EntityID,  
+   E.Company as Company,  
+   null as EntityContactID,  
+   '' AS EntityContactIDStr,  
+   'StatusLog' AS Expr1,  
+   null as Looup,
+   '' AS SubSubType,
+   u.UserID as CreatedBy,  
+   isnull(os.Value,'-') + ' => ' + st.Value AS Description,  
+   '' AS Subject,  
+   l.Date as DateCreated,  
+   l.Date as Expr4,    
+   isnull(os.Value,'-') + ' => ' + st.Value AS Expr6,  
+   null as DivID,  
+   U.FirstName + ' ' + U.Surname AS Created_By,  
+   l.UserID as AssignedTo,  
+   0 AS Perc,  
+   CONVERT(int, l.LogID) AS ID,  
+   l.Date AS StartDate,  
+   l.Date AS EndDate,  
+   '' as LeadName,  
+   '' as DealName,  
+   '' as Location,  
+   '' as Comments,
+   '' as ModifiedBy,
+   '' as ModuleDetails,
+'' as ResolutionMethod
+  from MaintenanceStatus_Log l  
+  join Maintenance p on l.MaintenanceID = p.MaintenanceID
+  left join Entity E  
+   ON p.EntityID = E.EntityID  
+  Left Join Users u  
+   on l.UserID = u.UserID  
+  left join Staff s  
+   on u.StaffID = s.StaffID  
+    left join Lookup os  
+   on l.OldStatusID = os.LookupID  
+    left join Lookup st  
+   on l.StatusID = st.LookupID  
+  WHERE l.MaintenanceID = @MaintenanceID  
+  
   UNION ALL --JOB STATUS LOG--  
   
   select  
@@ -2064,6 +2115,7 @@ LEFT JOIN EntityDocumentLink EDL
   AND (@IsotopeItemID is NUll OR @IsotopeItemID = -1)
   AND (@InvoiceID is NUll OR ed.InvoiceID = @InvoiceID)
   AND (@RiskRegisterID is NUll OR EDL.RiskRegisterID = @RiskRegisterID)
+  AND (@MaintenanceID is NUll OR EDL.MaintenanceID = @MaintenanceID)
 
 Union All  
   
@@ -2295,7 +2347,8 @@ UNION ALL
    (@Module = 'Project' AND e.ModuleName = 'Project' AND e.DocID = @ProjectID) OR
    (@Module = 'Fleet' AND e.ModuleName = 'Fleet' AND e.DocID = @fleetID) OR
    (@Module = 'Client' AND e.ModuleName = 'Client' AND e.DocID = @EntityId) OR
-    (@Module = 'RiskRegister' AND e.ModuleName = 'RiskRegister' AND e.DocID = @RiskRegisterID)
+    (@Module = 'RiskRegister' AND e.ModuleName = 'RiskRegister' AND e.DocID = @RiskRegisterID) OR
+	(@Module = 'Maintenance' AND e.ModuleName = 'Maintenance' AND e.DocID = @MaintenanceID)
   UNION ALL  
   
   select  
@@ -2352,7 +2405,8 @@ AND s.Module = 'StaffBooking' AND s.DocID = @StaffCalendarID) OR
    (@Module = 'Stock' AND s.Module = 'Stock' AND s.DocID = @EntityId) OR
    (@Module = 'Project' AND s.Module = 'Project' AND s.DocID = @ProjectID) OR
    (@Module = 'Fleet' AND s.Module = 'Fleet' AND s.DocID = @fleetID) OR
-   (@Module = 'Client' AND s.Module = 'Client' AND s.DocID = @EntityId)
+   (@Module = 'Client' AND s.Module = 'Client' AND s.DocID = @EntityId) OR
+   (@Module = 'Maintenance' AND s.Module = 'Maintenance' AND s.DocID = @MaintenanceID)
   
   UNION ALL --ONBOARD STATUS LOG--  
   

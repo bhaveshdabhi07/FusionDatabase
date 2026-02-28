@@ -42,6 +42,7 @@
   [FleetID] [int] NULL,
   [EntityId] [int] NULL,
   [ProjectDateID] [int] NULL,
+  [MaintenanceID] [int] NULL,
   CONSTRAINT [PK_JobChecklist] PRIMARY KEY CLUSTERED ([JobChecklistID])
 )
 ON [PRIMARY]
@@ -62,6 +63,10 @@ GO
 
 ALTER TABLE [dbo].[JobChecklist]
   ADD CONSTRAINT [FK_JobChecklist_Project_Dates] FOREIGN KEY ([ProjectDateID]) REFERENCES [dbo].[Project_Dates] ([ProjectDateID])
+GO
+
+ALTER TABLE [dbo].[JobChecklist]
+  ADD CONSTRAINT [FK_JobChecklist_Maintenance] FOREIGN KEY ([MaintenanceID]) REFERENCES [dbo].[Maintenance] ([MaintenanceID])
 GO
 
 ALTER TABLE [dbo].[JobChecklist]
