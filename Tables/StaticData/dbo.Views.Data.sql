@@ -162944,15 +162944,13 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 INNER JOIN EmailSendTo AS ES ON ES.SendToEntityID = EC.EntityContactID 
 where ES.FromEntityid = {entityid}
 ', 0, '2025-02-11 10:31:35.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2087, N'cv_ValidateLedgerAdustment', N'', N'
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2087, N'cv_ValidateLedgerAdustment', N'', N'--cv_ValidateLedgerAdustment
 SELECT CAST(Year(AdjustDate) AS VARCHAR(10)) + ''/''+ CAST( month(AdjustDate) AS VARCHAR(2)) AS AdjustDate,
 Sum(Debit) AS Debit, sum(Credit) AS Credit
 FROM LEDGER_ADJUST_DETAIL LAD
 WHERE DocID = {docid}
 GROUP BY month(AdjustDate ),  Year(AdjustDate)
-HAVING (Sum(IsNUll(Debit,0)) - Sum(IsNUll(Credit, 0) )) <> 0
-
-', 0, '2025-03-06 09:08:33.000', 0, 0, 1, 'FUSIONDEV', 'AbhishekR')
+HAVING (Sum(IsNUll(Debit,0)) - Sum(IsNUll(Credit, 0) )) <> 0 AND (Sum(IsNUll(Debit,0)) - Sum(IsNUll(Credit, 0) )) > 0.01', 0, '2026-02-24 11:45:02.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2088, N'cv_StaffLinkedByUserDivision', N'', N'--cv_StaffLinkedByUserDivision
 SELECT
 	s.staffid AS [StaffId],
@@ -169717,6 +169715,24 @@ SELECT LineID,SrNo,GroupName,StockCode,StockDescription, Currency, QTY, VAT, [To
 
 SET ANSI_WARNINGS ON
 SET NOCOUNT OFF', 0, '2026-02-11 20:07:46.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+GO
+SET IDENTITY_INSERT dbo.Views OFF
+GO
+SET IDENTITY_INSERT dbo.Views ON
+GO
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2169, N'CV_IsBankAccountUsed', N'', N'DECLARE @BankAccountID AS BIGINT 
+SET @BankAccountID = {BankAccountId}
+SELECT 
+	Count(*) AS [RowCount]
+FROM (
+SELECT DocID FROM BILLING_MASTER WHERE BankAccountID = @BankAccountID union all
+SELECT BankReconID FROM AccBankRecon WHERE BankAccountID = @BankAccountID union all
+SELECT DocID FROM EXPENDITURE_MASTER WHERE BankAccountID = @BankAccountID union all
+SELECT DocID FROM CREDITOR_MASTER WHERE BankAccountID = @BankAccountID union all
+SELECT DocID FROM DEBTOR_MASTER WHERE BankAccountID = @BankAccountID union all
+SELECT DocID FROM CASH_TRANSACTION_MASTER WHERE BankAccountID = @BankAccountID union all
+SELECT LineID FROM CASH_TRANSACTION_DETAIL WHERE BankAccountID = @BankAccountID
+) t ', 0, '2026-02-16 09:09:53.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 GO
 SET IDENTITY_INSERT dbo.Views OFF
 GO

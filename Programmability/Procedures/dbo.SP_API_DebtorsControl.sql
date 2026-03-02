@@ -27,8 +27,8 @@ AS
 --Created by		: Unknown
 --Created date		: Unknown
 --Last modified by	: Freddy
---Last modified		: 2024/07/23 19:45
---Comment			: Added Other1-3 fields to Params and Return
+--Last modified		: 2026/02/18 15:26
+--Comment			: added prefix and shoehorned in some 'AI'
 
 
 --DECLARE @FromDate datetime = null
@@ -156,10 +156,11 @@ Select
 	E.EntityID,
 	OT1.Value as [Other1],
 	OT2.Value as [Other2],
-	OT3.Value as [Other3]
-From Debtor_Master DM
+	OT3.Value as [Other3],
+	ISNULL(AiDS.Prefix,'') AS Prefix
+FROM Debtor_Master DM
 Left Join Entity E
-ON DM.EntityID = E.EntityID
+	ON DM.EntityID = E.EntityID
 Left Join (Select A.DocID, ROUND(A.TotalExcl,2) as TotalExcl, ROUND(A.TotalIncl,2) as TotalIncl, ROUND(A.TotalIncl,2) - ROUND(A.TotalExcl,2) as [TotalVAT] From (
 				Select
 					DD.DocID,
@@ -171,22 +172,29 @@ Left Join (Select A.DocID, ROUND(A.TotalExcl,2) as TotalExcl, ROUND(A.TotalIncl,
 				Where ISNULL(DM.DocID,0) <> 0
 				Group By DD.DocID)A 
 				) DD
-ON DM.DocID = DD.DocID
+	ON DM.DocID = DD.DocID
 Left Join Lookup DIV
-ON DM.DivisionID = DIV.LookupID
+	ON DM.DivisionID = DIV.LookupID
 Left Join Lookup RC
-ON E.ReportCategoryID = RC.LookupID
-Left join @DivisionsToSearch divSearch on DM.DivisionID = divSearch.DivisionID
-Left join @DocTypesToReturn docReturn on DM.DocType = docReturn.DocType
-Left join @Other6ToReturn other6Return on DM.other6 = other6Return.RecordValue
-left join @StatusesToReturn statusSearch on DM.DocStatus = statusSearch.StatusValue
-left join @ClientsIDsToReturn clientSearch on E.EntityID = clientSearch.ClientID
+	ON E.ReportCategoryID = RC.LookupID
+Left join @DivisionsToSearch divSearch 
+	on DM.DivisionID = divSearch.DivisionID
+Left join @DocTypesToReturn docReturn 
+	on DM.DocType = docReturn.DocType
+Left join @Other6ToReturn other6Return 
+	on DM.other6 = other6Return.RecordValue
+left join @StatusesToReturn statusSearch 
+	on DM.DocStatus = statusSearch.StatusValue
+left join @ClientsIDsToReturn clientSearch 
+	on E.EntityID = clientSearch.ClientID
 Left Join Lookup OT1
 	ON DM.other1 = OT1.LookupID
 Left Join Lookup OT2
 	ON DM.other2 = OT2.LookupID
 Left Join Lookup OT3
 	ON DM.other3 = OT3.LookupID
+LEFT JOIN AccDocumentSetup AiDS
+	ON DM.DivisionID = AiDS.DivisionID 
 Where (DM.DateCompleted BETWEEN @FromDate AND @EndDate or isnull(@FromDate, '') = '' or isnull(@EndDate, '') = '')
 AND (DM.DateCreated BETWEEN @FromDateCreated AND @EndDateCreated or isnull(@FromDateCreated, '') = '' or isnull(@EndDateCreated, '') = '')
 AND (ISNULL(@DocNo,0) = 0 OR DM.DocNo = @DocNo)

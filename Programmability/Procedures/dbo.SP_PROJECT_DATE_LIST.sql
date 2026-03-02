@@ -12,9 +12,9 @@ CREATE PROCEDURE [dbo].[SP_PROJECT_DATE_LIST](
 AS 
 --Created by : BHAVESH DABHI
 --Created date : 2023/08/17
---Modified by : BHAVESH DABHI
---Last modified : 2024/07/18
---Comments    : Added Hide Completed parameter in SP
+--Modified by : Hemendra
+--Last modified : 2026/02/06
+--Comments    : Added DateType Column
 BEGIN
 if @Length = -1 Set @Length = 2147483647
 
@@ -80,11 +80,13 @@ AssignedToName = STUFF((
 left join Staff s on act.AssigneeID = s.StaffID
     WHERE act.ProjectDateID = p.ProjectDateID
     FOR XML PATH(''), TYPE).value('.[1]', 'nvarchar(max)'), 1, 2, ''),
-(CASE WHEN p.DateFrom IS NOT NULL AND p.DateTo IS NOT NULL THEN Convert(varchar(50),DATEDIFF(day, p.DateFrom, p.DateTo) + 1) ELSE '' END) as Duration
+(CASE WHEN p.DateFrom IS NOT NULL AND p.DateTo IS NOT NULL THEN Convert(varchar(50),DATEDIFF(day, p.DateFrom, p.DateTo) + 1) ELSE '' END) as Duration,
+ldt.Value as DateType
 FROM Project_Dates AS p
 join Users u on p.AddedBy = u.UserID
 join Staff s on u.StaffID = s.StaffID
 left join Lookup l on p.PriorityID = l.LookupID
+left join Lookup ldt on p.DateTypeID = ldt.LookupID
 where p.ProjectID = @ProjectID
 AND (@ProjectDateIDs IS NULL OR CharIndex(',' + convert(varchar,p.ProjectDateID ) +',' ,  ',' + @ProjectDateIDs + ',') > 0)
 AND (@HideCompleted = 0 OR (@HideCompleted = 1 AND ISNULL(p.IsCompleted,0) = 0))

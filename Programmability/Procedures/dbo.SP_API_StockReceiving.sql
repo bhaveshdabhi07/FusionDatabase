@@ -10,7 +10,9 @@ CREATE PROCEDURE [dbo].[SP_API_StockReceiving]
 @FilterSupplierName varchar (4000) ='', 
 @FilterDocumentNumber bigint =0, 
 @FilterContainerID int = 0, 
-@FilterContainer varchar(1000) = ''
+@FilterContainer varchar(1000) = '',
+@FilterDeliveryFromDate datetime=null, 
+@FilterDeliveryToDate datetime=null
 )
 
 AS
@@ -143,6 +145,8 @@ BEGIN
 			AND (isnull(@FilterDocumentNumber,0) = 0 OR convert(varchar,DM.DocNo)  like '%' + Convert(varchar,@FilterDocumentNumber) + '%' OR DM.ClientPO LIKE '%' + Convert(varchar,@FilterDocumentNumber) + '%')
 			AND (isnull(@FilterContainerID,0) = 0 OR LL.LinkLookupID = @FilterContainerID)
 			AND (isnull(@FilterContainer,'') = '' OR LL.Value like  '%' + @FilterContainer  + '%')
+			AND (@FilterDeliveryFromDate is null OR DM.DeliveryDate>=@FilterDeliveryFromDate)
+			AND (@FilterDeliveryToDate is null OR DM.DeliveryDate<=@FilterDeliveryToDate)
 			/********FILTERING****************/
 			GROUP BY 
 			DD.LineID,
@@ -186,6 +190,7 @@ BEGIN
 	A.DateCreated, A.DueDate, A.[ProcurementRep], A.[ProcurementRepPic],A.RequiresBatchNo,
 				A.RequiresScanning, A.DivisionID
 	HAVING ROUND(SUM([A].[Qty Expected]), 2) - ROUND(SUM([A].[Received]), 2) > 0
+	Order By DocID
 
 END
 
@@ -297,6 +302,8 @@ BEGIN
 			AND (isnull(@FilterDocumentNumber,0) = 0 OR convert(varchar,DM.DocNo)  like '%' + Convert(varchar,@FilterDocumentNumber) + '%' OR DM.ClientPO LIKE '%' + Convert(varchar,@FilterDocumentNumber) + '%')
 			AND (isnull(@FilterContainerID,0) = 0 OR LL.LinkLookupID = @FilterContainerID)
 			AND (isnull(@FilterContainer,'') = '' OR LL.Value like  '%' + @FilterContainer  + '%')
+			AND (@FilterDeliveryFromDate is null OR DM.DeliveryDate>=@FilterDeliveryFromDate)
+			AND (@FilterDeliveryToDate is null OR DM.DeliveryDate<=@FilterDeliveryToDate)
 			/********FILTERING****************/
 			GROUP BY 
 			DD.LineID,
@@ -341,6 +348,7 @@ BEGIN
 	A.LineID, A.DocID,A.DocNo, A.StockID, A.StockCode, A.StockDescription, A.Comments, A.ContainerID, A.Bin,		A.RequiresBatchNo,
 		A.RequiresScanning, A.DivisionID
 	HAVING ROUND(sum([A].[Qty Expected]), 2) - ROUND(SUM([A].[Received]), 2) > 0
+	Order By DocID
 
 
 END
