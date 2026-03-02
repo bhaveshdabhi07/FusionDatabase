@@ -15,8 +15,6 @@ CREATE PROCEDURE [dbo].[SP_USER_DEFINED_FIELDS]
 AS
 BEGIN
 
-DECLARE @GroupIDs TABLE ( GroupID int, UserID int )
-
 ;WITH CustomFieldTable AS
 (
     SELECT 
@@ -39,6 +37,7 @@ DECLARE @GroupIDs TABLE ( GroupID int, UserID int )
     WHERE 
         cffv.EntityID = @EntityID
         AND (cffv.CapturedType = @FormID OR @FormID IS NULL)
+		AND (@FormID <> 13 OR cffv.TempID = @TempID)
         AND @EntityID IS NOT NULL
 )
 
@@ -53,13 +52,12 @@ SELECT
     ISNULL(cfv.UserSignaturePath,'') as UserSignaturePath,
     -- EntityDocumentID~PublicID,EntityDocumentID~PublicID
     ISNULL(edAgg.DocumentInfo,'') AS ImageDocuments,
-
-    cd.FirstName+' '+cd.Surname as CreatedByName,
+    CONCAT(ISNULL(cd.FirstName,''), ' ', ISNULL(cd.Surname,'')) as CreatedByName,
     cfv.CreatedDate,
-    md.FirstName+' '+md.Surname as ModifiedByName,
+    CONCAT(ISNULL(md.FirstName,''), ' ', ISNULL(md.Surname,'')) as ModifiedByName,
     cfv.ModifiedDate,
     ISNULL(cfv.IsVerified,0) as IsVerified,
-    vd.FirstName+' '+vd.Surname as VerifiedByName,
+    CONCAT(ISNULL(vd.FirstName,''), ' ', ISNULL(vd.Surname,'')) as VerifiedByName,
     cfv.VerifiedDate
 
 FROM
@@ -137,6 +135,8 @@ LEFT JOIN
             ).value('.', 'NVARCHAR(MAX)')
         ,1,1,'') AS DocumentInfo
     FROM EntityDocument ed
+	INNER JOIN CustomFieldTable cfv2
+        ON cfv2.CustomFieldValueID = ed.CustomFieldValueID
     GROUP BY ed.CustomFieldValueID
 ) edAgg
     ON cfv.CustomFieldValueID = edAgg.CustomFieldValueID
@@ -155,8 +155,6 @@ WHERE
 )
 AND (@GroupID IS NULL OR ss.GroupID = @GroupID)
 AND (@SubGroupID IS NULL OR ss.SubGroupID = @SubGroupID)
-AND ((SELECT COUNT(*) FROM @GroupIDs) = 0 
-     OR ss.GroupID NOT IN (SELECT GroupID FROM @GroupIDs))
 
 END
 GO
