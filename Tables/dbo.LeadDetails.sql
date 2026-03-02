@@ -37,6 +37,9 @@
   [RejectSubReasonID] [int] NULL,
   [LostComments] [varchar](255) NULL,
   [ProjectID] [int] NULL,
+  [WonComments] [nvarchar](500) NULL,
+  [WonReasonID] [int] NULL,
+  [WonSubReasonID] [int] NULL,
   CONSTRAINT [PK_LeadDetails] PRIMARY KEY CLUSTERED ([LeadID])
 )
 ON [PRIMARY]
@@ -79,4 +82,12 @@ GO
 
 ALTER TABLE [dbo].[LeadDetails]
   ADD CONSTRAINT [FK_LeadDetails_Projects] FOREIGN KEY ([ProjectID]) REFERENCES [dbo].[Projects] ([ProjectID])
+GO
+
+ALTER TABLE [dbo].[LeadDetails]
+  ADD CONSTRAINT [FK_LeadDetails_WonReasonID] FOREIGN KEY ([WonReasonID]) REFERENCES [dbo].[Lookup] ([LookupID])
+GO
+
+ALTER TABLE [dbo].[LeadDetails]
+  ADD CONSTRAINT [FK_LeadDetails_WonSubReasonID] FOREIGN KEY ([WonSubReasonID]) REFERENCES [dbo].[LinkLookup] ([LinkLookupID])
 GO
