@@ -51,8 +51,6 @@ SELECT
     cfv.CustomFieldValueID,
     cfv.tempID,
     ISNULL(cfv.UserSignaturePath,'') as UserSignaturePath,
-
-    -- ✅ MULTIPLE DOCUMENTS RETURNED AS:
     -- EntityDocumentID~PublicID,EntityDocumentID~PublicID
     ISNULL(edAgg.DocumentInfo,'') AS ImageDocuments,
 
@@ -124,7 +122,6 @@ FROM
 LEFT JOIN CustomFieldTable cfv 
     ON ss.CustomFieldID = cfv.CustomFieldID
 
--- ✅ Optimized Multiple Document Aggregation
 LEFT JOIN
 (
     SELECT 
