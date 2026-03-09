@@ -126,7 +126,10 @@ lv.DateCreated,
 lv.StartDate,  
 lv.EndDate,  
 ISNULL(lv.NoDaysTaken,0) as NoDaysTaken,  
-Cast(IIF(ISNULL(lv.NoDaysTaken,0)=0,0,lv.NoDaysTaken*8) as Decimal(18,2)) LeaveHours,  
+CAST(
+    FLOOR(ISNULL(lv.NoDaysTaken,0) * 8) +
+    ((ISNULL(lv.NoDaysTaken,0) * 8 - FLOOR(ISNULL(lv.NoDaysTaken,0) * 8)) * 60) / 100.0
+AS DECIMAL(18,2)) AS LeaveHours, 
 lv.LeaveCycle,  
 lv.Comments,  
 lv.isGranted,  
@@ -273,7 +276,10 @@ sf.JobDepartment,
 lv.DateCreated,  
 lv.PayoutDate, 
 ISNULL(lv.NoOfDaysPaidOut,0) as NoDaysTaken,  
-Cast(IIF(ISNULL(lv.NoOfDaysPaidOut,0)=0,0,lv.NoOfDaysPaidOut*8) as Decimal(18,2)) LeaveHours, 
+CAST(
+    FLOOR(ISNULL(lv.NoOfDaysPaidOut,0) * 8) +
+    ((ISNULL(lv.NoOfDaysPaidOut,0) * 8 - FLOOR(ISNULL(lv.NoOfDaysPaidOut,0) * 8)) * 60) / 100.0
+AS DECIMAL(18,2)) AS LeaveHours,
 lv.PayoutReason,   
 sf.Firstname,  
 sf.Surname,  
@@ -337,8 +343,8 @@ on l.Appr2 = ap2.StaffID
 left join Staff Ap3  
 on l.Appr3 = ap3.StaffID  
 where (@IsLeaveEffect is null OR 
-(@IsLeaveEffect=1 and LeaveHours>0) 
-OR (@IsLeaveEffect=0 and LeaveHours<0))
+(@IsLeaveEffect=1 and LeaveHours<0) 
+OR (@IsLeaveEffect=0 and LeaveHours>0))
 
 select 
 @Count AS 'RowCount',
@@ -410,8 +416,8 @@ ISNULL(L.Value,'') <> '' Group By SV.RoleID, L.Value) RSV
 ON RSV.Status = l.LeaveStatus COLLATE SQL_Latin1_General_CP1_CI_AS  
 AND RSV.RoleID = @RoleID 
 where (@IsLeaveEffect is null OR 
-(@IsLeaveEffect=1 and LeaveHours>0) 
-OR (@IsLeaveEffect=0 and LeaveHours<0)) 
+(@IsLeaveEffect=1 and LeaveHours<0) 
+OR (@IsLeaveEffect=0 and LeaveHours>0)) 
 order by  
 CASE WHEN @SortBy = 1 AND @SortOrder = 'ASC'  
             THEN CountryName END ASC,  
