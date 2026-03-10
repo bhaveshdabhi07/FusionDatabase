@@ -16,15 +16,23 @@ as
   
 --Created by : Harsh Mehta  
 --Created date : 18-11-2022  
---Modified by : Bhavesh Dabhi  
---Last modified : 2025/09/12   
---Comments  : Added code for adding the config log for label update
+--Modified by : Hemendra Vanpariya
+--Last modified : 2026/02/05   
+--Comments  : Remove Condition OR TypeID IS NULL to prevent duplication
   
 DECLARE @EnableJobTypeConfig varchar(50) = (select SettingValue from SystemSetting where SettingName = 'LOAD_JOBS_BASED_ON_JOB_TYPES')  
 DECLARE @EnableTicketTypeConfig varchar(50) = (select SettingValue from SystemSetting where SettingName = 'ENABLE_TICKET_TYPE_CONFIGURATION')  
 DECLARE @EnableProjectTypeConfig varchar(50) = (select SettingValue from SystemSetting where SettingName = 'ENABLE_PROJECT_TYPE_CONFIGURATION')
 DECLARE @EnableLeadSalesboardConfig varchar(50) = (select SettingValue from SystemSetting where SettingName = 'ENABLE_SALES_BOARD_LEAD')
 DECLARE @EnableDealSalesboardConfig varchar(50) = (select SettingValue from SystemSetting where SettingName = 'ENABLE_SALES_BOARD')
+
+DECLARE @enableTypeConfig bit = 0
+IF(((@EnableJobTypeConfig = 'TRUE' AND @Module = 'JOBS') OR (@EnableTicketTypeConfig = 'TRUE' AND @Module = 'TICKETREPORT') OR (@EnableProjectTypeConfig = 'TRUE' AND @Module = 'Projects')
+   OR (@EnableLeadSalesboardConfig = 'TRUE' AND @Module = 'Lead') OR (@EnableDealSalesboardConfig = 'TRUE' AND @Module = 'Deal')
+    OR (@Module = 'Action') OR (@Module = 'Manufacturing') OR (@Module = 'Maintenance')))
+BEGIN
+	set @enableTypeConfig = 1
+END
 
 DECLARE @labelname varchar(200) = (select [Description] from OnlineLabelSetup where LabelID = @ID) 
   
@@ -34,26 +42,21 @@ BEGIN
  IF(@Type = 'Label')  
  BEGIN  
   DECLARE @LabelCOUNT int = (select COUNT(*) from OnlineLabelSetupPermission where ((@UserLevelID IS NULL AND UserLevelID IS NULL) OR (@UserLevelID IS NOT NULL AND UserLevelID = @UserLevelID)) AND LabelID = @ID AND   
-  ((((@EnableJobTypeConfig = 'TRUE' AND @Module = 'JOBS') OR (@EnableTicketTypeConfig = 'TRUE' AND @Module = 'TICKETREPORT') OR (@EnableProjectTypeConfig = 'TRUE' AND @Module = 'Projects')
-   OR (@EnableLeadSalesboardConfig = 'TRUE' AND @Module = 'Lead') OR (@EnableDealSalesboardConfig = 'TRUE' AND @Module = 'Deal')
-    OR (@Module = 'Action')) AND ((@TypeID IS NULL AND TypeID IS NULL) OR (@TypeID IS NOT NULL AND TypeID = @TypeID))) OR TypeID IS NULL))
+
+  ((@enableTypeConfig = 1 AND ((@TypeID IS NULL AND TypeID IS NULL) OR (@TypeID IS NOT NULL AND TypeID = @TypeID)))))
   
   IF(@LabelCOUNT > 0)  
   BEGIN  
    update OnlineLabelSetupPermission  
    set LableDescription = @Value,Color = @Color,TypeID=@TypeID  
-   where ((@UserLevelID IS NULL AND UserLevelID IS NULL) OR (@UserLevelID IS NOT NULL AND UserLevelID = @UserLevelID)) AND LabelID = @ID AND   
-   ((((@EnableJobTypeConfig = 'TRUE' AND @Module = 'JOBS') OR (@EnableTicketTypeConfig = 'TRUE' AND @Module = 'TICKETREPORT') OR (@EnableProjectTypeConfig = 'TRUE' AND @Module = 'Projects')
-   OR (@EnableLeadSalesboardConfig = 'TRUE' AND @Module = 'Lead') OR (@EnableDealSalesboardConfig = 'TRUE' AND @Module = 'Deal')
-    OR (@Module = 'Action')) AND ((@TypeID IS NULL AND TypeID IS NULL) OR (@TypeID IS NOT NULL AND TypeID = @TypeID))) OR TypeID IS NULL)
+   where ((@UserLevelID IS NULL AND UserLevelID IS NULL) OR (@UserLevelID IS NOT NULL AND UserLevelID = @UserLevelID)) AND LabelID = @ID AND  
+   ((@enableTypeConfig = 1 AND ((@TypeID IS NULL AND TypeID IS NULL) OR (@TypeID IS NOT NULL AND TypeID = @TypeID))))
 
 	IF(@OldValue != @NewValue)
 	BEGIN
 		insert into ConfigurationAuditLog(ConfigType,RecordID,ParentID,Field,OldValue,NewValue,DateUpdated,UserID,LogType)
-		select 'LabelConfig',LabelPermissionId,@ID,@labelname,@OldValue,@NewValue,GetDate(),@UserID, 'Update' from OnlineLabelSetupPermission where ((@UserLevelID IS NULL AND UserLevelID IS NULL) OR (@UserLevelID IS NOT NULL AND UserLevelID = @UserLevelID)) AND LabelID = @ID AND   
-  ((((@EnableJobTypeConfig = 'TRUE' AND @Module = 'JOBS') OR (@EnableTicketTypeConfig = 'TRUE' AND @Module = 'TICKETREPORT') OR (@EnableProjectTypeConfig = 'TRUE' AND @Module = 'Projects')
-   OR (@EnableLeadSalesboardConfig = 'TRUE' AND @Module = 'Lead') OR (@EnableDealSalesboardConfig = 'TRUE' AND @Module = 'Deal')
-    OR (@Module = 'Action')) AND ((@TypeID IS NULL AND TypeID IS NULL) OR (@TypeID IS NOT NULL AND TypeID = @TypeID))) OR TypeID IS NULL)
+		select 'LabelConfig',LabelPermissionId,@ID,@labelname,@OldValue,@NewValue,GetDate(),@UserID, 'Update' from OnlineLabelSetupPermission where ((@UserLevelID IS NULL AND UserLevelID IS NULL) OR (@UserLevelID IS NOT NULL AND UserLevelID = @UserLevelID)) AND LabelID = @ID AND 
+  ((@enableTypeConfig = 1 AND ((@TypeID IS NULL AND TypeID IS NULL) OR (@TypeID IS NOT NULL AND TypeID = @TypeID))))
 	END
   END  
   ELSE  
@@ -90,7 +93,7 @@ BEGIN
  IF(@Type = 'Label')  
  BEGIN  
   DECLARE @LCOUNT int = (select COUNT(*) from OnlineLabelSetupPermission where LabelID = @ID)  
-  IF(@LabelCOUNT > 0)  
+  IF(@LCOUNT > 0)  
   BEGIN  
    update OnlineLabelSetupPermission  
    set LableDescription = @Value,Color = @Color  

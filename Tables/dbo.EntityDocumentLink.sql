@@ -16,6 +16,7 @@
   [MachineDetailsImageID] [int] NULL,
   [AccAssetImageID] [int] NULL,
   [MaterialLineID] [bigint] NULL,
+  [MaintenanceID] [int] NULL,
   PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
@@ -79,6 +80,10 @@ GO
 
 ALTER TABLE [dbo].[EntityDocumentLink]
   ADD CONSTRAINT [FK_EntityDocumentLink_MachineDetailsImageID] FOREIGN KEY ([MachineDetailsImageID]) REFERENCES [dbo].[MachineDetails] ([MachineConfigID])
+GO
+
+ALTER TABLE [dbo].[EntityDocumentLink]
+  ADD CONSTRAINT [FK_EntityDocumentLink_Maintenance] FOREIGN KEY ([MaintenanceID]) REFERENCES [dbo].[Maintenance] ([MaintenanceID])
 GO
 
 ALTER TABLE [dbo].[EntityDocumentLink]

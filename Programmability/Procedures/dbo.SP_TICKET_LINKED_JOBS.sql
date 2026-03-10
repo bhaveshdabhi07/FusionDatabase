@@ -74,9 +74,9 @@ From Projects p
 left join lookup jt on p.ProjectTypeID = jt.LookupID
 left join lookup st on p.ProjectStateID = st.LookupID
 left join Tickets t on p.ProjectID = t.projectID
-left join AccMANUFACTURE m on p.FromDocID = m.DocID
+LEFT JOIN ManufactureJobLink mjl ON p.ProjectID = mjl.ProjectID AND mjl.AccMANUFACTUREID = @DocID
 where (@TicketID is Null OR p.TicketID = @TicketID OR t.ticketID = @TicketID)
-AND (@DocID is Null OR P.FromDocID = @DocID or m.DocID= @DocID)
+AND (@DocID IS NULL OR mjl.ProjectID IS NOT NULL)
 AND p.isJob = 1
 
 set @Count = (select COUNT(JobID) from @JobList)

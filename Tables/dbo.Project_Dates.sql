@@ -10,8 +10,13 @@
   [PriorityID] [int] NULL,
   [IsCompleted] [bit] NULL,
   [DateCompleted] [datetime] NULL,
+  [DateTypeID] [int] NULL,
   CONSTRAINT [PK_Project_Dates] PRIMARY KEY CLUSTERED ([ProjectDateID])
 )
 ON [PRIMARY]
 TEXTIMAGE_ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[Project_Dates]
+  ADD CONSTRAINT [FK_Project_Dates_DateTypeID] FOREIGN KEY ([DateTypeID]) REFERENCES [dbo].[Lookup] ([LookupID])
 GO

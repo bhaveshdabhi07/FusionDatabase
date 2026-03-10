@@ -16,6 +16,7 @@
   [PassedStatusID] [int] NULL,
   [FailedStatusID] [int] NULL,
   [IsRequiresDocumentUpload] [bit] NOT NULL DEFAULT (0),
+  [IsForceProjectDates] [bit] NOT NULL DEFAULT (0),
   CONSTRAINT [PK_JobCheckListTemplate] PRIMARY KEY CLUSTERED ([JobCheckListTemplateId])
 )
 ON [PRIMARY]
