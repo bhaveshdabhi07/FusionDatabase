@@ -144,7 +144,7 @@ DECLARE @SickCheck int = (Select
 									) A
 							Where A.DateStamp = Convert(date,@LeaveStartDate))
 
-IF (@SickCheck >= 2)
+IF (@SickCheck > 2)
 BEGIN
 	Set @RequiresSickNote = 1
 END
