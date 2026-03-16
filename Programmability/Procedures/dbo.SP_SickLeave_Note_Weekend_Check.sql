@@ -1,4 +1,7 @@
-﻿
+﻿SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
 ALTER   PROCEDURE [dbo].[SP_SickLeave_Note_Weekend_Check]
 (
 	@StaffID int,
