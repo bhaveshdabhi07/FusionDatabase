@@ -115,7 +115,8 @@ from
 	l.IsAllDiv as AlwaysDisplay,
 	ISNULL(cf.ShowDefaultImage,0) as [ShowDefaultImage],
 	dfed.PublicID [DefaultImagePublicID],
-	cf.IsDisplayInDetails
+	cf.IsDisplayInDetails,
+	l.IsEditable as AlwaysEditable
 	from Lookup l
 	join LinkLookup ll
 	on l.LookupID = ll.LinkedTo
