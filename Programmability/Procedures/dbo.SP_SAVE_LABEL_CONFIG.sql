@@ -16,9 +16,9 @@ as
   
 --Created by : Harsh Mehta  
 --Created date : 18-11-2022  
---Modified by : Hemendra Vanpariya
---Last modified : 2026/02/05   
---Comments  : Remove Condition OR TypeID IS NULL to prevent duplication
+--Modified by : Bhavesh Dabhi
+--Last modified : 2026/03/26   
+--Comments  : Corrected the TypeID condition if type config is off
   
 DECLARE @EnableJobTypeConfig varchar(50) = (select SettingValue from SystemSetting where SettingName = 'LOAD_JOBS_BASED_ON_JOB_TYPES')  
 DECLARE @EnableTicketTypeConfig varchar(50) = (select SettingValue from SystemSetting where SettingName = 'ENABLE_TICKET_TYPE_CONFIGURATION')  
@@ -43,20 +43,20 @@ BEGIN
  BEGIN  
   DECLARE @LabelCOUNT int = (select COUNT(*) from OnlineLabelSetupPermission where ((@UserLevelID IS NULL AND UserLevelID IS NULL) OR (@UserLevelID IS NOT NULL AND UserLevelID = @UserLevelID)) AND LabelID = @ID AND   
 
-  ((@enableTypeConfig = 1 AND ((@TypeID IS NULL AND TypeID IS NULL) OR (@TypeID IS NOT NULL AND TypeID = @TypeID)))))
+  ((@enableTypeConfig = 1 AND ((@TypeID IS NULL AND TypeID IS NULL) OR (@TypeID IS NOT NULL AND TypeID = @TypeID))) OR (@enableTypeConfig = 0 AND TypeID IS NULL)))
   
   IF(@LabelCOUNT > 0)  
   BEGIN  
    update OnlineLabelSetupPermission  
    set LableDescription = @Value,Color = @Color,TypeID=@TypeID  
    where ((@UserLevelID IS NULL AND UserLevelID IS NULL) OR (@UserLevelID IS NOT NULL AND UserLevelID = @UserLevelID)) AND LabelID = @ID AND  
-   ((@enableTypeConfig = 1 AND ((@TypeID IS NULL AND TypeID IS NULL) OR (@TypeID IS NOT NULL AND TypeID = @TypeID))))
+   ((@enableTypeConfig = 1 AND ((@TypeID IS NULL AND TypeID IS NULL) OR (@TypeID IS NOT NULL AND TypeID = @TypeID))) OR (@enableTypeConfig = 0 AND TypeID IS NULL))
 
 	IF(@OldValue != @NewValue)
 	BEGIN
 		insert into ConfigurationAuditLog(ConfigType,RecordID,ParentID,Field,OldValue,NewValue,DateUpdated,UserID,LogType)
 		select 'LabelConfig',LabelPermissionId,@ID,@labelname,@OldValue,@NewValue,GetDate(),@UserID, 'Update' from OnlineLabelSetupPermission where ((@UserLevelID IS NULL AND UserLevelID IS NULL) OR (@UserLevelID IS NOT NULL AND UserLevelID = @UserLevelID)) AND LabelID = @ID AND 
-  ((@enableTypeConfig = 1 AND ((@TypeID IS NULL AND TypeID IS NULL) OR (@TypeID IS NOT NULL AND TypeID = @TypeID))))
+  ((@enableTypeConfig = 1 AND ((@TypeID IS NULL AND TypeID IS NULL) OR (@TypeID IS NOT NULL AND TypeID = @TypeID))) OR (@enableTypeConfig = 0 AND TypeID IS NULL))
 	END
   END  
   ELSE  
