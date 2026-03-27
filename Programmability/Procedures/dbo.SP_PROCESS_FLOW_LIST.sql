@@ -24,8 +24,7 @@ if @Length = -1 Set @Length = 2147483647
 	p.TriggerValue,p.SendToCreator,p.SendToSupplier,p.SendToAssignee,p.SendToClient,p.SendToManager,
 	p.SendToClientManager,p.SendViaService,p.InActive,p.SendEmail,p.SendSMS,p.SendAction,p.Iswhatsapp,p.SendAPI,p.SendReminder,p.SendEscalation,
 	iif(p.SendEmail=1,'Email,','')+iif(p.SendSMS=1,'SMS,','')+iif(p.SendAction=1,'Action,','')+
-	iif(p.SendReminder=1,'Reminder,','')+iif(p.SendEscalation=1,'Escalation,','')+iif(p.Iswhatsapp=1,'Whatsapp,','')+iif(p.IsNotificationToUser=1,'Notification,','') ProcessFlowTypes,
-	p.SendEmail,p.SendAction,p.SendAPI,p.SendSMS,p.SendReminder,p.SendEscalation,p.Iswhatsapp
+	iif(p.SendReminder=1,'Reminder,','')+iif(p.SendEscalation=1,'Escalation,','')+iif(p.Iswhatsapp=1,'Whatsapp,','')+iif(p.IsNotificationToUser=1,'Notification,','') ProcessFlowTypes
 	into #ProcessFlow
 	from ProcessFlow p
 	left join Lookup dv on p.DivisionID=dv.LookupID
