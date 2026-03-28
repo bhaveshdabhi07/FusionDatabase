@@ -27,8 +27,8 @@ AS
 --Created by		:	Hal Fynn
 --Created date		:	2017/09/12 16:47
 --Last modified by	:	Bhavesh Dabhi
---Last modified		:	2018/06/24 09:45
---Comment           :   Merged the filer of POnumber with Barcode
+--Last modified		:	2026/03/12 20:00
+--Comment           :   Resolved Issue Of Partial Stock Receive
 /*
 DECLARE @Barcode as  varchar(255)
 DECLARE @StockCode as  varchar(500)
@@ -94,7 +94,7 @@ DateCreated datetime
 
 INSERT INTO @StockList
 SELECT 
-	MAX(A.LineID) AS [LineID],
+	A.LineID AS [LineID],
 	0,
 	MAX(A.DocID) as [DocID],
 	A.StockID,
@@ -227,7 +227,7 @@ AND
 (@FromDocDate IS NULL OR A.DateCompleted >= @FromDocDate)
 AND
 (@ToDocDate IS NULL OR  A.DateCompleted < @ToDocDate)
-GROUP BY A.StockId, A.StockCode, A.StockDescription,A.IsMachine,A.RequiresScanning, A.Company, A.Unit,A.IntoContainerID, A.[IntoContainer],A.StockType, A.[Barcode],	[ShipContainer],[ShipIndentNo],	[SealNo],A.QuoteCompany,A.QuoteNo,A.JobNo,A.JobStatus,A.JobStatusColor,A.EntityID,A.EntityContactID, A.ContactName, A.DateCreated, A.DateCompleted
+GROUP BY A.LineID, A.StockId, A.StockCode, A.StockDescription,A.IsMachine,A.RequiresScanning, A.Company, A.Unit,A.IntoContainerID, A.[IntoContainer],A.StockType, A.[Barcode],	[ShipContainer],[ShipIndentNo],	[SealNo],A.QuoteCompany,A.QuoteNo,A.JobNo,A.JobStatus,A.JobStatusColor,A.EntityID,A.EntityContactID, A.ContactName, A.DateCreated, A.DateCompleted
 HAVING ROUND(SUM([A].[Qty Expected]), 3) - ROUND(SUM([A].[Received]), 3) > 0
 
 set @Count = (select COUNT(LineID) from @StockList)
