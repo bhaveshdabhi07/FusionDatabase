@@ -156,7 +156,13 @@ a.AdditionalDate3,
 a.LinkedStaffID,
 lstf.Firstname + ' ' + ISNULL(lstf.Surname,'') as LinkedStaff,
 lstf.StaffPicture as LinkedStaffPicture,
-a.BillingStatusID as TicketBillingStatusID
+a.BillingStatusID as TicketBillingStatusID,
+a.AdditionalLookup1,
+ad1.Value as AdditionalLookup1Name,
+a.AdditionalLookup2,
+ad2.Value as AdditionalLookup2Name,
+a.AdditionalLookup3,
+ad3.Value as AdditionalLookup3Name
 from Tickets a
 left join TicketMachine tm
    on a.ticketID = tm.TicketID
@@ -233,4 +239,10 @@ Left Join Lookup SRG
 ON a.SalesRegionID = SRG.LookupID
 left join Staff lstf
 on a.LinkedStaffID = lstf.StaffID
+left join Lookup ad1
+on a.AdditionalLookup1 = ad1.LookupID
+left join Lookup ad2
+on a.AdditionalLookup2 = ad2.LookupID
+left join Lookup ad3
+on a.AdditionalLookup3 = ad3.LookupID
 GO
