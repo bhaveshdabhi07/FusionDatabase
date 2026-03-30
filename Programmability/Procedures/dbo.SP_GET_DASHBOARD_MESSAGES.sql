@@ -13,9 +13,9 @@ as
 /***************************************************************************
 Created by        :     Bhavesh Dabhi
 Created date      :     2020/12/15
-Last modified by  :		dylan
-Last modified     :		2025/10/24
-Comments		  :		made proc faster, added read only and narrowed memory useage 
+Last modified by  :		Hemendra
+Last modified     :		2026/02/18
+Comments		  :		Get only active staff Birthday and anniversary , Display unpassed Holiday
 ***************************************************************************/
 
 SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED
@@ -287,6 +287,7 @@ join PublicHoliday p
 where  S.StaffID = @StaffID 
 	AND ((p.[Date] >= @StartDate AND p.[Date] <= @EndDate)
 		OR (MONTH(p.[Date]) >= MONTH(@StartDate) AND MONTH(p.[Date]) <= MONTH(@EndDate) AND ISNULL(p.thisYear,0) = 0))
+		and DATEADD(YEAR, (YEAR(GETDATE()) - YEAR(p.[Date])), p.[Date])  >= CAST(GETDATE() AS DATE)
 	AND @IsClient = 0
 
 
@@ -343,10 +344,8 @@ From (
 	from Staff S
 	where @EnableWorkAnniversary='TRUE'
 		AND (S.DateEmployed IS NOT NULL AND MONTH(S.DateEmployed) = MONTH(GETDATE()))
-		AND @IsClient = 0
+		AND @IsClient = 0 and ISNULL(S.isActive,0) = 1
 	) A
 order by DAY(A.BirthDate),
 			MONTH(A.BirthDate)
-
-
 GO
