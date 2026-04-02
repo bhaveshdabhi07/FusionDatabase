@@ -4213,7 +4213,8 @@ datename(dd,dateadded)+'' ''+left(datename(mm,dateadded),3)+'' ''+datename(yyyy,
 '' @ ''+datename(hh,dateadded)+'':''+right(''0''+datename(mi,dateadded),2) as [Date Added]
 from mailbatch
 order by mailbatchid', 0, NULL, NULL, NULL, 1, 'DYLAN-LAPTOP', 'dylana')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (52, N'cv_leave', N'', N'SELECT   leaveid, 
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (52, N'cv_leave', N'', N'--CV_Leave
+SELECT   L.leaveid, 
 	LC.value as [Country],
 	LDiv.Value as [Division],
 	S.StaffNum as [Staff No.],
@@ -4227,7 +4228,7 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 	ISNULL(lp.leaveperiod, ''None'') as [Leave Period],
 	CONVERT(nvarchar, l.DateCreated, 111) as [Date Requested],
 	CONVERT(nvarchar, l.startdate, 111) as [Start Date], 
-	CONVERT(nvarchar,enddate, 111) as [End Date],
+	CONVERT(nvarchar,L.enddate, 111) as [End Date],
 	--datediff(d,l.startdate,l.enddate)+1 as [Days Booked],
 l.NoDaysTaken as [Days Booked],
 	Round(CASE 
@@ -4242,7 +4243,7 @@ l.NoDaysTaken as [Days Booked],
 	END as [Actual Work Hours],
 	''Leave Status'' = case isnull(L.isGranted,0) WHEN 0 THEN (CASE ISNULL(L.IsRejected,0) WHEN 0 THEN ''Pending'' ELSE ''Rejected'' END) ELSE ''Approved'' END, 
 	convert(varchar,DateApproved,111) as [Date Approved / Rejected],
-  [Sick Note] AS [Document],
+  EDD.[Name] AS [Document],
   [Comments],
   [Approver Comments],
   ISNULL(LJT.Value,'''') as [Designation],
@@ -4250,10 +4251,47 @@ l.NoDaysTaken as [Days Booked],
   lt.cr as [ShowCol]   
 FROM 
 (
-	SELECT convert(varchar,LeaveID) + ''#L'' as [LeaveID], UserID, LeaveTypeID, PeriodTypeID,StartDate,EndDate,NoDaysTaken,IsGranted, l.IsRejected,l.DivID, Appr1, Appr2, Appr3, DateApproved,DateCreated, l.SickNoteFileName as [Sick Note], l.Comments as [Comments], l.ApproveComments as [Approver Comments],0 as [Debit/Credit] FROM leave l
+	SELECT 
+		convert(varchar,LeaveID) + ''#L'' as [LeaveID],
+		UserID,
+		LeaveTypeID,
+		PeriodTypeID,
+		StartDate,
+		EndDate,
+		NoDaysTaken,
+		IsGranted, 
+		l.IsRejected,
+		l.DivID,
+		Appr1,
+		Appr2,
+		Appr3,
+		DateApproved,
+		DateCreated,
+		l.Comments as [Comments],
+		l.ApproveComments as [Approver Comments],
+		0 as [Debit/Credit] 
+		FROM leave l
 	UNION ALL
-	SELECT convert(varchar,LeavePayoutID) + ''#P'', StaffID, LeaveTypeID,0,
-PayoutDate,PayoutDate,-isnull(NoOfDaysPaidOut,0),1,1, -1,LastEditedBy, null,null,LastEditedDate,DateCreated,'''' as [Sick Note], '''' as [Comments], '''' as [Approver Comments],DebitOrCredit AS [Debit/Credit] FROM LeavePayout
+	SELECT 
+		convert(varchar,LeavePayoutID) + ''#P'',
+		StaffID,
+		LeaveTypeID,
+		0,
+		PayoutDate,
+		PayoutDate,
+		-isnull(NoOfDaysPaidOut,0),
+		1,
+		1,
+		-1,
+		LastEditedBy,
+		null,
+		null,
+		LastEditedDate,
+		DateCreated,
+		'''' as [Comments],
+		'''' as [Approver Comments],
+		DebitOrCredit AS [Debit/Credit] 
+		FROM LeavePayout
 ) L
 LEFT JOIN Staff S 
 	ON l.userid = S.Staffid 
@@ -4281,10 +4319,14 @@ LEFT JOIN (SELECT LookupID, Value, Class FROM Lookup WHERE Class LIKE ''jobtitle
     ON LJT.LookupID =  isnull(S.position,0)
 LEFT JOIN Lookup LLoc
 	ON LLoc.LookupID = S.HRLocation
+LEFT JOIN (SELECT MAX(EntityDocumentID) AS ID, LeaveID FROM EntityDocument GROUP BY LeaveID) ED
+	ON L.LeaveID = convert(varchar,ED.LeaveID) + ''#L'' 
+LEFT JOIN EntityDocument EDD
+	ON ED.ID = EDD.EntityDocumentID
 	
 {where}
 
-ORDER BY l.startdate', 0, '2026-02-04 15:11:01.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
+ORDER BY l.startdate', 0, '2026-03-31 10:30:54.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (53, N'cv_loadleave', N'', N'SELECT l.userid, isnull(leavetypeid,0) as leavetypeid,
  l.startdate, enddate, isnull(nodaystaken, 0) as nodaystaken, periodtypeid, leavecycle, comments ,isGranted,divid
  from leave l left join users u on l.userid = u.userid 
