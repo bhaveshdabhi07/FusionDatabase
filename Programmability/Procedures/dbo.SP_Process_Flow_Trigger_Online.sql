@@ -13,8 +13,8 @@ AS
 --Created by		:	   Bhavesh Dabhi
 --Created date      :      2021/06/24 13:10
 --Modified by		:      Bhavesh Dabhi
---Last modified     :      2025/11/07
---Comment			:	   Resolved the issue of sms process flow duplication
+--Last modified     :      2026/01/04
+--Comment			:	   Resolved the issue of send mail to Send to Client Manager in job
 
 /*
 --SP Test Params
@@ -549,8 +549,9 @@ UJT.UserID  as [AssigneeID],P.CreatedBy, UPM.UserID  as [ManagerUserID],  USR.Us
 FROM Projects P with (nolock)
 LEFT JOIN (SELECT * FROM ProjContacts ) PEC
 ON P.ProjectID = PEC.ProjectID
+left join Entity E on P.EntityID = E.EntityID
 LEFT JOIN (SELECT UserID, StaffID FROM Users) USR
-ON P.SalesRepID = USR.StaffID
+ON E.SalesConsID = USR.StaffID
 	LEFT JOIN (SELECT * FROM JobTechnician with (nolock) where IsTechnician=1) JT
 ON P.ProjectID = JT.ProjectID
 LEFT JOIN (SELECT StaffID, UserID FROM Users) UJT
