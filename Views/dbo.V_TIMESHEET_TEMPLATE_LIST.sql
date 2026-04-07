@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE View [dbo].[V_TIMESHEET_TEMPLATE_LIST] as
+CREATE   View [dbo].[V_TIMESHEET_TEMPLATE_LIST] as
 select distinct
 TimesheetTemplateID = tmtp.TimesheetTemplateID,
 tmtp.EntityID,
@@ -9,6 +9,8 @@ tmtp.ModuleID,
 tmtp.Description,
 tmtp.UserID,
 isnull(usrs.FirstName,'')+' '+isnull(usrs.Surname,'') Username,
+stf.StaffPicture,
+ISNULL(LEFT(usrs.FirstName, 1), '') + ISNULL(LEFT(usrs.Surname, 1), '') AS Initials,
 tmtp.ReferenceNo,
 prj.ProjectName,
 mod.ModuleName,
@@ -44,6 +46,8 @@ join Modules mod
 on tmtp.ModuleID = mod.ModuleID
 left join Users usrs
 on tmtp.UserID = usrs.UserId
+left join Staff stf
+on usrs.StaffID = stf.StaffID
 left join ModuleAssignees modass
 on mod.ModuleID = modass.ModuleID and modass.StaffID =  usrs.StaffID
 left join ClientActivityList clnactlst
