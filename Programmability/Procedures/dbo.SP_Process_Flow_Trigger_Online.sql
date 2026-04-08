@@ -6,15 +6,16 @@ CREATE PROCEDURE [dbo].[SP_Process_Flow_Trigger_Online]
 @TriggerID bigint,
 @TriggerField varchar(500),
 @TriggerValue varchar(4000),
-@TriggerUserID int
+@TriggerUserID int,
+@TriggerTypeID int = null
 )
 AS
 
 --Created by		:	   Bhavesh Dabhi
 --Created date      :      2021/06/24 13:10
 --Modified by		:      Bhavesh Dabhi
---Last modified     :      2026/01/04
---Comment			:	   Resolved the issue of send mail to Send to Client Manager in job
+--Last modified     :      2026/04/07
+--Comment			:	   Added TriggerTypeID parameter
 
 /*
 --SP Test Params
@@ -28,6 +29,13 @@ DECLARE @TriggerUserID as int =1
 
 --DECLARE @DocPath as varchar(8000)
 --SET @DocPath = (SELECT top 1 custValue   FROM crmSetup where [Description] = 'AccPrint' AND Variable = 'StoreDocumentPath')
+
+DECLARE @EnableJobTypeConfig varchar(50) = (select SettingValue from SystemSetting where SettingName = 'LOAD_JOBS_BASED_ON_JOB_TYPES')  
+DECLARE @enableTypeConfig bit = 0
+IF((@EnableJobTypeConfig = 'TRUE' AND @TriggerArea = 'Job'))
+BEGIN
+	set @enableTypeConfig = 1
+END
 
 DECLARE @EnableProject varchar(50)
 set @EnableProject = (select SettingValue from SystemSetting where SettingName = 'ENABLE_CUSTOMER_PROJECT_WORKCODE_SITEMANAGER')
@@ -61,7 +69,8 @@ DECLARE @Trigger as TABLE
 [City] varchar (1000),
 [Region] varchar (1000),
 [Country] Varchar (1000),
-[PostalCode] varchar (1000)
+[PostalCode] varchar (1000),
+[TriggerTypeID] int
 )
 
 /*************************************************************************************************************************************************************************
@@ -540,8 +549,8 @@ END
 --JOB
 IF (lower(@TriggerArea) = 'job' AND lower(@TriggerField) != 'job machine status')   
 BEGIN
-INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes], [Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode])
-SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
+INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[TriggerTypeID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes], [Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode])
+SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID, @TriggerTypeID,
 P.DivID, P.EntityID, PEC.EntityContactID, P.SupplierID as [SupplierID], (select TOP 1 EntityContactID from EntityContact where EntityID = P.EntityID) as [SupplierContactID],
 UJT.UserID  as [AssigneeID],P.CreatedBy, UPM.UserID  as [ManagerUserID],  USR.UserID as [ClientManagerUserID],
 'frmJobDetails', P.ProjectID  , LS.Value as [Status], LT.Value as [Type], P.ProjectName, A.[Address],
@@ -1555,10 +1564,10 @@ WHEN STN.ModuleID IS NOT NULL THEN  STN.ModuleID ELSE 0 END as ModuleID,
 isnull(PF.NotifyLinkedTicket ,0),
 PF.AllwaysEmail
 FROM @Trigger T
-JOIN ProcessFlow PF
+JOIN (select * from ProcessFlow where ((@enableTypeConfig = 1 AND @TriggerField = 'Status' AND TriggerTypeID = @TriggerTypeID) OR TriggerTypeID IS NULL)) PF
 ON T.TriggerArea = PF.TriggerArea
 and T.TriggerField = PF.Triggerfield
-AND (ISNULL(PF.TriggerValue,'') = '' OR T.TriggerValue = PF.TriggerValue)
+AND (ISNULL(PF.TriggerValue,'') = '' OR (T.TriggerValue = PF.TriggerValue))
 AND (T.DivisionID = PF.DivisionID OR PF.DivisionID = 0)
 LEFT JOIN (SELECT * FROM DocumentTemplate where TemplateType = 6) DT
 ON PF.EmailTemplateID = DT.ID

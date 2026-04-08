@@ -59,8 +59,13 @@
   [SendToUser5] [bit] NULL DEFAULT (0),
   [IsNotificationToUser] [bit] NOT NULL DEFAULT (0),
   [SendToLinkedStaff] [bit] NOT NULL DEFAULT (0),
+  [TriggerTypeID] [int] NULL,
   CONSTRAINT [PK_ProcessFlow] PRIMARY KEY CLUSTERED ([ProcessFlowID])
 )
 ON [PRIMARY]
 TEXTIMAGE_ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[ProcessFlow]
+  ADD CONSTRAINT [FK_ProcessFlow_Lookup_TypeID] FOREIGN KEY ([TriggerTypeID]) REFERENCES [dbo].[Lookup] ([LookupID])
 GO
