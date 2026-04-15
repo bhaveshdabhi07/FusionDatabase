@@ -1,6 +1,11 @@
-﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
+﻿USE [Fusion_BritelinkMCT_UAT]
 GO
-CREATE PROCEDURE [dbo].[GET_AUTOCOMPLETE_COMPANIES]
+/****** Object:  StoredProcedure [dbo].[GET_AUTOCOMPLETE_COMPANIES]    Script Date: 4/15/2026 8:07:12 AM ******/
+SET ANSI_NULLS ON
+GO
+SET QUOTED_IDENTIFIER ON
+GO
+create or ALTER  PROCEDURE [dbo].[GET_AUTOCOMPLETE_COMPANIES1]
 @IsAdmin BIT,
 @DisplayInactive BIT,
 @NotDisplaySuppliers BIT,
@@ -16,12 +21,27 @@ AS
 /***************************************************************************
 Created by        :     
 Created date      :     
-Last modified by  :     Mubin Saiyed
-Last modified     :     2021/02/22
-Comments		  :     Added taxtype name
+Last modified by  :     Jarod Hardouin
+Last modified     :     2026/04/15
+Comments		  :     Improved performance
 ***************************************************************************/
 
 Begin
+
+--
+--declare @IsAdmin BIT = 1
+--declare @DisplayInactive BIT = 0
+--declare @NotDisplaySuppliers BIT = 0
+--declare @IsSupplier BIT = 0
+--declare @UserID INT = 117
+--declare @SearchTerm VARCHAR(500) = ' '
+--declare @FilterClientsForSR BIT = 0
+--declare @ApplyHoldingCompanyFilter BIT = 0
+--declare @Length INT=100
+--DECLARE @DivisionIDs TABLE (ID INT);
+
+
+
 DECLARE @countdiv int = (select count(ID) from @DivisionIDs);
 
 DECLARE @StaffID int
@@ -32,6 +52,27 @@ Declare @EntityIDs Table
 (
   EntityID int
 )
+
+Declare @DivisionFilteredEntityIdsTable Table
+(
+	EntityId int
+)
+
+if(@IsAdmin <> 1)
+BEGIN
+	Insert into @DivisionFilteredEntityIdsTable
+	Select 
+		ed.EntityID
+	from 
+		UserDivisions  ud
+		left join EntityDivision ed
+			on ud.DivisionID = ed.DivisionID
+	where 
+		UserID = @UserID
+		and ed.EntityDivisionID is not null
+	group by
+		ed.EntityID
+END
 
 IF(@ApplyHoldingCompanyFilter = 1)
 BEGIN
@@ -58,25 +99,22 @@ BEGIN
     SELECT ClientID FROM UserClientMapping WHERE UserID = @UserID;
 END;
 
-;WITH CompanyBase AS
-(
-    SELECT 
-        DISTINCT
-        e.EntityID AS ID,
-        e.Company AS [Name],
-        e.PriceListID,
-        e.accountnum,
-        e.TaxTypeID,
-        act.TaxTypeName
+SELECT top (@Length)
+	e.EntityID as ID, 
+	e.Company AS [Name], 
+	e.PriceListID, 
+	e.accountnum, 
+	e.TaxTypeID, 
+	act.TaxTypeName
+
     FROM Entity e
     LEFT JOIN AccTaxType act ON e.TaxTypeID = act.TaxTypeID
-    LEFT JOIN EntityDivision ed ON e.EntityID = ed.EntityID
-    LEFT JOIN UserDivisions ud ON ed.DivisionID = ud.DivisionID
+	LEFT JOIN @DivisionFilteredEntityIdsTable entDivTable on e.EntityID = entDivTable.EntityId
     LEFT JOIN @tblEntityIDs UCM ON e.EntityID = UCM.EntityID
     WHERE e.Company IS NOT NULL
       AND (
             @IsAdmin = 1 
-            OR (ud.UserID = @UserID)
+            OR (entDivTable.EntityId is not null)
           )
       AND e.InActive = (CASE WHEN @DisplayInactive = 1 THEN e.InActive ELSE 0 END)
       AND (@IsSupplier = 1 OR (ISNULL(e.IsSupplier,0) = (CASE WHEN @NotDisplaySuppliers = 1 THEN 0 ELSE ISNULL(e.IsSupplier,0) END)))
@@ -103,17 +141,6 @@ END;
             OR @IsClientUser != 1 
             OR (UCM.EntityID IS NOT NULL)
           )
-),
-CompanyList AS
-(
-    SELECT *,
-           ROW_NUMBER() OVER (ORDER BY [Name]) AS RowNum
-    FROM CompanyBase
-)
-SELECT 
-       ID, [Name], PriceListID, accountnum, TaxTypeID, TaxTypeName
-FROM CompanyList
-WHERE (@Length = -1 OR RowNum <= @Length)
-ORDER BY [Name];
+	ORDER BY 
+		e.Company
 END
-GO
