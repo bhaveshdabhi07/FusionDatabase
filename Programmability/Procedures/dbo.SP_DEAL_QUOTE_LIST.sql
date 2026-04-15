@@ -13,9 +13,9 @@ CREATE PROCEDURE [dbo].[SP_DEAL_QUOTE_LIST](
 AS 
 --Created by : Mubin Saiyed
 --Created date : 2019/07/26
---Modified by : 
---Last modified : 
---Comments    : 
+--Modified by : Hemendra 
+--Last modified :  2026/04/15
+--Comments    :  Removed Status condition for Quoute
 BEGIN
 
 if @Length = -1 Set @Length = 9223372036854775807 
@@ -288,7 +288,7 @@ on qtmaster.B2BDealerContactID = dcc.DealerContactID
 left join (select * from Projects where isJob = 1) p
 on qtmaster.ProjectID = p.ProjectID
 where ISNULL(qtmaster.Archived,0) = 0 AND
-QStatus.Class = 'QuoteStatus' AND QStatus.Value='Completed' and
+QStatus.Class = 'QuoteStatus' AND 
 (@HideQuoteType = 0 OR (ISNULL(qtmaster.QuoteType,2) != @HideQuoteType))
 and (@EntityIDs is null or @EntityIDs = '' OR CharIndex(',' + convert(varchar,qtmaster.EntityID ) +',' ,  ',' + @EntityIDs + ',') > 0) 
 AND ((
