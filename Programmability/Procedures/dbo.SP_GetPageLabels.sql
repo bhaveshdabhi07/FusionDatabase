@@ -11,8 +11,8 @@ AS
 --created date  : fuck knows  
 --created by    :   
 --modified by   : Bhavesh Dabhi 
---date modified : 2025/07/07   
---Comments		: Removed unused column
+--date modified : 2026/04/16   
+--Comments		: Added Data Change and Fire SP code
  
  SELECT iif(value='',null,value) ModulePage into #Pages FROM STRING_SPLIT(@Pages,',')
 DECLARE @EnableJobTypeConfig varchar(50) = (select SettingValue from SystemSetting where SettingName = 'LOAD_JOBS_BASED_ON_JOB_TYPES')  
@@ -49,12 +49,18 @@ select
  lbl.UserModuleID,
  ISNULL(lp.IsAuditTrail,0) as isAuditTrail,
  lp.HelpInfo,
- lp.BGColor
+ lp.BGColor,
+ ISNULL(lp.IsDataChange,0) as IsDataChange,
+ ISNULL(lp.IsFireSP,0) as IsFireSP,
+ lm.SPName,
+ lm.ParamName
 from OnlineLabelSetup lbl  
 left join OnlineLabelSetupPermission lp  
  on lbl.LabelID = lp.LabelID  
   AND lp.UserLevelID = @UserLevelID  
   AND ((@TypeID IS NULL AND lp.TypeID IS NULL) OR (@TypeID IS NOT NULL AND lp.TypeID = @TypeID))  
+left join OnlineLabelSetupMapping lm  
+ on lp.LabelPermissionId = lm.LabelPermissionId  
 left join LabelControlPositionMapping lc   
  on lbl.LabelID = lc.LabelID  
   AND lc.UserLevelID = @UserLevelID  

@@ -7,6 +7,7 @@
   [OldValue] [varchar](5000) NULL,
   [NewValue] [varchar](5000) NULL,
   [DateModified] [datetime] NOT NULL,
+  [Comments] [varchar](800) NULL,
   PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
@@ -17,7 +18,7 @@ ALTER TABLE [dbo].[OnlineAuditLog]
 GO
 
 ALTER TABLE [dbo].[OnlineAuditLog]
-  ADD CONSTRAINT [FK__OnlineAud__UserI__7D128946] FOREIGN KEY ([UserID]) REFERENCES [dbo].[Users] ([UserID])
+  ADD FOREIGN KEY ([UserID]) REFERENCES [dbo].[Users] ([UserID])
 GO
 
 ALTER TABLE [dbo].[OnlineAuditLog]

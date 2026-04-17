@@ -16,8 +16,8 @@ AS
 Created by        :  Bhavesh Dabhi  
 Created date      :  23/07/2024
 Last modified by  :  Bhavesh Dabhi 
-Last modified     :  01/10/2025
-Comments		  :  Resolved the Type Condition issue
+Last modified     :  16/04/2026
+Comments		  :  Added comments in audit log
 ***************************************************************************/
 
 if @Length = -1 Set @Length = 2147483647   
@@ -43,7 +43,8 @@ oal.DateModified,
 oal.LabelID,
 ISNULL(olsp.LableDescription,ols.LabelName) as LabelName,
 ISNULL(u.FirstName,'') + ISNULL(' ' + u.Surname,'') as ModifiedBy,
-s.StaffPicture as ModifiedByPicture
+s.StaffPicture as ModifiedByPicture,
+oal.Comments
 from OnlineAuditLog oal
 join (select UserModuleId,ModuleName from UserModule where ISNULL(IsCRMApp,0) = 0) um on oal.UserModuleID = um.UserModuleId
 join OnlineLabelSetup ols on oal.LabelID = ols.LabelID

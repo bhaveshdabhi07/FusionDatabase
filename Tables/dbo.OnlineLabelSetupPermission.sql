@@ -11,6 +11,8 @@
   [HelpInfo] [varchar](max) NULL,
   [IsAuditTrail] [bit] NULL,
   [BGColor] [varchar](20) NULL,
+  [IsDataChange] [bit] NOT NULL DEFAULT (0),
+  [IsFireSP] [bit] NOT NULL DEFAULT (0),
   CONSTRAINT [PK_OnlineLabelSetupPermission] PRIMARY KEY CLUSTERED ([LabelPermissionId])
 )
 ON [PRIMARY]
