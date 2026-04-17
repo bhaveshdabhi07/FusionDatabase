@@ -68,7 +68,10 @@ WHERE md.ProjectID = @ProjectId
 AND (
     ISNULL(@Search,'') = '' 
     OR (
-        (ISNULL(l.Value,'') + ' - ' + md.ModuleName LIKE '%' + @Search + '%')
+        (
+            (@DisplayGroup = 'TRUE' AND ISNULL(l.Value,'') + ' - ' + md.ModuleName LIKE '%' + @Search + '%')
+            OR (@DisplayGroup <> 'TRUE' AND md.ModuleName LIKE '%' + @Search + '%')
+        )
         OR lstatus.Value LIKE '%' + @Search + '%'
     )
 )
