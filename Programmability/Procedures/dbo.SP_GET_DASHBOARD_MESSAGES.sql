@@ -149,7 +149,7 @@ From (
 		AND S.BirthDate IS NOT NULL  
 		AND DATEPART(month,S.BirthDate) = DATEPART(month,GETDATE())  
 		AND ((@FilterByDivision = 'TRUE' AND UD.UserDivisionID IS NOT NULL) OR @FilterByDivision != 'TRUE')  
-		AND @IsClient = 0
+		AND @IsClient = 0 
 	) A
 Order By A.RANK, A.[Day], A.StaffName
 

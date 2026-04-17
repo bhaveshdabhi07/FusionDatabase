@@ -4213,7 +4213,8 @@ datename(dd,dateadded)+'' ''+left(datename(mm,dateadded),3)+'' ''+datename(yyyy,
 '' @ ''+datename(hh,dateadded)+'':''+right(''0''+datename(mi,dateadded),2) as [Date Added]
 from mailbatch
 order by mailbatchid', 0, NULL, NULL, NULL, 1, 'DYLAN-LAPTOP', 'dylana')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (52, N'cv_leave', N'', N'SELECT   leaveid, 
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (52, N'cv_leave', N'', N'--CV_Leave
+SELECT   L.leaveid, 
 	LC.value as [Country],
 	LDiv.Value as [Division],
 	S.StaffNum as [Staff No.],
@@ -4227,7 +4228,7 @@ INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Ex
 	ISNULL(lp.leaveperiod, ''None'') as [Leave Period],
 	CONVERT(nvarchar, l.DateCreated, 111) as [Date Requested],
 	CONVERT(nvarchar, l.startdate, 111) as [Start Date], 
-	CONVERT(nvarchar,enddate, 111) as [End Date],
+	CONVERT(nvarchar,L.enddate, 111) as [End Date],
 	--datediff(d,l.startdate,l.enddate)+1 as [Days Booked],
 l.NoDaysTaken as [Days Booked],
 	Round(CASE 
@@ -4242,7 +4243,7 @@ l.NoDaysTaken as [Days Booked],
 	END as [Actual Work Hours],
 	''Leave Status'' = case isnull(L.isGranted,0) WHEN 0 THEN (CASE ISNULL(L.IsRejected,0) WHEN 0 THEN ''Pending'' ELSE ''Rejected'' END) ELSE ''Approved'' END, 
 	convert(varchar,DateApproved,111) as [Date Approved / Rejected],
-  [Sick Note] AS [Document],
+  EDD.[Name] AS [Document],
   [Comments],
   [Approver Comments],
   ISNULL(LJT.Value,'''') as [Designation],
@@ -4250,10 +4251,47 @@ l.NoDaysTaken as [Days Booked],
   lt.cr as [ShowCol]   
 FROM 
 (
-	SELECT convert(varchar,LeaveID) + ''#L'' as [LeaveID], UserID, LeaveTypeID, PeriodTypeID,StartDate,EndDate,NoDaysTaken,IsGranted, l.IsRejected,l.DivID, Appr1, Appr2, Appr3, DateApproved,DateCreated, l.SickNoteFileName as [Sick Note], l.Comments as [Comments], l.ApproveComments as [Approver Comments],0 as [Debit/Credit] FROM leave l
+	SELECT 
+		convert(varchar,LeaveID) + ''#L'' as [LeaveID],
+		UserID,
+		LeaveTypeID,
+		PeriodTypeID,
+		StartDate,
+		EndDate,
+		NoDaysTaken,
+		IsGranted, 
+		l.IsRejected,
+		l.DivID,
+		Appr1,
+		Appr2,
+		Appr3,
+		DateApproved,
+		DateCreated,
+		l.Comments as [Comments],
+		l.ApproveComments as [Approver Comments],
+		0 as [Debit/Credit] 
+		FROM leave l
 	UNION ALL
-	SELECT convert(varchar,LeavePayoutID) + ''#P'', StaffID, LeaveTypeID,0,
-PayoutDate,PayoutDate,-isnull(NoOfDaysPaidOut,0),1,1, -1,LastEditedBy, null,null,LastEditedDate,DateCreated,'''' as [Sick Note], '''' as [Comments], '''' as [Approver Comments],DebitOrCredit AS [Debit/Credit] FROM LeavePayout
+	SELECT 
+		convert(varchar,LeavePayoutID) + ''#P'',
+		StaffID,
+		LeaveTypeID,
+		0,
+		PayoutDate,
+		PayoutDate,
+		-isnull(NoOfDaysPaidOut,0),
+		1,
+		1,
+		-1,
+		LastEditedBy,
+		null,
+		null,
+		LastEditedDate,
+		DateCreated,
+		'''' as [Comments],
+		'''' as [Approver Comments],
+		DebitOrCredit AS [Debit/Credit] 
+		FROM LeavePayout
 ) L
 LEFT JOIN Staff S 
 	ON l.userid = S.Staffid 
@@ -4281,10 +4319,14 @@ LEFT JOIN (SELECT LookupID, Value, Class FROM Lookup WHERE Class LIKE ''jobtitle
     ON LJT.LookupID =  isnull(S.position,0)
 LEFT JOIN Lookup LLoc
 	ON LLoc.LookupID = S.HRLocation
+LEFT JOIN (SELECT MAX(EntityDocumentID) AS ID, LeaveID FROM EntityDocument GROUP BY LeaveID) ED
+	ON L.LeaveID = convert(varchar,ED.LeaveID) + ''#L'' 
+LEFT JOIN EntityDocument EDD
+	ON ED.ID = EDD.EntityDocumentID
 	
 {where}
 
-ORDER BY l.startdate', 0, '2026-02-04 15:11:01.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
+ORDER BY l.startdate', 0, '2026-03-31 10:30:54.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (53, N'cv_loadleave', N'', N'SELECT l.userid, isnull(leavetypeid,0) as leavetypeid,
  l.startdate, enddate, isnull(nodaystaken, 0) as nodaystaken, periodtypeid, leavecycle, comments ,isGranted,divid
  from leave l left join users u on l.userid = u.userid 
@@ -11409,6 +11451,9 @@ SELECT
    ,CONVERT(VARCHAR, A.StartDate, 111) AS [Billing Start Date]
    ,CONVERT(VARCHAR, A.EndDate, 111) AS [Billing End Date]
    ,CONVERT(VARCHAR, A.FollowUpDate, 111) AS [Follow-Up Date]
+   ,CONVERT(VARCHAR, A.ReminderStartDate, 111) AS [Reminder Start Date]
+   ,CONVERT(VARCHAR, A.ReminderEndDate, 111) AS [Reminder End Date]
+   ,A.ReminderInterval as [Reminder Interval]
    ,CONVERT(VARCHAR, A.Created, 111) AS [Created]
    ,CONVERT(VARCHAR, [A].[Doc. Date], 111) AS [Billing Day]
    ,[A].[Status]
@@ -11451,7 +11496,10 @@ FROM	(
 		DM.OCInterval,
 		InvoiceTypeID,
 		RuleID,
-		DM.FollowUpDate
+		DM.FollowUpDate,
+		MBR.ReminderStartDate,
+		MBR.ReminderEndDate,
+		MBR.ReminderInterval
 		FROM BILLING_MASTER DM
 		LEFT JOIN ( SELECT DocID ,SUM(PriceEx * Qty * ((100 - ISNULL(DiscPerc, 0)) / 100)) AS [Total Ex. VAT],
 					SUM(PriceEx * Qty * ((100 - ISNULL(DiscPerc, 0)) / 100) * (ISNULL(Tax, 0) / 100 + 1)) AS [Total Incl. VAT],
@@ -11465,6 +11513,8 @@ FROM	(
 			ON DM.DocID = SD.DocID
 		LEFT JOIN (SELECT ProjectID,ProjectName FROM Projects) P
 			ON DM.ProjectID = P.ProjectID
+		LEFT JOIN _MasterReminderRange MBR
+			ON DM.DocID = MBR.DocID AND MBR.DocType = ''MultiBilling''
 		WHERE ISNULL(DM.IsCreditor, 0) = 0
 	) A
 LEFT JOIN (SELECT UserID ,ISNULL(Firstname, '''') + '' '' + ISNULL(Surname, '''') AS [Consultant] FROM Users) U
@@ -11490,7 +11540,7 @@ LEFT JOIN Lookup LIT
 LEFT JOIN (SELECT EntityContactID ,ISNULL(Firstname, '''') + '' '' + ISNULL(Surname, '''') AS [Contact] FROM EntityContact) ECon ON ECon.EntityContactID = A.AttentionOf
 {where}
 
-ORDER BY A.DocID DESC', 0, '2026-01-06 21:18:56.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+ORDER BY A.DocID DESC', 0, '2026-03-17 11:20:29.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (277, N'cv_Project_Budget', N'', N'SELECT BudgetID, DocType as [Type], Company as [Supplier], convert(varchar,year(buddate))  + ''/'' + convert(varchar,month(buddate)) as [Date] ,
 STK.StockDescription as [Item], convert(varchar,cast(case when DocType = ''Expense'' then -1 else 1 End *  TotalSellingPriceEx as money),1) as [Total Ex.], 
 convert(varchar,cast(isnull(CostPriceEx,0) * qty as money),1) as [C.O.S.]
@@ -21807,14 +21857,14 @@ UPDATE @TempMat SET Prefix = Prefix + '' ''
 		LEFT JOIN (SELECT stockID, [Weight] / 1000 as [Weight], SoldBy, IsSplittable  FROM accStock)  STK
 			ON MM.StockID = STK.StockID 
 		LEFT JOIN AccStock_Dep Dep 
-			ON Dep.DepStockID = STK.StockID 
+			ON Dep.AccStock_DepID = MM.AccStock_DepID 
 		LEFT JOIN Lookup LSB
 			ON STK.SoldBy = LSB.LookupID
 		WHERE GMM.LineID <> 0
 	) A
 
 SET NOCOUNT  OFF
-SET Ansi_Warnings ON', 0, '2026-02-10 14:34:06.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
+SET Ansi_Warnings ON', 0, '2026-03-06 15:17:53.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (418, N'cv_Acc_Print_Manufacture_Consolidated', N'', N'DECLARE @DocID as bigint
 Set @DocID = {docid}
 
@@ -39276,21 +39326,21 @@ ELSE
 DROP TABLE #TEMPTABLE
 SET NOCOUNT OFF
 ', 0, '2025-09-22 11:58:16.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (702, N'cv_Acc_Calc_Component_Cost', N'', N'DECLARE @DocID as integer
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (702, N'cv_Acc_Calc_Component_Cost', N'', N'--cv_Acc_Calc_Component_Cost
+DECLARE @DocID as integer
 DECLARE @AdjustSellingPrice as integer
 SET @DocID =  {docid}
 SET @AdjustSellingPrice = isnull((SELECT top 1 selected FROM CrmSetup where Description like ''AccValid'' AND Variable like ''SellingPriceFromComponents'' ),0)
 
 UPDATE {tablename}
-SET CostPriceEx = round(LC,2),
-PriceEx = round(CASE WHEN @AdjustSellingPrice = 1 THEN LCP ELSE LC * CASE WHEN (isnull(DM.MarkupPerc,0) /100 + 1) < 1 then 1 ELSE (isnull(DM.MarkupPerc,0) /100 + 1) * (isnull(DM.WastePerc,0) /100 + 1) END END,2),
-MarkupPerc = 100 * ( ((CASE WHEN @AdjustSellingPrice = 1 THEN LCP ELSE LC * CASE WHEN (isnull(DM.MarkupPerc,0) /100 + 1) < 1 then 1 ELSE (isnull(DM.MarkupPerc,0) /100 + 1) * (isnull(DM.WastePerc,0) /100 + 1) END END) / (CASE WHEN LC > 0 THEN LC ELSE 1 END)) - 1)
+SET CostPriceEx = ISNULL(round(LC,2),CostPriceEx),
+PriceEx = ISNULL(round(CASE WHEN @AdjustSellingPrice = 1 THEN LCP ELSE LC * CASE WHEN (isnull(DM.MarkupPerc,0) /100 + 1) < 1 then 1 ELSE (isnull(DM.MarkupPerc,0) /100 + 1) * (isnull(DM.WastePerc,0) /100 + 1) END END,2),PriceEx),
+MarkupPerc = ISNULL(100 * ( ((CASE WHEN @AdjustSellingPrice = 1 THEN LCP ELSE LC * CASE WHEN (isnull(DM.MarkupPerc,0) /100 + 1) < 1 then 1 ELSE (isnull(DM.MarkupPerc,0) /100 + 1) * (isnull(DM.WastePerc,0) /100 + 1) END END) / (CASE WHEN LC > 0 THEN LC ELSE 1 END)) - 1),MarkupPerc)
 FROM {tablename} DM
 LEFT JOIN (SELECT isnull(ComponentOfLineID,0) as [LineID], Sum(isnull(CostPriceEx,0) * isnull(qty,0))  as [LC], Sum(isnull(PriceEx,0) * isnull(qty,0))  as [LCP]  FROM  {tablename} WHERE DocID = @Docid Group by ComponentOfLineID) DD
 ON DM.LineID = DD.LineID
 WHERE DocID = @DocID
-AND isnull(UseLandedCost,0) = 1
-', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
+AND isnull(UseLandedCost,0) = 1', 0, '2026-03-06 11:24:52.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (703, N'cv_Acc_Check_Over_Dispatched', N'', N'--cv_Acc_Check_Over_Dispatched
 SELECT
 	DD.StockId,
@@ -69726,11 +69776,11 @@ SELECT
 	Round(Sum(isnull(BonusLeaveAccrued,0)) - Sum(isnull(BonusLeaveDayTaken,0)),2) as [Bonus Leave Remaining],
 
 	Round(Sum(isnull(StatLeaveAccrued,0)),2) as [Statutory Leave Accrued],
-	Round(Sum(isnull(S.StatLeaveDayTaken,0) + isnull(S.StatLeaveDayPending,0)),2) as [Statutory Leave Days Taken],
-	Round(Sum(isnull(StatLeaveAccrued,0) - isnull(StatLeaveDayTaken,0) + isnull(StatCarryOverLeave,0) + isnull(S.StatLeaveDayReset,0) + isnull(S.StatLeaveDayPending,0)),2) as [Statutory Leave Remaining],
+	Round(Sum(isnull(S.StatLeaveDayTaken,0)),2) as [Statutory Leave Days Taken],
+	Round(Sum(isnull(StatLeaveAccrued,0) - isnull(StatLeaveDayTaken,0) + isnull(StatCarryOverLeave,0) + isnull(S.StatLeaveDayReset,0)),2) as [Statutory Leave Remaining],
 	Round(Sum(isnull(NonStatLeaveAccrued,0)),2) as [Non-Statutory Leave Accrued],
-	Round(Sum(isnull(S.NonStatLeaveDayTaken,0) + isnull(S.StatLeaveDayPending,0)),2) as [Non-Statutory Leave Days Taken],
-	Round(Sum(isnull(NonStatLeaveAccrued,0) - isnull(NonStatLeaveDayTaken,0) + isnull(S.NonStatCarryOverLeave,0) + isnull(S.NonStatLeaveDayReset,0) + isnull(S.NonStatLeaveDayPending,0)),2) as [Non-Statutory Leave Remaining]
+	Round(Sum(isnull(S.NonStatLeaveDayTaken,0)),2) as [Non-Statutory Leave Days Taken],
+	Round(Sum(isnull(NonStatLeaveAccrued,0) - isnull(NonStatLeaveDayTaken,0) + isnull(S.NonStatCarryOverLeave,0) + isnull(S.NonStatLeaveDayReset,0)),2) as [Non-Statutory Leave Remaining]
 
 FROM #Staff S
 LEFT JOIN (SELECT StaffID, max(LeaveprofileID) as [LeaveprofileID] FROM #Staff WHERE @Date Between AnnualCycleStart and AnnualCycleEnd  GROUP BY  StaffID) SLP	--< Gets the latest leave profile for the date in question
@@ -69771,7 +69821,7 @@ GROUP BY
 	LP.StudyLeave , 
 	LP.OverTimeLeave 
 {having}
-', 0, '2023-09-21 16:19:00.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
+', 0, '2026-03-03 18:01:45.000', 0, 0, 1, 'FUSIONDEV', 'Administrator')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1178, N'cv_JobAddressDefault', N'', N'SELECT TOP 1
   JA.ProjectID,
   JA.AddressType,
@@ -123244,6 +123294,93 @@ FROM
 	AND @ShowComponents = 1
 	--Grouping here so that there are not duplicates if the same stock item appears more than once.
     --GROUP BY SC.SerialNumber
+
+	UNION ALL
+
+	--Dispatch note with no prev doc Serial numbers
+	SELECT 
+	(DD.Rank) as [LineRank],
+	(DD.LineId), 
+	'''' as [Bin],
+	'''' as [Code],
+	''S/N: '' + SC.SerialNumber as [Description],
+	'''',  
+	--isnull(U.firstname,'''') + '' '' + isnull(U.Surname,'''') AS  [Sales Consultant],
+	--EZ.ZoneName AS [Zone],
+	'''' AS [GL Code],
+	'''' AS [GL],
+	'''' as [Comments],
+	'''' as [Container],
+	'''' as [ShortContainer],
+	'''' as [Repeat],
+	'''' as [Qty on SO], 
+	'''' as [Qty on Back Order], 
+	'''' as [Qty], 
+	'''' AS [Qty Dispatched],
+	'''' AS [Qty Variance],
+	'''' as [Qty&UOM], 
+	'''' as [SplitQty], 
+    '''' as [SplitLength], 
+	'''' as [SplitWidth], 
+	'''' as [SplitHeight], 
+    '''' as [PriorDocQty],
+    '''' as [Cost Price],
+	'''' as [Price Ex. VAT],
+	'''' as [Price Ex. - Discount],
+	'''' as [VAT], 
+	'''' as [Price Incl. VAT],
+	'''' as [Total Ex. VAT],
+	'''' as [Total VAT],
+	'''' as [Total Ex. - Discount],
+	'''' as [Total Incl],
+	'''' as [Discount%],
+	'''' as [Handling%],
+	'''' as [VAT%],
+	'''' as [Discount],
+	'''' as [TotalDiscount],
+	'''' as [Handling],
+	'''' as [Total Handling],
+	'''' as [Wastage],
+	'''' as [Barcode],
+	'''' as [Batch],
+	'''' as [Expiry Date],
+	'''' as [Sold In],
+	(CASE WHEN isnull(DD.ComponentOfLineID ,0) = 0 then DD.LineID ELSE  ComponentOfLineID END) as [Rank],
+	''S/N: '' + SC.SerialNumber as [CommentsInsteadOFDescription],  
+	'''' as [Waybill Number],
+	'''' as [Project],
+	'''' As [Rental Start Date],
+	'''' As [Rental End Date],
+	'''' as [Group Name],
+	'''' as [Multi-Billing Contact],
+	'''' as [Multi-Billing Line Other1],
+	'''' as [Multi-Billing Line Other2],
+	'''' as [Multi-Billing Line Other3],
+	'''' as [Markup%],
+	'''' as [Markup Amt],
+	'''' as [Report Category],
+	'''' AS [Asset],
+	'''' as [ETA Date],
+	'''' as [Unit Weight (Kg)],
+	'''' as [Weight (Kg)],
+	'''' as [Unit Weight],
+	'''' as [Weight],
+	''  '' AS [Size],
+	''  '' AS [Checked],
+	'''' as [Blank],
+		DD.SerialNumber
+	FROM DEBTOR_DETAIL DD
+	LEFT JOIN (SELECT DocID , DocType, PreviousDocID, SalesRepID, EntityID  FROM DEBTOR_MASTER ) DM
+	ON DD.DocID = DM.DocID 
+	LEFT JOIN (SELECT SC.StockID, SC.DocID, SC.DocType, SC.LineID, SC.SerialNumber, Sc.ContainerID, DD.Rank  FROM AccStockControl SC LEFT JOIN DEBTOR_DETAIL DD ON SC.LineID = DD.LineId  WHERE isnull(SC.SerialNumber,'''') <> '''') SC
+	ON DM.DocID = SC.DocID AND  DM.docType = SC.DocType AND DD.StockID = SC.StockID  AND DD.ContainerID = SC.ContainerID AND isNull(DD.Rank,0) = isNull(SC.Rank ,0)
+	WHERE DD.DocID = @docid
+	AND DM.DocType = ''Dispatch Note''
+	AND DM.PreviousDocID IS NULL
+	AND SC.LineID is not null
+	AND @ShowComponents = 1
+	--Grouping here so that there are not duplicates if the same stock item appears more than once.
+    --GROUP BY SC.SerialNumber
     
 	UNION ALL
 
@@ -123407,7 +123544,7 @@ END
 
 
 DROP TABLE #Temp
-SET NoCount OFF', 0, '2026-02-13 09:49:02.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
+SET NoCount OFF', 0, '2026-03-10 09:36:54.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1698, N'cv_Acc_RPT_JobReconExpenseClaims', N'', N'--cv_Acc_RPT_JobReconExpenseClaims
 SET ANSI_WARNINGS OFF
 SET NOCOUNT ON
@@ -133080,21 +133217,24 @@ ON CD.ContainerId = LLC.LinkLookupID
 {where}
 
 ORDER BY CD.LineNum,SHPC.ContainerNo,CD.Pagenum', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1770, N'cv_Acc_Debtor_Doc_Quantities', N'', N'
-
-SELECT A.StockID,A.StockCode,A.StockDescription, A.ContainerID, sum(isnull(SOQty,0)) as [SOQty], sum(isnull(InvQty,0)) as [InvQty], sum(isnull(DNQty,0)) as [DNQty],
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1770, N'cv_Acc_Debtor_Doc_Quantities', N'', N'--cv_Acc_Debtor_Doc_Quantities
+--Johan 2026-03-23 -- Added Credit Notes in order to allow Invoices to complete without over invoicing the SO if the previous Invoice was credited. 
+--Functionality is still HIGHLY experimently!
+SELECT A.StockID,A.StockCode,A.StockDescription, A.ContainerID, sum(isnull(SOQty,0)) as [SOQty], sum(isnull(InvQty,0)) as [InvQty], sum(isnull(DNQty,0)) as [DNQty], sum(isnull(CNQty,0)) as [CNQty],
 isnull(STK.IsTangible ,0) as [IsTangible]
 FROM 
 (
-	SELECT StockID,StockCode,StockDescription, ContainerID, Qty as [SOQty], 0 as [InvQty], 0 as [DNQty] FROM DEBTOR_DETAIL DD WHERE isnull(ComponentOfLineID,0) = 0  AND DocID in ({sodocs}) 
+	SELECT StockID,StockCode,StockDescription, ContainerID, Qty as [SOQty], 0 as [InvQty], 0 as [DNQty], 0 as [CNQty] FROM DEBTOR_DETAIL DD WHERE isnull(ComponentOfLineID,0) = 0  AND DocID in ({sodocs}) 
 	UNION ALL
-	SELECT StockID,StockCode,StockDescription, ContainerID, 0 as [SOQty], Qty as [InvQty], 0 as [DNQty] FROM DEBTOR_DETAIL DD WHERE isnull(ComponentOfLineID,0) = 0  AND DocID in ({invdocs}) 
+	SELECT StockID,StockCode,StockDescription, ContainerID, 0 as [SOQty], Qty as [InvQty], 0 as [DNQty], 0 as [CNQty] FROM DEBTOR_DETAIL DD WHERE isnull(ComponentOfLineID,0) = 0  AND DocID in ({invdocs}) 
 	UNION ALL
-	SELECT StockID,StockCode,StockDescription, ContainerID, 0 as [SOQty], 0 as [InvQty], Qty as [DNQty] FROM DEBTOR_DETAIL DD WHERE isnull(ComponentOfLineID,0) = 0  AND DocID in ({dndocs}) 
+	SELECT StockID,StockCode,StockDescription, ContainerID, 0 as [SOQty], 0 as [InvQty], Qty as [DNQty], 0 as [CNQty] FROM DEBTOR_DETAIL DD WHERE isnull(ComponentOfLineID,0) = 0  AND DocID in ({dndocs}) 
+	UNION ALL
+	SELECT StockID,StockCode,StockDescription, ContainerID, 0 as [SOQty], 0 as [InvQty], 0 as [DNQty], Qty as [CNQty] FROM DEBTOR_DETAIL DD WHERE isnull(ComponentOfLineID,0) = 0  AND DocID in ({cndocs}) 
 ) A
 LEFT JOIN (SELECT StockID, IsTangible FROM AccStock) STK 
 	ON A.StockID = STK.StockID
-Group By A.StockID, A.ContainerID,isnull(STK.IsTangible ,0), A.StockCode, A.StockDescription ', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
+Group By A.StockID, A.ContainerID,isnull(STK.IsTangible ,0), A.StockCode, A.StockDescription ', 0, '2026-03-23 10:43:08.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1771, N'cv_Acc_Debtor_Doc_Uninvoiced_Intangibles', N'', N'
 INSERT INTO DEBTOR_DETAIL (DocID, Qty,StockID, StockCode, StockDescription, PriceCategoryID, CostPriceEx, PriceEx, DiscPerc, TaxTypeID , Tax , MarkupPerc, WastePerc, Comments, ContainerID, GroupName, SupplierID, ClientID, ProjectID, ReportCategoryID, JobDepartmentID, AssetID, DivisionID,Rank)
 
@@ -133590,7 +133730,7 @@ LEFT JOIN (
 AND OPTt.DepStockID = DD.StockID
 Where DD.DocID = @DocID
 and isnull(SP.PriceFromDocTotals,0) = 1', 0, NULL, NULL, 0, 1, 'DYLAN-LAPTOP', 'dylana')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1777, N'UPDATE_OPTIONS', N'', N'
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1777, N'UPDATE_OPTIONS', N'', N'--UPDATE_OPTIONS 
 INSERT INTO CRMSetupOptionsAcc ([OptionName], [isComplete], [isHidden], [FormName], [OrderRank])
 SELECT OPT.* FROM 
 (
@@ -133611,9 +133751,8 @@ SELECT OPT.* FROM
 	SELECT ''Open Contact'', NULL, 0, ''frmAccCostEstimateMan'', 5 UNION ALL 
 	SELECT ''Open Company'', NULL, 0, ''frmAccCostEstimateMan'', 6 UNION ALL 
 	SELECT ''Set List View'', NULL, 0, ''frmAccCostEstimateMan'', 7 UNION ALL 
-        SELECT ''Set List View'', NULL, 0, ''frmAccCostManufactureMan'', 1 UNION ALL 
+    SELECT ''Set List View'', NULL, 0, ''frmAccCostManufactureMan'', 1 UNION ALL 
 	SELECT ''Import Documents'', NULL, 0, ''frmAccCostEstimateMan'', 8 UNION ALL
-
 	SELECT ''Log Call [Advanced]'', NULL, 0, ''frmTripDetails'', 1 UNION ALL
 	SELECT ''Add Action'', NULL, 0, ''frmTripDetails'', 2 UNION ALL
 	SELECT ''Add Task'', NULL, 0, ''frmTripDetails'', 3 UNION ALL
@@ -133621,7 +133760,6 @@ SELECT OPT.* FROM
 	SELECT ''Show GL Effect'', 0, 0, ''frmAccCreditorCreditNote'', 0 UNION ALL 
 	SELECT ''Select Stock Group'', 0, 0, ''frmAccCreditorCreditNote'', 0 UNION ALL 
 	SELECT ''Export Line Items'', 0, 0, ''frmAccCreditorCreditNote'', 0 UNION ALL 
-        --SELECT ''Link To Document'', 0, 0, ''frmAccCreditorCreditNote'', 0 UNION ALL 
 	SELECT ''Scan Serial Numbers'', 0, 0, ''frmAccCreditorCreditNote'', 0 UNION ALL 
 	SELECT ''Set List View'', 0, 0, ''frmAccCreditorCreditNote'', 0 UNION ALL 
 	SELECT ''Set Batch Numbers'', 0, 0, ''frmAccCreditorCreditNote'', 0 UNION ALL 
@@ -133679,8 +133817,7 @@ SELECT OPT.* FROM
 	SELECT ''New Inter-Ledger Transfer'', NULL, 0, ''frmAccCreditorsManNew'', 7 UNION ALL 
 	SELECT ''New Goods Returned Note'', NULL, 0, ''frmAccCreditorsManNew'', 8 UNION ALL 
 	SELECT ''Add Note'', 0, 0, ''frmAccDebtorCreditNote'', 0 UNION ALL 
-	--SELECT ''Link To Document'', 0, NULL, ''frmAccDebtorCreditNote'', 0 UNION ALL 
-        SELECT ''Export Line Items'', 0, 0, ''frmAccDebtorCreditNote'', 0 UNION ALL 
+    SELECT ''Export Line Items'', 0, 0, ''frmAccDebtorCreditNote'', 0 UNION ALL 
 	SELECT ''Inter-Division Document Copy'',0, 0, ''frmAccDebtorCreditNote'', 0 UNION ALL 
 	SELECT ''Select Batch No.'', 0, NULL, ''frmAccDebtorCreditNote'', 0 UNION ALL 
 	SELECT ''Set Stock Group'', 0, NULL, ''frmAccDebtorCreditNote'', 0 UNION ALL 
@@ -133689,10 +133826,10 @@ SELECT OPT.* FROM
 	SELECT ''Show Linked Documents'', 0, 0, ''frmAccDebtorCreditNote'', 0 UNION ALL 
 	SELECT ''Scan Serial Numbers'', 0, 0, ''frmAccDebtorCreditNote'', 0 UNION ALL 
 	SELECT ''Show GL Effect'', 0, 0, ''frmAccDebtorCreditNote'', 0 UNION ALL 
-        SELECT ''Export Line Items'', 0, 0, ''frmAccDispatchStockOptions'', 0 UNION ALL
-		SELECT ''Batch Allocation Report'', 0, 0, ''frmAccDispatchStockOptions'', 0 UNION ALL
-        SELECT ''Export Line Items'', 0, 0, ''frmAccInterLedgerTransaction'', 0 UNION ALL
-        SELECT ''Export Line Items'', 0, 0, ''frmAccDebtorInvoiceOptions'', 0 UNION ALL
+    SELECT ''Export Line Items'', 0, 0, ''frmAccDispatchStockOptions'', 0 UNION ALL
+	SELECT ''Batch Allocation Report'', 0, 0, ''frmAccDispatchStockOptions'', 0 UNION ALL
+    SELECT ''Export Line Items'', 0, 0, ''frmAccInterLedgerTransaction'', 0 UNION ALL
+    SELECT ''Export Line Items'', 0, 0, ''frmAccDebtorInvoiceOptions'', 0 UNION ALL
 	SELECT ''Print Project Invoice'', 0, 0, ''frmAccDebtorInvoiceOptions'', 0 UNION ALL 
 	SELECT ''Preview Project Invoice'', 0, 0, ''frmAccDebtorInvoiceOptions'', 0 UNION ALL 
 	SELECT ''Print Special Project Invoice'', 0, 0, ''frmAccDebtorInvoiceOptions'', 0 UNION ALL 
@@ -133713,10 +133850,10 @@ SELECT OPT.* FROM
 	SELECT ''Delivery Address'', 0, 0, ''frmAccDebtorInvoiceOptions'', 0 UNION ALL 
 	SELECT ''Create Manufacturing Job'', 1, 0, ''frmAccDebtorInvoiceNew'', 0 UNION ALL 
 	SELECT ''Create Payment Receipt'', 1, 0, ''frmAccDebtorInvoiceNew'', 0 UNION ALL 
-        SELECT ''Create Purchase Order'',1 ,0, ''frmAccDebtorInvoiceNew'',0 UNION ALL
+    SELECT ''Create Purchase Order'',1 ,0, ''frmAccDebtorInvoiceNew'',0 UNION ALL
 	SELECT ''Create Credit Note'', 1, 0, ''frmAccDebtorInvoiceNew'', 0 UNION ALL 
 	SELECT ''Create Dispatch Note'', 1, 0, ''frmAccDebtorInvoiceNew'', 0 UNION ALL   
-        SELECT ''Export Line Items'', 0, 0, ''frmAccDebtorPaymentOptions'', 0 UNION ALL
+    SELECT ''Export Line Items'', 0, 0, ''frmAccDebtorPaymentOptions'', 0 UNION ALL
 	SELECT ''Select Batch No.'', 0, 0, ''frmAccDebtorQuoteOptions'', 0 UNION ALL 
 	SELECT ''Create Manufacturing Job'', 1, 0, ''frmAccDebtorQuoteNew'', 0 UNION ALL 
 	SELECT ''Create Job'', 1, 0, ''frmAccDebtorQuoteNew'', 0 UNION ALL 
@@ -133850,13 +133987,15 @@ SELECT OPT.* FROM
 	SELECT ''Preview Special Template'', NULL, 0, ''frmAccMultiBillingDetails'', 17 UNION ALL 
 	SELECT ''-'', NULL, 0, ''frmAccMultiBillingDetails'', 18 UNION ALL  
 	SELECT ''Email Follow-Up'', NULL, 0, ''frmAccMultiBillingDetails'', 19 UNION ALL  
+	SELECT ''Batch Set Reminder Date'', NULL, 0, ''frmAccMultiBillingMan'', 0 UNION ALL  
+	SELECT ''Set List View'', NULL, 0, ''frmAccMultiBillingMan'', 1 UNION ALL  
 	SELECT ''Export to Excel'', NULL, 0, ''frmAccommodationMan'', 1 UNION ALL 
 	SELECT ''Set List View'', NULL, 0, ''frmAccommodationMan'', 2 UNION ALL 
 	SELECT ''Copy Ticked Payslips To Next Period'', NULL, 0, ''frmAccPayrollMan'', 1 UNION ALL 
 	SELECT ''Copy Ticked Payslips To Cash Transactions'', NULL, 0, ''frmAccPayrollMan'', 1 UNION ALL 
 	SELECT ''Import Payslips'', NULL, 0, ''frmAccPayrollMan'', 2 UNION ALL 
 	SELECT ''Export IRP5 File'', NULL, 0, ''frmAccPayrollMan'', 2 UNION ALL 	
-        SELECT ''Export IRP5 Test File'', NULL, 0, ''frmAccPayrollMan'', 2 UNION ALL 
+    SELECT ''Export IRP5 Test File'', NULL, 0, ''frmAccPayrollMan'', 2 UNION ALL 
 	SELECT ''Set List View'', NULL, 0, ''frmAccPayrollMan'', 2 UNION ALL 
 	SELECT ''Show GL Effect'', 0, 0, ''frmAccReceiptStockOptions'', 0 UNION ALL 
 	SELECT ''Export Line Items'', 0, 0, ''frmAccReceiptStockOptions'', 0 UNION ALL 
@@ -134265,168 +134404,94 @@ SELECT OPT.* FROM
 	SELECT ''Preview Sales Kit'', NULL, 0, ''frmAccCostEstimateDetailsPrint'', 18 UNION ALL
 	SELECT ''Email Sales Kit'', NULL, 0, ''frmAccCostEstimateDetailsPrint'', 19 UNION ALL
 	SELECT ''Write Off Rounding Variances'', 0, 0, ''frmAccDebtorPaymentOptions'', 0 UNION ALL 
-SELECT ''Write Off Rounding Variances'', 0, 0, ''frmAccCreditorPaymentOptions'', 0 UNION ALL 
-SELECT ''Add Action'', 0, 0, ''frmAccReturnStockOptions'', 0 UNION ALL 
-SELECT ''Allocate To Bins'', 1, 0, ''frmAccReturnStockOptions'', 0 UNION ALL 
-SELECT ''Export Line Items'', 0, 0, ''frmAccReturnStockOptions'', 0 UNION ALL 
-SELECT ''Import Serial Numbers'', 0, 0, ''frmAccReturnStockOptions'', 0 UNION ALL 
-SELECT ''Inter-Division Document Copy'', 0, 0, ''frmAccReturnStockOptions'', 0 UNION ALL 
-SELECT ''Link To Document'', 0, 0, ''frmAccReturnStockOptions'', 0 UNION ALL 
-SELECT ''Scan Serial Numbers'', 0, 0, ''frmAccReturnStockOptions'', 0 UNION ALL 
-SELECT ''Select Batch Numbers'', 0, 0, ''frmAccReturnStockOptions'', 0 UNION ALL 
-SELECT ''Select Stock Group'', 0, 0, ''frmAccReturnStockOptions'', 0 UNION ALL 
-SELECT ''Set List View'', 0, 0, ''frmAccReturnStockOptions'', 0 UNION ALL 
-SELECT ''Show GL Effect'', 0, 0, ''frmAccReturnStockOptions'', 0 UNION ALL 
-SELECT ''Update Line Items'', 0, 0, ''frmAccReturnStockOptions'', 0 UNION ALL 
-SELECT ''Set Trip'', 0, 0, ''frmAccReceiptStockOptions'', 0 UNION ALL 
-SELECT ''Set Trip'', 0, 0, ''frmAccCreditorCreditNote'', 0 UNION ALL 
-SELECT ''Set Trip'', 0, 0, ''frmAccCreditorPurchaseOrderOptions'', 0 UNION ALL 
-SELECT ''Set Trip'', 0, 0, ''frmAccCreditorOrderOptions'', 0 UNION ALL 
-SELECT ''Set Trip'', 0, 0, ''frmAccDispatchStockOptions'', 0 UNION ALL 
-SELECT ''Set Trip'', 0, 0, ''frmAccDebtorCreditNote'', 0 UNION ALL 
-SELECT ''Set Trip'', 0, 0, ''frmAccDebtorInvoiceOptions'', 0 UNION ALL 
-SELECT ''Set Trip'', 0, 0, ''frmAccDebtorQuoteOptions'', 0 UNION ALL 
-SELECT ''Set Trip'', 0, 0, ''frmAccReturnStockOptions'', 0 UNION ALL
-SELECT ''Set Picker for selected'', NULL, 0, ''frmPickingSlipPickingChecking'', 1 UNION ALL
-SELECT ''Set Checker for selected'', NULL, 0, ''frmPickingSlipPickingChecking'', 2 UNION ALL
-SELECT ''Preview Consolidated Picking Slip'', NULL, 0, ''frmPickingSlipPickingChecking'', 3 UNION ALL
-SELECT ''Print Consolidated Picking Slip'', NULL, 0, ''frmPickingSlipPickingChecking'', 4 UNION ALL
-SELECT ''Preview Detailed Picking Slip'', NULL, 0, ''frmPickingSlipPickingChecking'', 5 UNION ALL
-SELECT ''Print Detailed Picking Slip'', NULL, 0, ''frmPickingSlipPickingChecking'', 6 UNION ALL
-SELECT ''Override Sales Order QTY'', NULL, 0, ''frmPickingSlipPickingChecking'', 7 UNION ALL
-SELECT ''Checking Confirmation Slip'', NULL, 0, ''frmPickingSlipPickingChecking'', 8 UNION ALL
-SELECT ''Send to Back Order'', NULL, 0, ''frmPickingSlipPickingChecking'', 9 UNION ALL
-SELECT ''Set List View'', NULL, 0, ''frmPickingSlipPickingChecking'', 10 UNION ALL
-SELECT ''Reject Sales Order'', NULL, 0, ''frmPickingSlipPickingChecking'', 11 UNION ALL
-SELECT ''Assign to Bay'', NULL, 0, ''frmPickingSlipPickingChecking'', 12 UNION ALL
-SELECT ''Change Due Date'', NULL, 0, ''frmPickingSlipPickingChecking'', 13 UNION ALL
-SELECT ''Preview Detailed Picking Slip By Container'', NULL, 0, ''frmPickingSlipPickingChecking'', 14 UNION ALL
-SELECT ''Print Detailed Picking Slip By Container'', NULL, 0, ''frmPickingSlipPickingChecking'', 15 UNION ALL
-SELECT ''Preview Detailed Picking Slip By Stock Type'', NULL, 0, ''frmPickingSlipPickingChecking'', 16 UNION ALL
-SELECT ''Print Detailed Picking Slip By Stock Type'', NULL, 0, ''frmPickingSlipPickingChecking'', 17 UNION ALL
-SELECT ''Create Picking Slip'', NULL, 0, ''frmPickingSlipNew'', 1 UNION ALL
-SELECT ''Send to Back Order'', NULL, 0, ''frmPickingSlipNew'', 2 UNION ALL
-SELECT ''Change Due Date'', NULL, 0, ''frmPickingSlipNew'', 3 UNION ALL
-SELECT ''Set Transport Controller'', NULL, 0, ''frmPickingSlipNew'', 4 UNION ALL
-SELECT ''Set Trip'', NULL, 0, ''frmPickingSlipNew'', 5 UNION ALL
-SELECT ''Set List View'', NULL, 0, ''frmPickingSlipNew'', 6 UNION ALL
-SELECT ''Assign to Bay'', NULL, 0, ''frmPickingSlipNew'', 7 UNION ALL
-SELECT ''Reject'', NULL, 0, ''frmPickingSlipNew'', 8 UNION ALL
-
-SELECT ''Create Picking Slip'', NULL, 0, ''frmPickingSlipBackOrder'', 1 UNION ALL
-SELECT ''Cancel selected order line(s)'', NULL, 0, ''frmPickingSlipBackOrder'', 2 UNION ALL
-SELECT ''Preview Consolidated Back Order'', NULL, 0, ''frmPickingSlipBackOrder'', 3 UNION ALL
-SELECT ''Print Consolidated Back Order'', NULL, 0, ''frmPickingSlipBackOrder'', 4 UNION ALL
-SELECT ''Preview Detailed Back Order'', NULL, 0, ''frmPickingSlipBackOrder'', 5 UNION ALL
-SELECT ''Print Detailed Back Order'', NULL, 0, ''frmPickingSlipBackOrder'', 6 UNION ALL
-SELECT ''Set Trip'', NULL, 0, ''frmPickingSlipBackOrder'', 7 UNION ALL
-SELECT ''Set List View'', NULL, 0, ''frmPickingSlipBackOrder'', 8 UNION ALL
-
-SELECT ''Scan Serial Number'', NULL, 0, ''frmPickingSlipDispatch'', 1 UNION ALL
-SELECT ''Select Batch Number'', NULL, 0, ''frmPickingSlipDispatch'', 2 UNION ALL
-SELECT ''Select Stock Group'', NULL, 0, ''frmPickingSlipDispatch'', 3 UNION ALL
-SELECT ''Complete Dispatch Note(s)'', NULL, 0, ''frmPickingSlipDispatch'', 4 UNION ALL
-SELECT ''Preview Dispatch Note(s)'', NULL, 0, ''frmPickingSlipDispatch'', 5 UNION ALL
-SELECT ''Print Dispatch Note(s)'', NULL, 0, ''frmPickingSlipDispatch'', 6 UNION ALL
-SELECT ''Print Special Dispatch Note'', NULL, 0, ''frmPickingSlipDispatch'', 7 UNION ALL
-SELECT ''Preview Special Dispatch Note'', NULL, 0, ''frmPickingSlipDispatch'', 8 UNION ALL
-SELECT ''Set Transport Controller'', NULL, 0, ''frmPickingSlipDispatch'', 9 UNION ALL
-SELECT ''Set Trip'', NULL, 0, ''frmPickingSlipDispatch'', 10 UNION ALL
-SELECT ''Set List View'', NULL, 0, ''frmPickingSlipDispatch'', 11 UNION ALL
-SELECT ''Assign to Bay'', NULL, 0, ''frmPickingSlipDispatch'', 12 UNION ALL
-
-SELECT ''Set Transport Controller'', NULL, 0, ''frmPickingSlipCollectionsDelivery'', 1 UNION ALL
-SELECT ''Set Driver'', NULL, 0, ''frmPickingSlipCollectionsDelivery'', 2 UNION ALL
-SELECT ''Set Actual Delivery Date'', NULL, 0, ''frmPickingSlipCollectionsDelivery'', 3 UNION ALL
-SELECT ''Set Delivered'', NULL, 0, ''frmPickingSlipCollectionsDelivery'', 4 UNION ALL
-SELECT ''Add To Debrief'', NULL, 0, ''frmPickingSlipCollectionsDelivery'', 5 UNION ALL
-SELECT ''Set Trip'', NULL, 0, ''frmPickingSlipCollectionsDelivery'', 6 UNION ALL
-SELECT ''Set List View'', NULL, 0, ''frmPickingSlipCollectionsDelivery'', 7 UNION ALL
-
-SELECT ''Select Batch No.'', NULL, 0, ''frmAccManufactureDetailsWastedOptions'', 1 UNION ALL
-SELECT ''Scan Serial Numbers'', NULL, 0, ''frmAccManufactureDetailsWastedOptions'', 2 UNION ALL
-SELECT ''Set Batch Numbers'', NULL, 0, ''frmAccManufactureDetailsByProductOptions'', 1 UNION ALL
-SELECT ''Scan Serial Numbers'', NULL, 0, ''frmAccManufactureDetailsByProductOptions'', 2
+	SELECT ''Write Off Rounding Variances'', 0, 0, ''frmAccCreditorPaymentOptions'', 0 UNION ALL 
+	SELECT ''Add Action'', 0, 0, ''frmAccReturnStockOptions'', 0 UNION ALL 
+	SELECT ''Allocate To Bins'', 1, 0, ''frmAccReturnStockOptions'', 0 UNION ALL 
+	SELECT ''Export Line Items'', 0, 0, ''frmAccReturnStockOptions'', 0 UNION ALL 
+	SELECT ''Import Serial Numbers'', 0, 0, ''frmAccReturnStockOptions'', 0 UNION ALL 
+	SELECT ''Inter-Division Document Copy'', 0, 0, ''frmAccReturnStockOptions'', 0 UNION ALL 
+	SELECT ''Link To Document'', 0, 0, ''frmAccReturnStockOptions'', 0 UNION ALL 
+	SELECT ''Scan Serial Numbers'', 0, 0, ''frmAccReturnStockOptions'', 0 UNION ALL 
+	SELECT ''Select Batch Numbers'', 0, 0, ''frmAccReturnStockOptions'', 0 UNION ALL 
+	SELECT ''Select Stock Group'', 0, 0, ''frmAccReturnStockOptions'', 0 UNION ALL 
+	SELECT ''Set List View'', 0, 0, ''frmAccReturnStockOptions'', 0 UNION ALL 
+	SELECT ''Show GL Effect'', 0, 0, ''frmAccReturnStockOptions'', 0 UNION ALL 
+	SELECT ''Update Line Items'', 0, 0, ''frmAccReturnStockOptions'', 0 UNION ALL 
+	SELECT ''Set Trip'', 0, 0, ''frmAccReceiptStockOptions'', 0 UNION ALL 
+	SELECT ''Set Trip'', 0, 0, ''frmAccCreditorCreditNote'', 0 UNION ALL 
+	SELECT ''Set Trip'', 0, 0, ''frmAccCreditorPurchaseOrderOptions'', 0 UNION ALL 
+	SELECT ''Set Trip'', 0, 0, ''frmAccCreditorOrderOptions'', 0 UNION ALL 
+	SELECT ''Set Trip'', 0, 0, ''frmAccDispatchStockOptions'', 0 UNION ALL 
+	SELECT ''Set Trip'', 0, 0, ''frmAccDebtorCreditNote'', 0 UNION ALL 
+	SELECT ''Set Trip'', 0, 0, ''frmAccDebtorInvoiceOptions'', 0 UNION ALL 
+	SELECT ''Set Trip'', 0, 0, ''frmAccDebtorQuoteOptions'', 0 UNION ALL 
+	SELECT ''Set Trip'', 0, 0, ''frmAccReturnStockOptions'', 0 UNION ALL
+	SELECT ''Set Picker for selected'', NULL, 0, ''frmPickingSlipPickingChecking'', 1 UNION ALL
+	SELECT ''Set Checker for selected'', NULL, 0, ''frmPickingSlipPickingChecking'', 2 UNION ALL
+	SELECT ''Preview Consolidated Picking Slip'', NULL, 0, ''frmPickingSlipPickingChecking'', 3 UNION ALL
+	SELECT ''Print Consolidated Picking Slip'', NULL, 0, ''frmPickingSlipPickingChecking'', 4 UNION ALL
+	SELECT ''Preview Detailed Picking Slip'', NULL, 0, ''frmPickingSlipPickingChecking'', 5 UNION ALL
+	SELECT ''Print Detailed Picking Slip'', NULL, 0, ''frmPickingSlipPickingChecking'', 6 UNION ALL
+	SELECT ''Override Sales Order QTY'', NULL, 0, ''frmPickingSlipPickingChecking'', 7 UNION ALL
+	SELECT ''Checking Confirmation Slip'', NULL, 0, ''frmPickingSlipPickingChecking'', 8 UNION ALL
+	SELECT ''Send to Back Order'', NULL, 0, ''frmPickingSlipPickingChecking'', 9 UNION ALL
+	SELECT ''Set List View'', NULL, 0, ''frmPickingSlipPickingChecking'', 10 UNION ALL
+	SELECT ''Reject Sales Order'', NULL, 0, ''frmPickingSlipPickingChecking'', 11 UNION ALL
+	SELECT ''Assign to Bay'', NULL, 0, ''frmPickingSlipPickingChecking'', 12 UNION ALL
+	SELECT ''Change Due Date'', NULL, 0, ''frmPickingSlipPickingChecking'', 13 UNION ALL
+	SELECT ''Preview Detailed Picking Slip By Container'', NULL, 0, ''frmPickingSlipPickingChecking'', 14 UNION ALL
+	SELECT ''Print Detailed Picking Slip By Container'', NULL, 0, ''frmPickingSlipPickingChecking'', 15 UNION ALL
+	SELECT ''Preview Detailed Picking Slip By Stock Type'', NULL, 0, ''frmPickingSlipPickingChecking'', 16 UNION ALL
+	SELECT ''Print Detailed Picking Slip By Stock Type'', NULL, 0, ''frmPickingSlipPickingChecking'', 17 UNION ALL
+	SELECT ''Create Picking Slip'', NULL, 0, ''frmPickingSlipNew'', 1 UNION ALL
+	SELECT ''Send to Back Order'', NULL, 0, ''frmPickingSlipNew'', 2 UNION ALL
+	SELECT ''Change Due Date'', NULL, 0, ''frmPickingSlipNew'', 3 UNION ALL
+	SELECT ''Set Transport Controller'', NULL, 0, ''frmPickingSlipNew'', 4 UNION ALL
+	SELECT ''Set Trip'', NULL, 0, ''frmPickingSlipNew'', 5 UNION ALL
+	SELECT ''Set List View'', NULL, 0, ''frmPickingSlipNew'', 6 UNION ALL
+	SELECT ''Assign to Bay'', NULL, 0, ''frmPickingSlipNew'', 7 UNION ALL
+	SELECT ''Reject'', NULL, 0, ''frmPickingSlipNew'', 8 UNION ALL
+	SELECT ''Create Picking Slip'', NULL, 0, ''frmPickingSlipBackOrder'', 1 UNION ALL
+	SELECT ''Cancel selected order line(s)'', NULL, 0, ''frmPickingSlipBackOrder'', 2 UNION ALL
+	SELECT ''Preview Consolidated Back Order'', NULL, 0, ''frmPickingSlipBackOrder'', 3 UNION ALL
+	SELECT ''Print Consolidated Back Order'', NULL, 0, ''frmPickingSlipBackOrder'', 4 UNION ALL
+	SELECT ''Preview Detailed Back Order'', NULL, 0, ''frmPickingSlipBackOrder'', 5 UNION ALL
+	SELECT ''Print Detailed Back Order'', NULL, 0, ''frmPickingSlipBackOrder'', 6 UNION ALL
+	SELECT ''Set Trip'', NULL, 0, ''frmPickingSlipBackOrder'', 7 UNION ALL
+	SELECT ''Set List View'', NULL, 0, ''frmPickingSlipBackOrder'', 8 UNION ALL
+	SELECT ''Scan Serial Number'', NULL, 0, ''frmPickingSlipDispatch'', 1 UNION ALL
+	SELECT ''Select Batch Number'', NULL, 0, ''frmPickingSlipDispatch'', 2 UNION ALL
+	SELECT ''Select Stock Group'', NULL, 0, ''frmPickingSlipDispatch'', 3 UNION ALL
+	SELECT ''Complete Dispatch Note(s)'', NULL, 0, ''frmPickingSlipDispatch'', 4 UNION ALL
+	SELECT ''Preview Dispatch Note(s)'', NULL, 0, ''frmPickingSlipDispatch'', 5 UNION ALL
+	SELECT ''Print Dispatch Note(s)'', NULL, 0, ''frmPickingSlipDispatch'', 6 UNION ALL
+	SELECT ''Print Special Dispatch Note'', NULL, 0, ''frmPickingSlipDispatch'', 7 UNION ALL
+	SELECT ''Preview Special Dispatch Note'', NULL, 0, ''frmPickingSlipDispatch'', 8 UNION ALL
+	SELECT ''Set Transport Controller'', NULL, 0, ''frmPickingSlipDispatch'', 9 UNION ALL
+	SELECT ''Set Trip'', NULL, 0, ''frmPickingSlipDispatch'', 10 UNION ALL
+	SELECT ''Set List View'', NULL, 0, ''frmPickingSlipDispatch'', 11 UNION ALL
+	SELECT ''Assign to Bay'', NULL, 0, ''frmPickingSlipDispatch'', 12 UNION ALL
+	SELECT ''Set Transport Controller'', NULL, 0, ''frmPickingSlipCollectionsDelivery'', 1 UNION ALL
+	SELECT ''Set Driver'', NULL, 0, ''frmPickingSlipCollectionsDelivery'', 2 UNION ALL
+	SELECT ''Set Actual Delivery Date'', NULL, 0, ''frmPickingSlipCollectionsDelivery'', 3 UNION ALL
+	SELECT ''Set Delivered'', NULL, 0, ''frmPickingSlipCollectionsDelivery'', 4 UNION ALL
+	SELECT ''Add To Debrief'', NULL, 0, ''frmPickingSlipCollectionsDelivery'', 5 UNION ALL
+	SELECT ''Set Trip'', NULL, 0, ''frmPickingSlipCollectionsDelivery'', 6 UNION ALL
+	SELECT ''Set List View'', NULL, 0, ''frmPickingSlipCollectionsDelivery'', 7 UNION ALL
+	SELECT ''Select Batch No.'', NULL, 0, ''frmAccManufactureDetailsWastedOptions'', 1 UNION ALL
+	SELECT ''Scan Serial Numbers'', NULL, 0, ''frmAccManufactureDetailsWastedOptions'', 2 UNION ALL
+	SELECT ''Set Batch Numbers'', NULL, 0, ''frmAccManufactureDetailsByProductOptions'', 1 UNION ALL
+	SELECT ''Scan Serial Numbers'', NULL, 0, ''frmAccManufactureDetailsByProductOptions'', 2
 ) Opt
 LEFT JOIN CRMSetupOptionsAcc OptExists
 	ON Opt.OptionName = OptExists.OptionName AND Opt.FormName = OptExists.FormName 
 WHERE OptExists.OptionName is null
 
---Remove obsolete options:
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''New Inter-Account Transfer'' AND FormName =  ''frmAccCreditorsManNew''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''New Inter-Account Transfer''  AND FormName =  ''frmAccDebtorsManNew''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Copy''  AND FormName =  ''frmAccCostEstimateDetails''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Show Linked Documents''  AND FormName =  ''frmAccCostEstimateDetails''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Revise''  AND FormName =  ''frmAccCostEstimateDetails''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Open Company''  AND FormName =  ''frmAccCostEstimateDetails''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Open Contact''  AND FormName =  ''frmAccCostEstimateDetails''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Stock Shortfall''  AND FormName =  ''frmAccCostEstimateDetails''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Profitability Report''  AND FormName =  ''frmAccCostEstimateDetails''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Sales Order''  AND FormName =  ''frmAccCostEstimateDetails''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Purchase Order''  AND FormName =  ''frmAccCostEstimateDetails''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Requisition''  AND FormName =  ''frmAccCostEstimateDetails''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Email Contact List''  AND FormName =  ''frmContactMan''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Show Linked Documents''  AND FormName =  ''frmAccCreditorCreditNote''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Copy''  AND FormName =  ''frmAccCreditorCreditNote''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Note''  AND FormName =  ''frmSupplierMan''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Export''  AND FormName =  ''frmAccPayrollMan''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Export to Excel''  AND FormName =  ''frmEntityMan''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Export to Excel''  AND FormName =  ''frmContactMan''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Export to Excel''  AND FormName =  ''frmSupplierContactMan''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Export to Excel''  AND FormName =  ''frmSupplierMan''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Preview Special Ticket Job Card''  AND FormName =  ''frmlogTicketNew''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Print Special Ticket Job Card''  AND FormName =  ''frmlogTicketNew''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Print Special Summary''  AND FormName =  ''frmlogTicketNew''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Preview Special Summary''  AND FormName =  ''frmlogTicketNew''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Print Summary''  AND FormName =  ''frmlogTicketNew''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Preview Summary''  AND FormName =  ''frmlogTicketNew''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Send Statement''  AND FormName =  ''frmlogTicketNew''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Supplier Invoice''  AND FormName =  ''frmlogTicketNew''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Invoice''  AND FormName =  ''frmlogTicketNew''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Quote''  AND FormName =  ''frmlogTicketNew''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Appointment''  AND FormName =  ''frmlogTicketNew''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Project'' AND FormName = ''frmJobDetails''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Ticket'' AND FormName = ''frmJobDetails''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Jobs'' AND FormName = ''frmJobDetails''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Job'' AND FormName = ''frmJobDetails''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Quote'' AND FormName = ''frmJobDetails''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Invoice'' AND FormName = ''frmJobDetails''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create New Supplier Invoice'' AND FormName = ''frmJobDetails''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Sales Order'' AND FormName = ''frmJobDetails''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Purchase Order'' AND FormName = ''frmJobDetails''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Credit Note'' AND FormName = ''frmJobDetails''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Supplier Credit Note'' AND FormName = ''frmJobDetails''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Show Linked Documents'' AND FormName = ''frmJobDetails''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Show Linked Stock Documents'' AND FormName = ''frmJobDetails''
---DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Stock Shortfall'' AND FormName = ''frmJobDetails''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Appointment'' AND FormName = ''frmProjectDetailsNew''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Invoice'' AND FormName = ''frmProjectDetailsNew''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Cost Estimate'' AND FormName = ''frmProjectDetailsNew''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Sales Order'' AND FormName = ''frmProjectDetailsNew''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create/Edit User'' AND FormName = ''frmProjectDetailsNew''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Quote'' AND FormName = ''frmLeadDetails''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Print Lead Details'' AND FormName = ''frmLeadDetails''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Preview Lead Details'' AND FormName = ''frmLeadDetails''
-DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =   ''Batch Selected Payslips'' AND FormName = ''frmAccPayrollMan''
-
-DELETE FROM CRMSetupOptionsAcc  WHERE FormName = ''frmAccDebtorQuote''
-DELETE FROM CRMSetupOptionsAcc  WHERE FormName = ''frmAccDebtorInvoice''
-DELETE FROM CRMSetupOptionsAcc  WHERE FormName = ''frmAccCreditorOrderRFQ''
-DELETE FROM CRMSetupOptionsAcc  WHERE FormName = ''frmAccCreditorOrder''
-DELETE FROM CRMSetupOptionsAcc  WHERE FormName = ''frmAccCreditorPurchaseOrder''
-DELETE FROM CRMSetupOptionsAcc  WHERE FormName = ''frmAccReceiptStock''
-DELETE FROM CRMSetupOptionsAcc  WHERE [OptionName] = ''Set Batch Numbers'' AND FormName = ''frmAccReturnStockOptions''
-DELETE FROM CRMSetupOptionsAcc  WHERE [OptionName] = ''Link To Document'' AND FormName = ''frmAccDebtorCreditNote''
-DELETE FROM CRMSetupOptionsAcc  WHERE [OptionName] = ''Link To Document'' AND FormName = ''frmAccCreditorCreditNote''
-
 --Clear out any duplicates:
 DELETE FROM CRMSetupOptionsAcc WHERE AccOptionID in (SELECT MAX(AccOptionID)  FROM CRMSetupOptionsAcc Group By ltrim(rtrim(upper(OptionName))), ltrim(rtrim(Upper(FormName ))) HAVING Count(OptionName) > 1)
-
-
 UPDATE CRMSetupOptionsAcc SET isComplete = 0 WHERE OptionName like ''Inter-Division%''
-
 INSERT INTO dbo.CRMSetup (Description, Variable, Selected, custValue, ExpireDate, FormName)
-VALUES (''GenAccSettings'', ''CalculateUsingStandardCost'', 0, NULL, NULL, NULL)', 0, '2026-02-11 15:59:21.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+VALUES (''GenAccSettings'', ''CalculateUsingStandardCost'', 0, NULL, NULL, NULL)', 0, '2026-03-13 10:57:03.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1778, N'cv_Acc_Compare_Ordered_vs_Received', N'', N'DECLARE @DocID as BigInt
 SET @DocID  = {docid}
 
@@ -141087,11 +141152,11 @@ SET ANSI_WARNINGS ON
 SET NOCOUNT OFF
 
 ', 0, '2021-12-06 15:34:35.000', NULL, 0, 1, 'FUSIONDEV', 'VishalS')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1837, N'cv_Timesheet_Billing_History_PIVOT', N'', N'--cv_Timesheet_Billing_History_PIVOT
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1837, N'cv_Timesheet_Billing_History_PIVOT', N'', N'
 SET ANSI_WARNINGS OFF
 SET NOCOUNT ON
 
-CREATE TABLE #Table  
+CREATE TABLE _TempTimesheetRecon  
 (
 [Type] varchar(500),
 [Client] varchar(500), 
@@ -141111,7 +141176,7 @@ CREATE TABLE #Table
 [Doc No.] varchar(500)
 )
 
-INSERT INTO #Table
+INSERT INTO _TempTimesheetRecon
 SELECT
 	A.*
 FROM (SELECT
@@ -141234,193 +141299,18 @@ FROM (SELECT
 		FROM Projects) P
 		ON TB.ProjectID = P.ProjectID
 	{where}
-
---	UNION ALL
-
---	SELECT
---		''Expense Claim'' AS [Type]
---		,E.Company AS [Client]
---		,P.ProjectName AS [Project]
---		,'''' AS [Line Status]
---		,S.[Staff Member]
---		,'''' AS [Work Code]
---		,EM.ClientPO AS [Log/Ref]
---		,EM.Memo AS [Comments]
---		,CONVERT(VARCHAR, EM.ActualClaimDate, 111) AS [Date]
---		,CONVERT(VARCHAR, EM.BillingDate, 111) AS [Date Batched]
---		,ROUND(ISNULL(EM.Qty, 0), 2) AS [Hours/Qty]
---		,CONVERT(VARCHAR, CAST(ISNULL(EM.CostPriceEx, 0) AS MONEY), 1) AS [Rate]
---		,CONVERT(VARCHAR, CAST(ISNULL(EM.CostPriceEx, 0) * ISNULL(EM.Qty, 0) AS MONEY), 1) AS [Total Rate]
---		,BS.BillingStatus AS [Billing Status]
---		,DM.DocType AS [Doc]
---		,DM.DocNo AS [Doc No.]
---	FROM EXPENDITURE_MASTER EM
---	LEFT JOIN (SELECT
---			StaffID
---			,UserID
---		FROM Users) U
---		ON EM.CreatedBy = U.UserID
---	LEFT JOIN (SELECT
---			ISNULL(firstname, '''') + '' '' + ISNULL(SurName, '''') AS [Staff Member]
---			,StaffID
---			,StaffNum
---		FROM Staff) S
---		ON U.StaffID = S.StaffID
---	LEFT JOIN (SELECT
---			LookupID AS [BillingStatusID]
---			,Value AS [BillingStatus]
---		FROM Lookup
---		WHERE Class LIKE ''Billing Status''
---		UNION ALL SELECT
---			0
---			,''Billable''
---		UNION ALL SELECT
---			1
---			,''Non-Billable''
---		UNION ALL SELECT
---			2
---			,''In Progress'') BS
---		ON ISNULL(EM.BillingStatusID, 0) = BS.[BillingStatusID]
---	LEFT JOIN (SELECT
---			DocID
---			,LineID
---			,''Invoice'' AS [DocType]
---		FROM DEBTOR_DETAIL
---		UNION ALL
---		SELECT
---			DocID
---			,LineID
---			,''General Ledger Adjustment'' AS [DocType]
---		FROM LEDGER_ADJUST_DETAIL) DD
---		ON EM.BillingLineID = DD.LineID
---		AND ''Invoice'' = DD.DocType
---	LEFT JOIN (SELECT
---			DocID
---			,Docno
---			,DocType
---			,DateCompleted
---		FROM DEBTOR_MASTER
---		UNION ALL
---		SELECT
---			DocID
---			,Docid
---			,''General Ledger Adjustment''
---			,DateCreated
---		FROM LEDGER_ADJUST_MASTER) DM
---		ON DD.DocID = DM.DocID
---		AND ''Invoice'' = DM.DocType
---	LEFT JOIN (SELECT
---			EntityID
---			,Company
---			,Accountnum
---		FROM Entity) E
---		ON EM.ClientID = E.EntityID
---	LEFT JOIN (SELECT
---			ProjectID
---			,ProjectName
---			,PRojectNum
---		FROM Projects) P
---		ON EM.ProjectID = P.ProjectID
---{where2}
+	
 ) A
 ORDER BY A.[Date], A.[Staff Member]
 
+EXEC SP_TIMESHEET_RECON_REPORT 
 
-
-
-
---pivot cols
-DECLARE @query		NVARCHAR(MAX)
-DECLARE @cols		NVARCHAR(MAX)
-DECLARE @selcols	NVARCHAR(MAX)
-DECLARE @totcols	NVARCHAR(MAX)
-DECLARE @EmptyCols  NVARCHAR(MAX)
-
-SELECT @selcols = COALESCE (@selcols + '','' + Name + '' AS ['' + Colname + '']'', 
-										'''' + Name + '' AS ['' + Colname + '']'')
-               FROM 
-               (SELECT DISTINCT 
-					''SUM(['' + [Billing Status] + ''])'' As Name,
-					[Billing Status] + '' Hours'' As Colname,
-					1 as Rank
-                FROM #Table T
-				WHERE [Billing Status] IS NOT NULL
-
-				) PV 
-				Order BY Colname,Rank
-
-               
-
-
-SELECT @cols = COALESCE (@cols + '',['' + Colname + '']'', 
-								  ''['' + Colname + '']'')
-               FROM    
-                (SELECT DISTINCT 
-					[Billing Status] As Colname,
-					1 as Rank
-                FROM #Table T
-				WHERE [Billing Status] IS NOT NULL
-				
-				) PV 
-               ORDER BY Rank
-
-SELECT @EmptyCols = COALESCE (@EmptyCols + '', NULL AS ['' + Colname + '']'',  ''NULL AS ['' + Colname + '']'')
-               FROM    
-                (SELECT DISTINCT 
-					[Billing Status] As Colname,
-					1 as Rank
-                FROM #Table T
-				WHERE [Billing Status] IS NOT NULL
-				
-				) PV 
-               ORDER BY Rank
-
-
-SET @query = 
-''
-SELECT 
-	[Type] ,
-	[Client] , 
-	[Project] ,
-	[Line Status] ,
-	[Staff Member] ,
-	[Work Code] ,
-	[Log/Ref] as [Ticket No] ,
-	[Comments] ,
-	[Date] ,
-	[Date Batched] ,
-	'' + @selcols + '',
-	[Doc] , 
-	[Doc No.] 
-
-FROM #Table
-PIVOT 
-(
-	SUM([Hours/Qty])
-	FOR [Billing Status] IN ('' + @cols + '')
-)P
-
-GROUP BY
-	[Type] ,
-	[Client] , 
-	[Project] ,
-	[Line Status] ,
-	[Staff Member] ,
-	[Work Code] ,
-	[Log/Ref] ,
-	[Comments] ,
-	[Date] ,
-	[Date Batched] ,
-	[Doc] , 
-	[Doc No.] 
---ORDER BY RANK''
-
-EXEC sp_Executesql @query
-
+DROP TABLE _TempTimesheetRecon
+DROP TABLE _TempTimesheetReconResults
 
 SET ANSI_WARNINGS ON
 SET NOCOUNT OFF
-', 0, '2024-03-27 11:15:17.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
+', 0, '2026-02-26 16:09:34.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1838, N'cv_Acc_GL_Tax_Report_Grouped', N'', N'
 DECLARE @StartDate as datetime
 DECLARE @EndDate as datetime
@@ -165543,7 +165433,7 @@ Drop Table #TempCRPay
 
 SET ANSI_WARNINGS ON
 SET NOCOUNT OFF', 0, '2025-11-27 09:23:57.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
-INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2128, N'cv_Acc_Debtor_Payment_Allocation_NoDiv', N'', N'--cv_Acc_Debtor_Payment_Allocation
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2128, N'cv_Acc_Debtor_Payment_Allocation_NoDiv', N'', N'--cv_Acc_Debtor_Payment_Allocation_NoDiv
 --any change to this view needs to also be made on cv_Acc_Debtor_Payment_WriteOff
 --this view converts to money and thuis rounds to 4 decimals, its intentional as GL is also money based
 SET NOCOUNT ON
@@ -165766,7 +165656,7 @@ Drop TABLE #TempPMT
 
 SET ANSI_WARNINGS ON
 SET NOCOUNT OFF
-', 0, '2025-11-27 09:35:41.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
+', 0, '2026-03-19 16:57:41.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2129, N'cv_acc_Debtors_Ageing_Details_NoDiv', N'', N'
 --cv_acc_Debtors_Ageing_Details
 DECLARE @Div as varchar(max)
@@ -169397,8 +169287,9 @@ LEFT JOIN (
 ) q ON stk.[StockID] = q.[StockID] 
 where 
     isnull(stk.isTangible,0) = 1 AND 
+    isnull(stk.RequiresScanning,0) = 0 AND
     isnull(Q.qty, 0) < 0 AND 
-    stk.stockid in ({stockid})', 0, '2026-02-04 08:14:14.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
+    stk.stockid in ({stockid})', 0, '2026-03-03 11:39:10.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 
 GO
 SET IDENTITY_INSERT dbo.Views OFF
@@ -169733,6 +169624,193 @@ SELECT DocID FROM DEBTOR_MASTER WHERE BankAccountID = @BankAccountID union all
 SELECT DocID FROM CASH_TRANSACTION_MASTER WHERE BankAccountID = @BankAccountID union all
 SELECT LineID FROM CASH_TRANSACTION_DETAIL WHERE BankAccountID = @BankAccountID
 ) t ', 0, '2026-02-16 09:09:53.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+GO
+SET IDENTITY_INSERT dbo.Views OFF
+GO
+SET IDENTITY_INSERT dbo.Views ON
+GO
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2170, N'OBSOLETE_UPDATE_OPTIONS', N'', N'--Remove obsolete options:
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''New Inter-Account Transfer'' AND FormName =  ''frmAccCreditorsManNew''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''New Inter-Account Transfer''  AND FormName =  ''frmAccDebtorsManNew''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Copy''  AND FormName =  ''frmAccCostEstimateDetails''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Show Linked Documents''  AND FormName =  ''frmAccCostEstimateDetails''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Revise''  AND FormName =  ''frmAccCostEstimateDetails''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Open Company''  AND FormName =  ''frmAccCostEstimateDetails''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Open Contact''  AND FormName =  ''frmAccCostEstimateDetails''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Stock Shortfall''  AND FormName =  ''frmAccCostEstimateDetails''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Profitability Report''  AND FormName =  ''frmAccCostEstimateDetails''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Sales Order''  AND FormName =  ''frmAccCostEstimateDetails''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Purchase Order''  AND FormName =  ''frmAccCostEstimateDetails''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Requisition''  AND FormName =  ''frmAccCostEstimateDetails''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Email Contact List''  AND FormName =  ''frmContactMan''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Show Linked Documents''  AND FormName =  ''frmAccCreditorCreditNote''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Copy''  AND FormName =  ''frmAccCreditorCreditNote''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Note''  AND FormName =  ''frmSupplierMan''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Export''  AND FormName =  ''frmAccPayrollMan''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Export to Excel''  AND FormName =  ''frmEntityMan''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Export to Excel''  AND FormName =  ''frmContactMan''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Export to Excel''  AND FormName =  ''frmSupplierContactMan''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Export to Excel''  AND FormName =  ''frmSupplierMan''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Preview Special Ticket Job Card''  AND FormName =  ''frmlogTicketNew''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Print Special Ticket Job Card''  AND FormName =  ''frmlogTicketNew''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Print Special Summary''  AND FormName =  ''frmlogTicketNew''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Preview Special Summary''  AND FormName =  ''frmlogTicketNew''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Print Summary''  AND FormName =  ''frmlogTicketNew''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Preview Summary''  AND FormName =  ''frmlogTicketNew''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Send Statement''  AND FormName =  ''frmlogTicketNew''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Supplier Invoice''  AND FormName =  ''frmlogTicketNew''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Invoice''  AND FormName =  ''frmlogTicketNew''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Quote''  AND FormName =  ''frmlogTicketNew''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Appointment''  AND FormName =  ''frmlogTicketNew''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Project'' AND FormName = ''frmJobDetails''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Ticket'' AND FormName = ''frmJobDetails''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Jobs'' AND FormName = ''frmJobDetails''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Job'' AND FormName = ''frmJobDetails''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Quote'' AND FormName = ''frmJobDetails''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Invoice'' AND FormName = ''frmJobDetails''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create New Supplier Invoice'' AND FormName = ''frmJobDetails''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Sales Order'' AND FormName = ''frmJobDetails''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Purchase Order'' AND FormName = ''frmJobDetails''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Credit Note'' AND FormName = ''frmJobDetails''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Supplier Credit Note'' AND FormName = ''frmJobDetails''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Show Linked Documents'' AND FormName = ''frmJobDetails''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Show Linked Stock Documents'' AND FormName = ''frmJobDetails''
+--DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Stock Shortfall'' AND FormName = ''frmJobDetails''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Appointment'' AND FormName = ''frmProjectDetailsNew''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Invoice'' AND FormName = ''frmProjectDetailsNew''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Cost Estimate'' AND FormName = ''frmProjectDetailsNew''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Sales Order'' AND FormName = ''frmProjectDetailsNew''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create/Edit User'' AND FormName = ''frmProjectDetailsNew''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Create Quote'' AND FormName = ''frmLeadDetails''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Print Lead Details'' AND FormName = ''frmLeadDetails''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =  ''Preview Lead Details'' AND FormName = ''frmLeadDetails''
+DELETE FROM CRMSetupOptionsAcc WHERE [OptionName] =   ''Batch Selected Payslips'' AND FormName = ''frmAccPayrollMan''
+DELETE FROM CRMSetupOptionsAcc  WHERE FormName = ''frmAccDebtorQuote''
+DELETE FROM CRMSetupOptionsAcc  WHERE FormName = ''frmAccDebtorInvoice''
+DELETE FROM CRMSetupOptionsAcc  WHERE FormName = ''frmAccCreditorOrderRFQ''
+DELETE FROM CRMSetupOptionsAcc  WHERE FormName = ''frmAccCreditorOrder''
+DELETE FROM CRMSetupOptionsAcc  WHERE FormName = ''frmAccCreditorPurchaseOrder''
+DELETE FROM CRMSetupOptionsAcc  WHERE FormName = ''frmAccReceiptStock''
+DELETE FROM CRMSetupOptionsAcc  WHERE [OptionName] = ''Set Batch Numbers'' AND FormName = ''frmAccReturnStockOptions''
+DELETE FROM CRMSetupOptionsAcc  WHERE [OptionName] = ''Link To Document'' AND FormName = ''frmAccDebtorCreditNote''
+DELETE FROM CRMSetupOptionsAcc  WHERE [OptionName] = ''Link To Document'' AND FormName = ''frmAccCreditorCreditNote''
+
+--Clear out any duplicates:
+DELETE FROM CRMSetupOptionsAcc WHERE AccOptionID in (SELECT MAX(AccOptionID)  FROM CRMSetupOptionsAcc Group By ltrim(rtrim(upper(OptionName))), ltrim(rtrim(Upper(FormName ))) HAVING Count(OptionName) > 1)
+UPDATE CRMSetupOptionsAcc SET isComplete = 0 WHERE OptionName like ''Inter-Division%''
+INSERT INTO dbo.CRMSetup (Description, Variable, Selected, custValue, ExpireDate, FormName)
+VALUES (''GenAccSettings'', ''CalculateUsingStandardCost'', 0, NULL, NULL, NULL)', 0, '2026-03-13 08:36:33.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2171, N'cv_EnableDisable_LeaveProfile_DropDown', N'', N'SELECT TOP 1 * FROM 
+(
+	
+	SELECT L.LeaveID FROM Staff S 
+	LEFT JOIN Leave L ON S.StaffID = L.UserID
+	WHERE S.StaffID = {staffid} AND S.LeaveProfileID IS NOT NULL 
+	
+UNION ALL 
+
+	SELECT LP.LeavePayoutID FROM Staff S 
+	LEFT JOIN LeavePayout AS LP ON LP.StaffID = S.StaffID
+	WHERE S.StaffID = {staffid} AND S.LeaveProfileID IS NOT NULL 
+)
+AS t WHERE LeaveID IS NOT NULL ', 0, '2026-03-16 13:19:15.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2172, N'cv_Update_Multi_Billing_Reminders', N'', N'DECLARE @FollowDate DATETIME
+DECLARE @DocID      INT
+DECLARE @EndDate	DATETIME
+SET @FollowDate = ''{followupdate}''
+SET @DocID = {docid}
+SET @EndDate = ''{enddate}''
+
+WHILE @FollowDate < CAST(GETDATE() AS DATE) AND @FollowDate < @EndDate
+BEGIN
+
+UPDATE BM SET BM.FollowUpDate = DATEADD(DAY,1,BM.FollowUpDate)
+FROM BILLING_MASTER BM 
+LEFT JOIN _MasterReminderRange BR 
+ON BM.DocID = BR.DocID
+WHERE BM.FollowUpDate < CAST(GETDATE() AS DATE)
+AND ((BR.ReminderStartDate IS NOT NULL AND BR.ReminderEndDate > CAST(CAST(GETDATE() AS DATE) AS DATETIME) + CAST(''23:59:59'' AS DATETIME)) 
+	OR (BR.ReminderStartDate IS NULL AND BR.ReminderEndDate IS NULL)) 
+AND BR.ReminderInterval = ''Daily'' AND BM.DocID = @DocID
+
+UPDATE BM SET BM.FollowUpDate = DATEADD(WEEK,1,BM.FollowUpDate)
+FROM BILLING_MASTER BM 
+LEFT JOIN _MasterReminderRange BR 
+ON BM.DocID = BR.DocID
+WHERE BM.FollowUpDate < CAST(GETDATE() AS DATE)
+AND ((BR.ReminderStartDate IS NOT NULL AND BR.ReminderEndDate > CAST(CAST(GETDATE() AS DATE) AS DATETIME) + CAST(''23:59:59'' AS DATETIME)) 
+	OR (BR.ReminderStartDate IS NULL AND BR.ReminderEndDate IS NULL)) 
+AND BR.ReminderInterval = ''Weekly'' AND BM.DocID = @DocID
+
+UPDATE BM SET BM.FollowUpDate = DATEADD(WEEK,2,BM.FollowUpDate)
+FROM BILLING_MASTER BM 
+LEFT JOIN _MasterReminderRange BR 
+ON BM.DocID = BR.DocID
+WHERE BM.FollowUpDate < CAST(GETDATE() AS DATE) 
+AND ((BR.ReminderStartDate IS NOT NULL AND BR.ReminderEndDate > CAST(CAST(GETDATE() AS DATE) AS DATETIME) + CAST(''23:59:59'' AS DATETIME)) 
+	OR (BR.ReminderStartDate IS NULL AND BR.ReminderEndDate IS NULL)) 
+AND BR.ReminderInterval = ''Fortnightly'' AND BM.DocID = @DocID
+
+UPDATE BM SET BM.FollowUpDate = DATEADD(MONTH,1,BM.FollowUpDate)
+FROM BILLING_MASTER BM 
+LEFT JOIN _MasterReminderRange BR 
+ON BM.DocID = BR.DocID
+WHERE BM.FollowUpDate < CAST(GETDATE() AS DATE) 
+AND ((BR.ReminderStartDate IS NOT NULL AND BR.ReminderEndDate > CAST(CAST(GETDATE() AS DATE) AS DATETIME) + CAST(''23:59:59'' AS DATETIME)) 
+	OR (BR.ReminderStartDate IS NULL AND BR.ReminderEndDate IS NULL)) 
+AND BR.ReminderInterval = ''Monthly'' AND BM.DocID = @DocID
+
+UPDATE BM SET BM.FollowUpDate = DATEADD(MONTH,2,BM.FollowUpDate)
+FROM BILLING_MASTER BM 
+LEFT JOIN _MasterReminderRange BR 
+ON BM.DocID = BR.DocID
+WHERE BM.FollowUpDate < CAST(GETDATE() AS DATE) 
+AND ((BR.ReminderStartDate IS NOT NULL AND BR.ReminderEndDate > CAST(CAST(GETDATE() AS DATE) AS DATETIME) + CAST(''23:59:59'' AS DATETIME)) 
+	OR (BR.ReminderStartDate IS NULL AND BR.ReminderEndDate IS NULL)) 
+AND BR.ReminderInterval = ''Every Two Months'' AND BM.DocID = @DocID
+
+UPDATE BM SET BM.FollowUpDate = DATEADD(MONTH,3,BM.FollowUpDate)
+FROM BILLING_MASTER BM 
+LEFT JOIN _MasterReminderRange BR 
+ON BM.DocID = BR.DocID
+WHERE BM.FollowUpDate < CAST(GETDATE() AS DATE)
+AND ((BR.ReminderStartDate IS NOT NULL AND BR.ReminderEndDate > CAST(CAST(GETDATE() AS DATE) AS DATETIME) + CAST(''23:59:59'' AS DATETIME)) 
+	OR (BR.ReminderStartDate IS NULL AND BR.ReminderEndDate IS NULL)) 
+AND BR.ReminderInterval = ''Every Three Months'' AND BM.DocID = @DocID
+
+UPDATE BM SET BM.FollowUpDate = DATEADD(MONTH,6,BM.FollowUpDate)
+FROM BILLING_MASTER BM 
+LEFT JOIN _MasterReminderRange BR 
+ON BM.DocID = BR.DocID
+WHERE BM.FollowUpDate < CAST(GETDATE() AS DATE)
+AND ((BR.ReminderStartDate IS NOT NULL AND BR.ReminderEndDate > CAST(CAST(GETDATE() AS DATE) AS DATETIME) + CAST(''23:59:59'' AS DATETIME)) 
+	OR (BR.ReminderStartDate IS NULL AND BR.ReminderEndDate IS NULL)) 
+AND BR.ReminderInterval = ''Biyearly'' AND BM.DocID = @DocID
+
+UPDATE BM SET BM.FollowUpDate = DATEADD(YEAR,1,BM.FollowUpDate)
+FROM BILLING_MASTER BM 
+LEFT JOIN _MasterReminderRange BR 
+ON BM.DocID = BR.DocID
+WHERE BM.FollowUpDate < CAST(GETDATE() AS DATE)
+AND ((BR.ReminderStartDate IS NOT NULL AND BR.ReminderEndDate > CAST(CAST(GETDATE() AS DATE) AS DATETIME) + CAST(''23:59:59'' AS DATETIME)) 
+	OR (BR.ReminderStartDate IS NULL AND BR.ReminderEndDate IS NULL)) 
+AND BR.ReminderInterval = ''Yearly'' AND BM.DocID = @DocID
+
+SET @FollowDate = (SELECT FollowUpDate FROM BILLING_MASTER WHERE DocID = @DocID)
+END', 0, '2026-03-17 11:50:30.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2173, N'cv_Billing_Reminder_Check', N'', N'--cv_Billing_Reminder_Check
+SELECT 
+BM.DocID AS DocID, 
+BM.FollowUpDate AS FollowUpDate,
+BR.ReminderStartDate AS ReminderStartDate,
+BR.ReminderEndDate AS ReminderEndDate,
+BR.ReminderInterval AS ReminderInterval
+FROM BILLING_MASTER BM
+LEFT JOIN _MasterReminderRange BR
+ON BM.DocID = BR.DocID
+WHERE BM.FollowUpDate < CAST(GETDATE() AS DATE) AND ISNULL(BR.ReminderInterval,'''') <> '''' 
+AND ((BR.ReminderStartDate IS NOT NULL AND BR.ReminderEndDate > CAST(CAST(GETDATE() AS DATE) AS DATETIME) + CAST(''23:59:59'' AS DATETIME)) 
+	OR (BR.ReminderStartDate IS NULL AND BR.ReminderEndDate IS NULL))', 0, '2026-03-17 11:50:58.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 GO
 SET IDENTITY_INSERT dbo.Views OFF
 GO

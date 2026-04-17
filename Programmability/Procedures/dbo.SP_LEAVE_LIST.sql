@@ -129,7 +129,7 @@ ISNULL(lv.NoDaysTaken,0) as NoDaysTaken,
 CAST(
     FLOOR(ISNULL(lv.NoDaysTaken,0) * 8) +
     ((ISNULL(lv.NoDaysTaken,0) * 8 - FLOOR(ISNULL(lv.NoDaysTaken,0) * 8)) * 60) / 100.0
-AS DECIMAL(18,2)) AS LeaveHours,
+AS DECIMAL(18,2)) AS LeaveHours, 
 lv.LeaveCycle,  
 lv.Comments,  
 lv.isGranted,  

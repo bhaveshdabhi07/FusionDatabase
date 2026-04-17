@@ -96,6 +96,9 @@
   [AdditionalDate3] [datetime] NULL,
   [LinkedStaffID] [int] NULL,
   [BillingStatusID] [int] NULL,
+  [AdditionalLookup1] [int] NULL,
+  [AdditionalLookup2] [int] NULL,
+  [AdditionalLookup3] [int] NULL,
   CONSTRAINT [PK_Tickets] PRIMARY KEY CLUSTERED ([ticketID])
 )
 ON [PRIMARY]
@@ -146,6 +149,18 @@ GO
 CREATE INDEX [IX_Tickets_tStatus]
   ON [dbo].[Tickets] ([tStatus])
   ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[Tickets]
+  ADD CONSTRAINT [FK_Tickets_AdditionalLookup1] FOREIGN KEY ([AdditionalLookup1]) REFERENCES [dbo].[Lookup] ([LookupID])
+GO
+
+ALTER TABLE [dbo].[Tickets]
+  ADD CONSTRAINT [FK_Tickets_AdditionalLookup2] FOREIGN KEY ([AdditionalLookup2]) REFERENCES [dbo].[Lookup] ([LookupID])
+GO
+
+ALTER TABLE [dbo].[Tickets]
+  ADD CONSTRAINT [FK_Tickets_AdditionalLookup3] FOREIGN KEY ([AdditionalLookup3]) REFERENCES [dbo].[Lookup] ([LookupID])
 GO
 
 ALTER TABLE [dbo].[Tickets]

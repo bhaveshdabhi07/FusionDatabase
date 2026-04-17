@@ -4,9 +4,9 @@ CREATE PROCEDURE [dbo].[SP_GET_TICKET_BY_ID](@TicketID int,@UserID int)
 as     
  --Created by :       
 --Created date :      
---Last modified by : Hemednra 
---Last modified :   2026/01/20  
---Comments : added TicketBillingStatusID column
+--Last modified by : Hemendra Vanpariya 
+--Last modified :   2026/03/27  
+--Comments : added AdditionalLookup columns
 DECLARE @UserModuleID int    
 SET @UserModuleID = (select TOP 1 UserModuleId from UserModule where ModuleName = 'TicketReport')    
 DECLARE @ToDoCount int    
@@ -106,7 +106,13 @@ AdditionalDate3,
 LinkedStaffID,
 LinkedStaff,
 LinkedStaffPicture,
-TicketBillingStatusID
+TicketBillingStatusID,
+AdditionalLookup1 as AdditionalLookup1ID,
+AdditionalLookup1Name,
+AdditionalLookup2 as AdditionalLookup2ID,
+AdditionalLookup2Name,
+AdditionalLookup3 as AdditionalLookup3ID,
+AdditionalLookup3Name
 from V_TICKET_LIST 
 Left join Lookup LDepartment on LDepartment.LookupID = V_TICKET_LIST.DepartmentID  where TicketID=@TicketID    
     
