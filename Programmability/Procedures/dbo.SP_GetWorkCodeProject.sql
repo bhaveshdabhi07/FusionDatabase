@@ -6,19 +6,71 @@ CREATE PROCEDURE [dbo].[SP_GetWorkCodeProject]
 AS    
 BEGIN    
     
- DECLARE @DisplayGroup varchar(50) = (select SettingValue from SystemSetting where SettingName = 'DISPLAY_GROUP_IN_WORKCODE')    
-    
- SELECT md.ModuleID, (CASE WHEN @DisplayGroup = 'TRUE' THEN ISNULL(l.Value,'') + ' - ' + md.ModuleName ELSE md.ModuleName END) as ModuleName, md.StartDate, md.EndDate, md.ActHours, md.EstHours, dbo.FN_Color_Time_Per_WorkCode(@ProjectId, md.ModuleID) as StatusColor, lRptCat.Value as ReportCategory,md.DueDate, lstatus.Value as StatusValue,l.Value as SkillGroupValue ,  
- (case when prole.ItemCode='' or prole.ItemCode is null then prole.ItemDescription else   (prole.ItemCode + ' - ' + prole.ItemDescription) end) as PayrollCodePayrollCode,Bs.Value as BillingStatus,
- TMcomRequired,TMrefRequired,DisableBillingStatus
- from Modules md    
- left join Lookup l on md.SkillGroup = l.LookupID    
- Left Join Lookup lRptCat  on  md.TimesheetReportCatID= lRptCat.LookupID   
- Left Join Lookup lstatus  on  md.Status= lstatus.LookupID   
- Left Join Lookup Bs  on  md.BillingStatusID= Bs.LookupID   
- left join AccPayrollItem prole on prole.PayrollItemID = md.PayrollItemID  
- where md.ProjectID = @ProjectId
- and (ISNULL(@Search,'')='' or (ISNULL(l.Value,'') + ' - ' + md.ModuleName like '%'+@Search+'%'
-  or lstatus.Value like '%'+@Search+'%'))
+DECLARE @DisplayGroup VARCHAR(50) = 
+(
+    SELECT SettingValue 
+    FROM SystemSetting 
+    WHERE SettingName = 'DISPLAY_GROUP_IN_WORKCODE'
+)
+
+;WITH TS AS
+(
+    SELECT 
+        ModuleID,
+        SUM(HoursDone) AS CapturedHours,
+        SUM(CASE WHEN NeedInvoice = 0 THEN HoursDone ELSE 0 END) AS BillableHours,
+        SUM(CASE WHEN NeedInvoice <> 0 OR NeedInvoice IS NULL THEN HoursDone ELSE 0 END) AS NonBillableHours
+    FROM Timesheet
+    GROUP BY ModuleID
+)
+SELECT 
+    md.ModuleID, 
+    CASE 
+        WHEN @DisplayGroup = 'TRUE' 
+        THEN ISNULL(l.Value,'') + ' - ' + md.ModuleName 
+        ELSE md.ModuleName 
+    END AS ModuleName, 
+    md.StartDate, 
+    md.EndDate, 
+    md.ActHours, 
+    md.EstHours, 
+    dbo.FN_Color_Time_Per_WorkCode(@ProjectId, md.ModuleID) AS StatusColor, 
+    lRptCat.Value AS ReportCategory,
+    md.DueDate, 
+    lstatus.Value AS StatusValue,
+    l.Value AS SkillGroupValue,  
+    CASE 
+        WHEN prole.ItemCode IS NULL OR prole.ItemCode = '' 
+        THEN prole.ItemDescription 
+        ELSE prole.ItemCode + ' - ' + prole.ItemDescription 
+    END AS PayrollCodePayrollCode,
+    Bs.Value AS BillingStatus,
+    md.TMcomRequired,
+    md.TMrefRequired,
+    md.DisableBillingStatus,
+    TS.CapturedHours,
+    TS.BillableHours,
+    TS.NonBillableHours
+FROM Modules md    
+LEFT JOIN Lookup l 
+    ON md.SkillGroup = l.LookupID    
+LEFT JOIN Lookup lRptCat  
+    ON md.TimesheetReportCatID = lRptCat.LookupID   
+LEFT JOIN Lookup lstatus  
+    ON md.Status = lstatus.LookupID   
+LEFT JOIN Lookup Bs  
+    ON md.BillingStatusID = Bs.LookupID   
+LEFT JOIN AccPayrollItem prole 
+    ON prole.PayrollItemID = md.PayrollItemID  
+LEFT JOIN TS 
+    ON TS.ModuleID = md.ModuleID
+WHERE md.ProjectID = @ProjectId
+AND (
+    ISNULL(@Search,'') = '' 
+    OR (
+        (ISNULL(l.Value,'') + ' - ' + md.ModuleName LIKE '%' + @Search + '%')
+        OR lstatus.Value LIKE '%' + @Search + '%'
+    )
+)
 END
 GO
