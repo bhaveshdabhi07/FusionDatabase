@@ -50,9 +50,9 @@ SELECT
     md.TMcomRequired,
     md.TMrefRequired,
     md.DisableBillingStatus,
-    TS.CapturedHours,
-    TS.BillableHours,
-    TS.NonBillableHours
+    ISNULL(TS.CapturedHours, 0) AS CapturedHours,
+    ISNULL(TS.BillableHours, 0) AS BillableHours,
+    ISNULL(TS.NonBillableHours, 0) AS NonBillableHours
 FROM Modules md    
 LEFT JOIN Lookup l 
     ON md.SkillGroup = l.LookupID    
