@@ -16,12 +16,14 @@ DECLARE @DisplayGroup VARCHAR(50) =
 ;WITH TS AS
 (
     SELECT 
-        ModuleID,
-        SUM(HoursDone) AS CapturedHours,
-        SUM(CASE WHEN NeedInvoice = 0 THEN HoursDone ELSE 0 END) AS BillableHours,
-        SUM(CASE WHEN NeedInvoice <> 0 OR NeedInvoice IS NULL THEN HoursDone ELSE 0 END) AS NonBillableHours
-    FROM Timesheet
-    GROUP BY ModuleID
+        t.ModuleID,
+        SUM(t.HoursDone) AS CapturedHours,
+        SUM(CASE WHEN t.NeedInvoice = 0 THEN t.HoursDone ELSE 0 END) AS BillableHours,
+        SUM(CASE WHEN t.NeedInvoice <> 0 OR t.NeedInvoice IS NULL THEN t.HoursDone ELSE 0 END) AS NonBillableHours
+    FROM Timesheet t
+    INNER JOIN Modules m ON t.ModuleID = m.ModuleID
+    WHERE m.ProjectID = @ProjectId
+    GROUP BY t.ModuleID
 )
 SELECT 
     md.ModuleID, 
@@ -70,7 +72,7 @@ AND (
     OR (
         (
             (@DisplayGroup = 'TRUE' AND ISNULL(l.Value,'') + ' - ' + md.ModuleName LIKE '%' + @Search + '%')
-            OR (@DisplayGroup <> 'TRUE' AND md.ModuleName LIKE '%' + @Search + '%')
+            OR (ISNULL(@DisplayGroup,'') <> 'TRUE' AND md.ModuleName LIKE '%' + @Search + '%')
         )
         OR lstatus.Value LIKE '%' + @Search + '%'
     )
