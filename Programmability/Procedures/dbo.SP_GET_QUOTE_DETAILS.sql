@@ -7,9 +7,9 @@ AS
 --/***************************************************************************                  
 --Created by        :     Bhavesh Dabhi                  
 --Created date      :     2024/03/15                  
---Last modified by  :     Hashir
---Last modified     :     2025/07/01                
---Comments   :            Fixed Vat Type    
+--Last modified by  :     Bhavesh Dabhi
+--Last modified     :     2026/04/21               
+--Comments   :            Added SupplierID in the quote 
 --***************************************************************************/          
 --DECLARE @DocID int = 83388    
 DECLARE @DisplayAccountNumber varchar(50)= (select SettingValue from SystemSetting where SettingName = 'DISPLAY_ACCOUNT_NUMBER_WITH_COMPANY')    
@@ -144,7 +144,8 @@ ot1.Value  as OrderType2,
 qsl.Value  as QuoteSource,
 concat(cr.FirstName , ' ' , cr.Surname) as CreatedByName,
 (ent_cont.FirstName + ' ' + ent_cont.Surname) as ContactName,
-pbq.ProjBudgetQuoteID
+pbq.ProjBudgetQuoteID,
+qi.SupplierID
 from COST_ESTIMATE_MASTER d                
 join Entity cl on d.EntityID = cl.EntityID      
 left join EntityContact ent_cont on d.AttentionOf = ent_cont.EntityContactID  
