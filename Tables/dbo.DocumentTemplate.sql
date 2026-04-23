@@ -40,6 +40,7 @@
   [ContentSP] [varchar](500) NULL,
   [IncludeAttachments] [bit] NULL,
   [ImageWidth] [float] NULL,
+  [DisplayType] [int] NULL,
   CONSTRAINT [PK_DocumentTemplate] PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
