@@ -12,9 +12,9 @@ AS
 
 --Created by	:	Bhavesh Dabhi
 --Last modified	:	2020/02/10
---Modified By	:	Bhavesh Dabhi
---Last Modified	:	2020/08/18
---Comments		:	Changed the condition for daily tracking widget
+--Modified By	:	Hemendra Vanpariya
+--Last Modified	:	2026/04/29
+--Comments		:	Changed ForUserID join to get accurate data
 
 select 
 a.AppointmentID,
@@ -30,7 +30,7 @@ a.Location,
 a.Notes
 from Appointment a
 join Entity e on a.EntityID = e.EntityID
-join Users u on a.userid = u.UserID
+join Users u on a.ForUserID = u.UserID
 join Staff s on u.StaffID = s.StaffID
 where a.Location IS NOT NULL AND
 (@EntityName IS NULL OR e.Company LIKE '%' + @EntityName +'%') AND
