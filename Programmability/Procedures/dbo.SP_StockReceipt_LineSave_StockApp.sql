@@ -21,8 +21,8 @@ AS
 --Created by			: Johan Beukes
 --Created date			: 2025/10/17 16:47
 --Last modified			: Johan Beukes
---Last modified Date	: 2026/04/23
---Last modified comment : Changed SP to update existing stock in GRN rather than create a new record every time as it was causing ERP Total calculations to show incorrectly for Serialised items
+--Last modified Date	: 2026/04/23 14:45
+--Last modified Comment : Changed SP to update existing stock in GRN rather than create a new record every time as it was causing ERP Total calculations to show incorrectly for Serialised items
 
 /*
 DECLARE @LineID as  bigint

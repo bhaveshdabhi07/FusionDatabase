@@ -14,7 +14,7 @@ AS
 --Last modified	:	2020/02/10
 --Modified By	:	Hemendra Vanpariya
 --Last Modified	:	2026/04/29
---Comments		:	Changed the condition for daily tracking widget
+--Comments		:	Changed ForUserID join to get accurate data
 
 select 
 a.AppointmentID,

@@ -55,17 +55,17 @@ BEGIN
 
 		IF (ISNULL(@entity_id,0) = 0)
 		BEGIN
-			SET @entity_id = (Select Top 1 EntityID From EntityContact Where Email = @Email)
+			SET @entity_id = (Select Top 1 EntityID From EntityContact Where (Email = @Email AND ISNULL(Email,'') <> ''))
 		END
 
 		IF (ISNULL(@entity_id,0) = 0)
 		BEGIN
-			SET @entity_id = (Select Top 1 EntityID From Entity Where Switchboard = @Tel)
+			SET @entity_id = (Select Top 1 EntityID From Entity Where (Switchboard = @Tel AND ISNULL(Switchboard,'') <> ''))
 		END
 
 		IF (ISNULL(@entity_id,0) = 0)
 		BEGIN
-			SET @entity_id = (Select Top 1 EntityID From EntityContact Where Phone1 = @Tel OR Cell = @Tel)
+			SET @entity_id = (Select Top 1 EntityID From EntityContact Where (Phone1 = @Tel OR Cell = @Tel) AND (ISNULL(Phone1,'') <> '' OR ISNULL(Cell,'') <> ''))
 		END
 
 
@@ -90,8 +90,8 @@ BEGIN
 				UPDATE EntityContact SET Phone1=@Tel,Email=@Email,DateModified=@date where EntityContactID=@entity_contact_id
 			END
 
-			INSERT INTO LeadDetails(EntityID, EntityContactID, DivisionID, Converted, DateCreated, LeadFromID, StatusID)
-				VALUES (@entity_id, @entity_contact_id, @DivisionID, @Converted, @date, @LeadFromID, @LeadStatusID)
+			INSERT INTO LeadDetails(EntityID, EntityContactID, DivisionID, Converted, DateCreated, LeadFromID, StatusID, Notes)
+				VALUES (@entity_id, @entity_contact_id, @DivisionID, @Converted, @date, @LeadFromID, @LeadStatusID, @Notes)
 
 			set @lead_id = SCOPE_IDENTITY()
 

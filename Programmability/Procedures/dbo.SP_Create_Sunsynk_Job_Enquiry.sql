@@ -68,7 +68,7 @@ BEGIN
 
 	--Entity Insert
 	declare @entity_id INT = 0
-	set @entity_id = (Select Top 1 EntityID From Entity Where Company = @CompanyName)
+	set @entity_id = (Select Top 1 EntityID From Entity Where Company = @CompanyName and Email=@Email)
 	IF (ISNULL(@entity_id,0) = 0)
 	BEGIN
 		INSERT INTO Entity(Company,LegalName,Switchboard,Email, InActive) 
