@@ -13,8 +13,8 @@ AS
 --Created by		:	   Bhavesh Dabhi
 --Created date      :      2021/06/24 13:10
 --Modified by		:      Bhavesh Dabhi
---Last modified     :      2025/11/07
---Comment			:	   Resolved the issue of sms process flow duplication
+--Last modified     :      2026/01/04
+--Comment			:	   Resolved the issue of send mail to Send to Client Manager in job
 
 /*
 --SP Test Params
@@ -538,7 +538,7 @@ WHERE O.OpportunityID   = @TriggerID
 END
 
 --JOB
-IF lower(@TriggerArea) = 'job'  
+IF (lower(@TriggerArea) = 'job' AND lower(@TriggerField) != 'job machine status')   
 BEGIN
 INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes], [Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode])
 SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
@@ -549,8 +549,9 @@ UJT.UserID  as [AssigneeID],P.CreatedBy, UPM.UserID  as [ManagerUserID],  USR.Us
 FROM Projects P with (nolock)
 LEFT JOIN (SELECT * FROM ProjContacts ) PEC
 ON P.ProjectID = PEC.ProjectID
+left join Entity E on P.EntityID = E.EntityID
 LEFT JOIN (SELECT UserID, StaffID FROM Users) USR
-ON P.SalesRepID = USR.StaffID
+ON E.SalesConsID = USR.StaffID
 	LEFT JOIN (SELECT * FROM JobTechnician with (nolock) where IsTechnician=1) JT
 ON P.ProjectID = JT.ProjectID
 LEFT JOIN (SELECT StaffID, UserID FROM Users) UJT
@@ -569,6 +570,38 @@ FROM JobAddress  ) A
 ON  EA.JobAddressID = A.JobAddressID
 WHERE P.ProjectID   = @TriggerID
 AND isnull(isJob,0) = 1
+END
+
+IF (lower(@TriggerArea) = 'job' AND lower(@TriggerField) = 'job machine status')  
+BEGIN
+INSERT INTO @Trigger ([TriggerArea],[TriggerID],[TriggerField],[TriggerValue],[TriggerUserID],[DivisionID],[ClientID],[ClientEntityContactID],[SupplierID],[SupplierEntityContactID],[AssigneeUserID],[CreatorUserID],[ManagerUserID],[ClientManagerUserID],[FormName],[DocNo], [DocStatus],[DocType],[DocNotes], [Address], [RequiresDelivery],[DeliveryAddress], [City], [Region], [Country], [PostalCode])
+SELECT DISTINCT @TriggerArea, @TriggerID, @TriggerField, @TriggerValue, @TriggerUserID,
+P.DivID, P.EntityID, PEC.EntityContactID, P.SupplierID as [SupplierID], (select TOP 1 EntityContactID from EntityContact where EntityID = P.EntityID) as [SupplierContactID],
+UJT.UserID  as [AssigneeID],P.CreatedBy, UPM.UserID  as [ManagerUserID],  USR.UserID as [ClientManagerUserID],
+'frmJobDetails', P.ProjectID  , LS.Value as [Status], null as [Type], P.ProjectName, A.[Address],
+0 as [RequiresDelivery], A.[DeliveryAddress], A.City, A.Region, A.Country, A.Code
+FROM JobMachine jm
+join Projects P on jm.JOBID = P.ProjectID
+LEFT JOIN (SELECT * FROM ProjContacts ) PEC
+ON P.ProjectID = PEC.ProjectID
+left join Entity E on P.EntityID = E.EntityID
+LEFT JOIN (SELECT UserID, StaffID FROM Users) USR
+ON E.SalesConsID = USR.StaffID
+	LEFT JOIN (SELECT * FROM JobTechnician with (nolock) where IsTechnician=1) JT
+ON P.ProjectID = JT.ProjectID
+LEFT JOIN (SELECT StaffID, UserID FROM Users) UJT
+ON JT.StaffID = UJT.StaffID
+LEFT JOIN (SELECT StaffID, UserID FROM Users) UPM
+ON UPM.StaffID = P.ProjectManagerID
+LEFT JOIN Lookup LS
+ON jm.JobMachineStatusID  = LS.LookupID
+LEFT JOIN (SELECT ProjectID, MAx(JobAddressID) as [JobAddressID] FROM JobAddress  Group By ProjectID ) EA
+ON P.ProjectID = EA.ProjectID
+LEFT JOIN (SELECT JobAddressID ,[EntityID], (isnull(Address1,'') + isnull(' ' + Address2,'') + isnull(' ' + Address3,'') + isnull(', ' + City,'') + isnull(', ' + Region,'')) as [Address] ,
+isnull(Address1,'') + isnull(' ' + Address2,'') + isnull(' ' + Address3,'') as [DeliveryAddress], City, Region, Country, Code
+FROM JobAddress  ) A
+ON  EA.JobAddressID = A.JobAddressID
+WHERE jm.JobMachineID = @TriggerID
 END
 
 --STAFF BOOKING

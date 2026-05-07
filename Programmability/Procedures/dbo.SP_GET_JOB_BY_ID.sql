@@ -7,8 +7,8 @@ AS
 Created by        :    
 Created date      :    
 Last modified by  :     Hemendra Vanpariya
-Last modified     :     10/05/2025
-Comments		  :		Added SignOffNameSurname Field
+Last modified     :     07/05/2026
+Comments		  :		Changed Logic for Job Response value
 ***************************************************************************/   
 DECLARE @DisplayAccountNumber varchar(10) = (select SettingValue from SystemSetting where SettingName = 'DISPLAY_ACCOUNT_NUMBER_WITH_COMPANY')      
     
@@ -23,8 +23,8 @@ Declare @StopStatusID int = CONVERT(INT,isnull((select top 1 SettingValue from S
 	ISNULL(jstop.StopDate,GETDATE()) AS JobStopDate,
 	CAST(DATEDIFF(HOUR, jstrt.StartDate, ISNULL(jstop.StopDate,GETDATE())) AS VARCHAR(10)) + ' hrs ' +
 	    CAST(DATEDIFF(MINUTE, jstrt.StartDate, ISNULL(jstop.StopDate,GETDATE())) % 60 AS VARCHAR(10)) + ' min' AS JobDuration,
-	CAST(DATEDIFF(HOUR, jb.DateAdded,jstrt.StartDate) AS VARCHAR(10)) + ' hrs ' +
-	    CAST(DATEDIFF(MINUTE, jb.DateAdded, jstrt.StartDate) % 60 AS VARCHAR(10)) + ' min' AS JobResponse
+	CAST(DATEDIFF(SECOND, jb.DateAdded, jstrt.StartDate) / 60 / 60 AS VARCHAR(100)) + ' hrs ' +
+	CAST(DATEDIFF(SECOND, jb.DateAdded, jstrt.StartDate) / 60 % 60 AS VARCHAR(100)) + ' min' AS JobResponse
 	from Projects jb
 	left join (select MIN(Date) as StartDate,JobID as ProjectID from JobStatus_Log where StatusID = @StartStatusID group by JobID) jstrt
 	on jb.ProjectID = jstrt.ProjectID

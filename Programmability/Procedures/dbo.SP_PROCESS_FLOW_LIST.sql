@@ -15,15 +15,15 @@ CREATE Procedure [dbo].[SP_PROCESS_FLOW_LIST](
  BEGIN
 --Created by : MUBIN SAIYED
 --Created date : 2020/12/24
---Modified by : Bhavesh Dabhi
---Last modified : 2025/09/04
---Comments    : Added Notification Type Condition
+--Modified by : Hemendra Vanpariya
+--Last modified : 2026/03/02
+--Comments    : Added p.SendEmail,p.SendAction,p.SendAPI,p.SendSMS,p.SendReminder,p.SendEscalation,p.Iswhatsapp
 if @Length = -1 Set @Length = 2147483647  
 
 	select p.ProcessFlowID,p.TriggerArea,p.DivisionID,isnull(dv.Value,'All') Division,p.TriggerField,
 	p.TriggerValue,p.SendToCreator,p.SendToSupplier,p.SendToAssignee,p.SendToClient,p.SendToManager,
-	p.SendToClientManager,p.SendViaService,p.InActive,
-	iif(p.SendEmail=1,'Email,','')+iif(p.SendSMS=1,'SMS,','')+iif(p.SendAction=1,'Action,','')+
+	p.SendToClientManager,p.SendViaService,p.InActive,p.SendEmail,p.SendSMS,p.SendAction,p.Iswhatsapp,p.SendAPI,p.SendReminder,p.SendEscalation,
+	iif(p.SendAPI=1,'API,','')+iif(p.SendEmail=1,'Email,','')+iif(p.SendSMS=1,'SMS,','')+iif(p.SendAction=1,'Action,','')+
 	iif(p.SendReminder=1,'Reminder,','')+iif(p.SendEscalation=1,'Escalation,','')+iif(p.Iswhatsapp=1,'Whatsapp,','')+iif(p.IsNotificationToUser=1,'Notification,','') ProcessFlowTypes
 	into #ProcessFlow
 	from ProcessFlow p
@@ -48,7 +48,8 @@ if @Length = -1 Set @Length = 2147483647
 	--SP
 	select @PROCESSCOUNT [RowCount],p.ProcessFlowID,p.TriggerArea,p.DivisionID,p.Division,p.TriggerField,
 	p.TriggerValue,p.SendToCreator,p.SendToSupplier,p.SendToAssignee,p.SendToClient,p.SendToManager,
-	p.SendToClientManager,p.SendViaService,p.InActive,iif( LEN(p.ProcessFlowTypes)>0,SUBSTRING(p.ProcessFlowTypes, 1, LEN(p.ProcessFlowTypes)-1),'') ProcessFlowTypes
+	p.SendToClientManager,p.SendViaService,p.InActive,p.SendEmail,p.SendSMS,p.SendAction,p.Iswhatsapp,p.SendAPI,p.SendReminder,p.SendEscalation,
+	iif( LEN(p.ProcessFlowTypes)>0,SUBSTRING(p.ProcessFlowTypes, 1, LEN(p.ProcessFlowTypes)-1),'') ProcessFlowTypes
 	from #ProcessFlow p
 	order by
 	CASE WHEN @SortBy = 1 AND @SortOrder = 'ASC'
