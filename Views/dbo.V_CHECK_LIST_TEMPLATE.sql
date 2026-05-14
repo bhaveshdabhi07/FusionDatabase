@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE           View [dbo].[V_CHECK_LIST_TEMPLATE]
+CREATE View [dbo].[V_CHECK_LIST_TEMPLATE]
 AS
 select 
 chk.JobCheckListTemplateId,
@@ -12,6 +12,7 @@ chk.Comments,
 chk.IsRequireCompletion,
 chk.ActionBoardID,
 chktyp.Value as QuestionType,
+isnull(chktyp.Colour,'#000000') as QuestionTypeColor,
 modtyp.Value as ModuleType,
 chk.TypeID,
 chk.SubTypeID,
