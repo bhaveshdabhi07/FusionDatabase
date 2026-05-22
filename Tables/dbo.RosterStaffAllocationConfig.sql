@@ -2,6 +2,8 @@
   [ID] [int] IDENTITY,
   [RosterConfigID] [int] NOT NULL,
   [StaffID] [int] NOT NULL,
+  [StartDate] [datetime] NULL,
+  [EndDate] [datetime] NULL,
   CONSTRAINT [PK_RosterStaffAllocationConfig] PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
