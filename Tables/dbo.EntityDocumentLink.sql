@@ -17,6 +17,7 @@
   [AccAssetImageID] [int] NULL,
   [MaterialLineID] [bigint] NULL,
   [MaintenanceID] [int] NULL,
+  [ExpenditureMasterID] [bigint] NULL,
   PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
@@ -68,6 +69,10 @@ GO
 
 ALTER TABLE [dbo].[EntityDocumentLink]
   ADD CONSTRAINT [FK_EntityDocumentLink_AccStock] FOREIGN KEY ([AccStockID]) REFERENCES [dbo].[AccStock] ([StockID])
+GO
+
+ALTER TABLE [dbo].[EntityDocumentLink]
+  ADD CONSTRAINT [FK_EntityDocumentLink_EXPENDITURE_MASTER] FOREIGN KEY ([ExpenditureMasterID]) REFERENCES [dbo].[EXPENDITURE_MASTER] ([DocID])
 GO
 
 ALTER TABLE [dbo].[EntityDocumentLink]
