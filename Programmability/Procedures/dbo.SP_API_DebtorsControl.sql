@@ -144,6 +144,7 @@ Select
 	DM.DocStatus,
 	DM.Descr as [Description],
 	DM.ClientPO as [OrderNumber],
+	DM.Memo,
 	ISNULL(RC.Value,'') as [ReportCategory],
 	DM.DateCreated,
 	DM.DateCompleted,
