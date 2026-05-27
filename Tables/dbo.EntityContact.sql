@@ -136,6 +136,11 @@
   [AlternateNo] [varchar](100) NULL,
   [IsHighPriority] [bit] NULL,
   [IsSendAccountTo] [bit] NULL,
+  [AdditionalDate1] [datetime] NULL,
+  [AdditionalDate2] [datetime] NULL,
+  [AdditionalDate3] [datetime] NULL,
+  [Additional9] [varchar](250) NULL,
+  [Additional10] [varchar](250) NULL,
   CONSTRAINT [PK_EntityContact] PRIMARY KEY CLUSTERED ([EntityContactID])
 )
 ON [PRIMARY]
@@ -210,4 +215,20 @@ GO
 CREATE INDEX [IX_EntityContact_Title]
   ON [dbo].[EntityContact] ([Title])
   ON [PRIMARY]
+GO
+
+ALTER TABLE [dbo].[EntityContact]
+  ADD CONSTRAINT [FK_EntityContact_Lookup_Additional5] FOREIGN KEY ([AdditionalID5]) REFERENCES [dbo].[Lookup] ([LookupID])
+GO
+
+ALTER TABLE [dbo].[EntityContact]
+  ADD CONSTRAINT [FK_EntityContact_Lookup_Additional6] FOREIGN KEY ([AdditionalID6]) REFERENCES [dbo].[Lookup] ([LookupID])
+GO
+
+ALTER TABLE [dbo].[EntityContact]
+  ADD CONSTRAINT [FK_EntityContact_Lookup_Additional7] FOREIGN KEY ([AdditionalID7]) REFERENCES [dbo].[Lookup] ([LookupID])
+GO
+
+ALTER TABLE [dbo].[EntityContact]
+  ADD CONSTRAINT [FK_EntityContact_Lookup_Additional8] FOREIGN KEY ([AdditionalID8]) REFERENCES [dbo].[Lookup] ([LookupID])
 GO
