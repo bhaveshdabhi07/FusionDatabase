@@ -248,5 +248,4 @@ LEFT JOIN (Select EntityContactid, EntityID, Cell FROM EntityContact) ENC
 WHERE DM.DocID = @DocID
 )J
 ) T on T.DocID=A.DocID
-Left Join BarcodeGen B on B.DoCNo=T.DoCID and B.DoCNo=@DocID
 GO

@@ -53,7 +53,6 @@ Isnull(STK.IsTangible,0) = 1
 AND isnull(DDS.[NoOfComps],0) = 0 and DD.DociD=@DocID
 
 ) A
-Left join BarcodeGen B on DocNo=A.DocID
 Left Join Entity E on E.EntityID=A.EntityID
 order by [From],[Bin], [Code]
 GO
