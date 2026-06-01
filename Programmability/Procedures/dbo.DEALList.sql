@@ -368,7 +368,11 @@ machine.MachineConfigID MachineID,
 ISNULL(machine.MachineNumber + ' - ','') + machine.MachineDescription as MachineName,
 DIV.Value as [Division],
 PROJ.ProjectID,
-PROJ.ProjectName
+PROJ.ProjectName,
+LR.Value as RejectReason,
+LSR.Value as RejectSubReason,
+WR.Value as WonReason,
+WSR.Value as WonSubReason
 FROM LeadDetails AS LD
 LEFT JOIN (Select EntityID, Company, Email From Entity) EN ON LD.EntityID = EN.EntityID
 
@@ -414,6 +418,10 @@ Left Join (Select LeadID, MAX(ProjectID) as [ProjectID] From Projects Where Lead
 	ON LD.LeadID = MPROJ.LeadID
 Left Join Projects PROJ
 	ON MPROJ.ProjectID = PROJ.ProjectID
+LEFT JOIN (Select LookupID, VAlue From Lookup) LR on LD.RejectReasonID = LR.LookupID
+LEFT JOIN (Select LookupID, VAlue From Lookup) LSR on LD.RejectSubReasonID = LSR.LookupID
+LEFT JOIN (Select LookupID, VAlue From Lookup) WR on LD.WonReasonID = WR.LookupID
+LEFT JOIN (Select LookupID, VAlue From Lookup) WSR on LD.WonSubReasonID = WSR.LookupID
 WHERE ISNULL(LD.isDeal,0) = 1
 AND (ISNULL(@isQuotelinkParam, 0) = 0 OR
 (@isQuotelinkParam = 1
@@ -632,7 +640,11 @@ EC.FirstName + ' ' + EC.Surname AS ContactName,
 ISNULL(machine.MachineNumber + ' - ','') + machine.MachineDescription as MachineName,
 DIV.Value as [Division],
 PROJ.ProjectID,
-PROJ.ProjectName
+PROJ.ProjectName,
+LR.Value as RejectReason,
+LSR.Value as RejectSubReason,
+WR.Value as WonReason,
+WSR.Value as WonSubReason
 
 FROM LeadDetails AS LD
 LEFT JOIN (Select EntityID, Company, Email From Entity) EN ON LD.EntityID = EN.EntityID
@@ -679,6 +691,10 @@ Left Join (Select LeadID, MAX(ProjectID) as [ProjectID] From Projects Where Lead
 	ON LD.LeadID = MPROJ.LeadID
 Left Join Projects PROJ
 	ON MPROJ.ProjectID = PROJ.ProjectID
+LEFT JOIN (Select LookupID, VAlue From Lookup) LR on LD.RejectReasonID = LR.LookupID
+LEFT JOIN (Select LookupID, VAlue From Lookup) LSR on LD.RejectSubReasonID = LSR.LookupID
+LEFT JOIN (Select LookupID, VAlue From Lookup) WR on LD.WonReasonID = WR.LookupID
+LEFT JOIN (Select LookupID, VAlue From Lookup) WSR on LD.WonSubReasonID = WSR.LookupID
 WHERE ISNULL(LD.isDeal,0) = 1
 AND ((ISNULL(@IsAdminParam, 0) = 1) OR (LD.DivisionID IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserIdParam)))
 AND (ISNULL(@isQuotelinkParam, 0) = 0 OR
