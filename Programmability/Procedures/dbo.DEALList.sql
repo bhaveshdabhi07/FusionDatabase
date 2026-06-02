@@ -419,9 +419,9 @@ Left Join (Select LeadID, MAX(ProjectID) as [ProjectID] From Projects Where Lead
 Left Join Projects PROJ
 	ON MPROJ.ProjectID = PROJ.ProjectID
 LEFT JOIN (Select LookupID, VAlue From Lookup) LR on LD.RejectReasonID = LR.LookupID
-LEFT JOIN (Select LookupID, VAlue From Lookup) LSR on LD.RejectSubReasonID = LSR.LookupID
+LEFT JOIN (Select LinkLookupID, VAlue From LinkLookup) LSR on LD.RejectSubReasonID = LSR.LinkLookupID
 LEFT JOIN (Select LookupID, VAlue From Lookup) WR on LD.WonReasonID = WR.LookupID
-LEFT JOIN (Select LookupID, VAlue From Lookup) WSR on LD.WonSubReasonID = WSR.LookupID
+LEFT JOIN (Select LinkLookupID, VAlue From LinkLookup) WSR on LD.WonSubReasonID = WSR.LinkLookupID
 WHERE ISNULL(LD.isDeal,0) = 1
 AND (ISNULL(@isQuotelinkParam, 0) = 0 OR
 (@isQuotelinkParam = 1
@@ -692,9 +692,9 @@ Left Join (Select LeadID, MAX(ProjectID) as [ProjectID] From Projects Where Lead
 Left Join Projects PROJ
 	ON MPROJ.ProjectID = PROJ.ProjectID
 LEFT JOIN (Select LookupID, VAlue From Lookup) LR on LD.RejectReasonID = LR.LookupID
-LEFT JOIN (Select LookupID, VAlue From Lookup) LSR on LD.RejectSubReasonID = LSR.LookupID
+LEFT JOIN (Select LinkLookupID, VAlue From LinkLookup) LSR on LD.RejectSubReasonID = LSR.LinkLookupID
 LEFT JOIN (Select LookupID, VAlue From Lookup) WR on LD.WonReasonID = WR.LookupID
-LEFT JOIN (Select LookupID, VAlue From Lookup) WSR on LD.WonSubReasonID = WSR.LookupID
+LEFT JOIN (Select LinkLookupID, VAlue From LinkLookup) WSR on LD.WonSubReasonID = WSR.LinkLookupID
 WHERE ISNULL(LD.isDeal,0) = 1
 AND ((ISNULL(@IsAdminParam, 0) = 1) OR (LD.DivisionID IN (SELECT DivisionID FROM UserDivisions WHERE UserID = @UserIdParam)))
 AND (ISNULL(@isQuotelinkParam, 0) = 0 OR
