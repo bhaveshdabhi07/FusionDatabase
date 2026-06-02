@@ -25,7 +25,6 @@ CREATE PROCEDURE [dbo].[SP_Create_VisionYachts_Lead_Enquiry]
 AS
 BEGIN
     SET NOCOUNT ON;
-    SET XACT_ABORT ON;
 
     DECLARE
         @Date DATETIME2 = SYSDATETIME(),
@@ -98,8 +97,6 @@ BEGIN
     ORDER BY Priority;
 
     BEGIN TRY
-        BEGIN TRANSACTION;
-
         ---------------------------------------------------------------------
         -- Create Entity
         ---------------------------------------------------------------------
@@ -301,20 +298,9 @@ BEGIN
             );
         END
 
-        ---------------------------------------------------------------------
-        -- Email Logic
-        ---------------------------------------------------------------------
-        -- Keep your existing email template section here.
-        -- No functional change required.
-
-        COMMIT TRANSACTION;
-
         SELECT @LeadID AS LeadID;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0
-            ROLLBACK TRANSACTION;
-
         SELECT
             -1 AS LeadID,
             ERROR_MESSAGE() AS ErrorMessage;
