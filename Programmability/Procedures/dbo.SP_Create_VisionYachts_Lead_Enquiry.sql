@@ -73,26 +73,29 @@ BEGIN
     (
         SELECT EntityID, 1 AS Priority
         FROM Entity
-        WHERE Company = @Company
+        WHERE NULLIF(LTRIM(RTRIM(@Company)), '') IS NOT NULL
+        AND Company = @Company
 
         UNION ALL
 
         SELECT EntityID, 2
         FROM EntityContact
-        WHERE Email = @Email
+        WHERE NULLIF(LTRIM(RTRIM(@Company)), '') IS NOT NULL
+        AND Company = @Company
 
         UNION ALL
 
         SELECT EntityID, 3
         FROM Entity
-        WHERE Switchboard = @Tel
+        WHERE NULLIF(LTRIM(RTRIM(@Tel)), '') IS NOT NULL
+        AND Switchboard = @Tel
 
         UNION ALL
 
         SELECT EntityID, 4
         FROM EntityContact
-        WHERE Phone1 = @Tel
-           OR Cell = @Tel
+        WHERE NULLIF(LTRIM(RTRIM(@Tel)), '') IS NOT NULL
+        AND (Phone1 = @Tel OR Cell = @Tel)
     ) X
     ORDER BY Priority;
 
@@ -160,8 +163,8 @@ BEGIN
         ELSE
         BEGIN
             UPDATE EntityContact
-            SET Phone1 = @Tel,
-                Email = @Email,
+            SET Phone1 = COALESCE(NULLIF(LTRIM(RTRIM(@Tel)), ''), Phone1),
+                Email = COALESCE(NULLIF(LTRIM(RTRIM(@Email)), ''), Email),
                 DateModified = @Date
             WHERE EntityContactID = @EntityContactID;
         END
