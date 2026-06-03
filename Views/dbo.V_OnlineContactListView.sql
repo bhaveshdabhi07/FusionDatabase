@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE     VIEW [dbo].[V_OnlineContactListView]
+CREATE       VIEW [dbo].[V_OnlineContactListView]
 AS
 SELECT
  outertbl.*,
@@ -30,7 +30,9 @@ E.entitysubtypeid, EST.Value AS SubType,ISNULL(pt.Value,EC.Title) as Title,ISNUL
 (select top 1 EntityAddressID from EntityAddress a where (a.AddressType = 'GPS') and EC.EntityID = a.EntityID) AS EntityAddressID2,
 EC.LastContactedDate,EC.BirthDate,EC.AnniversaryDate,E.accountnum as AccountNumber,EC.Additional1 as SkypeID,EC.Additional2 as LinkedIn,
 EC.AccountNum,EC.DateAdded,EC.DateModified,CT.Value AS ContactType,CST.Value AS ContactSubType,machineLink.MachineConfigID as MachineID,
-	ISNULL(mchine.Serialno + ' - ','') + mchine.MachineDescription as Machine
+	ISNULL(mchine.Serialno + ' - ','') + mchine.MachineDescription as Machine,EC.Additional3,EC.Additional9,EC.Additional10,EC.AdditionalDate1,EC.AdditionalDate2,
+	EC.AdditionalDate3,EC.AdditionalID5,EC.AdditionalID6,EC.AdditionalID7,EC.AdditionalID8, add1.Value as AdditionalDropdown1, add2.Value as AdditionalDropdown2,
+	add3.Value as AdditionalDropdown3
 FROM            dbo.EntityContact AS EC LEFT OUTER JOIN
                          dbo.Entity AS E ON E.EntityID = EC.EntityID LEFT OUTER JOIN
                          dbo.Lookup AS ABC ON EC.ABCcatid = ABC.LookupID LEFT OUTER JOIN
@@ -43,6 +45,9 @@ FROM            dbo.EntityContact AS EC LEFT OUTER JOIN
                          dbo.Lookup AS Buscat ON EC.buscatid = Buscat.LookupID LEFT OUTER JOIN
                          dbo.Lookup AS jobtit ON EC.JobTitle = jobtit.LookupID LEFT OUTER JOIN
 						 dbo.Lookup AS gen ON EC.Gender = gen.LookupID LEFT OUTER JOIN
+						 dbo.Lookup AS add1 ON EC.AdditionalID5 = add1.LookupID LEFT OUTER JOIN
+						 dbo.Lookup AS add2 ON EC.AdditionalID6 = add2.LookupID LEFT OUTER JOIN
+						 dbo.Lookup AS add3 ON EC.AdditionalID7 = add3.LookupID LEFT OUTER JOIN
 						 dbo.Lookup pt on (CASE ISNUMERIC(EC.Title) WHEN 1 THEN Convert(int,EC.Title) ELSE 0 END) = pt.LookupID
 						LEFT JOIN MachineLink machineLink
 						ON EC.EntityContactID = machineLink.EntityContact_EntityContactID
