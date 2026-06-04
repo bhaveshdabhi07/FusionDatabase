@@ -58,7 +58,8 @@ Status varchar(5000),
 IsShipToCustomer bit,
 IsProjectorDetail bit,
 Additional9String varchar(5000), 
-Additional5String varchar(5000)
+Additional5String varchar(5000),
+ManufacturerName varchar(5000)  
 )
 
 Declare @IsClientUser bit=(select top 1 isnull(IsClientUser,'false') from Users where UserID=@UserID)
@@ -93,11 +94,11 @@ BEGIN
 
 
  INSERT INTO @ProjectorList(StockID,[RowCount],ChannelID,StockName,LineID,LinkedCompany,EntityName,ProjectName,FromContainerID,ToContainerID,ToContainer,Additional1,Additional2,Additional3,    
- Additional4,Additional5,Additional6,Additional7,Additional8,Additional9,Additional10,Additional11,Additional12,SerialNumber,TodaysActivity,Status,IsShipToCustomer,IsProjectorDetail,Additional9String,Additional5String)    
+ Additional4,Additional5,Additional6,Additional7,Additional8,Additional9,Additional10,Additional11,Additional12,SerialNumber,TodaysActivity,Status,IsShipToCustomer,IsProjectorDetail,Additional9String,Additional5String,ManufacturerName)    
  select s.StockID,0,c.ID, s.StockCode + ' - ' +s.StockDescription as StockName, s.LineID,pp.ProjectName,ee.Company as EntityName,p.ProjectName,s.FromContainerID,s.ToContainerID,(CASE WHEN ll.Comments IS NOT NULL THEN ll.Comments ELSE '' END),s.Additional1,    
  s.Additional2,s.Additional3,s.Additional4,s.Additional5,s.Additional6,s.Additional7,s.Additional8,s.Additional9,s.Additional10,s.Additional11,    
  s.Additional12,s.SerialNo,ISNULL(a.TodaysActivity,0) as TodaysActivity,l.Value,s.IsShipToCustomer,CAST(0 as bit),
- lll.Value as Additional9String,lllll.Value as Additional5String
+ lll.Value as Additional9String,lllll.Value as Additional5String,mf.Company as ManfacturerName
  from @_Channels c    
  LEFT join (select * from AccMANUFACTURE_MATERIALS where Additional1 IS NOT NULL AND ISNULL(InActive,0) != 1 AND (@ContainerId IS NULL OR ToContainerID = @ContainerId)) s on c.ID = CAST(ISNULL(s.Additional1,0) as int)    
  LEFT JOIN V_TodaysActivityCalc a on s.LineID = a.LineID    
@@ -112,6 +113,7 @@ BEGIN
  LEFT JOIN Entity ee on s.EntityID = ee.EntityID 
  LEFT JOIN Projects p on s.ProjectID = p.ProjectID
  left join @tblEntityIDs UCM on s.EntityID=UCM.EntityID
+ LEFT JOIN Entity mf on s.ManufacturerID = mf.EntityID 
  where (@StatusID IS NULL OR @StatusID = '' OR s.Additional10 = @StatusID)    
  and (@LocationID IS NULL OR @LocationID = '' OR ll.LinkedTo5 = @LocationID)    
  and (@SourceNo IS NULL OR @SourceNo = '' OR s.Additional4 LIKE '%'+@SourceNo+'%')    
@@ -125,11 +127,11 @@ END
 ELSE     
 BEGIN    
  INSERT INTO @ProjectorList(StockID,[RowCount],ChannelID, StockName,LineID,LinkedCompany,EntityName,ProjectName,FromContainerID,ToContainerID,ToContainer,Additional1,Additional2,Additional3,    
- Additional4,Additional5,Additional6,Additional7,Additional8,Additional9,Additional10,Additional11,Additional12,SerialNumber,TodaysActivity,Status,IsShipToCustomer,IsProjectorDetail,Additional9String,Additional5String)    
+ Additional4,Additional5,Additional6,Additional7,Additional8,Additional9,Additional10,Additional11,Additional12,SerialNumber,TodaysActivity,Status,IsShipToCustomer,IsProjectorDetail,Additional9String,Additional5String,ManufacturerName)    
  select s.StockID,0,CAST(s.Additional1 as int) as ChannelID, s.StockCode + ' - ' +s.StockDescription as StockName, s.LineID,e.Company,ee.Company as EntityName,p.ProjectName,s.FromContainerID,s.ToContainerID,(CASE WHEN ll.Comments IS NOT NULL THEN ll.Comments ELSE '' END),s.Additional1,    
  s.Additional2,s.Additional3,s.Additional4,s.Additional5,s.Additional6,s.Additional7,s.Additional8,s.Additional9,s.Additional10,s.Additional11,    
  s.Additional12,s.SerialNo,ISNULL(a.TodaysActivity,0) as TodaysActivity,l.Value,s.IsShipToCustomer ,CAST(0 as bit),
- lll.Value as Additional9String,lllll.Value as Additional5String
+ lll.Value as Additional9String,lllll.Value as Additional5String,mf.Company as ManfacturerName
  from AccMANUFACTURE_MATERIALS s    
  LEFT JOIN V_TodaysActivityCalc a on s.LineID = a.LineID    
  LEFT JOIN Lookup l on s.Additional10 = l.LookupID    
@@ -140,7 +142,8 @@ BEGIN
  LEFT JOIN Entity e on ll.LocationID = e.EntityID    
  LEFT JOIN Entity ee on s.EntityID = ee.EntityID 
  LEFT JOIN Projects p on s.ProjectID = p.ProjectID 
-  left join @tblEntityIDs UCM on s.EntityID=UCM.EntityID
+ left join @tblEntityIDs UCM on s.EntityID=UCM.EntityID
+ LEFT JOIN Entity mf on s.ManufacturerID = mf.EntityID 
  where    
  s.Additional1 IS NOT NULL
  AND (@ContainerId IS NULL OR s.ToContainerID = @ContainerId)    
@@ -216,5 +219,5 @@ BEGIN
  select * from @StatusViewColumn    
 END    
     
-END 
+END
 GO
