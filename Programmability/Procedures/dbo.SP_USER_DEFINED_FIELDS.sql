@@ -116,7 +116,8 @@ from
 	l.IsAllDiv as AlwaysDisplay,
 	ISNULL(cf.ShowDefaultImage,0) as [ShowDefaultImage],
 	dfed.PublicID [DefaultImagePublicID],
-	cf.IsDisplayInDetails
+	cf.IsDisplayInDetails,
+	ISNULL(cfg.IsEditable,0) as AlwaysEditable
 	from Lookup l
 	join LinkLookup ll
 	on l.LookupID = ll.LinkedTo
@@ -126,6 +127,8 @@ from
 	and cf.SubGroupID = ll.LinkLookupID
 	join CustomFieldForms ff
 	on ff.formID = cf.FormName
+	left join CustomFieldGroups cfg
+	on cf.GroupID = cfg.GroupID
 	Left join (Select MAX(PublicID) as PublicID, CustomFieldID From EntityDocument Group By CustomFieldID) dfed
 	on cf.CustomFieldID = dfed.CustomFieldID
 	where
