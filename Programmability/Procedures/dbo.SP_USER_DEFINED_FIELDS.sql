@@ -11,7 +11,8 @@ CREATE Procedure [dbo].[SP_USER_DEFINED_FIELDS]
 @UserID INT = null,
 @TempID INT = null,
 @DivisionUserLevelID INT = null,
-@IsDetailsTab bit = 0
+@IsDetailsTab bit = 0,
+@IsPreview BIT = 0
 as
 --Created by :
 --Created date :
@@ -132,9 +133,9 @@ from
 	AND cf.InActive=0
 	and ff.formName = @FormName
 	AND (@DivisionUserLevelID IS NULL OR cf.UserLevelID = @DivisionUserLevelID OR cf.UserLevelID IS NULL)
-	AND (@IsDetailsTab = 1 or ((@FormID = 13 AND cf.TempID = @TempID) OR ISNULL(@FormID,0) <> 13))
-	AND ((@IsDetailsTab = 1 AND ISNULL(cf.IsDisplayInDetails,0) = 1) OR (@IsDetailsTab = 0 AND ISNULL(cf.IsDisplayInDetails,0) = 0))
-	AND (@IsDetailsTab = 1 OR ((@EnableWebForms = 1 AND ISNULL(l.OrAlternative,0) = 1)
+	AND (@IsPreview = 1 OR @IsDetailsTab = 1 or ((@FormID = 13 AND cf.TempID = @TempID) OR ISNULL(@FormID,0) <> 13))
+	AND (@IsPreview = 1 OR ((@IsDetailsTab = 1 AND ISNULL(cf.IsDisplayInDetails,0) = 1)OR(@IsDetailsTab = 0 AND ISNULL(cf.IsDisplayInDetails,0) = 0)))
+	AND (@IsPreview = 1 OR @IsDetailsTab = 1 OR ((@EnableWebForms = 1 AND ISNULL(l.OrAlternative,0) = 1)
 	OR (@EnableWebForms = 0 AND ISNULL(l.OrAlternative,0) = 0)))
 )ss
 Left join CustomFieldTable cfv
@@ -149,6 +150,8 @@ Left join Users vd
 	on cfv.VerifiedBy = vd.UserID
 where
 (
+@IsPreview = 1
+    OR
 @IsDetailsTab = 1
 OR (@EnableWebForms = 1 AND @IsCustomize = 0 AND cfv.CustomFieldValueID IS NOT NULL)
 OR (@EnableWebForms = 1 AND @IsCustomize = 1)
