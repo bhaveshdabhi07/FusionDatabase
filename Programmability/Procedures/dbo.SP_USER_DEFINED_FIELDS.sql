@@ -11,14 +11,15 @@ CREATE Procedure [dbo].[SP_USER_DEFINED_FIELDS]
 @UserID INT = null,
 @TempID INT = null,
 @DivisionUserLevelID INT = null,
-@IsDetailsTab bit = 0
+@IsDetailsTab bit = 0,
+@IsPreview BIT = 0
 as
 --Created by :
 --Created date :
 
---Modified by : Bhavesh Dabhi
---Last modified : 2025/07/31
---Comments : Added Display In Details tab condition
+--Modified by : Hemendra Vanpariya
+--Last modified : 2026/01/13
+--Comments : Added IsPreview  condition to get both detail and UDF tab token data
 
 Declare @GroupIDs Table
 (
@@ -133,7 +134,16 @@ from
 	and ff.formName = @FormName
 	AND (@DivisionUserLevelID IS NULL OR cf.UserLevelID = @DivisionUserLevelID OR cf.UserLevelID IS NULL)
 	AND (@IsDetailsTab = 1 or ((@FormID = 13 AND cf.TempID = @TempID) OR ISNULL(@FormID,0) <> 13))
-	AND ((@IsDetailsTab = 1 AND ISNULL(cf.IsDisplayInDetails,0) = 1) OR (@IsDetailsTab = 0 AND ISNULL(cf.IsDisplayInDetails,0) = 0))
+	AND
+	(
+		@IsPreview = 1
+		OR
+		(
+			(@IsDetailsTab = 1 AND ISNULL(cf.IsDisplayInDetails,0) = 1)
+			OR
+			(@IsDetailsTab = 0 AND ISNULL(cf.IsDisplayInDetails,0) = 0)
+		)
+	)
 	AND (@IsDetailsTab = 1 OR ((@EnableWebForms = 1 AND ISNULL(l.OrAlternative,0) = 1)
 	OR (@EnableWebForms = 0 AND ISNULL(l.OrAlternative,0) = 0)))
 )ss
@@ -149,6 +159,8 @@ Left join Users vd
 	on cfv.VerifiedBy = vd.UserID
 where
 (
+@IsPreview = 1
+    OR
 @IsDetailsTab = 1
 OR (@EnableWebForms = 1 AND @IsCustomize = 0 AND cfv.CustomFieldValueID IS NOT NULL)
 OR (@EnableWebForms = 1 AND @IsCustomize = 1)
