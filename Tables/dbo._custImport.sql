@@ -1,4 +1,4 @@
-﻿CREATE TABLE [dbo].[_custImport] (
+CREATE TABLE [dbo].[_custImport] (
   [ID] [int] IDENTITY,
   [TableName] [varchar](500) NULL,
   [Field1] [varchar](500) NULL,

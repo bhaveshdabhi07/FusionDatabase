@@ -1,4 +1,4 @@
-﻿CREATE TABLE [dbo].[_BOMImport] (
+CREATE TABLE [dbo].[_BOMImport] (
   [ComponetItemStockCode] [varchar](8000) NULL,
   [Qty] [varchar](8000) NULL,
   [Length] [varchar](8000) NULL,

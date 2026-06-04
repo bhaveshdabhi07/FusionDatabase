@@ -1,4 +1,4 @@
-﻿CREATE TABLE [dbo].[__DUWEIGHT] (
+CREATE TABLE [dbo].[__DUWEIGHT] (
   [ID] [int] IDENTITY,
   [RecordedDate] [datetime] NULL,
   [DUWEIGHT] [float] NULL,

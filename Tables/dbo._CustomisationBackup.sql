@@ -1,4 +1,4 @@
-﻿CREATE TABLE [dbo].[_CustomisationBackup] (
+CREATE TABLE [dbo].[_CustomisationBackup] (
   [ID] [int] IDENTITY,
   [TableName] [varchar](500) NULL,
   [Field1] [varchar](500) NULL,

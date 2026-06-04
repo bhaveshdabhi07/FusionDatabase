@@ -1,4 +1,4 @@
-﻿CREATE TABLE [dbo].[_ImportSagePayrollGLAdjustments] (
+CREATE TABLE [dbo].[_ImportSagePayrollGLAdjustments] (
   [EmployeeCode] [varchar](50) NULL,
   [PayrollDate] [datetime] NULL,
   [GLCode] [varchar](50) NULL,

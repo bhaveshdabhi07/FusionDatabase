@@ -1,4 +1,4 @@
-﻿CREATE TABLE [dbo].[_BISImport] (
+CREATE TABLE [dbo].[_BISImport] (
   [GL Description] [varchar](8000) NULL,
   [GL Code] [varchar](8000) NULL,
   [Financial Period 1] [varchar](8000) NULL,

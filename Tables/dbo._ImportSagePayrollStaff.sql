@@ -1,4 +1,4 @@
-﻿CREATE TABLE [dbo].[_ImportSagePayrollStaff] (
+CREATE TABLE [dbo].[_ImportSagePayrollStaff] (
   [EmployeeCode] [varchar](50) NULL,
   [PassportNumber] [varchar](50) NULL,
   [PassportCountryOfIssue] [varchar](50) NULL,

@@ -1,4 +1,4 @@
-﻿CREATE TABLE [dbo].[_TempLineItem] (
+CREATE TABLE [dbo].[_TempLineItem] (
   [TempLineID] [int] IDENTITY,
   [StockCode] [nvarchar](500) NULL,
   [qty] [int] NULL,
