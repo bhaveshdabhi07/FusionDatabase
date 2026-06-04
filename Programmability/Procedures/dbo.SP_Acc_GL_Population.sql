@@ -5,9 +5,9 @@ AS
 
 --Created by		: Hal Fynn
 --Created date		: 2016/10/19 20:47
---Last modified by	: Freddy
---Last modified		: 2025/07/09 10:08
---comment			: Fixed the Spelling error on Supplier Credit Notes that has been there for the last 9 years without anyone noticing.
+--Last modified by	: Johan Beukes
+--Last modified		: 2026/05/25 10:08
+--comment			: Added isnull to taxtypeIDs under GL Adjustment to allow individual line records to pass TaxTypeIDs
 /*
 DECLARE @StartDate as datetime
 DECLARE @EndDate as datetime
@@ -1187,7 +1187,7 @@ BEGIN
 		LAD.ReportCategoryID as [ReportCategoryID],
 		LAM.TransNotes, LAD.Notes, 
 		LAD.ProjectID, LAD.AssetID,  
-		LAM.TaxTypeID  as [TaxTypeID], 
+		ISNULL(LAD.TaxTypeID,LAM.TaxTypeID)  as [TaxTypeID], 
 		CASE WHEN GLC.GLCategoryID in (-1,-2) THEN 1 ELSE 0 END  as [isOutputTax], 
 		GLC.IsTax, 
 		LAD.EntityID,

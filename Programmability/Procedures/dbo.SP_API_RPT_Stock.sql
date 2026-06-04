@@ -31,13 +31,11 @@ DECLARE @FilterStockType as varchar(8000) =''
 DECLARE @FilterStockSubType as varchar(8000) =''
 */
 
-
 --Created by : Hal Fynn
 --Created date : 2019/08/25 21:24
 --Last modified by : Johan Beukes
 --Last modified : 2025/08/19
 --comment: Changed CAST in where clause to float
-
 
 DECLARE @Value AS BIGINT 
 IF @IsHideZero = 1
@@ -50,8 +48,8 @@ ELSE
 	END
 
 SELECT * FROM (
-SELECT
 
+SELECT
 [ID],
 [DivisionID],
 [Division],
@@ -159,7 +157,7 @@ ON SC.StockBatchID = SB.StockBatchID
 LEFT JOIN (SELECT LookupID, upper(Value) as [Value] FROM Lookup) LLocation
   ON LLocation.LookupID = LLC.LocationID  and SCV.ContainerID = LLC.LinkLookupID
 WHERE
-SC.AdjustDate  <= @DateTo
+SC.AdjustDate  BETWEEN @DateFrom AND @DateTo
 AND isnull(STK.IsHidden,0) IN (0, @IsHidden)
 AND((@FilterLocationIDs='') OR Charindex( ',' + convert(varchar,isnull(LLC.LocationID,0)) +',' , ',' + @FilterLocationIDs + ','  ) > 0)
 AND(( IsNull(@GLFrom,0)=0 OR IsNull(@GLTo,0)=0) OR (GC.GLCode BETWEEN IsNull(@GLFrom,0) AND IsNull(@GLTo,0)))

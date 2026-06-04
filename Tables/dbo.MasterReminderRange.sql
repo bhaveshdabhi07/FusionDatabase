@@ -1,4 +1,4 @@
-﻿CREATE TABLE [dbo].[_MasterReminderRange] (
+﻿CREATE TABLE [dbo].[MasterReminderRange] (
   [ReminderID] [int] IDENTITY,
   [DocID] [int] NULL,
   [DocType] [varchar](50) NULL,
