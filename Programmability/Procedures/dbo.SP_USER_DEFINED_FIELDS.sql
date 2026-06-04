@@ -45,7 +45,7 @@ Declare @GroupIDs Table
 
 --delete from @GroupIDs
 --where GroupID IN (select GroupID from UDFUserGroupMapping where UserID = @UserID)
-print @IsPreview
+
 ;
 WITH CustomFieldTable AS
 (
