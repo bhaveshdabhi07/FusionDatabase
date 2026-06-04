@@ -15,7 +15,7 @@ AS
 --Created By : ???
 --Created Date : ???
 --Modified By : Freddy
---Modified Date : 2026-03-16
+--Modified Date : 2026-03-17
 --Comments : Added Check for separate Leave entries in consecutive Order
 
 ---------------------------------------
@@ -133,18 +133,19 @@ END
 
 --2 or more days for different leave entries
 DECLARE @SickCheck int = (Select 
-							PrevStatus + PrevPrevStatus + NextStatus + NextNextStatus 
+							PrevStatus + PrevPrevStatus + PrevPrevPrevStatus + NextStatus + NextNextStatus 
 						  From (Select
 									*,
 									LAG(Sick, 1) OVER (Order By ID) as PrevStatus,
 									LAG(Sick, 2) OVER (Order BY ID) as PrevPrevStatus,
+									LAG(Sick, 3) OVER (Order BY ID) as PrevPrevPrevStatus,
 									LEAD(Sick, 1) OVER (Order By ID) as NextStatus,
 									LEAD(Sick, 2) OVER (Order By ID) as NextNextStatus
 									From @SickCal
 									) A
 							Where A.DateStamp = Convert(date,@LeaveStartDate))
 
-IF (@SickCheck > 2)
+IF (@SickCheck >= 2)
 BEGIN
 	Set @RequiresSickNote = 1
 END
