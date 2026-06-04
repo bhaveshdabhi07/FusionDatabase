@@ -532,7 +532,7 @@ STEP 5 : Populate the various tables based on the specified action type
 
 		--Create multiple Actions
 		INSERT INTO Activity(AddedByID, DivID, DateAdded, EntityContactID, Comments, DateAction, DateNextAction, UserID, EntityID, RecurringActionID, NotifyUserIDs, isComplete,ActionSectionID,ActivityOutcomeID,ActivityTypeID,Subject) 
-		SELECT  ra.addedbyid,  isnull(U.DefaultdivisionID, S.Departmentid), RA.Dateadded, RA.EntityContactID, RA.Descr, C.CalDay, C.Calday, U.UserID, RA.EntityID, RA.RecurringActionID, U.UserID, 0 as [IsComplete], RA.ActionSectionID, RA.ActivityOutcomeID,RA.ActivityTypeID,RA.Subject
+		SELECT  ra.addedbyid,  isnull(U.DefaultdivisionID, S.Departmentid), RA.Dateadded, RA.EntityContactID, RA.Descr, C.CalDay, C.CalDayEnd, U.UserID, RA.EntityID, RA.RecurringActionID, U.UserID, 0 as [IsComplete], RA.ActionSectionID, RA.ActivityOutcomeID,RA.ActivityTypeID,RA.Subject
 		FROM RecurringActions RA
 		LEFT JOIN (SELECT StaffID,DepartmentID, JobDepartment  FROM Staff  ) S
 			ON RA.ActionForID = S.StaffID 

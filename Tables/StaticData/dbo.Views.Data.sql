@@ -10195,7 +10195,7 @@ SET @UseEC = 0
 			0 AS [Total Invoiced], 
 			0 AS [Paid], 
 			(ISNULL(Credit,0) - ISNULL(Debit,0)) / ISNULL(LAM.ROE,1) AS [Credited], 
-			dbo.fnFormatNumber(( -1 * (ISNULL(Debit,0) - ISNULL(Credit,0))) / ISNULL(LAM.ROE,1)) AS [Outstanding],
+			(( -1 * (ISNULL(Debit,0) - ISNULL(Credit,0))) / ISNULL(LAM.ROE,1)) AS [Outstanding],
 			NULL AS [Project], 
 			NULL AS [Ref], 
 			NULL AS [Est. Discount], 
@@ -10439,7 +10439,7 @@ SET @UseEC = 0
 	
 	) A
 ) B
-ORDER BY [Date]', 0, '2025-05-22 09:01:22.000', 0, 0, 1, 'FUSIONDEV', 'FreddyS')
+ORDER BY [Date]', 0, '2026-04-17 13:13:13.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (255, N'cv_Acc_Payment_Reciept_RPT', NULL, N'Declare @StartDate as datetime
 Declare @EndDate as datetime
 Set @startDate = ''{startdate}''
@@ -24945,6 +24945,8 @@ FROM    (
     --Select Main items
     SELECT Distinct convert(varchar,CED.LineID) + ''M''  as [LineID],CED.GroupName as [Group],P.ProjectName as [Project],CED.StockCode as [Stock Code], CED.StockDescription as [Description], CED.Comments,
     (IsNull(CED2.Qty, 0) * isnull(U2.Ratio, 1)) AS [ExpectedQty],
+	--CASE WHEN STK.RequiresScanning = 1 THEN (IsNull(CED.Qty, 0) * isnull(U1.Ratio, 1)) ELSE 
+    --(IsNull(CED2.Qty, 0) * isnull(U2.Ratio, 1)) END AS [ExpectedQty],
     CASE WHEN Isnull(STK.RequiresBatchNo,0) = 1 AND Isnull(b.BatchNumber,'''') = '''' THEN ''''
 	WHEN Isnull(STK.RequiresBatchNo,0) = 0 THEN ''N/A''
 	ELSE b.BatchNumber END [Batch Number], 
@@ -25012,7 +25014,7 @@ FROM    (
 	LEFT JOIN CREDITOR_DETAIL_ADDITIONAL ADNL ON ADNL.LineID = CED.LineID
     where CED.DocID =  @DocID
     ) A
-ORDER BY  A.Rank,A.Rank2', 0, '2025-10-01 16:17:59.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
+ORDER BY  A.Rank,A.Rank2', 0, '2026-04-22 15:33:56.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (480, N'cv_Acc_Print_GRN', N'', N'
 --cv_acc_print_GRN
 
@@ -36477,6 +36479,7 @@ CASE WHEN ISNULL(DM.[Address],'''') <> '''' THEN DM.City ELSE  EAPhys.Address2 E
 CASE WHEN ISNULL(DM.[Address],'''') <> '''' THEN DM.Code ELSE  EAPhys.Address3 END  as [<Daddress3>],
 CASE WHEN ISNULL(DM.[Address],'''') <> '''' THEN DM.Region ELSE  EAPhys.Address4 END  as [<Daddress4>],
 CASE WHEN ISNULL(DM.[Address],'''') <> '''' THEN DM.Country ELSE  EAPhys.Address5 END  as [<Daddress5>],
+CASE WHEN ISNULL(DM.[Address],'''') <> '''' THEN DM.Code ELSE  EAPhys.Code END  as [<Daddresscode>],
 CASE WHEN ISNULL(DM.[Address],'''') <> '''' THEN DM.City ELSE  EAPhys.City END  as [<Daddresscity>],
 isnull(ECour.Company,ECour.LegalName) as [<courier>],
 
@@ -36710,6 +36713,7 @@ LEFT JOIN (	SELECT
 			Case ltrim(isnull(EA.Address2,'''')) WHEN '''' THEN City ELSE EA.Address2 END as [Address2],
 			Case ltrim(isnull(EA.Address3,'''')) WHEN '''' THEN null ELSE EA.Address3 END as [Address3],
 			Case ltrim(isnull(EA.City,'''')) WHEN '''' THEN null ELSE EA.City END as [City],
+			Case ltrim(isnull(EA.Code,'''')) WHEN '''' THEN null ELSE EA.Code END as [Code],
 			Case ltrim(isnull(EA.Address4,'''')) WHEN '''' THEN null ELSE EA.Address4 END as [Address4],
 			Case ltrim(isnull(EA.Region,'''') + isnull(EA.Country,'''')) WHEN '''' THEN null ELSE isnull(EA.Region,'''') + CASE WHEN isnull(EA.Region,'''') <> '''' THEN '', ''  ELSE '''' END  + isnull(EA.Country,'''') END as [Address5],
 			EAZ.ZoneName
@@ -36751,7 +36755,7 @@ WHERE DM.DocID = @DocID
 DROP TABLE #TempLines
 
 SET NoCount OFF
-SET ANSI_WARNINGS ON', 0, '2025-05-16 11:34:34.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
+SET ANSI_WARNINGS ON', 0, '2026-04-23 16:16:13.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (663, N'cv_Print_JobCard_Header_Doc', N'', N'SELECT getdate() AS [<datetime>]
      , convert(VARCHAR, getdate(), 111) AS [<docdate>]
      , convert(VARCHAR, getdate(), 111) AS [<todaydate>]
@@ -123698,7 +123702,8 @@ SELECT ''80'' AS [Id], ''Supplier Payment'' [Doc] UNION ALL
 SELECT ''81'' AS [Id], ''Till Slip'' [Doc] UNION ALL
 SELECT ''82'' AS [Id], ''Till Slip Payment'' [Doc] UNION ALL
 SELECT ''83'' AS [Id], ''Timesheet Progress Email'' [Doc] UNION ALL
-SELECT ''84'' AS [Id], ''Trip Details'' [Doc] ', 0, '2026-02-11 18:16:47.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
+SELECT ''84'' AS [Id], ''Trip Details'' [Doc] UNION ALL
+SELECT ''85'' AS [Id], ''Labels - For Expected Or Received Qty'' AS [Doc]', 0, '2026-04-20 09:01:05.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (1700, N'cv_Acc_Export_RFQ', N'', N'SELECT 
 CASE WHEN isnull(CD.GroupName,'''') = '''' THEN isnull(StockCode,'''') ELSE '''' END as [Code], 
 CASE WHEN isnull(CD.GroupName,'''') = '''' THEN isnull(StockDescription,'''') ELSE CD.GroupName  END as [Description], 
@@ -169811,6 +169816,123 @@ ON BM.DocID = BR.DocID
 WHERE BM.FollowUpDate < CAST(GETDATE() AS DATE) AND ISNULL(BR.ReminderInterval,'''') <> '''' 
 AND ((BR.ReminderStartDate IS NOT NULL AND BR.ReminderEndDate > CAST(CAST(GETDATE() AS DATE) AS DATETIME) + CAST(''23:59:59'' AS DATETIME)) 
 	OR (BR.ReminderStartDate IS NULL AND BR.ReminderEndDate IS NULL))', 0, '2026-03-17 11:50:58.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
+GO
+SET IDENTITY_INSERT dbo.Views OFF
+GO
+SET IDENTITY_INSERT dbo.Views ON
+GO
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2174, N'cv_Acc_Cash_Transaction_CheckForDuplicateRefNo', N'', N'--cv_Acc_Cash_Transaction_CheckForDuplicateRefNo
+SELECT 
+	 CTD.DocID as [DocID],    
+	LDiv.Value as [Division],
+	GLC.GLCode,
+	LD.[GL Category],
+	LRC.Value as [ReportCat],
+	DatePaid, 
+	TT.TaxTypeName,
+	CTD.RefNo 
+FROM CASH_TRANSACTION_DETAIL CTD
+LEFT JOIN Cash_Transaction_Master CTM 
+	ON CTD.DocID = CTM.DocID
+LEFT JOIN (SELECT LookupID, Value FROM Lookup) LDiv 
+	ON CTD.DivisionID = LDiv.LookupID
+LEFT JOIN (SELECT LookupID, Value FROM Lookup) LRC 
+	ON CTD.ReportCategoryID = LRC.LookupID
+LEFT JOIN (SELECT * FROM AccGLCode) GLC 
+	ON CTD.GlCodeID = GLC.GLCodeID
+LEFT JOIN (SELECT ProjectID, ProjectName, ProjectNum, EntityID FROM Projects) P 
+	ON CTD.ProjectID = P.ProjectID
+LEFT JOIN (SELECT EntityID, Company FROM Entity) E 
+	ON P.Entityid = E.Entityid
+LEFT JOIN (SELECT AssetID, StockID, SerialNo FROM AccAsset) A 
+	ON CTD.AssetID = A.AssetID
+LEFT JOIN (SELECT StockID, StockDescription FROM AccSTock) STK 
+	ON A.StockID = STK.Stockid
+LEFT JOIN ({gllookup}) LD 
+	ON GLC.GLCategoryId = LD.lookupid
+LEFT JOIN (SELECT EntityID, Accountnum, Company FROM Entity) EE 
+	ON CTD.EntityID = EE.EntityID
+LEFT JOIN (SELECT TaxTypeID, TaxTypeName FROM AccTaxType) TT 
+	ON CTD.TaxTypeID = TT.TaxTypeID
+LEFT JOIN (SELECT COUNT(InvoiceDocID) as [allocatedPR], PaymentDocID FROM DEBTOR_PAYMENT WHERE invoicedocid <> -2 Group BY PaymentDocID) PRAloc 
+	ON GLC.GLCategoryID = -1 AND CTD.PaymentDocID = PRAloc.PaymentDocID 
+LEFT JOIN (SELECT COUNT(InvoiceDocID) as [allocatedSP], PaymentDocID FROM CREDITOR_PAYMENT WHERE invoicedocid <> -2 Group BY PaymentDocID) SPAloc 
+	ON GLC.GLCategoryID = -9 AND CTD.PaymentDocID = SPAloc.PaymentDocID 
+LEFT JOIN lookup AS jd 
+	ON jd.LookupID = CTD.JobDepartmentID 
+{where}
+
+GROUP BY
+	CTD.DocID,    
+	LDiv.Value,
+	GLC.GLCode,
+	LD.[GL Category],
+	LRC.Value,
+	DatePaid, 
+	TT.TaxTypeName,
+	CTD.RefNo
+HAVING (
+count(LDiv.Value) > 1 AND 
+Count(GLC.GLCode) > 1 AND 
+count(LD.[GL Category]) > 1 AND 
+Count(LRC.Value) > 1 AND 
+count(DatePaid)> 1 AND 
+Count(TT.TaxTypeName) > 1 AND 
+Count(CTD.RefNo) > 1)', 0, '2026-04-23 09:27:28.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2175, N'cv_LimitedAssetOfContainerComboBox', N'', N'--cv_LimitedAssetOfContainerComboBox
+SELECT DISTINCT SSA.AssetID, 
+ISNULL(SSA.SerialNo + '' - '','''') + SA.StockDescription AS [Asset], TY.Value AS [Asset Type], SSA.CompanyBarcode AS [Asset Barcode], ST.Value AS [Status], DIV.Value AS [Division] FROM AccASSET AS SSA
+LEFT JOIN AccStock AS SA ON SA.StockID = SSA.StockID  
+LEFT JOIN AccStockcontainer AS CSA ON SSA.StockID = CSA.StockID
+LEFT JOIN linklookup AS LL ON LL.LinkLookupID = CSA.ContainerID 
+LEFT JOIN Lookup AS DIV ON DIV.LookupID = SSA.DivisionID
+LEFT JOIN lookup AS TY ON TY.LookupID = SSA.AssetTypeID 
+LEFT JOIN lookup AS ST ON ST.LookupID = SSA.StatusID
+WHERE 1=1 
+{containerid} {where}', 0, '2026-04-16 14:49:03.000', 0, 0, 1, 'FUSIONDEV', 'Johan')
+INSERT dbo.Views(ViewID, Class, FriendlyName, [View], IsDefault, LastUpdated, Executed, ExecuteOnStartUp, LastUpdatedBy, ComputerName, WindowsUserName) VALUES (2176, N'cv_Print_Labels_For_Expected_Or_Received_Qty', N'', N'--cv_Print_Labels_For_Expected_Or_Received_Qty
+
+DECLARE @DocID as int
+set @DocID = {docid}
+
+SELECT * 
+FROM    (
+    --Select Main items
+    SELECT Distinct 
+	convert(varchar,CED.LineID) + ''M''  as [LineID],
+	'''' AS [Barcode or QR Code],
+	CED.StockCode as [Item Code],
+	CED.StockDescription as [Item Description],
+	CASE WHEN Isnull(STK.RequiresBatchNo,0) = 1 AND Isnull(b.BatchNumber,'''') = '''' THEN '''' WHEN Isnull(STK.RequiresBatchNo,0) = 
+	0 THEN ''N/A'' ELSE b.BatchNumber END [Batch Number],
+	'''' AS [Manufactured Date],
+	LC.Value as [Container],
+	SC.SerialNumber
+	FROM CREDITOR_DETAIL  CED
+	LEFT JOIN AccStockUOM AS u1 on u1.UnitID = CED.uom AND u1.StockID = CED.StockID 
+	LEFT JOIN Lookup AS l ON u1.UnitID = l.LookupID	
+    LEFT JOIN (SELECT ProjectID, ProjectName FROM Projects) P ON CED.ProjectID = P.projectID
+    LEFT JOIN (SELECT * FROM AccStock) STK ON CED.StockID = STK.Stockid
+    LEFT JOIN LinkLookup LC on CED.ContainerID = LC.LinkLookupID
+    LEFT JOIN CREDITOR_MASTER CEM1 ON CEM1.DocID = CED.DocID
+    LEFT JOIN CREDITOR_DETAIL CED2 ON CED2.DocID = CEM1.PreviousDocID AND CED2.Rank = CED.Rank AND CED2.StockID = CED.StockID
+    LEFT JOIN AccStockControl AS SC ON SC.StockID = CED.StockID AND SC.LineID = CED.LineID AND SC.DocType = CEM1.DocType
+    LEFT JOIN AccStockUOM AS u2 on u2.UnitID = CED2.uom AND u2.StockID = CED2.StockID 
+	LEFT JOIN CREDITOR_MASTER CEM2 ON CEM2.DocID = CEM1.PreviousDocID
+	LEFT JOIN (
+				SELECT PreviousDocID,CD.StockID,Rank,uom,SUM(Qty) as tQty 
+				FROM CREDITOR_DETAIL CD
+				LEFT JOIN CREDITOR_MASTER CM ON CM.DocID = CD.DocID
+				WHERE CM.DocStatus = ''Completed''
+				GROUP BY PreviousDocID,CD.StockID,Rank,uom
+			) CED3
+	ON CED3.PreviousDocID = CEM2.DocID AND CED3.StockID = CED.StockID AND CED3.Rank = CED.Rank
+	LEFT JOIN AccStockUOM AS u3 on u3.UnitID = CED3.uom AND u3.StockID = CED3.StockID 
+    LEFT JOIN AccStockBatch AS b ON b.StockBatchID = CED.StockBatchID
+	LEFT JOIN CREDITOR_DETAIL_ADDITIONAL ADNL ON ADNL.LineID = CED.LineID
+    where CED.DocID = @DocID
+    ) A
+ORDER BY  1', 0, '2026-04-20 12:06:05.000', 0, 0, 1, 'FUSIONDEV', 'VishalS')
 GO
 SET IDENTITY_INSERT dbo.Views OFF
 GO

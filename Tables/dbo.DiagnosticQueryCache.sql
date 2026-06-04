@@ -1,7 +1,10 @@
-﻿CREATE TABLE [dbo].[DiagnosticQueryCache] (
-  [ID] [int] IDENTITY,
-  [Query] [varchar](max) NOT NULL CONSTRAINT [DF_DiagnosticQueryCache_Query] DEFAULT ('')
-)
-ON [PRIMARY]
-TEXTIMAGE_ON [PRIMARY]
+﻿CREATE TABLE [dbo].[DiagnosticQueryCache](
+	[ID] [int] IDENTITY(1,1) NOT NULL,
+	[Query] [varchar](max) NOT NULL CONSTRAINT [DF_DiagnosticQueryCache_Query] DEFAULT (''),
+ CONSTRAINT [PK_DiagnosticQueryCache] PRIMARY KEY CLUSTERED 
+(
+	[ID] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
 GO
+
