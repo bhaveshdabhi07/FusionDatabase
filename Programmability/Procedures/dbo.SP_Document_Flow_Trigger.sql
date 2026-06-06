@@ -1339,6 +1339,60 @@ Get the trigger documents details and put it into a generic Master table:
                   )
     END
 
+	IF @TriggerDocument in ('Fleet')
+    BEGIN
+        INSERT INTO #MasterTable
+        (
+            DocID,
+            DocNo,
+            DocType,
+            DocStatus,
+            CreatedBy,
+            SalesRepID,
+            DateCreated,
+            LastUpdated,
+            Notes,
+            Ref,
+            EntityID,
+            EntityContactID,
+            LeadID,
+            DivisionID,
+            [AddToExisting],
+            BasedOnField,
+            FutureDated
+        )
+        SELECT FD.fleetID,
+               FD.fleetID,
+               @TriggerDocument as [DocType],
+               st.Value as [DocStatus],
+               @CreatedBy as [CreatedBy],
+               @CreatedBy as [SalesRepiID],
+               getdate() as [DateCreated],
+               getdate() as [LastUpdated],
+               FD.FullDescription AS [Notes],
+               ISNULL(FD.RegNum, '') as [Ref],
+               FD.EntityID,
+               FD.EntityContactID as [EntityContactID],
+               FD.fleetID,
+               FD.DivisionID,
+               [AddToExisting],
+               DF.NamedFrom,
+               DF.FutureDated
+        FROM FleetDetails FD
+            LEFT JOIN Lookup st
+                ON FD.StatusID = st.LookupID
+            LEFT JOIN
+            (SELECT * FROM DocumentFlow WHERE DocumentFlowID = @DocumentFlowID) DF
+                ON @TriggerDocument = DF.TriggerDocument
+                   AND st.Value like DF.TriggerStatus
+        WHERE FD.fleetID = @TriggerDocID
+              AND DF.DocumentFlowID is not null
+              AND (
+                      FD.DivisionID = @DivID
+                      or isnull(@DivID, 0) = 0
+                  )
+    END
+
 
     /*******************************************************************************************************      
 Get the trigger document's line item details and put it into a generic line table:
@@ -3717,7 +3771,30 @@ Use the generic MASTER  tables to insert data into the target section's MASTER t
         -- No line item details so no need to import from #DetailsTable
         END
 
-
+		 IF @NewDocumentType in ( 'Fleet' )
+        BEGIN
+            INSERT INTO FleetDetails
+            (
+                CreatedBy,
+                DivisionID,
+                CreatedDate,
+                EntitycontactID,
+                FullDescription,
+                EntityID
+            )
+            OUTPUT INSERTED.[fleetID],
+                   @CurrentDocID
+            INTO @NewIDs
+            SELECT MT.CreatedBy,
+                   MT.DivisionID,
+                   MT.DateCreated,
+                   MT.EntityContactID,
+                   isnull(MT.BasedOnValue, MT.Notes),
+                   MT.EntityID
+            FROM #MasterTable MT
+            WHERE MT.TempDocID = @CurrentDocID
+        -- No line item details so no need to import from #DetailsTable
+        END
 
         /*******************************************************************************************************      
 Update the original document.
