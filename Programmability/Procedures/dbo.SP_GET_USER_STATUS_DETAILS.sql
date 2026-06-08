@@ -1,9 +1,5 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-
-
-
-
 CREATE PROCEDURE [dbo].[SP_GET_USER_STATUS_DETAILS]
 @UserID int,
 @IsAdmin bit
@@ -27,6 +23,6 @@ from User_clockIn uc
 join Users u on uc.UserID = u.UserID
 join Staff s on u.StaffID = s.StaffID
 left join Lookup l on uc.BreakType = l.LookupID
-where isActive = 1
+where ISNULL(s.isActive,0) = 1
 AND (@IsAdmin = 1 OR (@IsAdmin = 0 AND u.UserID = @UserID))
 GO
