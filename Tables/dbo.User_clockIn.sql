@@ -14,6 +14,8 @@
   [CallOutType] [int] NULL,
   [CallOutReason] [nvarchar](max) NULL,
   [SiteID] [int] NULL,
+  [ClockInTypeID] [int] NULL,
+  [Comment] [nvarchar](max) NULL,
   CONSTRAINT [PK_User_clockIn] PRIMARY KEY CLUSTERED ([ID])
 )
 ON [PRIMARY]
