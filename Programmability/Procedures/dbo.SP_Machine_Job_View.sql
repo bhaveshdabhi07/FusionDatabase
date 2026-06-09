@@ -55,7 +55,9 @@ CREATE TABLE #TEMP
 	   EntityID int,
 	   Division VARCHAR(4000),
 	   QuoteNo bigint,
-	   QuoteDescription NVARCHAR(MAX)
+	   QuoteDescription NVARCHAR(MAX),
+	   JobMachineStatus VARCHAR(4000),
+	   JobMachineStatusColor VARCHAR(4000),
 )
 
 INSERT INTO #TEMP
@@ -97,11 +99,14 @@ SELECT
 	   V.EntityID,
 		l.Value as Division,
 	   cem.DocID as QuoteNo,
-	   ISNULL(cem.Descr,'') as QuoteDescription
+	   ISNULL(cem.Descr,'') as QuoteDescription,
+	   jm.Value as JobMachineStatus,
+	   ISNULL(JM.Colour,'#000000') AS JobMachineStatusColor
 from JobMachine JS
 JOIN V_JOB_LIST V ON JS.JOBID = V.JobID
 left join COST_ESTIMATE_MASTER cem on V.JobID = cem.ProjectID
 left join Lookup l on V.DivID = l.LookupID
+left join Lookup jm on JS.JobMachineStatusID = jm.LookupID
 where
 JS.MachineID=@MachineID
 
@@ -138,6 +143,7 @@ CASE ISNULL(@SortBy,0)
 					 WHEN 21 THEN 'Division'
 					 WHEN 22 THEN 'QuoteNo'
 					 WHEN 23 THEN 'QuoteDescription'
+					 WHEN 24 THEN 'JobMachineStatus'
                      WHEN 0 THEN 'JobID' END
 
 SET @DynamicSQL = 'UPDATE #TEMP SET [RowNumber] = R FROM(SELECT JOBID, ROW_NUMBER() OVER (ORDER BY ' + @Colname + ' ' + ISNULL(@SortOrder,'desc') + ') AS R FROM #TEMP) AS A WHERE A.JobID = #TEMP.JobID'
