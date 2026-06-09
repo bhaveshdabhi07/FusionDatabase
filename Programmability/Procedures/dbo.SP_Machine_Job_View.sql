@@ -1,152 +1,139 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE PROCEDURE [dbo].[SP_Machine_Job_View] (
-@Start int,
-@Length int,
-@SortBy as int ,
-@SortOrder as Nvarchar(max),
-@MachineID Int
+CREATE PROCEDURE [dbo].[SP_Machine_Job_View]
+(
+    @Start      INT,
+    @Length     INT,
+    @SortBy     INT,
+    @SortOrder  NVARCHAR(10),
+    @MachineID  INT
 )
 AS
-/***************************************************************************
-Created By		: Freddy Schlechter
-Created Date		: 21/05/2019
-Modified By		: Hashir
-Modified Date		: 07/03/2025
-Reason          : Fixed the issue of Machine Job not pulling in DEV
-***************************************************************************/
+BEGIN
+    SET NOCOUNT ON;
 
-Declare @RowCount int
+    ;WITH JobData AS
+    (
+        SELECT
+            V.JobID,
+            ISNULL(V.ProjectName,'') AS JobName,
+            V.JobCode,
+            V.JobStatusID,
+            V.JobStatus,
+            CAST(ISNULL(V.Description,'') AS VARCHAR(4000)) AS JobDescription,
+            V.DueDate,
+            V.JobManager,
+            V.TechnicianIDS AS TechIDS,
+            V.JobTechnicians AS Technicians,
 
-IF OBJECT_ID('tempdb.dbo.#TEMP', 'U') IS NOT NULL
-  DROP TABLE #TEMP;
+            TechnicianWithImages =
+            STUFF
+            (
+                (
+                    SELECT DISTINCT
+                        ', ' + S.Firstname + ' ' + S.Surname + '~' +
+                        ISNULL(S.StaffPicture,'')
+                    FROM JobTechnician JT
+                    INNER JOIN Staff S
+                        ON JT.StaffID = S.StaffID
+                    WHERE JT.ProjectID = V.JobID
+                    AND JT.IsTechnician = 1
+                    FOR XML PATH(''), TYPE
+                ).value('.','nvarchar(max)')
+            ,1,2,''),
 
---temp table to store pre filtered data
-CREATE TABLE #TEMP 
-(     
-       [RowNumber] INT,
-       [RowCount] INT,
-       JobID INT,
-       JobName VARCHAR(4000),
-       JobCode VARCHAR(4000),
-       JobStatusID Int,
-       JobStatus VARCHAR(4000),
-       JobDescription VARCHAR(4000),
-       DueDate Datetime,
-       JobManager VARCHAR(4000),
-       TechIDS VARCHAR(4000),
-       Technicians VARCHAR(4000),
-	   TechnicianWithImages nvarchar(max),
-       Company VARCHAR(4000),
-       Email VARCHAR(4000),
-       JobType VARCHAR(4000),
-       JobSubType VARCHAR(4000),
-       EntityContacts VARCHAR(4000),
-       DateCreated Datetime,
-       CompletionNotes VARCHAR(4000),
-       DateStart Datetime,
-       DateEnd Datetime,
-	   SupplierID INT,
-	   Supplier VARCHAR(4000),
-	   AssetName VARCHAR(4000),
-	   VehicleName VARCHAR(4000),
-	   InvoiceEntity VARCHAR(4000),
-	   ClientPO Nvarchar(4000),
-	   EntityID int,
-	   Division VARCHAR(4000),
-	   QuoteNo bigint,
-	   QuoteDescription NVARCHAR(MAX)
-)
+            V.Company,
+            V.Email,
+            V.JobType,
+            V.JobSubType,
+            V.EntityContacts,
+            V.DateCreated,
+            V.CompletionNotes,
+            V.DateStart,
+            V.DateEnd,
+            V.SupplierID,
+            V.Supplier,
+            V.AssetName,
+            V.VehicleName,
+            V.InvoiceEntity,
+            V.ClientPO,
+            V.EntityID,
+            L.Value AS Division,
+            CEM.DocID AS QuoteNo,
+            ISNULL(CEM.Descr,'') AS QuoteDescription,
+            JM.Value AS JobMachineStatus,
+            ISNULL(JM.Colour,'#000000') AS JobMachineStatusColor,
 
-INSERT INTO #TEMP
-SELECT
-       NULL,
-       NULL,
-       V.JobID,
-       ISNULL(V.ProjectName,'') as JobName,
-       V.JobCode,
-       V.JobStatusID,
-       V.JobStatus,
-       CAST(ISNULL(V.Description, '') AS VARCHAR(4000))  as JobDescription,
-       V.DueDate,
-       V.JobManager,
-       V.TechnicianIDS as TechIDS,
-       V.JobTechnicians as Technicians,
-	   STUFF((SELECT Distinct ', ' + CAST(s.Firstname +' '+ s.Surname +'~'+s.StaffPicture AS VARCHAR(max)) [text()]
-         FROM JobTechnician jt
-		join Staff s
-		ON jt.StaffID = s.StaffID
-         WHERE ProjectID = V.JobID AND jt.IsTechnician=1
-         FOR XML PATH(''), TYPE)
-        .value('.','NVARCHAR(MAX)'),1,2,' ') as TechnicianWithImages,
-       V.Company,
-       V.Email,
-       V.JobType,
-       V.JobSubType,
-       V.EntityContacts,
-       V.DateCreated,
-       V.CompletionNotes,
-       V.DateStart,
-       V.DateEnd,
-	   V.SupplierID,
-	   V.Supplier,
-	   V.AssetName,
-	   V.VehicleName,
-	   V.InvoiceEntity,
-	   V.ClientPO,
-	   V.EntityID,
-		l.Value as Division,
-	   cem.DocID as QuoteNo,
-	   ISNULL(cem.Descr,'') as QuoteDescription
-from JobMachine JS
-JOIN V_JOB_LIST V ON JS.JOBID = V.JobID
-left join COST_ESTIMATE_MASTER cem on V.JobID = cem.ProjectID
-left join Lookup l on V.DivID = l.LookupID
-where
-JS.MachineID=@MachineID
+            COUNT(*) OVER() AS [RowCount]
+        FROM JobMachine JS
+        INNER JOIN V_JOB_LIST V
+            ON JS.JobID = V.JobID
+        LEFT JOIN COST_ESTIMATE_MASTER CEM
+            ON V.JobID = CEM.ProjectID
+        LEFT JOIN Lookup L
+            ON V.DivID = L.LookupID
+        LEFT JOIN Lookup JM
+            ON JS.JobMachineStatusID = JM.LookupID
+        WHERE JS.MachineID = @MachineID
+    ),
+    OrderedData AS
+    (
+        SELECT
+            ROW_NUMBER() OVER
+            (
+                ORDER BY
 
+                CASE WHEN @SortOrder='ASC'  AND @SortBy=1  THEN JobID END ASC,
+                CASE WHEN @SortOrder='DESC' AND @SortBy=1  THEN JobID END DESC,
 
-SET @RowCount = (SELECT count(*) FROM #TEMP)
+                CASE WHEN @SortOrder='ASC'  AND @SortBy=2  THEN JobCode END ASC,
+                CASE WHEN @SortOrder='DESC' AND @SortBy=2  THEN JobCode END DESC,
 
-UPDATE #Temp Set [Rowcount] = @RowCount
+                CASE WHEN @SortOrder='ASC'  AND @SortBy=3  THEN Company END ASC,
+                CASE WHEN @SortOrder='DESC' AND @SortBy=3  THEN Company END DESC,
 
-DECLARE @DynamicSQL AS NVARCHAR (1000)
-DECLARE @Colname AS VARCHAR(100)
+                CASE WHEN @SortOrder='ASC'  AND @SortBy=4  THEN JobStatus END ASC,
+                CASE WHEN @SortOrder='DESC' AND @SortBy=4  THEN JobStatus END DESC,
 
-SET @Colname =
-CASE ISNULL(@SortBy,0)
-                     WHEN 1 THEN 'JobID'
-                     WHEN 2 THEN 'JobCode'
-                     WHEN 3 THEN 'Company '
-                     WHEN 4 THEN 'JobStatus'
-                     WHEN 5 THEN 'Description'
-                     WHEN 6 THEN 'JobType'
-                     WHEN 7 THEN 'JobManager'
-                     WHEN 8 THEN 'Technicians'
-                     WHEN 9 THEN 'DueDate'
-                     WHEN 10 THEN 'EntityContacts'
-                     WHEN 11 THEN 'DateCreated'
-                     WHEN 12 THEN 'CompletionNotes'
-                     WHEN 13 THEN 'DateStart'
-                     WHEN 14 THEN 'JobSubType'
-                     WHEN 15 THEN 'JobName'
-					 WHEN 16 THEN 'Supplier'
-                     WHEN 17 THEN 'AssetName'
-                     WHEN 18 THEN 'VehicleName'
-                     WHEN 19 THEN 'InvoiceEntity'
-					 WHEN 20 THEN 'ClientPO'
-					 WHEN 21 THEN 'Division'
-					 WHEN 22 THEN 'QuoteNo'
-					 WHEN 23 THEN 'QuoteDescription'
-                     WHEN 0 THEN 'JobID' END
+                CASE WHEN @SortOrder='ASC'  AND @SortBy=9  THEN DueDate END ASC,
+                CASE WHEN @SortOrder='DESC' AND @SortBy=9  THEN DueDate END DESC,
 
-SET @DynamicSQL = 'UPDATE #TEMP SET [RowNumber] = R FROM(SELECT JOBID, ROW_NUMBER() OVER (ORDER BY ' + @Colname + ' ' + ISNULL(@SortOrder,'desc') + ') AS R FROM #TEMP) AS A WHERE A.JobID = #TEMP.JobID'
+                CASE WHEN @SortOrder='ASC'  AND @SortBy=11 THEN DateCreated END ASC,
+                CASE WHEN @SortOrder='DESC' AND @SortBy=11 THEN DateCreated END DESC,
 
-EXEC sp_executesql @DynamicSQL
+                CASE WHEN @SortOrder='ASC'  AND @SortBy=13 THEN DateStart END ASC,
+                CASE WHEN @SortOrder='DESC' AND @SortBy=13 THEN DateStart END DESC,
 
-SELECT * FROM #Temp
-WHERE RowNumber > @Start AND (RowNumber <= (@length + @Start))
-ORDER BY [RowNumber]
+                CASE WHEN @SortOrder='ASC'  AND @SortBy=15 THEN JobName END ASC,
+                CASE WHEN @SortOrder='DESC' AND @SortBy=15 THEN JobName END DESC,
 
-DROP TABLE #TEMP
+                CASE WHEN @SortOrder='ASC'  AND @SortBy=16 THEN Supplier END ASC,
+                CASE WHEN @SortOrder='DESC' AND @SortBy=16 THEN Supplier END DESC,
+
+                CASE WHEN @SortOrder='ASC'  AND @SortBy=17 THEN AssetName END ASC,
+                CASE WHEN @SortOrder='DESC' AND @SortBy=17 THEN AssetName END DESC,
+
+                CASE WHEN @SortOrder='ASC'  AND @SortBy=18 THEN VehicleName END ASC,
+                CASE WHEN @SortOrder='DESC' AND @SortBy=18 THEN VehicleName END DESC,
+
+                CASE WHEN @SortOrder='ASC'  AND @SortBy=21 THEN Division END ASC,
+                CASE WHEN @SortOrder='DESC' AND @SortBy=21 THEN Division END DESC,
+
+                CASE WHEN @SortOrder='ASC'  AND @SortBy=22 THEN QuoteNo END ASC,
+                CASE WHEN @SortOrder='DESC' AND @SortBy=22 THEN QuoteNo END DESC,
+
+                CASE WHEN @SortOrder='ASC'  AND @SortBy=24 THEN JobMachineStatus END ASC,
+                CASE WHEN @SortOrder='DESC' AND @SortBy=24 THEN JobMachineStatus END DESC,
+
+                JobID DESC
+            ) AS RowNumber,
+            *
+        FROM JobData
+    )
+    SELECT *
+    FROM OrderedData
+    WHERE RowNumber > @Start
+      AND RowNumber <= (@Start + @Length)
+    ORDER BY RowNumber;
+END
 GO
