@@ -30,16 +30,23 @@ BEGIN
             STUFF
             (
                 (
-                    SELECT DISTINCT
-                        ', ' + S.Firstname + ' ' + S.Surname + '~' +
-                        ISNULL(S.StaffPicture,'')
-                    FROM JobTechnician JT
-                    INNER JOIN Staff S
-                        ON JT.StaffID = S.StaffID
-                    WHERE JT.ProjectID = V.JobID
-                    AND JT.IsTechnician = 1
+                    SELECT ', ' + T.Technician
+                    FROM
+                    (
+                        SELECT DISTINCT
+                            S.FirstName + ' ' + S.Surname + '~' +
+                            ISNULL(S.StaffPicture,'') AS Technician,
+                            S.FirstName,
+                            S.Surname
+                        FROM JobTechnician JT
+                        INNER JOIN Staff S
+                            ON JT.StaffID = S.StaffID
+                        WHERE JT.ProjectID = V.JobID
+                          AND JT.IsTechnician = 1
+                    ) T
+                    ORDER BY T.FirstName, T.Surname
                     FOR XML PATH(''), TYPE
-                ).value('.','nvarchar(max)')
+                ).value('.', 'nvarchar(MAX)')
             ,1,2,''),
 
             V.Company,
@@ -62,9 +69,7 @@ BEGIN
             CEM.DocID AS QuoteNo,
             ISNULL(CEM.Descr,'') AS QuoteDescription,
             JM.Value AS JobMachineStatus,
-            ISNULL(JM.Colour,'#000000') AS JobMachineStatusColor,
-
-            COUNT(*) OVER() AS [RowCount]
+            ISNULL(JM.Colour,'#000000') AS JobMachineStatusColor
         FROM JobMachine JS
         INNER JOIN V_JOB_LIST V
             ON JS.JobID = V.JobID
@@ -95,14 +100,35 @@ BEGIN
                 CASE WHEN @SortOrder='ASC'  AND @SortBy=4  THEN JobStatus END ASC,
                 CASE WHEN @SortOrder='DESC' AND @SortBy=4  THEN JobStatus END DESC,
 
+                CASE WHEN @SortOrder='ASC'  AND @SortBy=5  THEN JobDescription END ASC,
+                CASE WHEN @SortOrder='DESC' AND @SortBy=5  THEN JobDescription END DESC,
+
+                CASE WHEN @SortOrder='ASC'  AND @SortBy=6  THEN JobType END ASC,
+                CASE WHEN @SortOrder='DESC' AND @SortBy=6  THEN JobType END DESC,
+
+                CASE WHEN @SortOrder='ASC'  AND @SortBy=7  THEN JobManager END ASC,
+                CASE WHEN @SortOrder='DESC' AND @SortBy=7  THEN JobManager END DESC,
+
+                CASE WHEN @SortOrder='ASC'  AND @SortBy=8  THEN Technicians END ASC,
+                CASE WHEN @SortOrder='DESC' AND @SortBy=8  THEN Technicians END DESC,
+
                 CASE WHEN @SortOrder='ASC'  AND @SortBy=9  THEN DueDate END ASC,
                 CASE WHEN @SortOrder='DESC' AND @SortBy=9  THEN DueDate END DESC,
+
+                CASE WHEN @SortOrder='ASC'  AND @SortBy=10 THEN EntityContacts END ASC,
+                CASE WHEN @SortOrder='DESC' AND @SortBy=10 THEN EntityContacts END DESC,
 
                 CASE WHEN @SortOrder='ASC'  AND @SortBy=11 THEN DateCreated END ASC,
                 CASE WHEN @SortOrder='DESC' AND @SortBy=11 THEN DateCreated END DESC,
 
+                CASE WHEN @SortOrder='ASC'  AND @SortBy=12 THEN CompletionNotes END ASC,
+                CASE WHEN @SortOrder='DESC' AND @SortBy=12 THEN CompletionNotes END DESC,
+
                 CASE WHEN @SortOrder='ASC'  AND @SortBy=13 THEN DateStart END ASC,
                 CASE WHEN @SortOrder='DESC' AND @SortBy=13 THEN DateStart END DESC,
+
+                CASE WHEN @SortOrder='ASC'  AND @SortBy=14 THEN JobSubType END ASC,
+                CASE WHEN @SortOrder='DESC' AND @SortBy=14 THEN JobSubType END DESC,
 
                 CASE WHEN @SortOrder='ASC'  AND @SortBy=15 THEN JobName END ASC,
                 CASE WHEN @SortOrder='DESC' AND @SortBy=15 THEN JobName END DESC,
@@ -116,11 +142,20 @@ BEGIN
                 CASE WHEN @SortOrder='ASC'  AND @SortBy=18 THEN VehicleName END ASC,
                 CASE WHEN @SortOrder='DESC' AND @SortBy=18 THEN VehicleName END DESC,
 
+                CASE WHEN @SortOrder='ASC'  AND @SortBy=19 THEN InvoiceEntity END ASC,
+                CASE WHEN @SortOrder='DESC' AND @SortBy=19 THEN InvoiceEntity END DESC,
+
+                CASE WHEN @SortOrder='ASC'  AND @SortBy=20 THEN ClientPO END ASC,
+                CASE WHEN @SortOrder='DESC' AND @SortBy=20 THEN ClientPO END DESC,
+
                 CASE WHEN @SortOrder='ASC'  AND @SortBy=21 THEN Division END ASC,
                 CASE WHEN @SortOrder='DESC' AND @SortBy=21 THEN Division END DESC,
 
                 CASE WHEN @SortOrder='ASC'  AND @SortBy=22 THEN QuoteNo END ASC,
                 CASE WHEN @SortOrder='DESC' AND @SortBy=22 THEN QuoteNo END DESC,
+
+                CASE WHEN @SortOrder='ASC'  AND @SortBy=23 THEN QuoteDescription END ASC,
+                CASE WHEN @SortOrder='DESC' AND @SortBy=23 THEN QuoteDescription END DESC,
 
                 CASE WHEN @SortOrder='ASC'  AND @SortBy=24 THEN JobMachineStatus END ASC,
                 CASE WHEN @SortOrder='DESC' AND @SortBy=24 THEN JobMachineStatus END DESC,
