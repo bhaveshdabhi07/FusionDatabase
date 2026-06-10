@@ -70,7 +70,8 @@ CREATE PROCEDURE [dbo].[SP_FLEET_GET_VEHICLE_LIST]
 @Division AS VARCHAR(8000) = null,
 @SalesRegion AS VARCHAR(8000) = null,
 @Driver AS VARCHAR(8000) = null,
-@FleetAdmin AS VARCHAR(8000) = null
+@FleetAdmin AS VARCHAR(8000) = null,
+@IsInActive AS BIT = 0
 )  
 AS  
 /***************************************************************************  
@@ -118,7 +119,7 @@ Declare @ServiceTypeID int=(select Top 1 LookupID from Lookup where Class='Fleet
 Declare @BrakeServiceTypeID int=(select Top 1 LookupID from Lookup where Class='FleetServiceType' and Value='Brake Service')  
 Declare @FridgeServiceTypeID int=(select Top 1 LookupID from Lookup where Class='FleetServiceType' and Value='Fridge Service')  
 Declare @VehicleTypeID int=(select Top 1 LookupID from Lookup where Class='ODODescType' and Value='Vehicle')  
-Declare @FridgeTypeID int=(select Top 1 LookupID from Lookup where Class='ODODescType' and Value='Fridge')  
+Declare @FridgeTypeID int=(select Top 1 LookupID from Lookup where Class='ODODescType' and Value='Fridge') 
 IF OBJECT_ID(N'tempdb..#LatestFleetCertificate', 'U') IS NOT NULL BEGIN DROP TABLE #LatestFleetCertificate END  
 CREATE TABLE #LatestFleetCertificate  
 (  
@@ -413,7 +414,8 @@ DriverPic varchar(500),
 FleetAdminID int,
 FleetAdmin varchar(500),
 FleetAdminPic varchar(500),
-TotalKMTravelled int
+TotalKMTravelled int,
+IsInActive bit
 )  
   
 insert into #List  
@@ -499,7 +501,8 @@ drv.StaffPicture as DriverPic,
 bd.FleetAdminID,
 ISNULL(fa.Firstname,'') + ' ' + ISNULL(fa.Surname,'') as FleetAdmin,
 fa.StaffPicture as FleetAdminPic,
-ISNULL(kmTotal.TotalKMTravelled, 0) as TotalKMTravelled
+ISNULL(kmTotal.TotalKMTravelled, 0) as TotalKMTravelled,
+bd.IsInActive
 from FleetDetails bd  
 left join Users u on bd.ModifiedBy = u.UserID  
 LEFT join Staff stf on u.StaffID = stf.StaffID  
@@ -589,7 +592,8 @@ where
 ((@CertificateStartDate IS NULL AND @CertificateEndDate IS NULL) OR (CAST(fcert.StartDate as date) >= CAST(@CertificateStartDate as date) AND CAST(fcert.EndDate as date) <= CAST(@CertificateEndDate as date))) AND  
 ((@ManufactureStartDate IS NULL AND @ManufactureEndDate IS NULL) OR (CAST(bd.ManufactureDate as date) >= CAST(@ManufactureStartDate as date) AND CAST(bd.ManufactureDate as date) <= CAST(@ManufactureEndDate as date))) AND  
 ((@LicenseExpStartDate IS NULL AND @LicenseExpEndDate IS NULL) OR (CAST(bd.LicenseExp as date) >= CAST(@LicenseExpStartDate as date) AND CAST(bd.LicenseExp as date) <= CAST(@LicenseExpEndDate as date))) AND  
-(@AtClientList IS NULL OR CharIndex(',' + convert(varchar,bd.AtClientID) +',' ,  ',' + @AtClientList + ',') > 0)  
+(@AtClientList IS NULL OR CharIndex(',' + convert(varchar,bd.AtClientID) +',' ,  ',' + @AtClientList + ',') > 0) AND
+(@IsInActive=0 OR bd.IsInActive!=0)  
   
 SET @Count=(Select Count(*) From #List) 
 update #List  
