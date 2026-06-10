@@ -123,6 +123,7 @@
   [PalletTypeID] [bigint] NULL,
   [ReasonID] [bigint] NULL,
   [SalesRegionID] [int] NULL,
+  [IsInActive] [bit] NOT NULL CONSTRAINT [DF_FleetDetails_IsInActive] DEFAULT (0),
   CONSTRAINT [PK_FleetDetails] PRIMARY KEY CLUSTERED ([fleetID])
 )
 ON [PRIMARY]
