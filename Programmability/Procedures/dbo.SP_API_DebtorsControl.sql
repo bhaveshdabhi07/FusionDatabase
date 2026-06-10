@@ -149,7 +149,7 @@ Select
 	DM.DateCreated,
 	DM.DateCompleted,
 	ISNULL(DD.TotalExcl,0) * CASE WHEN DM.DocType IN ('Credit Note', 'Payment Receipt') THEN -1 ELSE 1 END as [TotalExcl],
-    ISNULL(ROUND(DD.TotalVAT,2),0) as [TotalVAT],
+    ISNULL(DD.TotalVAT,0) * CASE WHEN DM.DocType IN ('Credit Note', 'Payment Receipt') THEN -1 ELSE 1 END as [TotalVAT],
     ISNULL(DD.TotalIncl,0) * CASE WHEN DM.DocType IN ('Credit Note', 'Payment Receipt') THEN -1 ELSE 1 END as [TotalIncl],
 	DM.other4,
 	DM.other5,
@@ -271,7 +271,7 @@ Select
 	--ISNULL(RC.Value,'') as [ReportCategory],
 	--DM.DateCompleted,
 	ROUND(SUM(ISNULL(DD.TotalExcl,0) * CASE WHEN DM.DocType IN ('Credit Note', 'Payment Receipt') THEN -1 ELSE 1 END), 2) as [TotalExcl],
-	ROUND(SUM(ISNULL(DD.TotalVAT,0)),2) as [TotalVAT],
+	ROUND(SUM(ISNULL(DD.TotalVAT,0) * CASE WHEN DM.DocType IN ('Credit Note', 'Payment Receipt') THEN -1 ELSE 1 END), 2) as [TotalVAT],
 	ROUND(SUM(ISNULL(DD.TotalIncl,0) * CASE WHEN DM.DocType IN ('Credit Note', 'Payment Receipt') THEN -1 ELSE 1 END), 2) as [TotalIncl]
 
 From Debtor_Master DM
