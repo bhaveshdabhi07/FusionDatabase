@@ -127,6 +127,7 @@
   [Additional14] [int] NULL,
   [Additional15] [int] NULL,
   [IsRentedOut] [bit] NULL,
+  [IsInActive] [bit] NOT NULL CONSTRAINT [DF_MachineDetails_IsInActive] DEFAULT (0),
   CONSTRAINT [PK_MachineDetails] PRIMARY KEY CLUSTERED ([MachineConfigID])
 )
 ON [PRIMARY]
