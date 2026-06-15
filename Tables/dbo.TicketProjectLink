@@ -1,0 +1,20 @@
+CREATE TABLE dbo.TicketProjectLink
+(
+    ID int Identity(1,1),
+    TicketID    INT NOT NULL,
+    ProjectID   INT NOT NULL,
+
+    CONSTRAINT PK_TicketProjectLink
+        PRIMARY KEY CLUSTERED (TicketID, ProjectID),
+
+    CONSTRAINT FK_TicketProjectLink_Tickets
+        FOREIGN KEY (TicketID)  REFERENCES dbo.Tickets  (TicketID),
+
+    CONSTRAINT FK_TicketProjectLink_Projects
+        FOREIGN KEY (ProjectID) REFERENCES dbo.Projects (ProjectID)
+);
+GO
+
+CREATE NONCLUSTERED INDEX IX_TicketProjectLink_ProjectID
+    ON dbo.TicketProjectLink (ProjectID, TicketID);
+GO
