@@ -14,9 +14,9 @@ AS
 BEGIN
 --Created by : BHAVESH DABHI
 --Created date : 2020/04/09	
---Modified by : Hashir
---Last modified : 2025/12/17
---Comments    :  Fixed Job Technician issue in Ticket Module
+--Modified by : Hemendra
+--Last modified : 2026/06/16
+--Comments    :  Added Table TicketProjectLink for multiple jobs link to Ticket
 
 if @Length = -1 Set @Length = 9223372036854775807 
 
@@ -70,12 +70,12 @@ st.Value as JobStatus,
 p.ProjectStateID,
 ISNULL((select TOP 1 StatusColor from StatusViewColumn where UserID = @UserID AND StatusID = P.ProjectStateID AND isListStatus = 1 AND ClassType = 'ProjectState' and ((@EnableJobTypeConfig = 'TRUE' AND LinkTo = p.ProjectTypeID ) OR (@EnableJobTypeConfig = 'FALSE' AND LinkTo IS NULL)) ),
 			ISNULL((select TOP 1 StatusColor from StatusViewColumn where RoleID = @RoleID AND StatusID = P.ProjectStateID AND isListStatus = 1 AND ClassType = 'ProjectState' and ((@EnableJobTypeConfig = 'TRUE' AND LinkTo = p.ProjectTypeID) OR (@EnableJobTypeConfig = 'FALSE' AND LinkTo IS NULL)) ),'#000000')) as StatusColour
-From Projects p
-left join lookup jt on p.ProjectTypeID = jt.LookupID
-left join lookup st on p.ProjectStateID = st.LookupID
-left join Tickets t on p.ProjectID = t.projectID
-LEFT JOIN ManufactureJobLink mjl ON p.ProjectID = mjl.ProjectID AND mjl.AccMANUFACTUREID = @DocID
-where (@TicketID is Null OR p.TicketID = @TicketID OR t.ticketID = @TicketID)
+FROM Projects p
+LEFT JOIN Lookup jt ON p.ProjectTypeID = jt.LookupID
+LEFT JOIN Lookup st ON p.ProjectStateID = st.LookupID
+LEFT JOIN TicketProjectLink tpl  ON p.ProjectID = tpl.ProjectID
+LEFT JOIN ManufactureJobLink mjl  ON p.ProjectID = mjl.ProjectID AND mjl.AccMANUFACTUREID = @DocID
+WHERE (@TicketID IS NULL OR tpl.TicketID = @TicketID)
 AND (@DocID IS NULL OR mjl.ProjectID IS NOT NULL)
 AND p.isJob = 1
 
