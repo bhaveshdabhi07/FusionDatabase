@@ -35,10 +35,16 @@ DATEDIFF(d,a.DateCaptured,a.DateCompleted)
 ELSE
 DATEDIFF(d,a.DateCaptured,GETDATE())
 END) as TicketDuration,
-CASE WHEN a.BillingStatus = 0
+CASE WHEN a.BillingStatusID = 0
 THEN 'Billable'
-WHEN a.BillingStatus = 1
+WHEN a.BillingStatusID = 1
 THEN 'Non-Billable'
+WHEN a.BillingStatusID = 2
+THEN 'In Progress'
+WHEN a.BillingStatusID = 3
+THEN 'Overtime'
+WHEN a.BillingStatusID = 4
+THEN 'Non-Billable, No Cost'
 ELSE
 billstat.Value
 end as BillingStatusName,
@@ -214,7 +220,7 @@ on a.DivID = div.LookupID
 left join LinkLookup link
 on a.ProbSubType = link.LinkLookupID
 left join Lookup billstat
-on a.BillingStatus = billstat.LookupID
+on a.BillingStatusID = billstat.LookupID
 Left Join USers U
 ON A.LastModifiedBy = U.UserID
 left join Staff mb
