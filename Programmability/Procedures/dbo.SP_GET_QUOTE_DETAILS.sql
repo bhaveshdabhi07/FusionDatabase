@@ -8,8 +8,8 @@ AS
 --Created by        :     Bhavesh Dabhi                  
 --Created date      :     2024/03/15                  
 --Last modified by  :     Bhavesh Dabhi
---Last modified     :     2026/04/02                
---Comments   :            Added SupplierID in the quote
+--Last modified     :     2026/06/18                
+--Comments   :            Added ComponentOfLineID in the quote
 --***************************************************************************/          
 --DECLARE @DocID int = 83388    
 DECLARE @DisplayAccountNumber varchar(50)= (select SettingValue from SystemSetting where SettingName = 'DISPLAY_ACCOUNT_NUMBER_WITH_COMPANY')    
@@ -145,7 +145,8 @@ qsl.Value  as QuoteSource,
 concat(cr.FirstName , ' ' , cr.Surname) as CreatedByName,
 (ent_cont.FirstName + ' ' + ent_cont.Surname) as ContactName,
 pbq.ProjBudgetQuoteID,
-qi.SupplierID
+qi.SupplierID,
+qi.ComponentOfLineID
 from COST_ESTIMATE_MASTER d                
 join Entity cl on d.EntityID = cl.EntityID      
 left join EntityContact ent_cont on d.AttentionOf = ent_cont.EntityContactID  
