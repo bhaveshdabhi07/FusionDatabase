@@ -1,6 +1,6 @@
 ﻿SET QUOTED_IDENTIFIER, ANSI_NULLS ON
 GO
-CREATE   VIEW [dbo].[V_INVOICE_LIST]
+CREATE     VIEW [dbo].[V_INVOICE_LIST]
 AS
 select 
 invmaster.DocID,
@@ -30,7 +30,8 @@ invmaster.Tax,
 invmaster.ClientPO,
 SUM(invitem.PriceEx * invitem.Qty * ((100 - (ISNULL(invitem.DiscPerc, 0))) / 100)) as TotalExcl,
 SUM(invitem.PriceEx * invitem.Qty * (((100 - (ISNULL(invitem.DiscPerc, 0))) / 100) * (invitem.Tax / 100 + 1))) as TotalIncl,
-invmaster.ProjectID as ProjectID
+invmaster.ProjectID as ProjectID,
+invmaster.Memo
 from DEBTOR_MASTER invmaster
 Left join  Entity ent
 on invmaster.EntityID = ent.EntityID
@@ -50,5 +51,5 @@ group by  invmaster.DocID,invmaster.DocNo,invmaster.EntityID, ent.Company, invma
 salrep.FirstName,salrep.Surname,invmaster.Descr,div.Value,invmaster.ROE
 ,invmaster.CreatedBy,invmaster.Currency,invmaster.SalesRepID,invmaster.DivisionID,InvStatus.LookupID
 ,usr.FirstName,usr.Surname,
-invmaster.AttentionOf,entcont.FirstName,entcont.Surname,invmaster.Tax,invmaster.ClientPO,invmaster.DocType,invmaster.ProjectID
+invmaster.AttentionOf,entcont.FirstName,entcont.Surname,invmaster.Tax,invmaster.ClientPO,invmaster.DocType,invmaster.ProjectID,invmaster.Memo
 GO
