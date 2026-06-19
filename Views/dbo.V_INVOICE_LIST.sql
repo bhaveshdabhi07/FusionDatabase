@@ -31,7 +31,8 @@ invmaster.ClientPO,
 SUM(invitem.PriceEx * invitem.Qty * ((100 - (ISNULL(invitem.DiscPerc, 0))) / 100)) as TotalExcl,
 SUM(invitem.PriceEx * invitem.Qty * (((100 - (ISNULL(invitem.DiscPerc, 0))) / 100) * (invitem.Tax / 100 + 1))) as TotalIncl,
 invmaster.ProjectID as ProjectID,
-invmaster.Memo
+invmaster.Memo,
+ent.accountnum as AccountNo
 from DEBTOR_MASTER invmaster
 Left join  Entity ent
 on invmaster.EntityID = ent.EntityID
@@ -50,6 +51,6 @@ on invmaster.CreatedBy = usr.UserID
 group by  invmaster.DocID,invmaster.DocNo,invmaster.EntityID, ent.Company, invmaster.DocStatus, invmaster.DateCompleted,invmaster.DateCreated, 
 salrep.FirstName,salrep.Surname,invmaster.Descr,div.Value,invmaster.ROE
 ,invmaster.CreatedBy,invmaster.Currency,invmaster.SalesRepID,invmaster.DivisionID,InvStatus.LookupID
-,usr.FirstName,usr.Surname,
+,usr.FirstName,usr.Surname,ent.accountnum,
 invmaster.AttentionOf,entcont.FirstName,entcont.Surname,invmaster.Tax,invmaster.ClientPO,invmaster.DocType,invmaster.ProjectID,invmaster.Memo
 GO
