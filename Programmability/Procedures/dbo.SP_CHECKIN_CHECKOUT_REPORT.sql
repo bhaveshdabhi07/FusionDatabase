@@ -37,13 +37,18 @@ STUFF((SELECT ', ' + ld.Value
 		 join Lookup ld on ud.DivisionID = ld.LookupID
          WHERE ud.UserID = LR.UserID
          FOR XML PATH(''), TYPE) 
-        .value('.','NVARCHAR(MAX)'),1,2,' ') as DivisionName
+        .value('.','NVARCHAR(MAX)'),1,2,' ') as DivisionName,
+LR.Comment,
+LBT.Value as BreakType,
+LCT.Value as ClockInTypeName
 from User_clockIn LR
 join Users u on LR.UserID = u.UserID
 join Staff stf on u.StaffID = stf.StaffID
 left join SiteDetails st on LR.SiteID = st.SiteID
 left join Entity e on st.EntityID = e.EntityID
 left join Lookup l on stf.JobDepartment = l.LookupID
+left join Lookup LBT on LBT.LookupID = LR.BreakType
+left join Lookup LCT on LCT.LookupID = LR.ClockInTypeID
 where (@UserName IS NULL OR u.FirstName LIKE '%'+@UserName+'%' OR u.Surname LIKE '%'+@UserName+'%')
 AND (@FromDate IS NULL OR CAST(LR.CreatedDate as date) >= CAST(@FromDate as date))
 AND (@ToDate IS NULL OR CAST(LR.CreatedDate as date) <= CAST(@ToDate as date))
